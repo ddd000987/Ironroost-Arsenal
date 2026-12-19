@@ -1,4 +1,4 @@
-# Contributing to SunlitTurrets
+# Contributing to Ironroost
 
 This file is for people changing the code. Server owners: see [README.md](README.md).
 
@@ -12,18 +12,45 @@ mvn package
 
 If `repo.papermc.io` can't be reached, run `build-support/build-deps.sh` first. It builds `paper-api 26.4` from Paper's
 public source into your local Maven repository; then run `mvn package`. The result is
-`target/SunlitTurrets-<version>.jar`.
+`target/Ironroost-<version>.jar`.
 
 ## Tests
 
-`mvn test` runs only the tests (296 at the time of writing). They run on a simulated server
+`mvn test` runs only the tests (310 at the time of writing). They run on a simulated server
 (`testkit/FakePlatform`), not a real Paper server.
+
+## Where Ironroost is going
+
+Ironroost merges SunlitTurrets and BattleDrones into one plugin. The work goes in milestones, each with its
+own tests:
+
+| Milestone | Content |
+| --- | --- |
+| M00 | Baseline: both original test suites run (SunlitTurrets 296, BattleDrones 22) |
+| M01 | One plugin started from SunlitTurrets: one entry point, `/ironroost` (`/ir`), `ironroost.*` permissions, GPL-3.0 |
+| M02 | Unit contract: turrets and drones behind one interface (`UnitRef`, `UnitSnapshot`, `UnitPort`) |
+| M03 | Turret types and weapons: a `WeaponRegistry`, config versions that fill in new keys |
+| M04 | Storage: SQLite by default, optional MySQL/MariaDB shared by several servers, player leases for server switching |
+| M05 | One ammo ledger for turrets and drones |
+| M06 | Targeting, protection hooks (WorldGuard, Towny, Lands, GriefPrevention) and hit resolution |
+| M07 | Machine gun drone, end to end |
+| M08 | The other nine drones |
+| M09 | Shop, upgrades, menus, commands, Vault costs, PlaceholderAPI, public API |
+| M10 | Integration, documentation and the 1.0 release |
 
 ## Project structure
 
-Source: `src/main/java/tw/sunlittown/turrets/`.
+Source: `src/main/java/`.
 
-- `TurretsCore`: wires everything together; startup, `/st reload` and saving on shutdown all go through it.
+- `tw/sunlittown/ironroost/`: new code. `IronroostPlugin` is the only entry point (the only class that
+  extends `JavaPlugin`); `IronroostCore` starts and stops everything, owns the one `core/GameClock` and
+  refuses to run next to SunlitTurrets or BattleDrones; `command/IronroostCommand` is `/ironroost`
+  (`/ir`), which hands `/ir turret ...` to the turret commands. New shared code goes under this package.
+- `tw/sunlittown/turrets/`: the turret code taken from SunlitTurrets. It keeps its package for now so its
+  tests keep working, and moves into `tw/sunlittown/ironroost/` module by module as the milestones go.
+  Everything below describes this package.
+
+- `TurretsCore`: wires everything together; startup, `/ir reload` and saving on shutdown all go through it.
 - `platform/`: everything that talks to the server sits behind the `Platform` interface (`BukkitPlatform`
   is the real server). Tests use a fake platform (`testkit/FakePlatform`), so most logic can be tested
   without a server.
@@ -51,7 +78,7 @@ Source: `src/main/java/tw/sunlittown/turrets/`.
   Towny or an error = no towns), so building doesn't need Towny. Tests use `FakePlatform.FakeTowns`.
 - Money: the `platform/Wallet` interface; `VaultWallet` calls Vault's `Economy` by reflection (it looks up
   the economy plugin each time; with none it is `Wallet.NONE`), so building doesn't need Vault. Tests use
-  `testkit/FakeWallet` (which acts like SunlitEconomy: whole numbers only, rounding up, and simulated
+  `testkit/FakeWallet` (which acts like an economy plugin that only uses whole numbers, rounding up, with simulated
   payment or refund failures). `money/MoneyConfig` reads `money` from `config.yml`.
 - Saving: `data/turrets.yml`. Each turret's `Turret.data()` is a string map; data put there by new
   features is saved with it.
@@ -109,7 +136,7 @@ Source: `src/main/java/tw/sunlittown/turrets/`.
 ## Releases
 
 1. Bump the version in `pom.xml` (`plugin.yml` takes it from `${project.version}`).
-2. Build with `mvn package` and try the jar (`target/SunlitTurrets-<version>.jar`) on a test server.
+2. Build with `mvn package` and try the jar (`target/Ironroost-<version>.jar`) on a test server.
 3. Create a GitHub release with the jar attached. Write the changes in the release notes themselves, not only a link:
    English in the top half, Traditional Chinese in the bottom half.
 

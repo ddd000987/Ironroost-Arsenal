@@ -1,11 +1,26 @@
-# SunlitTurrets 1.3.0
+# Ironroost 0.1.0
 
 English | [繁體中文](README.zh-TW.md)
 
-A turret plugin for Paper 26.4 servers. Players place a turret block and the turret attacks targets in
-range on its own. Right-clicking a turret opens its menu, where the owner chooses whether it attacks
-players, monsters, animals or other mobs, who it attacks first, turns peacekeeping on or off, manages
-the trusted list, loads ammo, upgrades and repairs it.
+> **Ironroost is the merge of two plugins: [SunlitTurrets](https://github.com/SunlitTown/SunlitTurrets) and
+> [BattleDrones](https://github.com/MathiasMC/BattleDrones) by MathiasMC** (through its
+> [Paper 26.4 port](https://github.com/SunlitTown/BattleDrones-Paper26.4)).
+>
+> Differences from the originals:
+> - One plugin instead of two: turrets and drones will share one ammo system, one set of targeting rules and one menu.
+> - One command, `/ironroost` (short `/ir`), and one permission prefix, `ironroost.`.
+> - No usage statistics are sent anywhere and there is no update check (BattleDrones had both).
+> - Drones will pay with Vault money or items instead of BattleDrones' own coins.
+> - Data from SunlitTurrets or BattleDrones is not imported: servers start fresh.
+> - Licensed under GPL-3.0, like BattleDrones. See [NOTICE](NOTICE).
+
+A turret and drone plugin for Paper 26.4 servers. Players place a turret block and the turret attacks
+targets in range on its own. Right-clicking a turret opens its menu, where the owner chooses whether it
+attacks players, monsters, animals or other mobs, who it attacks first, turns peacekeeping on or off,
+manages the trusted list, loads ammo, upgrades and repairs it.
+
+**Status: early development.** This version contains the turrets. Drones that follow their owner are
+being moved in from BattleDrones and will arrive in later versions. Don't use it on a live server yet.
 
 This guide is written for server owners and needs no programming.
 
@@ -22,9 +37,9 @@ This guide is written for server owners and needs no programming.
 7. [Permissions](#permissions)
 8. [Languages](#languages)
 9. [Peacekeeping](#peacekeeping)
-10. [Paying money for upgrades and repairs (with SunlitEconomy)](#paying-money-for-upgrades-and-repairs-with-sunliteconomy)
+10. [Paying money for upgrades and repairs](#paying-money-for-upgrades-and-repairs)
 11. [Making your own turret types](#making-your-own-turret-types)
-12. [Upgrading from an older version](#upgrading-from-an-older-version)
+12. [Coming from SunlitTurrets or BattleDrones](#coming-from-sunlitturrets-or-battledrones)
 13. [Known limits](#known-limits)
 
 ---
@@ -68,10 +83,10 @@ This guide is written for server owners and needs no programming.
 ## Installing
 
 1. Check that the server runs **Paper 26.4** on **Java 25**.
-2. Put `SunlitTurrets-1.3.0.jar` in the server's `plugins/` folder.
+2. Put `Ironroost-0.1.0.jar` in the server's `plugins/` folder.
 3. (Only to charge money for upgrades or repairs) install Vault and an economy plugin too. See the next section.
-4. Restart the server. The first start creates `plugins/SunlitTurrets/` with every config file.
-5. Give yourself a turret to try: `/st give <your name> burst`, place it and right-click it.
+4. Restart the server. The first start creates `plugins/Ironroost/` with every config file.
+5. Give yourself a turret to try: `/ir turret give <your name> burst`, place it and right-click it.
 
 If a config file has a mistake, the console lists it at startup and the plugin carries on with the
 default value rather than failing.
@@ -84,7 +99,7 @@ default value rather than failing.
 | --- | --- | --- |
 | Paper 26.4 | Yes | The server itself |
 | Vault | No | Only for paying money for upgrades or repairs |
-| An economy plugin (for example SunlitEconomy) | No | Installed with Vault so there is money to take |
+| An economy plugin that works with Vault | No | Installed with Vault so there is money to take |
 | Towny | No | Hooked in automatically: limits where turrets go, and spares town, nation and ally members |
 | WorldGuard | No | Hooked in automatically: turrets don't shoot players in regions where PvP is denied |
 | Triton (or another translation plugin) | No | Only if you want each player to see their own language |
@@ -96,7 +111,7 @@ as unavailable in the menu. Nothing breaks and nobody upgrades for free.
 
 ## Where the files are and how to edit them
 
-Everything is in `plugins/SunlitTurrets/`:
+Everything is in `plugins/Ironroost/`:
 
 | File | Contents |
 | --- | --- |
@@ -106,7 +121,7 @@ Everything is in `plugins/SunlitTurrets/`:
 | `types/*.yml` | One file per turret type: block, attack, stats per level, upgrade costs, ammo |
 | `data/turrets.yml` | Placed turrets. **Don't edit by hand** |
 
-After editing any file, run `/st reload` in game. There is no need to restart. Turrets already placed
+After editing any file, run `/ir reload` in game. There is no need to restart. Turrets already placed
 follow the new settings.
 
 Text uses MiniMessage for colors, for example `<gold>gold text` or `<gray>gray text`.
@@ -145,7 +160,7 @@ whether to ask for confirmation, and whether trusted players who can open the me
 turret (`trusted-can-remove`, off by default: only the owner and admins can remove it).
 
 ### `commands`
-Entries per page in `/st list` and the most items `/st give` hands out at once.
+Entries per page in `/ir turret list` and the most items `/ir turret give` hands out at once.
 
 ### `targeting`: choosing targets (per type)
 Whether to shoot through walls, whether to attack invisible or vanished players, creative or spectator
@@ -195,7 +210,7 @@ happens to ammo when a turret is removed or destroyed, whether trusted players c
 whether starting ammo comes only with brand-new turret items (`starting-ammo-only-new-items`, on by
 default, so picking a turret up and placing it again doesn't give it again), and the **ammo list**
 `ammo.items`: arrows (1 shot), spectral arrows (2), TNT (4) and a special "turret magazine" (32, only
-the ones `/st giveammo` hands out). Ammo and item costs only take ordinary items: renamed items, items
+the ones `/ir turret giveammo` hands out). Ammo and item costs only take ordinary items: renamed items, items
 with lore, a custom model or enchantments, and items from other plugins are left alone. You can add
 ammo kinds. Which ammo each type uses is in `ammo` in
 `types/*.yml`.
@@ -207,7 +222,7 @@ kept when a turret is picked up and placed again. Stats and costs per level are 
 
 ### `money`
 Whether paying money is allowed, and whether amounts with decimals are rounded up to whole numbers
-(keep this `true` with SunlitEconomy). See [Paying money](#paying-money-for-upgrades-and-repairs-with-sunliteconomy).
+(keep this `true` if your economy plugin only uses whole numbers). See [Paying money](#paying-money-for-upgrades-and-repairs).
 
 ### `repair` (off by default, per type)
 Pay money to restore a damaged turret's health. Who can repair, the price per health point (0 = free),
@@ -261,60 +276,60 @@ different states (for example `material-on` / `material-off`, `material-max`, `m
 
 ## Commands
 
-The main command is `/sunlitturrets`, shortened to `/st`, `/turret` or `/turrets`. `/st help` lists the
-commands you can use.
+The main command is `/ironroost`, shortened to `/ir`. Turret commands are under `/ir turret`;
+`/ir help` and `/ir turret help` list the commands you can use.
 
 | Command | Use | Permission (default) |
 | --- | --- | --- |
-| `/st help` | List the commands you can use | `sunlitturrets.command.help` (everyone) |
-| `/st types` | List turret types | `sunlitturrets.command.types` (everyone) |
-| `/st list [player\|all] [page]` | List turrets | `sunlitturrets.command.list` (everyone); others' need `sunlitturrets.command.list.others` (OP) |
-| `/st info [id]` | Show a turret (no id = the one you're looking at) | `sunlitturrets.command.info` (everyone) |
-| `/st trust <player> [id\|all]` | Add someone to the trusted list (`all` = all your turrets; they needn't be online but must have joined before) | `sunlitturrets.command.trust` (everyone) |
-| `/st untrust <player> [id\|all]` | Remove someone from the trusted list | `sunlitturrets.command.untrust` (everyone) |
-| `/st trusted [id]` | Show the trusted list | `sunlitturrets.command.trusted` (everyone) |
-| `/st give <player> <type> [amount] [level]` | Give turret items (any level) | `sunlitturrets.command.give` (OP) |
-| `/st giveammo <player> <ammo> [amount]` | Give ammo (codes are in `ammo.items` in `config.yml`) | `sunlitturrets.command.giveammo` (OP) |
-| `/st setlevel <id> <level>` | Set a turret's level (free) | `sunlitturrets.command.setlevel` (OP) |
-| `/st setammo <id> <shots>` | Set a turret's ammo (can't be taken out) | `sunlitturrets.command.setammo` (OP) |
-| `/st sethealth <id> <health\|full>` | Set a turret's health | `sunlitturrets.command.sethealth` (OP) |
-| `/st tp <id>` | Teleport to a turret | `sunlitturrets.command.tp` (OP) |
-| `/st remove [id]` | Remove a turret as an admin | `sunlitturrets.command.remove` (OP) |
-| `/st pardon <player>` | Forgive a player so peacekeeping turrets stop attacking them for earlier aggression | `sunlitturrets.command.pardon` (OP) |
-| `/st reload` | Reload all settings | `sunlitturrets.command.reload` (OP) |
+| `/ir turret help` | List the commands you can use | `ironroost.turret.command.help` (everyone) |
+| `/ir turret types` | List turret types | `ironroost.turret.command.types` (everyone) |
+| `/ir turret list [player\|all] [page]` | List turrets | `ironroost.turret.command.list` (everyone); others' need `ironroost.turret.command.list.others` (OP) |
+| `/ir turret info [id]` | Show a turret (no id = the one you're looking at) | `ironroost.turret.command.info` (everyone) |
+| `/ir turret trust <player> [id\|all]` | Add someone to the trusted list (`all` = all your turrets; they needn't be online but must have joined before) | `ironroost.turret.command.trust` (everyone) |
+| `/ir turret untrust <player> [id\|all]` | Remove someone from the trusted list | `ironroost.turret.command.untrust` (everyone) |
+| `/ir turret trusted [id]` | Show the trusted list | `ironroost.turret.command.trusted` (everyone) |
+| `/ir turret give <player> <type> [amount] [level]` | Give turret items (any level) | `ironroost.turret.command.give` (OP) |
+| `/ir turret giveammo <player> <ammo> [amount]` | Give ammo (codes are in `ammo.items` in `config.yml`) | `ironroost.turret.command.giveammo` (OP) |
+| `/ir turret setlevel <id> <level>` | Set a turret's level (free) | `ironroost.turret.command.setlevel` (OP) |
+| `/ir turret setammo <id> <shots>` | Set a turret's ammo (can't be taken out) | `ironroost.turret.command.setammo` (OP) |
+| `/ir turret sethealth <id> <health\|full>` | Set a turret's health | `ironroost.turret.command.sethealth` (OP) |
+| `/ir turret tp <id>` | Teleport to a turret | `ironroost.turret.command.tp` (OP) |
+| `/ir turret remove [id]` | Remove a turret as an admin | `ironroost.turret.command.remove` (OP) |
+| `/ir turret pardon <player>` | Forgive a player so peacekeeping turrets stop attacking them for earlier aggression | `ironroost.turret.command.pardon` (OP) |
+| `/ir reload` | Reload all settings | `ironroost.turret.command.reload` (OP) |
 
-The id is each turret's code, shown by `/st list` and `/st info`. The first few characters are enough
-(for example `/st info 3fa2`).
+The id is each turret's code, shown by `/ir turret list` and `/ir turret info`. The first few characters are enough
+(for example `/ir turret info 3fa2`).
 
 ---
 
 ## Permissions
 
-"OP" means only operators have it by default; `sunlitturrets.admin` includes these. A permissions plugin
+"OP" means only operators have it by default; `ironroost.admin` includes these. A permissions plugin
 (for example LuckPerms) can give them to any group.
 
 | Permission | Use | Default |
 | --- | --- | --- |
-| `sunlitturrets.use` | Open your own turrets' menus and change settings | everyone |
-| `sunlitturrets.place` | Place turrets | everyone |
-| `sunlitturrets.place.all` | Place every type | everyone |
-| `sunlitturrets.place.<type>` | Place one type (used when the type file's `permission` is empty) | follows `place.all` |
-| `sunlitturrets.upgrade` | Upgrade turrets | everyone |
-| `sunlitturrets.upgrade.free` | Upgrade without paying | nobody |
-| `sunlitturrets.repair` | Repair turrets (needs `repair.enabled`) | everyone |
-| `sunlitturrets.repair.free` | Repair without paying | nobody |
-| `sunlitturrets.ammo.infinite` | Your turrets need no ammo | nobody |
-| `sunlitturrets.ammo.infinite.toggle` | Toggle infinite ammo for one turret on its ammo page | OP |
-| `sunlitturrets.limit.<tier>` | Use the limit in `limits.tiers.<tier>` (bundled: vip, mvp, unlimited) | nobody |
-| `sunlitturrets.bypass` | Turrets never attack this player | nobody |
-| `sunlitturrets.bypass.world` | Place turrets in disallowed worlds | OP |
-| `sunlitturrets.bypass.limit` | Ignore turret limits | OP |
-| `sunlitturrets.bypass.spacing` | Ignore turret spacing | OP |
-| `sunlitturrets.bypass.towny` | Ignore Towny placement rules | OP |
-| `sunlitturrets.bypass.area` | Build next to other players' turrets | OP |
-| `sunlitturrets.admin` | Admin: open any turret's menu, change locked options, remove or repair any turret, use every command | OP |
+| `ironroost.turret.use` | Open your own turrets' menus and change settings | everyone |
+| `ironroost.turret.place` | Place turrets | everyone |
+| `ironroost.turret.place.all` | Place every type | everyone |
+| `ironroost.turret.place.<type>` | Place one type (used when the type file's `permission` is empty) | follows `place.all` |
+| `ironroost.turret.upgrade` | Upgrade turrets | everyone |
+| `ironroost.turret.upgrade.free` | Upgrade without paying | nobody |
+| `ironroost.turret.repair` | Repair turrets (needs `repair.enabled`) | everyone |
+| `ironroost.turret.repair.free` | Repair without paying | nobody |
+| `ironroost.turret.ammo.infinite` | Your turrets need no ammo | nobody |
+| `ironroost.turret.ammo.infinite.toggle` | Toggle infinite ammo for one turret on its ammo page | OP |
+| `ironroost.turret.limit.<tier>` | Use the limit in `limits.tiers.<tier>` (bundled: vip, mvp, unlimited) | nobody |
+| `ironroost.bypass` | Turrets never attack this player | nobody |
+| `ironroost.turret.bypass.world` | Place turrets in disallowed worlds | OP |
+| `ironroost.turret.bypass.limit` | Ignore turret limits | OP |
+| `ironroost.turret.bypass.spacing` | Ignore turret spacing | OP |
+| `ironroost.turret.bypass.towny` | Ignore Towny placement rules | OP |
+| `ironroost.turret.bypass.area` | Build next to other players' turrets | OP |
+| `ironroost.admin` | Admin: open any turret's menu, change locked options, remove or repair any turret, use every command | OP |
 
-`sunlitturrets.admin` **doesn't include** `bypass`, `upgrade.free`, `repair.free`, `ammo.infinite` or
+`ironroost.admin` **doesn't include** `ironroost.bypass`, `upgrade.free`, `repair.free`, `ammo.infinite` or
 `limit.*`. Give those separately, so admins aren't accidentally immune or upgrading for free.
 
 Command permissions are in the table in the previous section.
@@ -330,14 +345,14 @@ language: zh_tw   # en_us = English (default), zh_tw = Traditional Chinese
 ```
 
 Menus, chat messages, holograms, damage numbers and item names all use it, for every player and the
-console. Run `/st reload` after changing it.
+console. Run `/ir reload` after changing it.
 
 **Changing text**: every text is in `lang/<code>.yml`. Edit the file of the language you use and run
-`/st reload`. Setting a line to `""` turns that message off. Anything missing from your file comes from
+`/ir reload`. Setting a line to `""` turns that message off. Anything missing from your file comes from
 the bundled file of the same language, and then from English.
 
 **Adding a language**: copy `lang/en_us.yml` to `lang/<code>.yml` (for example `ja_jp.yml` for Japanese),
-translate the quoted text, set `language: ja_jp` and run `/st reload`. No code changes are needed.
+translate the quoted text, set `language: ja_jp` and run `/ir reload`. No code changes are needed.
 
 **Each player in their own language**: this plugin doesn't do that itself. Use a translation plugin such
 as Triton, which translates the plugin's messages for each player.
@@ -348,10 +363,10 @@ as Triton, which translates the plugin's messages for each player.
   change if you switch languages later. The plugin recognizes turrets and ammo by a hidden tag on the item,
   so they work whatever language their name is in.
 - **Server logs and config error messages**: the list of config mistakes shown at startup and by
-  `/st reload` is in English, because the config files are in English and the messages quote the setting
+  `/ir reload` is in English, because the config files are in English and the messages quote the setting
   names so they can be matched up.
 - **Command and permission descriptions in `plugin.yml`**: these are in English. The descriptions in
-  `/st help` follow the language.
+  `/ir turret help` follow the language.
 
 **Coming from an older version**: the `language:` section that 1.1.0 to 1.2.0 used (each player in their
 own language) is replaced automatically by `language: <code>`, using the old `default` (normally `en_us`).
@@ -384,17 +399,17 @@ causing trouble.
 **Also:**
 - `default-on: true` makes newly placed turrets start in peacekeeping mode.
 - `spare-animals` and `spare-others` make peacekeeping turrets leave animals and other mobs alone too.
-- Admins can run `/st pardon <player>` so turrets stop attacking that player for what they just did.
+- Admins can run `/ir turret pardon <player>` so turrets stop attacking that player for what they just did.
 - Trusted players and town members (with Towny) are still never attacked.
 - To give one type different peacekeeping rules, add a `peacekeeping:` section to its `types/*.yml`.
 - To remove the feature: `peacekeeping.enabled: false`, and the button disappears from the menu.
 
 ---
 
-## Paying money for upgrades and repairs (with SunlitEconomy)
+## Paying money for upgrades and repairs
 
 ### What you need
-**Vault** and an **economy plugin** (for example SunlitEconomy). The turret plugin takes and refunds money
+**Vault** and an **economy plugin** that works with Vault. The turret plugin takes and refunds money
 through Vault; nothing else needs setting up.
 
 Without them, upgrades that cost money show as unavailable and can't be bought, and the repair button
@@ -429,17 +444,11 @@ they can pay for (`allow-partial`). A turret can only be repaired 10 seconds aft
 differently, add a `repair:` section to its `types/*.yml`, for example `money-per-health: 5`.
 `money-per-health: 0` makes repairs free and needs no economy plugin.
 
-### Where the money goes with SunlitEconomy
-We read SunlitEconomy's code. What it does:
-
-- **Money taken goes back to the treasury.** Upgrade and repair payments don't disappear.
-- **Refunds come from the treasury.** When a failed upgrade is refunded, the treasury pays the player
-  back; no money is created.
-- SunlitEconomy has a daily payout limit per plugin, but **money paid into the treasury the same day
-  offsets refunds**, so refunding a payment that was just taken isn't blocked by the limit.
-- SunlitEconomy only uses whole numbers. Prices with decimals (for example a 2.5 repair) are **rounded
-  up** (to 3), and the menu shows the amount actually charged. Keep `money.whole-amounts` set to `true`.
-- SunlitEconomy needs no special settings; going through Vault is the right way.
+### Where the money goes
+Money goes through Vault to your economy plugin. Whether a payment disappears or goes into an account
+(for example a server treasury) is decided by that plugin. Some economy plugins only use whole numbers;
+with those, keep `money.whole-amounts` set to `true` so prices with decimals are rounded up and the menu
+shows the amount actually charged.
 
 If a refund really fails (for example the economy plugin errors), the console logs who should have been
 refunded and how much, asking an admin to pay it by hand. The player also gets a message. Please pay
@@ -449,15 +458,15 @@ them the amount shown in the console.
 
 ## Making your own turret types
 
-1. Open `plugins/SunlitTurrets/types/example-custom.yml` (a poison turret template with a comment on
+1. Open `plugins/Ironroost/types/example-custom.yml` (a poison turret template with a comment on
    every setting).
 2. **Copy** the file under any name, for example `poison.yml`.
 3. Change its `id` (unique per type; lowercase letters, digits, `_` and `-` only) and set `enabled` to `true`.
 4. Change the block, attack and stats (don't reuse another type's block). Write the name and description
    under `turret-types.<id>` in the language file you use (a language file without it uses English, and
    with no English name the id is shown).
-5. Run `/st reload`. Mistakes are listed in chat and the console.
-6. Get the new turret with `/st give <player> <id>`.
+5. Run `/ir reload`. Mistakes are listed in chat and the console.
+6. Get the new turret with `/ir turret give <player> <id>`.
 
 **What you can change (the template has examples of all of these):**
 
@@ -466,7 +475,7 @@ them the amount shown in the console.
 | `block`, `item-model` | Looks: block and resource pack model |
 | `display-name`, `lore` | Optional. If set, everyone sees this text whatever their language; if not, the language files' `turret-types.<id>` is used |
 | `attack` | How it attacks: `burst` (instant hit), `siege` (lobbed shell), `slowness` (potion effect), `healing` (heals) |
-| `permission` | Permission needed to place it (empty = `sunlitturrets.place.<id>`) |
+| `permission` | Permission needed to place it (empty = `ironroost.turret.place.<id>`) |
 | `damage-type` | Damage type, which affects armor and death messages (for example `minecraft:magic` ignores armor) |
 | `defaults`, `player-can-change`, `allowed-priorities` | Who it targets when placed and whether players can change that |
 | `ammo` | Whether it needs ammo, which kinds, shots used per attack, and starting ammo |
@@ -482,100 +491,20 @@ You can also change the five bundled types by editing their files. To drop one, 
 
 ---
 
-## Upgrading from an older version
+## Coming from SunlitTurrets or BattleDrones
 
-From 1.2.0 to 1.3.0:
-
-1. Stop the server, delete `SunlitTurrets-1.2.0.jar`, add `SunlitTurrets-1.3.0.jar` and start the server.
-   Turrets and settings are kept.
-2. What changes: the whole server now uses one language. The `language:` section in `config.yml` is
-   replaced automatically by `language: <code>`, taking the old `default` (normally `en_us`). To show
-   Chinese to everyone, set `language: zh_tw` and run `/st reload`. To show each player their own
-   language, use a translation plugin such as Triton.
-
-From 1.1.1 to 1.2.0:
-
-1. Stop the server, delete `SunlitTurrets-1.1.1.jar`, add `SunlitTurrets-1.2.0.jar` and start the server.
-   Turrets and settings are kept, and the new `no-pvp-areas` section is added to `config.yml`.
-2. What changes:
-   - **No-PvP areas** (on by default): turrets no longer shoot players where PvP is off. To keep the old
-     behaviour, set `no-pvp-areas.enabled: false`.
-   - **Ammo and item costs** now leave special items alone (renamed, with lore, a custom model,
-     enchantments, or made by another plugin). Ordinary arrows, TNT and the like work as before, and
-     ammo already loaded in turrets is kept. If you used a renamed or custom item as ammo on purpose,
-     make it a `custom: true` ammo kind and hand it out with `/st giveammo`.
-   - **Towny errors**: before, one error switched the town rules off until the next restart (everything
-     was allowed). Now turrets can't be placed where the town rules apply and leave players alone while
-     Towny fails, and the plugin tries again every minute.
-
-From 1.1.0 to 1.1.1:
-
-1. Stop the server, delete `SunlitTurrets-1.1.0.jar`, add `SunlitTurrets-1.1.1.jar` and start the server.
-   Turrets and settings are kept; no settings change.
-2. 1.1.1 fixes these problems:
-   - After `/st reload`, turrets stopped shooting for as long as the server had been running. They now
-     keep firing normally.
-   - If another plugin let a turret placement through after this plugin said no (limits, Towny, worlds,
-     permissions), the turret was still made. Now the rules are checked again and the placement is undone.
-   - Players who left were remembered until the next restart, so the list grew on busy servers. Now only
-     turret owners are kept, and only as long as the owner-offline grace time needs.
-   - Damage numbers are only made when a player is close enough to see them, and players far away or in
-     other worlds no longer cause extra copies in their language.
-   - The floating text above turrets is only rebuilt when something on it changed.
-
-From 1.0.1 to 1.1.0:
-
-1. Stop the server, delete `SunlitTurrets-1.0.1.jar`, add `SunlitTurrets-1.1.0.jar` and start the server.
-   Turrets and settings are kept.
-2. `language: zh_tw` in `config.yml` is replaced automatically by the new `language:` section (see
-   [Languages](#languages)), with a one-time note in the console. From then on each player sees their
-   own game language, and English when there is no file for it. (1.3.0 goes back to one language for
-   the whole server; see above.)
-3. The language files gain the new `turret-types` (turret names and descriptions) and `ammo-items`
-   (ammo names) automatically.
-4. Newly created config files have English comments. Files already on your server aren't changed.
-
-From 1.0.0 to 1.0.1:
-
-1. Stop the server, delete `SunlitTurrets-1.0.0.jar`, add `SunlitTurrets-1.0.1.jar` and start the server.
-   Turrets and settings are kept.
-2. New settings are added to `config.yml` automatically: `max-sight-checks-per-scan`,
-   `removal.trusted-can-remove` and `ammo.starting-ammo-only-new-items`. The defaults are the fixed
-   behaviour; nothing needs changing.
-3. 1.0.1 fixed these problems:
-   - When another protection plugin blocks placing or breaking, there are no more turrets without a
-     block, or items and ammo dropped while the block stays.
-   - Picking a turret up and placing it again no longer gives starting ammo again (it could be farmed
-     for free ammo before).
-   - Trusted players who can open the menu can no longer remove the owner's turret from the menu (it
-     can be allowed in the config).
-   - The siege turret's `EVERYONE_EXCEPT_FRIENDS` blast no longer hits players with the bypass
-     permission, players in creative or spectator mode, or players protected by peacekeeping.
-   - Next to big groups of mobs, the wall checks per scan are capped to reduce lag.
-
-From 0.x to 1.0.0:
-
-1. Stop the server, delete the old `SunlitTurrets-0.x.jar`, add `SunlitTurrets-1.0.0.jar` and start the server.
-2. **Placed turrets, levels, ammo, health and trusted lists are kept** (in `data/turrets.yml`).
-3. New settings in `config.yml` and `menus.yml` (for example `money` and `repair`) **are added
-   automatically**, and values you changed aren't overwritten.
-4. New bundled turret types and ammo kinds are **added once only**; ones you deleted aren't put back.
-5. New text in the language files (for example repair and money messages) is added automatically.
-   **Lists of lines aren't updated**, though, such as the hologram's `display.lines`: an old server's
-   language files don't gain the health line. To show health, either:
-   - add a `- "<health>"` line to `display.lines` and `display.lines-no-ammo` in each language file
-     (how health looks is set by `display.health` in the same section), or
-   - delete the language files and run `/st reload` or restart, so new ones are created (your text
-     changes are lost, so back them up first).
-6. Repair is off by default; set `repair.enabled` to `true` to use it. The bundled turrets' upgrade
-   costs haven't changed and still only cost items.
+- Remove `SunlitTurrets` and `BattleDrones` from the `plugins/` folder. Ironroost refuses to start while either is installed.
+- Nothing is imported: turrets, drones, coins and items from those plugins don't carry over.
+- The command is now `/ir turret ...` instead of `/st ...`, and `/ir reload` reloads everything.
+- Permissions are renamed: `sunlitturrets.admin` → `ironroost.admin`, `sunlitturrets.bypass` → `ironroost.bypass`,
+  and every other `sunlitturrets.<name>` → `ironroost.turret.<name>`. Update your permissions plugin.
 
 ---
 
 ## Known limits
 
 - This plugin **hasn't run on a real Paper 26.4 server yet**. Everything was tested automatically on a
-  simulated server (all 296 tests pass). Try it on a test server first.
+  simulated server (all 310 tests pass). Try it on a test server first.
 - The Towny, WorldGuard and Vault (economy) hooks were only tested with simulated data, not on a server with those
   plugins installed.
 - Turning heads, holograms and damage numbers use the game's display entities, and haven't been seen

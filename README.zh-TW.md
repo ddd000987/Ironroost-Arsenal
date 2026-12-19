@@ -1,10 +1,25 @@
-# SunlitTurrets（沐光小鎮砲塔）1.3.0
+# Ironroost 0.1.0
 
 [English](README.md) | 繁體中文
 
-給 Paper 26.4 伺服器用的砲塔插件。玩家放下砲塔方塊，砲塔會自動攻擊射程內的目標。
+> **Ironroost 是兩個插件合併而成：[SunlitTurrets](https://github.com/SunlitTown/SunlitTurrets) 和 MathiasMC 的
+> [BattleDrones](https://github.com/MathiasMC/BattleDrones)**（經由它的
+> [Paper 26.4 移植版](https://github.com/SunlitTown/BattleDrones-Paper26.4)）。
+>
+> 和原版的差異：
+> - 兩個插件合成一個：砲塔和無人機會共用同一套彈藥、同一套目標規則和同一套選單。
+> - 只有一個指令 `/ironroost`（簡寫 `/ir`），權限都以 `ironroost.` 開頭。
+> - 不會把任何使用統計送出去，也沒有更新檢查（BattleDrones 原本兩者都有）。
+> - 無人機改用 Vault 的錢或物品付費，不再用 BattleDrones 自己的 coins。
+> - 不匯入 SunlitTurrets 或 BattleDrones 的資料，伺服器從頭開始。
+> - 和 BattleDrones 一樣採用 GPL-3.0 授權，詳見 [NOTICE](NOTICE)。
+
+給 Paper 26.4 伺服器用的砲塔與無人機插件。玩家放下砲塔方塊，砲塔會自動攻擊射程內的目標。
 右鍵砲塔打開選單，可以設定要打玩家、怪物、動物還是其他生物，優先打誰，開關維和模式，
 管理信任名單、放彈藥、升級和修理。
+
+**目前狀態：開發初期。** 這一版只有砲塔。跟著主人的無人機正從 BattleDrones 搬過來，之後的版本才會加入。
+請先不要用在正式伺服器。
 
 這份說明是寫給伺服器主看的，不需要會寫程式。
 
@@ -21,9 +36,9 @@
 7. [權限](#權限)
 8. [語言](#語言)
 9. [維和模式怎麼用](#維和模式怎麼用)
-10. [用錢升級和修理（搭配 SunlitEconomy）](#用錢升級和修理搭配-sunliteconomy)
+10. [用錢升級和修理](#用錢升級和修理)
 11. [怎麼自訂砲塔種類](#怎麼自訂砲塔種類)
-12. [從舊版升級要注意的事](#從舊版升級要注意的事)
+12. [從 SunlitTurrets 或 BattleDrones 換過來](#從-sunlitturrets-或-battledrones-換過來)
 13. [已知限制](#已知限制)
 
 ---
@@ -58,10 +73,10 @@
 ## 安裝
 
 1. 確認伺服器是 **Paper 26.4**，Java 是 **25** 版。
-2. 把 `SunlitTurrets-1.3.0.jar` 放進伺服器的 `plugins/` 資料夾。
+2. 把 `Ironroost-0.1.0.jar` 放進伺服器的 `plugins/` 資料夾。
 3. （要用錢升級或修理的話）也裝好 Vault 和經濟插件，見下一節。
-4. 重開伺服器。第一次開服會自動產生 `plugins/SunlitTurrets/` 資料夾和所有設定檔。
-5. 給自己一座砲塔試試看：`/st give 你的名字 burst`，放下去，右鍵打開選單。
+4. 重開伺服器。第一次開服會自動產生 `plugins/Ironroost/` 資料夾和所有設定檔。
+5. 給自己一座砲塔試試看：`/ir turret give 你的名字 burst`，放下去，右鍵打開選單。
 
 開服時如果設定檔有寫錯的地方，後台會列出來，插件會用預設值繼續跑，不會整個壞掉。
 
@@ -73,7 +88,7 @@
 | --- | --- | --- |
 | Paper 26.4 | 一定要 | 伺服器本身 |
 | Vault | 不用 | 要「用錢升級」或「用錢修理」才需要 |
-| 經濟插件（例如 SunlitEconomy） | 不用 | 和 Vault 一起裝，才有錢可以扣 |
+| 支援 Vault 的經濟插件 | 不用 | 和 Vault 一起裝，才有錢可以扣 |
 | Towny | 不用 | 有裝會自動接上：限制砲塔放哪裡、不打同城鎮／同國家／盟友 |
 | WorldGuard | 不用 | 有裝會自動接上：禁止 PvP 的區域裡砲塔不打玩家 |
 | Triton（或其他翻譯插件） | 不用 | 想讓每位玩家看自己的語言才需要 |
@@ -85,7 +100,7 @@
 
 ## 設定檔在哪裡、怎麼改
 
-都在 `plugins/SunlitTurrets/` 底下：
+都在 `plugins/Ironroost/` 底下：
 
 | 檔案 | 放什麼 |
 | --- | --- |
@@ -95,7 +110,7 @@
 | `types/*.yml` | 一個檔案一種砲塔：方塊、名字、攻擊方式、每級數值、升級價錢、彈藥 |
 | `data/turrets.yml` | 已經放下的砲塔資料。**不要手動改** |
 
-改完任何一個檔案，在遊戲裡打 `/st reload` 就會生效，不用重開伺服器。已經放下的砲塔會照新設定跑。
+改完任何一個檔案，在遊戲裡打 `/ir reload` 就會生效，不用重開伺服器。已經放下的砲塔會照新設定跑。
 
 文字用 MiniMessage 格式寫顏色，例如 `<gold>金色字`、`<gray>灰色字`。
 
@@ -129,7 +144,7 @@
 信任名單上能開選單的人能不能用選單把砲塔拆走（`trusted-can-remove`，預設不行，只有主人和管理員能拆）。
 
 ### `commands`：指令
-`/st list` 每頁幾筆、`/st give` 一次最多給幾個。
+`/ir turret list` 每頁幾筆、`/ir turret give` 一次最多給幾個。
 
 ### `targeting`：怎麼選目標（每種可另設）
 中間有牆要不要打、打不打隱形或隱身的人、創造或旁觀模式、主人和主人的寵物、
@@ -172,7 +187,7 @@
 整個彈藥功能的開關、預設容量、打光時通知主人、拆除或被炸時彈藥怎麼處理、
 信任名單的人能不能放或拿彈藥、
 初始彈藥是不是只給全新的砲塔物品（`starting-ammo-only-new-items`，預設是，拆下來再放不會再送），以及**彈藥清單** `ammo.items`：
-預設有箭（1 發）、光靈箭（2 發）、TNT（4 發）和特製的「砲塔彈匣」（32 發，只有 `/st giveammo` 給的才算）。
+預設有箭（1 發）、光靈箭（2 發）、TNT（4 發）和特製的「砲塔彈匣」（32 發，只有 `/ir turret giveammo` 給的才算）。
 彈藥和升級材料只收普通物品：改過名字、有說明文字、有自訂模型或附魔的物品，以及別的插件做的物品都不會被收走。
 可以自己加新的彈藥種類。每種砲塔吃哪些彈藥寫在 `types/*.yml` 的 `ammo`。
 
@@ -182,8 +197,8 @@
 每一級的數值和價錢寫在 `types/*.yml` 的 `levels`。
 
 ### `money`：用錢
-要不要允許用錢付費、金額有小數時要不要無條件進位成整數（搭配 SunlitEconomy 請保持 `true`）。
-見[用錢升級和修理](#用錢升級和修理搭配-sunliteconomy)。
+要不要允許用錢付費、金額有小數時要不要無條件進位成整數（經濟插件只用整數時請保持 `true`）。
+見[用錢升級和修理](#用錢升級和修理)。
 
 ### `repair`：修理（預設關閉，每種可另設）
 花錢把受傷的砲塔補回血量。可以設定誰能修、每補 1 點血多少錢（0 = 免費）、最低收費、
@@ -229,57 +244,57 @@
 
 ## 指令
 
-主指令是 `/sunlitturrets`，可以簡寫成 `/st`、`/turret` 或 `/turrets`。打 `/st help` 會列出你能用的指令。
+主指令是 `/ironroost`，可以簡寫成 `/ir`。砲塔指令都在 `/ir turret` 底下；打 `/ir help` 或 `/ir turret help` 會列出你能用的指令。
 
 | 指令 | 用途 | 權限（預設誰有） |
 | --- | --- | --- |
-| `/st help` | 列出你能用的指令 | `sunlitturrets.command.help`（所有人） |
-| `/st types` | 列出所有砲塔種類 | `sunlitturrets.command.types`（所有人） |
-| `/st list [玩家\|all] [頁]` | 列出砲塔 | `sunlitturrets.command.list`（所有人）；看別人的要 `sunlitturrets.command.list.others`（OP） |
-| `/st info [編號]` | 看一座砲塔的資料（不打編號 = 看準星對著的那座） | `sunlitturrets.command.info`（所有人） |
-| `/st trust <玩家> [編號\|all]` | 把人加進信任名單（`all` = 你所有的砲塔；對方不用在線上，但要來過伺服器） | `sunlitturrets.command.trust`（所有人） |
-| `/st untrust <玩家> [編號\|all]` | 從信任名單移除 | `sunlitturrets.command.untrust`（所有人） |
-| `/st trusted [編號]` | 看信任名單 | `sunlitturrets.command.trusted`（所有人） |
-| `/st give <玩家> <種類> [數量] [等級]` | 給砲塔物品（可以直接給高等級的） | `sunlitturrets.command.give`（OP） |
-| `/st giveammo <玩家> <彈藥> [數量]` | 給彈藥（彈藥代號在 `config.yml` 的 `ammo.items`） | `sunlitturrets.command.giveammo`（OP） |
-| `/st setlevel <編號> <等級>` | 直接設定砲塔等級（不用付錢） | `sunlitturrets.command.setlevel`（OP） |
-| `/st setammo <編號> <發數>` | 直接設定砲塔彈藥（這樣給的不能拿出來） | `sunlitturrets.command.setammo`（OP） |
-| `/st sethealth <編號> <血量\|full>` | 直接設定砲塔血量 | `sunlitturrets.command.sethealth`（OP） |
-| `/st tp <編號>` | 傳送到砲塔 | `sunlitturrets.command.tp`（OP） |
-| `/st remove [編號]` | 管理員移除砲塔 | `sunlitturrets.command.remove`（OP） |
-| `/st pardon <玩家>` | 原諒玩家：維和砲塔不再因為他先前動手而打他 | `sunlitturrets.command.pardon`（OP） |
-| `/st reload` | 重新讀取所有設定 | `sunlitturrets.command.reload`（OP） |
+| `/ir turret help` | 列出你能用的指令 | `ironroost.turret.command.help`（所有人） |
+| `/ir turret types` | 列出所有砲塔種類 | `ironroost.turret.command.types`（所有人） |
+| `/ir turret list [玩家\|all] [頁]` | 列出砲塔 | `ironroost.turret.command.list`（所有人）；看別人的要 `ironroost.turret.command.list.others`（OP） |
+| `/ir turret info [編號]` | 看一座砲塔的資料（不打編號 = 看準星對著的那座） | `ironroost.turret.command.info`（所有人） |
+| `/ir turret trust <玩家> [編號\|all]` | 把人加進信任名單（`all` = 你所有的砲塔；對方不用在線上，但要來過伺服器） | `ironroost.turret.command.trust`（所有人） |
+| `/ir turret untrust <玩家> [編號\|all]` | 從信任名單移除 | `ironroost.turret.command.untrust`（所有人） |
+| `/ir turret trusted [編號]` | 看信任名單 | `ironroost.turret.command.trusted`（所有人） |
+| `/ir turret give <玩家> <種類> [數量] [等級]` | 給砲塔物品（可以直接給高等級的） | `ironroost.turret.command.give`（OP） |
+| `/ir turret giveammo <玩家> <彈藥> [數量]` | 給彈藥（彈藥代號在 `config.yml` 的 `ammo.items`） | `ironroost.turret.command.giveammo`（OP） |
+| `/ir turret setlevel <編號> <等級>` | 直接設定砲塔等級（不用付錢） | `ironroost.turret.command.setlevel`（OP） |
+| `/ir turret setammo <編號> <發數>` | 直接設定砲塔彈藥（這樣給的不能拿出來） | `ironroost.turret.command.setammo`（OP） |
+| `/ir turret sethealth <編號> <血量\|full>` | 直接設定砲塔血量 | `ironroost.turret.command.sethealth`（OP） |
+| `/ir turret tp <編號>` | 傳送到砲塔 | `ironroost.turret.command.tp`（OP） |
+| `/ir turret remove [編號]` | 管理員移除砲塔 | `ironroost.turret.command.remove`（OP） |
+| `/ir turret pardon <玩家>` | 原諒玩家：維和砲塔不再因為他先前動手而打他 | `ironroost.turret.command.pardon`（OP） |
+| `/ir reload` | 重新讀取所有設定 | `ironroost.turret.command.reload`（OP） |
 
-「編號」是每座砲塔的代碼，用 `/st list` 或 `/st info` 看得到。只打前幾碼也可以（例如 `/st info 3fa2`）。
+「編號」是每座砲塔的代碼，用 `/ir turret list` 或 `/ir turret info` 看得到。只打前幾碼也可以（例如 `/ir turret info 3fa2`）。
 
 ---
 
 ## 權限
 
-「OP」表示預設只有 OP 有；`sunlitturrets.admin` 也包含這些權限。用權限插件（例如 LuckPerms）可以改給任何群組。
+「OP」表示預設只有 OP 有；`ironroost.admin` 也包含這些權限。用權限插件（例如 LuckPerms）可以改給任何群組。
 
 | 權限 | 用途 | 預設 |
 | --- | --- | --- |
-| `sunlitturrets.use` | 打開自己砲塔的選單、改設定 | 所有人 |
-| `sunlitturrets.place` | 放置砲塔 | 所有人 |
-| `sunlitturrets.place.all` | 放置所有種類 | 所有人 |
-| `sunlitturrets.place.<種類>` | 只能放某一種（種類檔的 `permission` 留空時就用這個） | 照 `place.all` |
-| `sunlitturrets.upgrade` | 升級砲塔 | 所有人 |
-| `sunlitturrets.upgrade.free` | 升級不用付任何東西 | 沒有人 |
-| `sunlitturrets.repair` | 修理砲塔（`repair.enabled` 要打開） | 所有人 |
-| `sunlitturrets.repair.free` | 修理不用付錢 | 沒有人 |
-| `sunlitturrets.ammo.infinite` | 自己的砲塔不用彈藥 | 沒有人 |
-| `sunlitturrets.ammo.infinite.toggle` | 在彈藥頁幫單一砲塔開關無限彈藥 | OP |
-| `sunlitturrets.limit.<等級名>` | 數量上限改用 `limits.tiers.<等級名>` 的數字（內建 vip、mvp、unlimited） | 沒有人 |
-| `sunlitturrets.bypass` | 砲塔永遠不會打這個人 | 沒有人 |
-| `sunlitturrets.bypass.world` | 可以在禁止的世界放砲塔 | OP |
-| `sunlitturrets.bypass.limit` | 不受數量上限 | OP |
-| `sunlitturrets.bypass.spacing` | 不受砲塔間距 | OP |
-| `sunlitturrets.bypass.towny` | 不受 Towny 放置規則 | OP |
-| `sunlitturrets.bypass.area` | 可以在別人砲塔旁邊放方塊、改地形 | OP |
-| `sunlitturrets.admin` | 管理員：開任何砲塔的選單、改鎖住的選項、拆任何砲塔、修任何砲塔、用所有指令 | OP |
+| `ironroost.turret.use` | 打開自己砲塔的選單、改設定 | 所有人 |
+| `ironroost.turret.place` | 放置砲塔 | 所有人 |
+| `ironroost.turret.place.all` | 放置所有種類 | 所有人 |
+| `ironroost.turret.place.<種類>` | 只能放某一種（種類檔的 `permission` 留空時就用這個） | 照 `place.all` |
+| `ironroost.turret.upgrade` | 升級砲塔 | 所有人 |
+| `ironroost.turret.upgrade.free` | 升級不用付任何東西 | 沒有人 |
+| `ironroost.turret.repair` | 修理砲塔（`repair.enabled` 要打開） | 所有人 |
+| `ironroost.turret.repair.free` | 修理不用付錢 | 沒有人 |
+| `ironroost.turret.ammo.infinite` | 自己的砲塔不用彈藥 | 沒有人 |
+| `ironroost.turret.ammo.infinite.toggle` | 在彈藥頁幫單一砲塔開關無限彈藥 | OP |
+| `ironroost.turret.limit.<等級名>` | 數量上限改用 `limits.tiers.<等級名>` 的數字（內建 vip、mvp、unlimited） | 沒有人 |
+| `ironroost.bypass` | 砲塔永遠不會打這個人 | 沒有人 |
+| `ironroost.turret.bypass.world` | 可以在禁止的世界放砲塔 | OP |
+| `ironroost.turret.bypass.limit` | 不受數量上限 | OP |
+| `ironroost.turret.bypass.spacing` | 不受砲塔間距 | OP |
+| `ironroost.turret.bypass.towny` | 不受 Towny 放置規則 | OP |
+| `ironroost.turret.bypass.area` | 可以在別人砲塔旁邊放方塊、改地形 | OP |
+| `ironroost.admin` | 管理員：開任何砲塔的選單、改鎖住的選項、拆任何砲塔、修任何砲塔、用所有指令 | OP |
 
-`sunlitturrets.admin` **不包含** `bypass`、`upgrade.free`、`repair.free`、`ammo.infinite` 和 `limit.*`，
+`ironroost.admin` **不包含** `ironroost.bypass`、`upgrade.free`、`repair.free`、`ammo.infinite` 和 `limit.*`，
 這些要另外給，免得管理員一不小心就不會被打、升級不用錢。
 
 指令的權限見上一節的表格。
@@ -294,13 +309,13 @@
 language: zh_tw   # en_us = 英文（預設），zh_tw = 繁體中文
 ```
 
-選單、聊天訊息、頭頂資訊、傷害飄字和物品名字都用這個語言，所有玩家和後台都一樣。改完打 `/st reload`。
+選單、聊天訊息、頭頂資訊、傷害飄字和物品名字都用這個語言，所有玩家和後台都一樣。改完打 `/ir reload`。
 
-**改字**：所有文字都在 `lang/<代碼>.yml`。改你正在用的那個語言檔，改完 `/st reload`。
+**改字**：所有文字都在 `lang/<代碼>.yml`。改你正在用的那個語言檔，改完 `/ir reload`。
 把某一行改成 `""` 可以關掉那則訊息。你的檔案裡少了的項目，會先用同語言的內建檔案，再沒有就用英文。
 
 **加新語言**：把 `lang/en_us.yml` 複製成 `lang/<代碼>.yml`（例如日文 `ja_jp.yml`），翻譯引號裡的字，
-把 `language:` 改成 `ja_jp`，打 `/st reload`。不用改程式。
+把 `language:` 改成 `ja_jp`，打 `/ir reload`。不用改程式。
 
 **每位玩家看自己的語言**：這個插件本身不做，請用 Triton 這類翻譯插件，它會幫每位玩家翻譯插件的訊息。
 
@@ -308,9 +323,9 @@ language: zh_tw   # en_us = 英文（預設），zh_tw = 繁體中文
 
 - **已經拿在手上的物品**：物品的名字是做出來那一刻寫上去的，之後換語言也不會變。
   插件是用物品裡的隱藏標記認砲塔和彈藥，所以不管名字是哪種語言都能正常使用。
-- **後台紀錄和設定檔錯誤訊息**：開服和 `/st reload` 列出的「設定檔哪裡寫錯」是英文，
+- **後台紀錄和設定檔錯誤訊息**：開服和 `/ir reload` 列出的「設定檔哪裡寫錯」是英文，
   因為設定檔本身是英文，訊息裡會直接寫出設定項目的名稱，方便對照。
-- **`plugin.yml` 的指令和權限說明**：是英文。`/st help` 裡的說明會照語言顯示。
+- **`plugin.yml` 的指令和權限說明**：是英文。`/ir turret help` 裡的說明會照語言顯示。
 
 **從舊版換上來時**：1.1.0 到 1.2.0 用的 `language:` 區塊（每位玩家看自己的語言）會自動換成
 `language: <代碼>`，用舊的 `default`（通常是 `en_us`），後台會提醒一次。
@@ -338,17 +353,17 @@ language: zh_tw   # en_us = 英文（預設），zh_tw = 繁體中文
 **其他：**
 - `default-on: true` 可以讓新放下的砲塔一開始就是維和模式。
 - `spare-animals`、`spare-others` 可以讓維和中的砲塔也不打動物、其他生物。
-- 管理員可以用 `/st pardon <玩家>` 原諒某人，砲塔就不會再因為他剛才動手而打他。
+- 管理員可以用 `/ir turret pardon <玩家>` 原諒某人，砲塔就不會再因為他剛才動手而打他。
 - 信任名單、同城鎮（有 Towny 時）的人照樣不會被打。
 - 想讓某種砲塔的維和規則不一樣，在那種的 `types/*.yml` 寫 `peacekeeping:` 段落覆寫。
 - 想整個關掉這個功能：`peacekeeping.enabled: false`，選單上就不會有這個按鈕。
 
 ---
 
-## 用錢升級和修理（搭配 SunlitEconomy）
+## 用錢升級和修理
 
 ### 要準備什麼
-伺服器要裝 **Vault** 和一個**經濟插件**（例如沐光小鎮的 SunlitEconomy）。
+伺服器要裝 **Vault** 和一個**經濟插件**（任何支援 Vault 的都可以）。
 砲塔插件透過 Vault 扣錢和退錢，不需要另外設定。
 
 沒裝的話：要付錢的升級在選單上會顯示「無法使用」，不能升；修理按鈕會說明現在不能付錢。
@@ -380,16 +395,10 @@ levels:
 某種砲塔想要不同價錢，在那種的 `types/*.yml` 寫 `repair:` 段落，例如 `money-per-health: 5`。
 `money-per-health: 0` 是免費修理，不需要經濟插件。
 
-### 搭配 SunlitEconomy 時錢去哪裡
-我們讀過 SunlitEconomy 的程式，結論是：
-
-- **扣的錢會回到國庫**。玩家付的升級費、修理費不會憑空消失。
-- **退的錢從國庫出**。升級失敗退錢時，錢從國庫付回給玩家，不會憑空變出來。
-- SunlitEconomy 對每個插件有每日發錢上限，但**同一天先收進國庫的錢可以抵退款**，
-  所以馬上退回剛扣的錢不會被上限卡住。
-- SunlitEconomy 只用整數。如果價錢有小數（例如修理 2.5 元），砲塔插件會**無條件進位**（變成 3 元），
-  選單上顯示的就是實際要付的錢。`money.whole-amounts` 請保持 `true`。
-- 不需要 SunlitEconomy 的特別設定，用 Vault 就是正確的方式。
+### 錢去哪裡
+錢經由 Vault 交給你的經濟插件處理。付出去的錢是消失，還是進到某個帳戶（例如伺服器國庫），由經濟插件決定。
+有些經濟插件只用整數，這時請讓 `money.whole-amounts` 保持 `true`，有小數的價錢會無條件進位，
+選單上顯示的就是實際要付的錢。
 
 如果退錢真的失敗（例如經濟插件出錯），後台會印出「退錢給 誰 失敗、多少錢、請管理員手動補給」，
 玩家也會收到訊息，請照後台的金額手動補給他。
@@ -398,13 +407,13 @@ levels:
 
 ## 怎麼自訂砲塔種類
 
-1. 打開 `plugins/SunlitTurrets/types/example-custom.yml`（毒液砲塔範本，每一項都有註解）。
+1. 打開 `plugins/Ironroost/types/example-custom.yml`（毒液砲塔範本，每一項都有註解）。
 2. **複製**這個檔案，檔名隨便取，例如 `poison.yml`。
 3. 改裡面的 `id`（每種不能重複，只能用英文小寫、數字、`_`、`-`），把 `enabled` 改成 `true`。
 4. 改方塊、攻擊方式和數值（不要和別種砲塔用同一種方塊）。名字和說明寫在語言檔的 `turret-types.<id>`，
    寫在你用的語言檔裡（沒寫的話會用英文的，英文也沒寫就顯示 id）。
-5. 打 `/st reload`。有寫錯的地方會在聊天室和後台列出來。
-6. 用 `/st give <玩家> <id>` 拿到新砲塔。
+5. 打 `/ir reload`。有寫錯的地方會在聊天室和後台列出來。
+6. 用 `/ir turret give <玩家> <id>` 拿到新砲塔。
 
 **可以改的東西（範本裡都有範例）：**
 
@@ -413,7 +422,7 @@ levels:
 | `block`、`item-model` | 外觀：方塊、資源包模型 |
 | `display-name`、`lore` | 選填。寫了的話所有人都看到這段文字，不分語言；不寫就用語言檔的 `turret-types.<id>` |
 | `attack` | 攻擊方式：`burst`（瞬間命中）、`siege`（拋物線炸彈）、`slowness`（藥水效果）、`healing`（補血） |
-| `permission` | 放這種砲塔要的權限（留空 = `sunlitturrets.place.<id>`） |
+| `permission` | 放這種砲塔要的權限（留空 = `ironroost.turret.place.<id>`） |
 | `damage-type` | 傷害種類，影響護甲和死亡訊息（例如 `minecraft:magic` 會無視護甲） |
 | `defaults`、`player-can-change`、`allowed-priorities` | 剛放下時打誰、玩家能不能自己改 |
 | `ammo` | 要不要彈藥、吃哪些、每發用幾發、剛放下附幾發 |
@@ -429,71 +438,19 @@ levels:
 
 ---
 
-## 從舊版升級要注意的事
+## 從 SunlitTurrets 或 BattleDrones 換過來
 
-從 1.2.0 換成 1.3.0：
-
-1. 關伺服器，把 `SunlitTurrets-1.2.0.jar` 刪掉，放進 `SunlitTurrets-1.3.0.jar`，開伺服器。砲塔和設定都會保留。
-2. 改了什麼：全伺服器改用同一種語言。`config.yml` 的 `language:` 區塊會自動換成 `language: <代碼>`，
-   用舊的 `default`（通常是 `en_us`）。想讓所有人看中文，改成 `language: zh_tw` 再打 `/st reload`。
-   想讓每位玩家看自己的語言，請用 Triton 這類翻譯插件。
-
-從 1.1.1 換成 1.2.0：
-
-1. 關伺服器，把 `SunlitTurrets-1.1.1.jar` 刪掉，放進 `SunlitTurrets-1.2.0.jar`，開伺服器。砲塔和設定都會保留，`config.yml` 會自動加上新的 `no-pvp-areas` 區塊。
-2. 改了什麼：
-   - **禁止 PvP 的地方**（預設開啟）：砲塔不再打這些地方的玩家。想維持舊的行為，把 `no-pvp-areas.enabled` 設成 `false`。
-   - **彈藥和升級材料**不再收特殊物品（改過名字、有說明文字、自訂模型、附魔，或別的插件做的）。普通的箭、TNT 等照常能用，砲塔裡已經裝的彈藥也都保留。如果你是故意拿改名或特製的物品當彈藥，請改成 `custom: true` 的彈藥種類，用 `/st giveammo` 發給玩家。
-   - **Towny 出錯時**：以前只要出錯一次，城鎮規則就整個關掉到重開伺服器（等於全部放行）。現在出錯期間，城鎮規則管得到的地方不能放砲塔、砲塔也先不打玩家，插件每分鐘再試一次。
-
-從 1.1.0 換成 1.1.1：
-
-1. 關伺服器，把 `SunlitTurrets-1.1.0.jar` 刪掉，放進 `SunlitTurrets-1.1.1.jar`，開伺服器。砲塔和設定都會保留，設定不用改。
-2. 1.1.1 修了這些問題：
-   - 用過 `/st reload` 之後，砲塔會停火一段時間（伺服器開多久就停多久）。現在重新載入後照常開火。
-   - 本插件已經擋下的放置（數量上限、Towny、世界、權限），如果被別的插件放行，砲塔還是會被做出來。現在會再檢查一次，不符合規則就把放置取消。
-   - 離線玩家的紀錄會一直留到重開伺服器，人多的伺服器會越積越多。現在只記有砲塔的主人，而且只留到離線寬限時間用不到為止。
-   - 傷害數字只在附近有玩家看得到時才產生；遠處或其他世界的玩家不會再讓它多產生一份他們語言的數字。
-   - 砲塔上方的浮空字只有內容真的變了才重新產生。
-
-從 1.0.1 換成 1.1.0：
-
-1. 關伺服器，把 `SunlitTurrets-1.0.1.jar` 刪掉，放進 `SunlitTurrets-1.1.0.jar`，開伺服器。砲塔和設定都會保留。
-2. `config.yml` 的 `language: zh_tw` 會自動換成新的 `language:` 區塊（見[語言](#語言)），
-   後台會提醒一次。之後每位玩家看自己遊戲語言的文字，找不到就用英文。（1.3.0 又改回全伺服器一種語言，見上面。）
-3. 語言檔會自動補上新的 `turret-types`（砲塔名字和說明）和 `ammo-items`（彈藥名字）。
-4. 新產生的設定檔註解改成英文；你伺服器上已經有的檔案不會被改掉。
-
-從 1.0.0 換成 1.0.1：
-
-1. 關伺服器，把 `SunlitTurrets-1.0.0.jar` 刪掉，放進 `SunlitTurrets-1.0.1.jar`，開伺服器。砲塔和設定都會保留。
-2. 新的設定會自動補進 `config.yml`：`max-sight-checks-per-scan`、`removal.trusted-can-remove`、
-   `ammo.starting-ammo-only-new-items`。預設值就是修好之後的行為，不用動。
-3. 1.0.1 修了這些問題（詳細見 `獨立檢查報告.md`）：
-   - 別的保護插件擋住放置或敲掉時，不會再多出「沒有方塊的砲塔」或「方塊還在卻掉出物品和彈藥」。
-   - 拆下來再放回去不會再送一次初始彈藥（之前可以一直拆裝刷免費彈藥）。
-   - 信任名單上能開選單的人，不能再用選單把主人的砲塔拆走（可以在設定打開）。
-   - 攻城砲的 `EVERYONE_EXCEPT_FRIENDS` 爆炸範圍，現在也不會炸到有 bypass 權限、創造／旁觀模式和受維和保護的玩家。
-   - 旁邊有大群生物時，每次找目標的「有沒有牆」檢查有上限，減少卡頓。
-
-從 0.x 版換成 1.0.0：
-
-1. 關伺服器，把舊的 `SunlitTurrets-0.x.jar` 刪掉，放進 `SunlitTurrets-1.0.0.jar`，開伺服器。
-2. **已經放下的砲塔、等級、彈藥、血量、信任名單都會保留**（存在 `data/turrets.yml`）。
-3. `config.yml`、`menus.yml` 裡新版本多出來的設定（例如 `money`、`repair`）**會自動補上**，你改過的值不會被蓋掉。
-4. 新的內建砲塔種類檔和新的彈藥種類只會**自動加一次**；你刪掉的不會被補回來。
-5. 語言檔裡新的文字（例如修理、用錢的訊息）會自動補上。**但是「一整串」的文字不會自動更新**，例如
-   頭頂資訊的 `display.lines`：舊伺服器的語言檔不會自動多出「血量」那一行。想顯示血量，二選一：
-   - 在 `lang/zh_tw.yml`（和 `lang/en_us.yml`）的 `display.lines` 和 `display.lines-no-ammo`
-     各自加一行 `- "<health>"`（血量的樣子由同一段的 `display.health` 決定）；
-   - 或是把語言檔刪掉，打 `/st reload` 或重開，讓插件重新產生一份新的（你改過的文字會不見，請先備份）。
-6. 修理功能預設關閉，要用請把 `repair.enabled` 改成 `true`。內建砲塔的升級價錢沒有變，仍然只收物品。
+- 把 `SunlitTurrets` 和 `BattleDrones` 從 `plugins/` 資料夾移走。只要還裝著其中一個，Ironroost 就不會啟動。
+- 不會匯入任何資料：那兩個插件的砲塔、無人機、coins 和物品都不會帶過來。
+- 指令從 `/st ...` 改成 `/ir turret ...`，`/ir reload` 會重新載入全部設定。
+- 權限改名：`sunlitturrets.admin` → `ironroost.admin`、`sunlitturrets.bypass` → `ironroost.bypass`，
+  其他的 `sunlitturrets.<名稱>` 都改成 `ironroost.turret.<名稱>`。請更新權限插件的設定。
 
 ---
 
 ## 已知限制
 
-- 這個插件**還沒在真的 Paper 26.4 伺服器上跑過**，所有功能都是用模擬的伺服器自動測試（共 296 項測試全部通過）。
+- 這個插件**還沒在真的 Paper 26.4 伺服器上跑過**，所有功能都是用模擬的伺服器自動測試（共 310 項測試全部通過）。
   第一次上線建議先在測試伺服器試一輪。
 - 和 Towny、WorldGuard、Vault（經濟插件）的連接只用模擬資料測過，還沒在真的裝了這些插件的伺服器上試過。
 - 轉頭動畫、頭頂文字、飄字用的是遊戲內建的顯示實體，在不同材質包下的樣子沒有實際看過。
