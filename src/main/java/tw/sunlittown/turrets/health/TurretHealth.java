@@ -107,10 +107,15 @@ public final class TurretHealth {
     }
 
     public double max(Turret t, TurretType type) {
+        return maxAt(type, t.level());
+    }
+
+    /** The most health a turret of this type has at this level. */
+    public double maxAt(TurretType type, int level) {
         if (type == null) {
             return global.defaultMax();
         }
-        return Math.max(1, type.stats(t.level()).extra("health", rules(type).defaultMax()));
+        return Math.max(1, type.stats(level).extra("health", rules(type).defaultMax()));
     }
 
     public double damageTaken(Turret t) {

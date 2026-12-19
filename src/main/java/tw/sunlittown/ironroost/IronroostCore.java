@@ -1,6 +1,8 @@
 package tw.sunlittown.ironroost;
 
 import tw.sunlittown.ironroost.core.GameClock;
+import tw.sunlittown.ironroost.core.UnitPorts;
+import tw.sunlittown.ironroost.turret.TurretAdapter;
 import tw.sunlittown.turrets.TurretsCore;
 import tw.sunlittown.turrets.platform.Platform;
 
@@ -12,7 +14,7 @@ import java.util.random.RandomGenerator;
 /**
  * The whole plugin without the server, and its one place to start and stop. It owns the shared clock and
  * the turret part ({@link TurretsCore}); the drone part joins here in later milestones. Nothing else
- * schedules repeating work on its own.
+ * schedules repeating work on its own. Shared code reaches units of either kind through {@link #units()}.
  */
 public final class IronroostCore {
 
@@ -22,12 +24,14 @@ public final class IronroostCore {
     private final Platform platform;
     private final GameClock clock = new GameClock();
     private final TurretsCore turrets;
+    private final UnitPorts units = new UnitPorts();
     private Runnable clockTask;
     private boolean running;
 
     public IronroostCore(Platform platform, RandomGenerator random) {
         this.platform = platform;
         this.turrets = new TurretsCore(platform, random);
+        units.register(new TurretAdapter(turrets));
     }
 
     /** Starts everything. Calling it while already running does nothing. */
@@ -63,6 +67,11 @@ public final class IronroostCore {
 
     public TurretsCore turrets() {
         return turrets;
+    }
+
+    /** Every kind of unit through one contract: turrets now, drones from M07. */
+    public UnitPorts units() {
+        return units;
     }
 
     public Platform platform() {
