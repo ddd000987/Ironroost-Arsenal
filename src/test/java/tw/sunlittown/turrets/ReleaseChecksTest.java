@@ -165,7 +165,7 @@ class ReleaseChecksTest {
         YamlConfiguration c = bundled("config.yml");
         assertFalse(c.getBoolean("repair.enabled"), "repairs are off until the owner turns them on");
         assertTrue(c.getBoolean("money.enabled"));
-        assertTrue(c.getBoolean("money.whole-amounts"), "SunlitEconomy uses whole amounts");
+        assertTrue(c.getBoolean("money.whole-amounts"), "whole amounts by default until M09 reviews it");
         assertFalse(c.getBoolean("on-hit-effects.commands.enabled"), "console commands are off");
         assertFalse(c.getBoolean("peacekeeping.default-on"));
         assertFalse(c.getBoolean("owner-offline.stop-firing"));

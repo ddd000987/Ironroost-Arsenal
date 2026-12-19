@@ -437,7 +437,7 @@ public final class TurretsCore {
         if (!money.enabled()) {
             found.add("config.yml money.enabled is false: money for " + what + " can't be paid (the menu shows it as unavailable)");
         } else if (!platform.wallet().active()) {
-            found.add("No economy plugin found (needs Vault plus an economy plugin such as SunlitEconomy): money for " + what
+            found.add("No economy plugin found (needs Vault plus an economy plugin that works with Vault): money for " + what
                     + " can't be paid for now, and the menu shows it as unavailable");
         }
     }

@@ -66,6 +66,20 @@ class PackagingTest {
     }
 
     @Test
+    void noParticularServersPluginIsNamed() throws Exception {
+        // a general plugin: money goes through any Vault economy, so no one server's own plugin is named
+        List<String> found = new ArrayList<>();
+        for (String root : List.of("src/main/resources", "src/main/java")) {
+            for (Path f : sources(root)) {
+                if (Files.readString(f).contains("SunlitEconomy")) {
+                    found.add(f.getFileName().toString());
+                }
+            }
+        }
+        assertEquals(List.of(), found);
+    }
+
+    @Test
     void nothingSendsDataOutOrChecksForUpdates() throws Exception {
         List<String> found = new ArrayList<>();
         for (Path f : sources("src/main/java")) {

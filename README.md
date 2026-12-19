@@ -504,7 +504,7 @@ You can also change the five bundled types by editing their files. To drop one, 
 ## Known limits
 
 - This plugin **hasn't run on a real Paper 26.4 server yet**. Everything was tested automatically on a
-  simulated server (all 310 tests pass). Try it on a test server first.
+  simulated server (all 312 tests pass). Try it on a test server first.
 - The Towny, WorldGuard and Vault (economy) hooks were only tested with simulated data, not on a server with those
   plugins installed.
 - Turning heads, holograms and damage numbers use the game's display entities, and haven't been seen

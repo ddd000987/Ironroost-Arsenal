@@ -336,13 +336,13 @@ upgrade:
   keep-level-on-pick-up: true
 
 # ---------------------------------------------------------------- Money
-# Paying with money (money in upgrade costs, repairs) needs Vault and an economy plugin (for example SunlitEconomy).
+# Paying with money (money in upgrade costs, repairs) needs Vault and any economy plugin that works with Vault.
 # Without them, anything that costs money shows as unavailable in the menu; nothing breaks and nothing becomes free.
-# With SunlitEconomy, money paid goes to the treasury and refunds come from it, so no money appears or disappears.
+# Where the money paid goes (gone, or into an account such as a server treasury) is up to the economy plugin.
 money:
   # false = everything that costs money is unavailable (levels with money in their cost can't be bought)
   enabled: true
-  # Round amounts with decimals up to whole numbers (SunlitEconomy only uses whole numbers; keep true)
+  # Round amounts with decimals up to whole numbers (for economy plugins that only use whole numbers)
   whole-amounts: true
 
 # ---------------------------------------------------------------- Repair

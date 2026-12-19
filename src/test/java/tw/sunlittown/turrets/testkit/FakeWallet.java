@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * A stand-in economy that works like SunlitEconomy: a fixed total, money taken goes back to the treasury and
+ * A stand-in economy with a fixed total (like an economy plugin with a server treasury): money taken goes back to the treasury and
  * money given comes out of it, and fractions are taken rounded up.
  */
 public final class FakeWallet implements Wallet {
