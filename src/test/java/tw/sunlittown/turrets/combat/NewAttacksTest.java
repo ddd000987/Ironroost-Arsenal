@@ -221,4 +221,112 @@ class NewAttacksTest {
         assertEquals(6.0, t.platform.actions.healed.get(wolf));
         assertNull(t.platform.actions.healed.get(other));
     }
+
+    // ------------------------------------------------------------------ M06: landing checks (R08, H03, plan 5.3)
+
+    @Test
+    void aShellChecksTheRulesAgainWhereItLands() {
+        accurate("siege");
+        Turret turret = t.placeType(owner, "siege", TestCore.pos(0, 64, 0));
+        turret.settings().setTargets(tw.sunlittown.ironroost.target.TargetCategory.PLAYERS, true);
+        t.platform.regions.installed = true;
+        for (String mode : new String[] {"TARGET_ONLY", "VALID_TARGETS", "EVERYONE_EXCEPT_FRIENDS"}) {
+            t.edit("weapons/siege.yml", currentSplash(), "splash-hits: " + mode);
+            Mocks.TestPlayer p = Mocks.player(t.platform, "P" + mode).at(10, 64, 0);
+            t.platform.entities.add(p.player);
+            t.platform.hits.clear();
+            t.fire();
+            assertEquals(1, t.platform.visuals.lobs.size(), mode);
+            // while the shell flies, the player walks into a region where PvP is denied
+            t.platform.regions.denyPvp(10, 0);
+            t.platform.visuals.landAll();
+            assertEquals(0, damageTo(p.player), mode + ": even the aimed-at target is spared where it lands");
+            t.platform.regions.pvpOffColumns.clear();
+            t.platform.entities.remove(p.player);
+        }
+    }
+
+    String currentSplash() {
+        try {
+            String text = java.nio.file.Files.readString(dir.resolve("weapons/siege.yml"));
+            var m = java.util.regex.Pattern.compile("splash-hits: [A-Z_]+").matcher(text);
+            assertTrue(m.find());
+            return m.group();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    @Test
+    void theWidestSplashKeepsEverySafetyRule() {
+        accurate("siege");
+        t.placeType(owner, "siege", TestCore.pos(0, 64, 0));
+        t.edit("weapons/siege.yml", "splash-hits: VALID_TARGETS", "splash-hits: EVERYONE_EXCEPT_FRIENDS");
+        Zombie aimed = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 10, 64, 0, 20);
+        Cow cow = Mocks.mob(Cow.class, EntityType.COW, 11, 64, 0, 10);
+        Mocks.TestPlayer protectedOne = Mocks.player(t.platform, "Safe").at(11, 64, 1);
+        Mocks.TestPlayer creative = Mocks.player(t.platform, "Creative").at(10, 64, 1);
+        creative.gameMode = org.bukkit.GameMode.CREATIVE;
+        Mocks.TestPlayer open = Mocks.player(t.platform, "Open").at(9, 64, 1);
+        for (Object e : new Object[] {aimed, cow, protectedOne.player, creative.player, open.player}) {
+            t.platform.entities.add((org.bukkit.entity.LivingEntity) e);
+        }
+        tw.sunlittown.turrets.testkit.FakeHook lands = new tw.sunlittown.turrets.testkit.FakeHook("Lands").denyPvp(11, 1);
+        t.platform.extraHooks.add(lands);
+        t.core.reload();
+        t.fire();
+        t.platform.visuals.landAll();
+        assertTrue(damageTo(cow) > 0, "everyone but friends: the owner's own choices are relaxed");
+        assertTrue(damageTo(open.player) > 0);
+        assertEquals(0, damageTo(protectedOne.player), "a protection plugin's no-PvP land is never relaxed");
+        assertEquals(0, damageTo(creative.player), "nor the game-mode rule");
+    }
+
+    @Test
+    void aShellLandsOnceAndHurtsEachVictimOnce() {
+        accurate("siege");
+        t.placeType(owner, "siege", TestCore.pos(0, 64, 0));
+        Zombie aimed = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 10, 64, 0, 20);
+        t.platform.entities.add(aimed);
+        t.platform.entities.add(aimed); // the server lists it twice
+        t.fire();
+        var lob = t.platform.visuals.lobs.getFirst();
+        lob.onLand().run();
+        lob.onLand().run(); // and calls back twice
+        assertEquals(8.0, damageTo(aimed), 1e-9);
+        assertEquals(1, t.platform.visuals.blasts.size());
+    }
+
+    @Test
+    void shellsOfARemovedTurretLandWithoutEffectAndLandingCostsNothing() {
+        accurate("siege");
+        Turret turret = t.placeType(owner, "siege", TestCore.pos(0, 64, 0));
+        Zombie aimed = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 10, 64, 0, 20);
+        t.platform.entities.add(aimed);
+        t.fire();
+        long afterLaunch = turret.ammo();
+        t.platform.visuals.landAll();
+        assertEquals(afterLaunch, turret.ammo(), "paid at launch; landing and splash cost nothing and give nothing back");
+        assertTrue(damageTo(aimed) > 0);
+
+        t.platform.hits.clear();
+        t.fire();
+        t.core.service().forget(turret);
+        t.platform.visuals.landAll();
+        assertTrue(t.platform.hits.isEmpty(), "its turret is gone: no damage");
+        assertEquals(1, t.platform.visuals.blasts.size(), "and no blast");
+    }
+
+    @Test
+    void aCancelledSlownessHitDoesntSlow() {
+        t.placeType(owner, "slowness", TestCore.pos(0, 64, 0));
+        Zombie z = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 4, 64, 0, 20);
+        t.platform.entities.add(z);
+        t.platform.damageOutcome = e -> tw.sunlittown.ironroost.combat.DamageOutcome.CANCELLED;
+        t.fire();
+        assertTrue(t.platform.actions.potions.isEmpty(), "the hit was cancelled, so no slowness (R07)");
+        t.platform.damageOutcome = e -> tw.sunlittown.ironroost.combat.DamageOutcome.DEALT;
+        t.fire();
+        assertEquals(1, t.platform.actions.potions.size());
+    }
 }

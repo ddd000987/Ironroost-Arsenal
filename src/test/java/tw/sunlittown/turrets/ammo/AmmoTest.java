@@ -88,7 +88,7 @@ class AmmoTest {
         Turret turret = t.placeNew(bob, at);
         zombieAt(3);
         for (int i = 0; i < 400; i++) {
-            t.core.ticker().run();
+            t.core.ticker().runTicks(5);
         }
         assertEquals(32, shots(), "one round per target hit, 32 rounds");
         assertEquals(0, turret.ammo());
@@ -109,7 +109,7 @@ class AmmoTest {
         assertEquals(0, turret.ammo());
         t.platform.hits.clear();
         for (int i = 0; i < 20; i++) {
-            t.core.ticker().run();
+            t.core.ticker().runTicks(5);
         }
         assertEquals(0, t.platform.hits.size(), "no ammo, no shots");
     }
@@ -123,7 +123,7 @@ class AmmoTest {
         assertEquals(27, turret.ammo());
         ammo().setByCommand(turret, 4);
         for (int i = 0; i < 20; i++) {
-            t.core.ticker().run();
+            t.core.ticker().runTicks(5);
         }
         assertEquals(4, turret.ammo(), "4 rounds is less than one shot");
     }
@@ -134,20 +134,20 @@ class AmmoTest {
         Turret turret = t.placeNew(bob, at);
         zombieAt(3);
         for (int i = 0; i < 40; i++) {
-            t.core.ticker().run();
+            t.core.ticker().runTicks(5);
         }
         assertEquals(10, shots());
         assertEquals(32, turret.ammo(), "nothing used");
         t.platform.players.remove(bob.id);
         for (int i = 0; i < 40; i++) {
-            t.core.ticker().run();
+            t.core.ticker().runTicks(5);
         }
         assertEquals(32, turret.ammo(), "still infinite while Bob is offline");
 
         t.edit("config.yml", "remember-offline-permission: true", "remember-offline-permission: false");
         assertFalse(ammo().isInfinite(turret));
         for (int i = 0; i < 200; i++) {
-            t.core.ticker().run();
+            t.core.ticker().runTicks(5);
         }
         assertTrue(turret.ammo() < 32, "now the offline owner's turret uses ammo");
     }
@@ -163,7 +163,7 @@ class AmmoTest {
         assertNull(openAmmo(bob, turret).at(8), "the owner doesn't");
         zombieAt(3);
         for (int i = 0; i < 40; i++) {
-            t.core.ticker().run();
+            t.core.ticker().runTicks(5);
         }
         assertEquals(32, turret.ammo());
     }
@@ -308,7 +308,7 @@ class AmmoTest {
         assertNull(t.platform.openMenus.get(bob.player).at(OPTIONS_AMMO), "no ammo button");
         zombieAt(3);
         for (int i = 0; i < 400; i++) {
-            t.core.ticker().run();
+            t.core.ticker().runTicks(5);
         }
         assertEquals(100, shots());
     }
@@ -320,7 +320,7 @@ class AmmoTest {
         assertEquals(0, turret.ammo());
         zombieAt(3);
         for (int i = 0; i < 40; i++) {
-            t.core.ticker().run();
+            t.core.ticker().runTicks(5);
         }
         assertEquals(10, shots());
     }

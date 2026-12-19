@@ -512,6 +512,7 @@ status:
   plugins: "<gray>選配插件：<white><plugins>"
   plugin-found: "<green><name>"
   plugin-missing: "<gray><name>（未偵測到）"
+  protection-required: "<red>缺少必要的保護插件：<white><plugins></white><red>；在它們裝好之前，設備不會攻擊玩家"
 migrate:
   usage: "<red>用法：/<label> migrate-storage sqlite mysql <伺服器名稱>"
   console-only: "<red>請在伺服器後台執行。"

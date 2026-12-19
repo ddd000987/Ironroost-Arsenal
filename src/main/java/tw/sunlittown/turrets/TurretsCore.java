@@ -20,6 +20,8 @@ import tw.sunlittown.ironroost.weapon.WeaponLoader;
 import tw.sunlittown.ironroost.weapon.WeaponRegistry;
 import tw.sunlittown.turrets.combat.BurstAttack;
 import tw.sunlittown.ironroost.target.Friends;
+import tw.sunlittown.ironroost.core.GameClock;
+import tw.sunlittown.ironroost.combat.RuntimeTable;
 import tw.sunlittown.turrets.combat.HealingAttack;
 import tw.sunlittown.turrets.combat.SiegeAttack;
 import tw.sunlittown.turrets.combat.SlownessAttack;
@@ -93,6 +95,10 @@ public final class TurretsCore {
     private final WeaponRegistry weapons = new WeaponRegistry();
     private volatile UnitCatalog catalog = UnitCatalog.EMPTY;
     private final FilterChain filters = new FilterChain();
+    private final GameClock clock;
+    private final boolean ownsClock;
+    /** Every turret's timers and lock, kept across reloads (plan 3.2 UnitRuntime). */
+    private final RuntimeTable runtimes = new RuntimeTable();
     /** The installed protection plugins with the settings in use (made again on every reload). */
     private volatile tw.sunlittown.ironroost.hooks.ProtectionHooks protection;
     private final CombatHooks hooks = new CombatHooks();
@@ -134,6 +140,17 @@ public final class TurretsCore {
     private volatile List<String> reloadErrors = List.of();
 
     public TurretsCore(Platform platform, RandomGenerator random) {
+        this(platform, random, new GameClock(), true);
+    }
+
+    /**
+     * @param clock     the plugin's one clock
+     * @param ownsClock true if the turret loop moves the clock on itself (the turret part running alone, as in tests);
+     *                  false when the plugin core moves it once per tick
+     */
+    public TurretsCore(Platform platform, RandomGenerator random, GameClock clock, boolean ownsClock) {
+        this.clock = clock;
+        this.ownsClock = ownsClock;
         this.platform = platform;
         this.random = random;
         this.protection = tw.sunlittown.ironroost.hooks.ProtectionHooks.none(platform.logger());
@@ -146,6 +163,15 @@ public final class TurretsCore {
             }
         });
         this.menus = new Menus(platform, types);
+        // a turret that leaves the list (removed, broken, destroyed…) loses its lock and timers, and its shells in the
+        // air land without effect
+        service.forgetListeners.add(t -> {
+            if (ticker != null) {
+                ticker.forget(t);
+            } else {
+                runtimes.forget(t.id());
+            }
+        });
         tw.sunlittown.ironroost.target.WorldView view = TargetSelector.view(platform.worlds());
         BuiltinFilters.registerAll(filters, view);
         tw.sunlittown.ironroost.hooks.ProtectionFilters.register(filters, () -> protection);
@@ -170,6 +196,14 @@ public final class TurretsCore {
         upgrades.registerCostKind(MoneyCost.kind(platform, this::money, this::lang));
         UpgradeButtons.registerAll(menus, service, upgrades, ammo);
         this.health = new TurretHealth(platform, turrets, types, service, rules, this::lang, random);
+        // a turret with no health left doesn't fire (plan 5.2 step 1); one at 0 that wasn't destroyed only happens
+        // when an admin sets it there, and it fires again once repaired
+        hooks.gates.add(new CombatHooks.FireGate() {
+            public String id() { return "health"; }
+            public boolean canFire(Turret t, TurretType type) {
+                return !health.enabled(type) || health.current(t, type) > 0;
+            }
+        });
         this.repair = new RepairService(platform, types, service, health, this::money, this::lang);
         RepairButtons.registerAll(menus, service, repair, health, platform);
         this.displays = new TurretDisplays(platform, turrets, types, service, ammo, health, this::lang);
@@ -198,6 +232,10 @@ public final class TurretsCore {
     /** The weapons and unit types (turrets and drones) in use, with every level's numbers worked out. */
     public UnitCatalog catalog() { return catalog; }
     public FilterChain filters() { return filters; }
+    /** The plugin's one clock. */
+    public GameClock clock() { return clock; }
+    /** Every turret's timers and lock. */
+    public RuntimeTable runtimes() { return runtimes; }
     /** The installed protection plugins (WorldGuard, Towny, Lands, GriefPrevention) and their settings in use. */
     public tw.sunlittown.ironroost.hooks.ProtectionHooks protection() { return protection; }
     /** Finds targets for turrets (the shared target rules). */
@@ -294,6 +332,7 @@ public final class TurretsCore {
         problems = List.copyOf(all);
         reportProblems();
         startTasks();
+        ticker.staggerFirstScans();
         stopStorage = platform.repeat(storage::tick, 5);
         platform.logger().info("Ironroost started: " + types.ids().size() + " turret types, " + turrets.size()
                 + " turrets placed; data in " + storage.database().description()
@@ -453,13 +492,12 @@ public final class TurretsCore {
     }
 
     private void startTasks() {
-        // each turret's next shot is a tick of this loop's clock, so a new loop (after /ir reload) keeps counting
-        // from the old one; starting again at 0 would leave every turret that had fired waiting a long time
-        long clock = ticker == null ? 0 : ticker.tick();
-        ticker = new TurretTicker(platform, turrets, types, weapons, selector,
-                hooks, random, settings.scanIntervalTicks(), settings.removeWhenBlockMissing(), this::blockMissing);
-        ticker.continueFrom(clock);
-        stopTicker = platform.repeat(ticker, settings.scanIntervalTicks());
+        // the loop runs every tick on the plugin's one clock; each turret's timers and lock live in the runtime table,
+        // which a new loop (after /ir reload) keeps, so cooldowns carry on and nobody gets an extra shot
+        ticker = new TurretTicker(platform, turrets, types, weapons, selector, hooks, random,
+                settings.scanIntervalTicks(), settings.idleScanIntervalTicks(), settings.removeWhenBlockMissing(),
+                this::blockMissing, clock, ownsClock, runtimes);
+        stopTicker = platform.repeat(ticker, 1);
         stopAutosave = platform.repeat(() -> {
             rules.tidy();
             if (turrets.isDirty()) {
@@ -476,6 +514,7 @@ public final class TurretsCore {
             health.regenerate();
             heads.upkeep();
             killDrops.tidy();
+            runtimes.retain(turrets.all().stream().map(Turret::id).toList());
         } catch (RuntimeException e) {
             platform.logger().warning("Error in the per-second turret upkeep: " + e);
         }

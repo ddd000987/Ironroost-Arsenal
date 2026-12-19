@@ -49,10 +49,7 @@ class SecondReviewTest {
     }
 
     void runTicks(int ticks) {
-        int interval = t.core.settings().scanIntervalTicks();
-        for (int i = 0; i < ticks; i += interval) {
-            t.core.ticker().run();
-        }
+        t.core.ticker().runTicks(ticks);
     }
 
     // ------------------------------------------------------------------ reload keeps turrets firing

@@ -130,9 +130,19 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
         public boolean failing;
         public final java.util.Set<String> pvpOffColumns = new java.util.HashSet<>();
         public void denyPvp(int x, int z) { pvpOffColumns.add(x + "," + z); }
+        /** Region ids by block column "x,z". */
+        public final Map<String, java.util.Set<String>> regionIds = new HashMap<>();
+        public void region(int x, int z, String id) { regionIds.computeIfAbsent(x + "," + z, k -> new java.util.HashSet<>()).add(id); }
         public boolean active() { return installed; }
+        public boolean failing() { return failing; }
         public boolean pvpOff(org.bukkit.Location at) {
             return failing || pvpOffColumns.contains(at.getBlockX() + "," + at.getBlockZ());
+        }
+        public java.util.Set<String> regionIds(org.bukkit.Location at) {
+            if (failing) return null;
+            java.util.Set<String> ids = new java.util.HashSet<>(regionIds.getOrDefault(at.getBlockX() + "," + at.getBlockZ(), java.util.Set.of()));
+            ids.add("__global__");
+            return ids;
         }
     }
     public final FakeRegions regions = new FakeRegions();
@@ -233,7 +243,11 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     public void setAir(BlockPos pos) { blocks.remove(pos); }
     public Location muzzle(BlockPos pos, double height) { return new Location(Mocks.WORLD, pos.x() + 0.5, pos.y() + height, pos.z() + 0.5); }
 
+    /** How often the plugin asked for nearby entities (each target search asks once). */
+    public int nearbyCalls;
+
     public Collection<LivingEntity> nearby(Location c, double r) {
+        nearbyCalls++;
         List<LivingEntity> out = new ArrayList<>();
         for (LivingEntity e : entities) {
             Location l = e.getLocation();
@@ -255,13 +269,34 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     public void drop(BlockPos pos, ItemStack item) { drops.add(new Drop(pos, item)); }
 
     // Damager and Effects
-    public void damage(LivingEntity target, double amount, TurretType type, Location from, String damageType) {
+    public tw.sunlittown.ironroost.combat.DamageResult damage(LivingEntity target, double amount, TurretType type,
+                                                              Location from, String damageType) {
+        tw.sunlittown.ironroost.combat.DamageOutcome outcome = damageOutcome.apply(target);
+        if (outcome != tw.sunlittown.ironroost.combat.DamageOutcome.DEALT
+                && outcome != tw.sunlittown.ironroost.combat.DamageOutcome.KILLED) {
+            refusedHits.add(new Hit(target, amount, type.id()));
+            return new tw.sunlittown.ironroost.combat.DamageResult(outcome, 0);
+        }
         hits.add(new Hit(target, amount, type.id()));
         damageTypes.add(damageType);
         if (onDamage != null) {
             onDamage.run();
         }
+        return new tw.sunlittown.ironroost.combat.DamageResult(outcome, amount);
     }
+
+    /**
+     * What the server makes of each hit (another plugin may cancel it). DEALT by default; a test sets CANCELLED or
+     * UNKNOWN to act as a protection plugin that cancels the damage event, or a server that sends none.
+     */
+    public java.util.function.Function<LivingEntity, tw.sunlittown.ironroost.combat.DamageOutcome> damageOutcome =
+            e -> tw.sunlittown.ironroost.combat.DamageOutcome.DEALT;
+    /** Hits the server didn't deal (cancelled or unknown), in order. */
+    public final List<Hit> refusedHits = new ArrayList<>();
+
+    /** Lands and GriefPrevention stand-ins (installed when added here). */
+    public final List<tw.sunlittown.ironroost.hooks.ProtectionHook> extraHooks = new ArrayList<>();
+    public List<tw.sunlittown.ironroost.hooks.ProtectionHook> protectionHooks() { return extraHooks; }
 
     /** The damage type of each hit, in the same order as {@link #hits}. */
     public final List<String> damageTypes = new ArrayList<>();

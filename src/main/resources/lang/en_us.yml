@@ -507,6 +507,7 @@ status:
   plugins: "<gray>Optional plugins: <white><plugins>"
   plugin-found: "<green><name>"
   plugin-missing: "<gray><name> (not found)"
+  protection-required: "<red>Required protection plugins missing: <white><plugins></white><red>; units leave players alone until they are there"
 migrate:
   usage: "<red>Usage: /<label> migrate-storage sqlite mysql <server-id>"
   console-only: "<red>Run this from the server console."

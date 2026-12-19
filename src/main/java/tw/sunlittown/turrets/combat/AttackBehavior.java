@@ -32,6 +32,11 @@ public interface AttackBehavior extends WeaponBehavior {
         return Set.of(UnitKind.TURRET);
     }
 
+    /** What the attack does to its targets: hurts them (most) or heals them (healing). */
+    default tw.sunlittown.ironroost.target.Purpose purpose() {
+        return tw.sunlittown.ironroost.target.Purpose.DAMAGE;
+    }
+
     /**
      * Picks the targets for the next volley, or returns null to use the normal choice (up to
      * {@code max-targets} enemies the turret's settings allow). Healing turrets pick friends here.

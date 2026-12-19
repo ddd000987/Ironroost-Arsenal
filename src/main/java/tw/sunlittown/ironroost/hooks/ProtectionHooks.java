@@ -176,7 +176,7 @@ public final class ProtectionHooks implements Friends.Relations {
      * Why players can't be hurt by a unit with these spots involved (where it fires from, where the shot lands,
      * where the player stands), or null if they can. Nulls in {@code spots} are skipped.
      */
-    public String pvpRefusal(Location... spots) {
+    public String pvpRefusal(UUID owner, Location... spots) {
         if (!settings.required().isEmpty()) {
             List<String> missing = missingRequired();
             if (!missing.isEmpty()) {
@@ -202,7 +202,7 @@ public final class ProtectionHooks implements Friends.Relations {
                 if (!settings.pvpFrom().contains(key(h)) || !installed(h)) {
                     continue;
                 }
-                ProtectionHook.Answer a = answer(h, () -> h.pvp(at));
+                ProtectionHook.Answer a = answer(h, () -> h.pvp(owner, at));
                 if (a == ProtectionHook.Answer.DENY) {
                     return key(h);
                 }

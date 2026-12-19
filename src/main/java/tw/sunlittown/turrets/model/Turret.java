@@ -8,7 +8,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * One placed turret. Everything here is saved, except {@link #nextFireTick}.
+ * One placed turret. Everything here is saved (when it next fires lives in the turret loop's runtime table).
  * Later features keep their own per-turret values in {@link #data()} (saved as text) unless they
  * need a real field; add a field here and in TurretStorage when a value is read every tick.
  */
@@ -26,7 +26,6 @@ public final class Turret {
     private final Map<String, String> data = new LinkedHashMap<>();
 
     /** Not saved: the server tick at or after which the turret may fire again. */
-    private long nextFireTick;
 
     /** A turret holding {@code ammo} free rounds (see {@link AmmoAccount#ofFree}). */
     public Turret(UUID id, String typeId, UUID owner, String ownerName, BlockPos pos, long placedAt,
@@ -65,6 +64,4 @@ public final class Turret {
     public TargetSettings settings() { return settings; }
     /** Free-form saved values for later features (key → text). */
     public Map<String, String> data() { return data; }
-    public long nextFireTick() { return nextFireTick; }
-    public void setNextFireTick(long tick) { this.nextFireTick = tick; }
 }

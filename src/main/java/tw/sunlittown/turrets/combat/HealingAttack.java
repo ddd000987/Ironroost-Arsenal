@@ -70,6 +70,11 @@ public final class HealingAttack implements AttackBehavior {
     }
 
     @Override
+    public tw.sunlittown.ironroost.target.Purpose purpose() {
+        return tw.sunlittown.ironroost.target.Purpose.HEAL;
+    }
+
+    @Override
     public List<LivingEntity> chooseTargets(TargetRequest req) {
         Rules r = rules(req.type());
         Location muzzle = req.muzzle();

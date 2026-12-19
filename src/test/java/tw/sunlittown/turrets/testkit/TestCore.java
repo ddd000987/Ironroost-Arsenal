@@ -58,9 +58,7 @@ public final class TestCore {
 
     /** Lets every turret fire again at once and runs the turret loop one time. */
     public void fire() {
-        for (Turret x : core.turrets().all()) {
-            x.setNextFireTick(0);
-        }
+        core.ticker().readyAll();
         core.ticker().run();
     }
 

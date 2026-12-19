@@ -19,6 +19,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   <li>{@link AfterFire}: after a volley has been paid for (turn the turret's head…)</li>
  *   <li>healModifiers / healListeners: the same as damage modifiers and hit listeners, for healing turrets</li>
  *   <li>{@link MissListener}: a shot that missed (damage numbers)</li>
+ *   <li>{@link RefusedListener}: a hit the server didn't deal (cancelled); nothing that follows a hit happens then</li>
  *   <li>{@link #damageType}: which damage type a hit is dealt as (armour rules may change it)</li>
  * </ul>
  */
@@ -69,6 +70,12 @@ public final class CombatHooks {
         }
     }
 
+    /** A hit whose damage the server didn't deal (cancelled by a plugin, or no damage event came back). */
+    public interface RefusedListener {
+        String id();
+        void onRefused(FireContext ctx, LivingEntity target, tw.sunlittown.ironroost.combat.DamageResult result);
+    }
+
     /** A shot that missed its target. */
     public interface MissListener {
         String id();
@@ -90,6 +97,7 @@ public final class CombatHooks {
     public final List<DamageModifier> healModifiers = new CopyOnWriteArrayList<>();
     public final List<HitListener> healListeners = new CopyOnWriteArrayList<>();
     public final List<MissListener> missListeners = new CopyOnWriteArrayList<>();
+    public final List<RefusedListener> refusedListeners = new CopyOnWriteArrayList<>();
     public volatile DamageTypeChooser damageType = TurretType::damageType;
 
     public boolean mayFire(Turret turret, TurretType type) {

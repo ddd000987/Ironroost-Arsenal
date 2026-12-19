@@ -35,7 +35,7 @@ public final class ProtectionFilters {
                     return true;
                 }
                 Location impact = c.phase() == Phase.IMPACT ? c.from() : null;
-                return hooks.get().pvpRefusal(c.origin(), impact, p.getLocation()) == null;
+                return hooks.get().pvpRefusal(c.shooter().owner(), c.origin(), impact, p.getLocation()) == null;
             }
         });
         chain.register(new TargetFilter() {

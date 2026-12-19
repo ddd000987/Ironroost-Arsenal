@@ -1,5 +1,7 @@
 package tw.sunlittown.turrets.platform;
 
+import tw.sunlittown.ironroost.hooks.RetryGate;
+
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.plugin.Plugin;

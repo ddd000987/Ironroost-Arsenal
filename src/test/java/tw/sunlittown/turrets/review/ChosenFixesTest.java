@@ -1,5 +1,6 @@
 package tw.sunlittown.turrets.review;
 
+
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Zombie;
@@ -12,7 +13,7 @@ import tw.sunlittown.turrets.combat.TargetSelector;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.turrets.model.Turret;
-import tw.sunlittown.turrets.platform.RetryGate;
+import tw.sunlittown.ironroost.hooks.RetryGate;
 import tw.sunlittown.turrets.testkit.Mocks;
 import tw.sunlittown.turrets.testkit.TestCore;
 
@@ -148,7 +149,7 @@ class ChosenFixesTest {
         assertFalse(targets().contains(alice.player));
         assertTrue(targets().contains(zombie));
         config("no-pvp-areas:\n  # Where players can't fight each other, turrets never target players (splash damage spares them too).\n"
-                        + "  # Checked at the turret and where the player stands. Mobs are shot as usual\n  enabled: true",
+                        + "  # Checked at the turret, where a shell lands and where the player stands. Mobs are shot as usual\n  enabled: true",
                 "no-pvp-areas:\n  enabled: false");
         assertTrue(targets().contains(alice.player), "switched off: as before");
     }

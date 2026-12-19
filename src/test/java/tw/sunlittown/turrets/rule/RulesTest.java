@@ -575,4 +575,64 @@ class RulesTest {
         assertEquals(2, problems.size(), problems.toString());
         assertEquals(1, rules.config().peacekeeping().aggressionSeconds(), "out-of-range numbers are pulled back in");
     }
+
+    // ------------------------------------------------------------------ M06: T06, peacekeeping through every path
+
+    @Test
+    void peacekeepingCantBeGotRoundByAimingByHand() {
+        rules.setPeacekeeping(turret, true);
+        var ticker = t.core.ticker();
+        assertEquals("peacekeeping", ticker.aim(turret, alice.player).reason(), "a calm player can't be picked by hand");
+        rules.recordAttack(alice.player, bob.player);
+        assertTrue(ticker.aim(turret, alice.player).allowed(), "she started a fight");
+        ticker.run();
+        assertEquals(1, t.platform.hits.stream().filter(h -> h.target() == alice.player).count());
+
+        // a region plugin that can't be asked: players are left alone, the lock ends
+        t.platform.regions.installed = true;
+        t.platform.regions.failing = true;
+        ticker.runTicks(40);
+        assertEquals(1, t.platform.hits.stream().filter(h -> h.target() == alice.player).count(), "region query failed");
+        assertFalse(ticker.aim(turret, alice.player).allowed());
+        t.platform.regions.failing = false;
+        assertTrue(ticker.aim(turret, alice.player).allowed());
+
+        // the anger runs out, or she is pardoned: the hand-picked lock ends too
+        t.platform.now += 31_000;
+        ticker.runTicks(40);
+        assertEquals(1, t.platform.hits.stream().filter(h -> h.target() == alice.player).count(),
+                "no shot once she calmed down");
+        assertFalse(ticker.aimedByHand(turret) && ticker.runtime(turret).lock().manual() != null, "the lock ended");
+        assertEquals("peacekeeping", ticker.aim(turret, alice.player).reason());
+        rules.recordAttack(alice.player, bob.player);
+        assertTrue(ticker.aim(turret, alice.player).allowed());
+        rules.tracker().clear(alice.id);
+        assertFalse(ticker.aim(turret, alice.player).allowed(), "pardoned");
+    }
+
+    @Test
+    void townRelationsChangingEndPeacekeepingFightsToo() {
+        rules.setPeacekeeping(turret, true);
+        rules.recordAttack(alice.player, bob.player);
+        assertTrue(targets().contains(alice.player));
+        t.platform.townyInstalled = true;
+        t.platform.towns.townOf.put(owner.id, "sun");
+        t.platform.towns.townOf.put(alice.id, "sun");
+        assertFalse(targets().contains(alice.player), "she joined the owner's town: protected, angry or not");
+    }
+
+    @Test
+    void aRequiredProtectionPluginThatIsMissingSparesPlayersButNotMobs() throws Exception {
+        org.bukkit.entity.Zombie z = Mocks.mob(org.bukkit.entity.Zombie.class, org.bukkit.entity.EntityType.ZOMBIE, 3, 64, 0, 20);
+        t.platform.entities.add(z);
+        assertTrue(targets().contains(alice.player));
+        int warnings = t.platform.warnings.size();
+        config("  required-plugins: []", "  required-plugins: [WorldGuard]");
+        assertTrue(t.platform.warnings.size() > warnings, "the console is told at once");
+        assertFalse(targets().contains(alice.player));
+        assertTrue(targets().contains(z), "mobs are still shot");
+        assertEquals(List.of("worldguard"), t.core.protection().missingRequired());
+        t.platform.regions.installed = true;
+        assertTrue(targets().contains(alice.player), "WorldGuard is there now");
+    }
 }

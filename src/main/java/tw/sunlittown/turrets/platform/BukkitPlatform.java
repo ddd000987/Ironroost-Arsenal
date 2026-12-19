@@ -309,9 +309,48 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
     // ------------------------------------------------------------------ Damager
 
     @Override
-    public void damage(LivingEntity target, double amount, TurretType type, Location from, String damageType) {
+    public tw.sunlittown.ironroost.combat.DamageResult damage(LivingEntity target, double amount, TurretType type,
+                                                              Location from, String damageType) {
         DamageType dt = damageTypes.computeIfAbsent(damageType == null ? type.damageType() : damageType, this::lookupDamageType);
-        target.damage(amount, DamageSource.builder(dt).withDamageLocation(from).build());
+        // the damage event (if the server sends one) is seen by DamageMonitor while this hit is open
+        damageWatch.begin(target.getUniqueId());
+        boolean ended = false;
+        try {
+            target.damage(amount, DamageSource.builder(dt).withDamageLocation(from).build());
+            ended = true;
+            return damageWatch.end(target.isDead() || target.getHealth() <= 0);
+        } finally {
+            if (!ended) {
+                damageWatch.end(false);
+            }
+        }
+    }
+
+    private final tw.sunlittown.ironroost.combat.DamageWatch damageWatch = new tw.sunlittown.ironroost.combat.DamageWatch();
+
+    /** Ties damage events back to the hits that asked for them (see {@link tw.sunlittown.turrets.listener.DamageMonitor}). */
+    public tw.sunlittown.ironroost.combat.DamageWatch damageWatch() {
+        return damageWatch;
+    }
+
+    private java.util.List<tw.sunlittown.ironroost.hooks.ProtectionHook> protectionHooks;
+
+    @Override
+    public java.util.List<tw.sunlittown.ironroost.hooks.ProtectionHook> protectionHooks() {
+        // looked up on first use, after every plugin (Lands, GriefPrevention included) has started
+        if (protectionHooks == null) {
+            java.util.List<tw.sunlittown.ironroost.hooks.ProtectionHook> found = new java.util.ArrayList<>();
+            tw.sunlittown.ironroost.hooks.ProtectionHook lands = tw.sunlittown.ironroost.hooks.LandsHook.find(plugin, plugin.getLogger());
+            if (lands != null) {
+                found.add(lands);
+            }
+            tw.sunlittown.ironroost.hooks.ProtectionHook gp = tw.sunlittown.ironroost.hooks.GriefPreventionHook.find(plugin.getLogger());
+            if (gp != null) {
+                found.add(gp);
+            }
+            protectionHooks = java.util.List.copyOf(found);
+        }
+        return protectionHooks;
     }
 
     @Override

@@ -111,6 +111,10 @@ public final class IronroostCommand implements TabExecutor {
             plugins = plugins.append(l.get(platform.hasPlugin(name) ? "status.plugin-found" : "status.plugin-missing", "name", name));
         }
         s.sendMessage(l.get("status.plugins", "plugins", plugins));
+        java.util.List<String> missing = core.turrets().protection().missingRequired();
+        if (!missing.isEmpty()) {
+            s.sendMessage(l.get("status.protection-required", "plugins", String.join(", ", missing)));
+        }
     }
 
     /** /ir migrate-storage sqlite mysql &lt;server-id&gt;: copies everything from this server's SQLite file to MySQL. */

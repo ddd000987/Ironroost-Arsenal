@@ -15,12 +15,17 @@ config-version: 1
 language: en_us
 
 # Ticks between target searches (20 ticks = 1 second). Lower reacts faster but costs more performance.
-# A turret's own shot interval (cooldown-ticks in weapons/ and turrets/) can't be shorter than this.
+# A turret keeps aiming at what it found between searches and checks it again before every shot, so a weapon
+# whose cooldown-ticks (in weapons/ and turrets/) is shorter than this still fires on time.
 scan-interval-ticks: 5
 
-# Most candidate targets each turret checks for walls in the way per search.
+# Ticks between target searches once a turret has found nothing a few times in a row (saves performance on
+# servers with many idle turrets). Never shorter than scan-interval-ticks.
+idle-scan-interval-ticks: 10
+
+# Most candidate targets each turret checks for walls in the way (and protection plugins) per search.
 # This keeps the server smooth when a big crowd of creatures is near a turret (a mob farm, for example).
-# Too low, and a turret may find no target when many creatures are behind walls.
+# When the limit is reached, the next search carries on where this one stopped.
 max-sight-checks-per-scan: 24
 
 # Most seconds before changed turret data is saved (placing and removing save at once). If the server stops
@@ -158,6 +163,15 @@ targeting:
   category-overrides:
     IRON_GOLEM: others
     SNOW_GOLEM: others
+  # Keep shooting the same target while it stays allowed and in sight, instead of picking the best one for every shot
+  keep-target: false
+  # WorldGuard region ids where a group is never shot (needs WorldGuard; __global__ means everywhere).
+  # For example players: [spawn, market]
+  excluded-regions:
+    players: []
+    monsters: []
+    animals: []
+    others: []
 
 # ---------------------------------------------------------------- Peacekeeping
 # Peacekeeping: the turret still shoots monsters, but only shoots players who recently attacked someone first or hold a dangerous item.
@@ -251,9 +265,12 @@ towny:
   protect-allies: true
 
 # ---------------------------------------------------------------- No-PvP areas
+# Ironroost works without any protection plugin. When one is installed, units also follow its rules (checked before
+# firing, so no ammo is spent on a shot it would stop); damage always goes through the server's damage events, so
+# other protection plugins can cancel it too.
 no-pvp-areas:
   # Where players can't fight each other, turrets never target players (splash damage spares them too).
-  # Checked at the turret and where the player stands. Mobs are shot as usual
+  # Checked at the turret, where a shell lands and where the player stands. Mobs are shot as usual
   enabled: true
   # Which settings make an area no-PvP:
   # the world's own pvp setting
@@ -262,6 +279,29 @@ no-pvp-areas:
   towny: true
   # regions with the pvp flag set to deny (needs WorldGuard)
   worldguard: true
+  # land where the owner's role may not attack players (needs Lands)
+  lands: true
+  # claims GriefPrevention keeps free of PvP (needs GriefPrevention)
+  griefprevention: true
+  # Plugins that must be installed and working before units hurt players at all, for example [WorldGuard].
+  # While one is missing, or calling it fails, units leave players alone (mobs are still shot) and the console is warned.
+  required-plugins: []
+
+# ---------------------------------------------------------------- Lands (optional)
+lands:
+  enabled: true
+  # Don't shoot players trusted in a land the owner is trusted in
+  protect-same-land: true
+  # Don't shoot players of the owner's nation
+  protect-same-nation: true
+  # Don't hurt animals in land where the owner's role may not attack animals
+  protect-claimed-animals: true
+
+# ---------------------------------------------------------------- GriefPrevention (optional)
+griefprevention:
+  enabled: true
+  # Don't hurt animals in claims where the owner has no container trust (as GriefPrevention itself protects them)
+  protect-claimed-animals: true
 
 # ---------------------------------------------------------------- Worlds
 worlds:

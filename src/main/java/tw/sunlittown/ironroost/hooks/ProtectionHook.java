@@ -29,8 +29,11 @@ public interface ProtectionHook {
         return true;
     }
 
-    /** May players be hurt at this spot (the plugin's PvP rules)? */
-    Answer pvp(Location at);
+    /**
+     * May a unit owned by {@code owner} hurt players at this spot (the plugin's PvP rules)? Most plugins answer for the
+     * spot alone; Lands answers by the owner's role in the land.
+     */
+    Answer pvp(UUID owner, Location at);
 
     /** May a unit owned by {@code owner} hurt this animal where it stands (claimed land)? */
     default Answer harmAnimal(UUID owner, LivingEntity animal) {

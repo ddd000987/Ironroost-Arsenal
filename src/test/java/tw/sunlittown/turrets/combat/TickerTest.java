@@ -37,10 +37,7 @@ class TickerTest {
 
     /** Runs the turret loop for the given number of server ticks. */
     void runTicks(int ticks) {
-        int interval = t.core.settings().scanIntervalTicks();
-        for (int i = 0; i < ticks; i += interval) {
-            t.core.ticker().run();
-        }
+        t.core.ticker().runTicks(ticks);
     }
 
     @Test
@@ -153,9 +150,7 @@ class TickerTest {
         t2.place(o, TestCore.pos(0, 64, 0));
         LivingEntity z = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 3, 64, 0, 20);
         t2.platform.entities.add(z);
-        for (int i = 0; i < 400; i++) {
-            t2.core.ticker().run();
-        }
+        t2.core.ticker().runTicks(2000);
         long shots = t2.platform.effects.stream().filter(e -> e.startsWith("shoot")).count();
         assertEquals(100, shots);
         assertTrue(t2.platform.hits.size() > 30 && t2.platform.hits.size() < 70, "about half hit: " + t2.platform.hits.size());
@@ -175,4 +170,90 @@ class TickerTest {
         assertNotNull(second);
     }
 
+
+    // ------------------------------------------------------------------ M06: one clock, separate scan and shot timers
+
+    long hitsOn(Object target) {
+        return t.platform.hits.stream().filter(h -> h.target() == target).count();
+    }
+
+    @Test
+    void aFastWeaponFiresOnTimeWhateverTheScanInterval() {
+        // T05: a 2-tick weapon with 3-tick searches, next to a 20-tick turret elsewhere: ten shots in twenty ticks
+        t.edit("config.yml", "scan-interval-ticks: 5", "scan-interval-ticks: 3");
+        t.edit("weapons/burst.yml", "cooldown-ticks: 20", "cooldown-ticks: 2");
+        Turret slow = t.placeType(owner, "siege", TestCore.pos(100, 64, 0));
+        Zombie far = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 106, 64, 0, 20);
+        t.platform.entities.add(far);
+        t.core.ticker().readyAll();
+        t.core.ticker().runTicks(20);
+        assertEquals(10, hitsOn(zombie), "every second tick from the first");
+        t.core.ticker().run(); // the 21st tick: due again
+        assertEquals(11, hitsOn(zombie));
+        assertNotNull(slow);
+
+        t.core.reload();
+        long before = hitsOn(zombie);
+        t.core.ticker().run();
+        assertEquals(before, hitsOn(zombie), "a reload gives no extra shot: the cooldown carries on");
+        t.core.ticker().run();
+        assertEquals(before + 1, hitsOn(zombie));
+
+        // the server stalls (the clock jumps 100 ticks): one shot, not the fifty missed
+        t.core.clock().advance(100);
+        before = hitsOn(zombie);
+        t.core.ticker().run();
+        assertEquals(before + 1, hitsOn(zombie), "no catching up after a lag");
+    }
+
+    @Test
+    void aTurretWithNoHealthLeftDoesNotFire() {
+        t.core.health().set(turret, 0);
+        assertNotNull(t.core.turrets().byId(turret.id()), "set to 0 by an admin, not destroyed");
+        runTicks(60);
+        assertEquals(0, t.platform.hits.size());
+        t.core.health().set(turret, 10);
+        runTicks(10);
+        assertEquals(1, t.platform.hits.size(), "fires again once it has health");
+    }
+
+    @Test
+    void idleTurretsLookLessOftenButStillReactQuickly() {
+        t.platform.entities.remove(zombie);
+        t.platform.nearbyCalls = 0;
+        runTicks(100);
+        int looks = t.platform.nearbyCalls;
+        assertTrue(looks >= 8 && looks <= 14, "every 5 ticks at first, then every 10: " + looks);
+        t.platform.entities.add(zombie);
+        runTicks(10);
+        assertEquals(1, t.platform.hits.size(), "a new arrival is shot within the idle interval");
+    }
+
+    @Test
+    void turretsLoadedAtStartSpreadTheirFirstSearch(@TempDir Path other) {
+        TestCore first = new TestCore(other);
+        Mocks.TestPlayer o = Mocks.player(first.platform, "O");
+        for (int i = 0; i < 8; i++) {
+            first.place(o, TestCore.pos(i * 10, 64, 0));
+        }
+        first.core.stop();
+        TestCore again = new TestCore(other);
+        java.util.Set<Long> firstScans = new java.util.HashSet<>();
+        long now = again.core.clock().now();
+        for (Turret x : again.core.turrets().all()) {
+            long at = again.core.runtimes().find(x.id()).nextScan();
+            assertTrue(at >= now && at < now + 5, "within one scan interval: " + at);
+            firstScans.add(at);
+        }
+        assertEquals(8, again.core.turrets().size());
+        assertTrue(firstScans.size() > 1, "not all in the same tick");
+    }
+
+    @Test
+    void aRemovedTurretForgetsItsTimersAndLock() {
+        t.core.ticker().run();
+        assertNotNull(t.core.runtimes().find(turret.id()));
+        t.core.service().forget(turret);
+        assertNull(t.core.runtimes().find(turret.id()));
+    }
 }

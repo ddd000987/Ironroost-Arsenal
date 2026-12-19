@@ -34,7 +34,7 @@ public final class BridgeHooks {
             RegionBridge regions() { RegionBridge r = bridge.get(); return r == null ? RegionBridge.NONE : r; }
             public String name() { return "WorldGuard"; }
             public boolean installed() { return regions().active(); }
-            public Answer pvp(Location at) {
+            public Answer pvp(UUID owner, Location at) {
                 RegionBridge regions = regions();
                 boolean off = regions.pvpOff(at);
                 if (regions.failing()) {
@@ -52,7 +52,7 @@ public final class BridgeHooks {
             TownBridge towns() { TownBridge t = bridge.get(); return t == null ? TownBridge.NONE : t; }
             public String name() { return "Towny"; }
             public boolean installed() { return towns().active(); }
-            public Answer pvp(Location at) {
+            public Answer pvp(UUID owner, Location at) {
                 TownBridge towns = towns();
                 if (towns.failing()) {
                     return Answer.UNKNOWN;

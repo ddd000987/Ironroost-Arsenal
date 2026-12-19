@@ -179,4 +179,74 @@ class TargetingTest {
         when(named.customName()).thenReturn(net.kyori.adventure.text.Component.text("Bob"));
         assertEquals(0, select().size());
     }
+
+    // ------------------------------------------------------------------ M06: T01 and the shared rules
+
+    @Test
+    void picksTheVisibleAllowedTargetOverACloserHiddenOneAndAFriend() {
+        // T01: behind a wall at 3 blocks, in sight at 6, and a trusted player at 2
+        turret.settings().setTargets(TargetCategory.PLAYERS, true);
+        Zombie hidden = spawn(Zombie.class, EntityType.ZOMBIE, 3, 0, 20);
+        Zombie seen = spawn(Zombie.class, EntityType.ZOMBIE, 6, 0, 20);
+        t.platform.behindWalls.add(hidden);
+        Mocks.TestPlayer friend = Mocks.player(t.platform, "Friend").at(2, 64, 0);
+        t.platform.entities.add(friend.player);
+        tw.sunlittown.turrets.rule.TrustedList.add(turret, friend.id, "Friend");
+        assertEquals(List.of(seen), select());
+        t.core.ticker().run();
+        assertEquals(1, t.platform.hits.size());
+        assertSame(seen, t.platform.hits.getFirst().target());
+    }
+
+    @Test
+    void aCrowdBehindWallsCantHideTheOneInSightForever() {
+        // T01: the 24 closest (and 6 more) are behind walls; the one in sight is 31st. Each search checks at most 24
+        // for walls and the next one carries on where it stopped, so it is found by the second search.
+        for (int i = 0; i < 30; i++) {
+            Zombie z = spawn(Zombie.class, EntityType.ZOMBIE, 1 + i * 0.3, 0, 20);
+            t.platform.behindWalls.add(z);
+        }
+        Zombie seen = spawn(Zombie.class, EntityType.ZOMBIE, 11, 0, 20);
+        t.platform.sightChecks = 0;
+        t.core.ticker().run();
+        assertEquals(24, t.platform.sightChecks, "one search checks at most 24");
+        assertTrue(t.platform.hits.isEmpty());
+        t.core.ticker().runTicks(5);
+        assertEquals(1, t.platform.hits.size(), "the next search goes on from the 25th");
+        assertSame(seen, t.platform.hits.getFirst().target());
+        assertTrue(t.platform.sightChecks <= 24 * 3, "each search stays within its budget: " + t.platform.sightChecks);
+        t.core.ticker().runTicks(20);
+        assertEquals(2, t.platform.hits.size(), "and keeps shooting it");
+    }
+
+    @Test
+    void tiesAreBrokenTheSameWayEveryTime() {
+        Zombie a = spawn(Zombie.class, EntityType.ZOMBIE, 4, 0, 20);
+        Zombie b = spawn(Zombie.class, EntityType.ZOMBIE, -3, 0, 20); // the muzzle is at x 0.5: both 3.5 away
+        LivingEntity first = select().getFirst();
+        for (int i = 0; i < 20; i++) {
+            java.util.Collections.reverse(t.platform.entities);
+            assertSame(first, select().getFirst(), "same distance: the smaller id wins, whatever the order found");
+        }
+        assertSame(a.getUniqueId().compareTo(b.getUniqueId()) < 0 ? a : b, first);
+    }
+
+    @Test
+    void theSharedRulesKnowNothingOfTurrets() throws Exception {
+        // drones (M07) use the same rules: the target and hooks packages never touch turret classes
+        java.util.List<String> found = new java.util.ArrayList<>();
+        for (String dir : new String[] {"target", "hooks", "combat"}) {
+            try (var files = java.nio.file.Files.walk(java.nio.file.Path.of("src/main/java/tw/sunlittown/ironroost", dir))) {
+                for (var f : files.filter(p -> p.toString().endsWith(".java")).toList()) {
+                    for (String line : java.nio.file.Files.readAllLines(f)) {
+                        String l = line.trim();
+                        if (!l.startsWith("*") && !l.startsWith("//") && (l.contains("tw.sunlittown.turrets.") || l.contains("BlockPos"))) {
+                            found.add(dir + "/" + f.getFileName() + ": " + l);
+                        }
+                    }
+                }
+            }
+        }
+        assertEquals(List.of(), found);
+    }
 }

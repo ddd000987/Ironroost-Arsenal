@@ -35,8 +35,9 @@ public final class BurstAttack implements AttackBehavior {
             ctx.effects().beam(ctx.type(), ctx.muzzle(), target, hit);
             ctx.fired(); // a shot that misses was still fired
             if (hit) {
-                ctx.hit(target, ctx.stats().rollDamage(ctx.random()));
-                hits++;
+                if (ctx.strike(target, ctx.stats().rollDamage(ctx.random()), ctx.muzzle()).effective()) {
+                    hits++; // a hit another plugin cancelled doesn't count
+                }
             } else {
                 ctx.miss(target);
             }

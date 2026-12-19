@@ -53,6 +53,15 @@ class StorageCommandTest {
     }
 
     @Test
+    void statusTellsWhenARequiredProtectionPluginIsMissing() throws Exception {
+        java.nio.file.Path c = dir.resolve("config.yml");
+        java.nio.file.Files.writeString(c, java.nio.file.Files.readString(c).replace("  required-plugins: []", "  required-plugins: [WorldGuard]"));
+        core.turrets().reload();
+        String out = consoleRun("status");
+        assertTrue(out.contains("Required protection plugins missing: worldguard"), out);
+    }
+
+    @Test
     void statusShowsTheStorageAndWhichOptionalPluginsAreThere() {
         String out = consoleRun("status");
         assertTrue(out.contains("SQLite"), out);
@@ -62,6 +71,7 @@ class StorageCommandTest {
             assertTrue(out.contains(p + " (not found)"), "with nothing installed every optional plugin is reported missing (X09): " + out);
         }
         assertFalse(out.contains("Other servers"), "nothing about other servers with SQLite");
+        assertFalse(out.contains("Required protection plugins"), "none required by default");
         Mocks.TestPlayer bob = Mocks.player(platform, "Bob");
         cmd.onCommand(bob.player, command, "ir", new String[] {"status"});
         assertEquals(Lang.plain(core.turrets().lang().get("command.no-permission")),

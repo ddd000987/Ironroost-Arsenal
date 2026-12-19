@@ -258,4 +258,45 @@ class FightTest {
         t.platform.now += 6000;
         assertNull(t.core.killDrops().onDeath(zombie), "too long after");
     }
+
+    // ------------------------------------------------------------------ M06: a cancelled hit has no effects (R07, H02)
+
+    @Test
+    void aHitAnotherPluginCancelsHasNoEffectsButStillCostsItsShot() {
+        t.edit("turrets/burst.yml", "on-hit: []\n", EFFECTS);
+        t.edit("config.yml", "    enabled: false\n    # Most such commands", "    enabled: true\n    # Most such commands");
+        var turret = t.core.turrets().all().iterator().next();
+        for (var outcome : new tw.sunlittown.ironroost.combat.DamageOutcome[] {
+                tw.sunlittown.ironroost.combat.DamageOutcome.CANCELLED, tw.sunlittown.ironroost.combat.DamageOutcome.UNKNOWN}) {
+            t.platform.damageOutcome = e -> outcome;
+            long ammo = turret.ammo();
+            int refused = t.platform.refusedHits.size();
+            t.fire();
+            assertEquals(refused + 1, t.platform.refusedHits.size(), outcome + ": the server was asked");
+            assertEquals(0, damageTo(zombie), 1e-9, outcome::toString);
+            assertTrue(t.platform.actions.potions.isEmpty(), outcome + ": no poison");
+            assertTrue(t.platform.actions.fire.isEmpty(), outcome + ": no fire");
+            assertTrue(t.platform.actions.pushes.isEmpty(), outcome + ": no knockback");
+            assertTrue(t.platform.actions.commands.isEmpty(), outcome + ": no command");
+            assertTrue(t.platform.visuals.numberTexts().isEmpty(), outcome + ": no damage number");
+            assertEquals(0, t.core.killDrops().remembered(), outcome + ": not noted as the turret's hit");
+            assertEquals(ammo - 1, turret.ammo(), outcome + ": the shot was fired, so it is paid (plan 4.3)");
+        }
+        t.platform.damageOutcome = e -> tw.sunlittown.ironroost.combat.DamageOutcome.DEALT;
+        t.fire();
+        assertEquals(4.0, damageTo(zombie), 1e-9);
+        assertFalse(t.platform.actions.potions.isEmpty(), "a hit that lands has its effects");
+        assertEquals(1, t.platform.actions.commands.size());
+    }
+
+    @Test
+    void aShieldThatBlocksEverythingStillCountsAsAHitWithoutDamage() {
+        // a hit fully stopped before the server is asked (here: no damage at all) is not a cancelled hit
+        t.edit("weapons/burst.yml", "damage: 4.0", "damage: 0.0");
+        t.edit("turrets/burst.yml", "on-hit: []\n", EFFECTS);
+        t.fire();
+        assertTrue(t.platform.hits.isEmpty(), "no damage asked for");
+        assertTrue(t.platform.refusedHits.isEmpty());
+        assertFalse(t.platform.actions.potions.isEmpty(), "a hit meant to do no damage keeps its effects");
+    }
 }

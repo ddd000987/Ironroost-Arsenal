@@ -61,7 +61,7 @@ class DefaultFilesTest {
         assertFalse(burst.defaults().targets(TargetCategory.PLAYERS));
         assertEquals(Priority.CLOSEST, burst.defaults().priority());
         assertEquals(5, t.platform.repeating.size(), "ticker, autosave, the floating text, the once-a-second upkeep and the storage tick run");
-        assertEquals(t.core.settings().scanIntervalTicks(), t.platform.repeatPeriods.getFirst());
+        assertEquals(1, t.platform.repeatPeriods.getFirst(), "the turret loop runs every tick on the plugin's clock");
     }
 
     @Test

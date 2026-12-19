@@ -11,6 +11,7 @@ import java.util.TreeMap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * M03 split each bundled turret file into a weapon (weapons/) and a turret type (turrets/). Every number and
@@ -50,9 +51,9 @@ class BundledStatsTest {
      */
     static String sorted(tw.sunlittown.ironroost.target.Targeting x) {
         assertFalse(x.keepTarget());
-        assertEquals(java.util.Map.of(), x.excludedRegions());
+        assertTrue(x.excludedRegions().values().stream().allMatch(java.util.Set::isEmpty), x.excludedRegions().toString());
         return x.toString()
-                .replace(", keepTarget=false, excludedRegions={}", "")
+                .replace(", keepTarget=false, excludedRegions=" + x.excludedRegions(), "")
                 .replace("categoryOverrides=" + x.categoryOverrides(), "categoryOverrides=" + new TreeMap<>(x.categoryOverrides()))
                 .replace("excludedEntityTypes=" + x.excludedEntityTypes(), "excludedEntityTypes=" + new java.util.TreeSet<>(x.excludedEntityTypes()));
     }

@@ -35,7 +35,7 @@ public final class IronroostCore {
 
     public IronroostCore(Platform platform, RandomGenerator random) {
         this.platform = platform;
-        this.turrets = new TurretsCore(platform, random);
+        this.turrets = new TurretsCore(platform, random, clock, false);
         units.register(new TurretAdapter(turrets));
     }
 

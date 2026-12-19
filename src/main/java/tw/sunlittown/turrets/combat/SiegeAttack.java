@@ -4,6 +4,7 @@ import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.MemoryConfiguration;
 import org.bukkit.entity.LivingEntity;
+import tw.sunlittown.ironroost.combat.Impact;
 import tw.sunlittown.ironroost.target.Categorizer;
 import tw.sunlittown.ironroost.target.Friends;
 import tw.sunlittown.turrets.config.Merge;
@@ -144,7 +145,8 @@ public final class SiegeAttack implements AttackBehavior {
             double distance = horizontal(ctx.muzzle(), land);
             int ticks = (int) Math.round(Math.max(r.minFlightTicks(), Math.min(r.maxFlightTicks(), distance / r.speed())));
             final Location at = land;
-            visuals.lob(ctx.muzzle().clone(), at, ticks, r.arcHeight(), r.shell(), () -> land(ctx, r, target, at));
+            Impact impact = new Impact(ctx.nextProjectile());
+            visuals.lob(ctx.muzzle().clone(), at, ticks, r.arcHeight(), r.shell(), () -> land(ctx, r, target, at, impact));
             ctx.fired(); // paid for once launched, however many it hits where it lands
         }
         return onTarget;
@@ -155,8 +157,20 @@ public final class SiegeAttack implements AttackBehavior {
         return Math.sqrt(dx * dx + dz * dz);
     }
 
-    /** The shell lands: blast, splash damage, maybe broken blocks. */
+    /** The shell lands (for tests and callers without a projectile of their own). */
     void land(FireContext ctx, Rules r, LivingEntity aimedAt, Location at) {
+        land(ctx, r, aimedAt, at, new Impact(ctx.nextProjectile()));
+    }
+
+    /**
+     * The shell lands: blast, splash damage, maybe broken blocks (plan 5.2 step 8). Lands once; hurts each victim at
+     * most once; does nothing if the turret that fired it is gone (removed, or a new generation of it). The shell was
+     * paid for when it was launched, so nothing here costs or gives back ammo.
+     */
+    void land(FireContext ctx, Rules r, LivingEntity aimedAt, Location at, Impact impact) {
+        if (!impact.land() || !ctx.sourceStillThere()) {
+            return;
+        }
         LevelStats stats = ctx.stats();
         double radius = Math.max(0.5, stats.extra("splash-radius", 3));
         double falloff = Math.max(0, Math.min(1, stats.extra("splash-falloff", 0.5)));
@@ -174,14 +188,14 @@ public final class SiegeAttack implements AttackBehavior {
             if (d > radius) {
                 continue;
             }
-            if (!hurts(ctx, r, aimedAt, e, at)) {
+            if (!impact.first(e.getUniqueId()) || !hurts(ctx, r, aimedAt, e, at)) {
                 continue;
             }
             if (e == aimedAt) {
                 missed = false;
             }
             double damage = stats.rollDamage(ctx.random()) * (1 - falloff * Math.min(1, d / radius));
-            ctx.hit(e, damage, at);
+            ctx.strike(e, damage, at);
         }
         if (missed && aimedAt.isValid()) {
             ctx.miss(aimedAt);

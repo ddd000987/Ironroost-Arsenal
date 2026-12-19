@@ -94,11 +94,13 @@ public final class SlownessAttack implements AttackBehavior {
             ctx.effects().beam(ctx.type(), ctx.muzzle(), target, hit);
             ctx.fired(); // a shot that misses was still fired
             if (hit) {
-                ctx.hit(target, ctx.stats().rollDamage(ctx.random()));
-                if (target.isValid() && !target.isDead()) {
-                    actions.potion(target, r.effect(), ticks, amp, r.particles(), r.icon());
+                // a hit another plugin cancelled doesn't slow either (plan R07); a hit meant to do no damage does
+                if (ctx.strike(target, ctx.stats().rollDamage(ctx.random()), ctx.muzzle()).effective()) {
+                    if (target.isValid() && !target.isDead()) {
+                        actions.potion(target, r.effect(), ticks, amp, r.particles(), r.icon());
+                    }
+                    hits++;
                 }
-                hits++;
             } else {
                 ctx.miss(target);
             }

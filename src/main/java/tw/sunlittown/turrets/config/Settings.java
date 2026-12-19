@@ -32,7 +32,8 @@ public record Settings(
         int giveMaxAmount,
         boolean debug,
         boolean keepLevelOnPickUp,
-        Targeting targeting) {
+        Targeting targeting,
+        int idleScanIntervalTicks) {
 
     public enum BreakMode {
         /** Only the menu's remove button removes a turret. */
@@ -80,7 +81,15 @@ public record Settings(
                 clamp(cmd.getInt("give-max-amount", 64), 1, 2304, "commands.give-max-amount", problems),
                 c.getBoolean("debug", false),
                 section(c, "upgrade").getBoolean("keep-level-on-pick-up", true),
-                Targeting.read(c.getConfigurationSection("targeting"), Targeting.DEFAULTS, problems, "config.yml"));
+                Targeting.read(c.getConfigurationSection("targeting"), Targeting.DEFAULTS, problems, "config.yml"),
+                idleScan(c, problems));
+    }
+
+    /** {@code idle-scan-interval-ticks}: never below the normal scan interval. */
+    private static int idleScan(YamlConfiguration c, List<String> problems) {
+        int scan = Math.max(1, Math.min(200, c.getInt("scan-interval-ticks", 5)));
+        int idle = clamp(c.getInt("idle-scan-interval-ticks", 10), 1, 200, "idle-scan-interval-ticks", problems);
+        return Math.max(scan, idle);
     }
 
     private static ConfigurationSection section(YamlConfiguration c, String key) {
