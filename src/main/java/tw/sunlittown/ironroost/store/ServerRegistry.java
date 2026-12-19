@@ -66,52 +66,57 @@ public final class ServerRegistry {
      */
     public void register(String serverId, String instanceId, String pluginVersion, ConfigFingerprint fp, String features,
                          long aliveMillis) throws SQLException, DuplicateServerException {
-        Long dup = db.transaction(c -> {
-            try (PreparedStatement ps = c.prepareStatement("SELECT instance_id, " + now() + " - last_seen FROM "
-                    + db.table("servers") + " WHERE server_id = ?")) {
-                int i = bindNow(ps, 1);
-                ps.setString(i, serverId);
-                try (ResultSet rs = ps.executeQuery()) {
-                    if (rs.next()) {
-                        long age = rs.getLong(2);
-                        if (!rs.getString(1).equals(instanceId) && age < aliveMillis) {
-                            return age;
-                        }
-                    }
-                }
-            }
-            int changed;
-            try (PreparedStatement ps = c.prepareStatement("UPDATE " + db.table("servers") + " SET instance_id = ?, last_seen = " + now()
-                    + ", plugin_version = ?, config_fingerprint = ?, config_files = ?, enabled_features = ? WHERE server_id = ?")) {
+        // Each statement is atomic on its own: the row is taken over only if it is this instance's or has gone quiet,
+        // and a new row only if there is none. Two servers starting at the same moment with one server-id can't both
+        // get through (a read followed by a write could let both in).
+        boolean ours = db.read(c -> {
+            String n = now();
+            try (PreparedStatement ps = c.prepareStatement("UPDATE " + db.table("servers") + " SET instance_id = ?, last_seen = " + n
+                    + ", plugin_version = ?, config_fingerprint = ?, config_files = ?, enabled_features = ?"
+                    + " WHERE server_id = ? AND (instance_id = ? OR " + n + " - last_seen >= ?)")) {
                 int i = 1;
                 ps.setString(i++, instanceId);
                 i = bindNow(ps, i);
-                ps.setString(i++, pluginVersion);
+                ps.setString(i++, UnitRepository.cut(pluginVersion, 32));
                 ps.setString(i++, fp.hash());
                 ps.setString(i++, ConfigFingerprint.encode(fp.files()));
                 ps.setString(i++, UnitRepository.cut(features, 255));
-                ps.setString(i, serverId);
-                changed = ps.executeUpdate();
-            }
-            if (changed == 0) {
-                try (PreparedStatement ps = c.prepareStatement("INSERT INTO " + db.table("servers") + " (server_id, instance_id, last_seen,"
-                        + " plugin_version, config_fingerprint, config_files, enabled_features) VALUES (?, ?, " + now() + ", ?, ?, ?, ?)")) {
-                    int i = 1;
-                    ps.setString(i++, serverId);
-                    ps.setString(i++, instanceId);
-                    i = bindNow(ps, i);
-                    ps.setString(i++, pluginVersion);
-                    ps.setString(i++, fp.hash());
-                    ps.setString(i++, ConfigFingerprint.encode(fp.files()));
-                    ps.setString(i, UnitRepository.cut(features, 255));
-                    ps.executeUpdate();
+                ps.setString(i++, serverId);
+                ps.setString(i++, instanceId);
+                i = bindNow(ps, i);
+                ps.setLong(i, aliveMillis);
+                if (ps.executeUpdate() == 1) {
+                    return true;
                 }
             }
-            return null;
+            try (PreparedStatement ps = c.prepareStatement(db.dialect().insertIgnore() + " INTO " + db.table("servers")
+                    + " (server_id, instance_id, last_seen, plugin_version, config_fingerprint, config_files, enabled_features)"
+                    + " VALUES (?, ?, " + n + ", ?, ?, ?, ?)")) {
+                int i = 1;
+                ps.setString(i++, serverId);
+                ps.setString(i++, instanceId);
+                i = bindNow(ps, i);
+                ps.setString(i++, UnitRepository.cut(pluginVersion, 32));
+                ps.setString(i++, fp.hash());
+                ps.setString(i++, ConfigFingerprint.encode(fp.files()));
+                ps.setString(i, UnitRepository.cut(features, 255));
+                return ps.executeUpdate() == 1;
+            }
         });
-        if (dup != null) {
-            throw new DuplicateServerException(dup);
+        if (ours) {
+            return;
         }
+        long age = db.read(c -> {
+            try (PreparedStatement ps = c.prepareStatement("SELECT " + now() + " - last_seen FROM " + db.table("servers")
+                    + " WHERE server_id = ?")) {
+                int i = bindNow(ps, 1);
+                ps.setString(i, serverId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next() ? rs.getLong(1) : 0L;
+                }
+            }
+        });
+        throw new DuplicateServerException(age);
     }
 
     /**

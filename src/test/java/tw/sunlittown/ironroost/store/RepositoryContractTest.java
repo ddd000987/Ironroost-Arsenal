@@ -56,6 +56,104 @@ abstract class RepositoryContractTest {
     }
 
     @Test
+    void aSetUpCutOffHalfwayIsFinishedOnTheNextStart() throws Exception {
+        // MySQL can't roll back CREATE TABLE: a start that loses the connection halfway leaves some tables and no
+        // recorded version. The next start must finish the job instead of failing on "table exists" forever.
+        dropTables();
+        db.read(c -> {
+            try (java.sql.Statement st = c.createStatement()) {
+                st.execute("CREATE TABLE " + db.table("schema_history") + " (version INT NOT NULL PRIMARY KEY,"
+                        + " applied_at BIGINT NOT NULL, checksum VARCHAR(64) NOT NULL, plugin_version VARCHAR(32) NOT NULL)");
+                List<String> first = Schema.step(1, db.dialect());
+                for (String sql : first.subList(0, 5)) { // servers, profiles, leases, units and its index
+                    st.execute(sql.replace("{p}", db.prefix()));
+                }
+            }
+            return null;
+        });
+        assertEquals(0, Schema.version(db));
+        assertEquals(0, Schema.upgrade(db, "test"));
+        assertEquals(Schema.CURRENT, Schema.version(db));
+        units = new UnitRepository(db);
+        UnitRecord r = Fixtures.turret("survival", 1, 1);
+        assertEquals(WriteResult.DONE, units.save(r, 0, "survival"), "every table is there and works");
+    }
+
+    @Test
+    void serversStartingTogetherSetUpTheTablesOnce() throws Exception {
+        dropTables();
+        int n = db.dialect() == Dialect.SQLITE ? 1 : 4; // one SQLite file belongs to one server
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(n);
+        try {
+            java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
+            List<java.util.concurrent.Future<Integer>> starts = new java.util.ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                starts.add(pool.submit(() -> {
+                    go.await();
+                    try (Database other = Database.open(settings, dir)) {
+                        Schema.upgrade(other, "test");
+                        return Schema.version(other);
+                    }
+                }));
+            }
+            go.countDown();
+            for (java.util.concurrent.Future<Integer> f : starts) {
+                assertEquals(Schema.CURRENT, f.get(60, java.util.concurrent.TimeUnit.SECONDS), "no start fails");
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        int rows = db.read(c -> {
+            try (PreparedStatement ps = c.prepareStatement("SELECT COUNT(*) FROM " + db.table("schema_history"));
+                 java.sql.ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
+            }
+        });
+        assertEquals(Schema.CURRENT, rows, "each version is recorded once");
+    }
+
+    private void dropTables() throws SQLException {
+        db.read(c -> {
+            try (java.sql.Statement st = c.createStatement()) {
+                for (String t : List.of("schema_history", "servers", "profiles", "player_leases", "units", "turret_locations",
+                        "drone_ownership", "target_settings", "trust", "player_trust", "ammo_balances", "unit_extras")) {
+                    st.execute("DROP TABLE IF EXISTS " + db.table(t));
+                }
+            }
+            return null;
+        });
+    }
+
+    @Test
+    void anErrorInsideATransactionSavesNothing() throws Exception {
+        UnitRecord r = Fixtures.turret("survival", 1, 1);
+        assertThrows(AssertionError.class, () -> db.transaction(c -> {
+            units.save(c, r, 0, "survival");
+            throw new AssertionError("something went badly wrong halfway");
+        }));
+        assertFalse(units.state(r.unitId()).exists(), "an Error is rolled back too, not committed when auto-commit comes back on");
+        assertEquals(WriteResult.DONE, units.save(r, 0, "survival"), "the connection is fine afterwards");
+    }
+
+    @Test
+    void theDatabaseClockIsUtcMilliseconds() throws Exception {
+        long before = System.currentTimeMillis();
+        long dbNow = new LeaseRepository(db).databaseNow();
+        long after = System.currentTimeMillis();
+        assertTrue(dbNow >= before - 5_000 && dbNow <= after + 5_000, "database clock " + dbNow + " vs " + before);
+        if (db.dialect() == Dialect.MYSQL) {
+            String zone = db.read(c -> {
+                try (java.sql.Statement st = c.createStatement(); java.sql.ResultSet rs = st.executeQuery("SELECT @@session.time_zone")) {
+                    rs.next();
+                    return rs.getString(1);
+                }
+            });
+            assertEquals("+00:00", zone, "every session runs in UTC, so daylight saving can't shift the lease clock");
+        }
+    }
+
+    @Test
     void aDatabaseFromANewerIronroostIsRefused() throws Exception {
         db.read(c -> {
             try (PreparedStatement ps = c.prepareStatement("INSERT INTO " + db.table("schema_history")

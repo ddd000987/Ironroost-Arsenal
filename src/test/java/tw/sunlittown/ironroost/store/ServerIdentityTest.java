@@ -71,6 +71,47 @@ class ServerIdentityTest {
     }
 
     @Test
+    void twoServersStartingAtTheSameMomentWithOneIdCantBothGetIn() throws Exception {
+        servers.register("lobby", "old", "0.4.0", fp, "turrets", 30_000);
+        servers.goodbye("lobby", "old"); // the row is there and free: the case a read-then-write lets two through
+        int n = 8;
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(n);
+        java.util.List<Database> dbs = new java.util.ArrayList<>();
+        try {
+            java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
+            java.util.List<java.util.concurrent.Future<Boolean>> starts = new java.util.ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                Database own = db.dialect() == Dialect.SQLITE ? db : Database.open(settings, dir);
+                if (own != db) {
+                    dbs.add(own);
+                }
+                ServerRegistry r = new ServerRegistry(own, now::get);
+                String instance = "i" + i;
+                starts.add(pool.submit(() -> {
+                    go.await();
+                    try {
+                        r.register("lobby", instance, "0.4.0", fp, "turrets", 30_000);
+                        return true;
+                    } catch (ServerRegistry.DuplicateServerException e) {
+                        return false;
+                    }
+                }));
+            }
+            go.countDown();
+            int in = 0;
+            for (java.util.concurrent.Future<Boolean> f : starts) {
+                if (f.get(30, java.util.concurrent.TimeUnit.SECONDS)) {
+                    in++;
+                }
+            }
+            assertEquals(1, in, "exactly one of the servers with the same id starts");
+        } finally {
+            pool.shutdownNow();
+            dbs.forEach(Database::close);
+        }
+    }
+
+    @Test
     void otherServersAreListedWithTheirFiles() throws Exception {
         servers.register("a", "ia", "0.4.0", fp, "turrets", 30_000);
         servers.register("b", "ib", "0.4.0", new ConfigFingerprint("def", Map.of("turrets/burst.yml", "2")), "turrets", 30_000);

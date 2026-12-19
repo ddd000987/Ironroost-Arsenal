@@ -177,7 +177,9 @@ public final class Database implements AutoCloseable {
                 T result = work.run(c);
                 c.commit();
                 return result;
-            } catch (SQLException | RuntimeException e) {
+            } catch (Throwable e) {
+                // any failure (an Error too) is rolled back: switching auto-commit back on below would otherwise
+                // commit the half-done work
                 try {
                     c.rollback();
                 } catch (SQLException rollback) {
@@ -206,7 +208,7 @@ public final class Database implements AutoCloseable {
         try {
             while (true) {
                 if (closed) {
-                    throw new SQLException("The database connection is closed");
+                    throw new SQLException("The database connection is closed", "08003");
                 }
                 Connection c = idle.pollFirst();
                 if (c != null) {
@@ -222,7 +224,17 @@ public final class Database implements AutoCloseable {
                     try {
                         Connection made = driver.connect(url, props);
                         if (made == null) {
-                            throw new SQLException("The driver did not accept " + url);
+                            throw new SQLException("The driver did not accept " + url, "08001");
+                        }
+                        if (dialect == Dialect.MYSQL) {
+                            // the database clock is read as UNIX_TIMESTAMP(CURRENT_TIMESTAMP(3)); in a session time zone
+                            // with daylight saving that is an hour off once a year, so every session runs in UTC
+                            try (Statement st = made.createStatement()) {
+                                st.execute("SET time_zone = '+00:00'");
+                            } catch (SQLException e) {
+                                quietClose(made);
+                                throw e;
+                            }
                         }
                         return made;
                     } catch (SQLException | RuntimeException e) {
@@ -232,13 +244,13 @@ public final class Database implements AutoCloseable {
                 }
                 long left = deadline - System.nanoTime();
                 if (left <= 0) {
-                    throw new SQLException("Timed out waiting for a free database connection (pool size " + poolSize + ")");
+                    throw new SQLException("Timed out waiting for a free database connection (pool size " + poolSize + ")", "08001");
                 }
                 returned.awaitNanos(left);
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new SQLException("Interrupted while waiting for a database connection", e);
+            throw new SQLException("Interrupted while waiting for a database connection", "08001", e);
         } finally {
             lock.unlock();
         }

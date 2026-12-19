@@ -76,66 +76,165 @@ public final class Schema {
 
     /** The version of the database, or 0 when it has no tables yet. */
     public static int version(Database db) throws SQLException {
-        return db.read(c -> {
-            if (!historyExists(c, db)) {
-                return 0;
-            }
-            try (Statement st = c.createStatement();
-                 ResultSet rs = st.executeQuery("SELECT MAX(version) FROM " + db.table("schema_history"))) {
-                return rs.next() ? rs.getInt(1) : 0;
-            }
-        });
+        return db.read(c -> historyExists(c, db) ? version(c, db) : 0);
     }
 
-    /**
-     * Brings the tables up to {@link #CURRENT}. Each step runs on its own and is recorded; a step that fails leaves
-     * the earlier ones in place, so the next start goes on from there.
-     */
-    public static int upgrade(Database db, String pluginVersion) throws StorageException {
-        try {
-            db.read(c -> {
-                if (!historyExists(c, db)) {
-                    try (Statement st = c.createStatement()) {
-                        st.execute("CREATE TABLE " + db.table("schema_history") + " (version INT NOT NULL PRIMARY KEY,"
-                                + " applied_at BIGINT NOT NULL, checksum VARCHAR(64) NOT NULL, plugin_version VARCHAR(32) NOT NULL)"
-                                + db.dialect().tableOptions());
-                    }
-                }
-                return null;
-            });
-            int have = version(db);
-            if (have > CURRENT) {
-                throw new StorageException("The database (" + db.description() + ") was set up by a newer Ironroost (data version "
-                        + have + "; this one knows up to " + CURRENT + "). Update Ironroost on this server to the same version"
-                        + " as the others before starting it, so it doesn't write data it doesn't understand.");
-            }
-            for (int v = have + 1; v <= CURRENT; v++) {
-                int version = v;
-                List<String> statements = step(v, db.dialect());
-                db.transaction(c -> {
-                    try (Statement st = c.createStatement()) {
-                        for (String sql : statements) {
-                            st.execute(sql.replace("{p}", db.prefix()));
-                        }
-                    }
-                    try (PreparedStatement ps = c.prepareStatement("INSERT INTO " + db.table("schema_history")
-                            + " (version, applied_at, checksum, plugin_version) VALUES (?, " + db.dialect().nowMillis() + ", ?, ?)")) {
-                        ps.setInt(1, version);
-                        ps.setString(2, checksum(statements));
-                        ps.setString(3, pluginVersion == null ? "?" : pluginVersion);
-                        ps.executeUpdate();
-                    }
-                    return null;
-                });
-            }
-            return have;
-        } catch (SQLException e) {
-            throw new StorageException("Setting up the tables in " + db.description() + " failed: " + e.getMessage(), e);
+    private static int version(Connection c, Database db) throws SQLException {
+        try (Statement st = c.createStatement();
+             ResultSet rs = st.executeQuery("SELECT MAX(version) FROM " + db.table("schema_history"))) {
+            return rs.next() ? rs.getInt(1) : 0;
         }
     }
 
+    /**
+     * Brings the tables up to {@link #CURRENT}. Each step runs on its own and is recorded. In MySQL/MariaDB, where
+     * {@code CREATE TABLE} can't be rolled back, servers starting at the same moment take turns (a named lock), and a
+     * step skips the tables and indexes an interrupted earlier try already made, so a half-done step is finished on
+     * the next start instead of failing forever.
+     */
+    public static int upgrade(Database db, String pluginVersion) throws StorageException {
+        try {
+            return db.read(c -> {
+                boolean locked = lock(c, db);
+                try {
+                    return upgrade(c, db, pluginVersion);
+                } finally {
+                    if (locked) {
+                        unlock(c, db);
+                    }
+                }
+            });
+        } catch (SQLException e) {
+            throw new StorageException("Setting up the tables in " + db.description() + " failed: " + e.getMessage(), e);
+        } catch (UncheckedStorageException e) {
+            throw e.getCause();
+        }
+    }
+
+    /** Carries a StorageException out of a {@link Database.Work}. */
+    private static final class UncheckedStorageException extends RuntimeException {
+        UncheckedStorageException(StorageException e) {
+            super(e);
+        }
+
+        @Override
+        public synchronized StorageException getCause() {
+            return (StorageException) super.getCause();
+        }
+    }
+
+    static final int LOCK_SECONDS = 60;
+
+    /** The name of the MySQL lock servers take turns with (at most 64 characters). */
+    static String lockName(Database db) {
+        return ("ironroost." + db.prefix() + "schema");
+    }
+
+    private static boolean lock(Connection c, Database db) throws SQLException {
+        if (db.dialect() != Dialect.MYSQL) {
+            return false; // a SQLite file has one server
+        }
+        try (PreparedStatement ps = c.prepareStatement("SELECT GET_LOCK(?, ?)")) {
+            ps.setString(1, lockName(db));
+            ps.setInt(2, LOCK_SECONDS);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next() || rs.getInt(1) != 1) {
+                    throw new SQLException("another server has been setting up the tables for over " + LOCK_SECONDS
+                            + " seconds; try again when it has started");
+                }
+            }
+        }
+        return true;
+    }
+
+    private static void unlock(Connection c, Database db) {
+        try (PreparedStatement ps = c.prepareStatement("SELECT RELEASE_LOCK(?)")) {
+            ps.setString(1, lockName(db));
+            ps.executeQuery().close();
+        } catch (SQLException ignored) {
+            // the lock goes with the connection anyway
+        }
+    }
+
+    private static int upgrade(Connection c, Database db, String pluginVersion) throws SQLException {
+        if (!historyExists(c, db)) {
+            try (Statement st = c.createStatement()) {
+                st.execute("CREATE TABLE " + db.table("schema_history") + " (version INT NOT NULL PRIMARY KEY,"
+                        + " applied_at BIGINT NOT NULL, checksum VARCHAR(64) NOT NULL, plugin_version VARCHAR(32) NOT NULL)"
+                        + db.dialect().tableOptions());
+            }
+        }
+        int have = version(c, db);
+        if (have > CURRENT) {
+            throw new UncheckedStorageException(new StorageException("The database (" + db.description()
+                    + ") was set up by a newer Ironroost (data version " + have + "; this one knows up to " + CURRENT
+                    + "). Update Ironroost on this server to the same version as the others before starting it, so it"
+                    + " doesn't write data it doesn't understand."));
+        }
+        for (int v = have + 1; v <= CURRENT; v++) {
+            List<String> statements = step(v, db.dialect());
+            c.setAutoCommit(false);
+            try {
+                try (Statement st = c.createStatement()) {
+                    for (String sql : statements) {
+                        String real = sql.replace("{p}", db.prefix());
+                        if (!alreadyMade(c, db, real)) {
+                            st.execute(real);
+                        }
+                    }
+                }
+                try (PreparedStatement ps = c.prepareStatement("INSERT INTO " + db.table("schema_history")
+                        + " (version, applied_at, checksum, plugin_version) VALUES (?, " + db.dialect().nowMillis() + ", ?, ?)")) {
+                    ps.setInt(1, v);
+                    ps.setString(2, checksum(statements));
+                    ps.setString(3, pluginVersion == null ? "?" : pluginVersion);
+                    ps.executeUpdate();
+                }
+                c.commit();
+            } catch (SQLException | RuntimeException e) {
+                try {
+                    c.rollback();
+                } catch (SQLException rollback) {
+                    e.addSuppressed(rollback);
+                }
+                throw e;
+            } finally {
+                c.setAutoCommit(true);
+            }
+        }
+        return have;
+    }
+
+    private static final java.util.regex.Pattern CREATE_TABLE = java.util.regex.Pattern.compile("^CREATE TABLE (\\w+) ");
+    private static final java.util.regex.Pattern CREATE_INDEX = java.util.regex.Pattern.compile("^CREATE INDEX (\\w+) ON (\\w+) ");
+
+    /** True for a CREATE TABLE or CREATE INDEX whose table or index is already there (from an interrupted try). */
+    static boolean alreadyMade(Connection c, Database db, String sql) throws SQLException {
+        java.util.regex.Matcher t = CREATE_TABLE.matcher(sql);
+        if (t.find()) {
+            return tableExists(c, t.group(1));
+        }
+        java.util.regex.Matcher i = CREATE_INDEX.matcher(sql);
+        if (i.find()) {
+            if (!tableExists(c, i.group(2))) {
+                return false;
+            }
+            try (ResultSet rs = c.getMetaData().getIndexInfo(c.getCatalog(), null, i.group(2), false, false)) {
+                while (rs.next()) {
+                    if (i.group(1).equalsIgnoreCase(rs.getString("INDEX_NAME"))) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     private static boolean historyExists(Connection c, Database db) throws SQLException {
-        String name = db.table("schema_history");
+        return tableExists(c, db.table("schema_history"));
+    }
+
+    private static boolean tableExists(Connection c, String name) throws SQLException {
         try (ResultSet rs = c.getMetaData().getTables(c.getCatalog(), null, name, new String[] {"TABLE"})) {
             while (rs.next()) {
                 if (rs.getString("TABLE_NAME").equalsIgnoreCase(name)) {
