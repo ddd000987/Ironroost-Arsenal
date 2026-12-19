@@ -69,9 +69,9 @@ Source: `src/main/java/`.
 - `tw/sunlittown/ironroost/turret/TurretAdapter`: turrets as a `UnitPort`. It reads and writes the `Turret`
   objects and numbers its revisions by comparing each snapshot with the last one seen (separate from the stored
   revision, which `TurretStore` keeps).
-  Values with a feature of their own (health, ammo stock, trusted list…) are never traits. Drones get a real
-  port in M07; until then tests use `testkit/FakeDronePort`, and `UnitPortContractTest` runs every case on
-  both.
+  Values with a feature of their own (health, ammo stock, trusted list…) are never traits. Tests still use
+  `testkit/FakeDronePort` for the drone side of `UnitPortContractTest`; drones keep their own data in
+  `drone/` (see below) and don't go through a `UnitPort` yet.
 - `tw/sunlittown/ironroost/weapon/`: weapons and unit types, shared by turrets and drones. `WeaponRegistry`
   holds the behaviors (registered once: `hitscan`, `siege`, `slowness`, `healing`) and the weapons read from
   `weapons/*.yml` by `WeaponLoader`. A behavior says which kinds of unit may carry it (`WeaponBehavior.kinds()`);
@@ -81,7 +81,7 @@ Source: `src/main/java/`.
   key, lists replaced) so features read their own sections from `TurretType.section()` whichever file sets
   them. `UnitCatalog` is one complete version of all of it, with each `ResolvedStats` worked out up front and
   keyed by kind, type, group and level; its `version()` counts up with every load put in use.
-  `DroneTypeLoader` reads `drones/*.yml` (numbers only until M07). Nothing here may use turret or server
+  `DroneTypeLoader` reads the numbers in `drones/*.yml`; `drone/DroneType` reads the rest (look, flight, dead rules). Nothing here may use turret or server
   classes other than `org.bukkit.configuration` (`CoreIndependenceTest`).
 - `tw/sunlittown/ironroost/config/`: `ConfigProblems` (problems, some of them errors: a reload with an error is
   refused and nothing changes) and `ConfigUpgrader` (`config-version`: each step moves what changed, then the
@@ -90,6 +90,31 @@ Source: `src/main/java/`.
   raise `CURRENT` when the layout changes. A step must only act on what it finds and never overwrite: an
   unreadable version runs every step from the start, and a step that fails part way keeps the old version so
   the next start tries again.
+- `tw/sunlittown/ironroost/combat/Hitscan` (M07): the one hitscan algorithm, used by turrets
+  (`turrets/combat/BurstAttack` adapts a `FireContext`) and drones (`drone/DroneTicker`). A caller gives it a
+  `Hitscan.Shot` (targets, accuracy, random, damage roll, effects, `fired()` to pay, `strike()` to deal damage, `miss()`);
+  the random numbers are drawn in the same order for both, so the same seed gives the same volley.
+- `tw/sunlittown/ironroost/drone/` (M07): drones. `DronesCore` wires them (types from the shared `UnitCatalog`,
+  sessions, upkeep, summon/retract, controller actions, ammo exchange, admin unlock); `DroneTicker` runs every tick
+  on the shared `GameClock`: owner checks, flight (`Flight`, the BattleDrones movement with a real path check from the
+  drone to each waypoint), and firing through the shared `TargetPolicy`/`TargetFinder` with `AmmoLedger`
+  reserve/commit, like `TurretTicker`. Drones keep their own `RuntimeTable` (the turret upkeep forgets every id that
+  isn't a turret); a new `ActiveDrone` generation starts on every summon or relocation, and a shot whose generation
+  ended hits nothing. `DroneShooter` is a drone as a `Shooter`; its trusted list is the player's drone friends list.
+  Data: `Drone` (per type and player; `DroneRecords` maps it to a `UnitRecord` of kind `DRONE`, `enabled` = unlocked,
+  one row per owner and type enforced by `drone_ownership`) and the player's `ProfileRecord` (group, last type,
+  `resumeRequested`, friends list in `player_trust`). `DroneStore` queues both through the shared `WriteQueue` under
+  the key prefixes `drone:` and `profile:`; `PlayerDrones` is a player's session and only loads once their lease is
+  `READY`, and anything read after a rejoin or lost lease is thrown away (`loadSeq`). A player's writes are drained
+  before their lease is released (`IronroostCore.playerLeft`). Ammo leaves a drone only after the drone was saved
+  without it (`unload`, items handed over by `finishHandOvers` at stop). `resumeRequested` is true while a drone is
+  out and false once the player puts it away or it is destroyed, so a crash brings it back on the next join.
+  Damage is dealt by `Damager.damageBy` with the owner as the attacker (protection plugins, kill credit and mob anger
+  all see the owner) inside `DroneDamage.run`, so `DroneDamage.current()` tells listeners a hit came from a drone.
+  The server side is `turrets/platform/BukkitDroneBodies` (a small invisible armor stand wearing a textured head, not
+  saved with the chunk, tagged with unit id, generation and owner) and `BukkitDroneItems` (the controller).
+  `DroneCommand` is `/ir drone`, `DroneListener` the events. Tests: `drone/DroneTest`, `drone/FirstScenarioTest` and
+  `store/MysqlDroneNetworkTest` (two plugin instances on one real database).
 - `tw/sunlittown/turrets/`: the turret code taken from SunlitTurrets. It keeps its package for now so its
   tests keep working, and moves into `tw/sunlittown/ironroost/` module by module as the milestones go.
   Everything below describes this package.

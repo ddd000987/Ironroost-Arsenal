@@ -1,4 +1,4 @@
-# Ironroost 0.6.0
+# Ironroost 0.7.0
 
 [English](README.md) | 繁體中文
 
@@ -16,10 +16,10 @@
 
 給 Paper 26.4 伺服器用的砲塔與無人機插件。玩家放下砲塔方塊，砲塔會自動攻擊射程內的目標。
 右鍵砲塔打開選單，可以設定要打玩家、怪物、動物還是其他生物，優先打誰，開關維和模式，
-管理信任名單、放彈藥、升級和修理。
+管理信任名單、放彈藥、升級和修理。無人機會飛在主人身邊，用同一套彈藥和目標規則打附近的目標。
 
-**目前狀態：開發初期。** 這一版只有砲塔。跟著主人的無人機正從 BattleDrones 搬過來，之後的版本才會加入。
-請先不要用在正式伺服器。
+**目前狀態：開發初期。** 這一版有砲塔和第一種無人機：機槍無人機。BattleDrones 的其他無人機、無人機選單和購買
+無人機會在之後的版本加入。請先不要用在正式伺服器。
 
 這份說明是寫給伺服器主看的，不需要會寫程式。
 
@@ -32,21 +32,24 @@
 3. [需要哪些插件](#需要哪些插件)
 4. [設定檔在哪裡、怎麼改](#設定檔在哪裡怎麼改)
 5. [config.yml 每個區塊在做什麼](#configyml-每個區塊在做什麼)
-6. [資料儲存與多台伺服器](#資料儲存與多台伺服器)
-7. [指令](#指令)
-8. [權限](#權限)
-9. [語言](#語言)
-10. [維和模式怎麼用](#維和模式怎麼用)
-11. [用錢升級和修理](#用錢升級和修理)
-12. [怎麼自訂砲塔種類](#怎麼自訂砲塔種類)
-13. [從 SunlitTurrets 或 BattleDrones 換過來](#從-sunlitturrets-或-battledrones-換過來)
-14. [已知限制](#已知限制)
+6. [無人機](#無人機)
+7. [資料儲存與多台伺服器](#資料儲存與多台伺服器)
+8. [指令](#指令)
+9. [權限](#權限)
+10. [語言](#語言)
+11. [維和模式怎麼用](#維和模式怎麼用)
+12. [用錢升級和修理](#用錢升級和修理)
+13. [怎麼自訂砲塔種類](#怎麼自訂砲塔種類)
+14. [從 SunlitTurrets 或 BattleDrones 換過來](#從-sunlitturrets-或-battledrones-換過來)
+15. [已知限制](#已知限制)
 
 ---
 
 ## 有哪些功能
 
-- **四種內建武器**（`weapons/*.yml`：burst、siege、slowness、healing）。武器決定怎麼開火：傷害、射速、
+- **機槍無人機**（`drones/machine_gun.yml`）：跟著主人，預設打射程內的怪物；可以停在原地、用無人機遙控器
+  手動瞄準，或叫它追著目標打。見[無人機](#無人機)。
+- **五種內建武器**（`weapons/*.yml`：burst、siege、slowness、healing、machine_gun）。武器決定怎麼開火：傷害、射速、
   命中率、吃什麼彈藥、特效。砲塔種類指定用哪一種武器，武器的任何數值都能在砲塔檔裡另外改。
 - **五種內建砲塔**（每種一個 `turrets/*.yml` 檔案，數值都能改，每種都有 5 級）：
   - **瞬擊砲塔**（`burst.yml`，方塊：磁石）：瞬間命中的基本砲塔。
@@ -55,6 +58,7 @@
   - **緩速砲塔**（`slowness.yml`，方塊：浮冰）：打中給緩速效果，會先打還沒被緩速的目標。
   - **治療砲塔**（`healing.yml`，方塊：海燈籠）：幫主人、信任名單、同城鎮的人和寵物補血。預設不用彈藥。
   - **自訂範本**（`example-custom.yml`，預設關閉）：全中文註解的範本，照著改就能做新砲塔。
+  - **機槍砲塔**（`mg_example.yml`，方塊：發射器，預設關閉）：用無人機的機槍武器，示範砲塔和無人機可以共用武器。
 - **選單**：右鍵砲塔打開。可以開關砲塔、選攻擊對象（玩家／怪物／動物／其他）、
   優先攻擊（最近、最遠、血最少、血最多）、維和模式、信任名單、彈藥、升級、修理、拆除。
 - **維和模式**：只打先動手的玩家和拿著危險物品的玩家，怪物照打。見下面[維和模式怎麼用](#維和模式怎麼用)。
@@ -80,7 +84,7 @@
 ## 安裝
 
 1. 確認伺服器是 **Paper 26.4**，Java 是 **25** 版。
-2. 把 `Ironroost-0.4.0.jar` 放進伺服器的 `plugins/` 資料夾。
+2. 把 `Ironroost-0.7.0.jar` 放進伺服器的 `plugins/` 資料夾。
 3. （要用錢升級或修理的話）也裝好 Vault 和經濟插件，見下一節。
 4. 重開伺服器。第一次開服會自動產生 `plugins/Ironroost/` 資料夾和所有設定檔。
 5. 給自己一座砲塔試試看：`/ir turret give 你的名字 burst`，放下去，右鍵打開選單。
@@ -118,6 +122,7 @@
 | `lang/zh_tw.yml`、`lang/en_us.yml` | 遊戲裡看到的所有文字，一個檔案一種語言。伺服器用 `config.yml` 選的那一種，見[語言](#語言) |
 | `ammo.yml` | 彈藥種類：用哪種物品、一個物品算幾發、是不是只認 `/ir turret giveammo` 給的特製物品 |
 | `weapons/*.yml` | 一個檔案一種武器：開火方式、傷害、射擊間隔、命中率、彈藥、特效 |
+| `drones/*.yml` | 一個檔案一種無人機：外觀、飛行、用哪種武器、永遠不打哪些生物、血量、磨損、被摧毀後怎麼處理、每級數值 |
 | `turrets/*.yml` | 一個檔案一種砲塔：方塊、名字、用哪種武器、每級數值、升級價錢；武器的任何數值都能在這裡另外改 |
 | `data/ironroost.db` | 已經放下的砲塔和其他資料（SQLite，見[資料儲存與多台伺服器](#資料儲存與多台伺服器)）。**不要手動改** |
 
@@ -289,10 +294,44 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
 砲塔上面有一個會轉向目標的「頭」。轉頭速度、沒目標時要不要慢慢轉、攻城砲塔射擊時抬多高。
 整個關掉的話砲塔上面就沒有頭。頭用什麼物品、多大在 `turrets/*.yml` 的 `head`。
 
+### `drones`：這台伺服器的無人機
+這台伺服器能不能叫出無人機（`enabled`；關掉時玩家的無人機在其他伺服器照常能用）、哪些世界可以放出無人機、
+主人上線時要不要把原本放出來的無人機叫回來（`resume-on-join`）、無人機被打多久才算一次（`hit-cooldown-ticks`）、
+無人機遙控器（物品、距離、每個動作扣多少耐久），以及追擊時繞著目標飛的圈。見[無人機](#無人機)。
+
 ### `menus.yml`
 每個選單頁的按鈕放哪一格（`slot`，從 0 開始、一排 9 格）、用什麼物品（`material`）、
 不同狀態的圖示（例如 `material-on`／`material-off`、`material-max`、`material-denied`），
 不想要的按鈕加 `hidden: true`。按鈕上的文字在語言檔的 `menu:` 底下。
+
+---
+
+## 無人機
+
+無人機是一顆會飛的小頭顱，待在主人身邊打附近的目標。這一版有一種：**機槍無人機**（`drones/machine_gun.yml`，
+武器是 `weapons/machine_gun.yml`）。每種無人機一個檔案，和砲塔種類一樣，所有數值都能在檔案裡改。
+
+**怎麼取得。** 目前要由管理員解鎖：`/ir drone unlock <玩家> machine_gun`（玩家要在線上）。購買和升級無人機
+會在之後的版本加入。
+
+**怎麼用。**
+1. 身上帶著這種無人機吃的彈藥（機槍吃 `ammo.yml` 裡的 `light`），打 `/ir drone load` 放進去。
+   `/ir drone unload` 會把完整的物品拿回來。沒子彈就停火。
+2. `/ir drone activate machine_gun` 叫出無人機。它會跟著你，打射程內的怪物（1 級是 10 格），要打玩家得自己用
+   `/ir drone target players on` 打開（而且那裡要允許 PvP）。
+3. `/ir drone park` 讓它停在原地，再打一次就會繼續跟著你。`/ir drone deactivate` 收起來。
+
+**無人機遙控器**（`/ir drone controller [玩家]`，目前是管理員指令）：蹲下＋右鍵切換自動和手動瞄準；左鍵選準星
+對著的生物或玩家；右鍵放掉目標；蹲下＋左鍵叫無人機追著目標打，再按一次回來。手動選的目標一樣要符合目標規則。
+每個動作會扣一點耐久。
+
+**會發生什麼事。**
+- 在允許 PvP 的地方，別的玩家可以打無人機。它會慢慢回血；每射 15 發會磨損一點血。血量歸零就被摧毀：預設會
+  回到 1 級、要重新解鎖、裡面的彈藥沒了（種類檔裡的 `dead:`）。
+- 主人離線、死掉或進到不允許無人機的世界時，無人機會收起來。開著 `resume-on-join` 的話，主人再上線（包括
+  共用資料庫的另一台伺服器）時會自動叫回來。
+- 無人機造成的傷害算是主人打的：保護插件會當成主人在打目標，擊殺算主人的，被打的生物會去追主人。
+- `/ir drone trust <玩家>` 把人加進無人機好友名單：你的無人機永遠不會打他和他的寵物。
 
 ---
 
@@ -304,13 +343,13 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
 
 1. 在 MySQL 或 MariaDB 上建立一個資料庫和使用者。
 2. 在**每一台**伺服器的 `config.yml` 的 `storage:` 底下，把 `type` 改成 `mysql`，填好 `mysql:` 的連線設定，並給每台伺服器自己的 `server-id`（例如 `lobby`、`survival`）。
-3. 把同一份 `ammo.yml`、`weapons/`、`turrets/`（之後還有 `drones/`）複製到每台伺服器。設定檔和其他伺服器不一樣時，後台和 `/ir status` 都會提醒。
+3. 把同一份 `ammo.yml`、`weapons/`、`turrets/`、`drones/` 複製到每台伺服器。設定檔和其他伺服器不一樣時，後台和 `/ir status` 都會提醒。
 4. 重新啟動伺服器。
 
 共用的規則：
 
 - 砲塔屬於放置它的那台伺服器。只有那台會載入和修改它，其他伺服器只能在資料庫裡看到它。
-- 玩家自己的資料（無人機，之後的版本加入）只能由玩家所在的伺服器修改。玩家換伺服器時，新伺服器會等舊伺服器存完（通常一下子就好）。等超過 `storage.lease.wait-seconds` 秒時，會告訴玩家資料還在同步。
+- 玩家自己的資料（無人機、裡面的彈藥、無人機好友名單）只能由玩家所在的伺服器修改。玩家換伺服器時，新伺服器會等舊伺服器存完（通常一下子就好）。等超過 `storage.lease.wait-seconds` 秒時，會告訴玩家資料還在同步。
 - 伺服器當機時，它的玩家在 `storage.lease.seconds` 秒（預設 30）後就能在別台伺服器繼續。當機前最多 `autosave-seconds` 秒（預設 5）內的變更可能遺失，例如剛用掉的彈藥。
 - 兩台同時運作的伺服器不能用同一個 `server-id`，第二台會拒絕啟動。
 - 資料庫沒有回應時，變更會先排隊，資料庫恢復後馬上存進去。排隊的變更太多（`storage.write-queue-limit`）時，會暫時不能放新的砲塔，直到資料庫跟上。
@@ -347,6 +386,15 @@ Ironroost 0.1～0.3 把砲塔存在 `data/turrets.yml`。這一版第一次啟�
 | `/ir turret tp <編號>` | 傳送到砲塔 | `ironroost.turret.command.tp`（OP） |
 | `/ir turret remove [編號]` | 管理員移除砲塔 | `ironroost.turret.command.remove`（OP） |
 | `/ir turret pardon <玩家>` | 原諒玩家：維和砲塔不再因為他先前動手而打他 | `ironroost.turret.command.pardon`（OP） |
+| `/ir drone activate <種類>` | 叫出無人機 | `ironroost.drone.use`（所有人） |
+| `/ir drone deactivate` | 收起無人機 | `ironroost.drone.use`（所有人） |
+| `/ir drone park` | 讓無人機停在原地，或再跟著你 | `ironroost.drone.use`（所有人） |
+| `/ir drone load [種類]` / `unload [種類]` | 把身上的彈藥放進去，或拿回完整的物品 | `ironroost.drone.use`（所有人） |
+| `/ir drone info` | 看你的無人機：等級、血量、彈藥、有沒有放出來 | `ironroost.drone.use`（所有人） |
+| `/ir drone trust <玩家>` / `untrust <玩家>` / `trusted` | 無人機好友名單（最多 100 人） | `ironroost.drone.use`（所有人） |
+| `/ir drone target <players\|monsters\|animals\|others> <on\|off> [種類]` | 選無人機要打什麼 | `ironroost.drone.use`；打玩家還要 `ironroost.drone.target.players`（所有人） |
+| `/ir drone unlock <玩家> <種類>` / `lock <玩家> <種類>` | 幫在線上的玩家解鎖或鎖上某種無人機 | `ironroost.drone.command.unlock`（OP） |
+| `/ir drone controller [玩家]` | 給無人機遙控器 | `ironroost.drone.command.controller`（OP） |
 | `/ir reload` | 重新讀取所有設定 | `ironroost.turret.command.reload`（OP） |
 | `/ir status` | 版本、儲存方式、資料庫連線、共用資料庫的其他伺服器、偵測到哪些選配插件 | `ironroost.command.status`（OP） |
 | `/ir migrate-storage sqlite mysql <伺服器名稱>` | 把所有資料從 SQLite 複製到 MySQL／MariaDB（只能在後台、沒有人上線時） | 後台 |
@@ -378,10 +426,15 @@ Ironroost 0.1～0.3 把砲塔存在 `data/turrets.yml`。這一版第一次啟�
 | `ironroost.turret.bypass.spacing` | 不受砲塔間距 | OP |
 | `ironroost.turret.bypass.towny` | 不受 Towny 放置規則 | OP |
 | `ironroost.turret.bypass.area` | 可以在別人砲塔旁邊放方塊、改地形 | OP |
+| `ironroost.drone.use` | 叫出、停放、收起自己的無人機，放彈藥，管理無人機好友名單 | 所有人 |
+| `ironroost.drone.type.all` | 使用所有已解鎖的無人機種類 | 所有人 |
+| `ironroost.drone.type.<種類>` | 使用某一種無人機（設成 false 就禁止那一種） | 照 `type.all` |
+| `ironroost.drone.target.players` | 讓自己的無人機在允許 PvP 的地方打玩家 | 所有人 |
+| `ironroost.drone.ammo.infinite.<種類>` | 那種無人機不用彈藥（還是會磨損） | 沒有人 |
 | `ironroost.command.status` | 使用 `/ir status` | OP |
 | `ironroost.admin` | 管理員：開任何砲塔的選單、改鎖住的選項、拆任何砲塔、修任何砲塔、用所有指令 | OP |
 
-`ironroost.admin` **不包含** `ironroost.bypass`、`upgrade.free`、`repair.free`、`ammo.infinite` 和 `limit.*`，
+`ironroost.admin` **不包含** `ironroost.bypass`、`upgrade.free`、`repair.free`、`ammo.infinite`、`drone.ammo.infinite.*` 和 `limit.*`，
 這些要另外給，免得管理員一不小心就不會被打、升級不用錢。
 
 指令的權限見上一節的表格。
@@ -541,10 +594,11 @@ levels:
 
 ## 已知限制
 
-- 這個插件**還沒在真的 Paper 26.4 伺服器上跑過**，所有功能都是用模擬的伺服器自動測試（共 568 項測試全部通過，另有 45 項連真的 MySQL 8.0 與 MariaDB 10.11 資料庫測過）。
+- 這個插件**還沒在真的 Paper 26.4 伺服器上跑過**，所有功能都是用模擬的伺服器自動測試（共 605 項測試全部通過，另有 51 項連真的 MySQL 8.0 與 MariaDB 10.11 資料庫測過）。
   第一次上線建議先在測試伺服器試一輪。
 - 和 Towny、WorldGuard、Lands、GriefPrevention、Vault（經濟插件）的連接只用模擬資料或它們 API 的替身測過，還沒在真的裝了這些插件的伺服器上試過。
 - 攻擊有沒有被其他插件取消，是從伺服器的傷害事件讀出來的，這部分還沒在真的伺服器上確認過。
+- 無人機的樣子（戴著材質頭顱的隱形小盔甲座）和飛行還沒在遊戲裡實際看過。
 - 轉頭動畫、頭頂文字、飄字用的是遊戲內建的顯示實體，在不同材質包下的樣子沒有實際看過。
 
 ---

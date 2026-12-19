@@ -1,4 +1,4 @@
-# Ironroost 0.6.0
+# Ironroost 0.7.0
 
 English | [繁體中文](README.zh-TW.md)
 
@@ -17,10 +17,12 @@ English | [繁體中文](README.zh-TW.md)
 A turret and drone plugin for Paper 26.4 servers. Players place a turret block and the turret attacks
 targets in range on its own. Right-clicking a turret opens its menu, where the owner chooses whether it
 attacks players, monsters, animals or other mobs, who it attacks first, turns peacekeeping on or off,
-manages the trusted list, loads ammo, upgrades and repairs it.
+manages the trusted list, loads ammo, upgrades and repairs it. Drones fly beside their owner and shoot
+nearby targets with the same ammo and targeting rules.
 
-**Status: early development.** This version contains the turrets. Drones that follow their owner are
-being moved in from BattleDrones and will arrive in later versions. Don't use it on a live server yet.
+**Status: early development.** This version contains the turrets and the first drone, the machine-gun drone.
+The other BattleDrones drones, the drone menu and buying drones arrive in later versions. Don't use it on a
+live server yet.
 
 This guide is written for server owners and needs no programming.
 
@@ -33,21 +35,24 @@ This guide is written for server owners and needs no programming.
 3. [Required and optional plugins](#required-and-optional-plugins)
 4. [Where the files are and how to edit them](#where-the-files-are-and-how-to-edit-them)
 5. [What each config.yml section does](#what-each-configyml-section-does)
-6. [Storage and several servers](#storage-and-several-servers)
-7. [Commands](#commands)
-8. [Permissions](#permissions)
-9. [Languages](#languages)
-10. [Peacekeeping](#peacekeeping)
-11. [Paying money for upgrades and repairs](#paying-money-for-upgrades-and-repairs)
-12. [Making your own turret types](#making-your-own-turret-types)
-13. [Coming from SunlitTurrets or BattleDrones](#coming-from-sunlitturrets-or-battledrones)
-14. [Known limits](#known-limits)
+6. [Drones](#drones)
+7. [Storage and several servers](#storage-and-several-servers)
+8. [Commands](#commands)
+9. [Permissions](#permissions)
+10. [Languages](#languages)
+11. [Peacekeeping](#peacekeeping)
+12. [Paying money for upgrades and repairs](#paying-money-for-upgrades-and-repairs)
+13. [Making your own turret types](#making-your-own-turret-types)
+14. [Coming from SunlitTurrets or BattleDrones](#coming-from-sunlitturrets-or-battledrones)
+15. [Known limits](#known-limits)
 
 ---
 
 ## Features
 
-- **Four bundled weapons** (`weapons/*.yml`: burst, siege, slowness, healing). A weapon says how a unit fires:
+- **Machine-gun drone** (`drones/machine_gun.yml`): follows its owner, shoots monsters in range by default, can
+  be parked, aimed by hand with a drone controller, or sent after a target. See [Drones](#drones).
+- **Five bundled weapons** (`weapons/*.yml`: burst, siege, slowness, healing, machine_gun). A weapon says how a unit fires:
   damage, shots per second, accuracy, ammo, effects. Turret types name a weapon and can change any of its values.
 - **Five bundled turret types** (one `turrets/*.yml` file each, every value can be changed, 5 levels each):
   - **Burst turret** (`burst.yml`, block: lodestone): a basic turret that hits instantly.
@@ -59,6 +64,8 @@ This guide is written for server owners and needs no programming.
     members and pets. Needs no ammo by default.
   - **Custom example** (`example-custom.yml`, disabled by default): a fully commented template to copy
     for a new turret.
+  - **Machine-gun turret** (`mg_example.yml`, block: dispenser, disabled by default): uses the drone's
+    machine-gun weapon, to show that turrets and drones can share a weapon.
 - **Menu**: right-click a turret. Turn it on or off, choose targets (players / monsters / animals /
   other), priority (nearest, farthest, lowest health, highest health), peacekeeping, trusted list,
   ammo, upgrade, repair and removal.
@@ -92,7 +99,7 @@ This guide is written for server owners and needs no programming.
 ## Installing
 
 1. Check that the server runs **Paper 26.4** on **Java 25**.
-2. Put `Ironroost-0.4.0.jar` in the server's `plugins/` folder.
+2. Put `Ironroost-0.7.0.jar` in the server's `plugins/` folder.
 3. (Only to charge money for upgrades or repairs) install Vault and an economy plugin too. See the next section.
 4. Restart the server. The first start creates `plugins/Ironroost/` with every config file.
 5. Give yourself a turret to try: `/ir turret give <your name> burst`, place it and right-click it.
@@ -132,6 +139,7 @@ Everything is in `plugins/Ironroost/`:
 | `ammo.yml` | The ammo kinds: which item, how many rounds one item is worth, and whether only the special item from `/ir turret giveammo` counts |
 | `weapons/*.yml` | One file per weapon: how it fires, damage, cooldown, accuracy, ammo, effects |
 | `turrets/*.yml` | One file per turret type: block, the weapon it uses, stats per level, upgrade costs. It can change any value of its weapon |
+| `drones/*.yml` | One file per drone type: look, flight, the weapon it uses, targets it never shoots, health, wear, what happens when it is destroyed, stats per level |
 | `data/ironroost.db` | Placed turrets and other data (SQLite; see [Storage and several servers](#storage-and-several-servers)). **Don't edit by hand** |
 
 After editing any file, run `/ir reload` in game. There is no need to restart. Turrets already placed
@@ -332,10 +340,50 @@ A "head" on top of the turret turns towards its target. Turning speed, idle turn
 siege turret raises its head to fire. Turning this off removes the head. The head's item and size are
 `head` in `turrets/*.yml`.
 
+### `drones`: drones on this server
+Whether drones can be summoned here (`enabled`; players keep their drones on other servers either way), which worlds
+they may be out in, whether a drone that was out comes back when its owner joins (`resume-on-join`), how often hits on a
+drone count (`hit-cooldown-ticks`), the drone controller item (material, reach, durability per action) and the rings a
+pursuing drone flies around its target. See [Drones](#drones).
+
 ### `menus.yml`
 For each menu page, each button's slot (`slot`, from 0, 9 per row), item (`material`), icons for
 different states (for example `material-on` / `material-off`, `material-max`, `material-denied`), and
 `hidden: true` for buttons you don't want. Button text is under `menu:` in the language files.
+
+---
+
+## Drones
+
+A drone is a small flying head that stays beside its owner and shoots nearby targets. This version has one, the
+**machine-gun drone** (`drones/machine_gun.yml`, weapon `weapons/machine_gun.yml`). Each drone type has its own file,
+like turret types, and every value can be changed there.
+
+**Getting one.** For now a drone has to be unlocked by an admin: `/ir drone unlock <player> machine_gun` (the player
+must be online). Buying and upgrading drones arrives in a later version.
+
+**Using it.**
+1. Carry the ammo kinds the type takes (machine gun: `light`, from `ammo.yml`) and run `/ir drone load` to put them in.
+   `/ir drone unload` takes whole items back out. A drone with no ammo stops shooting.
+2. `/ir drone activate machine_gun` summons it. It follows you, shoots monsters within range (10 blocks at level 1)
+   and only shoots players if you turn that on with `/ir drone target players on` (and PvP is allowed there).
+3. `/ir drone park` leaves it hovering where it is; run it again to have it follow you. `/ir drone deactivate` puts it
+   away.
+
+**Drone controller** (`/ir drone controller [player]`, an admin command for now): shift + right-click switches between
+automatic and aiming by hand; left-click picks the mob or player you look at; right-click lets go; shift + left-click
+sends the drone after its target and back. The usual target rules still apply to a target picked by hand. Each action
+uses a little durability.
+
+**What happens to it.**
+- Other players can hit a drone where PvP is allowed. It heals slowly, and every 15 rounds it fires wears it down by
+  one point. At zero health it is destroyed: by default it goes back to level 1, has to be unlocked again and its
+  ammo is lost (`dead:` in the type file).
+- A drone goes away when its owner leaves, dies or enters a world drones aren't allowed in. With `resume-on-join` it
+  comes back when the owner joins again, also on another server that shares the database.
+- Damage a drone deals counts as the owner's attack: protection plugins treat it like the owner hitting the target,
+  kills are credited to the owner, and mobs it hits turn on the owner.
+- `/ir drone trust <player>` puts someone on your drone friends list: your drones never shoot them or their pets.
 
 ---
 
@@ -350,7 +398,7 @@ MySQL or MariaDB database instead. Nothing is installed on the proxy.
 1. Create a database and a user for it on your MySQL or MariaDB server.
 2. On **every** server, in `config.yml` under `storage:`, set `type: mysql`, fill in the `mysql:` connection
    settings, and give each server its own `server-id` (for example `lobby`, `survival`).
-3. Copy the same `ammo.yml`, `weapons/`, `turrets/` (and later `drones/`) to every server. A server whose files
+3. Copy the same `ammo.yml`, `weapons/`, `turrets/` and `drones/` to every server. A server whose files
    differ from the others says so in the console and in `/ir status`.
 4. Restart the servers.
 
@@ -358,7 +406,7 @@ How sharing works:
 
 - A turret belongs to the server it was placed on. Only that server loads and changes it; the others can see it
   in the database.
-- A player's own data (drones, from a later version) can only be changed by the server the player is on. When a
+- A player's own data (drones, their ammo and the drone friends list) can only be changed by the server the player is on. When a
   player moves, the new server waits until the old one has saved (usually a moment). If that takes longer than
   `storage.lease.wait-seconds`, the player is told their data is still being synced.
 - If a server crashes, its players can carry on on another server after `storage.lease.seconds` (30 by default).
@@ -408,6 +456,15 @@ The main command is `/ironroost`, shortened to `/ir`. Turret commands are under 
 | `/ir turret tp <id>` | Teleport to a turret | `ironroost.turret.command.tp` (OP) |
 | `/ir turret remove [id]` | Remove a turret as an admin | `ironroost.turret.command.remove` (OP) |
 | `/ir turret pardon <player>` | Forgive a player so peacekeeping turrets stop attacking them for earlier aggression | `ironroost.turret.command.pardon` (OP) |
+| `/ir drone activate <type>` | Summon your drone | `ironroost.drone.use` (everyone) |
+| `/ir drone deactivate` | Put your drone away | `ironroost.drone.use` (everyone) |
+| `/ir drone park` | Leave the drone where it is, or have it follow you again | `ironroost.drone.use` (everyone) |
+| `/ir drone load [type]` / `unload [type]` | Put the ammo you carry in, or take it back out as whole items | `ironroost.drone.use` (everyone) |
+| `/ir drone info` | Your drones: level, health, ammo, whether one is out | `ironroost.drone.use` (everyone) |
+| `/ir drone trust <player>` / `untrust <player>` / `trusted` | Your drone friends list (up to 100 players) | `ironroost.drone.use` (everyone) |
+| `/ir drone target <players\|monsters\|animals\|others> <on\|off> [type]` | Choose what your drone shoots | `ironroost.drone.use`; players also need `ironroost.drone.target.players` (everyone) |
+| `/ir drone unlock <player> <type>` / `lock <player> <type>` | Unlock or lock a drone type for an online player | `ironroost.drone.command.unlock` (OP) |
+| `/ir drone controller [player]` | Give a drone controller | `ironroost.drone.command.controller` (OP) |
 | `/ir reload` | Reload all settings | `ironroost.turret.command.reload` (OP) |
 | `/ir status` | Version, storage, database connection, other servers sharing it, and which optional plugins were found | `ironroost.command.status` (OP) |
 | `/ir migrate-storage sqlite mysql <server-id>` | Copy all data from SQLite to MySQL/MariaDB (console only, nobody online) | console |
@@ -441,11 +498,16 @@ The id is each turret's code, shown by `/ir turret list` and `/ir turret info`. 
 | `ironroost.turret.bypass.spacing` | Ignore turret spacing | OP |
 | `ironroost.turret.bypass.towny` | Ignore Towny placement rules | OP |
 | `ironroost.turret.bypass.area` | Build next to other players' turrets | OP |
+| `ironroost.drone.use` | Summon, park and put away your drones, load ammo, keep a drone friends list | everyone |
+| `ironroost.drone.type.all` | Use every drone type you unlocked | everyone |
+| `ironroost.drone.type.<type>` | Use one drone type (set it to false to forbid one type) | follows `type.all` |
+| `ironroost.drone.target.players` | Let your drones shoot players where PvP is allowed | everyone |
+| `ironroost.drone.ammo.infinite.<type>` | That drone type needs no ammo (it still wears down) | nobody |
 | `ironroost.command.status` | Use `/ir status` | OP |
 | `ironroost.admin` | Admin: open any turret's menu, change locked options, remove or repair any turret, use every command | OP |
 
-`ironroost.admin` **doesn't include** `ironroost.bypass`, `upgrade.free`, `repair.free`, `ammo.infinite` or
-`limit.*`. Give those separately, so admins aren't accidentally immune or upgrading for free.
+`ironroost.admin` **doesn't include** `ironroost.bypass`, `upgrade.free`, `repair.free`, `ammo.infinite`,
+`drone.ammo.infinite.*` or `limit.*`. Give those separately, so admins aren't accidentally immune or upgrading for free.
 
 Command permissions are in the table in the previous section.
 
@@ -623,11 +685,13 @@ Then name it in a turret type with
 ## Known limits
 
 - This plugin **hasn't run on a real Paper 26.4 server yet**. Everything was tested automatically on a
-  simulated server (all 568 tests pass, and 45 more against real MySQL 8.0 and MariaDB 10.11 databases). Try it on a test server first.
+  simulated server (all 605 tests pass, and 51 more against real MySQL 8.0 and MariaDB 10.11 databases). Try it on a test server first.
 - The Towny, WorldGuard, Lands, GriefPrevention and Vault (economy) hooks were only tested with simulated data or
   stand-ins of their APIs, not on a server with those plugins installed.
 - Whether a hit was cancelled by another plugin is read from the server's damage event; this hasn't been checked on a
   real server yet.
+- The drone's look (a small invisible armor stand wearing a textured head) and its flying haven't been seen in the
+  game yet.
 - Turning heads, holograms and damage numbers use the game's display entities, and haven't been seen
   with different resource packs.
 
