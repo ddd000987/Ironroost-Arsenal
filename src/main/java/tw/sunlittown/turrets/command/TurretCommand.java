@@ -263,7 +263,7 @@ public final class TurretCommand implements TabExecutor {
         lang(s).send(s, "types.header", "count", core.types().all().size());
         for (TurretType t : core.types().all()) {
             s.sendMessage(lang(s).get("types.line", "id", t.id(), "type", Lang.typeLabel(t),
-                    "block", t.block(), "attack", t.attack(), "levels", t.maxLevel()));
+                    "block", t.block(), "weapon", t.weapon().id(), "attack", t.attack(), "levels", t.maxLevel()));
         }
     }
 
@@ -535,7 +535,13 @@ public final class TurretCommand implements TabExecutor {
 
     private void reload(CommandSender s) {
         List<String> problems = core.reload();
-        lang(s).send(s, "reload.done", "types", core.types().all().size(), "problems", problems.size());
+        if (!core.reloadErrors().isEmpty()) {
+            // refused: say so first and show what must be fixed, not whatever came first in the list
+            problems = core.reloadErrors();
+            lang(s).send(s, "reload.refused", "problems", problems.size());
+        } else {
+            lang(s).send(s, "reload.done", "types", core.types().all().size(), "problems", problems.size());
+        }
         for (String p : problems.subList(0, Math.min(10, problems.size()))) {
             s.sendMessage(Lang.parse("<yellow>- <text>", "text", p));
         }

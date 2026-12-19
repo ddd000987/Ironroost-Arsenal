@@ -128,6 +128,18 @@ class AtomicReloadTest {
     }
 
     @Test
+    void anUnexpectedFailureWhilePuttingFilesInUseStillLeavesTheTurretLoopRunning() throws Exception {
+        // a money cost makes the reload ask the economy plugin, which here throws
+        write("turrets/burst.yml", "    crit-chance: 0.05\n    cost:\n", "    crit-chance: 0.05\n    cost:\n      money: 10\n");
+        t.platform.wallet.failActive = new IllegalStateException("economy plugin broke");
+        assertThrows(IllegalStateException.class, () -> t.core.reload());
+        assertEquals(4, t.platform.repeating.size(), "every loop was started again");
+        assertTrue(t.platform.repeating.contains(t.core.ticker()));
+        t.platform.wallet.failActive = null;
+        assertEquals(4.0, fireAtAZombie(), "turrets still fire");
+    }
+
+    @Test
     void warningsAloneDontStopAReload() throws Exception {
         write("turrets/burst.yml", "    range: 12\n", "    range: 500\n");
         List<String> problems = t.core.reload();

@@ -118,6 +118,7 @@ public final class TurretsCore {
     /** True if turrets.yml could not be read: then nothing is saved, so the file isn't overwritten. */
     private boolean storageBroken;
     private List<String> problems = List.of();
+    private volatile List<String> reloadErrors = List.of();
 
     public TurretsCore(Platform platform, RandomGenerator random) {
         this.platform = platform;
@@ -238,15 +239,22 @@ public final class TurretsCore {
     public List<String> reload() {
         Loaded next = readFiles();
         if (next.problems().hasErrors()) {
+            reloadErrors = next.problems().errors();
             List<String> p = new ArrayList<>(next.problems());
-            p.add("Reload refused: " + next.problems().errors().size() + " problem(s) above must be fixed first. Nothing was"
+            p.add("Reload refused: " + reloadErrors.size() + " problem(s) above must be fixed first. Nothing was"
                     + " changed: the settings in use before stay and turrets keep working. Fix them and run /ir reload again.");
             problems = List.copyOf(p);
             reportProblems();
             return problems;
         }
+        reloadErrors = List.of();
         stopTasks();
-        apply(next);
+        try {
+            apply(next);
+        } finally {
+            // whatever happens while putting the new settings in use, turrets must not be left without their loop
+            startTasks();
+        }
         for (Turret t : turrets.all()) {
             if (types.get(t.typeId()) == null) {
                 List<String> p = new ArrayList<>(problems);
@@ -255,9 +263,14 @@ public final class TurretsCore {
             }
         }
         reportProblems();
-        startTasks();
         return problems;
     }
+
+    /**
+     * The errors that made the last {@code reload()} refuse the new files, or none when it put them in use (or
+     * there was no reload yet).
+     */
+    public List<String> reloadErrors() { return reloadErrors; }
 
     public void stop() {
         stopTasks();

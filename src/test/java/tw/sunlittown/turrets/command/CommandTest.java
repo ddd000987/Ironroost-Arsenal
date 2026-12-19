@@ -151,6 +151,33 @@ class CommandTest {
     }
 
     @Test
+    void aRefusedReloadSaysSoFirstAndListsWhatToFix() throws Exception {
+        // warnings ahead of the error: the refusal and the error must still be what the admin sees
+        Files.writeString(dir.resolve("turrets/burst.yml"), Files.readString(dir.resolve("turrets/burst.yml"))
+                .replace("    range: 12\n", "    range: 2000\n    max-targets: 1.5\n    accuracy: 7\n")
+                .replace("weapon: burst", "weapon: lazer"));
+        run(admin, "reload");
+        List<String> errors = t.core.reloadErrors();
+        assertEquals(1, errors.size(), errors.toString());
+        assertEquals(t.msg("reload.refused", "problems", 1), admin.messages.get(admin.messages.size() - 2));
+        assertTrue(admin.lastMessage().contains("lazer"), admin.lastMessage());
+        assertEquals(12, t.burst().stats(1).range(), "nothing changed");
+
+        Files.writeString(dir.resolve("turrets/burst.yml"),
+                Files.readString(dir.resolve("turrets/burst.yml")).replace("weapon: lazer", "weapon: burst"));
+        run(admin, "reload");
+        assertEquals(List.of(), t.core.reloadErrors(), "a reload that went through has no refusal left over");
+    }
+
+    @Test
+    void theTypeListNamesEachTypesWeapon() {
+        run(admin, "types");
+        assertTrue(admin.messages.stream().anyMatch(m -> m.startsWith("burst") && m.contains("LODESTONE") && m.contains("weapon burst")),
+                admin.messages.toString());
+        assertTrue(admin.messages.stream().noneMatch(m -> m.contains("hitscan")), "not the behavior, which 0.2.0 didn't show");
+    }
+
+    @Test
     void consoleCanUseIdCommands() {
         Turret a = t.place(bob, TestCore.pos(1, 64, 1));
         CommandSender console = mock(CommandSender.class, org.mockito.Mockito.withSettings().defaultAnswer(i ->

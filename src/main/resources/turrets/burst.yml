@@ -156,7 +156,7 @@ head:
   # Size
   scale: 0.5
 
-# Extra effects on hit (see types/example-custom.yml). [] = none
+# Extra effects on hit (see turrets/example-custom.yml). [] = none
 on-hit: []
 
 # These sections follow config.yml unless written here, and then only the settings written change:

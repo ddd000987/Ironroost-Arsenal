@@ -458,7 +458,7 @@ sethealth:
 
 types:
   header: "<gold>砲塔種類（<count> 種）："
-  line: "<yellow><id></yellow> <gray>-</gray> <type> <gray>（方塊 <block>，攻擊方式 <attack>，<levels> 級）"
+  line: "<yellow><id></yellow> <gray>-</gray> <type> <gray>（方塊 <block>，武器 <weapon>，<levels> 級）"
 
 list:
   everyone: "所有人"
@@ -488,6 +488,7 @@ tp:
 
 reload:
   done: "<green>已重新讀取設定：<white><types></white> 種砲塔，<white><problems></white> 個問題。"
+  refused: "<red>沒有重新讀取：有 <white><problems></white> 個問題要先修正。設定都沒變，照舊使用原本的設定。"
   more-problems: "<yellow>還有 <count> 個問題，請看伺服器後台。"
 
 trusted:

@@ -16,6 +16,8 @@ import java.util.UUID;
 public final class FakeWallet implements Wallet {
 
     public boolean active = true;
+    /** When set, asking whether there's an economy throws it (a broken economy plugin). */
+    public RuntimeException failActive;
     /** Takes and gives fail (as if the economy refused) while these are true. */
     public boolean failTakes, failGives;
     public boolean integerOnly = true;
@@ -32,7 +34,12 @@ public final class FakeWallet implements Wallet {
         return treasury + balances.values().stream().mapToDouble(Double::doubleValue).sum();
     }
 
-    public boolean active() { return active; }
+    public boolean active() {
+        if (failActive != null) {
+            throw failActive;
+        }
+        return active;
+    }
     public String name() { return active ? "FakeEconomy" : ""; }
     public double balance(Player p) { return active ? balances.getOrDefault(p.getUniqueId(), 0.0) : 0; }
     public boolean has(Player p, double amount) { return active && balance(p) >= amount; }

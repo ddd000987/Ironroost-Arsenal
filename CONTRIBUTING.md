@@ -16,7 +16,7 @@ public source into your local Maven repository; then run `mvn package`. The resu
 
 ## Tests
 
-`mvn test` runs only the tests (383 at the time of writing). They run on a simulated server
+`mvn test` runs only the tests (391 at the time of writing). They run on a simulated server
 (`testkit/FakePlatform`), not a real Paper server.
 
 ## Where Ironroost is going
@@ -71,7 +71,10 @@ Source: `src/main/java/`.
 - `tw/sunlittown/ironroost/config/`: `ConfigProblems` (problems, some of them errors: a reload with an error is
   refused and nothing changes) and `ConfigUpgrader` (`config-version`: each step moves what changed, then the
   usual pass adds new settings without touching set ones; the step to 1 moved `types/` to `turrets/` and
-  `attack:` to `weapon:`). Add a step and raise `CURRENT` when the layout changes.
+  `attack:` to `weapon:`, and gave a type without `attack:` the burst weapon it used to mean). Add a step and
+  raise `CURRENT` when the layout changes. A step must only act on what it finds and never overwrite: an
+  unreadable version runs every step from the start, and a step that fails part way keeps the old version so
+  the next start tries again.
 - `tw/sunlittown/turrets/`: the turret code taken from SunlitTurrets. It keeps its package for now so its
   tests keep working, and moves into `tw/sunlittown/ironroost/` module by module as the milestones go.
   Everything below describes this package.

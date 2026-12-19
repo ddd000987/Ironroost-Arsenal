@@ -453,7 +453,7 @@ setammo:
 
 types:
   header: "<gold>Turret types (<count>):"
-  line: "<yellow><id></yellow> <gray>-</gray> <type> <gray>(block <block>, attack <attack>, <levels> levels)"
+  line: "<yellow><id></yellow> <gray>-</gray> <type> <gray>(block <block>, weapon <weapon>, <levels> levels)"
 
 list:
   everyone: "Everyone"
@@ -483,6 +483,7 @@ tp:
 
 reload:
   done: "<green>Reloaded: <white><types></white> turret types, <white><problems></white> problems."
+  refused: "<red>Reload refused: <white><problems></white> problems must be fixed first. Nothing changed; the settings in use stay."
   more-problems: "<yellow><count> more problems; see the server console."
 
 trusted:

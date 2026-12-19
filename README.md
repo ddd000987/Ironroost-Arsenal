@@ -506,7 +506,9 @@ You can also change the five bundled types by editing their files. To drop one, 
 `siege` lobbed shell, `slowness` hit and slow, `healing` heal friends), and set its damage, `cooldown-ticks`,
 `accuracy`, `targeting.max-targets`, `ammo` and `effects`. Damage can also be a range:
 `damage: {min: 3.5, max: 5, bonus-roll-chance: 0.45}` hits for 3.5, and with a 45% chance for a random
-amount up to 5 (accuracy decides whether it hits at all). Then name it in a turret type with
+amount up to 5 (accuracy decides whether it hits at all). A turret type or level that sets only part of it,
+such as `damage: {max: 6}`, keeps the rest from the weapon; a plain `damage: 5` is a fixed damage with no roll.
+Then name it in a turret type with
 `weapon: <id>`. One weapon can serve many types, and each type can change any of its values.
 
 ---
@@ -524,7 +526,7 @@ amount up to 5 (accuracy decides whether it hits at all). Then name it in a turr
 ## Known limits
 
 - This plugin **hasn't run on a real Paper 26.4 server yet**. Everything was tested automatically on a
-  simulated server (all 383 tests pass). Try it on a test server first.
+  simulated server (all 391 tests pass). Try it on a test server first.
 - The Towny, WorldGuard and Vault (economy) hooks were only tested with simulated data, not on a server with those
   plugins installed.
 - Turning heads, holograms and damage numbers use the game's display entities, and haven't been seen
