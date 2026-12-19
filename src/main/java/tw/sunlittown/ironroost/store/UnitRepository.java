@@ -272,6 +272,17 @@ public final class UnitRepository {
                 ps.setString(11, byServer);
                 ps.executeUpdate();
             }
+            if (r.kind() == UnitKind.DRONE) {
+                // one drone of each type per player: a second server (or a late write) can't make a twin
+                try (PreparedStatement ps = c.prepareStatement("INSERT INTO " + db.table("drone_ownership")
+                        + " (unit_uuid, owner_uuid, type_id, unlocked) VALUES (?, ?, ?, ?)")) {
+                    ps.setString(1, id);
+                    ps.setString(2, r.owner().toString());
+                    ps.setString(3, r.typeId());
+                    ps.setInt(4, r.enabled() ? 1 : 0);
+                    ps.executeUpdate();
+                }
+            }
             if (r.location() != null) {
                 TurretLocation l = r.location();
                 try (PreparedStatement ps = c.prepareStatement("INSERT INTO " + db.table("turret_locations")
@@ -304,6 +315,16 @@ public final class UnitRepository {
             }
             for (String t : List.of("target_settings", "trust", "ammo_balances", "unit_extras")) {
                 deleteRows(c, t, id);
+            }
+            if (r.kind() == UnitKind.DRONE) {
+                try (PreparedStatement ps = c.prepareStatement("UPDATE " + db.table("drone_ownership")
+                        + " SET owner_uuid = ?, type_id = ?, unlocked = ? WHERE unit_uuid = ?")) {
+                    ps.setString(1, r.owner().toString());
+                    ps.setString(2, r.typeId());
+                    ps.setInt(3, r.enabled() ? 1 : 0);
+                    ps.setString(4, id);
+                    ps.executeUpdate();
+                }
             }
         }
         writeChildren(c, r);
@@ -428,6 +449,10 @@ public final class UnitRepository {
 
     public Optional<ProfileRecord> loadProfile(UUID owner) throws SQLException {
         return db.read(c -> {
+            String group;
+            String last;
+            boolean resume;
+            long revision;
             try (PreparedStatement ps = c.prepareStatement("SELECT group_id, last_drone_type, resume_requested, revision FROM "
                     + db.table("profiles") + " WHERE owner_uuid = ?")) {
                 ps.setString(1, owner.toString());
@@ -435,18 +460,37 @@ public final class UnitRepository {
                     if (!rs.next()) {
                         return Optional.empty();
                     }
-                    return Optional.of(new ProfileRecord(owner, rs.getString(1), rs.getString(2), rs.getInt(3) != 0, rs.getLong(4)));
+                    group = rs.getString(1);
+                    last = rs.getString(2);
+                    resume = rs.getInt(3) != 0;
+                    revision = rs.getLong(4);
                 }
             }
+            List<TrustEntry> friends = new ArrayList<>();
+            try (PreparedStatement ps = c.prepareStatement("SELECT member_uuid, member_name, permissions FROM "
+                    + db.table("player_trust") + " WHERE owner_uuid = ?")) {
+                ps.setString(1, owner.toString());
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        friends.add(new TrustEntry(UUID.fromString(rs.getString(1)), rs.getString(2), rs.getString(3)));
+                    }
+                }
+            }
+            friends.sort(ProfileRecord.FRIEND_ORDER); // the same order on every database
+            return Optional.of(new ProfileRecord(owner, group, last, resume, friends, revision));
         });
     }
 
-    /** Stores a player's profile if the stored revision is {@code expected} (0: not stored yet). */
+    /**
+     * Stores a player's profile and friends list if the stored revision is {@code expected} (0: not stored yet), in
+     * one transaction: the friends list is replaced only together with the profile row it belongs to.
+     */
     public WriteResult saveProfile(ProfileRecord p, long expected) throws SQLException {
         if (p.revision() <= expected) {
             throw new IllegalArgumentException("the new revision " + p.revision() + " must be above " + expected);
         }
         return db.transaction(c -> {
+            int changed;
             if (expected == 0) {
                 try (PreparedStatement ps = c.prepareStatement(db.dialect().insertIgnore() + " INTO " + db.table("profiles")
                         + " (owner_uuid, group_id, last_drone_type, resume_requested, revision) VALUES (?, ?, ?, ?, ?)")) {
@@ -455,18 +499,60 @@ public final class UnitRepository {
                     ps.setString(3, p.lastDroneType());
                     ps.setInt(4, p.resumeRequested() ? 1 : 0);
                     ps.setLong(5, p.revision());
-                    return ps.executeUpdate() == 1 ? WriteResult.DONE : WriteResult.STALE;
+                    changed = ps.executeUpdate();
+                }
+            } else {
+                try (PreparedStatement ps = c.prepareStatement("UPDATE " + db.table("profiles") + " SET group_id = ?, last_drone_type = ?,"
+                        + " resume_requested = ?, revision = ? WHERE owner_uuid = ? AND revision = ?")) {
+                    ps.setString(1, p.groupId());
+                    ps.setString(2, p.lastDroneType());
+                    ps.setInt(3, p.resumeRequested() ? 1 : 0);
+                    ps.setLong(4, p.revision());
+                    ps.setString(5, p.owner().toString());
+                    ps.setLong(6, expected);
+                    changed = ps.executeUpdate();
                 }
             }
-            try (PreparedStatement ps = c.prepareStatement("UPDATE " + db.table("profiles") + " SET group_id = ?, last_drone_type = ?,"
-                    + " resume_requested = ?, revision = ? WHERE owner_uuid = ? AND revision = ?")) {
-                ps.setString(1, p.groupId());
-                ps.setString(2, p.lastDroneType());
-                ps.setInt(3, p.resumeRequested() ? 1 : 0);
-                ps.setLong(4, p.revision());
-                ps.setString(5, p.owner().toString());
-                ps.setLong(6, expected);
-                return ps.executeUpdate() == 1 ? WriteResult.DONE : WriteResult.STALE;
+            if (changed != 1) {
+                return WriteResult.STALE;
+            }
+            try (PreparedStatement ps = c.prepareStatement("DELETE FROM " + db.table("player_trust") + " WHERE owner_uuid = ?")) {
+                ps.setString(1, p.owner().toString());
+                ps.executeUpdate();
+            }
+            if (!p.friends().isEmpty()) {
+                try (PreparedStatement ps = c.prepareStatement("INSERT INTO " + db.table("player_trust")
+                        + " (owner_uuid, member_uuid, member_name, permissions) VALUES (?, ?, ?, ?)")) {
+                    java.util.Set<UUID> seen = new java.util.HashSet<>();
+                    for (TrustEntry t : p.friends()) {
+                        if (!seen.add(t.member())) {
+                            continue;
+                        }
+                        ps.setString(1, p.owner().toString());
+                        ps.setString(2, t.member().toString());
+                        ps.setString(3, cut(t.name(), 64));
+                        ps.setString(4, cut(t.permissions(), 255));
+                        ps.addBatch();
+                    }
+                    ps.executeBatch();
+                }
+            }
+            return WriteResult.DONE;
+        });
+    }
+
+    /**
+     * Whether a drone row has been marked unlocked in {@code drone_ownership} (for checks and tests); empty if the unit
+     * has no ownership row.
+     */
+    public Optional<Boolean> droneUnlocked(UUID unitId) throws SQLException {
+        return db.read(c -> {
+            try (PreparedStatement ps = c.prepareStatement("SELECT unlocked FROM " + db.table("drone_ownership")
+                    + " WHERE unit_uuid = ?")) {
+                ps.setString(1, unitId.toString());
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next() ? Optional.of(rs.getInt(1) != 0) : Optional.empty();
+                }
             }
         });
     }

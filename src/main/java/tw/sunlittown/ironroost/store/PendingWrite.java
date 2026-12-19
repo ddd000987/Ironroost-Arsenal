@@ -37,4 +37,16 @@ public sealed interface PendingWrite {
             return "removal of unit " + id.toString().substring(0, 8);
         }
     }
+
+    /** Save a player's profile (and friends list) if the database still has revision {@code expected} (0 = not stored yet). */
+    record SaveProfile(ProfileRecord profile, long expected) implements PendingWrite {
+        public SaveProfile {
+            Objects.requireNonNull(profile);
+        }
+
+        @Override
+        public String describe() {
+            return "profile of player " + profile.owner().toString().substring(0, 8) + " revision " + profile.revision();
+        }
+    }
 }

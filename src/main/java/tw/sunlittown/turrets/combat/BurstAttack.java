@@ -1,17 +1,21 @@
 package tw.sunlittown.turrets.combat;
 
 import org.bukkit.entity.LivingEntity;
+import tw.sunlittown.ironroost.combat.DamageResult;
+import tw.sunlittown.ironroost.combat.Hitscan;
 import tw.sunlittown.ironroost.core.UnitKind;
 
+import java.util.List;
 import java.util.Set;
+import java.util.random.RandomGenerator;
 
 /**
  * Hits each target at once (no flying projectile). Each shot can miss according to {@code accuracy}. The burst
- * turret's weapon uses it, and so will the machine-gun drone (M07), so drones may carry it too.
+ * turret's weapon uses it, and so does the machine-gun drone: both fire through the one {@link Hitscan} algorithm.
  */
 public final class BurstAttack implements AttackBehavior {
 
-    public static final String ID = "hitscan";
+    public static final String ID = Hitscan.ID;
 
     @Override
     public String id() {
@@ -25,23 +29,16 @@ public final class BurstAttack implements AttackBehavior {
 
     @Override
     public int fire(FireContext ctx) {
-        if (ctx.targets().isEmpty()) {
-            return 0;
-        }
-        ctx.effects().shoot(ctx.type(), ctx.muzzle());
-        int hits = 0;
-        for (LivingEntity target : ctx.targets()) {
-            boolean hit = ctx.stats().accuracy() >= 1.0 || ctx.random().nextDouble() < ctx.stats().accuracy();
-            ctx.effects().beam(ctx.type(), ctx.muzzle(), target, hit);
-            ctx.fired(); // a shot that misses was still fired
-            if (hit) {
-                if (ctx.strike(target, ctx.stats().rollDamage(ctx.random()), ctx.muzzle()).effective()) {
-                    hits++; // a hit another plugin cancelled doesn't count
-                }
-            } else {
-                ctx.miss(target);
-            }
-        }
-        return hits;
+        return Hitscan.fire(new Hitscan.Shot() {
+            public List<LivingEntity> targets() { return ctx.targets(); }
+            public double accuracy() { return ctx.stats().accuracy(); }
+            public RandomGenerator random() { return ctx.random(); }
+            public double rollDamage() { return ctx.stats().rollDamage(ctx.random()); }
+            public void shootEffect() { ctx.effects().shoot(ctx.type(), ctx.muzzle()); }
+            public void beam(LivingEntity target, boolean hit) { ctx.effects().beam(ctx.type(), ctx.muzzle(), target, hit); }
+            public void fired() { ctx.fired(); }
+            public DamageResult strike(LivingEntity target, double damage) { return ctx.strike(target, damage, ctx.muzzle()); }
+            public void miss(LivingEntity target) { ctx.miss(target); }
+        });
     }
 }

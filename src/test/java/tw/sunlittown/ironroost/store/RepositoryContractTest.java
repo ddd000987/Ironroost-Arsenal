@@ -264,6 +264,43 @@ abstract class RepositoryContractTest {
     }
 
     @Test
+    void aDroneIsStoredWithItsOwnershipAndAPlayerCantGetTwoOfOneType() throws Exception {
+        UUID owner = UUID.randomUUID();
+        UnitRecord d = Fixtures.drone(owner, 1);
+        assertEquals(WriteResult.DONE, units.save(d, 0, "a"));
+        assertEquals(Optional.of(true), units.droneUnlocked(d.unitId()));
+        assertEquals(List.of(d), units.loadOwned(owner, UnitKind.DRONE));
+        UnitRecord locked = new UnitRecord(d.unitId(), d.kind(), d.typeId(), owner, d.ownerName(), 1, false, 3, 7, d.targetSettings(),
+                List.of(), d.ammo(), d.extras(), null, 2);
+        assertEquals(WriteResult.DONE, units.save(locked, 1, "a"));
+        assertEquals(Optional.of(false), units.droneUnlocked(d.unitId()), "locking it again is written to drone_ownership");
+        UnitRecord twin = Fixtures.drone(owner, 1);
+        assertThrows(SQLException.class, () -> units.save(twin, 0, "b"), "one drone per type and player, whoever writes it");
+        assertEquals(List.of(locked), units.loadOwned(owner, UnitKind.DRONE), "the refused twin left nothing behind");
+        assertEquals(WriteResult.DONE, units.delete(d.unitId(), 2, 3, "a"));
+        assertEquals(Optional.empty(), units.droneUnlocked(d.unitId()));
+    }
+
+    @Test
+    void aProfileKeepsItsFriendsListInTheSameWrite() throws Exception {
+        UUID p = UUID.randomUUID();
+        UUID ann = UUID.randomUUID();
+        UUID bob = UUID.randomUUID();
+        ProfileRecord first = new ProfileRecord(p, "default", "machine_gun", true,
+                List.of(new UnitRecord.TrustEntry(bob, "bob", ""), new UnitRecord.TrustEntry(ann, "Ann", "")), 1);
+        assertEquals(WriteResult.DONE, units.saveProfile(first, 0));
+        ProfileRecord read = units.loadProfile(p).orElseThrow();
+        assertEquals(first, read);
+        assertEquals(List.of("Ann", "bob"), read.friends().stream().map(UnitRecord.TrustEntry::name).toList(), "the same order on every database");
+        ProfileRecord fewer = new ProfileRecord(p, "default", "machine_gun", false, List.of(new UnitRecord.TrustEntry(ann, "Ann", "")), 2);
+        assertEquals(WriteResult.DONE, units.saveProfile(fewer, 1));
+        assertEquals(fewer, units.loadProfile(p).orElseThrow());
+        ProfileRecord late = new ProfileRecord(p, "x", null, false, List.of(), 2);
+        assertEquals(WriteResult.STALE, units.saveProfile(late, 1));
+        assertEquals(fewer, units.loadProfile(p).orElseThrow(), "a refused profile write doesn't touch the friends list");
+    }
+
+    @Test
     void aReadThatFailsIsAnErrorNotAnEmptyAnswer() {
         db.close();
         assertThrows(SQLException.class, () -> units.loadTurrets("a"));

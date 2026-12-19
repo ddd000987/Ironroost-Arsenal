@@ -109,6 +109,27 @@ abstract class WriteSpoolTest {
     }
 
     @Test
+    void aProfileAndADroneKeptAtShutdownAreWrittenAtTheNextStart() throws Exception {
+        StorageService s = open();
+        UUID owner = UUID.randomUUID();
+        UnitRecord drone = Fixtures.drone(owner, 1);
+        ProfileRecord profile = new ProfileRecord(owner, "default", "machine_gun", true,
+                List.of(new UnitRecord.TrustEntry(UUID.randomUUID(), "Friend", "")), 1);
+        s.close();
+        WriteSpool.write(dir, server(), "test", 1, List.of(new PendingWrite.SaveUnit(drone, 0), new PendingWrite.SaveProfile(profile, 0)));
+        StorageService again = open();
+        assertEquals(new WriteSpool.Replayed(2, 0, 0), again.replayed());
+        assertEquals(profile, again.units().loadProfile(owner).orElseThrow());
+        assertEquals(drone, again.units().load(drone.unitId()).orElseThrow());
+        again.close();
+        // kept again (the answer was lost): recognised as already there
+        WriteSpool.write(dir, server(), "test", 2, List.of(new PendingWrite.SaveProfile(profile, 0)));
+        StorageService third = open();
+        assertEquals(new WriteSpool.Replayed(0, 1, 0), third.replayed());
+        third.close();
+    }
+
+    @Test
     void writingThemAgainIsSafeToRepeat() throws Exception {
         StorageService s = open();
         UnitRecord r = Fixtures.turret(server(), 1, 1);

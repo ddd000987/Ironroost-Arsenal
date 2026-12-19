@@ -207,6 +207,17 @@ public final class WriteSpool {
     private enum Outcome { APPLIED, ALREADY_THERE, OVERTAKEN }
 
     private static Outcome outcome(PendingWrite w, UnitRepository units, String serverId) throws SQLException {
+        if (w instanceof PendingWrite.SaveProfile p) {
+            WriteResult r = units.saveProfile(p.profile(), p.expected());
+            if (r == WriteResult.DONE) {
+                return Outcome.APPLIED;
+            }
+            Optional<ProfileRecord> now = units.loadProfile(p.profile().owner());
+            if (now.isPresent() && now.get().revision() == p.profile().revision() && now.get().sameContent(p.profile())) {
+                return Outcome.ALREADY_THERE;
+            }
+            return Outcome.OVERTAKEN;
+        }
         if (w instanceof PendingWrite.SaveUnit s) {
             WriteResult r = units.save(s.record(), s.expected(), serverId);
             if (r == WriteResult.DONE) {
@@ -274,6 +285,21 @@ public final class WriteSpool {
                 out.writeLong(l.placedAt());
             }
             out.writeLong(r.revision());
+        } else if (w instanceof PendingWrite.SaveProfile p) {
+            out.writeByte(3);
+            out.writeLong(p.expected());
+            ProfileRecord r = p.profile();
+            uuid(out, r.owner());
+            nullable(out, r.groupId());
+            nullable(out, r.lastDroneType());
+            out.writeBoolean(r.resumeRequested());
+            out.writeInt(r.friends().size());
+            for (UnitRecord.TrustEntry t : r.friends()) {
+                uuid(out, t.member());
+                out.writeUTF(t.name());
+                out.writeUTF(t.permissions());
+            }
+            out.writeLong(r.revision());
         } else {
             PendingWrite.DeleteUnit d = (PendingWrite.DeleteUnit) w;
             out.writeByte(2);
@@ -319,7 +345,32 @@ public final class WriteSpool {
         if (kind == 2) {
             return new PendingWrite.DeleteUnit(uuid(in), in.readLong(), in.readLong());
         }
+        if (kind == 3) {
+            long expected = in.readLong();
+            UUID owner = uuid(in);
+            String group = nullable(in);
+            String last = nullable(in);
+            boolean resume = in.readBoolean();
+            int nf = count(in);
+            List<UnitRecord.TrustEntry> friends = new ArrayList<>();
+            for (int i = 0; i < nf; i++) {
+                friends.add(new UnitRecord.TrustEntry(uuid(in), in.readUTF(), in.readUTF()));
+            }
+            long revision = in.readLong();
+            return new PendingWrite.SaveProfile(new ProfileRecord(owner, group, last, resume, friends, revision), expected);
+        }
         throw new IOException("unknown entry " + kind);
+    }
+
+    private static void nullable(DataOutputStream out, String s) throws IOException {
+        out.writeBoolean(s != null);
+        if (s != null) {
+            out.writeUTF(s);
+        }
+    }
+
+    private static String nullable(DataInputStream in) throws IOException {
+        return in.readBoolean() ? in.readUTF() : null;
     }
 
     private static int count(DataInputStream in) throws IOException {
