@@ -239,7 +239,9 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
 
     // WorldBridge
     public boolean isLoaded(BlockPos pos) { return !unloadedChunks.contains(pos.world() + ":" + pos.chunkX() + ":" + pos.chunkZ()); }
-    public boolean isBlock(BlockPos pos, String material) { return material.equals(blocks.get(pos)); }
+    /** How often the plugin asked whether a turret's block is still there. */
+    public int blockChecks;
+    public boolean isBlock(BlockPos pos, String material) { blockChecks++; return material.equals(blocks.get(pos)); }
     public void setAir(BlockPos pos) { blocks.remove(pos); }
     public Location muzzle(BlockPos pos, double height) { return new Location(Mocks.WORLD, pos.x() + 0.5, pos.y() + height, pos.z() + 0.5); }
 

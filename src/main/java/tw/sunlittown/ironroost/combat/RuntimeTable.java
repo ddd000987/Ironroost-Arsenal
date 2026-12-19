@@ -16,11 +16,15 @@ public final class RuntimeTable {
 
     /** The unit's runtime, made now if it has none: it may scan and act at {@code firstScan}. */
     public UnitRuntime get(UUID unitId, long firstScan) {
-        return byUnit.computeIfAbsent(unitId, id -> {
+        // called for every unit on every tick: a plain lookup first, so the common case allocates nothing
+        UnitRuntime r = byUnit.get(unitId);
+        if (r == null) {
             long gen = nextGeneration++;
-            generations.put(id, gen);
-            return new UnitRuntime(id, gen, firstScan, firstScan);
-        });
+            generations.put(unitId, gen);
+            r = new UnitRuntime(unitId, gen, firstScan, firstScan);
+            byUnit.put(unitId, r);
+        }
+        return r;
     }
 
     /** The unit's runtime, or null if it has none. */

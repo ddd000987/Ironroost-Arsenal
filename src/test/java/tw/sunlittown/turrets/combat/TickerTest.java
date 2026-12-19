@@ -90,6 +90,10 @@ class TickerTest {
         t.core.ticker().run();
         assertNotNull(t.core.turrets().byId(turret.id()));
         assertEquals(0, t.platform.hits.size());
+        t.platform.blockChecks = 0;
+        runTicks(100);
+        assertEquals(0, t.platform.hits.size());
+        assertTrue(t.platform.blockChecks <= 10, "looked at now and then, not on every tick: " + t.platform.blockChecks);
     }
 
     @Test
@@ -168,6 +172,27 @@ class TickerTest {
         assertTrue(t.platform.hits.stream().anyMatch(h -> h.target() == other));
         assertFalse(t.platform.warnings.isEmpty());
         assertNotNull(second);
+    }
+
+
+    @Test
+    void aWeaponThatThrowsWaitsItsCooldownInsteadOfTryingEveryTick() {
+        boolean[] broken = {true};
+        t.core.hooks().hitListeners.add(new CombatHooks.HitListener() {
+            public String id() { return "broken"; }
+            public void onHit(FireContext ctx, LivingEntity target, double damage) {
+                if (broken[0]) {
+                    throw new IllegalStateException("broken effect");
+                }
+            }
+        });
+        runTicks(20); // the burst turret's cooldown is 20 ticks
+        assertEquals(1, t.platform.hits.size(), "the shot that threw was dealt (and paid for) once");
+        assertEquals(1, t.platform.warnings.stream().filter(w -> w.contains("broken effect")).count(),
+                "one warning per cooldown, not one per tick: " + t.platform.warnings);
+        broken[0] = false;
+        runTicks(1);
+        assertEquals(2, t.platform.hits.size(), "works again at the next cooldown");
     }
 
 

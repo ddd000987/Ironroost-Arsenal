@@ -57,6 +57,7 @@ public final class TurretTicker implements Runnable {
     private final boolean ownsClock;
     private final RuntimeTable runtimes;
     private long actions;
+    private final List<Turret> snapshot = new ArrayList<>();
     public final List<LockLost> lockListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     /**
@@ -104,18 +105,30 @@ public final class TurretTicker implements Runnable {
             clock.advance();
         }
         long now = clock.now();
-        List<Turret> missing = new ArrayList<>();
-        for (Turret t : new ArrayList<>(turrets.all())) {
-            try {
-                if (!step(t, now)) {
-                    missing.add(t);
+        // a copy, since firing can remove turrets (a kill reward, a listener); the buffer is reused every tick
+        snapshot.clear();
+        snapshot.addAll(turrets.all());
+        List<Turret> missing = null;
+        try {
+            for (Turret t : snapshot) {
+                try {
+                    if (!step(t, now)) {
+                        if (missing == null) {
+                            missing = new ArrayList<>();
+                        }
+                        missing.add(t);
+                    }
+                } catch (RuntimeException e) {
+                    platform.logger().warning("Error in turret " + t.shortId() + ": " + e);
                 }
-            } catch (RuntimeException e) {
-                platform.logger().warning("Error in turret " + t.shortId() + ": " + e);
             }
+        } finally {
+            snapshot.clear(); // don't keep removed turrets alive until the next tick
         }
-        for (Turret t : missing) {
-            onBlockMissing.accept(t);
+        if (missing != null) {
+            for (Turret t : missing) {
+                onBlockMissing.accept(t);
+            }
         }
     }
 
@@ -232,7 +245,14 @@ public final class TurretTicker implements Runnable {
             return true;
         }
         if (!platform.worlds().isBlock(t.pos(), type.block())) {
-            return !removeWhenBlockMissing;
+            if (removeWhenBlockMissing) {
+                return false;
+            }
+            // kept without its block (remove-when-block-missing: false): it doesn't fire, and is looked at again
+            // only now and then instead of on every tick
+            lock.lock(List.of(), now);
+            rt.setNextScan(now + idleScanInterval);
+            return true;
         }
         AttackBehavior attack = weapons.behavior(type.attack(), AttackBehavior.class);
         if (attack == null || !hooks.mayFire(t, type) || hooks.maxShots(t, type) <= 0) {
@@ -257,7 +277,15 @@ public final class TurretTicker implements Runnable {
         if (targets.size() > maxShots) {
             targets = List.copyOf(targets.subList(0, maxShots));
         }
-        int fired = fire(t, type, stats, muzzle, attack, targets, rt);
+        int fired;
+        try {
+            fired = fire(t, type, stats, muzzle, attack, targets, rt);
+        } catch (RuntimeException e) {
+            // a weapon that throws waits its cooldown (shots it fired before throwing are paid for) instead of trying
+            // and logging again on every tick (plan 4.3)
+            rt.setNextAction(now + Math.max(1, stats.cooldownTicks()));
+            throw e;
+        }
         // a volley that fired nothing (all refused, nothing could be paid) waits a moment instead of the cooldown
         rt.setNextAction(now + (fired > 0 ? stats.cooldownTicks() : Math.min(stats.cooldownTicks(), scanInterval)));
         return true;
