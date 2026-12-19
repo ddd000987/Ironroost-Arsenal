@@ -4,6 +4,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tw.sunlittown.turrets.testkit.TestCore;
+import tw.sunlittown.turrets.type.TurretType;
 
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -150,7 +151,58 @@ class ConfigUpgradeTest {
                 ConfigUpgrader.renameAttack("id: x\nattack: siege\nhead:\n  attack: no\n"));
         assertEquals("weapon: a\nattack: b\n", ConfigUpgrader.renameAttack("weapon: a\nattack: b\n"),
                 "a file that already names a weapon is left alone");
-        assertEquals("id: x\n", ConfigUpgrader.renameAttack("id: x\n"));
+        assertEquals("# attack: was not set, which meant burst\nweapon: burst\nid: x\n", ConfigUpgrader.renameAttack("id: x\n"),
+                "0.1 and 0.2 fired a type without attack: as burst");
+    }
+
+    @Test
+    void anOldTypeWithoutAttackStillFiresAsBurst(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("config.yml"), "language: en_us\n");
+        Files.createDirectories(dir.resolve("types"));
+        String old = resource("upgrade/types-burst-0.2.0.yml");
+        assertTrue(old.contains("\nattack: burst\n"));
+        Files.writeString(dir.resolve("types/plain.yml"), old.replace("\nattack: burst\n", "\n")
+                .replace("id: burst", "id: plain").replace("block: LODESTONE", "block: OBSIDIAN"));
+        TestCore t = new TestCore(dir);
+        TurretType plain = t.core.types().get("plain");
+        assertNotNull(plain, t.core.problems().toString());
+        assertEquals("burst", plain.weapon().id());
+        assertEquals(t.burst().levels(), plain.levels(), "the same numbers as the bundled burst it was copied from");
+        assertEquals(List.of(), t.core.problems());
+    }
+
+    @Test
+    void aMoveThatFailsKeepsTheOldVersionAndIsTriedAgain(@TempDir Path dir) throws Exception {
+        Files.createDirectories(dir.resolve("types"));
+        Files.writeString(dir.resolve("types/burst.yml"), resource("upgrade/types-burst-0.2.0.yml"));
+        Files.writeString(dir.resolve("turrets"), "a file where the folder should go");
+        YamlConfiguration c = new YamlConfiguration();
+        List<String> problems = new ArrayList<>();
+        assertFalse(ConfigUpgrader.upgrade(dir, c, problems, s -> { }));
+        assertFalse(c.contains(ConfigUpgrader.KEY), "not marked as done");
+        assertTrue(problems.stream().anyMatch(p -> p.contains("tried again")), problems.toString());
+        assertTrue(Files.exists(dir.resolve("types/burst.yml")));
+
+        Files.delete(dir.resolve("turrets"));
+        problems.clear();
+        assertTrue(ConfigUpgrader.upgrade(dir, c, problems, s -> { }));
+        assertEquals(List.of(), problems);
+        assertEquals(ConfigUpgrader.CURRENT, c.getInt(ConfigUpgrader.KEY));
+        assertTrue(Files.readString(dir.resolve("turrets/burst.yml")).contains("\nweapon: burst\n"));
+    }
+
+    @Test
+    void aVersionWrittenAsTextIsReadAsThatVersion(@TempDir Path dir) throws Exception {
+        Files.createDirectories(dir.resolve("types"));
+        Files.writeString(dir.resolve("types/burst.yml"), resource("upgrade/types-burst-0.2.0.yml"));
+        YamlConfiguration c = new YamlConfiguration();
+        c.set(ConfigUpgrader.KEY, "1");
+        List<String> problems = new ArrayList<>();
+        assertTrue(ConfigUpgrader.upgrade(dir, c, problems, s -> { }), "written back as a number");
+        assertEquals(List.of(), problems);
+        assertTrue(c.isInt(ConfigUpgrader.KEY));
+        assertTrue(Files.exists(dir.resolve("types/burst.yml")), "version 1 has no steps to run");
+        assertFalse(ConfigUpgrader.upgrade(dir, c, problems, s -> { }), "and the second run does nothing");
     }
 
     @Test

@@ -41,37 +41,58 @@ public final class ConfigUpgrader {
      */
     public static boolean upgrade(Path dataFolder, YamlConfiguration config, List<String> problems, Consumer<String> info) {
         int version;
+        boolean rewrite = false; // the value is there but not written as the plugin writes it
         if (!config.contains(KEY, true)) {
             version = 0;
         } else if (config.isInt(KEY)) {
             version = config.getInt(KEY);
         } else {
-            problems.add(ConfigProblems.format("config.yml", KEY, config.get(KEY),
-                    "is not a whole number; it is set to " + CURRENT + ". Leave this value as the plugin writes it"));
-            config.set(KEY, CURRENT);
-            return true;
+            rewrite = true;
+            Integer parsed = wholeNumber(config.get(KEY));
+            if (parsed != null) {
+                version = parsed; // "1" or 1.0
+            } else {
+                // unknown: run every step from the start. Each step only acts on what it finds (a types/ folder …)
+                // and never overwrites, so this is safe on a folder that is already up to date
+                problems.add(ConfigProblems.format("config.yml", KEY, config.get(KEY),
+                        "is not a whole number; the layout was checked from the start and it is set to " + CURRENT
+                                + ". Leave this value as the plugin writes it"));
+                version = 0;
+            }
         }
         if (version > CURRENT) {
             problems.add(ConfigProblems.format("config.yml", KEY, version,
                     "is from a newer Ironroost (this one reads up to " + CURRENT + "); settings it added may be ignored."
                             + " Use the newer plugin again, or keep a backup before going back"));
-            return false;
+            if (rewrite) {
+                config.set(KEY, version);
+            }
+            return rewrite;
         }
         if (version == CURRENT) {
-            return false;
+            if (rewrite) {
+                config.set(KEY, CURRENT);
+            }
+            return rewrite;
         }
-        if (version < 1) {
-            moveTypesToTurrets(dataFolder, problems, info);
+        if (version < 1 && !moveTypesToTurrets(dataFolder, problems, info)) {
+            // keep the old version so the next start tries the step again
+            return false;
         }
         config.set(KEY, CURRENT);
         info.accept("config.yml: updated the layout from version " + Math.max(0, version) + " to " + CURRENT + ".");
         return true;
     }
 
-    /** Step to 1: {@code types/} becomes {@code turrets/}, and {@code attack: x} becomes {@code weapon: x}. */
-    static void moveTypesToTurrets(Path dataFolder, List<String> problems, Consumer<String> info) {
+    /**
+     * Step to 1: {@code types/} becomes {@code turrets/}, and {@code attack: x} becomes {@code weapon: x}. Returns
+     * false when moving failed part way (the files left in {@code types/} are tried again at the next start); a
+     * file left alone because {@code turrets/} already has one of its name is not a failure.
+     */
+    static boolean moveTypesToTurrets(Path dataFolder, List<String> problems, Consumer<String> info) {
         Path types = dataFolder.resolve("types");
         Path turrets = dataFolder.resolve("turrets");
+        boolean failed = false;
         if (Files.isDirectory(types)) {
             List<String> moved = new ArrayList<>();
             try (Stream<Path> files = Files.list(types)) {
@@ -90,7 +111,8 @@ public final class ConfigUpgrader {
                 }
             } catch (IOException e) {
                 problems.add("Moving the turret files from types/ to turrets/ failed: " + e.getMessage()
-                        + ". Move them by hand and change attack: to weapon: in each");
+                        + ". It is tried again at the next start; or move them by hand and change attack: to weapon: in each");
+                failed = true;
             }
             try (Stream<Path> left = Files.list(types)) {
                 if (left.findAny().isEmpty()) {
@@ -113,6 +135,17 @@ public final class ConfigUpgrader {
         } catch (IOException e) {
             problems.add("data/bundled-types.txt could not be renamed to bundled-turrets.txt: " + e.getMessage());
         }
+        return !failed;
+    }
+
+    /** {@code "2"}, {@code 2.0} → 2; anything else → null. */
+    private static Integer wholeNumber(Object value) {
+        try {
+            double d = Double.parseDouble(String.valueOf(value).trim());
+            return d == Math.rint(d) && Math.abs(d) <= Integer.MAX_VALUE ? (int) d : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     /**
@@ -120,9 +153,13 @@ public final class ConfigUpgrader {
      * and the rest of an old type file overrides the weapon's values, so the turret fires as before.
      */
     static String renameAttack(String text) {
-        Matcher m = ATTACK.matcher(text);
-        if (!m.find() || Pattern.compile("(?m)^weapon:").matcher(text).find()) {
+        if (Pattern.compile("(?m)^weapon:").matcher(text).find()) {
             return text;
+        }
+        Matcher m = ATTACK.matcher(text);
+        if (!m.find()) {
+            // 0.1 and 0.2 fired a type without attack: as burst; say so, or the type would be skipped now
+            return "# attack: was not set, which meant burst\nweapon: burst\n" + text;
         }
         return m.replaceFirst("weapon:" + Matcher.quoteReplacement(m.group(1) + m.group(2)));
     }
