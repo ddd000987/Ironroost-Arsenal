@@ -36,7 +36,7 @@ public record UnitSnapshot(UnitRef ref, long revision, int level, String group, 
         if (level < 1) {
             throw new IllegalArgumentException("level starts at 1: " + level);
         }
-        if (!(maxHp > 0) || !(hp >= 0) || hp > maxHp) {
+        if (!(maxHp > 0) || !Double.isFinite(maxHp) || !(hp >= 0) || hp > maxHp) {
             throw new IllegalArgumentException("health must be 0.." + maxHp + ": " + hp);
         }
         if (wear < 0) {

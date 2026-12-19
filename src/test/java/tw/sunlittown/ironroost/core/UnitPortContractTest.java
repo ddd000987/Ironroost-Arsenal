@@ -154,7 +154,8 @@ class UnitPortContractTest {
     @EnumSource(UnitKind.class)
     void aChangeAtTheCurrentRevisionIsAppliedWhole(UnitKind kind) {
         Fixture f = fixture(kind);
-        UnitRef ref = make(f);
+        // a type that may aim at the farthest target (a healing turret only picks the weakest)
+        UnitRef ref = f.create(UUID.randomUUID(), "siege");
         UnitSnapshot before = snap(f, ref);
         double half = before.maxHp() / 2;
         ChangeResult r = f.port().applyChange(ref.unitId(), before.revision(), UnitChange.builder()
@@ -306,7 +307,7 @@ class UnitPortContractTest {
         UnitRef ref = make(f);
         long rev = snap(f, ref).revision();
         ChangeResult r = f.port().applyChange(ref.unitId(), rev, UnitChange.builder().hp(0).build());
-        // a turret at zero health is destroyed by its health rules; either way it can no longer act
+        // the unit stays (a turret is not destroyed by this, as with the admin command) but can no longer act
         assertNotEquals(ChangeResult.Status.REJECTED, r.status(), r.reason());
         assertFalse(f.port().isOperational(ref.unitId()));
     }
@@ -341,5 +342,16 @@ class UnitPortContractTest {
                 prefs, AmmoView.EMPTY, Map.of()));
         assertThrows(IllegalArgumentException.class, () -> new AmmoView(Map.of("arrow", -1L)));
         assertThrows(ArithmeticException.class, () -> new AmmoView(Map.of("a", Long.MAX_VALUE, "b", 1L)));
+        assertThrows(IllegalArgumentException.class, () -> new UnitSnapshot(ref, 1, 1, "default", 5,
+                Double.POSITIVE_INFINITY, 0, true, prefs, AmmoView.EMPTY, Map.of()));
+    }
+
+    @Test
+    void aTargetGroupCanNotBeNamedTwiceInDifferentCase() {
+        Map<String, Boolean> twice = new java.util.HashMap<>();
+        twice.put("Players", true);
+        twice.put("players", false);
+        assertThrows(IllegalArgumentException.class, () -> new TargetPrefs(twice, "closest"));
+        assertEquals(Map.of("players", true), new TargetPrefs(Map.of("PLAYERS", true), "Closest").categories());
     }
 }

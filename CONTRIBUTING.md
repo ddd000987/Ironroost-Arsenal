@@ -16,7 +16,7 @@ public source into your local Maven repository; then run `mvn package`. The resu
 
 ## Tests
 
-`mvn test` runs only the tests (353 at the time of writing). They run on a simulated server
+`mvn test` runs only the tests (356 at the time of writing). They run on a simulated server
 (`testkit/FakePlatform`), not a real Paper server.
 
 ## Where Ironroost is going

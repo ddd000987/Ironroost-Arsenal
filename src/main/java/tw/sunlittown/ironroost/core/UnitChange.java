@@ -39,7 +39,7 @@ public record UnitChange(Integer level, Boolean enabled, TargetPrefs targets, Do
             return "level must be at least 1: " + level;
         }
         if (hp != null && (!Double.isFinite(hp) || hp < 0)) {
-            return "health can't be negative: " + hp;
+            return "health must be a number of 0 or more: " + hp;
         }
         if (wear != null && wear < 0) {
             return "wear can't be negative: " + wear;

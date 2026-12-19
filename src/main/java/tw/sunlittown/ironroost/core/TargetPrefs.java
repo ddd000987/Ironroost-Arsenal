@@ -17,7 +17,11 @@ public record TargetPrefs(Map<String, Boolean> categories, String priority) {
         Objects.requireNonNull(priority, "priority");
         TreeMap<String, Boolean> clean = new TreeMap<>();
         for (Map.Entry<String, Boolean> e : categories.entrySet()) {
-            clean.put(e.getKey().toLowerCase(Locale.ROOT), Objects.requireNonNull(e.getValue(), e.getKey()));
+            String key = Objects.requireNonNull(e.getKey(), "category").toLowerCase(Locale.ROOT);
+            // two spellings of one group ("Players" and "players") would leave which one wins to map order
+            if (clean.put(key, Objects.requireNonNull(e.getValue(), e.getKey())) != null) {
+                throw new IllegalArgumentException("target group named twice: " + key);
+            }
         }
         categories = Map.copyOf(clean);
         priority = priority.toLowerCase(Locale.ROOT);
