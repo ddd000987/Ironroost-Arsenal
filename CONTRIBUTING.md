@@ -164,6 +164,38 @@ Source: `src/main/java/`.
   only through `SaveBarrier.saveThen`: the turret is saved without them before the items are handed over.
   `Turret.ammoAccount()` is the turret's account; `TurretRecords` maps it to `ammo_balances`. Buttons are in
   `menu/AmmoButtons`; player inventory handling is in `platform/PlayerItems`.
+- Targeting (M06): the shared rules are `tw/sunlittown/ironroost/target/`, used by turrets and drones alike, with no
+  turret classes (`TargetingTest.theSharedRulesKnowNothingOfTurrets`). A unit is seen as a `Shooter` (owner, type,
+  `Targeting`, chosen groups, priority, trusted list, range; turrets give `turrets/combat/TurretShooter`). Every rule
+  is a `TargetFilter` in the `FilterChain`; a filter says which `Purpose` it applies to (damage and pursuit by
+  default; healing, shields and teleports have their own rules), at which `Phase` (select, fire, impact; line of sight
+  doesn't apply at impact), whether it is `expensive()` (run after sorting, within the scan's budget) and whether it
+  is a `safety()` rule that no wide splash or hand-picked target may skip. `TargetPolicy` is the one place that asks
+  the chain; `TargetFinder` gathers candidates, sorts them (ties by distance, then id) and runs the expensive rules
+  with a cursor in the unit's `LockState`, so a scan that runs out of budget carries on next time. `Friends` works
+  out friends with any town or land plugin through `Friends.Relations`. Turret-only rules (trusted list, peacekeeping)
+  stay in `turrets/rule/RuleBook`, written against `Shooter`.
+- Protection hooks (M06): `tw/sunlittown/ironroost/hooks/`. `ProtectionHook` is one plugin (PvP at a spot for an
+  owner, claimed animals, region ids, relations, `failing()`); `ProtectionHooks` puts the installed ones together with
+  the settings from `config.yml` (any refusal refuses; a failing or missing required plugin spares players but not
+  mobs, with a warning at most once a minute); `ProtectionFilters` adds the `no-pvp`, `claimed-animals`, `regions` and
+  `relations` rules. WorldGuard and Towny come from the existing bridges (`turrets/platform/BridgeHooks`); `LandsHook`
+  and `GriefPreventionHook` call those plugins by reflection only, so nothing links against them. Their tests run
+  against stand-ins of the plugins' APIs under `src/test/java/me/` (never in the jar); the real plugins are untested.
+- The turret loop (M06): `turrets/combat/TurretTicker` runs every tick on the plugin's one `GameClock`
+  (`IronroostCore` moves it; a `TurretsCore` on its own, as in tests, moves its own). Each turret's timers and lock are
+  in `ironroost/combat/UnitRuntime` (kept in a `RuntimeTable` across reloads; a removed turret's entry is forgotten,
+  so its generation ends). A turret acts when its next action is due: it reuses its lock while the last scan is
+  recent and every locked target still passes the fire-phase check, otherwise it scans again. Nothing found backs
+  off to `idle-scan-interval-ticks`; a volley that fired nothing waits a moment instead of the cooldown; a lag never
+  makes up missed shots. `aim(...)`/`clearAim(...)` point a turret at one target by hand (the API drones'
+  controllers will use); it follows every rule and never swaps to another target by itself.
+- Hits (M06): `Damager.damage` returns a `DamageResult` (`ironroost/combat/DamageOutcome`: none, dealt, killed,
+  cancelled, unknown). On the server, `DamageWatch` and `listener/DamageMonitor` (MONITOR, read only) tie the damage
+  event back to the hit. `FireContext.strike(...)` only tells hit listeners (effects, damage numbers, kill notes) when
+  the hit was effective; a cancelled or unknown one goes to `refusedListeners` instead. A shot that was fired is paid
+  for even if it is cancelled later; nothing is charged or refunded where it lands. Siege shells carry an `Impact`
+  (lands once, each victim once) and check `FireContext.sourceStillThere()` before landing.
 - Upgrades: `upgrade/`. `UpgradeService` decides whether an upgrade is possible, takes the cost and
   levels up. Costs use the `Cost` interface, with kinds registered by `CostKind` (`items` → `ItemCost`,
   `money` → `MoneyCost`). Add a new way to pay with `core.upgrades().registerCostKind(...)`. Each cost has
@@ -186,7 +218,7 @@ Source: `src/main/java/`.
   The actual entities are in `platform/Holograms` (`BukkitPlatform` uses `TextDisplay`, not saved to the world).
 - Turret removal: `TurretService` tells listeners why a turret was removed (picked up, removed,
   destroyed, command); ammo and holograms clean up through this.
-- Combat: each volley has a `FireContext`; attacks use `ctx.hit(...)`, `ctx.heal(...)` and `ctx.miss(...)`.
+- Combat: each volley has a `FireContext`; attacks use `ctx.strike(...)` (or `ctx.hit(...)`), `ctx.heal(...)` and `ctx.miss(...)`.
   Damage passes through `CombatHooks.damageModifiers` in order (`critical` before `armor`), heals through
   `healModifiers`, and then `hitListeners` / `healListeners` / `missListeners` are told. Whether a hit was
   a crit, was blocked by a shield, and where it came from are recorded in `combat/HitNotes`. `fight/` has

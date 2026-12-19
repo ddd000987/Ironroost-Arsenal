@@ -1,4 +1,4 @@
-# Ironroost 0.5.0
+# Ironroost 0.6.0
 
 English | [繁體中文](README.zh-TW.md)
 
@@ -77,7 +77,11 @@ This guide is written for server owners and needs no programming.
 - **Server rules**: Towny town protection, world blacklist or whitelist, per-player limits (tiered by
   permission), spacing between turrets, an area around each turret that others can't build in,
   holding fire while the owner is offline, and never shooting players where PvP is off (world setting,
-  Towny towns, WorldGuard regions).
+  Towny towns, WorldGuard regions, Lands, GriefPrevention claims).
+- **Protection plugins are optional**: Ironroost runs with none. WorldGuard, Towny, Lands and GriefPrevention are
+  hooked in automatically when installed, and units check their rules before firing, so no ammo is spent on a shot
+  they would stop. Damage still goes through the server's normal damage events, so other protection plugins can
+  cancel it too; a cancelled hit has no side effects (no slowness, knockback, commands or damage numbers).
 - **Language files**: all text (menus, messages, holograms, damage numbers, item names) is in a language
   file you can edit. The whole server uses one language, chosen in `config.yml` (English and Traditional
   Chinese are bundled). To show each player their own language, use a translation plugin such as Triton.
@@ -106,7 +110,9 @@ default value rather than failing.
 | Vault | No | Only for paying money for upgrades or repairs |
 | An economy plugin that works with Vault | No | Installed with Vault so there is money to take |
 | Towny | No | Hooked in automatically: limits where turrets go, and spares town, nation and ally members |
-| WorldGuard | No | Hooked in automatically: turrets don't shoot players in regions where PvP is denied |
+| WorldGuard | No | Hooked in automatically: turrets don't shoot players in regions where PvP is denied, and a region list can keep a target group out |
+| Lands | No | Hooked in automatically: follows the owner's role in a land (attacking players, attacking animals) and spares land and nation members |
+| GriefPrevention | No | Hooked in automatically: spares players in claims kept free of PvP and animals in claims where the owner has no container trust |
 | Triton (or another translation plugin) | No | Only if you want each player to see their own language |
 
 The plugin works with none of them. Without Vault or an economy plugin, anything that costs money shows
@@ -162,8 +168,9 @@ Many sections can also be written in a `turrets/*.yml` file under the same name 
 | Setting | Use |
 | --- | --- |
 | `language` | The language of everything the plugin shows, for the whole server (`en_us` or `zh_tw`, default `en_us`). See [Languages](#languages) |
-| `scan-interval-ticks` | How often turrets look for targets (20 ticks = 1 second). Lower reacts faster and costs more |
-| `max-sight-checks-per-scan` | The most mobs checked for a wall in the way per scan (default 24). Prevents lag next to mob farms |
+| `scan-interval-ticks` | How often turrets look for targets (20 ticks = 1 second). Lower reacts faster and costs more. A turret keeps aiming at what it found and checks it again before every shot, so a weapon that fires faster than this still fires on time |
+| `idle-scan-interval-ticks` | How often a turret that has found nothing several times in a row looks (default 10). Saves work on servers with many idle turrets |
+| `max-sight-checks-per-scan` | The most mobs checked for a wall in the way (and with protection plugins) per scan (default 24). Prevents lag next to mob farms; the next scan carries on where this one stopped |
 | `autosave-seconds` | The longest time between saves of turret data |
 | `debug` | Logs more to the console, for troubleshooting |
 
@@ -187,7 +194,13 @@ Entries per page in `/ir turret list` and the most items `/ir turret give` hands
 ### `targeting`: choosing targets (per type)
 Whether to shoot through walls, whether to attack invisible or vanished players, creative or spectator
 players, the owner and their pets, named mobs, mob types never to attack (armor stands by default), and
-moving a mob type into another category.
+moving a mob type into another category. `keep-target` keeps shooting the same target while it is still allowed and
+in sight (off by default: the best target is picked for every shot). `excluded-regions` lists WorldGuard region ids
+where a group (players, monsters, animals, others) is never shot; `__global__` means everywhere.
+
+Before every shot the target is checked again (still alive, in the same world, in range, in sight, still allowed);
+a target that just stepped behind a wall is waited for, never shot through. A siege shell checks the rules again where
+it lands, also for the target it was aimed at, and does nothing if its turret was removed while it flew.
 
 ### `peacekeeping` (per type)
 See [Peacekeeping](#peacekeeping).
@@ -207,8 +220,20 @@ and the plugin asks Towny again every minute until it works.
 
 ### `no-pvp-areas`
 Where players can't fight each other, turrets only shoot mobs, never players (splash damage spares them
-too). Checked at the turret and where the player stands. On by default; each source can be switched off:
-the world's own pvp setting, Towny towns with PvP off, and WorldGuard regions with the `pvp` flag denied.
+too). Checked at the turret, where a shell lands and where the player stands. On by default; each source can be
+switched off: the world's own pvp setting, Towny towns with PvP off, WorldGuard regions with the `pvp` flag denied,
+Lands land where the owner's role may not attack players, and GriefPrevention claims kept free of PvP.
+
+`required-plugins` lists protection plugins that must be installed and working before units hurt players at all
+(for example `[WorldGuard]`). While one is missing, or calling any protection plugin fails, units leave players alone,
+keep shooting mobs, and the console is warned now and then; `/ir status` shows a missing one.
+
+### `lands` (only with Lands installed)
+Whether players trusted in a land the owner is trusted in, and players of the owner's nation, are spared, and whether
+animals in land where the owner's role may not attack animals are spared.
+
+### `griefprevention` (only with GriefPrevention installed)
+Whether animals in claims where the owner has no container trust are spared (as GriefPrevention protects them).
 
 ### `worlds`
 A blacklist (listed worlds can't have turrets) or whitelist (only listed worlds can), and whether
@@ -598,9 +623,11 @@ Then name it in a turret type with
 ## Known limits
 
 - This plugin **hasn't run on a real Paper 26.4 server yet**. Everything was tested automatically on a
-  simulated server (all 449 tests pass, and 32 more against real MySQL 8.0 and MariaDB 10.11 databases). Try it on a test server first.
-- The Towny, WorldGuard and Vault (economy) hooks were only tested with simulated data, not on a server with those
-  plugins installed.
+  simulated server (all 568 tests pass, and 45 more against real MySQL 8.0 and MariaDB 10.11 databases). Try it on a test server first.
+- The Towny, WorldGuard, Lands, GriefPrevention and Vault (economy) hooks were only tested with simulated data or
+  stand-ins of their APIs, not on a server with those plugins installed.
+- Whether a hit was cancelled by another plugin is read from the server's damage event; this hasn't been checked on a
+  real server yet.
 - Turning heads, holograms and damage numbers use the game's display entities, and haven't been seen
   with different resource packs.
 
