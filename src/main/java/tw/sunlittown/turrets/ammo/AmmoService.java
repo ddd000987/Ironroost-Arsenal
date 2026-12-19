@@ -332,6 +332,41 @@ public final class AmmoService {
      * (the rest stays in the unit). Returns what was taken out; the caller hands it over with {@link #handOver}.
      */
     public Exchange withdrawFrom(Player p, AmmoAccount acc, AmmoItem a, long maxItems) {
+        return withdrawFrom(p, acc, a, maxItems, new Room(p));
+    }
+
+    /**
+     * The room left in a player's inventory while several kinds are taken out at once: each kind fits on its own
+     * stacks and in the empty slots, and the empty slots one kind fills are gone for the next.
+     */
+    private final class Room {
+        private final Player player;
+        private long emptySlots;
+
+        Room(Player player) {
+            this.player = player;
+            this.emptySlots = platform.inventories().emptySlots(player);
+        }
+
+        /** How many items of this kind still fit. */
+        long fits(AmmoItem a) {
+            long max = Math.max(1, platform.inventories().maxStack(a.material()));
+            long all = platform.inventories().room(player, make(a, 1, player));
+            long onStacks = Math.max(0, all - platform.inventories().emptySlots(player) * max);
+            return Math.max(0, Math.min(all, onStacks + emptySlots * max));
+        }
+
+        /** {@code items} of this kind are going in: they fill its own stacks first, then empty slots. */
+        void take(AmmoItem a, long items) {
+            long max = Math.max(1, platform.inventories().maxStack(a.material()));
+            long all = platform.inventories().room(player, make(a, 1, player));
+            long onStacks = Math.max(0, all - platform.inventories().emptySlots(player) * max);
+            long rest = Math.max(0, items - onStacks);
+            emptySlots = Math.max(0, emptySlots - (rest + max - 1) / max);
+        }
+    }
+
+    private Exchange withdrawFrom(Player p, AmmoAccount acc, AmmoItem a, long maxItems, Room room) {
         if (acc.closed()) {
             return Exchange.of(AmmoLedger.Outcome.CLOSED);
         }
@@ -342,12 +377,13 @@ public final class AmmoService {
         if (can <= 0) {
             return Exchange.of(AmmoLedger.Outcome.NONE);
         }
-        long fits = platform.inventories().room(p, make(a, 1, p));
+        long fits = room.fits(a);
         long items = Math.min(Math.min(Math.max(0, maxItems), can), fits);
         if (items <= 0) {
             return Exchange.of(AmmoLedger.Outcome.FULL);
         }
         long taken = AmmoLedger.withdraw(acc, a, items);
+        room.take(a, taken);
         return new Exchange(AmmoLedger.Outcome.DONE, taken, Math.multiplyExact(taken, a.rounds()));
     }
 
@@ -510,8 +546,9 @@ public final class AmmoService {
         }
         Map<AmmoItem, Long> out = new java.util.LinkedHashMap<>();
         boolean full = false;
+        Room room = new Room(p); // one inventory for every kind: an empty slot is counted once
         for (AmmoItem a : catalog.items().values()) {
-            Exchange e = withdrawFrom(p, t.ammoAccount(), a, Long.MAX_VALUE);
+            Exchange e = withdrawFrom(p, t.ammoAccount(), a, Long.MAX_VALUE, room);
             if (e.outcome() == AmmoLedger.Outcome.FULL) {
                 full = true;
             } else if (e.items() > 0) {

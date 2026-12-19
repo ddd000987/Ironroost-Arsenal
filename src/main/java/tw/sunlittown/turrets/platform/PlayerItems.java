@@ -71,6 +71,13 @@ public interface PlayerItems {
      */
     int room(Player p, ItemStack sample);
 
+    /**
+     * Empty slots in the player's main inventory (slots 0-35). With {@link #room} this tells how much of the room for
+     * one item is shared with other items (empty slots) and how much is only on its own stacks, so taking out several
+     * kinds at once never counts the same empty slot twice.
+     */
+    int emptySlots(Player p);
+
     /** A plain item of a material. */
     ItemStack plain(String material, int amount);
 

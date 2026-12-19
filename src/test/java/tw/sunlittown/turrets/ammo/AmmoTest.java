@@ -671,4 +671,43 @@ class AmmoTest {
                 t.core.reloadErrors().toString());
         assertEquals(List.of("light"), t.core.droneAmmo().get("mg").order(), "refused: the rules in use stay");
     }
+
+    // ------------------------------------------------------------------ review of M05
+
+    /** Taking out every kind at once: an empty slot one kind fills is not counted again for the next kind. */
+    @Test
+    void takingOutEverythingCountsEachEmptySlotOnce() {
+        Turret turret = t.placeNew(bob, at);
+        t.platform.putItem(bob.player, 0, "ARROW", null, 64);
+        t.platform.putItem(bob.player, 1, "SPECTRAL_ARROW", null, 32);
+        assertEquals(96, ammo().depositAll(bob.player, turret));
+        for (int slot = 0; slot < 35; slot++) {
+            t.platform.putItem(bob.player, slot, "DIRT", null, 64);
+        }
+        assertEquals(64, ammo().withdrawAll(bob.player, turret), "one empty slot: one stack of arrows");
+        assertEquals(Map.of("ARROW", 64), t.platform.receivedTotals(bob).entrySet().stream()
+                .filter(e -> !e.getKey().equals("DIRT")).collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)));
+        assertTrue(t.platform.drops.isEmpty(), "nothing dropped on the ground");
+        assertEquals(64, stock(turret, "spectral"), "the spectral arrows that had no room stay in the turret");
+    }
+
+    /** Partly filled stacks of a kind still take that kind, beside the shared empty slots. */
+    @Test
+    void takingOutEverythingUsesEachKindsOwnStacksToo() {
+        Turret turret = t.placeNew(bob, at);
+        t.platform.putItem(bob.player, 0, "ARROW", null, 64);
+        t.platform.putItem(bob.player, 1, "ARROW", null, 10);
+        t.platform.putItem(bob.player, 2, "SPECTRAL_ARROW", null, 20);
+        assertEquals(94, ammo().depositAll(bob.player, turret));
+        for (int slot = 0; slot < 36; slot++) {
+            t.platform.putItem(bob.player, slot, "DIRT", null, 64);
+        }
+        t.platform.putItem(bob.player, 0, "ARROW", null, 54);          // room for 10 arrows on this stack
+        t.platform.putItem(bob.player, 1, "SPECTRAL_ARROW", null, 60); // room for 4 spectral arrows on this one
+        t.platform.inventories.get(bob.id).remove(2);                 // and one empty slot
+        assertEquals(10 + 64 + 4, ammo().withdrawAll(bob.player, turret));
+        assertTrue(t.platform.drops.isEmpty(), "everything fitted");
+        assertEquals(16 * 2, stock(turret, "spectral"), "16 spectral arrows stay in");
+        assertEquals(0, stock(turret, "arrow"));
+    }
 }

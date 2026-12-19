@@ -362,6 +362,14 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
         return room;
     }
 
+    public int emptySlots(Player p) {
+        int n = 0;
+        for (int slot = 0; slot <= 35; slot++) {
+            if (inv(p).get(slot) == null) n++;
+        }
+        return n;
+    }
+
     public int count(Player p, ItemMatch match) {
         int n = 0;
         for (Stack s : inv(p).values()) if (match.matches(s)) n += s.amount();

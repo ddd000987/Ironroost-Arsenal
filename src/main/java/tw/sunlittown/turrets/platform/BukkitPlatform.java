@@ -589,6 +589,18 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
     }
 
     @Override
+    public int emptySlots(Player p) {
+        int n = 0;
+        for (int slot = 0; slot <= 35; slot++) {
+            ItemStack in = p.getInventory().getItem(slot);
+            if (in == null || in.isEmpty()) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    @Override
     public ItemStack plain(String material, int amount) {
         Material m = Material.matchMaterial(material);
         return ItemStack.of(m == null ? Material.STONE : m, Math.max(1, amount));
