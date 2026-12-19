@@ -229,9 +229,22 @@ public final class TurretsCore {
         platform.logger().info("Ironroost started: " + types.ids().size() + " turret types, " + turrets.size() + " turrets placed.");
     }
 
-    /** Reads every file again and puts them in use. Placed turrets stay. */
+    /**
+     * Reads every file again. Placed turrets stay. The new files are read and checked in full first; only when
+     * nothing in them is an error (a file that can't be read or is skipped, a weapon that isn't there …) are
+     * they put in use, all in one step. Otherwise the settings in use stay as they were, turrets keep firing,
+     * and the returned problems say what to fix.
+     */
     public List<String> reload() {
         Loaded next = readFiles();
+        if (next.problems().hasErrors()) {
+            List<String> p = new ArrayList<>(next.problems());
+            p.add("Reload refused: " + next.problems().errors().size() + " problem(s) above must be fixed first. Nothing was"
+                    + " changed: the settings in use before stay and turrets keep working. Fix them and run /ir reload again.");
+            problems = List.copyOf(p);
+            reportProblems();
+            return problems;
+        }
         stopTasks();
         apply(next);
         for (Turret t : turrets.all()) {
@@ -644,7 +657,9 @@ public final class TurretsCore {
         try {
             y.loadFromString(Files.readString(file, StandardCharsets.UTF_8));
         } catch (IOException | InvalidConfigurationException e) {
-            found.add(platform.dataFolder().relativize(file) + " has a format error; using the defaults for this file: " + firstLine(e.getMessage()));
+            ConfigProblems.error(found, platform.dataFolder().relativize(file).toString().replace('\\', '/')
+                    + " has a format error; using the defaults for this file: " + firstLine(e.getMessage())
+                    + ". Check its indentation and quotes, or delete it to get the bundled one back");
             YamlConfiguration b = bundled(platform.dataFolder().relativize(file).toString().replace('\\', '/'));
             return b != null ? b : new YamlConfiguration();
         }
