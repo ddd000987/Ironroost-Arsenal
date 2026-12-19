@@ -139,6 +139,9 @@ Source: `src/main/java/`.
   Writes still waiting when the server stops and the database can't be reached go to `data/pending-writes.dat`
   (`WriteSpool`, via `WriteQueue.Op.pending()`) and are written at the next start, before anything is loaded,
   with the same revision checks (already there: skipped; overtaken by something newer: dropped and logged).
+  A file that can't be read stops the start (the server owner moves it away to start without it). Items waiting
+  for their write (`TurretsCore.saveUnitThen`) are handed over by `TurretsCore.stop()` after the last writes, since
+  the server drops main-thread tasks once the plugin is disabled.
   Nothing in `store/` uses turret or server classes (`CoreIndependenceTest`).
 - Saving turrets: `turret/TurretStore` compares every turret with what it last sent and queues only the changed ones
   (and removals), each with the next revision; `turret/TurretRecords` turns a `Turret` into a `UnitRecord` and back

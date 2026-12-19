@@ -343,7 +343,9 @@ How sharing works:
   (`storage.write-queue-limit`), new turrets can't be placed until it catches up. Taking ammo out of a turret
   waits too (the turret is saved without the ammo before you get it). If the server stops while the database
   is still down, the waiting changes are kept in `data/pending-writes.dat` and written at the next start; a
-  change something newer overtook meanwhile (another server, an admin) is not forced over it.
+  change something newer overtook meanwhile (another server, an admin) is not forced over it. If that file is
+  damaged, Ironroost doesn't start (loading without those changes could undo ammo already taken out); move the
+  file out of the data folder to start without them.
 
 **Moving from SQLite to MySQL.** With nobody online, run `/ir migrate-storage sqlite mysql <server-id>` in the
 console. It copies everything into the (empty) MySQL database set in `storage.mysql`, with this server's turrets

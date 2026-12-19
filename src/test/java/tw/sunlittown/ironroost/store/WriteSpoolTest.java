@@ -161,20 +161,30 @@ abstract class WriteSpoolTest {
                 WriteSpool.read(dir.resolve("data/pending-writes.dat.server-someone-else-7")).writes(), "set aside, not overwritten");
     }
 
+    /**
+     * A file that can't be read stops the start (review of M05): loading the turrets without its changes would bring
+     * back rounds already handed out as items. Moving the file away lets the server start without them.
+     */
     @Test
-    void aBrokenFileIsSetAsideAndNothingOfItIsWritten() throws Exception {
+    void aBrokenFileStopsTheStartUntilItIsMovedAway() throws Exception {
         UnitRecord r = Fixtures.turret(server(), 1, 1);
         WriteSpool.write(dir, server(), "test", 1, List.of(new PendingWrite.SaveUnit(r, 0)));
         byte[] bytes = Files.readAllBytes(WriteSpool.file(dir));
         bytes[bytes.length / 2] ^= 0x55;
         Files.write(WriteSpool.file(dir), bytes);
+        StorageException e = assertThrows(StorageException.class, this::open);
+        assertTrue(e.getMessage().contains("move the file"), e.getMessage());
+        assertTrue(Files.exists(WriteSpool.file(dir)), "left where it is for the server owner");
+        assertArrayEquals(bytes, Files.readAllBytes(WriteSpool.file(dir)), "and not changed");
+
+        Files.write(WriteSpool.file(dir), java.util.Arrays.copyOf(bytes, bytes.length / 3)); // cut short, as by a full disk
+        assertThrows(StorageException.class, this::open);
+
+        Files.move(WriteSpool.file(dir), dir.resolve("kept-aside.dat"));
+        // started again at once: in a shared database the failed starts signed out, so this isn't "another server"
         StorageService s = open();
         assertEquals(WriteSpool.Replayed.NONE, s.replayed());
         assertTrue(s.units().load(r.unitId()).isEmpty());
-        assertFalse(Files.exists(WriteSpool.file(dir)));
-        try (var files = Files.list(dir.resolve("data"))) {
-            assertTrue(files.anyMatch(f -> f.getFileName().toString().startsWith("pending-writes.dat.broken-")));
-        }
         s.close();
     }
 

@@ -96,9 +96,11 @@ public final class StorageService implements AutoCloseable {
     public static StorageService open(StorageSettings s, Path dataFolder, String pluginVersion, Executor async, Executor main,
                                       LongSupplier clock, Logger logger, LongSupplier fixedDbNow) throws StorageException {
         Database db = Database.open(s, dataFolder);
+        StorageService started = null;
         try {
             Schema.upgrade(db, pluginVersion);
             StorageService service = new StorageService(s, db, pluginVersion, dataFolder, async, main, clock, logger, fixedDbNow);
+            started = service;
             service.fingerprint = ConfigFingerprint.compute(dataFolder);
             if (s.shared()) {
                 try {
@@ -115,11 +117,29 @@ public final class StorageService implements AutoCloseable {
             service.replayed = WriteSpool.replay(dataFolder, s.serverId(), service.units, logger);
             return service;
         } catch (StorageException e) {
+            unregister(started);
             db.close();
             throw e;
         } catch (SQLException | IOException | RuntimeException e) {
+            unregister(started);
             db.close();
             throw new StorageException("Starting the storage (" + s.describe() + ") failed: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * A start that fails after this server signed in to a shared database (for example on an unreadable
+     * data/pending-writes.dat) signs out again, so the next start isn't refused as "another server with this
+     * server-id" for the lease time.
+     */
+    private static void unregister(StorageService started) {
+        if (started == null || !started.settings.shared()) {
+            return;
+        }
+        try {
+            started.servers.goodbye(started.settings.serverId(), started.instanceId);
+        } catch (SQLException | RuntimeException ignored) {
+            // the database may be what failed; the row runs out by itself
         }
     }
 

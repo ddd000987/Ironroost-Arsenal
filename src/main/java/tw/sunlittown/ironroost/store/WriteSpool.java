@@ -142,7 +142,8 @@ public final class WriteSpool {
 
     /**
      * Writes what the file holds to the database, in order, then deletes the file. Leaves the file (and throws) when
-     * the database can't be reached, so nothing is lost; the next start tries again. A file kept for another
+     * the database can't be reached or the file can't be read, so nothing is lost or silently undone; the next start
+     * tries again. A file kept for another
      * server-id is left alone (with a warning).
      */
     public static Replayed replay(Path dataFolder, String serverId, UnitRepository units, Logger logger) throws StorageException {
@@ -154,15 +155,12 @@ public final class WriteSpool {
         try {
             c = read(f);
         } catch (IOException e) {
-            Path broken = f.resolveSibling(FILE + ".broken-" + System.currentTimeMillis());
-            try {
-                Files.move(f, broken);
-            } catch (IOException ignored) {
-                // left where it is
-            }
-            logger.severe("data/" + FILE + " (changes kept when the database couldn't be reached at the last stop) can't be"
-                    + " read: " + e.getMessage() + ". It was renamed " + broken.getFileName() + "; those changes are not written.");
-            return Replayed.NONE;
+            // Starting without these changes would bring back rounds already handed out as items (or lose items put
+            // in), so the server owner decides: the file stays where it is and nothing starts until it is moved away.
+            throw new StorageException("data/" + FILE + " (changes kept when the database couldn't be reached at the last"
+                    + " stop) can't be read: " + e.getMessage() + ". Ironroost did not start, so the turrets aren't loaded"
+                    + " without those changes (ammo taken out or put in just before that stop would be undone). To start"
+                    + " without them, move the file out of the data folder (keep it for a later look) and start again.", e);
         }
         if (!c.serverId().equals(serverId)) {
             logger.warning("data/" + FILE + " holds " + c.writes().size() + " change(s) kept by server-id '" + c.serverId()
