@@ -102,4 +102,19 @@ class PackagingTest {
         assertNotNull(PackagingTest.class.getClassLoader().getResource("LICENSE"), "LICENSE is packed in the jar");
         assertNotNull(PackagingTest.class.getClassLoader().getResource("NOTICE"), "NOTICE is packed in the jar");
     }
+
+    /** Drone items (M07) must never read as turret items, even with the same type id: turret keys name the kind. */
+    @Test
+    void turretItemKeysNameTheirKindAndAmmoIsShared() {
+        java.util.List<String> turretKeys = java.util.List.of(tw.sunlittown.turrets.platform.BukkitPlatform.TURRET_TYPE_KEY,
+                tw.sunlittown.turrets.platform.BukkitPlatform.TURRET_LEVEL_KEY,
+                tw.sunlittown.turrets.platform.BukkitPlatform.TURRET_USED_KEY,
+                tw.sunlittown.turrets.platform.BukkitPlatform.HOLOGRAM_KEY);
+        for (String k : turretKeys) {
+            assertTrue(k.startsWith("turret_"), k);
+            assertTrue(k.matches("[a-z0-9_]+"), k + " is a valid key");
+        }
+        assertEquals(turretKeys.size(), new java.util.HashSet<>(turretKeys).size());
+        assertEquals("ammo", tw.sunlittown.turrets.platform.BukkitPlatform.AMMO_KEY, "one ammo item for turrets and drones");
+    }
 }

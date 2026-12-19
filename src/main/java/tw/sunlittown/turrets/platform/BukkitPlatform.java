@@ -45,6 +45,17 @@ import java.util.logging.Logger;
 /** The real server. */
 public final class BukkitPlatform implements Platform, WorldBridge, Damager, Effects, TurretItems, Icons, PlayerItems, Holograms {
 
+    /**
+     * Keys of the data the plugin stores on items, all in the {@code ironroost} namespace. Turret items have keys of
+     * their own, so a drone item (M07) can never be read as a turret item even when the two type ids are the same
+     * ({@code healing}). Ammo is shared by both kinds of unit, so its key has no kind.
+     */
+    public static final String TURRET_TYPE_KEY = "turret_type";
+    public static final String TURRET_LEVEL_KEY = "turret_level";
+    public static final String TURRET_USED_KEY = "turret_used";
+    public static final String AMMO_KEY = "ammo";
+    public static final String HOLOGRAM_KEY = "turret_hologram";
+
     private final JavaPlugin plugin;
     private final NamespacedKey typeKey;
     private final NamespacedKey ammoKey;
@@ -62,11 +73,11 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
 
     public BukkitPlatform(JavaPlugin plugin) {
         this.plugin = plugin;
-        this.typeKey = new NamespacedKey(plugin, "type");
-        this.ammoKey = new NamespacedKey(plugin, "ammo");
-        this.levelKey = new NamespacedKey(plugin, "level");
-        this.usedKey = new NamespacedKey(plugin, "used");
-        this.hologramKey = new NamespacedKey(plugin, "hologram");
+        this.typeKey = new NamespacedKey(plugin, TURRET_TYPE_KEY);
+        this.ammoKey = new NamespacedKey(plugin, AMMO_KEY);
+        this.levelKey = new NamespacedKey(plugin, TURRET_LEVEL_KEY);
+        this.usedKey = new NamespacedKey(plugin, TURRET_USED_KEY);
+        this.hologramKey = new NamespacedKey(plugin, HOLOGRAM_KEY);
         this.visuals = new BukkitVisuals(plugin);
     }
 
@@ -355,12 +366,12 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
         try {
             Particle p = Particle.valueOf(name.trim().toUpperCase(Locale.ROOT));
             if (p.getDataType() != Void.class) {
-                warnOnce("particle " + name, "types/" + type.id() + " effects.particle: " + name + " needs extra data and can't be used here, using CRIT");
+                warnOnce("particle " + name, "turrets/" + type.id() + " effects.particle: " + name + " needs extra data and can't be used here, using CRIT");
                 return Particle.CRIT;
             }
             return p;
         } catch (IllegalArgumentException ex) {
-            warnOnce("particle " + name, "types/" + type.id() + " effects.particle: '" + name + "' doesn't exist, using CRIT");
+            warnOnce("particle " + name, "turrets/" + type.id() + " effects.particle: '" + name + "' doesn't exist, using CRIT");
             return Particle.CRIT;
         }
     }
@@ -389,7 +400,7 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
             if (model != null) {
                 meta.setItemModel(model);
             } else {
-                warnOnce("model " + type.itemModel(), "types/" + type.id() + " item-model: '" + type.itemModel() + "' is not a valid key");
+                warnOnce("model " + type.itemModel(), "turrets/" + type.id() + " item-model: '" + type.itemModel() + "' is not a valid key");
             }
         }
         item.setItemMeta(meta);
