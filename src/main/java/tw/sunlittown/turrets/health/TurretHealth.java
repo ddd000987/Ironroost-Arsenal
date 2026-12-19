@@ -82,11 +82,11 @@ public final class TurretHealth {
         for (TurretType t : all) {
             ConfigurationSection own = t.section() == null ? null : t.section().getConfigurationSection("health");
             if (own != null) {
-                m.put(t.id(), HealthRules.read(Merge.of(g, own), problems, "types/" + t.id() + ".health"));
+                m.put(t.id(), HealthRules.read(Merge.of(g, own), problems, "turrets/" + t.id() + ".health"));
             }
             for (int level = 1; level <= t.maxLevel(); level++) {
                 if (t.stats(level).extra("health", 1) <= 0) {
-                    problems.add("types/" + t.id() + ".levels." + level + ".health: must be above 0");
+                    problems.add("turrets/" + t.id() + ".levels." + level + ".health: must be above 0");
                 }
             }
         }

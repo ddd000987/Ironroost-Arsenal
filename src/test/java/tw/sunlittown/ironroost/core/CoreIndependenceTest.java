@@ -52,4 +52,31 @@ class CoreIndependenceTest {
             assertTrue(Files.exists(CORE.resolve(name + ".java")), name);
         }
     }
+
+    /**
+     * Weapons and the files they come from are shared by turrets and drones too: weapon/ and config/ may read
+     * configuration sections (org.bukkit.configuration) but know nothing of turrets, blocks or the running server.
+     */
+    @Test
+    void weaponAndConfigClassesUseNoTurretOrServerClasses() throws IOException {
+        List<String> found = new ArrayList<>();
+        for (String dir : new String[] {"weapon", "config"}) {
+            try (Stream<Path> files = Files.walk(Path.of("src/main/java/tw/sunlittown/ironroost", dir))) {
+                for (Path f : files.filter(p -> p.toString().endsWith(".java")).toList()) {
+                    for (String line : Files.readAllLines(f)) {
+                        String l = line.trim();
+                        if (l.startsWith("*") || l.startsWith("//") || l.startsWith("/*")) {
+                            continue;
+                        }
+                        boolean server = l.contains("org.bukkit.") && !l.contains("org.bukkit.configuration.");
+                        if (server || l.contains("tw.sunlittown.turrets.") || l.contains("JavaPlugin") || l.contains("BlockPos")
+                                || l.contains("me.MathiasMC.")) {
+                            found.add(dir + "/" + f.getFileName() + ": " + l);
+                        }
+                    }
+                }
+            }
+        }
+        assertEquals(List.of(), found);
+    }
 }

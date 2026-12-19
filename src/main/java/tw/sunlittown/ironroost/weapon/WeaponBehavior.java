@@ -1,0 +1,22 @@
+package tw.sunlittown.ironroost.weapon;
+
+import tw.sunlittown.ironroost.core.UnitKind;
+
+import java.util.Set;
+
+/**
+ * What a weapon does when it fires: hit at once, lob a shell, heal friends… A weapon file picks one with
+ * {@code behavior: <id>}. The turret attacks ({@code tw.sunlittown.turrets.combat.AttackBehavior}) are the
+ * built-in ones so far; drone behaviors join in M07 and M08.
+ */
+public interface WeaponBehavior {
+
+    /** The id a weapon file names, lowercase. */
+    String id();
+
+    /**
+     * The kinds of unit that can carry a weapon with this behavior. A unit type whose weapon's behavior doesn't
+     * support its kind is refused when the files are read, not when it first fires.
+     */
+    Set<UnitKind> kinds();
+}

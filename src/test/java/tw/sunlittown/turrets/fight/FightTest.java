@@ -60,7 +60,7 @@ class FightTest {
 
     @Test
     void critsMultiplyDamageAndShowTheirOwnNumber() {
-        t.edit("types/burst.yml", "    crit-chance: 0\n    crit-multiplier: 1.5", "    crit-chance: 1\n    crit-multiplier: 2");
+        t.edit("turrets/burst.yml", "    crit-chance: 0\n    crit-multiplier: 1.5", "    crit-chance: 1\n    crit-multiplier: 2");
         t.fire();
         assertEquals(8.0, damageTo(zombie), 1e-9);
         assertTrue(t.platform.visuals.numberTexts().contains("-8.0!"), t.platform.visuals.numberTexts().toString());
@@ -70,7 +70,7 @@ class FightTest {
 
     @Test
     void someCritsAtAFewPercent() {
-        t.edit("types/burst.yml", "    crit-chance: 0\n    crit-multiplier: 1.5", "    crit-chance: 0.3\n    crit-multiplier: 1.5");
+        t.edit("turrets/burst.yml", "    crit-chance: 0\n    crit-multiplier: 1.5", "    crit-chance: 0.3\n    crit-multiplier: 1.5");
         int crits = 0;
         for (int i = 0; i < 200; i++) { // the turret holds 256 arrows
             t.platform.hits.clear();
@@ -84,7 +84,7 @@ class FightTest {
 
     @Test
     void critsCanBeSwitchedOff() {
-        t.edit("types/burst.yml", "    crit-chance: 0\n    crit-multiplier: 1.5", "    crit-chance: 1\n    crit-multiplier: 2");
+        t.edit("turrets/burst.yml", "    crit-chance: 0\n    crit-multiplier: 1.5", "    crit-chance: 1\n    crit-multiplier: 2");
         t.edit("config.yml", "  # Switches critical hits\n  enabled: true", "  # Switches critical hits\n  enabled: false");
         t.fire();
         assertEquals(4.0, damageTo(zombie), 1e-9);
@@ -143,7 +143,7 @@ class FightTest {
 
     @Test
     void aTypeCanHaveItsOwnArmourRules() {
-        t.edit("types/burst.yml", "on-hit: []", "on-hit: []\narmor:\n  mode: PLUGIN");
+        t.edit("turrets/burst.yml", "on-hit: []", "on-hit: []\narmor:\n  mode: PLUGIN");
         t.platform.actions.armor.put(zombie, new EntityActions.Armor(10, 0));
         t.fire();
         assertEquals(4.0 * (1 - 8.0 / 25), damageTo(zombie), 1e-9);
@@ -170,7 +170,7 @@ class FightTest {
 
     @Test
     void hitsApplyTheTypesEffects() {
-        t.edit("types/burst.yml", "on-hit: []\n", EFFECTS);
+        t.edit("turrets/burst.yml", "on-hit: []\n", EFFECTS);
         t.fire();
         assertEquals(List.of(new FakeActions.Potion(zombie, "POISON", 40, 1)), t.platform.actions.potions,
                 "the glowing is for players only");
@@ -182,7 +182,7 @@ class FightTest {
 
     @Test
     void commandsRunOnlyWhenAllowedAndNotTooOften() {
-        t.edit("types/burst.yml", "on-hit: []\n", EFFECTS);
+        t.edit("turrets/burst.yml", "on-hit: []\n", EFFECTS);
         t.edit("config.yml", "    enabled: false\n    # Most such commands", "    enabled: true\n    # Most such commands");
         t.edit("config.yml", "    max-per-second: 20", "    max-per-second: 2");
         t.fire();
@@ -197,9 +197,9 @@ class FightTest {
 
     @Test
     void levelsCanChangeTheEffectsAndBadOnesAreReported() {
-        t.edit("types/burst.yml", "on-hit: []\n", EFFECTS.replace("type: fire", "type: lightning"));
+        t.edit("turrets/burst.yml", "on-hit: []\n", EFFECTS.replace("type: fire", "type: lightning"));
         assertTrue(t.core.problems().stream().anyMatch(p -> p.contains("lightning")), t.core.problems().toString());
-        t.edit("types/burst.yml", "    crit-chance: 0.05\n", "    crit-chance: 0.05\n    on-hit:\n      - type: freeze\n        seconds: 5\n");
+        t.edit("turrets/burst.yml", "    crit-chance: 0.05\n", "    crit-chance: 0.05\n    on-hit:\n      - type: freeze\n        seconds: 5\n");
         t.core.upgrades().setLevel(t.core.turrets().all().iterator().next(), 2);
         t.fire();
         assertEquals(100, t.platform.actions.frozen.get(zombie));
@@ -208,7 +208,7 @@ class FightTest {
 
     @Test
     void effectsCanBeSwitchedOffEverywhere() {
-        t.edit("types/burst.yml", "on-hit: []\n", EFFECTS);
+        t.edit("turrets/burst.yml", "on-hit: []\n", EFFECTS);
         t.edit("config.yml", "  # Switches hit effects as a whole\n  enabled: true", "  # Switches hit effects as a whole\n  enabled: false");
         t.fire();
         assertTrue(t.platform.actions.potions.isEmpty());

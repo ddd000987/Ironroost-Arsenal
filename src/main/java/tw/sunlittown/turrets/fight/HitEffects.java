@@ -68,7 +68,7 @@ public final class HitEffects {
         Map<String, List<List<Effect>>> m = new HashMap<>();
         for (TurretType t : types) {
             ConfigurationSection y = t.section();
-            String where = "types/" + t.id();
+            String where = "turrets/" + t.id();
             List<Effect> base = y == null ? List.of() : read(y.getMapList("on-hit"), problems, where + ".on-hit");
             List<List<Effect>> perLevel = new ArrayList<>();
             for (int level = 1; level <= t.maxLevel(); level++) {
@@ -171,7 +171,7 @@ public final class HitEffects {
             switch (e.kind()) {
                 case POTION -> {
                     if (!a.potion(target, e.effect(), Math.max(1, e.ticks()), e.amplifier(), e.particles(), true)) {
-                        platform.logger().warning("types/" + ctx.type().id() + " on-hit: there is no potion effect " + e.effect());
+                        platform.logger().warning("turrets/" + ctx.type().id() + " on-hit: there is no potion effect " + e.effect());
                     }
                 }
                 case FIRE -> a.setFire(target, e.ticks());

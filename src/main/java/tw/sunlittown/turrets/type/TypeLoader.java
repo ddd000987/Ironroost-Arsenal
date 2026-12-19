@@ -1,8 +1,15 @@
 package tw.sunlittown.turrets.type;
 
-import tw.sunlittown.turrets.config.LegacyTexts;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
+import tw.sunlittown.ironroost.config.ConfigProblems;
+import tw.sunlittown.ironroost.core.UnitKind;
+import tw.sunlittown.ironroost.weapon.StatLayers;
+import tw.sunlittown.ironroost.weapon.StatValues;
+import tw.sunlittown.ironroost.weapon.UnitTypes;
+import tw.sunlittown.ironroost.weapon.WeaponBehavior;
+import tw.sunlittown.ironroost.weapon.WeaponDef;
+import tw.sunlittown.ironroost.weapon.WeaponLoader;
 import tw.sunlittown.turrets.config.Targeting;
 import tw.sunlittown.turrets.model.Priority;
 import tw.sunlittown.turrets.model.TargetCategory;
@@ -16,20 +23,30 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Predicate;
-import java.util.regex.Pattern;
 
-/** Turns the files in {@code types/} into {@link TurretType}s, listing every problem it finds. */
+/**
+ * Turns the files in {@code turrets/} into {@link TurretType}s, listing every problem it finds. Each file names a
+ * weapon ({@code weapon: <id>}); its numbers come from the layers of {@link StatLayers}: built-in values, config.yml
+ * {@code unit-defaults}, the weapon, the turret file's own top level, then each level starting from the one below.
+ */
 public final class TypeLoader {
 
-    private static final Pattern ID = Pattern.compile("[a-z0-9_\\-]{1,32}");
-
     private final Predicate<String> blockExists;
-    private final Predicate<String> attackExists;
+    private final Function<String, WeaponDef> weapons;
+    private final Function<String, WeaponBehavior> behaviors;
+    private final ConfigurationSection globals;
 
-    public TypeLoader(Predicate<String> blockExists, Predicate<String> attackExists) {
+    /**
+     * @param globals config.yml's {@code unit-defaults} (may be null)
+     */
+    public TypeLoader(Predicate<String> blockExists, Function<String, WeaponDef> weapons,
+                      Function<String, WeaponBehavior> behaviors, ConfigurationSection globals) {
         this.blockExists = blockExists;
-        this.attackExists = attackExists;
+        this.weapons = weapons;
+        this.behaviors = behaviors;
+        this.globals = globals;
     }
 
     public Map<String, TurretType> load(Map<String, YamlConfiguration> files, Targeting globalTargeting,
@@ -37,7 +54,7 @@ public final class TypeLoader {
         Map<String, TurretType> out = new LinkedHashMap<>();
         Set<String> blocksUsed = new LinkedHashSet<>();
         for (Map.Entry<String, YamlConfiguration> e : files.entrySet()) {
-            String where = "types/" + e.getKey();
+            String where = "turrets/" + e.getKey();
             YamlConfiguration y = e.getValue();
             if (!y.getBoolean("enabled", true)) {
                 continue;
@@ -47,7 +64,7 @@ public final class TypeLoader {
                 continue;
             }
             if (out.containsKey(t.id())) {
-                problems.add(where + ": id '" + t.id() + "' is used by another file too; this file is skipped");
+                ConfigProblems.error(problems, where + ": id '" + t.id() + "' is used by another file too; give one of them another id. This file is skipped");
                 continue;
             }
             if (!blocksUsed.add(t.block())) {
@@ -58,22 +75,29 @@ public final class TypeLoader {
         return out;
     }
 
-    TurretType read(YamlConfiguration y, Targeting globalTargeting, List<String> problems, String where) {
-        String id = y.getString("id", "").trim().toLowerCase(Locale.ROOT);
-        if (!ID.matcher(id).matches()) {
-            problems.add(where + ": id '" + id + "' may only use lowercase letters, digits, _ and - (1 to 32 characters); this file is skipped");
+    TurretType read(YamlConfiguration file, Targeting globalTargeting, List<String> problems, String where) {
+        String id = file.getString("id", "").trim().toLowerCase(Locale.ROOT);
+        if (!WeaponLoader.ID.matcher(id).matches()) {
+            ConfigProblems.error(problems, where + ": id '" + id + "' may only use lowercase letters, digits, _ and - (1 to 32 characters); this file is skipped");
             return null;
         }
-        String block = y.getString("block", "LODESTONE").trim().toUpperCase(Locale.ROOT);
+        String block = file.getString("block", "LODESTONE").trim().toUpperCase(Locale.ROOT);
         if (!blockExists.test(block)) {
-            problems.add(where + ": block '" + block + "' is not a placeable block; this file is skipped");
+            ConfigProblems.error(problems, where + ": block '" + block + "' is not a placeable block (use a block name such as LODESTONE); this file is skipped");
             return null;
         }
-        String attack = y.getString("attack", "burst").trim().toLowerCase(Locale.ROOT);
-        if (!attackExists.test(attack)) {
-            problems.add(where + ": attack '" + attack + "' is not supported; this file is skipped");
+        if (file.contains("attack", true) && !file.contains("weapon", true)) {
+            ConfigProblems.error(problems, ConfigProblems.format(where, "attack", file.getString("attack"),
+                    "is the old way to choose how a turret fires; write weapon: <id> with a weapon from weapons/. This file is skipped"));
             return null;
         }
+        WeaponDef weapon = UnitTypes.weapon(file, where, UnitKind.TURRET, weapons, behaviors, problems);
+        if (weapon == null) {
+            return null;
+        }
+        String attack = weapon.behavior();
+        // the weapon's file under the turret file: every feature below reads from this
+        ConfigurationSection y = UnitTypes.merged(weapon, file);
 
         ConfigurationSection d = y.getConfigurationSection("defaults");
         if (d == null) {
@@ -112,24 +136,18 @@ public final class TypeLoader {
             }
         }
 
+        // the weapon's own numbers were checked when weapons/ was read; only the turret's are reported here
+        StatValues base = StatLayers.base(List.of(
+                new StatLayers.Layer(globals, "config.yml unit-defaults"),
+                new StatLayers.Layer(weapon.section(), weapon.file())), new ArrayList<>());
+        base = StatLayers.apply(file, base, false, problems, where);
         List<LevelStats> levels = new ArrayList<>();
-        ConfigurationSection ls = y.getConfigurationSection("levels");
-        if (ls != null) {
-            LevelStats base = LevelStats.FALLBACK;
-            for (int level = 1; ls.isConfigurationSection(String.valueOf(level)); level++) {
-                base = LevelStats.read(ls.getConfigurationSection(String.valueOf(level)), base, problems,
-                        where + ".levels." + level);
-                levels.add(base);
-            }
-            for (String key : ls.getKeys(false)) {
-                if (!key.matches("\\d+") || Integer.parseInt(key) > levels.size() || Integer.parseInt(key) < 1) {
-                    problems.add(where + ".levels." + key + ": levels must be numbered from 1 without gaps; this level was not read");
-                }
-            }
+        for (StatValues v : StatLayers.levels(file.getConfigurationSection("levels"), base, problems, where)) {
+            levels.add(LevelStats.of(v));
         }
         if (levels.isEmpty()) {
-            problems.add(where + ": no levels.1, using built-in stats");
-            levels.add(LevelStats.FALLBACK);
+            problems.add(where + ": no levels.1, using the weapon's numbers for level 1");
+            levels.add(LevelStats.of(base));
         }
 
         ConfigurationSection ef = y.getConfigurationSection("effects");
@@ -159,11 +177,12 @@ public final class TypeLoader {
 
         return new TurretType(
                 id,
-                LegacyTexts.name("turret-types", id, y.getString("display-name", "")),
-                LegacyTexts.lore("turret-types", id, y.isList("lore") ? y.getStringList("lore") : null),
+                blankIfUnset(y.getString("display-name", "")),
+                y.isList("lore") ? List.copyOf(y.getStringList("lore")) : null,
                 block,
                 itemModel == null || itemModel.isBlank() ? null : itemModel.trim(),
                 attack,
+                weapon,
                 permission.trim(),
                 defaults,
                 Set.copyOf(canChange),
@@ -174,5 +193,10 @@ public final class TypeLoader {
                 effects,
                 y.getString("damage-type", "minecraft:arrow"),
                 y);
+    }
+
+    /** The name from the file, or "" (then the language files name it) when it is missing or blank. */
+    static String blankIfUnset(String name) {
+        return name == null || name.isBlank() ? "" : name;
     }
 }

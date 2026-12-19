@@ -70,7 +70,7 @@ class DisplayTest {
         t.core.ammo().setInfinite(turret, true);
         tick();
         assertTrue(text().plain().contains("infinite"), text().plain());
-        t.edit("types/burst.yml", "  required: true", "  required: false");
+        t.edit("weapons/burst.yml", "  required: true", "  required: false");
         tick();
         assertFalse(text().plain().contains("ammo"), "no ammo line: " + text().plain());
     }

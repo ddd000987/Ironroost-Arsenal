@@ -139,8 +139,8 @@ class ReleaseChecksTest {
         Set<String> zhKeys = new TreeSet<>(zh.getKeys(true));
         Set<String> enKeys = new TreeSet<>(en.getKeys(true));
         assertEquals(enKeys, zhKeys);
-        for (String type : TurretsCore.BUNDLED_TYPES) {
-            YamlConfiguration y = bundled("types/" + type);
+        for (String type : TurretsCore.BUNDLED_TURRETS) {
+            YamlConfiguration y = bundled("turrets/" + type);
             String id = y.getString("id");
             assertFalse(y.contains("display-name"), type + " takes its name from the language files");
             assertFalse(y.contains("lore"), type + " takes its description from the language files");
@@ -171,10 +171,10 @@ class ReleaseChecksTest {
         assertFalse(c.getBoolean("owner-offline.stop-firing"));
         assertEquals("OWNER", c.getString("upgrade.who-can-upgrade"));
         assertEquals("en_us", c.getString("language"), "one language for the whole server, English by default");
-        assertFalse(bundled("types/siege.yml").getBoolean("siege.break-blocks", true), "siege doesn't break blocks by default");
-        assertFalse(bundled("types/example-custom.yml").getBoolean("enabled", true), "the example type is off");
-        for (String type : TurretsCore.BUNDLED_TYPES) {
-            YamlConfiguration y = bundled("types/" + type);
+        assertFalse(bundled("weapons/siege.yml").getBoolean("siege.break-blocks", true), "siege doesn't break blocks by default");
+        assertFalse(bundled("turrets/example-custom.yml").getBoolean("enabled", true), "the example type is off");
+        for (String type : TurretsCore.BUNDLED_TURRETS) {
+            YamlConfiguration y = bundled("turrets/" + type);
             for (String level : y.getConfigurationSection("levels").getKeys(false)) {
                 assertFalse(y.contains("levels." + level + ".cost.money"),
                         type + " level " + level + ": bundled types cost items only, so servers without an economy work");

@@ -72,7 +72,7 @@ class RulesTest {
     }
 
     void typeFile(String from, String to) throws Exception {
-        Path p = dir.resolve("types").resolve("burst.yml");
+        Path p = dir.resolve("turrets").resolve("burst.yml");
         String s = Files.readString(p);
         assertTrue(s.contains(from), "burst.yml has " + from);
         Files.writeString(p, s.replace(from, to));

@@ -61,7 +61,7 @@ public final class KillDrops {
         for (TurretType t : all) {
             ConfigurationSection own = t.section() == null ? null : t.section().getConfigurationSection("kills");
             if (own != null) {
-                m.put(t.id(), read(Merge.of(g, own), problems, "types/" + t.id() + ".kills"));
+                m.put(t.id(), read(Merge.of(g, own), problems, "turrets/" + t.id() + ".kills"));
             }
         }
         perType = Map.copyOf(m);

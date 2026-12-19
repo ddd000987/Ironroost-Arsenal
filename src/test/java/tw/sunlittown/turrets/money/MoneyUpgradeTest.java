@@ -47,12 +47,12 @@ class MoneyUpgradeTest {
 
     /** Level 2 costs its items plus this much money. */
     void priceLevel2(String money) {
-        t.edit("types/burst.yml", LEVEL2_ITEMS, LEVEL2_ITEMS + "      money: " + money + "\n");
+        t.edit("turrets/burst.yml", LEVEL2_ITEMS, LEVEL2_ITEMS + "      money: " + money + "\n");
     }
 
     /** Level 2 costs only money. */
     void onlyMoney(String money) {
-        t.edit("types/burst.yml", LEVEL2_ITEMS, "      money: " + money + "\n");
+        t.edit("turrets/burst.yml", LEVEL2_ITEMS, "      money: " + money + "\n");
     }
 
     void giveItems() {
@@ -134,7 +134,7 @@ class MoneyUpgradeTest {
     @Test
     void moneyIsTakenAfterTheItemsAndAFailedTakeGivesTheItemsBack() {
         // written before the items, still paid after them
-        t.edit("types/burst.yml", LEVEL2_ITEMS, "      money: 1000\n" + LEVEL2_ITEMS);
+        t.edit("turrets/burst.yml", LEVEL2_ITEMS, "      money: 1000\n" + LEVEL2_ITEMS);
         List<Cost> parts = upgrades().costOf(t.burst(), 2).parts();
         assertInstanceOf(MoneyCost.class, parts.getLast());
         giveItems();
@@ -203,8 +203,8 @@ class MoneyUpgradeTest {
 
     @Test
     void badMoneyIsReported() {
-        t.edit("types/burst.yml", LEVEL2_ITEMS, "      money: lots\n");
-        t.edit("types/burst.yml", "      items:\n        GOLD_INGOT: 12", "      money: -5\n      items:\n        GOLD_INGOT: 12");
+        t.edit("turrets/burst.yml", LEVEL2_ITEMS, "      money: lots\n");
+        t.edit("turrets/burst.yml", "      items:\n        GOLD_INGOT: 12", "      money: -5\n      items:\n        GOLD_INGOT: 12");
         assertTrue(t.core.problems().stream().anyMatch(p -> p.contains("levels.2.cost.money")), t.core.problems().toString());
         assertTrue(t.core.problems().stream().anyMatch(p -> p.contains("levels.3.cost.money")), t.core.problems().toString());
         assertTrue(upgrades().costOf(t.burst(), 2).parts().isEmpty());

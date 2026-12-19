@@ -1,56 +1,55 @@
 package tw.sunlittown.turrets.type;
 
-import org.bukkit.configuration.ConfigurationSection;
+import tw.sunlittown.ironroost.weapon.StatValues;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
+import java.util.random.RandomGenerator;
 
 /**
- * The numbers of one turret level. Keys a later feature needs but this class has no field for
- * (for example {@code heal} or {@code splash}) are kept in {@link #extra()}.
+ * The numbers of one turret level, worked out from the weapon and the turret file (see
+ * {@link tw.sunlittown.ironroost.weapon.StatLayers}). Keys a later feature needs but this class has no field for
+ * (for example {@code heal} or {@code splash}) are kept in {@link #extra()}; so are a bonus damage roll's
+ * {@code damage-max} and {@code bonus-roll-chance}.
  */
 public record LevelStats(double range, double damage, int cooldownTicks, int maxTargets, double accuracy,
                          Map<String, Double> extra) {
 
-    public static final LevelStats FALLBACK = new LevelStats(10, 3, 20, 1, 1.0, Map.of());
+    public static final LevelStats FALLBACK = of(StatValues.BUILT_IN);
 
     public double extra(String key, double fallback) {
         return extra.getOrDefault(key, fallback);
     }
 
-    /** Reads a level; keys it doesn't set come from {@code base} (the level below it). */
-    static LevelStats read(ConfigurationSection s, LevelStats base, List<String> problems, String where) {
-        double range = positive(s.getDouble("range", base.range), base.range, where + ".range", problems);
-        double damage = Math.max(0, s.getDouble("damage", base.damage));
-        int cooldown = (int) positive(s.getInt("cooldown-ticks", base.cooldownTicks), base.cooldownTicks,
-                where + ".cooldown-ticks", problems);
-        int maxTargets = (int) positive(s.getInt("max-targets", base.maxTargets), base.maxTargets,
-                where + ".max-targets", problems);
-        double accuracy = s.getDouble("accuracy", base.accuracy);
-        if (accuracy < 0 || accuracy > 1) {
-            problems.add(where + ".accuracy: " + accuracy + " must be between 0 and 1 (1 = always hits)");
-            accuracy = Math.max(0, Math.min(1, accuracy));
+    /** The same numbers as the shared {@link StatValues}. */
+    public static LevelStats of(StatValues v) {
+        Map<String, Double> extra = new HashMap<>(v.extra());
+        if (v.damageMax() > v.damage()) {
+            extra.put("damage-max", v.damageMax());
         }
-        if (range > 64) {
-            problems.add(where + ".range: " + range + " is too large, at most 64");
-            range = 64;
+        if (v.bonusRollChance() > 0) {
+            extra.put("bonus-roll-chance", v.bonusRollChance());
         }
-        Map<String, Double> extra = new HashMap<>(base.extra);
-        for (String key : s.getKeys(false)) {
-            if (!List.of("range", "damage", "cooldown-ticks", "max-targets", "accuracy").contains(key)
-                    && (s.isDouble(key) || s.isInt(key) || s.isLong(key))) {
-                extra.put(key, s.getDouble(key));
-            }
-        }
-        return new LevelStats(range, damage, cooldown, maxTargets, accuracy, Map.copyOf(extra));
+        return new LevelStats(v.range(), v.damage(), v.cooldownTicks(), v.maxTargets(), v.accuracy(), Map.copyOf(extra));
     }
 
-    private static double positive(double v, double fallback, String where, List<String> problems) {
-        if (v <= 0) {
-            problems.add(where + ": " + v + " must be above 0, using " + fallback);
-            return fallback;
+    /** These numbers as the shared {@link StatValues} (the reverse of {@link #of}). */
+    public StatValues values() {
+        Map<String, Double> rest = new HashMap<>(extra);
+        double max = rest.getOrDefault("damage-max", damage);
+        double chance = rest.getOrDefault("bonus-roll-chance", 0.0);
+        rest.remove("damage-max");
+        rest.remove("bonus-roll-chance");
+        return new StatValues(range, damage, Math.max(max, damage), chance, cooldownTicks, maxTargets, accuracy, rest);
+    }
+
+    /** The damage of one hit: {@link #damage()}, or a bonus roll when the weapon has one (see {@link StatValues#rollDamage}). */
+    public double rollDamage(RandomGenerator random) {
+        double chance = extra("bonus-roll-chance", 0);
+        double max = extra("damage-max", damage);
+        if (chance <= 0 || max <= damage) {
+            return damage;
         }
-        return v;
+        return values().rollDamage(random);
     }
 }

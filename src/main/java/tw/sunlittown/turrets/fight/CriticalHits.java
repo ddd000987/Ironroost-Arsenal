@@ -42,15 +42,15 @@ public final class CriticalHits {
         for (TurretType t : types) {
             ConfigurationSection own = t.section() == null ? null : t.section().getConfigurationSection("critical");
             if (own != null) {
-                m.put(t.id(), read(Merge.of(g, own), problems, "types/" + t.id() + ".critical"));
+                m.put(t.id(), read(Merge.of(g, own), problems, "turrets/" + t.id() + ".critical"));
             }
             for (int level = 1; level <= t.maxLevel(); level++) {
                 double c = t.stats(level).extra("crit-chance", 0);
                 if (c < 0 || c > 1) {
-                    problems.add("types/" + t.id() + ".levels." + level + ".crit-chance: " + c + " must be between 0 and 1");
+                    problems.add("turrets/" + t.id() + ".levels." + level + ".crit-chance: " + c + " must be between 0 and 1");
                 }
                 if (t.stats(level).extra("crit-multiplier", 1) < 0) {
-                    problems.add("types/" + t.id() + ".levels." + level + ".crit-multiplier: can't be below 0");
+                    problems.add("turrets/" + t.id() + ".levels." + level + ".crit-multiplier: can't be below 0");
                 }
             }
         }

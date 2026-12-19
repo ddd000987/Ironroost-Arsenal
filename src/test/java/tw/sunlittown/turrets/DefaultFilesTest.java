@@ -48,11 +48,12 @@ class DefaultFilesTest {
         assertTrue(Files.exists(dir.resolve("menus.yml")));
         assertTrue(Files.exists(dir.resolve("lang/zh_tw.yml")));
         assertTrue(Files.exists(dir.resolve("lang/en_us.yml")));
-        assertTrue(Files.exists(dir.resolve("types/burst.yml")));
+        assertTrue(Files.exists(dir.resolve("turrets/burst.yml")));
         TurretType burst = t.burst();
         assertNotNull(burst);
         assertEquals("LODESTONE", burst.block());
-        assertEquals("burst", burst.attack());
+        assertEquals("burst", burst.weapon().id());
+        assertEquals("hitscan", burst.attack(), "the burst weapon hits at once");
         assertEquals(12, burst.stats(1).range());
         assertEquals(4.0, burst.stats(1).damage());
         assertEquals(20, burst.stats(1).cooldownTicks());
@@ -169,17 +170,4 @@ class DefaultFilesTest {
         assertEquals("zh_tw", written.getString("language"));
     }
 
-    @Test
-    void thePerPlayerLanguageSectionIsReplaced(@TempDir Path dir) throws Exception {
-        Files.writeString(dir.resolve("config.yml"),
-                "language:\n  follow-player-language: true\n  default: en_us\n  console: auto\n");
-        TestCore t = new TestCore(dir);
-        assertEquals(1, t.core.problems().size(), t.core.problems().toString());
-        assertTrue(t.core.problems().getFirst().contains("one language"), t.core.problems().toString());
-        assertEquals("en_us", t.core.lang().code());
-        YamlConfiguration written = YamlConfiguration.loadConfiguration(dir.resolve("config.yml").toFile());
-        assertEquals("en_us", written.getString("language"));
-        // the next start has nothing to report
-        assertEquals(List.of(), new TestCore(dir).core.problems());
-    }
 }

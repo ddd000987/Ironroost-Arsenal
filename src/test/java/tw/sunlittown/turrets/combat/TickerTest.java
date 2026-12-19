@@ -146,9 +146,8 @@ class TickerTest {
     @Test
     void accuracyMakesSomeShotsMiss(@TempDir Path other) throws Exception {
         TestCore t2 = new TestCore(other, new java.util.SplittableRandom(42));
-        Files.writeString(other.resolve("types/burst.yml"),
-                Files.readString(other.resolve("types/burst.yml")).replace("accuracy: 1.0", "accuracy: 0.5")
-                        .replace("max-targets: 1", "max-targets: 1"));
+        Files.writeString(other.resolve("weapons/burst.yml"),
+                Files.readString(other.resolve("weapons/burst.yml")).replace("accuracy: 1.0", "accuracy: 0.5"));
         t2.core.reload();
         Mocks.TestPlayer o = Mocks.player(t2.platform, "O");
         t2.place(o, TestCore.pos(0, 64, 0));

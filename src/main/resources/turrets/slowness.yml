@@ -4,9 +4,10 @@ enabled: true
 # Name and description: turret-types.slowness in lang/*.yml (see burst.yml to set a fixed text here instead)
 block: PACKED_ICE
 item-model: ""
-attack: slowness
+# The weapon it fires, from weapons/ (burst, siege, slowness, healing or one of your own). This file can
+# override any of the weapon's values: its numbers per level below, or a section such as ammo or effects.
+weapon: slowness
 permission: ""
-damage-type: "minecraft:freeze"
 muzzle-height: 1.2
 
 defaults:
@@ -34,25 +35,17 @@ allowed-priorities:
 
 targeting: {}
 
+# Ammo. Which ammo it takes and how much each shot uses come from the weapon; set them here to override
 ammo:
-  required: true
-  items:
-    - arrow
-    - spectral
-    - shell
-  rounds-per-shot: 1
   starting-ammo: 32
 
 # Stats per level (as in burst.yml). The slowness turret adds:
 #   slow-seconds   how long the effect lasts
 #   slow-amplifier effect level (0 = I, 1 = II...)
+# Level 1 starts from the weapon's numbers (damage, cooldown-ticks, accuracy and max-targets in weapons/slowness.yml).
 levels:
   1:
     range: 12
-    damage: 1.0
-    cooldown-ticks: 30
-    max-targets: 1
-    accuracy: 1.0
     max-ammo: 256
     health: 40
     slow-seconds: 3
@@ -105,27 +98,6 @@ levels:
         DIAMOND: 8
         BLUE_ICE: 16
     permission: "ironroost.turret.upgrade.slowness.5"
-
-effects:
-  particle: SNOWFLAKE
-  particle-spacing: 0.4
-  shoot-sound: "minecraft:entity.snowball.throw"
-  shoot-volume: 0.8
-  shoot-pitch: 1.0
-  hit-sound: "minecraft:block.glass.break"
-  hit-volume: 0.4
-  hit-pitch: 1.6
-
-# Slowness turret settings
-slowness:
-  # Potion effect to give (SLOWNESS by default; WEAKNESS, MINING_FATIGUE and others work too)
-  effect: SLOWNESS
-  # Effect particles
-  particles: true
-  # Show the effect icon at the top right of the player's screen
-  show-icon: true
-  # Prefer targets that aren't slowed yet (or have a weaker effect), so every target gets slowed
-  prefer-unslowed: true
 
 head:
   enabled: true

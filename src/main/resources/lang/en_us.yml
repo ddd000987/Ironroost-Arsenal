@@ -550,7 +550,7 @@ numbers:
   turret: "<dark_red>-<amount>"
 
 # Names and descriptions of the bundled turret types and custom ammo items. A turret type or ammo item that
-# sets its own display-name/lore (in types/*.yml or config.yml) shows that text to everyone instead.
+# sets its own display-name/lore (in turrets/*.yml or config.yml) shows that text to everyone instead.
 # For a turret type you add yourself, add turret-types.<id>.name and .lore here (and in any other language file you use).
 turret-types:
   burst:

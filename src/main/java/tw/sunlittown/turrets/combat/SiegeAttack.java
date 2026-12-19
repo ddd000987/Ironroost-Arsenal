@@ -73,7 +73,7 @@ public final class SiegeAttack implements AttackBehavior {
         for (TurretType t : types) {
             if (ID.equals(t.attack())) {
                 m.put(t.id(), read(t.section() == null ? null : t.section().getConfigurationSection("siege"),
-                        problems, "types/" + t.id() + ".siege"));
+                        problems, "turrets/" + t.id() + ".siege"));
             }
         }
         rules = Map.copyOf(m);
@@ -183,7 +183,7 @@ public final class SiegeAttack implements AttackBehavior {
             if (e == aimedAt) {
                 missed = false;
             }
-            double damage = stats.damage() * (1 - falloff * Math.min(1, d / radius));
+            double damage = stats.rollDamage(ctx.random()) * (1 - falloff * Math.min(1, d / radius));
             ctx.hit(e, damage, at);
         }
         if (missed && aimedAt.isValid()) {

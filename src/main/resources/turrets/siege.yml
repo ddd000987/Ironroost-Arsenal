@@ -1,0 +1,124 @@
+# Siege turret: lobs a bomb that explodes where it lands and hurts targets in range (more near the centre).
+# To make a new type, copy this file, change the file name and the id, then /ir reload. example-custom.yml
+# explains every setting.
+id: siege
+enabled: true
+# Name and description: turret-types.siege in lang/*.yml (see burst.yml to set a fixed text here instead)
+block: CHISELED_POLISHED_BLACKSTONE
+item-model: ""
+# The weapon it fires, from weapons/ (burst, siege, slowness, healing or one of your own). This file can
+# override any of the weapon's values: its numbers per level below, or a section such as ammo or effects.
+weapon: siege
+permission: ""
+muzzle-height: 1.4
+
+defaults:
+  enabled: true
+  targets:
+    players: false
+    monsters: true
+    animals: false
+    others: false
+  priority: CLOSEST
+
+player-can-change:
+  enabled: true
+  players: true
+  monsters: true
+  animals: true
+  others: true
+  priority: true
+
+allowed-priorities:
+  - CLOSEST
+  - FARTHEST
+  - LOWEST_HEALTH
+  - HIGHEST_HEALTH
+
+targeting: {}
+
+# Ammo. Which ammo it takes and how much each shot uses come from the weapon; set them here to override
+ammo:
+  starting-ammo: 8
+
+# Stats per level (as in burst.yml). The siege turret adds:
+#   splash-radius  blast radius (blocks)
+#   splash-falloff share of damage lost at the edge (0 = the same everywhere, 0.5 = half at the edge)
+#   damage is the damage at the centre; on a miss (accuracy) the bomb lands next to the target and may still hit it
+# Level 1 starts from the weapon's numbers (damage, cooldown-ticks, accuracy and max-targets in weapons/siege.yml).
+levels:
+  1:
+    range: 16
+    max-ammo: 64
+    health: 60
+    splash-radius: 3.0
+    splash-falloff: 0.5
+    crit-chance: 0
+    crit-multiplier: 1.5
+  2:
+    range: 18
+    damage: 10.0
+    cooldown-ticks: 55
+    accuracy: 0.88
+    max-ammo: 96
+    health: 90
+    splash-radius: 3.25
+    cost:
+      items:
+        IRON_INGOT: 24
+        GUNPOWDER: 16
+  3:
+    range: 20
+    damage: 12.0
+    cooldown-ticks: 50
+    accuracy: 0.9
+    max-ammo: 128
+    health: 120
+    splash-radius: 3.5
+    crit-chance: 0.05
+    cost:
+      items:
+        GOLD_INGOT: 16
+        TNT: 8
+  4:
+    range: 23
+    damage: 14.0
+    cooldown-ticks: 45
+    accuracy: 0.92
+    max-ammo: 192
+    health: 160
+    splash-radius: 4.0
+    crit-chance: 0.08
+    cost:
+      items:
+        DIAMOND: 8
+        TNT: 16
+  5:
+    range: 26
+    damage: 16.0
+    cooldown-ticks: 40
+    max-targets: 2
+    accuracy: 0.95
+    max-ammo: 256
+    health: 200
+    splash-radius: 4.5
+    crit-chance: 0.1
+    cost:
+      items:
+        NETHERITE_INGOT: 1
+        TNT: 32
+    permission: "ironroost.turret.upgrade.siege.5"
+
+head:
+  enabled: true
+  item: DISPENSER
+  item-model: ""
+  height: 1.3
+  scale: 0.5
+
+on-hit: []
+
+peacekeeping: {}
+owner-offline: {}
+placement:
+  max-per-player: -1

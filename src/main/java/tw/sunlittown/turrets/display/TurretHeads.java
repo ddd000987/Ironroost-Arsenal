@@ -34,7 +34,7 @@ public final class TurretHeads {
     }
 
     /** The head item of each attack when a type file doesn't name one. */
-    static final Map<String, String> DEFAULT_ITEMS = Map.of("burst", "CROSSBOW", "siege", "DISPENSER",
+    static final Map<String, String> DEFAULT_ITEMS = Map.of("hitscan", "CROSSBOW", "siege", "DISPENSER",
             "slowness", "BLUE_ICE", "healing", "GOLDEN_APPLE");
 
     private final Platform platform;
@@ -76,7 +76,7 @@ public final class TurretHeads {
             if (!h.getBoolean("enabled", true)) {
                 continue;
             }
-            String where = "types/" + t.id() + ".head";
+            String where = "turrets/" + t.id() + ".head";
             m.put(t.id(), new Visuals.HeadStyle(h.getString("item", DEFAULT_ITEMS.getOrDefault(t.attack(), "CROSSBOW")),
                     h.getString("item-model", ""),
                     Merge.clamp(h, "height", 1.3, -2, 5, problems, where),

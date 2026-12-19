@@ -54,7 +54,7 @@ public final class HealingAttack implements AttackBehavior {
                 if (s == null) {
                     s = new MemoryConfiguration();
                 }
-                String where = "types/" + t.id() + ".healing";
+                String where = "turrets/" + t.id() + ".healing";
                 m.put(t.id(), new Rules(Friends.Who.read(s.getConfigurationSection("heal"), Friends.Who.DEFAULT),
                         Merge.clamp(s, "min-missing-health", 1, 0, 1000, problems, where),
                         s.getBoolean("line-of-sight", true), s.getBoolean("heal-creative", false)));

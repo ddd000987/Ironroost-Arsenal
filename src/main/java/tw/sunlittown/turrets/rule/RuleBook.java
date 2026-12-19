@@ -76,7 +76,7 @@ public final class RuleBook {
         Map<String, TypeRules> m = new HashMap<>();
         long keep = config.retaliationWindowSeconds() * 1000L;
         for (TurretType t : allTypes) {
-            String where = "types/" + t.id();
+            String where = "turrets/" + t.id();
             ConfigurationSection s = t.section();
             Peacekeeping pk = Peacekeeping.read(s == null ? null : s.getConfigurationSection("peacekeeping"),
                     config.peacekeeping(), problems, where);

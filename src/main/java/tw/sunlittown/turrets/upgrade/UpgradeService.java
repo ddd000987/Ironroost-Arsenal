@@ -96,7 +96,7 @@ public final class UpgradeService {
             List<LevelCost> list = new ArrayList<>();
             list.add(LevelCost.FREE); // level 1 is never bought
             for (int level = 2; level <= t.maxLevel(); level++) {
-                String where = "types/" + t.id() + ".levels." + level;
+                String where = "turrets/" + t.id() + ".levels." + level;
                 ConfigurationSection ls = t.section() == null ? null : t.section().getConfigurationSection("levels." + level);
                 List<Cost> parts = new ArrayList<>();
                 String perm = "";

@@ -49,7 +49,7 @@ public final class ArmorRules {
         for (TurretType t : types) {
             ConfigurationSection own = t.section() == null ? null : t.section().getConfigurationSection("armor");
             if (own != null) {
-                m.put(t.id(), read(Merge.of(g, own), problems, "types/" + t.id() + ".armor"));
+                m.put(t.id(), read(Merge.of(g, own), problems, "turrets/" + t.id() + ".armor"));
             }
         }
         perType = Map.copyOf(m);

@@ -103,8 +103,8 @@ class MenuTest {
 
     @Test
     void lockedOptionsNeedAnAdmin() throws Exception {
-        Files.writeString(dir.resolve("types/burst.yml"),
-                Files.readString(dir.resolve("types/burst.yml")).replace("  players: true\n  monsters: true\n  animals: true",
+        Files.writeString(dir.resolve("turrets/burst.yml"),
+                Files.readString(dir.resolve("turrets/burst.yml")).replace("  players: true\n  monsters: true\n  animals: true",
                         "  players: false\n  monsters: true\n  animals: true"));
         t.core.reload();
         open(bob, Menus.OPTIONS);

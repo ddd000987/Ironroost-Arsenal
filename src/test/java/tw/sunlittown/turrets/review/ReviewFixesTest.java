@@ -191,8 +191,8 @@ class ReviewFixesTest {
 
     @Test
     void everyoneExceptFriendsSplashStillSparesBypassAndPeacekeepingProtectedPlayers() {
-        t.edit("types/siege.yml", "    accuracy: 0.85\n", "    accuracy: 1.0\n");
-        t.edit("types/siege.yml", "splash-hits: VALID_TARGETS", "splash-hits: EVERYONE_EXCEPT_FRIENDS");
+        t.edit("weapons/siege.yml", "accuracy: 0.85\n", "accuracy: 1.0\n");
+        t.edit("weapons/siege.yml", "splash-hits: VALID_TARGETS", "splash-hits: EVERYONE_EXCEPT_FRIENDS");
         Mocks.TestPlayer owner = Mocks.player(t.platform, "Owner");
         Turret turret = t.placeType(owner, "siege", TestCore.pos(0, 64, 0));
         Zombie aimed = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 10, 64, 0, 20);

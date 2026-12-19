@@ -142,22 +142,6 @@ class LanguagesTest {
     }
 
     @Test
-    void oldDefaultNamesInServerFilesAreIgnoredButOwnNamesAreKept() throws Exception {
-        Path burst = dir.resolve("types/burst.yml");
-        String old = new String(LanguagesTest.class.getClassLoader().getResourceAsStream("legacy/old-default-texts.yml")
-                .readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-        var legacy = new org.bukkit.configuration.file.YamlConfiguration();
-        legacy.loadFromString(old);
-        String oldName = legacy.getString("turret-types.burst.name");
-        Files.writeString(burst, Files.readString(burst).replace("id: burst\n", "id: burst\ndisplay-name: \"" + oldName + "\"\n"));
-        t.core.reload();
-        assertEquals("Burst Turret", burst(), "an old default name is treated as not set");
-        Files.writeString(burst, Files.readString(burst).replace("display-name: \"" + oldName + "\"", "display-name: \"<gold>Laser\""));
-        t.core.reload();
-        assertEquals("Laser", burst());
-    }
-
-    @Test
     void floatingTextIsOneTextForEveryone() {
         use("zh_tw");
         Mocks.TestPlayer bob = Mocks.player(t.platform, "Bob").speaking("zh_TW");
@@ -178,33 +162,12 @@ class LanguagesTest {
     void damageNumbersAreOneForEveryone() {
         Mocks.TestPlayer bob = Mocks.player(t.platform, "Bob").speaking("zh_TW");
         Mocks.player(t.platform, "Amy").speaking("en_US");
-        t.edit("types/burst.yml", "    accuracy: 1.0\n    max-ammo: 256", "    accuracy: 0.0\n    max-ammo: 256");
+        t.edit("weapons/burst.yml", "accuracy: 1.0\n", "accuracy: 0.0\n");
         BlockPos at = TestCore.pos(0, 64, 0);
         t.place(bob, at);
         t.platform.entities.add(Mocks.mob(org.bukkit.entity.Zombie.class, org.bukkit.entity.EntityType.ZOMBIE, 5, 64, 0, 20));
         t.fire();
         assertEquals(List.of(Lang.plain(t.core.lang().get("numbers.miss"))), t.platform.visuals.numberTexts());
-    }
-
-    @Test
-    void theOlderPerPlayerSettingsBecomeOneLanguage() throws Exception {
-        t.edit("config.yml", "language: en_us",
-                "language:\n  follow-player-language: true\n  default: zh_tw\n  console: auto");
-        assertEquals("zh_tw", t.core.lang().code(), "the old default language is kept");
-        assertTrue(t.core.problems().stream().anyMatch(p -> p.contains("Triton")), t.core.problems().toString());
-        var saved = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(dir.resolve("config.yml").toFile());
-        assertEquals("zh_tw", saved.getString("language"), "config.yml is updated");
-        t.core.reload();
-        assertEquals("zh_tw", t.core.lang().code());
-        assertTrue(t.core.problems().stream().noneMatch(p -> p.contains("Triton")), "the note is shown once");
-    }
-
-    @Test
-    void anOldSectionWithoutADefaultBecomesEnglish() {
-        t.edit("config.yml", "language: en_us", "language:\n  follow-player-language: true");
-        assertEquals("en_us", t.core.lang().code());
-        var saved = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(dir.resolve("config.yml").toFile());
-        assertEquals("en_us", saved.getString("language"));
     }
 
     /** Reads a YAML file and checks it has a key. */

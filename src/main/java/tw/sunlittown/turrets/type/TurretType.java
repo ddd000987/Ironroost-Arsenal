@@ -1,6 +1,11 @@
 package tw.sunlittown.turrets.type;
 
 import org.bukkit.configuration.ConfigurationSection;
+import tw.sunlittown.ironroost.core.UnitKind;
+import tw.sunlittown.ironroost.weapon.ResolvedStats;
+import tw.sunlittown.ironroost.weapon.UnitTypeDef;
+import tw.sunlittown.ironroost.weapon.UnitTypes;
+import tw.sunlittown.ironroost.weapon.WeaponDef;
 import tw.sunlittown.turrets.config.Targeting;
 import tw.sunlittown.turrets.model.Priority;
 import tw.sunlittown.turrets.model.TargetCategory;
@@ -11,9 +16,9 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * One kind of turret, read from a file in {@code types/}. Server owners make a new kind by copying a file
- * and changing its {@code id}. The whole file is kept in {@link #section()} so later features can read
- * their own keys from it.
+ * One kind of turret, read from a file in {@code turrets/}. It names a weapon from {@code weapons/} and may
+ * override any of the weapon's values. Server owners make a new kind by copying a file and changing its
+ * {@code id}.
  */
 public record TurretType(
         String id,
@@ -23,7 +28,10 @@ public record TurretType(
         List<String> lore,
         String block,
         String itemModel,
+        /** The behavior of its weapon ({@code hitscan}, {@code siege} …), which decides how it fires. */
         String attack,
+        /** The weapon from {@code weapons/} it uses. */
+        WeaponDef weapon,
         String permission,
         TargetSettings defaults,
         Set<String> playerCanChange,
@@ -33,6 +41,10 @@ public record TurretType(
         List<LevelStats> levels,
         Effects effects,
         String damageType,
+        /**
+         * The weapon's file with the turret file laid over it (see {@link UnitTypes#merged}), so features read
+         * their own sections ({@code ammo}, {@code siege} …) whichever file sets them.
+         */
         ConfigurationSection section) {
 
     /** Option keys a player may be allowed to change: enabled, priority and the four target groups. */
@@ -61,6 +73,12 @@ public record TurretType(
     }
 
     public Map<String, Object> describe() {
-        return Map.of("id", id, "attack", attack, "levels", levels.size());
+        return Map.of("id", id, "weapon", weapon.id(), "attack", attack, "levels", levels.size());
+    }
+
+    /** This type as the shared code sees it (turrets have one group, {@code default}). */
+    public UnitTypeDef unitType() {
+        return new UnitTypeDef(UnitKind.TURRET, id, "turrets/" + id, weapon,
+                Map.of(ResolvedStats.DEFAULT_GROUP, levels.stream().map(LevelStats::values).toList()));
     }
 }

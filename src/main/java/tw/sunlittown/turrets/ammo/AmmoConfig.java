@@ -1,6 +1,5 @@
 package tw.sunlittown.turrets.ammo;
 
-import tw.sunlittown.turrets.config.LegacyTexts;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -68,8 +67,8 @@ public record AmmoConfig(
                 }
                 String model = s.getString("item-model", "");
                 items.put(id, new AmmoItem(id, material, s.getBoolean("custom", false),
-                        LegacyTexts.name("ammo-items", id, s.getString("display-name", "")),
-                        LegacyTexts.lore("ammo-items", id, s.isList("lore") ? s.getStringList("lore") : null),
+                        blankIfUnset(s.getString("display-name", "")),
+                        s.isList("lore") ? List.copyOf(s.getStringList("lore")) : null,
                         model == null || model.isBlank() ? null : model.trim(), s.getBoolean("glow", false), rounds));
             }
         }
@@ -125,5 +124,10 @@ public record AmmoConfig(
         }
         long starting = Math.max(0, s.getLong("starting-ammo", 0));
         return new TypeAmmo(s.getBoolean("required", false), List.copyOf(accepted), perShot, starting);
+    }
+
+    /** The name from the file, or "" (then the language files name it) when it is missing or blank. */
+    static String blankIfUnset(String name) {
+        return name == null || name.isBlank() ? "" : name;
     }
 }

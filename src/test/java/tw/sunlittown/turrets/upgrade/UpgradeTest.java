@@ -191,7 +191,7 @@ class UpgradeTest {
 
     @Test
     void customAmmoCanBePartOfThePrice() {
-        t.edit("types/burst.yml", "        IRON_INGOT: 16\n", "        IRON_INGOT: 16\n        \"ammo:shell\": 2\n");
+        t.edit("turrets/burst.yml", "        IRON_INGOT: 16\n", "        IRON_INGOT: 16\n        \"ammo:shell\": 2\n");
         giveLevel2Price(bob);
         t.platform.putItem(bob.player, 2, "IRON_NUGGET", null, 2);
         assertEquals(UpgradeService.Denial.CANT_AFFORD, upgrades().check(bob.player, turret), "plain nuggets aren't shells");
@@ -226,7 +226,7 @@ class UpgradeTest {
     void newKindsOfPriceCanBeAdded() {
         Wallet wallet = new Wallet();
         upgrades().registerCostKind(wallet);
-        t.edit("types/burst.yml", "      items:\n        IRON_INGOT: 16\n", "      coins: 100\n      items:\n        IRON_INGOT: 16\n");
+        t.edit("turrets/burst.yml", "      items:\n        IRON_INGOT: 16\n", "      coins: 100\n      items:\n        IRON_INGOT: 16\n");
         giveLevel2Price(bob);
         wallet.money.put(bob.id, 50);
         assertEquals(UpgradeService.Denial.CANT_AFFORD, upgrades().check(bob.player, turret));
@@ -243,7 +243,7 @@ class UpgradeTest {
         Wallet wallet = new Wallet();
         upgrades().registerCostKind(wallet);
         // items are read first, then coins; the coins run out between the check and the payment
-        t.edit("types/burst.yml", "      items:\n        IRON_INGOT: 16\n        REDSTONE: 8\n",
+        t.edit("turrets/burst.yml", "      items:\n        IRON_INGOT: 16\n        REDSTONE: 8\n",
                 "      items:\n        IRON_INGOT: 16\n        REDSTONE: 8\n      coins: 100\n");
         giveLevel2Price(bob);
         wallet.money.put(bob.id, 100);
@@ -256,8 +256,8 @@ class UpgradeTest {
 
     @Test
     void badPricesAreReported() {
-        t.edit("types/burst.yml", "        IRON_INGOT: 16\n", "        IRON_INGOT: 16\n        NOT_AN_ITEM: 3\n");
-        t.edit("types/burst.yml", "      items:\n        GOLD_INGOT: 12", "      gems: 3\n      items:\n        GOLD_INGOT: 12");
+        t.edit("turrets/burst.yml", "        IRON_INGOT: 16\n", "        IRON_INGOT: 16\n        NOT_AN_ITEM: 3\n");
+        t.edit("turrets/burst.yml", "      items:\n        GOLD_INGOT: 12", "      gems: 3\n      items:\n        GOLD_INGOT: 12");
         assertTrue(t.core.problems().stream().anyMatch(p -> p.contains("levels.2.cost.items.NOT_AN_ITEM")), t.core.problems().toString());
         assertTrue(t.core.problems().stream().anyMatch(p -> p.contains("levels.3.cost.gems")), t.core.problems().toString());
     }

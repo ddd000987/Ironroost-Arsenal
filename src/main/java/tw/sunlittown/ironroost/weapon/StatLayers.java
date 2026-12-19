@@ -1,0 +1,237 @@
+package tw.sunlittown.ironroost.weapon;
+
+import org.bukkit.configuration.ConfigurationSection;
+import tw.sunlittown.ironroost.config.ConfigProblems;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Works out a unit's numbers from its layers, lowest first: built-in values, then the global
+ * {@code unit-defaults} of config.yml, the weapon, the unit type, the group, and finally the levels, each
+ * level starting from the one below it. A later layer replaces a value; nothing is added together. Values a
+ * layer leaves out come from the layer before.
+ *
+ * <p>The weapon, type and group layers only set the {@link #STAT_KEYS}; every other number in them belongs to
+ * a feature (a muzzle height, a splash rule) and is read by that feature. Level sections also keep any other
+ * number as an extra ({@code splash-radius}, {@code heal}, {@code crit-chance} …).
+ */
+public final class StatLayers {
+
+    /** One layer: a section of a file and where it is, for messages ({@code weapons/burst.yml}). */
+    public record Layer(ConfigurationSection section, String where) {
+    }
+
+    /** The numbers any layer may set. */
+    public static final Set<String> STAT_KEYS = Set.of("range", "damage", "cooldown-ticks", "max-targets", "accuracy",
+            "max-ammo", "health", "scan-interval-ticks", "wear-every-rounds");
+
+    /** The extras every layer may set, besides the five numbers every level has. */
+    static final Set<String> EXTRA_STAT_KEYS = Set.of("max-ammo", "health", "scan-interval-ticks", "wear-every-rounds");
+
+    private static final Set<String> CORE = Set.of("range", "damage", "cooldown-ticks", "max-targets", "accuracy");
+
+    /** BattleDrones' level keys, which mean nothing here, and what to write instead. */
+    static final Map<String, String> OLD_KEYS = Map.of(
+            "cooldown", "cooldown-ticks (ticks between shots)",
+            "find-target", "scan-interval-ticks (ticks between target searches)",
+            "max-ammo-slots", "max-ammo (rounds, not inventory slots: slots x 64)",
+            "chance", "damage: {min, max, bonus-roll-chance}",
+            "min", "damage: {min, max, bonus-roll-chance}",
+            "max", "damage: {min, max, bonus-roll-chance}",
+            "wear-and-tear", "wear-every-rounds");
+
+    /** The highest range any unit may have. A server-wide safety rule: no file can raise it. */
+    public static final double MAX_RANGE = 64;
+
+    private StatLayers() {
+    }
+
+    /** Applies the layers in order (lowest first) to the built-in values. Missing sections are skipped. */
+    public static StatValues base(List<Layer> layers, List<String> problems) {
+        StatValues v = StatValues.BUILT_IN;
+        for (Layer layer : layers) {
+            if (layer.section() != null) {
+                v = apply(layer.section(), v, false, problems, layer.where());
+            }
+        }
+        return v;
+    }
+
+    /**
+     * Reads {@code levels.1}, {@code levels.2} … from a {@code levels} section, each starting from the level
+     * below it and level 1 from {@code base}. Stops at the first missing number and reports any level after a
+     * gap. Returns an empty list when there is no level 1.
+     */
+    public static List<StatValues> levels(ConfigurationSection levels, StatValues base, List<String> problems, String where) {
+        List<StatValues> out = new ArrayList<>();
+        if (levels == null) {
+            return out;
+        }
+        StatValues v = base;
+        for (int level = 1; levels.isConfigurationSection(String.valueOf(level)); level++) {
+            v = apply(levels.getConfigurationSection(String.valueOf(level)), v, true, problems, where + ".levels." + level);
+            out.add(v);
+        }
+        for (String key : levels.getKeys(false)) {
+            if (!key.matches("\\d+") || Integer.parseInt(key) > out.size() || Integer.parseInt(key) < 1) {
+                problems.add(where + ".levels." + key + ": levels must be numbered from 1 without gaps; this level was not read");
+            }
+        }
+        return out;
+    }
+
+    /** One layer over {@code base}. {@code levelLayer} keeps every other number as an extra. */
+    public static StatValues apply(ConfigurationSection s, StatValues base, boolean levelLayer, List<String> problems, String where) {
+        for (String key : CORE) {
+            if (s.contains(key, true) && !key.equals("damage") && !isNumber(s, key)) {
+                ConfigProblems.error(problems, where + "." + key + ": '" + s.get(key) + "' is not a number; write a number such as "
+                        + example(key));
+            }
+        }
+        for (Map.Entry<String, String> old : OLD_KEYS.entrySet()) {
+            if (s.contains(old.getKey(), true)) {
+                problems.add(where + "." + old.getKey() + ": this BattleDrones key means nothing in Ironroost; use "
+                        + old.getValue());
+            }
+        }
+
+        double range = number(s, "range", base.range(), problems, where);
+        if (range <= 0) {
+            problems.add(where + ".range: " + range + " must be above 0, using " + base.range());
+            range = base.range();
+        }
+        if (range > MAX_RANGE) {
+            problems.add(where + ".range: " + range + " is too large, at most " + (int) MAX_RANGE);
+            range = MAX_RANGE;
+        }
+
+        double damage = base.damage(), damageMax = base.damageMax(), chance = base.bonusRollChance();
+        if (s.isConfigurationSection("damage")) {
+            ConfigurationSection d = s.getConfigurationSection("damage");
+            damage = Math.max(0, number(d, "min", base.damage(), problems, where + ".damage"));
+            damageMax = number(d, "max", damage, problems, where + ".damage");
+            if (damageMax < damage) {
+                problems.add(where + ".damage.max: " + damageMax + " is below min " + damage + ", using " + damage);
+                damageMax = damage;
+            }
+            chance = number(d, "bonus-roll-chance", 0, problems, where + ".damage");
+            if (chance < 0 || chance > 1) {
+                problems.add(where + ".damage.bonus-roll-chance: " + chance + " must be between 0 and 1, using 0");
+                chance = 0;
+            }
+        } else if (s.contains("damage", true)) {
+            if (!isNumber(s, "damage")) {
+                ConfigProblems.error(problems, where + ".damage: '" + s.get("damage")
+                        + "' is not a number; write a number such as 4.5, or min, max and bonus-roll-chance under it");
+            } else {
+                damage = Math.max(0, number(s, "damage", base.damage(), problems, where));
+                damageMax = damage;
+                chance = 0;
+            }
+        }
+
+        int cooldown = ticks(s, "cooldown-ticks", base.cooldownTicks(), problems, where);
+        int maxTargets = (int) number(s, "max-targets", base.maxTargets(), problems, where);
+        if (!s.contains("max-targets", true) && s.isConfigurationSection("targeting")
+                && s.getConfigurationSection("targeting").contains("max-targets", true)) {
+            maxTargets = (int) number(s.getConfigurationSection("targeting"), "max-targets", base.maxTargets(), problems,
+                    where + ".targeting");
+        }
+        if (maxTargets <= 0) {
+            problems.add(where + ".max-targets: " + maxTargets + " must be above 0, using " + base.maxTargets());
+            maxTargets = base.maxTargets();
+        }
+        double accuracy = number(s, "accuracy", base.accuracy(), problems, where);
+        if (accuracy < 0 || accuracy > 1) {
+            problems.add(where + ".accuracy: " + accuracy + " must be between 0 and 1 (1 = always hits)");
+            accuracy = Math.max(0, Math.min(1, accuracy));
+        }
+
+        Map<String, Double> extra = new HashMap<>(base.extra());
+        if (damageMax > damage) {
+            extra.put("damage-max", damageMax);
+        } else {
+            extra.remove("damage-max");
+        }
+        if (chance > 0) {
+            extra.put("bonus-roll-chance", chance);
+        } else {
+            extra.remove("bonus-roll-chance");
+        }
+        for (String key : s.getKeys(false)) {
+            boolean wanted = levelLayer ? !CORE.contains(key) && !OLD_KEYS.containsKey(key) : EXTRA_STAT_KEYS.contains(key);
+            // a section is a feature's own settings (a type's health: rules, for example), never a number
+            if (!wanted || s.isConfigurationSection(key)) {
+                continue;
+            }
+            if (isNumber(s, key)) {
+                double v = s.getDouble(key);
+                if (!Double.isFinite(v)) {
+                    ConfigProblems.error(problems, where + "." + key + ": '" + s.get(key) + "' is not a usable number; write a plain number");
+                    continue;
+                }
+                if (EXTRA_STAT_KEYS.contains(key) && v < 0) {
+                    problems.add(where + "." + key + ": " + v + " can't be below 0, using "
+                            + extra.getOrDefault(key, 0.0));
+                    continue;
+                }
+                if (key.endsWith("-ticks") && v != Math.rint(v)) {
+                    problems.add(where + "." + key + ": " + v + " must be a whole number of ticks, using " + Math.round(v));
+                    v = Math.round(v);
+                }
+                extra.put(key, v);
+            } else if (EXTRA_STAT_KEYS.contains(key)) {
+                ConfigProblems.error(problems, where + "." + key + ": '" + s.get(key) + "' is not a number; write a number such as "
+                        + example(key));
+            }
+        }
+        return new StatValues(range, damage, damageMax, chance, cooldown, maxTargets, accuracy, extra);
+    }
+
+    private static int ticks(ConfigurationSection s, String key, int fallback, List<String> problems, String where) {
+        double v = number(s, key, fallback, problems, where);
+        if (v != Math.rint(v)) {
+            problems.add(where + "." + key + ": " + v + " must be a whole number of ticks (20 ticks = 1 second), using " + Math.round(v));
+            v = Math.round(v);
+        }
+        if (v <= 0) {
+            problems.add(where + "." + key + ": " + (long) v + " must be above 0, using " + fallback);
+            return fallback;
+        }
+        return (int) Math.min(v, Integer.MAX_VALUE);
+    }
+
+    /** A number, or {@code fallback} when missing or not a number (reported above). NaN and infinity are errors. */
+    private static double number(ConfigurationSection s, String key, double fallback, List<String> problems, String where) {
+        if (!s.contains(key, true) || !isNumber(s, key)) {
+            return fallback;
+        }
+        double v = s.getDouble(key);
+        if (!Double.isFinite(v)) {
+            ConfigProblems.error(problems, where + "." + key + ": '" + s.get(key) + "' is not a usable number; write a plain number, using " + fallback);
+            return fallback;
+        }
+        return v;
+    }
+
+    private static boolean isNumber(ConfigurationSection s, String key) {
+        return s.isDouble(key) || s.isInt(key) || s.isLong(key);
+    }
+
+    private static String example(String key) {
+        return switch (key) {
+            case "range" -> "16";
+            case "cooldown-ticks", "scan-interval-ticks" -> "20";
+            case "accuracy" -> "0.9";
+            case "max-targets" -> "1";
+            case "max-ammo" -> "256";
+            case "health" -> "40";
+            case "wear-every-rounds" -> "15";
+            default -> "4.5";
+        };
+    }
+}

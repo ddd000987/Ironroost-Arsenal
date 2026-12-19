@@ -90,8 +90,7 @@ class AmmoTest {
 
     @Test
     void aVolleyIsCutToTheAmmoLeft() {
-        t.edit("types/burst.yml", "    max-targets: 1\n    accuracy: 1.0\n    max-ammo: 256",
-                "    max-targets: 3\n    accuracy: 1.0\n    max-ammo: 256");
+        t.edit("weapons/burst.yml", "  max-targets: 1\n", "  max-targets: 3\n");
         Turret turret = t.placeNew(bob, at);
         ammo().setByCommand(turret, 2);
         zombieAt(2);
@@ -109,7 +108,7 @@ class AmmoTest {
 
     @Test
     void roundsPerShotIsUsedPerTarget() {
-        t.edit("types/burst.yml", "rounds-per-shot: 1", "rounds-per-shot: 5");
+        t.edit("weapons/burst.yml", "rounds-per-shot: 1", "rounds-per-shot: 5");
         Turret turret = t.placeNew(bob, at);
         zombieAt(3);
         t.core.ticker().run();
@@ -230,7 +229,7 @@ class AmmoTest {
 
     @Test
     void aTypeCanRefuseSomeAmmo() {
-        t.edit("types/burst.yml", "    - spectral\n", "");
+        t.edit("weapons/burst.yml", "    - spectral\n", "");
         Turret turret = t.placeNew(bob, at);
         t.platform.putItem(bob.player, 0, "SPECTRAL_ARROW", null, 5);
         MenuView v = openAmmo(bob, turret);
@@ -308,7 +307,7 @@ class AmmoTest {
 
     @Test
     void aTypeWithoutAmmoNeverRunsOut() {
-        t.edit("types/burst.yml", "  required: true", "  required: false");
+        t.edit("weapons/burst.yml", "  required: true", "  required: false");
         Turret turret = t.placeNew(bob, at);
         assertEquals(0, turret.ammo());
         zombieAt(3);
@@ -335,7 +334,7 @@ class AmmoTest {
             items.append("    a").append(i).append(":\n      material: ARROW\n      custom: true\n      rounds: 1\n");
         }
         t.edit("config.yml", "  items:\n    arrow:", "  items:\n" + items + "    arrow:");
-        t.edit("types/burst.yml", "  items:\n    - arrow\n    - spectral\n    - shell\n", "  items: []\n");
+        t.edit("weapons/burst.yml", "  items:\n    - arrow\n    - spectral\n    - shell\n", "  items: []\n");
         Turret turret = t.placeNew(bob, at);
         MenuView v = openAmmo(bob, turret);
         assertNotNull(v.at(53), "a next page");

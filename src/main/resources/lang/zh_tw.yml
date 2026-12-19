@@ -550,7 +550,7 @@ numbers:
   blocked: "<aqua>擋下"
   turret: "<dark_red>-<amount>"
 
-# 內建砲塔種類和特製彈藥的名字、說明。如果某種砲塔或彈藥在 types/*.yml 或 config.yml 裡自己寫了
+# 內建砲塔種類和特製彈藥的名字、說明。如果某種砲塔或彈藥在 turrets/*.yml 或 config.yml 裡自己寫了
 # display-name/lore，就會改用那裡寫的字（所有人看到的都一樣）。
 # 自己新增的砲塔種類，可以在這裡和其他語系檔加上 turret-types.<id>.name 和 .lore。
 turret-types:

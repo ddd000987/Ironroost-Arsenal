@@ -80,7 +80,7 @@ public final class RepairService {
         for (TurretType t : all) {
             ConfigurationSection own = t.section() == null ? null : t.section().getConfigurationSection("repair");
             if (own != null) {
-                m.put(t.id(), RepairRules.read(Merge.of(g, own), problems, "types/" + t.id() + ".repair"));
+                m.put(t.id(), RepairRules.read(Merge.of(g, own), problems, "turrets/" + t.id() + ".repair"));
             }
         }
         perType = Map.copyOf(m);

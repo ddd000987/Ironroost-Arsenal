@@ -3,6 +3,7 @@ package tw.sunlittown.ironroost;
 import tw.sunlittown.ironroost.core.GameClock;
 import tw.sunlittown.ironroost.core.UnitPorts;
 import tw.sunlittown.ironroost.turret.TurretAdapter;
+import tw.sunlittown.ironroost.weapon.UnitCatalog;
 import tw.sunlittown.turrets.TurretsCore;
 import tw.sunlittown.turrets.platform.Platform;
 
@@ -72,6 +73,11 @@ public final class IronroostCore {
     /** Every kind of unit through one contract: turrets now, drones from M07. */
     public UnitPorts units() {
         return units;
+    }
+
+    /** The weapons and unit types in use, with every level's numbers worked out (replaced whole on each reload). */
+    public UnitCatalog catalog() {
+        return turrets.catalog();
     }
 
     public Platform platform() {

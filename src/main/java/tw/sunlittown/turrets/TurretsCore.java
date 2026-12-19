@@ -1,8 +1,17 @@
 package tw.sunlittown.turrets;
 
 import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
-import tw.sunlittown.turrets.combat.AttackRegistry;
+import tw.sunlittown.ironroost.config.ConfigProblems;
+import tw.sunlittown.ironroost.config.ConfigUpgrader;
+import tw.sunlittown.ironroost.weapon.DroneTypeLoader;
+import tw.sunlittown.ironroost.weapon.StatLayers;
+import tw.sunlittown.ironroost.weapon.UnitCatalog;
+import tw.sunlittown.ironroost.weapon.UnitTypeDef;
+import tw.sunlittown.ironroost.weapon.WeaponDef;
+import tw.sunlittown.ironroost.weapon.WeaponLoader;
+import tw.sunlittown.ironroost.weapon.WeaponRegistry;
 import tw.sunlittown.turrets.combat.BurstAttack;
 import tw.sunlittown.turrets.combat.Friends;
 import tw.sunlittown.turrets.combat.HealingAttack;
@@ -41,6 +50,7 @@ import tw.sunlittown.turrets.rule.RuleBook;
 import tw.sunlittown.turrets.menu.RuleButtons;
 import tw.sunlittown.turrets.store.TurretRegistry;
 import tw.sunlittown.turrets.store.TurretStorage;
+import tw.sunlittown.turrets.type.TurretType;
 import tw.sunlittown.turrets.type.TypeLoader;
 import tw.sunlittown.turrets.type.TypeRegistry;
 
@@ -63,14 +73,16 @@ import java.util.stream.Stream;
  */
 public final class TurretsCore {
 
-    public static final List<String> BUNDLED_TYPES = List.of("burst.yml", "siege.yml", "slowness.yml", "healing.yml", "example-custom.yml");
+    public static final List<String> BUNDLED_TURRETS = List.of("burst.yml", "siege.yml", "slowness.yml", "healing.yml", "example-custom.yml");
+    public static final List<String> BUNDLED_WEAPONS = List.of("burst.yml", "siege.yml", "slowness.yml", "healing.yml");
     public static final List<String> BUNDLED_LANGS = List.of("en_us", "zh_tw");
 
     private final Platform platform;
     private final RandomGenerator random;
     private final TurretRegistry turrets = new TurretRegistry();
     private final TypeRegistry types = new TypeRegistry();
-    private final AttackRegistry attacks = new AttackRegistry();
+    private final WeaponRegistry weapons = new WeaponRegistry();
+    private volatile UnitCatalog catalog = UnitCatalog.EMPTY;
     private final FilterChain filters = new FilterChain();
     private final CombatHooks hooks = new CombatHooks();
     private final TurretStorage storage;
@@ -116,13 +128,13 @@ public final class TurretsCore {
         BuiltinFilters.registerAll(filters, platform.worlds());
         this.selector = new TargetSelector(platform.worlds(), filters);
         Friends friends = new Friends(platform);
-        attacks.register(new BurstAttack());
+        weapons.registerBehavior(new BurstAttack());
         this.siege = new SiegeAttack(platform.worlds(), platform.visuals(), selector, friends);
-        attacks.register(siege);
+        weapons.registerBehavior(siege);
         this.slowness = new SlownessAttack(platform.actions());
-        attacks.register(slowness);
+        weapons.registerBehavior(slowness);
         this.healing = new HealingAttack(platform.worlds(), platform.actions(), friends);
-        attacks.register(healing);
+        weapons.registerBehavior(healing);
         DefaultButtons.registerAll(menus, service);
         this.rules = new RuleBook(platform, turrets, types, service);
         rules.register(filters, hooks);
@@ -158,7 +170,10 @@ public final class TurretsCore {
     public Platform platform() { return platform; }
     public TurretRegistry turrets() { return turrets; }
     public TypeRegistry types() { return types; }
-    public AttackRegistry attacks() { return attacks; }
+    /** The weapon behaviors and the weapons read from weapons/. */
+    public WeaponRegistry weapons() { return weapons; }
+    /** The weapons and unit types (turrets and drones) in use, with every level's numbers worked out. */
+    public UnitCatalog catalog() { return catalog; }
     public FilterChain filters() { return filters; }
     public CombatHooks hooks() { return hooks; }
     public TurretService service() { return service; }
@@ -191,7 +206,7 @@ public final class TurretsCore {
     // ------------------------------------------------------------------ life cycle
 
     public void start() {
-        loadFiles();
+        apply(readFiles());
         List<String> loadProblems = new ArrayList<>();
         List<Turret> loaded = storage.load(loadProblems);
         if (loaded == null) {
@@ -214,10 +229,11 @@ public final class TurretsCore {
         platform.logger().info("Ironroost started: " + types.ids().size() + " turret types, " + turrets.size() + " turrets placed.");
     }
 
-    /** Reads config, language, menus and types again. Placed turrets stay. */
+    /** Reads every file again and puts them in use. Placed turrets stay. */
     public List<String> reload() {
+        Loaded next = readFiles();
         stopTasks();
-        loadFiles();
+        apply(next);
         for (Turret t : turrets.all()) {
             if (types.get(t.typeId()) == null) {
                 List<String> p = new ArrayList<>(problems);
@@ -251,7 +267,7 @@ public final class TurretsCore {
         // each turret's next shot is a tick of this loop's clock, so a new loop (after /ir reload) keeps counting
         // from the old one; starting again at 0 would leave every turret that had fired waiting a long time
         long clock = ticker == null ? 0 : ticker.tick();
-        ticker = new TurretTicker(platform, turrets, types, attacks, selector,
+        ticker = new TurretTicker(platform, turrets, types, weapons, selector,
                 hooks, random, settings.scanIntervalTicks(), settings.removeWhenBlockMissing(), this::blockMissing);
         ticker.continueFrom(clock);
         stopTicker = platform.repeat(ticker, settings.scanIntervalTicks());
@@ -318,55 +334,92 @@ public final class TurretsCore {
 
     // ------------------------------------------------------------------ files
 
-    private void loadFiles() {
-        List<String> found = new ArrayList<>();
+    /** Everything read from the files, checked, and not in use yet. */
+    private record Loaded(YamlConfiguration config, Settings settings, Languages languages, YamlConfiguration menus,
+                          Map<String, WeaponDef> weapons, Map<String, TurretType> types, Map<String, UnitTypeDef> drones,
+                          ConfigProblems problems) {
+    }
+
+    /**
+     * Reads and checks every file without changing anything in use. Missing files are written from the bundled
+     * ones, files are brought up to the current layout (see {@link ConfigUpgrader}) and new settings added to
+     * them; that is the only thing written.
+     */
+    private Loaded readFiles() {
+        ConfigProblems found = new ConfigProblems();
         Path dir = platform.dataFolder();
+        YamlConfiguration config = new YamlConfiguration();
+        Settings readSettings = null;
+        Languages readLanguages = null;
+        YamlConfiguration menuYaml = new YamlConfiguration();
+        Map<String, WeaponDef> readWeapons = Map.of();
+        Map<String, TurretType> readTypes = Map.of();
+        Map<String, UnitTypeDef> readDrones = Map.of();
         try {
             Files.createDirectories(dir);
-            YamlConfiguration config = loadMerged("config.yml", found);
-            settings = Settings.read(config, found);
-            service.setSettings(settings);
-            selector.setMaxExpensiveChecks(settings.maxSightChecksPerScan());
+            config = loadMerged("config.yml", found);
+            readSettings = Settings.read(config, found);
+            readLanguages = loadLanguages(config, found);
+            menuYaml = loadMerged("menus.yml", found);
 
-            languages = loadLanguages(config, found);
+            offerBundled("weapons", BUNDLED_WEAPONS, "bundled-weapons.txt", found);
+            offerBundled("turrets", BUNDLED_TURRETS, "bundled-turrets.txt", found);
+            ConfigurationSection globals = config.getConfigurationSection("unit-defaults");
+            if (globals != null) {
+                StatLayers.base(List.of(new StatLayers.Layer(globals, "config.yml unit-defaults")), found);
+            }
+            readWeapons = new WeaponLoader(weapons).load(readFolder("weapons", found), found);
+            Map<String, WeaponDef> w = readWeapons;
+            readTypes = new TypeLoader(platform::isPlaceableBlock, w::get, weapons::behavior, globals)
+                    .load(readFolder("turrets", found), readSettings.targeting(), found);
+            if (readTypes.isEmpty()) {
+                found.add("turrets/ has no usable turret type");
+            }
+            readDrones = new DroneTypeLoader(w::get, weapons::behavior).load(readFolder("drones", found), globals, found);
+        } catch (IOException e) {
+            ConfigProblems.error(found, "Reading the settings failed: " + e.getMessage());
+        }
+        if (readSettings == null) {
+            readSettings = settings != null ? settings : Settings.read(new YamlConfiguration(), found);
+        }
+        if (readLanguages == null) {
+            readLanguages = languages != null ? languages : bundledLanguagesOnly(found);
+        }
+        return new Loaded(config, readSettings, readLanguages, menuYaml, readWeapons, readTypes, readDrones, found);
+    }
 
-            YamlConfiguration menuYaml = loadMerged("menus.yml", found);
-            menus.configure(menuYaml, languages, found);
+    /** Puts what {@link #readFiles} read in use. */
+    private void apply(Loaded l) {
+        ConfigProblems found = l.problems();
+        settings = l.settings();
+        service.setSettings(settings);
+        selector.setMaxExpensiveChecks(settings.maxSightChecksPerScan());
+        languages = l.languages();
+        menus.configure(l.menus(), languages, found);
+        weapons.replaceWeapons(l.weapons());
+        types.replaceAll(l.types());
+        List<UnitTypeDef> units = new ArrayList<>(l.drones().values());
+        for (TurretType t : l.types().values()) {
+            units.add(t.unitType());
+        }
+        catalog = new UnitCatalog(catalog.version() + 1, l.weapons(), units);
+        rules.load(l.config(), types.all(), found);
+        loadFeatures(l.config(), found);
+        problems = List.copyOf(found);
+    }
 
-            Path typesDir = dir.resolve("types");
-            offerBundledTypes(typesDir, found);
-            Map<String, YamlConfiguration> typeFiles = new LinkedHashMap<>();
-            if (Files.isDirectory(typesDir)) {
-                try (Stream<Path> files = Files.list(typesDir)) {
-                    for (Path f : files.filter(p -> p.toString().endsWith(".yml")).sorted().toList()) {
-                        typeFiles.put(f.getFileName().toString(), read(f, found));
-                    }
+    /** The .yml files of a folder in the data folder, by file name, in name order (none if there's no folder). */
+    private Map<String, YamlConfiguration> readFolder(String folder, List<String> found) throws IOException {
+        Map<String, YamlConfiguration> out = new LinkedHashMap<>();
+        Path d = platform.dataFolder().resolve(folder);
+        if (Files.isDirectory(d)) {
+            try (Stream<Path> files = Files.list(d)) {
+                for (Path f : files.filter(p -> p.toString().endsWith(".yml")).sorted().toList()) {
+                    out.put(f.getFileName().toString(), read(f, found));
                 }
             }
-            TypeLoader loader = new TypeLoader(platform::isPlaceableBlock, attacks::has);
-            types.replaceAll(loader.load(typeFiles, settings.targeting(), found));
-            if (types.all().isEmpty()) {
-                found.add("types/ has no usable turret type");
-            }
-            rules.load(config, types.all(), found);
-            loadFeatures(config, found);
-        } catch (IOException e) {
-            found.add("Reading the settings failed: " + e.getMessage());
-            if (settings == null) {
-                settings = Settings.read(new YamlConfiguration(), found);
-                service.setSettings(settings);
-            }
-            if (rules.config() == null) {
-                rules.load(new YamlConfiguration(), types.all(), found);
-            }
-            if (languages == null) {
-                languages = bundledLanguagesOnly(found);
-            }
-            if (ammo.config() == null || displays.config() == null) {
-                loadFeatures(new YamlConfiguration(), found);
-            }
         }
-        problems = List.copyOf(found);
+        return out;
     }
 
     /**
@@ -443,12 +496,11 @@ public final class TurretsCore {
     }
 
     /**
-     * Puts each bundled type file into types/ once. A server that already had types/ before this list existed
-     * only gets the files added later, and a file the owner deleted afterwards is not put back
-     * (data/bundled-types.txt remembers what was offered).
+     * Puts each bundled file of a folder (weapons/, turrets/) there once. A file the owner deleted afterwards is
+     * not put back: data/&lt;marker&gt; remembers what was offered.
      */
-    private void offerBundledTypes(Path typesDir, List<String> found) throws IOException {
-        Path marker = platform.dataFolder().resolve("data").resolve("bundled-types.txt");
+    private void offerBundled(String folder, List<String> bundledFiles, String markerName, List<String> found) throws IOException {
+        Path marker = platform.dataFolder().resolve("data").resolve(markerName);
         java.util.Set<String> offered = new java.util.LinkedHashSet<>();
         if (Files.exists(marker)) {
             for (String line : Files.readAllLines(marker, StandardCharsets.UTF_8)) {
@@ -456,13 +508,11 @@ public final class TurretsCore {
                     offered.add(line.trim());
                 }
             }
-        } else if (Files.exists(typesDir)) {
-            offered.add("burst.yml"); // offered by older versions, which had no list
         }
         boolean changed = !Files.exists(marker);
-        for (String t : BUNDLED_TYPES) {
-            if (offered.add(t)) {
-                copyIfMissing("types/" + t);
+        for (String f : bundledFiles) {
+            if (offered.add(f)) {
+                copyIfMissing(folder + "/" + f);
                 changed = true;
             }
         }
@@ -471,7 +521,7 @@ public final class TurretsCore {
                 Files.createDirectories(marker.getParent());
                 Files.write(marker, offered, StandardCharsets.UTF_8);
             } catch (IOException e) {
-                found.add("data/bundled-types.txt could not be saved: " + e.getMessage());
+                found.add("data/" + markerName + " could not be saved: " + e.getMessage());
             }
         }
     }
@@ -482,39 +532,18 @@ public final class TurretsCore {
         Path file = platform.dataFolder().resolve(name);
         YamlConfiguration y = read(file, found);
         YamlConfiguration defaults = bundled(name);
-        if (name.equals("config.yml") && migrateLanguage(y, found)) {
+        if (name.equals("config.yml") && ConfigUpgrader.upgrade(platform.dataFolder(), y, found, platform.logger()::info)) {
             if (defaults != null) {
-                y.setComments("language", defaults.getComments("language"));
+                y.setComments(ConfigUpgrader.KEY, defaults.getComments(ConfigUpgrader.KEY));
             }
             try {
                 y.save(file.toFile());
             } catch (IOException e) {
-                found.add("config.yml could not be saved after changing 'language': " + e.getMessage());
+                found.add("config.yml could not be saved after updating its layout: " + e.getMessage());
             }
         }
         addMissing(y, defaults, file, found);
         return y;
-    }
-
-    /**
-     * From 1.1.0 to 1.2.0, config.yml had a {@code language:} section that let each player read their own game
-     * language. Now the whole server uses one language again, set as {@code language: <code>}. The section's
-     * {@code default} becomes that language.
-     */
-    static boolean migrateLanguage(YamlConfiguration y, List<String> found) {
-        if (!y.isConfigurationSection("language")) {
-            return false;
-        }
-        String code = Languages.normalize(y.getString("language.default", Languages.FALLBACK));
-        if (code.isEmpty()) {
-            code = Languages.FALLBACK;
-        }
-        y.set("language", null);
-        y.set("language", code);
-        found.add("config.yml: the 'language:' section was replaced by 'language: " + code + "'. The whole server"
-                + " now uses one language; to show players their own language, use a translation plugin such as"
-                + " Triton.");
-        return true;
     }
 
     private void addMissing(YamlConfiguration y, YamlConfiguration defaults, Path file, List<String> found) {
@@ -548,10 +577,6 @@ public final class TurretsCore {
      */
     static final List<String> OWN_LISTS = List.of("ammo.items", "limits.tiers");
 
-    /** Entries of {@link #OWN_LISTS} that versions before data/bundled-list-entries.txt existed already offered. */
-    static final List<String> OLD_LIST_ENTRIES = List.of("ammo.items.arrow", "ammo.items.spectral", "ammo.items.shell",
-            "limits.tiers.vip", "limits.tiers.mvp", "limits.tiers.unlimited");
-
     /**
      * Adds entries that a newer version put into one of {@link #OWN_LISTS} (e.g. a new ammo kind) once, so a
      * server updating the plugin gets them, while an entry the owner deleted stays deleted.
@@ -569,8 +594,6 @@ public final class TurretsCore {
                         offered.add(line.trim());
                     }
                 }
-            } else {
-                offered.addAll(OLD_LIST_ENTRIES);
             }
         } catch (IOException e) {
             return false;

@@ -220,7 +220,7 @@ class HealthTest {
 
     @Test
     void typesCanHaveTheirOwnHealthRules() {
-        t.edit("types/burst.yml", "on-hit: []", "on-hit: []\nhealth:\n  from-players:\n    multiplier: 2");
+        t.edit("turrets/burst.yml", "on-hit: []", "on-hit: []\nhealth:\n  from-players:\n    multiplier: 2");
         punch(raider);
         assertEquals(30, now());
     }

@@ -60,11 +60,11 @@ public final class AmmoService {
         Map<String, TypeAmmo> m = new HashMap<>();
         for (TurretType t : allTypes) {
             ConfigurationSection s = t.section() == null ? null : t.section().getConfigurationSection("ammo");
-            TypeAmmo ta = config.readType(s, problems, "types/" + t.id());
+            TypeAmmo ta = config.readType(s, problems, "turrets/" + t.id());
             for (int level = 1; level <= t.maxLevel(); level++) {
                 double cap = t.stats(level).extra("max-ammo", config.defaultCapacity());
                 if (cap < 0) {
-                    problems.add("types/" + t.id() + ".levels." + level + ".max-ammo: " + (long) cap + " can't be below 0");
+                    problems.add("turrets/" + t.id() + ".levels." + level + ".max-ammo: " + (long) cap + " can't be below 0");
                 }
             }
             m.put(t.id(), ta);

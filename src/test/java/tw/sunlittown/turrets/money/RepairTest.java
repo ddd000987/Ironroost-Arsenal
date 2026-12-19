@@ -203,7 +203,7 @@ class RepairTest {
     @Test
     void aTypeCanHaveItsOwnPrice() {
         enable();
-        t.edit("types/burst.yml", "levels:\n", "repair:\n  money-per-health: 2\nlevels:\n");
+        t.edit("turrets/burst.yml", "levels:\n", "repair:\n  money-per-health: 2\nlevels:\n");
         hurt(10);
         assertEquals(20, repair().quote(bob.player, turret).price(), 1e-9);
     }

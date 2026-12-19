@@ -33,7 +33,7 @@ class NewAttacksTest {
     }
 
     void accurate(String type) {
-        t.edit("types/" + type + ".yml", "    accuracy: 0.85\n", "    accuracy: 1.0\n");
+        t.edit("weapons/" + type + ".yml", "accuracy: 0.85\n", "accuracy: 1.0\n");
     }
 
     double damageTo(Object target) {
@@ -83,14 +83,14 @@ class NewAttacksTest {
         assertEquals(0, damageTo(cow), "animals are off in this turret's settings");
         assertEquals(0, damageTo(owner.player), "the owner is never a valid target");
 
-        t.edit("types/siege.yml", "splash-hits: VALID_TARGETS", "splash-hits: EVERYONE_EXCEPT_FRIENDS");
+        t.edit("weapons/siege.yml", "splash-hits: VALID_TARGETS", "splash-hits: EVERYONE_EXCEPT_FRIENDS");
         t.platform.hits.clear();
         t.fire();
         t.platform.visuals.landAll();
         assertTrue(damageTo(cow) > 0, "everyone but friends");
         assertEquals(0, damageTo(owner.player));
 
-        t.edit("types/siege.yml", "splash-hits: EVERYONE_EXCEPT_FRIENDS", "splash-hits: TARGET_ONLY");
+        t.edit("weapons/siege.yml", "splash-hits: EVERYONE_EXCEPT_FRIENDS", "splash-hits: TARGET_ONLY");
         t.platform.hits.clear();
         t.fire();
         t.platform.visuals.landAll();
@@ -101,7 +101,7 @@ class NewAttacksTest {
     @Test
     void siegeCanBreakBlocksWhenAllowed() {
         accurate("siege");
-        t.edit("types/siege.yml", "  break-blocks: false", "  break-blocks: true");
+        t.edit("weapons/siege.yml", "  break-blocks: false", "  break-blocks: true");
         t.placeType(owner, "siege", TestCore.pos(0, 64, 0));
         t.platform.entities.add(Mocks.mob(Zombie.class, EntityType.ZOMBIE, 10, 64, 0, 20));
         t.fire();
@@ -117,8 +117,8 @@ class NewAttacksTest {
 
     @Test
     void siegeMissesLandBesideTheTarget() {
-        t.edit("types/siege.yml", "    accuracy: 0.85\n", "    accuracy: 0.0\n");
-        t.edit("types/siege.yml", "  miss-distance: 3", "  miss-distance: 16");
+        t.edit("weapons/siege.yml", "accuracy: 0.85\n", "accuracy: 0.0\n");
+        t.edit("weapons/siege.yml", "  miss-distance: 3", "  miss-distance: 16");
         t.placeType(owner, "siege", TestCore.pos(0, 64, 0));
         Zombie z = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 10, 64, 0, 20);
         t.platform.entities.add(z);
@@ -159,7 +159,7 @@ class NewAttacksTest {
 
     @Test
     void slownessCanGiveAnotherEffect() {
-        t.edit("types/slowness.yml", "  effect: SLOWNESS", "  effect: WEAKNESS");
+        t.edit("weapons/slowness.yml", "  effect: SLOWNESS", "  effect: WEAKNESS");
         t.placeType(owner, "slowness", TestCore.pos(0, 64, 0));
         t.platform.entities.add(Mocks.mob(Zombie.class, EntityType.ZOMBIE, 3, 64, 0, 20));
         t.fire();

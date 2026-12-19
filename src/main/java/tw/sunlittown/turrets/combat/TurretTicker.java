@@ -2,6 +2,7 @@ package tw.sunlittown.turrets.combat;
 
 import org.bukkit.Location;
 import org.bukkit.entity.LivingEntity;
+import tw.sunlittown.ironroost.weapon.WeaponRegistry;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.platform.Platform;
 import tw.sunlittown.turrets.store.TurretRegistry;
@@ -20,7 +21,7 @@ public final class TurretTicker implements Runnable {
     private final Platform platform;
     private final TurretRegistry turrets;
     private final TypeRegistry types;
-    private final AttackRegistry attacks;
+    private final WeaponRegistry weapons;
     private final TargetSelector selector;
     private final CombatHooks hooks;
     private final RandomGenerator random;
@@ -29,13 +30,13 @@ public final class TurretTicker implements Runnable {
     private final Consumer<Turret> onBlockMissing;
     private long tick;
 
-    public TurretTicker(Platform platform, TurretRegistry turrets, TypeRegistry types, AttackRegistry attacks,
+    public TurretTicker(Platform platform, TurretRegistry turrets, TypeRegistry types, WeaponRegistry weapons,
                         TargetSelector selector, CombatHooks hooks, RandomGenerator random, int interval,
                         boolean removeWhenBlockMissing, Consumer<Turret> onBlockMissing) {
         this.platform = platform;
         this.turrets = turrets;
         this.types = types;
-        this.attacks = attacks;
+        this.weapons = weapons;
         this.selector = selector;
         this.hooks = hooks;
         this.random = random;
@@ -86,7 +87,7 @@ public final class TurretTicker implements Runnable {
         if (!platform.worlds().isBlock(t.pos(), type.block())) {
             return !removeWhenBlockMissing;
         }
-        AttackBehavior attack = attacks.get(type.attack());
+        AttackBehavior attack = weapons.behavior(type.attack(), AttackBehavior.class);
         if (attack == null || !hooks.mayFire(t, type)) {
             return true;
         }

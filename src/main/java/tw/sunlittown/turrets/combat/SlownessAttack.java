@@ -93,7 +93,7 @@ public final class SlownessAttack implements AttackBehavior {
             boolean hit = ctx.stats().accuracy() >= 1.0 || ctx.random().nextDouble() < ctx.stats().accuracy();
             ctx.effects().beam(ctx.type(), ctx.muzzle(), target, hit);
             if (hit) {
-                ctx.hit(target, ctx.stats().damage());
+                ctx.hit(target, ctx.stats().rollDamage(ctx.random()));
                 if (target.isValid() && !target.isDead()) {
                     actions.potion(target, r.effect(), ticks, amp, r.particles(), r.icon());
                 }

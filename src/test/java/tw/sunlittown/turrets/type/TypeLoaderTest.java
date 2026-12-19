@@ -3,6 +3,8 @@ package tw.sunlittown.turrets.type;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
+import tw.sunlittown.ironroost.weapon.WeaponDef;
+import tw.sunlittown.turrets.combat.BurstAttack;
 import tw.sunlittown.turrets.config.Targeting;
 import tw.sunlittown.turrets.model.Priority;
 import tw.sunlittown.turrets.model.TargetCategory;
@@ -17,8 +19,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class TypeLoaderTest {
 
+    /** One weapon, burst, with no numbers of its own: the turret files below set them all. */
+    static final WeaponDef BURST = new WeaponDef("burst", "hitscan", "weapons/burst.yml", yaml("id: burst\nbehavior: hitscan\n"));
+    static final BurstAttack HITSCAN = new BurstAttack();
+
     final TypeLoader loader = new TypeLoader(b -> Set.of("LODESTONE", "DISPENSER", "OBSERVER").contains(b),
-            a -> a.equals("burst"));
+            w -> w.equals("burst") ? BURST : null, b -> b.equals("hitscan") ? HITSCAN : null, null);
 
     static YamlConfiguration yaml(String text) {
         YamlConfiguration y = new YamlConfiguration();
@@ -45,7 +51,7 @@ class TypeLoaderTest {
                 id: sniper
                 display-name: "<red>Sniper"
                 block: DISPENSER
-                attack: burst
+                weapon: burst
                 levels:
                   1: {range: 20, damage: 6, cooldown-ticks: 40, max-targets: 1, accuracy: 0.8}
                   2: {damage: 9}
@@ -69,10 +75,10 @@ class TypeLoaderTest {
     void badFilesAreSkippedWithAReason() {
         List<String> problems = new ArrayList<>();
         Map<String, TurretType> types = load(problems,
-                "id: 'Bad Id!'\nblock: LODESTONE\nattack: burst\nlevels: {1: {range: 5}}\n",
-                "id: noblock\nblock: NOT_REAL\nattack: burst\nlevels: {1: {range: 5}}\n",
-                "id: noattack\nblock: OBSERVER\nattack: laser\nlevels: {1: {range: 5}}\n",
-                "id: gap\nblock: LODESTONE\nattack: burst\nlevels: {1: {range: 5}, 3: {range: 6}}\n");
+                "id: 'Bad Id!'\nblock: LODESTONE\nweapon: burst\nlevels: {1: {range: 5}}\n",
+                "id: noblock\nblock: NOT_REAL\nweapon: burst\nlevels: {1: {range: 5}}\n",
+                "id: noattack\nblock: OBSERVER\nweapon: laser\nlevels: {1: {range: 5}}\n",
+                "id: gap\nblock: LODESTONE\nweapon: burst\nlevels: {1: {range: 5}, 3: {range: 6}}\n");
         assertEquals(Set.of("gap"), types.keySet(), "a gap in levels keeps the levels before it");
         assertEquals(1, types.get("gap").maxLevel());
         assertTrue(problems.size() >= 4, problems.toString());
@@ -84,7 +90,7 @@ class TypeLoaderTest {
         Map<String, TurretType> types = load(problems, """
                 id: odd
                 block: LODESTONE
-                attack: burst
+                weapon: burst
                 muzzle-height: 9
                 levels:
                   1: {range: 500, damage: -3, cooldown-ticks: 0, max-targets: 0, accuracy: 4}
@@ -104,9 +110,9 @@ class TypeLoaderTest {
     void sameIdOrSameBlockIsReported() {
         List<String> problems = new ArrayList<>();
         Map<String, TurretType> types = load(problems,
-                "id: a\nblock: LODESTONE\nattack: burst\nlevels: {1: {range: 5}}\n",
-                "id: a\nblock: OBSERVER\nattack: burst\nlevels: {1: {range: 5}}\n",
-                "id: b\nblock: LODESTONE\nattack: burst\nlevels: {1: {range: 5}}\n");
+                "id: a\nblock: LODESTONE\nweapon: burst\nlevels: {1: {range: 5}}\n",
+                "id: a\nblock: OBSERVER\nweapon: burst\nlevels: {1: {range: 5}}\n",
+                "id: b\nblock: LODESTONE\nweapon: burst\nlevels: {1: {range: 5}}\n");
         assertEquals(Set.of("a", "b"), types.keySet());
         assertEquals("LODESTONE", types.get("a").block());
         assertEquals(2, problems.size(), problems.toString());
@@ -118,7 +124,7 @@ class TypeLoaderTest {
         Map<String, TurretType> types = load(problems, """
                 id: guard
                 block: OBSERVER
-                attack: burst
+                weapon: burst
                 defaults:
                   targets: {players: true, monsters: false}
                   priority: LOWEST_HEALTH
@@ -144,7 +150,7 @@ class TypeLoaderTest {
     @Test
     void disabledTypeIsSkippedQuietly() {
         List<String> problems = new ArrayList<>();
-        Map<String, TurretType> types = load(problems, "id: off\nenabled: false\nblock: LODESTONE\nattack: burst\nlevels: {1: {range: 5}}\n");
+        Map<String, TurretType> types = load(problems, "id: off\nenabled: false\nblock: LODESTONE\nweapon: burst\nlevels: {1: {range: 5}}\n");
         assertTrue(types.isEmpty());
     }
 }

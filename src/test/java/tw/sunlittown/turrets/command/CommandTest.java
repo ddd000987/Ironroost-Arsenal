@@ -142,8 +142,8 @@ class CommandTest {
     @Test
     void reloadReadsFilesAndKeepsTurrets() throws Exception {
         Turret a = t.place(bob, TestCore.pos(1, 64, 1));
-        Files.writeString(dir.resolve("types/burst.yml"),
-                Files.readString(dir.resolve("types/burst.yml")).replace("range: 12", "range: 20"));
+        Files.writeString(dir.resolve("turrets/burst.yml"),
+                Files.readString(dir.resolve("turrets/burst.yml")).replace("range: 12", "range: 20"));
         run(admin, "reload");
         assertEquals(20, t.burst().stats(1).range());
         assertNotNull(t.core.turrets().byId(a.id()));

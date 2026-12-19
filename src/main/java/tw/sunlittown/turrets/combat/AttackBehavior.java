@@ -2,25 +2,35 @@ package tw.sunlittown.turrets.combat;
 
 import org.bukkit.Location;
 import org.bukkit.entity.LivingEntity;
+import tw.sunlittown.ironroost.core.UnitKind;
+import tw.sunlittown.ironroost.weapon.WeaponBehavior;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.type.LevelStats;
 import tw.sunlittown.turrets.type.TurretType;
 
 import java.util.List;
+import java.util.Set;
 import java.util.function.IntFunction;
 
 /**
- * How a kind of turret attacks. A type file picks one with {@code attack: <id>}. Built in: burst, siege,
- * slowness, healing.
+ * How a turret's weapon fires: the turret side of a {@link WeaponBehavior}. A weapon file picks one with
+ * {@code behavior: <id>}. Built in: hitscan, siege, slowness, healing.
  */
-public interface AttackBehavior {
+public interface AttackBehavior extends WeaponBehavior {
 
     /** What an attack may use to pick its own targets. {@code enemies.apply(n)} is the normal choice of up to n enemies. */
     record TargetRequest(Turret turret, TurretType type, LevelStats stats, Location muzzle,
                          IntFunction<List<LivingEntity>> enemies) {
     }
 
+    @Override
     String id();
+
+    /** Turret attacks work on turrets; one that drones can carry too says so. */
+    @Override
+    default Set<UnitKind> kinds() {
+        return Set.of(UnitKind.TURRET);
+    }
 
     /**
      * Picks the targets for the next volley, or returns null to use the normal choice (up to

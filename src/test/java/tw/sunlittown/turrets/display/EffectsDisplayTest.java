@@ -54,7 +54,7 @@ class EffectsDisplayTest {
 
     @Test
     void missesShowToo() {
-        t.edit("types/burst.yml", "    accuracy: 1.0\n    max-ammo: 256", "    accuracy: 0.0\n    max-ammo: 256");
+        t.edit("weapons/burst.yml", "accuracy: 1.0\n", "accuracy: 0.0\n");
         t.fire();
         assertEquals(List.of("miss"), t.platform.visuals.numberTexts());
     }
@@ -113,10 +113,10 @@ class EffectsDisplayTest {
     @Test
     void headsCanBeSwitchedOff() {
         t.core.heads().upkeep();
-        t.edit("types/burst.yml", "head:\n  enabled: true", "head:\n  enabled: false");
+        t.edit("turrets/burst.yml", "head:\n  enabled: true", "head:\n  enabled: false");
         t.core.heads().upkeep();
         assertTrue(t.platform.visuals.heads.isEmpty(), "this type has none");
-        t.edit("types/burst.yml", "head:\n  enabled: false", "head:\n  enabled: true");
+        t.edit("turrets/burst.yml", "head:\n  enabled: false", "head:\n  enabled: true");
         t.edit("config.yml", "When off, turrets have no head\n  enabled: true", "When off, turrets have no head\n  enabled: false");
         t.core.heads().upkeep();
         t.fire();
