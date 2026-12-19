@@ -180,8 +180,9 @@ Source: `src/main/java/`.
   the settings from `config.yml` (any refusal refuses; a failing or missing required plugin spares players but not
   mobs, with a warning at most once a minute); `ProtectionFilters` adds the `no-pvp`, `claimed-animals`, `regions` and
   `relations` rules. WorldGuard and Towny come from the existing bridges (`turrets/platform/BridgeHooks`); `LandsHook`
-  and `GriefPreventionHook` call those plugins by reflection only, so nothing links against them. Their tests run
-  against stand-ins of the plugins' APIs under `src/test/java/me/` (never in the jar); the real plugins are untested.
+  and `GriefPreventionHook` call those plugins by reflection only, so nothing links against them. Their tests, and the
+  test of `WorldGuardBridge` (PvP flag and region ids), run against stand-ins of the plugins' APIs under
+  `src/test/java/me/` and `src/test/java/com/sk89q/` (never in the jar); the real plugins are untested.
 - The turret loop (M06): `turrets/combat/TurretTicker` runs every tick on the plugin's one `GameClock`
   (`IronroostCore` moves it; a `TurretsCore` on its own, as in tests, moves its own). Each turret's timers and lock are
   in `ironroost/combat/UnitRuntime` (kept in a `RuntimeTable` across reloads; a removed turret's entry is forgotten,

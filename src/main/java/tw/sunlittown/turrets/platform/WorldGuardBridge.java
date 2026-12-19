@@ -7,7 +7,12 @@ import org.bukkit.Location;
 import org.bukkit.plugin.Plugin;
 
 import java.lang.reflect.Array;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
+import java.util.function.LongSupplier;
 import java.util.logging.Logger;
 
 /**
@@ -17,20 +22,22 @@ import java.util.logging.Logger;
  * PvP off for a minute (turrets leave players alone), and then it tries again.
  *
  * <p>Uses these public methods: WorldGuard.getInstance(), getPlatform(); WorldGuardPlatform.getRegionContainer();
- * RegionContainer.createQuery(); RegionQuery.testState(Location, LocalPlayer, StateFlag...);
- * BukkitAdapter.adapt(org.bukkit.Location); the field Flags.PVP.
+ * RegionContainer.createQuery(); RegionQuery.testState(Location, LocalPlayer, StateFlag...),
+ * getApplicableRegions(Location); ProtectedRegion.getId() (an ApplicableRegionSet is iterated as the regions it
+ * holds); BukkitAdapter.adapt(org.bukkit.Location); the field Flags.PVP.
  */
 public final class WorldGuardBridge implements RegionBridge {
 
     static final long RETRY_MILLIS = 60_000;
 
     private final Logger logger;
-    private final RetryGate gate = new RetryGate(System::currentTimeMillis, RETRY_MILLIS);
+    private final RetryGate gate;
     private Object container, pvpFlags;
-    private Method createQuery, testState, adapt;
+    private Method createQuery, testState, applicableRegions, regionId, adapt;
 
-    private WorldGuardBridge(Logger logger) {
+    private WorldGuardBridge(Logger logger, LongSupplier clock) {
         this.logger = logger;
+        this.gate = new RetryGate(clock, RETRY_MILLIS);
     }
 
     /** The bridge for the installed WorldGuard, or {@link RegionBridge#NONE} if it isn't there or doesn't fit. */
@@ -44,13 +51,18 @@ public final class WorldGuardBridge implements RegionBridge {
         if (wg == null || !wg.isEnabled()) {
             return NONE;
         }
-        WorldGuardBridge b = new WorldGuardBridge(logger);
+        return create(wg.getClass().getClassLoader(), logger, System::currentTimeMillis);
+    }
+
+    /** Builds the bridge from WorldGuard's classes in {@code cl}; {@link RegionBridge#NONE} (logged) if they don't fit. */
+    public static RegionBridge create(ClassLoader cl, Logger logger, LongSupplier clock) {
+        WorldGuardBridge b = new WorldGuardBridge(logger, clock);
         try {
-            ClassLoader cl = wg.getClass().getClassLoader();
             Class<?> wgClass = Class.forName("com.sk89q.worldguard.WorldGuard", true, cl);
             Class<?> platformClass = Class.forName("com.sk89q.worldguard.internal.platform.WorldGuardPlatform", true, cl);
             Class<?> containerClass = Class.forName("com.sk89q.worldguard.protection.regions.RegionContainer", true, cl);
             Class<?> queryClass = Class.forName("com.sk89q.worldguard.protection.regions.RegionQuery", true, cl);
+            Class<?> regionClass = Class.forName("com.sk89q.worldguard.protection.regions.ProtectedRegion", true, cl);
             Class<?> weLocation = Class.forName("com.sk89q.worldedit.util.Location", true, cl);
             Class<?> localPlayer = Class.forName("com.sk89q.worldguard.LocalPlayer", true, cl);
             Class<?> stateFlag = Class.forName("com.sk89q.worldguard.protection.flags.StateFlag", true, cl);
@@ -62,16 +74,40 @@ public final class WorldGuardBridge implements RegionBridge {
             b.createQuery = containerClass.getMethod("createQuery");
             Class<?> flagArray = stateFlag.arrayType();
             b.testState = queryClass.getMethod("testState", weLocation, localPlayer, flagArray);
+            b.applicableRegions = queryClass.getMethod("getApplicableRegions", weLocation);
+            b.regionId = regionClass.getMethod("getId");
             b.adapt = adapter.getMethod("adapt", Location.class);
             Object pvp = flags.getField("PVP").get(null);
             Object array = Array.newInstance(stateFlag, 1);
             Array.set(array, 0, pvp);
             b.pvpFlags = array;
+            if (b.container == null) {
+                throw new IllegalStateException("WorldGuard has no region container yet");
+            }
             logger.info("Found WorldGuard; regions with pvp denied are respected.");
             return b;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             logger.warning("Found WorldGuard, but its version doesn't match; its regions aren't checked: " + e);
             return NONE;
+        }
+    }
+
+    @Override
+    public boolean failing() {
+        return gate.closed();
+    }
+
+    private void failed(Throwable e) {
+        Throwable cause = e instanceof InvocationTargetException ite && ite.getCause() != null ? ite.getCause() : e;
+        if (gate.failed()) {
+            logger.warning("Calling WorldGuard failed; until it works again turrets don't target players. "
+                    + "Trying again every " + RETRY_MILLIS / 1000 + " seconds: " + cause);
+        }
+    }
+
+    private void worked() {
+        if (gate.succeeded()) {
+            logger.info("WorldGuard works again.");
         }
     }
 
@@ -91,16 +127,43 @@ public final class WorldGuardBridge implements RegionBridge {
         try {
             Object query = createQuery.invoke(container);
             Object allowed = testState.invoke(query, adapt.invoke(null, at), null, pvpFlags);
-            if (gate.succeeded()) {
-                logger.info("WorldGuard works again.");
-            }
+            worked();
             return Boolean.FALSE.equals(allowed);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-            if (gate.failed()) {
-                logger.warning("Calling WorldGuard failed; until it works again turrets don't target players. "
-                        + "Trying again every " + RETRY_MILLIS / 1000 + " seconds: " + e);
-            }
+            failed(e);
             return true;
+        }
+    }
+
+    /**
+     * The ids of the regions at this spot (WorldGuard keeps them in lower case), without {@code __global__}, which
+     * WorldGuard never lists as a region at a spot. Null while WorldGuard's calls fail.
+     */
+    @Override
+    public Set<String> regionIds(Location at) {
+        if (at == null || at.getWorld() == null) {
+            return Set.of();
+        }
+        if (gate.closed()) {
+            return null;
+        }
+        try {
+            Object query = createQuery.invoke(container);
+            Object set = applicableRegions.invoke(query, adapt.invoke(null, at));
+            Set<String> ids = new HashSet<>();
+            if (set != null) {
+                for (Object region : (Iterable<?>) set) {
+                    Object id = regionId.invoke(region);
+                    if (id != null) {
+                        ids.add(id.toString().toLowerCase(Locale.ROOT));
+                    }
+                }
+            }
+            worked();
+            return ids;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            failed(e);
+            return null;
         }
     }
 }

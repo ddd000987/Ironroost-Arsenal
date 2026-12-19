@@ -346,12 +346,50 @@ class ProtectionHookTest {
     }
 
     @Test
+    void theWorldGuardBridgeReadsPvpAndRegionIds() {
+        com.sk89q.worldguard.protection.regions.RegionQuery.REGIONS.clear();
+        com.sk89q.worldguard.protection.regions.RegionQuery.NO_PVP.clear();
+        com.sk89q.worldguard.protection.regions.RegionQuery.failure = null;
+        long[] now = {0};
+        Logs logs = new Logs();
+        var bridge = tw.sunlittown.turrets.platform.WorldGuardBridge.create(getClass().getClassLoader(), logger(logs), () -> now[0]);
+        assertTrue(bridge.active(), logs.lines.toString());
+        Location spawn = new Location(Mocks.WORLD, 5, 64, 0), wild = new Location(Mocks.WORLD, 9, 64, 0);
+        com.sk89q.worldguard.protection.regions.RegionQuery.REGIONS.put(5, List.of("Spawn", "market"));
+        assertEquals(Set.of("spawn", "market"), bridge.regionIds(spawn), "ids in lower case");
+        assertEquals(Set.of(), bridge.regionIds(wild));
+        assertFalse(bridge.pvpOff(spawn));
+        com.sk89q.worldguard.protection.regions.RegionQuery.NO_PVP.add(5);
+        assertTrue(bridge.pvpOff(spawn));
+        assertFalse(bridge.failing());
+
+        // the hook the shared rules use, and the rule that keeps a group out of regions, read the real bridge
+        ProtectionHook hook = tw.sunlittown.turrets.platform.BridgeHooks.worldGuard(() -> bridge);
+        assertEquals(ProtectionHook.Answer.DENY, hook.pvp(owner.id, spawn));
+        assertEquals(Set.of("spawn", "market"), hook.regionIds(spawn));
+
+        com.sk89q.worldguard.protection.regions.RegionQuery.failure = new IllegalStateException("broken");
+        assertNull(bridge.regionIds(spawn), "can't be read: unknown, not empty");
+        assertTrue(bridge.failing());
+        assertEquals(ProtectionHook.Answer.UNKNOWN, hook.pvp(owner.id, wild), "failing: unknown, players are spared");
+        assertEquals(1, logs.lines.stream().filter(l -> l.startsWith("WARNING")).count(), "warned once: " + logs.lines);
+        com.sk89q.worldguard.protection.regions.RegionQuery.failure = null;
+        now[0] += 61_000;
+        assertEquals(Set.of("spawn", "market"), bridge.regionIds(spawn), "tries again after a minute");
+        assertFalse(bridge.failing());
+        assertTrue(logs.lines.stream().anyMatch(l -> l.contains("works again")), logs.lines.toString());
+        com.sk89q.worldguard.protection.regions.RegionQuery.REGIONS.clear();
+        com.sk89q.worldguard.protection.regions.RegionQuery.NO_PVP.clear();
+    }
+
+    @Test
     void hooksForPluginsWhoseApiDoesntFitAreLeftOut() {
         ClassLoader empty = new ClassLoader(null) { };
         Logs logs = new Logs();
         assertNull(LandsHook.create(empty, null, logger(logs), () -> 0));
         assertNull(GriefPreventionHook.create(empty, logger(logs), () -> 0));
-        assertEquals(2, logs.lines.stream().filter(l -> l.startsWith("WARNING") && l.contains("doesn't match")).count(), logs.lines.toString());
+        assertFalse(tw.sunlittown.turrets.platform.WorldGuardBridge.create(empty, logger(logs), () -> 0).active());
+        assertEquals(3, logs.lines.stream().filter(l -> l.startsWith("WARNING") && l.contains("doesn't match")).count(), logs.lines.toString());
         // and without a server, looking them up finds nothing
         assertNull(LandsHook.find(null, logger(logs)));
         assertNull(GriefPreventionHook.find(logger(logs)));
