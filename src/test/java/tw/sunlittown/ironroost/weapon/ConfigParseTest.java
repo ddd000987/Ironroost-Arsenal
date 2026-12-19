@@ -362,6 +362,74 @@ class ConfigParseTest {
         assertFalse(problems.hasErrors());
     }
 
+    @Test
+    void aDamageSectionKeepsWhatItLeavesOutFromTheLayerBelow() {
+        Map<String, WeaponDef> w = weapons("machine_gun.yml", MACHINE_GUN_WEAPON);
+        Map<String, TurretType> t = turrets(w, null, "mg.yml", """
+                id: mg
+                block: DISPENSER
+                weapon: machine_gun
+                damage:
+                  max: 6.0
+                levels:
+                  1: {range: 20}
+                  2: {damage: {min: 4.0}}
+                  3: {damage: 5}
+                  4: {damage: {max: 7.0}}
+                """);
+        assertEquals(List.of(), problems);
+        StatValues l1 = t.get("mg").stats(1).values(), l2 = t.get("mg").stats(2).values();
+        StatValues l3 = t.get("mg").stats(3).values(), l4 = t.get("mg").stats(4).values();
+        assertEquals(List.of(3.5, 6.0, 0.45), List.of(l1.damage(), l1.damageMax(), l1.bonusRollChance()),
+                "only max was changed: min and the roll chance stay the weapon's");
+        assertEquals(List.of(4.0, 6.0, 0.45), List.of(l2.damage(), l2.damageMax(), l2.bonusRollChance()));
+        assertEquals(List.of(5.0, 5.0, 0.0), List.of(l3.damage(), l3.damageMax(), l3.bonusRollChance()),
+                "a plain number is a fixed damage");
+        assertEquals(List.of(5.0, 7.0, 0.0), List.of(l4.damage(), l4.damageMax(), l4.bonusRollChance()),
+                "after a fixed damage, a new max alone gives no roll: the chance is 0 from the level below");
+
+        problems.clear();
+        turrets(w, null, "low.yml", "id: low\nblock: DISPENSER\nweapon: machine_gun\ndamage: {min: 6.0}\nlevels: {1: {range: 5}}\n");
+        assertEquals(List.of(), problems, "a min above the inherited max raises the max quietly");
+        problems.clear();
+        turrets(w, null, "bad.yml", "id: bad\nblock: DISPENSER\nweapon: machine_gun\ndamage: {min: 6.0, max: 2}\nlevels: {1: {range: 5}}\n");
+        assertTrue(has("bad.yml.damage.max", "below min"), problems.toString());
+        problems.clear();
+        turrets(w, null, "nan.yml", "id: nan\nblock: DISPENSER\nweapon: machine_gun\ndamage: {min: lots}\nlevels: {1: {range: 5}}\n");
+        assertTrue(problems.hasErrors() && has("nan.yml.damage.min", "'lots'", "not a number"), problems.toString());
+        problems.clear();
+        turrets(w, null, "neg.yml", "id: neg\nblock: DISPENSER\nweapon: machine_gun\nlevels: {1: {damage: -2}}\n");
+        assertTrue(has("neg.yml.levels.1.damage", "below 0"), problems.toString());
+    }
+
+    @Test
+    void countsAreWholeNumbersAndOddLevelKeysDontStopTheFile() {
+        Map<String, WeaponDef> w = weapons("machine_gun.yml", MACHINE_GUN_WEAPON);
+        Map<String, TurretType> t = turrets(w, null, "mg.yml", """
+                id: mg
+                block: DISPENSER
+                weapon: machine_gun
+                levels:
+                  1: {range: 20, max-targets: 2.6, max-ammo: 100.5, wear-every-rounds: 14.2}
+                  99999999999: {range: 30}
+                  -3: {range: 30}
+                """);
+        assertNotNull(t.get("mg"), "the file still loads");
+        assertEquals(1, t.get("mg").maxLevel());
+        assertEquals(3, t.get("mg").stats(1).maxTargets());
+        assertEquals(101, t.get("mg").stats(1).extra("max-ammo", 0));
+        assertEquals(14, t.get("mg").stats(1).extra("wear-every-rounds", 0));
+        assertTrue(has("mg.yml.levels.1.max-targets", "whole number"), problems.toString());
+        assertTrue(has("mg.yml.levels.1.max-ammo", "whole number"), problems.toString());
+        assertTrue(has("mg.yml.levels.99999999999", "not read"), problems.toString());
+        assertTrue(has("mg.yml.levels.-3", "not read"), problems.toString());
+        assertFalse(problems.hasErrors(), problems.toString());
+
+        problems.clear();
+        weapons("w.yml", "id: w\nbehavior: hitscan\ntargeting: {max-targets: many}\n");
+        assertTrue(problems.hasErrors() && has("weapons/w.yml.targeting.max-targets", "'many'"), problems.toString());
+    }
+
     /** True if one problem contains every part (case ignored). */
     boolean has(String... parts) {
         return problems.stream().anyMatch(p -> {

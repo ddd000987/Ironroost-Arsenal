@@ -32,6 +32,9 @@ public final class StatLayers {
     /** The extras every layer may set, besides the five numbers every level has. */
     static final Set<String> EXTRA_STAT_KEYS = Set.of("max-ammo", "health", "scan-interval-ticks", "wear-every-rounds");
 
+    /** Extras that count something, so they must be whole numbers. */
+    private static final Set<String> WHOLE_EXTRAS = Set.of("max-ammo", "scan-interval-ticks", "wear-every-rounds");
+
     private static final Set<String> CORE = Set.of("range", "damage", "cooldown-ticks", "max-targets", "accuracy");
 
     /** BattleDrones' level keys, which mean nothing here, and what to write instead. */
@@ -77,7 +80,9 @@ public final class StatLayers {
             out.add(v);
         }
         for (String key : levels.getKeys(false)) {
-            if (!key.matches("\\d+") || Integer.parseInt(key) > out.size() || Integer.parseInt(key) < 1) {
+            // a long run of digits is no level either; it must not stop the whole file from loading
+            long n = key.matches("\\d{1,9}") ? Long.parseLong(key) : -1;
+            if (n < 1 || n > out.size()) {
                 problems.add(where + ".levels." + key + ": levels must be numbered from 1 without gaps; this level was not read");
             }
         }
@@ -111,14 +116,23 @@ public final class StatLayers {
 
         double damage = base.damage(), damageMax = base.damageMax(), chance = base.bonusRollChance();
         if (s.isConfigurationSection("damage")) {
+            // each of min, max and bonus-roll-chance this section leaves out comes from the layer below, like any value
             ConfigurationSection d = s.getConfigurationSection("damage");
-            damage = Math.max(0, number(d, "min", base.damage(), problems, where + ".damage"));
-            damageMax = number(d, "max", damage, problems, where + ".damage");
+            for (String key : List.of("min", "max", "bonus-roll-chance")) {
+                if (d.contains(key, true) && !isNumber(d, key)) {
+                    ConfigProblems.error(problems, where + ".damage." + key + ": '" + d.get(key)
+                            + "' is not a number; write a number such as " + (key.equals("bonus-roll-chance") ? "0.45" : "4.5"));
+                }
+            }
+            damage = notNegative(number(d, "min", base.damage(), problems, where + ".damage"), where + ".damage.min", problems);
+            damageMax = number(d, "max", base.damageMax(), problems, where + ".damage");
             if (damageMax < damage) {
-                problems.add(where + ".damage.max: " + damageMax + " is below min " + damage + ", using " + damage);
+                if (d.contains("max", true)) {
+                    problems.add(where + ".damage.max: " + damageMax + " is below min " + damage + ", using " + damage);
+                }
                 damageMax = damage;
             }
-            chance = number(d, "bonus-roll-chance", 0, problems, where + ".damage");
+            chance = number(d, "bonus-roll-chance", base.bonusRollChance(), problems, where + ".damage");
             if (chance < 0 || chance > 1) {
                 problems.add(where + ".damage.bonus-roll-chance: " + chance + " must be between 0 and 1, using 0");
                 chance = 0;
@@ -128,18 +142,23 @@ public final class StatLayers {
                 ConfigProblems.error(problems, where + ".damage: '" + s.get("damage")
                         + "' is not a number; write a number such as 4.5, or min, max and bonus-roll-chance under it");
             } else {
-                damage = Math.max(0, number(s, "damage", base.damage(), problems, where));
+                // a plain number is a fixed damage: it replaces a bonus roll from the layer below
+                damage = notNegative(number(s, "damage", base.damage(), problems, where), where + ".damage", problems);
                 damageMax = damage;
                 chance = 0;
             }
         }
 
         int cooldown = ticks(s, "cooldown-ticks", base.cooldownTicks(), problems, where);
-        int maxTargets = (int) number(s, "max-targets", base.maxTargets(), problems, where);
+        int maxTargets = whole(s, "max-targets", base.maxTargets(), problems, where);
         if (!s.contains("max-targets", true) && s.isConfigurationSection("targeting")
                 && s.getConfigurationSection("targeting").contains("max-targets", true)) {
-            maxTargets = (int) number(s.getConfigurationSection("targeting"), "max-targets", base.maxTargets(), problems,
-                    where + ".targeting");
+            ConfigurationSection t = s.getConfigurationSection("targeting");
+            if (!isNumber(t, "max-targets")) {
+                ConfigProblems.error(problems, where + ".targeting.max-targets: '" + t.get("max-targets")
+                        + "' is not a number; write a number such as 1");
+            }
+            maxTargets = whole(t, "max-targets", base.maxTargets(), problems, where + ".targeting");
         }
         if (maxTargets <= 0) {
             problems.add(where + ".max-targets: " + maxTargets + " must be above 0, using " + base.maxTargets());
@@ -179,8 +198,9 @@ public final class StatLayers {
                             + extra.getOrDefault(key, 0.0));
                     continue;
                 }
-                if (key.endsWith("-ticks") && v != Math.rint(v)) {
-                    problems.add(where + "." + key + ": " + v + " must be a whole number of ticks, using " + Math.round(v));
+                if ((WHOLE_EXTRAS.contains(key) || key.endsWith("-ticks")) && v != Math.rint(v)) {
+                    problems.add(where + "." + key + ": " + v + " must be a whole number" + (key.endsWith("-ticks") ? " of ticks" : "")
+                            + ", using " + Math.round(v));
                     v = Math.round(v);
                 }
                 extra.put(key, v);
@@ -190,6 +210,25 @@ public final class StatLayers {
             }
         }
         return new StatValues(range, damage, damageMax, chance, cooldown, maxTargets, accuracy, extra);
+    }
+
+    /** A count (max-targets): a whole number, or rounded with a warning. Not a number: {@code fallback}. */
+    private static int whole(ConfigurationSection s, String key, int fallback, List<String> problems, String where) {
+        double v = number(s, key, fallback, problems, where);
+        if (v != Math.rint(v)) {
+            problems.add(where + "." + key + ": " + v + " must be a whole number, using " + Math.round(v));
+            v = Math.round(v);
+        }
+        return (int) Math.max(Integer.MIN_VALUE, Math.min(v, Integer.MAX_VALUE));
+    }
+
+    /** Damage below 0 means nothing; 0 is used, with a warning. */
+    private static double notNegative(double v, String where, List<String> problems) {
+        if (v < 0) {
+            problems.add(where + ": " + v + " can't be below 0, using 0");
+            return 0;
+        }
+        return v;
     }
 
     private static int ticks(ConfigurationSection s, String key, int fallback, List<String> problems, String where) {
