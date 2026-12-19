@@ -1,4 +1,4 @@
-# Ironroost 0.1.0
+# Ironroost 0.2.0
 
 English | [繁體中文](README.zh-TW.md)
 
@@ -83,7 +83,7 @@ This guide is written for server owners and needs no programming.
 ## Installing
 
 1. Check that the server runs **Paper 26.4** on **Java 25**.
-2. Put `Ironroost-0.1.0.jar` in the server's `plugins/` folder.
+2. Put `Ironroost-0.2.0.jar` in the server's `plugins/` folder.
 3. (Only to charge money for upgrades or repairs) install Vault and an economy plugin too. See the next section.
 4. Restart the server. The first start creates `plugins/Ironroost/` with every config file.
 5. Give yourself a turret to try: `/ir turret give <your name> burst`, place it and right-click it.
@@ -504,7 +504,7 @@ You can also change the five bundled types by editing their files. To drop one, 
 ## Known limits
 
 - This plugin **hasn't run on a real Paper 26.4 server yet**. Everything was tested automatically on a
-  simulated server (all 312 tests pass). Try it on a test server first.
+  simulated server (all 353 tests pass). Try it on a test server first.
 - The Towny, WorldGuard and Vault (economy) hooks were only tested with simulated data, not on a server with those
   plugins installed.
 - Turning heads, holograms and damage numbers use the game's display entities, and haven't been seen

@@ -16,7 +16,7 @@ public source into your local Maven repository; then run `mvn package`. The resu
 
 ## Tests
 
-`mvn test` runs only the tests (312 at the time of writing). They run on a simulated server
+`mvn test` runs only the tests (353 at the time of writing). They run on a simulated server
 (`testkit/FakePlatform`), not a real Paper server.
 
 ## Where Ironroost is going
@@ -46,6 +46,17 @@ Source: `src/main/java/`.
   extends `JavaPlugin`) and refuses to start while SunlitTurrets or BattleDrones is installed (enabled or
   not); `IronroostCore` starts and stops everything and owns the one `core/GameClock`; `command/IronroostCommand` is `/ironroost`
   (`/ir`), which hands `/ir turret ...` to the turret commands. New shared code goes under this package.
+- `tw/sunlittown/ironroost/core/`: the unit contract shared by turrets and drones. `UnitRef` is a unit's
+  permanent identity (`kind` tells a turret from a drone of the same type id; look things up by `typeKey()`),
+  `UnitSnapshot` is its read-only state at one `revision`, and `UnitPort` is how shared code reads a unit and
+  writes back (`applyChange(unitId, expectedRevision, change)`, refused as `STALE` when the unit changed
+  since, applied whole or not at all, never touching ammo). `IronroostCore.units()` holds one port per kind.
+  Nothing in `core/` may use turret classes or server classes (`CoreIndependenceTest`).
+- `tw/sunlittown/ironroost/turret/TurretAdapter`: turrets as a `UnitPort`. Until storage moves (M04) it reads
+  and writes the `Turret` objects and numbers revisions by comparing each snapshot with the last one seen.
+  Values with a feature of their own (health, ammo stock, trusted list…) are never traits. Drones get a real
+  port in M07; until then tests use `testkit/FakeDronePort`, and `UnitPortContractTest` runs every case on
+  both.
 - `tw/sunlittown/turrets/`: the turret code taken from SunlitTurrets. It keeps its package for now so its
   tests keep working, and moves into `tw/sunlittown/ironroost/` module by module as the milestones go.
   Everything below describes this package.
