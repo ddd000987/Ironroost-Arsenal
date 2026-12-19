@@ -139,7 +139,14 @@ public final class DroneTicker implements Runnable {
         } else {
             body.lookAt(null);
         }
-        body.move(next);
+        if (!sameSpot(head, next)) {
+            body.move(next); // a parked drone with nothing to face isn't teleported onto itself every tick
+        }
+    }
+
+    static boolean sameSpot(Location a, Location b) {
+        return a.getWorld() == b.getWorld() && a.getX() == b.getX() && a.getY() == b.getY() && a.getZ() == b.getZ()
+                && a.getYaw() == b.getYaw() && a.getPitch() == b.getPitch();
     }
 
     /** A check of one candidate at one phase: allowed, hidden only by a wall, or refused. */

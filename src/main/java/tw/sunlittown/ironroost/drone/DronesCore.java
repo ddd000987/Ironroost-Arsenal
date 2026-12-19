@@ -334,9 +334,22 @@ public final class DronesCore {
 
     /** A player joined: their data is LOADING until this server holds their lease and has read it. */
     public void playerJoined(Player p) {
-        PlayerDrones old = sessions.remove(p.getUniqueId());
-        if (old != null && old.active() != null) {
-            retract(old, null);
+        PlayerDrones old = sessions.get(p.getUniqueId());
+        if (old != null) {
+            // joined again without the quit reaching us (or the plugin restarted with them online): what the old
+            // session changed since the last autosave is queued first, so the new read doesn't lose it
+            if (old.ready()) {
+                boolean out = old.active() != null;
+                retract(old, null);
+                old.setResumeRequested(out);
+                capture(old);
+            } else if (old.active() != null) {
+                retract(old, null);
+            }
+            sessions.remove(p.getUniqueId());
+            if (store != null) {
+                store.forget(p.getUniqueId(), old.drones().stream().map(Drone::id).toList());
+            }
         }
         sessions.put(p.getUniqueId(), new PlayerDrones(p.getUniqueId(), p.getName(), ++tokens));
     }

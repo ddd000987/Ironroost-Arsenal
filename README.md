@@ -685,7 +685,7 @@ Then name it in a turret type with
 ## Known limits
 
 - This plugin **hasn't run on a real Paper 26.4 server yet**. Everything was tested automatically on a
-  simulated server (all 605 tests pass, and 51 more against real MySQL 8.0 and MariaDB 10.11 databases). Try it on a test server first.
+  simulated server (all 608 tests pass, and 51 more against real MySQL 8.0 and MariaDB 10.11 databases). Try it on a test server first.
 - The Towny, WorldGuard, Lands, GriefPrevention and Vault (economy) hooks were only tested with simulated data or
   stand-ins of their APIs, not on a server with those plugins installed.
 - Whether a hit was cancelled by another plugin is read from the server's damage event; this hasn't been checked on a
