@@ -403,6 +403,14 @@ public final class TurretsCore {
             storage.close();
             storage = null;
         }
+        // after the last writes went to the database (or to data/pending-writes.dat): hand over what still waits
+        for (HandOver h : List.copyOf(handOvers)) {
+            try {
+                h.run();
+            } catch (RuntimeException e) {
+                platform.logger().warning("Handing over items while stopping failed: " + e);
+            }
+        }
     }
 
     private void startTasks() {
@@ -458,13 +466,40 @@ public final class TurretsCore {
             return;
         }
         requestSave();
+        HandOver once = new HandOver(then);
+        handOvers.add(once);
         platform.async(() -> {
             try {
                 s.queue().drain(true);
             } finally {
-                platform.sync(then);
+                platform.sync(once);
             }
         });
+    }
+
+    /**
+     * Items waiting for their write before they are handed over. Once the plugin is being disabled the server drops
+     * tasks sent to the main thread, so {@link #stop()} hands over whatever is still waiting after the last writes
+     * (written or kept on disk); otherwise rounds saved as taken out would never reach anyone.
+     */
+    private final java.util.Set<HandOver> handOvers = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** Runs its task once, whoever gets there first: the write finishing, or the stop. */
+    private final class HandOver implements Runnable {
+        private final Runnable then;
+        private final java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean();
+
+        HandOver(Runnable then) {
+            this.then = then;
+        }
+
+        @Override
+        public void run() {
+            if (done.compareAndSet(false, true)) {
+                handOvers.remove(this);
+                then.run();
+            }
+        }
     }
 
     /** Saves every turret that changed (and every removal) soon, off the main thread. */

@@ -188,7 +188,18 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
         };
     }
 
-    public void async(Runnable task) { asyncRuns++; task.run(); }
+    /** When true, "async" work waits in {@link #heldAsync} until a test runs it (a slow database, a stop under way). */
+    public boolean holdAsync;
+    public final List<Runnable> heldAsync = new ArrayList<>();
+
+    public void async(Runnable task) {
+        asyncRuns++;
+        if (holdAsync) {
+            heldAsync.add(task);
+        } else {
+            task.run();
+        }
+    }
     public boolean isMainThread() { return true; }
     public Player player(UUID id) { return players.get(id); }
     public Player player(String name) {

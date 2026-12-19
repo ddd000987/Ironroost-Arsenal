@@ -710,4 +710,56 @@ class AmmoTest {
         assertEquals(16 * 2, stock(turret, "spectral"), "16 spectral arrows stay in");
         assertEquals(0, stock(turret, "arrow"));
     }
+
+    /**
+     * The server drops main-thread tasks once the plugin is being disabled, so items still waiting for their write
+     * when the server stops are handed over by the stop itself, after the write, and only once.
+     */
+    @Test
+    void itemsWaitingForTheirWriteAreHandedOverWhenTheServerStops() throws Exception {
+        Turret turret = t.placeNew(bob, at);
+        t.platform.putItem(bob.player, 0, "ARROW", null, 10);
+        ammo().depositAll(bob.player, turret);
+        t.core.requestSave();
+        t.core.storage().flush(1000);
+
+        t.platform.holdAsync = true; // the write is slow: the server stops before it comes back
+        assertEquals(10, ammo().withdraw(bob.player, turret, kind("arrow"), 10));
+        assertFalse(t.platform.receivedTotals(bob).containsKey("ARROW"), "waiting for the write");
+        t.core.stop();
+        assertEquals(10, t.platform.receivedTotals(bob).get("ARROW"), "handed over by the stop");
+        t.platform.holdAsync = false;
+        for (Runnable r : List.copyOf(t.platform.heldAsync)) {
+            r.run(); // the write task finishes late
+        }
+        assertEquals(10, t.platform.receivedTotals(bob).get("ARROW"), "and not a second time");
+
+        TestCore again = new TestCore(dir);
+        assertEquals(0, again.core.turrets().byId(turret.id()).ammoAccount().get("arrow"), "saved as taken out");
+        again.core.stop();
+    }
+
+    /** The same for a turret taken down just before the stop: what it held comes out once. */
+    @Test
+    void aTurretTakenDownJustBeforeTheStopStillGivesItsAmmoBack() throws Exception {
+        Turret turret = t.placeNew(bob, at);
+        t.platform.putItem(bob.player, 0, "ARROW", null, 10);
+        ammo().depositAll(bob.player, turret);
+        t.core.requestSave();
+        t.core.storage().flush(1000);
+
+        t.platform.holdAsync = true;
+        assertTrue(t.core.service().pickUp(bob.player, turret));
+        assertFalse(t.platform.receivedTotals(bob).containsKey("ARROW"));
+        t.core.stop();
+        assertEquals(10, t.platform.receivedTotals(bob).get("ARROW"));
+        t.platform.holdAsync = false;
+        for (Runnable r : List.copyOf(t.platform.heldAsync)) {
+            r.run();
+        }
+        assertEquals(10, t.platform.receivedTotals(bob).get("ARROW"));
+        TestCore again = new TestCore(dir);
+        assertNull(again.core.turrets().byId(turret.id()), "and the turret is gone for good");
+        again.core.stop();
+    }
 }
