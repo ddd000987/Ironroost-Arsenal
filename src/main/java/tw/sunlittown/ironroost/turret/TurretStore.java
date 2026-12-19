@@ -1,5 +1,6 @@
 package tw.sunlittown.ironroost.turret;
 
+import tw.sunlittown.ironroost.store.PendingWrite;
 import tw.sunlittown.ironroost.store.StorageException;
 import tw.sunlittown.ironroost.store.StorageService;
 import tw.sunlittown.ironroost.store.UnitRecord;
@@ -234,6 +235,10 @@ public final class TurretStore {
         @Override public String describe() {
             return "turret " + record.unitId().toString().substring(0, 8) + " revision " + record.revision();
         }
+
+        @Override public PendingWrite pending() {
+            return new PendingWrite.SaveUnit(record, expected);
+        }
     }
 
     /** Removes a turret if the database still has {@code expected}. */
@@ -264,6 +269,10 @@ public final class TurretStore {
 
         @Override public String describe() {
             return "removal of turret " + id.toString().substring(0, 8);
+        }
+
+        @Override public PendingWrite pending() {
+            return expected == 0 ? null : new PendingWrite.DeleteUnit(id, expected, newRevision);
         }
     }
 

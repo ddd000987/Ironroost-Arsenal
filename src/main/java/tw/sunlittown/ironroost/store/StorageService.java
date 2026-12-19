@@ -57,6 +57,8 @@ public final class StorageService implements AutoCloseable {
     private long nextHeartbeat;
     private long nextDrain;
     private boolean closed;
+    private WriteSpool.Replayed replayed = WriteSpool.Replayed.NONE;
+    private long shutdownWaitMillis = FLUSH_TIMEOUT_MILLIS;
 
     private StorageService(StorageSettings settings, Database db, String pluginVersion, Path dataFolder, Executor async,
                            Executor main, LongSupplier clock, Logger logger, java.util.function.LongSupplier fixedDbNow) {
@@ -110,6 +112,7 @@ public final class StorageService implements AutoCloseable {
                 }
                 service.checkOthers();
             }
+            service.replayed = WriteSpool.replay(dataFolder, s.serverId(), service.units, logger);
             return service;
         } catch (StorageException e) {
             db.close();
@@ -264,10 +267,9 @@ public final class StorageService implements AutoCloseable {
             return;
         }
         closed = true;
-        int left = flush(FLUSH_TIMEOUT_MILLIS);
-        if (left > 0) {
-            logger.severe(left + " change(s) could not be written to the database before stopping (" + queue.lastError()
-                    + "). They are lost; the data in the database is the last that was saved.");
+        List<WriteQueue.Op> left = queue.flush(shutdownWaitMillis, 250);
+        if (!left.isEmpty()) {
+            spool(left);
         }
         if (settings.shared()) {
             try {
@@ -284,5 +286,41 @@ public final class StorageService implements AutoCloseable {
 
     public boolean closed() {
         return closed;
+    }
+
+    /** How long stopping waits for waiting writes before keeping them on disk (10 seconds; tests make it shorter). */
+    public void setShutdownWait(long millis) {
+        this.shutdownWaitMillis = Math.max(0, millis);
+    }
+
+    /** What writing the changes kept at the last stop did (at start). */
+    public WriteSpool.Replayed replayed() {
+        return replayed;
+    }
+
+    /**
+     * Keeps the writes that couldn't reach the database in data/pending-writes.dat, to be written at the next start
+     * (see {@link WriteSpool}). Only when even that fails are they lost.
+     */
+    private void spool(List<WriteQueue.Op> left) {
+        List<PendingWrite> keep = new java.util.ArrayList<>();
+        for (WriteQueue.Op op : left) {
+            PendingWrite p = op.pending();
+            if (p != null) {
+                keep.add(p);
+            }
+        }
+        if (keep.isEmpty()) {
+            return;
+        }
+        try {
+            WriteSpool.write(dataFolder, settings.serverId(), db.description(), System.currentTimeMillis(), keep);
+            logger.warning(keep.size() + " change(s) could not be written to the database before stopping (" + queue.lastError()
+                    + "). They are kept in data/" + WriteSpool.FILE + " and written at the next start.");
+        } catch (IOException | RuntimeException e) {
+            logger.severe(keep.size() + " change(s) could not be written to the database before stopping (" + queue.lastError()
+                    + "), and keeping them in data/" + WriteSpool.FILE + " failed too (" + e.getMessage() + "). They are lost;"
+                    + " the data in the database is the last that was saved.");
+        }
     }
 }

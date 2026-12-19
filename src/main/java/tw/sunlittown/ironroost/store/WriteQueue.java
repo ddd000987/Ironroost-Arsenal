@@ -34,6 +34,14 @@ public final class WriteQueue {
 
         /** For log lines. */
         String describe();
+
+        /**
+         * This write as it can be kept on disk when the server stops before it reached the database ({@link WriteSpool}),
+         * or null when there is nothing to keep (it does nothing).
+         */
+        default PendingWrite pending() {
+            return null;
+        }
     }
 
     /** Told about writes the database refused. Called on the draining thread. */
