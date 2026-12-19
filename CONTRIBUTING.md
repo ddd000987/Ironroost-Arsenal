@@ -136,6 +136,9 @@ Source: `src/main/java/`.
   retried), and in a shared database `ServerRegistry` (one row per server-id, heartbeat, `ConfigFingerprint`) and
   `LeaseRepository`/`PlayerLeases` (which server may change a player's data; times are the database's clock).
   `StorageSettings` reads `storage:` in `config.yml` at start only. `StorageMigrator` backs `/ir migrate-storage`.
+  Writes still waiting when the server stops and the database can't be reached go to `data/pending-writes.dat`
+  (`WriteSpool`, via `WriteQueue.Op.pending()`) and are written at the next start, before anything is loaded,
+  with the same revision checks (already there: skipped; overtaken by something newer: dropped and logged).
   Nothing in `store/` uses turret or server classes (`CoreIndependenceTest`).
 - Saving turrets: `turret/TurretStore` compares every turret with what it last sent and queues only the changed ones
   (and removals), each with the next revision; `turret/TurretRecords` turns a `Turret` into a `UnitRecord` and back
@@ -144,9 +147,19 @@ Source: `src/main/java/`.
   Features keep calling `markDirty()`/`requestSave()` and never touch the database. A save the database refuses
   (someone else changed the turret) reads it again and puts the database's values in the placed turret.
   `data/turrets.yml` from Ironroost 0.1 to 0.3 is moved into the database once (`TurretStorage` reads it).
-- Ammo: `ammo/`. `AmmoService` reads the settings, limits shots per volley through the `CombatHooks` gate
-  and `shotLimits`, and uses up ammo after firing. Ammo is stored in `ammo-stock` in `Turret.data()`
-  (`code:shots;…`, where `_free` is ammo given by command that can't be taken out). Buttons are in
+- Ammo (M05): the shared part is `tw/sunlittown/ironroost/ammo/`, used by turrets and drones alike, with no turret
+  or server classes (`CoreIndependenceTest`). `AmmoCatalog` reads the kinds in `ammo.yml` and checks a unit's
+  `ammo:` section (`AmmoRules`; anything that would widen what it takes is an error, and the kept reading is the
+  narrower one). `AmmoAccount` holds one unit's rounds by source (an ammo code, or `_free` for rounds nobody put in);
+  the total is always the sum. `AmmoLedger` is the only code that changes an account: deposit (`canDeposit`,
+  `room`, `credit`), withdraw (whole items of one kind), firing (`reserve` before, `commit` with what was really
+  fired, `release`), `setTotal`, `close` on removal. `AmmoMatcher` is the one rule for which kind an item is (this
+  plugin's mark plus the material; a broken or foreign mark is no ammo). The turret side is
+  `tw/sunlittown/turrets/ammo/AmmoService`: it plugs a `CombatHooks.Charger` into `TurretTicker` (attacks call
+  `FireContext.fired()` once per shot really fired; the ticker settles in `finally`), and does the item exchange
+  with players (`depositInto`/`withdrawFrom` work on any account, so drones use them too). Rounds leave a turret
+  only through `SaveBarrier.saveThen`: the turret is saved without them before the items are handed over.
+  `Turret.ammoAccount()` is the turret's account; `TurretRecords` maps it to `ammo_balances`. Buttons are in
   `menu/AmmoButtons`; player inventory handling is in `platform/PlayerItems`.
 - Upgrades: `upgrade/`. `UpgradeService` decides whether an upgrade is possible, takes the cost and
   levels up. Costs use the `Cost` interface, with kinds registered by `CostKind` (`items` → `ItemCost`,

@@ -1,4 +1,4 @@
-# Ironroost 0.4.0
+# Ironroost 0.5.0
 
 English | [繁體中文](README.zh-TW.md)
 
@@ -65,7 +65,9 @@ This guide is written for server owners and needs no programming.
 - **Peacekeeping**: only attacks players who struck first or hold dangerous items; monsters are still
   attacked. See [Peacekeeping](#peacekeeping).
 - **Trusted list**: players on it and their pets are never attacked.
-- **Ammo**: each type can require ammo and choose which kinds. A turret with no ammo stops firing.
+- **Ammo**: each type can require ammo and choose which kinds, from one list of ammo kinds that turrets and
+  drones share (`ammo.yml`). A turret with no ammo stops firing. Only shots really fired are paid for (a miss
+  still is), only whole items of the kind put in come back out, and the rounds a turret starts with never do.
 - **Upgrades**: pay items, money or both to raise the level (range, damage, health, ammo capacity and so on).
 - **Turret health**: players, arrows and explosions can damage turrets; they heal slowly after a while
   without being hit.
@@ -121,6 +123,7 @@ Everything is in `plugins/Ironroost/`:
 | `config.yml` | Shared settings (explained section by section below) |
 | `menus.yml` | Menu layout: which slot each button uses, its icon, and whether it's hidden |
 | `lang/en_us.yml`, `lang/zh_tw.yml` | All text seen in the game, one file per language. The server uses the one set in `config.yml`; see [Languages](#languages) |
+| `ammo.yml` | The ammo kinds: which item, how many rounds one item is worth, and whether only the special item from `/ir turret giveammo` counts |
 | `weapons/*.yml` | One file per weapon: how it fires, damage, cooldown, accuracy, ammo, effects |
 | `turrets/*.yml` | One file per turret type: block, the weapon it uses, stats per level, upgrade costs. It can change any value of its weapon |
 | `data/ironroost.db` | Placed turrets and other data (SQLite; see [Storage and several servers](#storage-and-several-servers)). **Don't edit by hand** |
@@ -227,12 +230,27 @@ water, lava and endermen can't change it. The owner and trusted players can be e
 The switch for the whole ammo feature, default capacity, telling the owner when ammo runs out, what
 happens to ammo when a turret is removed or destroyed, whether trusted players can load or take ammo,
 whether starting ammo comes only with brand-new turret items (`starting-ammo-only-new-items`, on by
-default, so picking a turret up and placing it again doesn't give it again), and the **ammo list**
-`ammo.items`: arrows (1 shot), spectral arrows (2), TNT (4) and a special "turret magazine" (32, only
-the ones `/ir turret giveammo` hands out). Ammo and item costs only take ordinary items: renamed items, items
-with lore, a custom model or enchantments, and items from other plugins are left alone. You can add
-ammo kinds. Which ammo each type uses is in `ammo` in
-`turrets/*.yml`.
+default, so picking a turret up and placing it again doesn't give it again).
+
+The **ammo kinds** are in `ammo.yml`: arrows (1 round), spectral arrows (2), TNT (4), a special "turret
+magazine" and a special "light ammo box" (32 each, only the ones `/ir turret giveammo` hands out). Special
+items are recognised by a mark stored on them and their item, never by their name; ordinary ammo and item
+costs only take ordinary items (renamed items, items with lore, a custom model or enchantments, and items
+from other plugins are left alone). You can add kinds. Which kinds a weapon takes, in the order they are
+used up, is `ammo.items` in `weapons/*.yml` (a turret type can change it); `accept-all: true` instead of a list
+takes every kind. A misspelt kind, an empty list on a weapon that needs ammo, or a list together with
+`accept-all` is an error, and the reload is refused, so a mistake never makes a turret take more than you meant.
+
+How rounds are used and given back:
+
+- Rounds nobody put in (the starting ammo, rounds set with `/ir turret setammo`) are used first and never come
+  out as items.
+- Then the kinds in the weapon's list, in that order. Rounds of a kind a turret doesn't take (or one deleted
+  from `ammo.yml`) are kept but not fired, and can't be turned into another kind.
+- Taking out gives only whole items of the kind that was put in, no more than fit in your inventory (the rest
+  stays in the turret).
+- A volley sets the rounds it needs aside first and pays only for the shots really fired: a miss is paid for, a
+  shell is paid for once when launched however many it hits, a healing beam only when it really heals.
 
 ### `upgrade`
 The switch for upgrades, who can upgrade (only the owner / anyone who can open the menu), confirmation,
@@ -304,7 +322,7 @@ MySQL or MariaDB database instead. Nothing is installed on the proxy.
 1. Create a database and a user for it on your MySQL or MariaDB server.
 2. On **every** server, in `config.yml` under `storage:`, set `type: mysql`, fill in the `mysql:` connection
    settings, and give each server its own `server-id` (for example `lobby`, `survival`).
-3. Copy the same `weapons/`, `turrets/` (and later `drones/`, `ammo.yml`) to every server. A server whose files
+3. Copy the same `ammo.yml`, `weapons/`, `turrets/` (and later `drones/`) to every server. A server whose files
    differ from the others says so in the console and in `/ir status`.
 4. Restart the servers.
 
@@ -319,7 +337,10 @@ How sharing works:
   Changes from at most `autosave-seconds` (5 by default) before the crash can be lost, such as ammo just used.
 - Two running servers can't use the same `server-id`; the second one refuses to start.
 - When the database stops answering, changes wait and are saved as soon as it is back. If too many wait
-  (`storage.write-queue-limit`), new turrets can't be placed until it catches up.
+  (`storage.write-queue-limit`), new turrets can't be placed until it catches up. Taking ammo out of a turret
+  waits too (the turret is saved without the ammo before you get it). If the server stops while the database
+  is still down, the waiting changes are kept in `data/pending-writes.dat` and written at the next start; a
+  change something newer overtook meanwhile (another server, an admin) is not forced over it.
 
 **Moving from SQLite to MySQL.** With nobody online, run `/ir migrate-storage sqlite mysql <server-id>` in the
 console. It copies everything into the (empty) MySQL database set in `storage.mysql`, with this server's turrets
@@ -350,7 +371,7 @@ The main command is `/ironroost`, shortened to `/ir`. Turret commands are under 
 | `/ir turret untrust <player> [id\|all]` | Remove someone from the trusted list | `ironroost.turret.command.untrust` (everyone) |
 | `/ir turret trusted [id]` | Show the trusted list | `ironroost.turret.command.trusted` (everyone) |
 | `/ir turret give <player> <type> [amount] [level]` | Give turret items (any level) | `ironroost.turret.command.give` (OP) |
-| `/ir turret giveammo <player> <ammo> [amount]` | Give ammo (codes are in `ammo.items` in `config.yml`) | `ironroost.turret.command.giveammo` (OP) |
+| `/ir turret giveammo <player> <ammo> [amount]` | Give ammo (codes are the kinds in `ammo.yml`) | `ironroost.turret.command.giveammo` (OP) |
 | `/ir turret setlevel <id> <level>` | Set a turret's level (free) | `ironroost.turret.command.setlevel` (OP) |
 | `/ir turret setammo <id> <shots>` | Set a turret's ammo (can't be taken out) | `ironroost.turret.command.setammo` (OP) |
 | `/ir turret sethealth <id> <health\|full>` | Set a turret's health | `ironroost.turret.command.sethealth` (OP) |
