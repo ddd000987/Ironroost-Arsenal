@@ -99,17 +99,44 @@ class StorageTest {
         assertEquals(1, problems.size());
     }
 
+    /*
+     * M04: turrets are kept in the database. data/turrets.yml is only read once (Ironroost 0.1 to 0.3 kept turrets
+     * there) and moved into the database. This test replaces brokenFileWithoutBackupStopsSaving: a broken old file is
+     * still never overwritten, but it no longer stops new turrets from being saved (they go to the database).
+     */
     @Test
-    void brokenFileWithoutBackupStopsSaving(@TempDir Path dir) throws Exception {
+    void aBrokenOldFileIsLeftAsItIsAndNewTurretsAreStillSaved(@TempDir Path dir) throws Exception {
         Files.createDirectories(dir.resolve("data"));
         Files.writeString(dir.resolve("data/turrets.yml"), "turrets: [ {{{ broken");
         TestCore t = new TestCore(dir);
-        assertTrue(t.core.storageBroken());
+        assertTrue(t.core.problems().stream().anyMatch(x -> x.contains("data/turrets.yml")), t.core.problems().toString());
         Mocks.TestPlayer p = Mocks.player(t.platform, "Bob");
-        t.place(p, TestCore.pos(0, 64, 0));
+        Turret placed = t.place(p, TestCore.pos(0, 64, 0));
         t.core.stop();
         assertEquals("turrets: [ {{{ broken", Files.readString(dir.resolve("data/turrets.yml")),
                 "the broken file is left for a person to fix");
+        assertNotNull(new TestCore(dir).core.turrets().byId(placed.id()), "the new turret was saved in the database");
+    }
+
+    @Test
+    void theOldFileIsMovedIntoTheDatabaseOnceAndKept(@TempDir Path dir) throws Exception {
+        TurretStorage s = storage(dir);
+        Turret a = turret("world", 1);
+        Turret b = turret("world_nether", -200);
+        s.write(s.snapshot(List.of(a, b)));
+        TestCore first = new TestCore(dir);
+        assertEquals(2, first.core.turrets().size());
+        Turret back = first.core.turrets().byId(a.id());
+        assertEquals(Priority.HIGHEST_HEALTH, back.settings().priority());
+        assertEquals(42, back.ammo());
+        assertEquals("99", back.data().get("peacekeeping-until"));
+        assertFalse(Files.exists(dir.resolve("data/turrets.yml")));
+        assertTrue(Files.exists(dir.resolve("data/turrets.yml.imported")), "the old file is kept under another name");
+        first.core.turrets().remove(back);
+        first.core.requestSave();
+        first.core.stop();
+        TestCore second = new TestCore(dir);
+        assertEquals(1, second.core.turrets().size(), "the file isn't read again, so the removed turret stays removed");
     }
 
     @Test
@@ -127,15 +154,17 @@ class StorageTest {
         assertEquals(Priority.FARTHEST, back.settings().priority());
     }
 
+    /* M04: the check reads the database instead of data/turrets.yml (where turrets are kept now). */
     @Test
     void placingSavesInTheBackground(@TempDir Path dir) throws Exception {
         TestCore t = new TestCore(dir);
         Mocks.TestPlayer p = Mocks.player(t.platform, "Bob");
-        t.place(p, TestCore.pos(5, 64, 5));
+        Turret placed = t.place(p, TestCore.pos(5, 64, 5));
         assertTrue(t.platform.asyncRuns > 0);
-        assertTrue(Files.readString(dir.resolve("data/turrets.yml")).contains("Bob"));
+        assertEquals("Bob", t.core.storage().units().load(placed.id()).orElseThrow().ownerName());
     }
 
+    /* M04: the check reads the database instead of data/turrets.yml (where turrets are kept now). */
     @Test
     void menuChangesAreSavedByAutosave(@TempDir Path dir) throws Exception {
         TestCore t = new TestCore(dir);
@@ -144,7 +173,7 @@ class StorageTest {
         turret.settings().setPriority(Priority.LOWEST_HEALTH);
         t.core.turrets().markDirty();
         t.platform.runRepeating();
-        assertTrue(Files.readString(dir.resolve("data/turrets.yml")).contains("LOWEST_HEALTH"));
+        assertEquals("LOWEST_HEALTH", t.core.storage().units().load(turret.id()).orElseThrow().targetSettings().get("priority"));
         assertFalse(t.core.turrets().isDirty());
     }
 

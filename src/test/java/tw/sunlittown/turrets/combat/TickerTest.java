@@ -99,7 +99,7 @@ class TickerTest {
     void reloadRestartsTheLoopWithoutDuplicates() {
         t.core.reload();
         t.core.reload();
-        assertEquals(4, t.platform.repeating.size());
+        assertEquals(5, t.platform.repeating.size(), "four turret loops and the storage tick, none twice");
         t.platform.runRepeating();
         assertEquals(1, t.platform.hits.size());
     }

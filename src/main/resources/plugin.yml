@@ -76,6 +76,9 @@ permissions:
   ironroost.turret.command.sethealth:
     description: Set a turret's health by command
     default: op
+  ironroost.command.status:
+    description: See /ir status (version, storage, other servers, optional plugins)
+    default: op
   ironroost.turret.upgrade:
     description: Upgrade turrets
     default: true
@@ -134,6 +137,7 @@ permissions:
       ironroost.turret.command.tp: true
       ironroost.turret.command.remove: true
       ironroost.turret.command.reload: true
+      ironroost.command.status: true
       ironroost.turret.command.trust: true
       ironroost.turret.command.untrust: true
       ironroost.turret.command.trusted: true

@@ -84,6 +84,13 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
     // ------------------------------------------------------------------ Platform
 
     @Override public Logger logger() { return plugin.getLogger(); }
+    @Override public String pluginVersion() { return plugin.getPluginMeta().getVersion(); }
+
+    @Override
+    public boolean hasPlugin(String name) {
+        org.bukkit.plugin.Plugin p = Bukkit.getPluginManager().getPlugin(name);
+        return p != null && p.isEnabled();
+    }
     @Override public Path dataFolder() { return plugin.getDataFolder().toPath(); }
     @Override public InputStream resource(String path) { return plugin.getResource(path); }
 
@@ -99,6 +106,15 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
             Bukkit.getScheduler().runTaskAsynchronously(plugin, task);
         } else {
             task.run();
+        }
+    }
+
+    @Override
+    public void sync(Runnable task) {
+        if (Bukkit.isPrimaryThread()) {
+            task.run();
+        } else if (plugin.isEnabled()) {
+            Bukkit.getScheduler().runTask(plugin, task);
         }
     }
 

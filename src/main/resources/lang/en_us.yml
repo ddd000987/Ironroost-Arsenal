@@ -18,6 +18,7 @@ place:
   outdated-item: "<red>This <type><red> item is outdated (its block was changed). Ask an admin for a new one."
   no-permission: "<red>You may not place <type><red>."
   occupied: "<red>There is already a turret here."
+  storage-busy: "<red>The server can't save new turrets right now (the database is behind). Try again in a moment."
   blocked-world: "<red>Turrets can't be placed in this world (<world>)."
   towny-own-town: "<red>Turrets can only be placed in your own town."
   towny-other-town: "<red>Turrets can't be placed in someone else's town."
@@ -417,6 +418,8 @@ root-help:
   help: "<yellow>/<label> help</yellow> <gray>this list"
   turret: "<yellow>/<label> turret help</yellow> <gray>turret commands"
   reload: "<yellow>/<label> reload</yellow> <gray>reload the settings and language files"
+  status: "<yellow>/<label> status</yellow> <gray>version, storage, other servers and optional plugins"
+  migrate: "<yellow>/<label> migrate-storage sqlite mysql <server-id></yellow> <gray>copy all data from SQLite to MySQL (console)"
 help:
   header: "<gold>Ironroost turret commands:"
   help: "<yellow>/<label> help</yellow> <gray>this list"
@@ -480,6 +483,36 @@ info:
 
 tp:
   done: "<green>Teleported to turret <id>."
+
+storage:
+  syncing: "<yellow>Your Ironroost data is still being saved by the server you came from; your drones and settings are ready in a moment."
+  lease-lost: "<red>Your Ironroost data can't be saved right now (the database isn't answering). Your drone was put away; it works again as soon as the database is back."
+status:
+  header: "<gold>Ironroost <white><version></white>"
+  storage: "<gray>Storage: <white><where></white>"
+  server: "<gray>Server id: <white><server></white><gray> (<mode>)"
+  mode-shared: "shared with other servers"
+  mode-standalone: "this server only"
+  database-ok: "<gray>Database: <green>connected"
+  database-down: "<gray>Database: <red>not answering</red> <gray>(<error>)"
+  writes: "<gray>Changes waiting to be saved: <white><count>"
+  leases: "<gray>Players whose data this server holds: <white><held></white><gray>, waiting: <white><waiting>"
+  servers: "<gray>Other servers using the database: <white><count>"
+  config-same: "<gray>Weapon and unit files: <green>the same on every server"
+  config-different: "<gray>Weapon and unit files: <red>different on <white><servers></white>"
+  turrets: "<gray>Turrets: <white><here></white><gray> on this server"
+  plugins: "<gray>Optional plugins: <white><plugins>"
+  plugin-found: "<green><name>"
+  plugin-missing: "<gray><name> (not found)"
+migrate:
+  usage: "<red>Usage: /<label> migrate-storage sqlite mysql <server-id>"
+  console-only: "<red>Run this from the server console."
+  players-online: "<red>Players are online. Moving the data copies what is saved now; run it when nobody is playing."
+  not-sqlite: "<red>This server doesn't use SQLite now (storage.type is <white><type></white>), so there is nothing to move from it."
+  bad-server-id: "<red><server> can't be a server id: use 1 to 64 letters, digits, dots, dashes or underscores, not standalone."
+  started: "<yellow>Copying all Ironroost data from <white><from></white> to <white><to></white>..."
+  done: "<green>Copied <white><rows></white> rows. Now set storage.type to mysql and storage.server-id to <white><server></white> in config.yml and restart. The SQLite file is kept."
+  failed: "<red>Moving the data failed: <white><error></white>"
 
 reload:
   done: "<green>Reloaded: <white><types></white> turret types, <white><problems></white> problems."

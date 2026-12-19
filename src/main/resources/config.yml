@@ -23,8 +23,54 @@ scan-interval-ticks: 5
 # Too low, and a turret may find no target when many creatures are behind walls.
 max-sight-checks-per-scan: 24
 
-# Most seconds before changed turret data is saved (placing and removing save at once).
-autosave-seconds: 30
+# Most seconds before changed turret data is saved (placing and removing save at once). If the server stops
+# without shutting down (a crash or power cut), changes from at most this many seconds (ammo used, for example)
+# can be lost.
+autosave-seconds: 5
+
+# Where turret and drone data is kept. Read at start only: restart after changing it.
+storage:
+  # sqlite = one file in this folder; works with nothing else installed (one server).
+  # mysql  = a MySQL or MariaDB server, so several servers (behind Velocity or BungeeCord) share the same turrets,
+  #          drones and player data. Nothing needs to be installed on the proxy.
+  # To move existing SQLite data into MySQL, run /ir migrate-storage sqlite mysql <server-id> from the console
+  # (with nobody online), then change these settings and restart. The SQLite file is kept.
+  type: sqlite
+  # This server's name in a shared database. With SQLite it stays standalone. With MySQL every server needs its
+  # own (for example lobby, survival, creative); a turret belongs to the server it was placed on.
+  server-id: standalone
+  # Put in front of every table name, so several plugins (or several networks) can share one database.
+  table-prefix: ir_
+  sqlite:
+    # Relative to this plugin's folder. Keep it on the server's own disk, never on a network drive.
+    file: data/ironroost.db
+  mysql:
+    host: localhost
+    port: 3306
+    database: ironroost
+    username: ironroost
+    password: ""
+    # Connections each server keeps open.
+    pool-size: 4
+    connect-timeout-seconds: 10
+    # Extra connection settings for the MySQL driver (mysql-connector-j), for example:
+    #   properties:
+    #     sslMode: REQUIRED
+    #     allowPublicKeyRetrieval: true
+    properties: {}
+  # Shared database only: while a player is on a server, only that server may change their own data (drones,
+  # profile, friends). Moving to another server waits until the old one has saved.
+  lease:
+    # How long a server holds a player's data without renewing it. If a server crashes, its players can carry on
+    # elsewhere after this many seconds.
+    seconds: 30
+    # How often a server renews the players it holds (at most half of seconds).
+    renew-seconds: 10
+    # How long a player who just arrived waits before being told their data is still being synced (it keeps trying).
+    wait-seconds: 10
+  # When this many changes are waiting because the database is slow or down, new turrets can't be placed until
+  # it catches up (nothing waiting is dropped).
+  write-queue-limit: 10000
 
 # Prints more to the console, for finding problems.
 debug: false

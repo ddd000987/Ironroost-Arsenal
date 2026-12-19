@@ -29,8 +29,17 @@ public final class IronroostPlugin extends JavaPlugin {
             return;
         }
         core = new IronroostCore(new BukkitPlatform(this), RandomGenerator.getDefault());
-        core.start();
+        try {
+            core.start();
+        } catch (IllegalStateException e) {
+            getLogger().severe(e.getMessage());
+            getLogger().severe("Ironroost stays off until this is fixed (nothing was changed). Fix it and restart the server.");
+            core = null;
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
         var pm = getServer().getPluginManager();
+        pm.registerEvents(new PlayerListener(core), this);
         pm.registerEvents(new TurretListener(core.turrets()), this);
         pm.registerEvents(new RuleListener(core.turrets()), this);
         pm.registerEvents(new CombatListener(core.turrets()), this);

@@ -60,7 +60,7 @@ class DefaultFilesTest {
         assertTrue(burst.defaults().targets(TargetCategory.MONSTERS));
         assertFalse(burst.defaults().targets(TargetCategory.PLAYERS));
         assertEquals(Priority.CLOSEST, burst.defaults().priority());
-        assertEquals(4, t.platform.repeating.size(), "ticker, autosave, the floating text and the once-a-second upkeep run");
+        assertEquals(5, t.platform.repeating.size(), "ticker, autosave, the floating text, the once-a-second upkeep and the storage tick run");
         assertEquals(t.core.settings().scanIntervalTicks(), t.platform.repeatPeriods.getFirst());
     }
 

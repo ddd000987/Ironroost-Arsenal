@@ -5,6 +5,12 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import tw.sunlittown.ironroost.config.ConfigProblems;
 import tw.sunlittown.ironroost.config.ConfigUpgrader;
+import tw.sunlittown.ironroost.store.StorageException;
+import tw.sunlittown.ironroost.store.StorageService;
+import tw.sunlittown.ironroost.store.StorageSettings;
+import tw.sunlittown.ironroost.store.UnitRecord;
+import tw.sunlittown.ironroost.turret.TurretRecords;
+import tw.sunlittown.ironroost.turret.TurretStore;
 import tw.sunlittown.ironroost.weapon.DroneTypeLoader;
 import tw.sunlittown.ironroost.weapon.StatLayers;
 import tw.sunlittown.ironroost.weapon.UnitCatalog;
@@ -46,6 +52,7 @@ import tw.sunlittown.turrets.menu.DefaultButtons;
 import tw.sunlittown.turrets.menu.Menus;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.platform.Platform;
+import tw.sunlittown.turrets.rule.PlacementRule;
 import tw.sunlittown.turrets.rule.RuleBook;
 import tw.sunlittown.turrets.menu.RuleButtons;
 import tw.sunlittown.turrets.store.TurretRegistry;
@@ -63,7 +70,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.random.RandomGenerator;
 import java.util.stream.Stream;
 
@@ -85,7 +91,11 @@ public final class TurretsCore {
     private volatile UnitCatalog catalog = UnitCatalog.EMPTY;
     private final FilterChain filters = new FilterChain();
     private final CombatHooks hooks = new CombatHooks();
-    private final TurretStorage storage;
+    /** The old data/turrets.yml (Ironroost 0.1 to 0.3): read once and moved into the database. */
+    private final TurretStorage oldFile;
+    private StorageService storage;
+    private TurretStore store;
+    private StorageSettings storageSettings;
     private final TurretService service;
     private final Menus menus;
     private final RuleBook rules;
@@ -105,8 +115,6 @@ public final class TurretsCore {
     private final TurretHeads heads;
     private final RepairService repair;
     private MoneyConfig money = MoneyConfig.DEFAULT;
-    private final AtomicReference<String> pendingSave = new AtomicReference<>();
-    private final Object writeLock = new Object();
 
     private Settings settings;
     private Languages languages;
@@ -115,16 +123,21 @@ public final class TurretsCore {
     private Runnable stopAutosave = () -> { };
     private Runnable stopDisplays = () -> { };
     private Runnable stopUpkeep = () -> { };
-    /** True if turrets.yml could not be read: then nothing is saved, so the file isn't overwritten. */
-    private boolean storageBroken;
+    private Runnable stopStorage = () -> { };
     private List<String> problems = List.of();
     private volatile List<String> reloadErrors = List.of();
 
     public TurretsCore(Platform platform, RandomGenerator random) {
         this.platform = platform;
         this.random = random;
-        this.storage = new TurretStorage(platform.dataFolder().resolve("data").resolve("turrets.yml"), platform.logger());
+        this.oldFile = new TurretStorage(platform.dataFolder().resolve("data").resolve("turrets.yml"), platform.logger());
         this.service = new TurretService(platform, turrets, types, this::requestSave);
+        service.placementRules.add(new PlacementRule() {
+            public String id() { return "storage"; }
+            public Denial check(org.bukkit.entity.Player p, TurretType type, tw.sunlittown.turrets.model.BlockPos pos) {
+                return storage != null && storage.backedUp() ? new Denial("place.storage-busy") : null;
+            }
+        });
         this.menus = new Menus(platform, types);
         BuiltinFilters.registerAll(filters, platform.worlds());
         this.selector = new TargetSelector(platform.worlds(), filters);
@@ -199,21 +212,48 @@ public final class TurretsCore {
     /** The default language (for texts that have no particular reader); {@link Lang#send} picks each reader's own. */
     public Lang lang() { return languages.lang(); }
     public TurretTicker ticker() { return ticker; }
-    public TurretStorage storage() { return storage; }
+    /** The database (null before start and after stop). */
+    public StorageService storage() { return storage; }
+    /** Saves this server's turrets to the database (null before start and after stop). */
+    public TurretStore store() { return store; }
+    /** The storage settings in use (read at start; a reload doesn't change them). */
+    public StorageSettings storageSettings() { return storageSettings; }
     /** The problems found in the files at the last start or reload. */
     public List<String> problems() { return problems; }
-    public boolean storageBroken() { return storageBroken; }
 
     // ------------------------------------------------------------------ life cycle
 
+    /**
+     * Reads the files, opens the database and places the stored turrets. Throws {@link IllegalStateException} (with a
+     * message for the server owner) when the storage settings are wrong or the database can't be used: the plugin then
+     * stays off rather than run without its data.
+     */
     public void start() {
-        apply(readFiles());
+        Loaded files = readFiles();
+        apply(files);
+        if (files.storageProblems().hasErrors()) {
+            throw new IllegalStateException("Ironroost did not start because of the storage settings in config.yml: "
+                    + String.join(" / ", files.storageProblems().errors()));
+        }
+        storageSettings = files.storage();
+        try {
+            storage = StorageService.open(storageSettings, platform.dataFolder(), platform.pluginVersion(), platform::async,
+                    platform::sync, platform::nowMillis, platform.logger());
+        } catch (StorageException e) {
+            throw new IllegalStateException(e.getMessage(), e);
+        }
+        store = new TurretStore(storage, platform::sync, platform.logger());
+        store.onReloaded(this::reloadedFromDatabase);
         List<String> loadProblems = new ArrayList<>();
-        List<Turret> loaded = storage.load(loadProblems);
-        if (loaded == null) {
-            storageBroken = true;
-            platform.logger().severe("Turret data could not be read, so nothing will be saved until the next start, to keep the old data. Check data/turrets.yml.");
-            loaded = List.of();
+        List<Turret> loaded;
+        try {
+            importOldFile(loadProblems);
+            loaded = store.load(loadProblems);
+        } catch (StorageException e) {
+            storage.close();
+            storage = null;
+            store = null;
+            throw new IllegalStateException(e.getMessage(), e);
         }
         for (Turret t : loaded) {
             turrets.add(t);
@@ -223,11 +263,56 @@ public final class TurretsCore {
         }
         turrets.clearDirty();
         List<String> all = new ArrayList<>(problems);
+        all.addAll(files.storageProblems());
         all.addAll(loadProblems);
         problems = List.copyOf(all);
         reportProblems();
         startTasks();
-        platform.logger().info("Ironroost started: " + types.ids().size() + " turret types, " + turrets.size() + " turrets placed.");
+        stopStorage = platform.repeat(storage::tick, 5);
+        platform.logger().info("Ironroost started: " + types.ids().size() + " turret types, " + turrets.size()
+                + " turrets placed; data in " + storage.database().description()
+                + (storage.shared() ? " shared as server '" + storage.serverId() + "'" : "") + ".");
+    }
+
+    /**
+     * Ironroost 0.1 to 0.3 kept turrets in data/turrets.yml. If that file is still there, its turrets go into the
+     * database once and the file is renamed turrets.yml.imported (kept, not deleted). A file that can't be read is
+     * left as it is and reported.
+     */
+    private void importOldFile(List<String> found) throws StorageException {
+        Path file = oldFile.file();
+        if (!Files.exists(file)) {
+            return;
+        }
+        List<String> fileProblems = new ArrayList<>();
+        List<Turret> old = oldFile.load(fileProblems);
+        found.addAll(fileProblems);
+        if (old == null) {
+            found.add("data/turrets.yml (from an older Ironroost) can't be read, so its turrets were not moved into the database."
+                    + " The file is left as it is; fix it and restart to move them.");
+            return;
+        }
+        int added = store.importTurrets(old);
+        try {
+            Files.move(file, file.resolveSibling("turrets.yml.imported"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            found.add("data/turrets.yml could not be renamed after moving its turrets into the database: " + e.getMessage()
+                    + ". Rename or remove it by hand (its turrets are in the database now).");
+        }
+        platform.logger().info("Moved " + added + " turret(s) from data/turrets.yml into the database (" + storage.database().description()
+                + "); the old file is kept as data/turrets.yml.imported.");
+    }
+
+    /** A turret was read again after the database refused a save: take the database's version. */
+    private void reloadedFromDatabase(java.util.UUID id, UnitRecord record) {
+        Turret t = turrets.byId(id);
+        if (t == null) {
+            return;
+        }
+        if (record == null || !TurretRecords.apply(record, t)) {
+            store.forget(id);
+            service.forget(t);
+        }
     }
 
     /**
@@ -248,6 +333,13 @@ public final class TurretsCore {
             return problems;
         }
         reloadErrors = List.of();
+        if (storageSettings != null && !next.storage().equals(storageSettings)) {
+            next.problems().add("config.yml storage: changes to the storage settings take effect after a restart (a reload"
+                    + " never switches databases; to move the data to another database, use /ir migrate-storage)");
+        }
+        for (String p : next.storageProblems()) {
+            next.problems().add(p + " (storage settings are only used at start)");
+        }
         stopTasks();
         try {
             apply(next);
@@ -262,6 +354,9 @@ public final class TurretsCore {
                 problems = List.copyOf(p);
             }
         }
+        if (storage != null) {
+            storage.refreshFingerprint();
+        }
         reportProblems();
         return problems;
     }
@@ -272,20 +367,18 @@ public final class TurretsCore {
      */
     public List<String> reloadErrors() { return reloadErrors; }
 
+    /** Stops the loops, writes every change still waiting to the database and closes it. */
     public void stop() {
         stopTasks();
+        stopStorage.run();
+        stopStorage = () -> { };
         displays.clear();
         heads.clear();
-        if (!storageBroken) {
-            String text = storage.snapshot(turrets.all());
-            pendingSave.set(null);
-            synchronized (writeLock) {
-                try {
-                    storage.write(text);
-                } catch (IOException e) {
-                    platform.logger().severe("Saving turret data on shutdown failed: " + e.getMessage());
-                }
-            }
+        if (storage != null) {
+            store.capture(turrets.all());
+            turrets.clearDirty();
+            storage.close();
+            storage = null;
         }
     }
 
@@ -330,26 +423,13 @@ public final class TurretsCore {
         service.forget(t);
     }
 
-    /** Saves soon, off the main thread. Only the newest snapshot is written. */
+    /** Saves every turret that changed (and every removal) soon, off the main thread. */
     public void requestSave() {
-        if (storageBroken) {
+        if (storage == null || storage.closed()) {
             return;
         }
-        pendingSave.set(storage.snapshot(turrets.all()));
+        store.capture(turrets.all());
         turrets.clearDirty();
-        platform.async(() -> {
-            synchronized (writeLock) {
-                String text = pendingSave.getAndSet(null);
-                if (text != null) {
-                    try {
-                        storage.write(text);
-                    } catch (IOException e) {
-                        platform.logger().severe("Saving turret data failed: " + e.getMessage());
-                        turrets.markDirty();
-                    }
-                }
-            }
-        });
     }
 
     private void reportProblems() {
@@ -363,7 +443,7 @@ public final class TurretsCore {
     /** Everything read from the files, checked, and not in use yet. */
     private record Loaded(YamlConfiguration config, Settings settings, Languages languages, YamlConfiguration menus,
                           Map<String, WeaponDef> weapons, Map<String, TurretType> types, Map<String, UnitTypeDef> drones,
-                          ConfigProblems problems) {
+                          ConfigProblems problems, StorageSettings storage, ConfigProblems storageProblems) {
     }
 
     /**
@@ -381,10 +461,13 @@ public final class TurretsCore {
         Map<String, WeaponDef> readWeapons = Map.of();
         Map<String, TurretType> readTypes = Map.of();
         Map<String, UnitTypeDef> readDrones = Map.of();
+        ConfigProblems storageFound = new ConfigProblems();
+        StorageSettings readStorage = StorageSettings.DEFAULTS;
         try {
             Files.createDirectories(dir);
             config = loadMerged("config.yml", found);
             readSettings = Settings.read(config, found);
+            readStorage = StorageSettings.read(config.getConfigurationSection("storage"), storageFound);
             readLanguages = loadLanguages(config, found);
             menuYaml = loadMerged("menus.yml", found);
 
@@ -411,7 +494,7 @@ public final class TurretsCore {
         if (readLanguages == null) {
             readLanguages = languages != null ? languages : bundledLanguagesOnly(found);
         }
-        return new Loaded(config, readSettings, readLanguages, menuYaml, readWeapons, readTypes, readDrones, found);
+        return new Loaded(config, readSettings, readLanguages, menuYaml, readWeapons, readTypes, readDrones, found, readStorage, storageFound);
     }
 
     /** Puts what {@link #readFiles} read in use. */

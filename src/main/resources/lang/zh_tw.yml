@@ -20,6 +20,7 @@ place:
   outdated-item: "<red>這個 <type><red> 物品是舊的，方塊已經改過，請找管理員換新的。"
   no-permission: "<red>你沒有權限放置 <type><red>。"
   occupied: "<red>這裡已經有砲塔了。"
+  storage-busy: "<red>伺服器現在無法儲存新的砲塔（資料庫跟不上），請稍後再試。"
   blocked-world: "<red>這個世界（<world>）不能放砲塔。"
   towny-own-town: "<red>砲塔只能放在你自己的城鎮裡。"
   towny-other-town: "<red>砲塔不能放在別人的城鎮裡。"
@@ -418,6 +419,8 @@ root-help:
   help: "<yellow>/<label> help</yellow> <gray>這份清單"
   turret: "<yellow>/<label> turret help</yellow> <gray>砲塔指令"
   reload: "<yellow>/<label> reload</yellow> <gray>重新載入設定與語言檔"
+  status: "<yellow>/<label> status</yellow> <gray>版本、儲存方式、其他伺服器與選配插件"
+  migrate: "<yellow>/<label> migrate-storage sqlite mysql <伺服器名稱></yellow> <gray>把所有資料從 SQLite 複製到 MySQL（後台）"
 help:
   header: "<gold>Ironroost 砲塔指令："
   help: "<yellow>/<label> help</yellow> <gray>顯示這個說明"
@@ -485,6 +488,36 @@ info:
 
 tp:
   done: "<green>已傳送到砲塔 <id>。"
+
+storage:
+  syncing: "<yellow>你上一台伺服器還在儲存你的 Ironroost 資料，無人機和設定稍後就能使用。"
+  lease-lost: "<red>現在無法儲存你的 Ironroost 資料（資料庫沒有回應）。你的無人機已經收回，資料庫恢復後就能再使用。"
+status:
+  header: "<gold>Ironroost <white><version></white>"
+  storage: "<gray>儲存方式：<white><where></white>"
+  server: "<gray>伺服器名稱：<white><server></white><gray>（<mode>）"
+  mode-shared: "和其他伺服器共用"
+  mode-standalone: "只有這台伺服器"
+  database-ok: "<gray>資料庫：<green>已連線"
+  database-down: "<gray>資料庫：<red>沒有回應</red> <gray>（<error>）"
+  writes: "<gray>等待儲存的變更：<white><count>"
+  leases: "<gray>這台伺服器管理的玩家資料：<white><held></white><gray>，等待中：<white><waiting>"
+  servers: "<gray>其他使用這個資料庫的伺服器：<white><count>"
+  config-same: "<gray>武器與設備設定檔：<green>每台伺服器都一樣"
+  config-different: "<gray>武器與設備設定檔：<red>和 <white><servers></white> 不一樣"
+  turrets: "<gray>砲塔：這台伺服器 <white><here></white><gray> 座"
+  plugins: "<gray>選配插件：<white><plugins>"
+  plugin-found: "<green><name>"
+  plugin-missing: "<gray><name>（未偵測到）"
+migrate:
+  usage: "<red>用法：/<label> migrate-storage sqlite mysql <伺服器名稱>"
+  console-only: "<red>請在伺服器後台執行。"
+  players-online: "<red>還有玩家在線上。搬移只會複製目前已儲存的資料，請在沒有人玩的時候執行。"
+  not-sqlite: "<red>這台伺服器現在不是用 SQLite（storage.type 是 <white><type></white>），沒有可以搬出的資料。"
+  bad-server-id: "<red><server> 不能當伺服器名稱：請用 1 到 64 個英文字母、數字、點、連字號或底線，而且不能是 standalone。"
+  started: "<yellow>正在把所有 Ironroost 資料從 <white><from></white> 複製到 <white><to></white>……"
+  done: "<green>已複製 <white><rows></white> 筆資料。接著在 config.yml 把 storage.type 改成 mysql、storage.server-id 改成 <white><server></white>，然後重新啟動。SQLite 檔案會保留。"
+  failed: "<red>搬移資料失敗：<white><error></white>"
 
 reload:
   done: "<green>已重新讀取設定：<white><types></white> 種砲塔，<white><problems></white> 個問題。"

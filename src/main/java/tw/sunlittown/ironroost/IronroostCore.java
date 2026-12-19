@@ -1,7 +1,10 @@
 package tw.sunlittown.ironroost;
 
 import tw.sunlittown.ironroost.core.GameClock;
+import org.bukkit.entity.Player;
 import tw.sunlittown.ironroost.core.UnitPorts;
+import tw.sunlittown.ironroost.store.PlayerLeases;
+import tw.sunlittown.ironroost.store.StorageService;
 import tw.sunlittown.ironroost.turret.TurretAdapter;
 import tw.sunlittown.ironroost.weapon.UnitCatalog;
 import tw.sunlittown.turrets.TurretsCore;
@@ -10,6 +13,7 @@ import tw.sunlittown.turrets.platform.Platform;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import java.util.random.RandomGenerator;
 
 /**
@@ -35,14 +39,65 @@ public final class IronroostCore {
         units.register(new TurretAdapter(turrets));
     }
 
-    /** Starts everything. Calling it while already running does nothing. */
+    /**
+     * Starts everything. Calling it while already running does nothing. Throws {@link IllegalStateException} with a
+     * message for the server owner when the storage can't be used (nothing is left running then).
+     */
     public void start() {
         if (running) {
             return;
         }
         clockTask = platform.repeat(clock::advance, 1);
-        turrets.start();
+        try {
+            turrets.start();
+        } catch (RuntimeException e) {
+            clockTask.run();
+            clockTask = null;
+            throw e;
+        }
         running = true;
+        StorageService storage = turrets.storage();
+        storage.leases().addListener(new PlayerLeases.Listener() {
+            @Override
+            public void stillWaiting(UUID player) {
+                Player p = platform.player(player);
+                if (p != null) {
+                    turrets.lang().send(p, "storage.syncing");
+                }
+            }
+
+            @Override
+            public void lost(UUID player) {
+                Player p = platform.player(player);
+                if (p != null) {
+                    turrets.lang().send(p, "storage.lease-lost");
+                }
+            }
+        });
+        for (Player p : platform.onlinePlayers()) {
+            storage.leases().joined(p.getUniqueId());
+        }
+    }
+
+    /** A player joined: in a shared database this server asks for their data lease. */
+    public void playerJoined(UUID player) {
+        StorageService storage = turrets.storage();
+        if (running && storage != null) {
+            storage.leases().joined(player);
+        }
+    }
+
+    /** A player left (or moved to another server): their waiting writes are saved, then their lease is given up. */
+    public void playerLeft(UUID player) {
+        StorageService storage = turrets.storage();
+        if (running && storage != null) {
+            storage.leases().left(player, () -> storage.queue().drain(true));
+        }
+    }
+
+    /** The storage (null while stopped). */
+    public StorageService storage() {
+        return turrets.storage();
     }
 
     /** Stops everything and saves. Calling it while stopped does nothing. */

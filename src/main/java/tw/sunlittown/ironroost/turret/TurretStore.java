@@ -1,0 +1,264 @@
+package tw.sunlittown.ironroost.turret;
+
+import tw.sunlittown.ironroost.store.StorageException;
+import tw.sunlittown.ironroost.store.StorageService;
+import tw.sunlittown.ironroost.store.UnitRecord;
+import tw.sunlittown.ironroost.store.WriteQueue;
+import tw.sunlittown.ironroost.store.WriteResult;
+import tw.sunlittown.turrets.model.Turret;
+
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.Executor;
+import java.util.logging.Logger;
+
+/**
+ * Saves this server's turrets to the database. Each save compares every turret with what was last sent to the
+ * database and queues only the ones that changed, each with its next revision; removed turrets are queued as
+ * removals. Turret features keep changing turrets as before and only say "something changed" — they don't need to
+ * know about the database.
+ *
+ * <p>When the database refuses a write because the stored turret is newer (another server or an admin changed it),
+ * the turret is read again and the database's values are put in the placed turret, rather than overwriting them.
+ * When the turret was removed in the database, it is taken off this server's list (its block stays).
+ */
+public final class TurretStore {
+
+    /** What a turret's revision is in the database, and what was last sent for it. */
+    private record Sent(UnitRecord record) {
+    }
+
+    /** Told when a turret was read again from the database: put the record in it (null = it is gone). Main thread. */
+    public interface Reloaded {
+        void reloaded(UUID id, UnitRecord record);
+    }
+
+    public static final String KEY_PREFIX = "unit:";
+
+    private final StorageService storage;
+    private final String serverId;
+    private final Logger logger;
+    private final Executor main;
+    private final Map<UUID, Sent> sent = new HashMap<>();
+    private Reloaded reloaded = (id, r) -> { };
+
+    public TurretStore(StorageService storage, Executor main, Logger logger) {
+        this.storage = storage;
+        this.serverId = storage.serverId();
+        this.main = main;
+        this.logger = logger;
+        storage.onRefused(KEY_PREFIX, this::refused);
+    }
+
+    public void onReloaded(Reloaded r) {
+        this.reloaded = r;
+    }
+
+    public StorageService storage() {
+        return storage;
+    }
+
+    /** Reads this server's turrets. Fails (rather than returning none) when the database can't be read. Start only. */
+    public List<Turret> load(List<String> problems) throws StorageException {
+        List<UnitRecord> records;
+        try {
+            records = storage.units().loadTurrets(serverId);
+        } catch (SQLException e) {
+            throw new StorageException("Reading the turrets from " + storage.database().description() + " failed: " + e.getMessage(), e);
+        }
+        List<Turret> out = new ArrayList<>();
+        Set<tw.sunlittown.turrets.model.BlockPos> taken = new HashSet<>();
+        for (UnitRecord r : records) {
+            try {
+                Turret t = TurretRecords.fromRecord(r);
+                if (!taken.add(t.pos())) {
+                    problems.add("Turret " + t.shortId() + " is stored at the same block as another turret; it is not placed (its data is kept)");
+                    continue;
+                }
+                out.add(t);
+                sent.put(t.id(), new Sent(r));
+            } catch (RuntimeException e) {
+                problems.add("Turret " + r.unitId() + " could not be read (" + e.getMessage() + "); it is not placed, but the data is kept");
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Adds turrets read from somewhere else (the old data/turrets.yml) that the database doesn't have yet, writing
+     * them at once. Returns how many were added.
+     */
+    public int importTurrets(Collection<Turret> turrets) throws StorageException {
+        int added = 0;
+        try {
+            for (Turret t : turrets) {
+                if (storage.units().state(t.id()).exists()) {
+                    continue;
+                }
+                UnitRecord r = TurretRecords.toRecord(t, serverId, 1);
+                WriteResult result = storage.units().save(r, 0, serverId);
+                if (result == WriteResult.DONE) {
+                    added++;
+                }
+            }
+        } catch (SQLException e) {
+            throw new StorageException("Writing the old turrets to " + storage.database().description() + " failed: " + e.getMessage(), e);
+        }
+        return added;
+    }
+
+    /** Queues every turret that changed since the last save, and every removal. Main thread. Returns the number queued. */
+    public int capture(Collection<Turret> turrets) {
+        int queued = 0;
+        Set<UUID> present = new HashSet<>();
+        for (Turret t : turrets) {
+            present.add(t.id());
+        }
+        for (UUID id : new ArrayList<>(sent.keySet())) {
+            if (!present.contains(id)) {
+                long rev = sent.remove(id).record().revision();
+                storage.queue().add(new Delete(id, rev, rev + 1));
+                queued++;
+            }
+        }
+        for (Turret t : turrets) {
+            Sent last = sent.get(t.id());
+            long rev = last == null ? 0 : last.record().revision();
+            UnitRecord now = TurretRecords.toRecord(t, serverId, rev + 1);
+            if (last != null && last.record().sameContent(now)) {
+                continue;
+            }
+            sent.put(t.id(), new Sent(now));
+            storage.queue().add(new Save(now, rev));
+            queued++;
+        }
+        if (queued > 0) {
+            storage.requestDrain();
+        }
+        return queued;
+    }
+
+    /** The revision last sent for a turret (0 if never). */
+    public long revision(UUID id) {
+        Sent s = sent.get(id);
+        return s == null ? 0 : s.record().revision();
+    }
+
+    /** Forgets a turret without removing it from the database (it left this server's list some other way). */
+    public void forget(UUID id) {
+        sent.remove(id);
+        storage.queue().cancel(KEY_PREFIX + id);
+    }
+
+    private void refused(WriteQueue.Op op, WriteResult result) {
+        UUID id = UUID.fromString(op.key().substring(KEY_PREFIX.length()));
+        Optional<UnitRecord> fresh;
+        try {
+            fresh = storage.units().load(id);
+        } catch (SQLException e) {
+            logger.warning("Turret " + id + " was changed elsewhere and reading it again failed (" + e.getMessage()
+                    + "); it is read again on the next refused save.");
+            return;
+        }
+        UnitRecord r = fresh.orElse(null);
+        if (r != null && (r.location() == null || !serverId.equals(r.location().serverId()))) {
+            r = null; // it belongs to another server now
+        }
+        if (op instanceof Delete && r != null) {
+            // the turret is gone from this server's world, so its row must go too: remove the newer version
+            logger.warning("Turret " + id + " was changed in the database by someone else while it was being removed here;"
+                    + " removing the newer version too.");
+            storage.queue().add(new Delete(id, r.revision(), r.revision() + 1));
+            return;
+        }
+        UnitRecord finalRecord = r;
+        logger.warning("Turret " + id + " was " + (finalRecord == null ? "removed" : "changed") + " in the database by someone else ("
+                + result + "); this server takes the database's version instead of overwriting it.");
+        main.execute(() -> {
+            storage.queue().cancel(op.key());
+            if (finalRecord == null) {
+                sent.remove(id);
+            } else {
+                sent.put(id, new Sent(finalRecord));
+            }
+            reloaded.reloaded(id, finalRecord);
+        });
+    }
+
+    /** Writes a turret if the database still has {@code expected}. */
+    final class Save implements WriteQueue.Op {
+        final UnitRecord record;
+        final long expected;
+
+        Save(UnitRecord record, long expected) {
+            this.record = record;
+            this.expected = expected;
+        }
+
+        @Override public String key() { return KEY_PREFIX + record.unitId(); }
+
+        @Override public WriteResult run() throws SQLException {
+            return storage.units().save(record, expected, serverId);
+        }
+
+        @Override public WriteQueue.Op merge(WriteQueue.Op newer) {
+            if (newer instanceof Save s) {
+                return new Save(s.record, expected);
+            }
+            if (newer instanceof Delete d) {
+                return expected == 0 ? new Nothing(key()) : new Delete(d.id, expected, d.newRevision);
+            }
+            return newer;
+        }
+
+        @Override public String describe() {
+            return "turret " + record.unitId().toString().substring(0, 8) + " revision " + record.revision();
+        }
+    }
+
+    /** Removes a turret if the database still has {@code expected}. */
+    final class Delete implements WriteQueue.Op {
+        final UUID id;
+        final long expected;
+        final long newRevision;
+
+        Delete(UUID id, long expected, long newRevision) {
+            this.id = id;
+            this.expected = expected;
+            this.newRevision = newRevision;
+        }
+
+        @Override public String key() { return KEY_PREFIX + id; }
+
+        @Override public WriteResult run() throws SQLException {
+            if (expected == 0) {
+                return WriteResult.DONE;
+            }
+            WriteResult r = storage.units().delete(id, expected, newRevision, serverId);
+            return r == WriteResult.GONE ? WriteResult.DONE : r; // already removed is what we wanted
+        }
+
+        @Override public WriteQueue.Op merge(WriteQueue.Op newer) {
+            return this; // a removed turret's id is never used again
+        }
+
+        @Override public String describe() {
+            return "removal of turret " + id.toString().substring(0, 8);
+        }
+    }
+
+    /** A turret placed and removed before it was ever written: nothing to do. */
+    record Nothing(String key) implements WriteQueue.Op {
+        @Override public WriteResult run() { return WriteResult.DONE; }
+        @Override public WriteQueue.Op merge(WriteQueue.Op newer) { return this; }
+        @Override public String describe() { return "nothing"; }
+    }
+}

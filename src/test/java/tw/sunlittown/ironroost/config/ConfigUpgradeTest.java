@@ -135,12 +135,12 @@ class ConfigUpgradeTest {
         TestCore t = new TestCore(dir);
         String text = Files.readString(dir.resolve("config.yml"))
                 .replace("scan-interval-ticks: 5", "scan-interval-ticks: 9")
-                .replace("autosave-seconds: 30\n", "");
+                .replace("autosave-seconds: 5\n", "");
         Files.writeString(dir.resolve("config.yml"), text);
         t.core.reload();
         YamlConfiguration c = config(dir);
         assertEquals(9, c.getInt("scan-interval-ticks"));
-        assertEquals(30, c.getInt("autosave-seconds"), "a removed setting comes back with its default");
+        assertEquals(5, c.getInt("autosave-seconds"), "a removed setting comes back with its default");
         assertEquals(9, t.core.settings().scanIntervalTicks());
         assertEquals(List.of(), t.core.problems());
     }

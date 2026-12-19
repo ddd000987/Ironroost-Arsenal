@@ -28,6 +28,14 @@ public interface Platform {
     /** Runs off the main thread (for file writes). */
     void async(Runnable task);
 
+    /**
+     * Runs on the main thread: at once when called on it, otherwise as soon as the server gets to it (results of
+     * database work that change game state come back this way).
+     */
+    default void sync(Runnable task) {
+        task.run();
+    }
+
     /** True if this is the server's main thread. */
     boolean isMainThread();
 
@@ -56,6 +64,16 @@ public interface Platform {
 
     /** Teleports a player to stand on top of the block. */
     void teleport(Player player, tw.sunlittown.turrets.model.BlockPos pos);
+
+    /** True if a plugin of this name is installed and enabled (for /ir status). */
+    default boolean hasPlugin(String name) {
+        return false;
+    }
+
+    /** The plugin's version (for the database's record of who set up which tables). */
+    default String pluginVersion() {
+        return "dev";
+    }
 
     /** The wall-clock time in milliseconds. Tests set their own. */
     default long nowMillis() {

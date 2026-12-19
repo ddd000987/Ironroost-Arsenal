@@ -2,9 +2,18 @@ package tw.sunlittown.ironroost.command;
 
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.command.TabExecutor;
 import tw.sunlittown.ironroost.IronroostCore;
+import tw.sunlittown.ironroost.store.Database;
+import tw.sunlittown.ironroost.store.StorageException;
+import tw.sunlittown.ironroost.store.StorageMigrator;
+import tw.sunlittown.ironroost.store.StorageService;
+import tw.sunlittown.ironroost.store.StorageSettings;
+import tw.sunlittown.ironroost.store.StorageType;
 import tw.sunlittown.turrets.command.TurretCommand;
+import tw.sunlittown.turrets.config.Lang;
+import tw.sunlittown.turrets.platform.Platform;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -13,12 +22,17 @@ import java.util.Locale;
 
 /**
  * /ironroost (alias /ir): the one command. {@code /ir turret ...} runs the turret commands, {@code /ir reload}
- * reloads everything and {@code /ir help} lists what the sender may use. Drone commands join in a later milestone.
+ * reloads everything, {@code /ir status} shows the version, storage and other servers, {@code /ir migrate-storage}
+ * copies the data from SQLite to MySQL, and {@code /ir help} lists what the sender may use. Drone commands join in
+ * a later milestone.
  */
 public final class IronroostCommand implements TabExecutor {
 
-    public static final List<String> SUBCOMMANDS = List.of("help", "turret", "reload");
+    public static final List<String> SUBCOMMANDS = List.of("help", "turret", "reload", "status", "migrate-storage");
     static final String RELOAD_PERMISSION = "ironroost.turret.command.reload";
+    static final String STATUS_PERMISSION = "ironroost.command.status";
+    /** The optional plugins /ir status reports. */
+    public static final List<String> OPTIONAL_PLUGINS = List.of("Vault", "WorldGuard", "Towny", "Lands", "GriefPrevention", "PlaceholderAPI");
 
     private final IronroostCore core;
     private final TurretCommand turret;
@@ -35,19 +49,125 @@ public final class IronroostCommand implements TabExecutor {
             case "help" -> help(sender, label);
             case "turret", "turrets" -> turret.onCommand(sender, command, label + " turret", rest(args));
             case "reload" -> turret.onCommand(sender, command, label + " turret", new String[] {"reload"});
-            default -> core.turrets().lang().send(sender, "command.unknown", "label", label);
+            case "status" -> status(sender);
+            case "migrate-storage" -> migrate(sender, label, rest(args));
+            default -> lang().send(sender, "command.unknown", "label", label);
         }
         return true;
     }
 
+    private Lang lang() {
+        return core.turrets().lang();
+    }
+
     private void help(CommandSender s, String label) {
-        var lang = core.turrets().lang();
+        var lang = lang();
         lang.send(s, "root-help.header");
         s.sendMessage(lang.get("root-help.help", "label", label));
         s.sendMessage(lang.get("root-help.turret", "label", label));
         if (s.hasPermission(RELOAD_PERMISSION)) {
             s.sendMessage(lang.get("root-help.reload", "label", label));
         }
+        if (s.hasPermission(STATUS_PERMISSION)) {
+            s.sendMessage(lang.get("root-help.status", "label", label));
+        }
+        if (s instanceof ConsoleCommandSender) {
+            s.sendMessage(lang.get("root-help.migrate", "label", label));
+        }
+    }
+
+    private void status(CommandSender s) {
+        if (!s.hasPermission(STATUS_PERMISSION)) {
+            lang().send(s, "command.no-permission");
+            return;
+        }
+        Lang l = lang();
+        Platform platform = core.platform();
+        s.sendMessage(l.get("status.header", "version", platform.pluginVersion()));
+        StorageService storage = core.turrets().storage();
+        if (storage != null) {
+            StorageService.Status st = storage.status();
+            s.sendMessage(l.get("status.storage", "where", st.where()));
+            s.sendMessage(l.get("status.server", "server", st.serverId(),
+                    "mode", l.get(st.shared() ? "status.mode-shared" : "status.mode-standalone")));
+            s.sendMessage(st.connected() ? l.get("status.database-ok")
+                    : l.get("status.database-down", "error", st.lastError() == null ? "?" : st.lastError()));
+            s.sendMessage(l.get("status.writes", "count", st.pendingWrites()));
+            if (st.shared()) {
+                s.sendMessage(l.get("status.leases", "held", st.leasesHeld(), "waiting", st.playersWaiting()));
+                s.sendMessage(l.get("status.servers", "count", st.otherServers()));
+                s.sendMessage(st.configMismatches().isEmpty() ? l.get("status.config-same")
+                        : l.get("status.config-different", "servers", String.join("; ", st.configMismatches())));
+            }
+        }
+        s.sendMessage(l.get("status.turrets", "here", core.turrets().turrets().size()));
+        net.kyori.adventure.text.Component plugins = net.kyori.adventure.text.Component.empty();
+        boolean first = true;
+        for (String name : OPTIONAL_PLUGINS) {
+            if (!first) {
+                plugins = plugins.append(net.kyori.adventure.text.Component.text(", ", net.kyori.adventure.text.format.NamedTextColor.GRAY));
+            }
+            first = false;
+            plugins = plugins.append(l.get(platform.hasPlugin(name) ? "status.plugin-found" : "status.plugin-missing", "name", name));
+        }
+        s.sendMessage(l.get("status.plugins", "plugins", plugins));
+    }
+
+    /** /ir migrate-storage sqlite mysql &lt;server-id&gt;: copies everything from this server's SQLite file to MySQL. */
+    private void migrate(CommandSender s, String label, String[] args) {
+        Lang l = lang();
+        if (!(s instanceof ConsoleCommandSender)) {
+            l.send(s, "migrate.console-only");
+            return;
+        }
+        if (args.length != 3 || StorageType.parse(args[0]) != StorageType.SQLITE || StorageType.parse(args[1]) != StorageType.MYSQL) {
+            l.send(s, "migrate.usage", "label", label);
+            return;
+        }
+        String serverId = args[2];
+        if (!serverId.matches("[A-Za-z0-9_.-]{1,64}") || serverId.equalsIgnoreCase(StorageSettings.STANDALONE)) {
+            l.send(s, "migrate.bad-server-id", "server", serverId);
+            return;
+        }
+        StorageService storage = core.turrets().storage();
+        StorageSettings settings = core.turrets().storageSettings();
+        if (storage == null || settings == null) {
+            l.send(s, "migrate.failed", "error", "the storage is not running");
+            return;
+        }
+        if (settings.type() != StorageType.SQLITE) {
+            l.send(s, "migrate.not-sqlite", "type", settings.type().key());
+            return;
+        }
+        Platform platform = core.platform();
+        if (!platform.onlinePlayers().isEmpty()) {
+            l.send(s, "migrate.players-online");
+            return;
+        }
+        core.turrets().requestSave();
+        StorageSettings target = settings.withType(StorageType.MYSQL).withServerId(serverId);
+        l.send(s, "migrate.started", "from", settings.describe(), "to", target.describe());
+        platform.async(() -> {
+            String error = null;
+            int rows = 0;
+            try {
+                storage.flush(10_000);
+                try (Database to = Database.open(target, platform.dataFolder())) {
+                    rows = StorageMigrator.copy(storage.database(), to, serverId, platform.pluginVersion()).total();
+                }
+            } catch (StorageException | RuntimeException e) {
+                error = e.getMessage();
+            }
+            String finalError = error;
+            int finalRows = rows;
+            platform.sync(() -> {
+                if (finalError != null) {
+                    l.send(s, "migrate.failed", "error", finalError);
+                } else {
+                    l.send(s, "migrate.done", "rows", finalRows, "server", serverId);
+                }
+            });
+        });
     }
 
     @Override
@@ -56,7 +176,9 @@ public final class IronroostCommand implements TabExecutor {
             String typed = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
             List<String> out = new ArrayList<>();
             for (String sub : SUBCOMMANDS) {
-                if (sub.equals("reload") && !s.hasPermission(RELOAD_PERMISSION)) {
+                if (sub.equals("reload") && !s.hasPermission(RELOAD_PERMISSION)
+                        || sub.equals("status") && !s.hasPermission(STATUS_PERMISSION)
+                        || sub.equals("migrate-storage") && !(s instanceof ConsoleCommandSender)) {
                     continue;
                 }
                 if (sub.startsWith(typed)) {
@@ -67,6 +189,13 @@ public final class IronroostCommand implements TabExecutor {
         }
         if (args[0].equalsIgnoreCase("turret") || args[0].equalsIgnoreCase("turrets")) {
             return turret.onTabComplete(s, command, label + " turret", rest(args));
+        }
+        if (args[0].equalsIgnoreCase("migrate-storage") && s instanceof ConsoleCommandSender) {
+            return switch (args.length) {
+                case 2 -> List.of("sqlite");
+                case 3 -> List.of("mysql");
+                default -> List.of();
+            };
         }
         return List.of();
     }

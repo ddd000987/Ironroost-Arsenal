@@ -111,6 +111,11 @@ public final class AmmoStock {
         return Map.copyOf(rounds);
     }
 
+    /** Every kind and its rounds, in the order they are kept (the order "anything else" is used up in). */
+    public Map<String, Long> entries() {
+        return java.util.Collections.unmodifiableMap(new LinkedHashMap<>(rounds));
+    }
+
     public void clear() {
         rounds.clear();
     }
