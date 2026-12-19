@@ -3,7 +3,7 @@ package tw.sunlittown.ironroost.store;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tw.sunlittown.ironroost.turret.TurretRecords;
-import tw.sunlittown.turrets.model.Priority;
+import tw.sunlittown.ironroost.target.Priority;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.testkit.Mocks;
 import tw.sunlittown.turrets.testkit.TestCore;

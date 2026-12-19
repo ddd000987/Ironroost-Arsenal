@@ -4,6 +4,8 @@ import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.MemoryConfiguration;
 import org.bukkit.entity.LivingEntity;
+import tw.sunlittown.ironroost.target.Categorizer;
+import tw.sunlittown.ironroost.target.Friends;
 import tw.sunlittown.turrets.config.Merge;
 import tw.sunlittown.turrets.platform.Visuals;
 import tw.sunlittown.turrets.platform.WorldBridge;
@@ -25,12 +27,6 @@ public final class SiegeAttack implements AttackBehavior {
 
     public static final String ID = "siege";
 
-    /**
-     * Rules even the widest splash keeps: dead or unknown things, the game-mode and bypass-permission settings,
-     * and players that peacekeeping protects.
-     */
-    static final java.util.Set<String> SPARED_BY_ANY_SPLASH = java.util.Set.of("valid", "game-mode", "bypass", "peacekeeping", "no-pvp");
-
     /** Who the blast hurts. */
     public enum Splash {
         /** Only the entity the shell was aimed at. */
@@ -39,8 +35,8 @@ public final class SiegeAttack implements AttackBehavior {
         VALID_TARGETS,
         /**
          * Everything except the turret's friends (owner, trusted, town, pets), whatever the turret's own target
-         * choices. Still spares bypass-permission and creative/spectator players (per the targeting settings) and
-         * players that peacekeeping protects.
+         * choices. Still keeps every safety rule: bypass-permission and creative/spectator players (per the targeting
+         * settings), no-PvP areas, protection plugins and players that peacekeeping protects.
          */
         EVERYONE_EXCEPT_FRIENDS
     }
@@ -195,13 +191,18 @@ public final class SiegeAttack implements AttackBehavior {
         }
     }
 
-    private boolean hurts(FireContext ctx, Rules r, LivingEntity aimedAt, LivingEntity e, Location at) {
+    /**
+     * Who the blast may hurt, checked again where it landed (plan R08): even the aimed-at target must still pass the
+     * rules there, and the widest splash still keeps every safety rule (no-PvP areas, protection plugins, game mode,
+     * bypass, peacekeeping).
+     */
+    boolean hurts(FireContext ctx, Rules r, LivingEntity aimedAt, LivingEntity e, Location at) {
         return switch (r.splash()) {
-            case TARGET_ONLY -> e == aimedAt;
-            case VALID_TARGETS -> selector.allowed(ctx.turret(), ctx.type(), ctx.stats(), e, at);
+            case TARGET_ONLY -> e == aimedAt && selector.allowed(ctx.turret(), ctx.type(), ctx.stats(), e, at, ctx.muzzle());
+            case VALID_TARGETS -> selector.allowed(ctx.turret(), ctx.type(), ctx.stats(), e, at, ctx.muzzle());
             case EVERYONE_EXCEPT_FRIENDS -> Categorizer.of(e, ctx.type().targeting()) != null
-                    && !friends.isFriend(ctx.turret(), e, r.friends())
-                    && selector.allowedBy(ctx.turret(), ctx.type(), ctx.stats(), e, at, SPARED_BY_ANY_SPLASH);
+                    && !friends.isFriend(new TurretShooter(ctx.turret(), ctx.type(), ctx.stats()), e, r.friends())
+                    && selector.safe(ctx.turret(), ctx.type(), ctx.stats(), e, at, ctx.muzzle());
         };
     }
 

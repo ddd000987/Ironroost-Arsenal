@@ -97,6 +97,14 @@ public interface Platform {
         return RegionBridge.NONE;
     }
 
+    /**
+     * Hooks for the protection plugins besides WorldGuard and Towny (Lands, GriefPrevention) that are installed; empty
+     * when none is.
+     */
+    default java.util.List<tw.sunlittown.ironroost.hooks.ProtectionHook> protectionHooks() {
+        return java.util.List.of();
+    }
+
     /** True if the world's own setting lets players fight each other there (true for an unknown world). */
     default boolean worldPvp(String world) {
         return true;

@@ -1,5 +1,8 @@
 package tw.sunlittown.turrets.model;
 
+import tw.sunlittown.ironroost.target.Priority;
+import tw.sunlittown.ironroost.target.TargetCategory;
+
 import java.util.EnumMap;
 import java.util.Map;
 

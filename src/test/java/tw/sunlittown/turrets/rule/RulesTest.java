@@ -20,7 +20,7 @@ import tw.sunlittown.turrets.combat.TargetSelector;
 import tw.sunlittown.turrets.combat.CombatHooks;
 import tw.sunlittown.turrets.listener.RuleListener;
 import tw.sunlittown.turrets.model.BlockPos;
-import tw.sunlittown.turrets.model.TargetCategory;
+import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.platform.TownBridge;
 import tw.sunlittown.turrets.testkit.Mocks;
@@ -86,8 +86,8 @@ class RulesTest {
         var muzzle = t.platform.muzzle(tu.pos(), t.burst().muzzleHeight());
         List<LivingEntity> out = new ArrayList<>();
         for (LivingEntity e : t.platform.nearby(muzzle, stats.range())) {
-            var ctx = new tw.sunlittown.turrets.combat.TargetContext(tu, t.burst(), stats, e,
-                    tw.sunlittown.turrets.combat.Categorizer.of(e, t.burst().targeting()),
+            var ctx = new tw.sunlittown.ironroost.target.TargetContext(new tw.sunlittown.turrets.combat.TurretShooter(tu, t.burst(), stats), e,
+                    tw.sunlittown.ironroost.target.Categorizer.of(e, t.burst().targeting()),
                     TargetSelector.aimPoint(e).distanceSquared(muzzle), muzzle);
             if (t.core.filters().cheapRejection(ctx) == null && t.core.filters().expensiveRejection(ctx) == null) {
                 out.add(e);

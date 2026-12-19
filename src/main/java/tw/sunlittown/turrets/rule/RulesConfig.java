@@ -21,7 +21,9 @@ public record RulesConfig(
         Limits limits,
         Spacing spacing,
         NearTurret nearTurret,
-        NoPvp noPvp) {
+        NoPvp noPvp,
+        Lands lands,
+        GriefPrevention griefPrevention) {
 
     public record Trusted(boolean enabled, int maxEntries, boolean canOpenMenu, boolean canEditList,
                           boolean spareTrustedPets) {
@@ -56,8 +58,46 @@ public record RulesConfig(
                         boolean protectSameNation, boolean protectAllies) {
     }
 
-    /** Where players can't fight each other, turrets leave players alone. Each source can be switched off. */
-    public record NoPvp(boolean enabled, boolean world, boolean towny, boolean worldGuard) {
+    /**
+     * Where players can't fight each other, turrets leave players alone. Each source can be switched off.
+     * {@code requiredPlugins}: protection plugins that must be installed and working before units hurt players.
+     */
+    public record NoPvp(boolean enabled, boolean world, boolean towny, boolean worldGuard, boolean lands,
+                        boolean griefPrevention, Set<String> requiredPlugins) {
+        public NoPvp(boolean enabled, boolean world, boolean towny, boolean worldGuard) {
+            this(enabled, world, towny, worldGuard, true, true, Set.of());
+        }
+    }
+
+    /** Lands (optional): friends in the owner's lands and nation, and animals in claimed land. */
+    public record Lands(boolean enabled, boolean protectSameLand, boolean protectSameNation, boolean protectClaimedAnimals) {
+    }
+
+    /** GriefPrevention (optional): animals in claims the owner has no container trust in. */
+    public record GriefPrevention(boolean enabled, boolean protectClaimedAnimals) {
+    }
+
+    /** What the shared protection rules (plan 3.2 ProtectionHook) take from these settings. */
+    public tw.sunlittown.ironroost.hooks.ProtectionHooks.Settings protection() {
+        Set<String> pvpFrom = new LinkedHashSet<>();
+        if (noPvp.worldGuard()) pvpFrom.add("worldguard");
+        if (noPvp.towny()) pvpFrom.add("towny");
+        if (noPvp.lands()) pvpFrom.add("lands");
+        if (noPvp.griefPrevention()) pvpFrom.add("griefprevention");
+        Set<String> animals = new LinkedHashSet<>();
+        if (lands.protectClaimedAnimals()) animals.add("lands");
+        if (griefPrevention.protectClaimedAnimals()) animals.add("griefprevention");
+        Set<String> disabled = new LinkedHashSet<>();
+        if (!towny.enabled()) disabled.add("towny");
+        if (!lands.enabled()) disabled.add("lands");
+        if (!griefPrevention.enabled()) disabled.add("griefprevention");
+        return new tw.sunlittown.ironroost.hooks.ProtectionHooks.Settings(noPvp.enabled(), noPvp.world(), pvpFrom,
+                noPvp.requiredPlugins(),
+                Map.of("towny", new tw.sunlittown.ironroost.hooks.ProtectionHooks.RelationRules(
+                                towny.protectSameTown(), towny.protectSameNation(), towny.protectAllies()),
+                        "lands", new tw.sunlittown.ironroost.hooks.ProtectionHooks.RelationRules(
+                                lands.protectSameLand(), lands.protectSameNation(), false)),
+                animals, disabled);
     }
 
     public record Worlds(boolean whitelist, Set<String> list, boolean stopExistingTurrets) {
@@ -81,6 +121,9 @@ public record RulesConfig(
             return Math.max(noPlaceRadius, terrainRadius);
         }
     }
+
+    /** The protection plugins Ironroost knows (lower case). */
+    public static final Set<String> KNOWN_PROTECTION = Set.of("worldguard", "towny", "lands", "griefprevention");
 
     public static RulesConfig read(YamlConfiguration c, List<String> problems) {
         Peacekeeping pk = Peacekeeping.read(c.getConfigurationSection("peacekeeping"), Peacekeeping.DEFAULTS, problems, "config.yml");
@@ -159,10 +202,30 @@ public record RulesConfig(
                 n.getBoolean("owner-exempt", true), n.getBoolean("trusted-exempt", true));
 
         ConfigurationSection np = sec(c, "no-pvp-areas");
+        Set<String> required = new LinkedHashSet<>();
+        for (String name : np.getStringList("required-plugins")) {
+            String plugin = name.trim().toLowerCase(Locale.ROOT);
+            if (plugin.isEmpty()) {
+                continue;
+            }
+            if (!KNOWN_PROTECTION.contains(plugin)) {
+                problems.add("config.yml no-pvp-areas.required-plugins: '" + name + "' is not one of WorldGuard, Towny, "
+                        + "Lands, GriefPrevention; it is still required, so units won't hurt players until a plugin of that name is found");
+            }
+            required.add(plugin);
+        }
         NoPvp noPvp = new NoPvp(np.getBoolean("enabled", true), np.getBoolean("world", true),
-                np.getBoolean("towny", true), np.getBoolean("worldguard", true));
+                np.getBoolean("towny", true), np.getBoolean("worldguard", true), np.getBoolean("lands", true),
+                np.getBoolean("griefprevention", true), Set.copyOf(required));
 
-        return new RulesConfig(pk, window, trusted, oo, towny, worlds, limits, spacing, near, noPvp);
+        ConfigurationSection la = sec(c, "lands");
+        Lands lands = new Lands(la.getBoolean("enabled", true), la.getBoolean("protect-same-land", true),
+                la.getBoolean("protect-same-nation", true), la.getBoolean("protect-claimed-animals", true));
+        ConfigurationSection gp = sec(c, "griefprevention");
+        GriefPrevention griefPrevention = new GriefPrevention(gp.getBoolean("enabled", true),
+                gp.getBoolean("protect-claimed-animals", true));
+
+        return new RulesConfig(pk, window, trusted, oo, towny, worlds, limits, spacing, near, noPvp, lands, griefPrevention);
     }
 
     private static int radius(int v, String key, List<String> problems) {

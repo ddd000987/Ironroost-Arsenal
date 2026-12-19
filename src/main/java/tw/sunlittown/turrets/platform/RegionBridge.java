@@ -17,6 +17,16 @@ public interface RegionBridge {
      */
     boolean pvpOff(Location at);
 
+    /** True while the region plugin's calls fail (then {@link #pvpOff} answers true). */
+    default boolean failing() {
+        return false;
+    }
+
+    /** The ids (lower case) of the regions at this spot, or null while they can't be read. */
+    default java.util.Set<String> regionIds(Location at) {
+        return java.util.Set.of();
+    }
+
     RegionBridge NONE = new RegionBridge() {
         public boolean active() { return false; }
         public boolean pvpOff(Location at) { return false; }

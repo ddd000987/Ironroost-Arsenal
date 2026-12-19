@@ -2,108 +2,89 @@ package tw.sunlittown.turrets.combat;
 
 import org.bukkit.Location;
 import org.bukkit.entity.LivingEntity;
-import tw.sunlittown.turrets.model.Priority;
-import tw.sunlittown.turrets.model.TargetCategory;
+import tw.sunlittown.ironroost.target.Aim;
+import tw.sunlittown.ironroost.target.FilterChain;
+import tw.sunlittown.ironroost.target.LockState;
+import tw.sunlittown.ironroost.target.Phase;
+import tw.sunlittown.ironroost.target.Purpose;
+import tw.sunlittown.ironroost.target.TargetFinder;
+import tw.sunlittown.ironroost.target.TargetPolicy;
+import tw.sunlittown.ironroost.target.WorldView;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.platform.WorldBridge;
 import tw.sunlittown.turrets.type.LevelStats;
 import tw.sunlittown.turrets.type.TurretType;
 
-import java.util.ArrayList;
-import java.util.Comparator;
+import java.util.Collection;
 import java.util.List;
 
-/** Finds what a turret should shoot right now. */
+/** Finds what a turret should shoot: the turret side of the shared {@link TargetFinder} and {@link TargetPolicy}. */
 public final class TargetSelector {
 
-    private final WorldBridge worlds;
-    private final FilterChain chain;
+    private final TargetPolicy policy;
+    private final TargetFinder finder;
 
     public TargetSelector(WorldBridge worlds, FilterChain chain) {
-        this.worlds = worlds;
-        this.chain = chain;
+        this(view(worlds), new TargetPolicy(chain));
+    }
+
+    public TargetSelector(WorldView world, TargetPolicy policy) {
+        this.policy = policy;
+        this.finder = new TargetFinder(world, policy);
+    }
+
+    /** The world access targeting needs, from a turret world bridge. */
+    public static WorldView view(WorldBridge worlds) {
+        return new WorldView() {
+            public Collection<LivingEntity> nearby(Location centre, double radius) { return worlds.nearby(centre, radius); }
+            public boolean clearLine(Location from, LivingEntity target) { return worlds.clearLine(from, target); }
+        };
+    }
+
+    public TargetPolicy policy() {
+        return policy;
+    }
+
+    public TargetFinder finder() {
+        return finder;
     }
 
     /** The point on an entity turrets aim at: the middle of its body. */
     public static Location aimPoint(LivingEntity e) {
-        return e.getLocation().clone().add(0, e.getHeight() * 0.5, 0);
+        return Aim.point(e);
     }
 
     public List<LivingEntity> select(Turret turret, TurretType type, LevelStats stats, Location muzzle) {
         return select(turret, type, stats, muzzle, stats.maxTargets());
     }
 
-    /**
-     * True if the turret's settings and rules allow shooting this entity at all (its group is switched on,
-     * it isn't the owner, a friend, invisible…), whatever its distance and walls. Used for splash damage.
-     */
-    public boolean allowed(Turret turret, TurretType type, LevelStats stats, LivingEntity e, Location from) {
-        TargetCategory category = Categorizer.of(e, type.targeting());
-        Location aim = aimPoint(e);
-        double d = aim.getWorld() == null || from.getWorld() == null || aim.getWorld().equals(from.getWorld())
-                ? aim.distanceSquared(from) : Double.MAX_VALUE;
-        return chain.cheapRejection(new TargetContext(turret, type, stats, e, category, d, from)) == null;
+    /** Up to {@code max} targets, best first. */
+    public List<LivingEntity> select(Turret turret, TurretType type, LevelStats stats, Location muzzle, int max) {
+        return finder.select(new TurretShooter(turret, type, stats), muzzle, max, null);
     }
 
-    /** True if none of the cheap filters with these ids refuses this entity. */
-    public boolean allowedBy(Turret turret, TurretType type, LevelStats stats, LivingEntity e, Location from,
-                             java.util.Collection<String> filterIds) {
-        TargetCategory category = Categorizer.of(e, type.targeting());
-        Location aim = aimPoint(e);
-        double d = aim.getWorld() == null || from.getWorld() == null || aim.getWorld().equals(from.getWorld())
-                ? aim.distanceSquared(from) : Double.MAX_VALUE;
-        return chain.cheapRejectionAmong(new TargetContext(turret, type, stats, e, category, d, from), filterIds) == null;
+    /** Like {@link #select(Turret, TurretType, LevelStats, Location, int)}, carrying on from the lock's cursor. */
+    public List<LivingEntity> select(Turret turret, TurretType type, LevelStats stats, Location muzzle, int max, LockState lock) {
+        return finder.select(new TurretShooter(turret, type, stats), muzzle, max, lock);
     }
-
-    private volatile int maxExpensiveChecks = 24;
 
     /** How many candidates per scan may get the expensive checks (line of sight); protects against mob farms. */
     public void setMaxExpensiveChecks(int n) {
-        maxExpensiveChecks = Math.max(1, n);
+        finder.setMaxExpensiveChecks(n);
     }
 
-    /** Up to {@code max} targets, best first. */
-    public List<LivingEntity> select(Turret turret, TurretType type, LevelStats stats, Location muzzle, int max) {
-        double rangeSq = stats.range() * stats.range();
-        List<TargetContext> ok = new ArrayList<>();
-        for (LivingEntity e : worlds.nearby(muzzle, stats.range())) {
-            Location aim = aimPoint(e);
-            if (aim.getWorld() != null && muzzle.getWorld() != null && !aim.getWorld().equals(muzzle.getWorld())) {
-                continue;
-            }
-            double d = aim.distanceSquared(muzzle);
-            if (d > rangeSq) {
-                continue;
-            }
-            TargetCategory category = Categorizer.of(e, type.targeting());
-            TargetContext ctx = new TargetContext(turret, type, stats, e, category, d, muzzle);
-            if (chain.cheapRejection(ctx) == null) {
-                ok.add(ctx);
-            }
-        }
-        ok.sort(order(turret.settings().priority()));
-        List<LivingEntity> out = new ArrayList<>();
-        int checks = 0;
-        for (TargetContext ctx : ok) {
-            if (out.size() >= max || checks >= maxExpensiveChecks) {
-                break;
-            }
-            checks++;
-            if (chain.expensiveRejection(ctx) == null) {
-                out.add(ctx.candidate());
-            }
-        }
-        return out;
+    /**
+     * True if every rule (cheap and expensive, apart from line of sight) allows the turret to hurt this entity where
+     * a shot landed. Used for splash damage.
+     */
+    public boolean allowed(Turret turret, TurretType type, LevelStats stats, LivingEntity e, Location at, Location muzzle) {
+        return policy.evaluate(TargetPolicy.context(new TurretShooter(turret, type, stats), e, at, muzzle,
+                Purpose.DAMAGE, Phase.IMPACT)).allowed();
     }
 
-    static Comparator<TargetContext> order(Priority p) {
-        Comparator<TargetContext> byDistance = Comparator.comparingDouble(TargetContext::distanceSquared);
-        Comparator<TargetContext> byHealth = Comparator.comparingDouble(c -> c.candidate().getHealth());
-        return switch (p) {
-            case CLOSEST -> byDistance;
-            case FARTHEST -> byDistance.reversed();
-            case LOWEST_HEALTH -> byHealth.thenComparing(byDistance);
-            case HIGHEST_HEALTH -> byHealth.reversed().thenComparing(byDistance);
-        };
+    /** True if no safety rule (a no-PvP area, a protection plugin, game mode, peacekeeping…) refuses this entity there. */
+    public boolean safe(Turret turret, TurretType type, LevelStats stats, LivingEntity e, Location at, Location muzzle) {
+        return policy.evaluate(TargetPolicy.context(new TurretShooter(turret, type, stats), e, at, muzzle,
+                Purpose.DAMAGE, Phase.IMPACT), TargetPolicy.Scope.SAFETY_ONLY).allowed();
     }
 }

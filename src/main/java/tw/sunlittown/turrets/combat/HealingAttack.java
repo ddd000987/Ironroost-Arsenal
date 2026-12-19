@@ -1,5 +1,7 @@
 package tw.sunlittown.turrets.combat;
 
+import tw.sunlittown.ironroost.target.Friends;
+
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
@@ -91,7 +93,7 @@ public final class HealingAttack implements AttackBehavior {
             if (actions.maxHealth(e) - e.getHealth() < Math.max(0.01, r.minMissingHealth())) {
                 continue;
             }
-            if (!friends.isFriend(req.turret(), e, r.who())) {
+            if (!friends.isFriend(new TurretShooter(req.turret(), req.type(), req.stats()), e, r.who())) {
                 continue;
             }
             hurt.add(e);

@@ -13,8 +13,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tw.sunlittown.ironroost.ammo.AmmoCatalog;
-import tw.sunlittown.turrets.combat.FilterChain;
-import tw.sunlittown.turrets.combat.TargetFilter;
+import tw.sunlittown.ironroost.target.FilterChain;
+import tw.sunlittown.ironroost.target.TargetFilter;
 import tw.sunlittown.turrets.menu.MenuClick;
 import tw.sunlittown.turrets.menu.MenuView;
 import tw.sunlittown.turrets.menu.Menus;
@@ -249,7 +249,7 @@ class ReviewFixesTest {
         chain.register(new TargetFilter() {
             public String id() { return "a"; }
             public int order() { return 1; }
-            public boolean allows(tw.sunlittown.turrets.combat.TargetContext c) { return true; }
+            public boolean allows(tw.sunlittown.ironroost.target.TargetContext c) { return true; }
         });
         assertSame(chain.filters(), chain.filters());
         assertThrows(UnsupportedOperationException.class, () -> chain.filters().clear());

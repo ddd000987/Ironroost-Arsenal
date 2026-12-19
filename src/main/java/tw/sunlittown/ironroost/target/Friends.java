@@ -1,16 +1,16 @@
-package tw.sunlittown.turrets.combat;
+package tw.sunlittown.ironroost.target;
 
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import tw.sunlittown.turrets.model.Turret;
-import tw.sunlittown.turrets.platform.Platform;
-import tw.sunlittown.turrets.platform.TownBridge;
-import tw.sunlittown.turrets.rule.TrustedList;
 
 import java.util.UUID;
+import java.util.function.BiPredicate;
 
-/** Who counts as a turret's friend (healing turrets heal them; siege splash can spare them). */
+/**
+ * Who counts as a unit's friend (healing units heal them; a wide splash spares them). Towns and lands come from
+ * whichever plugins are installed (Towny, Lands); with none, only the owner, the trusted list and pets count.
+ */
 public final class Friends {
 
     /** Which kinds of friend count. */
@@ -30,32 +30,41 @@ public final class Friends {
         }
     }
 
-    private final Platform platform;
+    /** Answers how two players stand with each other (every town and land plugin together). */
+    public interface Relations {
+        Relation relation(UUID owner, UUID other);
 
-    public Friends(Platform platform) {
-        this.platform = platform;
+        Relations NONE = (a, b) -> Relation.NONE;
     }
 
-    public boolean isFriend(Turret t, LivingEntity e, Who who) {
+    private final Relations relations;
+    private final BiPredicate<LivingEntity, UUID> tamedBy;
+
+    public Friends(Relations relations, BiPredicate<LivingEntity, UUID> tamedBy) {
+        this.relations = relations;
+        this.tamedBy = tamedBy;
+    }
+
+    public boolean isFriend(Shooter s, LivingEntity e, Who who) {
         if (e instanceof Player p) {
             UUID id = p.getUniqueId();
             if (who.allPlayers) {
                 return true;
             }
-            if (id.equals(t.owner())) {
+            if (id.equals(s.owner())) {
                 return who.owner;
             }
-            if (who.trusted && TrustedList.contains(t, id)) {
+            if (who.trusted && s.trusts(id)) {
                 return true;
             }
             if (who.sameTown || who.sameNation || who.allies) {
-                TownBridge.Relation r = platform.towns().relation(t.owner(), id);
-                return (r == TownBridge.Relation.SAME_TOWN && who.sameTown)
-                        || (r == TownBridge.Relation.SAME_NATION && who.sameNation)
-                        || (r == TownBridge.Relation.ALLY && who.allies);
+                Relation r = relations.relation(s.owner(), id);
+                return (r == Relation.SAME_TOWN && who.sameTown)
+                        || (r == Relation.SAME_NATION && who.sameNation)
+                        || (r == Relation.ALLY && who.allies);
             }
             return false;
         }
-        return who.ownerPets && platform.actions().isTamedBy(e, t.owner());
+        return who.ownerPets && tamedBy.test(e, s.owner());
     }
 }

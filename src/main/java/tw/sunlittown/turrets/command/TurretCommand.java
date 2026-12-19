@@ -388,10 +388,10 @@ public final class TurretCommand implements TabExecutor {
                     "world", t.pos().world(), "x", t.pos().x(), "y", t.pos().y(), "z", t.pos().z(),
                     "state", lang(s).get(t.settings().enabled() ? "state.on" : "state.off"),
                     "priority", lang(s).get("priority." + t.settings().priority().name().toLowerCase(Locale.ROOT)),
-                    "players", onOff(t.settings().targets(tw.sunlittown.turrets.model.TargetCategory.PLAYERS)),
-                    "monsters", onOff(t.settings().targets(tw.sunlittown.turrets.model.TargetCategory.MONSTERS)),
-                    "animals", onOff(t.settings().targets(tw.sunlittown.turrets.model.TargetCategory.ANIMALS)),
-                    "others", onOff(t.settings().targets(tw.sunlittown.turrets.model.TargetCategory.OTHERS))));
+                    "players", onOff(t.settings().targets(tw.sunlittown.ironroost.target.TargetCategory.PLAYERS)),
+                    "monsters", onOff(t.settings().targets(tw.sunlittown.ironroost.target.TargetCategory.MONSTERS)),
+                    "animals", onOff(t.settings().targets(tw.sunlittown.ironroost.target.TargetCategory.ANIMALS)),
+                    "others", onOff(t.settings().targets(tw.sunlittown.ironroost.target.TargetCategory.OTHERS))));
         }
     }
 

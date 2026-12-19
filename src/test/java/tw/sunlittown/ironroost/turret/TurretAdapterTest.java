@@ -15,7 +15,7 @@ import tw.sunlittown.ironroost.core.UnitPort;
 import tw.sunlittown.ironroost.core.UnitPosition;
 import tw.sunlittown.ironroost.core.UnitSnapshot;
 import tw.sunlittown.turrets.menu.Menus;
-import tw.sunlittown.turrets.model.Priority;
+import tw.sunlittown.ironroost.target.Priority;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.rule.TrustedList;
 import tw.sunlittown.turrets.testkit.FakePlatform;

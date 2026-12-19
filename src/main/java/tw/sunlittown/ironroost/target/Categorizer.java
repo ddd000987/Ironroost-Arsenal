@@ -1,4 +1,4 @@
-package tw.sunlittown.turrets.combat;
+package tw.sunlittown.ironroost.target;
 
 import org.bukkit.entity.Ambient;
 import org.bukkit.entity.Animals;
@@ -6,8 +6,6 @@ import org.bukkit.entity.Enemy;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.WaterMob;
-import tw.sunlittown.turrets.config.Targeting;
-import tw.sunlittown.turrets.model.TargetCategory;
 
 /** Puts an entity in one of the four target groups, or none if it must never be shot. */
 public final class Categorizer {

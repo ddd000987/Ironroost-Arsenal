@@ -9,14 +9,13 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Tameable;
 import tw.sunlittown.turrets.TurretService;
 import tw.sunlittown.turrets.combat.CombatHooks;
-import tw.sunlittown.turrets.combat.FilterChain;
-import tw.sunlittown.turrets.combat.TargetContext;
-import tw.sunlittown.turrets.combat.TargetFilter;
+import tw.sunlittown.ironroost.target.FilterChain;
+import tw.sunlittown.ironroost.target.TargetContext;
+import tw.sunlittown.ironroost.target.TargetFilter;
 import tw.sunlittown.turrets.model.BlockPos;
-import tw.sunlittown.turrets.model.TargetCategory;
+import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.platform.Platform;
-import tw.sunlittown.turrets.platform.RegionBridge;
 import tw.sunlittown.turrets.platform.TownBridge;
 import tw.sunlittown.turrets.store.TurretRegistry;
 import tw.sunlittown.turrets.type.TurretType;
@@ -45,8 +44,8 @@ public final class RuleBook {
     public static final String PERM_BYPASS_AREA = "ironroost.turret.bypass.area";
     public static final String PERM_LIMIT_PREFIX = "ironroost.turret.limit.";
 
-    /** Filter order numbers (see TargetFilter). */
-    public static final int ORDER_TRUSTED = 70, ORDER_NO_PVP = 72, ORDER_TOWNY = 75, ORDER_PEACE = 80;
+    /** Filter order numbers (see TargetFilter; the protection rules sit between them, 72 to 75). */
+    public static final int ORDER_TRUSTED = 70, ORDER_PEACE = 80;
 
     private final Platform platform;
     private final TurretRegistry turrets;
@@ -105,10 +104,8 @@ public final class RuleBook {
 
     /** Plugs every rule into the core's hooks. Called once. */
     public void register(FilterChain filters, CombatHooks hooks) {
-        filters.register(simple("trusted", ORDER_TRUSTED, this::allowsTrusted));
-        filters.register(simple("no-pvp", ORDER_NO_PVP, this::allowsNoPvp));
-        filters.register(simple("towny", ORDER_TOWNY, this::allowsTowny));
-        filters.register(simple("peacekeeping", ORDER_PEACE, this::allowsPeacekeeping));
+        filters.register(simple("trusted", ORDER_TRUSTED, false, this::allowsTrusted));
+        filters.register(simple("peacekeeping", ORDER_PEACE, true, this::allowsPeacekeeping));
         hooks.gates.add(new CombatHooks.FireGate() {
             public String id() { return "owner-offline"; }
             public boolean canFire(Turret t, TurretType type) { return ownerOnlineEnough(t, type); }
@@ -143,10 +140,11 @@ public final class RuleBook {
         };
     }
 
-    private static TargetFilter simple(String id, int order, java.util.function.Predicate<TargetContext> test) {
+    private static TargetFilter simple(String id, int order, boolean safety, java.util.function.Predicate<TargetContext> test) {
         return new TargetFilter() {
             public String id() { return id; }
             public int order() { return order; }
+            public boolean safety() { return safety; }
             public boolean allows(TargetContext c) { return test.test(c); }
         };
     }
@@ -158,77 +156,25 @@ public final class RuleBook {
             return true;
         }
         if (c.candidate() instanceof Player p) {
-            return !TrustedList.contains(c.turret(), p.getUniqueId());
+            return !c.shooter().trusts(p.getUniqueId());
         }
         if (config.trusted().spareTrustedPets() && c.candidate() instanceof Tameable pet && pet.getOwnerUniqueId() != null) {
-            return !TrustedList.contains(c.turret(), pet.getOwnerUniqueId());
+            return !c.shooter().trusts(pet.getOwnerUniqueId());
         }
         return true;
     }
 
-    /** Players are never targeted where players can't fight each other (at the turret or where they stand). */
-    boolean allowsNoPvp(TargetContext c) {
-        RulesConfig.NoPvp np = config.noPvp();
-        if (!np.enabled() || !(c.candidate() instanceof Player p)) {
-            return true;
-        }
-        return !pvpOff(np, c.muzzle()) && !pvpOff(np, p.getLocation());
-    }
-
-    /** True if players can't fight each other at this spot, by the sources switched on. */
-    boolean pvpOff(RulesConfig.NoPvp np, Location at) {
-        if (at == null || at.getWorld() == null) {
-            return false;
-        }
-        String world = at.getWorld().getName();
-        if (np.world() && !platform.worldPvp(world)) {
-            return true;
-        }
-        if (np.towny()) {
-            TownBridge towns = platform.towns();
-            if (towns.active() && (towns.failing()
-                    || towns.pvpOff(new BlockPos(world, at.getBlockX(), at.getBlockY(), at.getBlockZ())))) {
-                return true;
-            }
-        }
-        if (np.worldGuard()) {
-            RegionBridge regions = platform.regions();
-            return regions.active() && regions.pvpOff(at);
-        }
-        return false;
-    }
-
-    boolean allowsTowny(TargetContext c) {
-        RulesConfig.Towny t = config.towny();
-        if (!t.enabled() || !(c.candidate() instanceof Player p) || !(t.protectSameTown() || t.protectSameNation() || t.protectAllies())) {
-            return true;
-        }
-        TownBridge towns = platform.towns();
-        if (!towns.active()) {
-            return true;
-        }
-        if (towns.failing()) {
-            return false; // Towny can't tell who is a friend right now: leave players alone until it can
-        }
-        TownBridge.Relation relation = towns.relation(c.turret().owner(), p.getUniqueId());
-        if (towns.failing()) {
-            return false;
-        }
-        return switch (relation) {
-            case SAME_TOWN -> !t.protectSameTown();
-            case SAME_NATION -> !t.protectSameNation();
-            case ALLY -> !t.protectAllies();
-            case NONE -> true;
-        };
-    }
-
     boolean allowsPeacekeeping(TargetContext c) {
-        Peacekeeping pk = rules(c.turret().typeId()).peacekeeping();
-        if (!pk.enabled() || !isPeacekeeping(c.turret())) {
+        Turret turret = turrets.byId(c.shooter().ref().unitId());
+        if (turret == null) {
+            return true; // only turrets keep the peace (drones get it with M09)
+        }
+        Peacekeeping pk = rules(turret.typeId()).peacekeeping();
+        if (!pk.enabled() || !isPeacekeeping(turret)) {
             return true;
         }
         if (c.candidate() instanceof Player p) {
-            return isHostile(p, c.turret(), pk, c.stats().range());
+            return isHostile(p, turret, pk, c.shooter().range());
         }
         if (c.category() == TargetCategory.ANIMALS && pk.spareAnimals()) {
             return false;

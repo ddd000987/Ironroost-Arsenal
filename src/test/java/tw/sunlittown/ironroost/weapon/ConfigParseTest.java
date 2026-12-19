@@ -5,7 +5,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 import tw.sunlittown.ironroost.config.ConfigProblems;
 import tw.sunlittown.ironroost.core.UnitKind;
-import tw.sunlittown.turrets.config.Targeting;
+import tw.sunlittown.ironroost.target.Targeting;
 import tw.sunlittown.turrets.type.TurretType;
 import tw.sunlittown.turrets.type.TypeLoader;
 

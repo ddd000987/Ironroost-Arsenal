@@ -6,9 +6,9 @@ import tw.sunlittown.ironroost.weapon.ResolvedStats;
 import tw.sunlittown.ironroost.weapon.UnitTypeDef;
 import tw.sunlittown.ironroost.weapon.UnitTypes;
 import tw.sunlittown.ironroost.weapon.WeaponDef;
-import tw.sunlittown.turrets.config.Targeting;
-import tw.sunlittown.turrets.model.Priority;
-import tw.sunlittown.turrets.model.TargetCategory;
+import tw.sunlittown.ironroost.target.Targeting;
+import tw.sunlittown.ironroost.target.Priority;
+import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.turrets.model.TargetSettings;
 
 import java.util.List;

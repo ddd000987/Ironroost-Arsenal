@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.TreeMap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
  * M03 split each bundled turret file into a weapon (weapons/) and a turret type (turrets/). Every number and
@@ -42,9 +43,16 @@ class BundledStatsTest {
         assertEquals(expected, sb.toString());
     }
 
-    /** The targeting rules with their map and set in name order (their own order changes from run to run). */
-    static String sorted(tw.sunlittown.turrets.config.Targeting x) {
+    /**
+     * The targeting rules with their map and set in name order (their own order changes from run to run). The two
+     * settings M06 added (keep-target, excluded-regions) aren't in the 0.2.0 sample; the bundled files leave them at
+     * their defaults (off, none), which is checked here instead.
+     */
+    static String sorted(tw.sunlittown.ironroost.target.Targeting x) {
+        assertFalse(x.keepTarget());
+        assertEquals(java.util.Map.of(), x.excludedRegions());
         return x.toString()
+                .replace(", keepTarget=false, excludedRegions={}", "")
                 .replace("categoryOverrides=" + x.categoryOverrides(), "categoryOverrides=" + new TreeMap<>(x.categoryOverrides()))
                 .replace("excludedEntityTypes=" + x.excludedEntityTypes(), "excludedEntityTypes=" + new java.util.TreeSet<>(x.excludedEntityTypes()));
     }

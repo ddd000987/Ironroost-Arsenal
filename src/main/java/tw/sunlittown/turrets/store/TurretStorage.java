@@ -6,8 +6,8 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import tw.sunlittown.ironroost.ammo.AmmoAccount;
 import tw.sunlittown.ironroost.ammo.AmmoCatalog;
 import tw.sunlittown.turrets.model.BlockPos;
-import tw.sunlittown.turrets.model.Priority;
-import tw.sunlittown.turrets.model.TargetCategory;
+import tw.sunlittown.ironroost.target.Priority;
+import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.turrets.model.TargetSettings;
 import tw.sunlittown.turrets.model.Turret;
 

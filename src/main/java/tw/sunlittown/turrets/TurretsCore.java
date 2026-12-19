@@ -19,7 +19,7 @@ import tw.sunlittown.ironroost.weapon.WeaponDef;
 import tw.sunlittown.ironroost.weapon.WeaponLoader;
 import tw.sunlittown.ironroost.weapon.WeaponRegistry;
 import tw.sunlittown.turrets.combat.BurstAttack;
-import tw.sunlittown.turrets.combat.Friends;
+import tw.sunlittown.ironroost.target.Friends;
 import tw.sunlittown.turrets.combat.HealingAttack;
 import tw.sunlittown.turrets.combat.SiegeAttack;
 import tw.sunlittown.turrets.combat.SlownessAttack;
@@ -31,10 +31,10 @@ import tw.sunlittown.turrets.fight.HitEffects;
 import tw.sunlittown.turrets.fight.KillDrops;
 import tw.sunlittown.turrets.health.TurretHealth;
 import tw.sunlittown.turrets.combat.CombatHooks;
-import tw.sunlittown.turrets.combat.FilterChain;
+import tw.sunlittown.ironroost.target.FilterChain;
 import tw.sunlittown.turrets.combat.TargetSelector;
 import tw.sunlittown.turrets.combat.TurretTicker;
-import tw.sunlittown.turrets.combat.filter.BuiltinFilters;
+import tw.sunlittown.ironroost.target.BuiltinFilters;
 import tw.sunlittown.ironroost.ammo.AmmoCatalog;
 import tw.sunlittown.ironroost.ammo.AmmoRules;
 import tw.sunlittown.turrets.ammo.AmmoConfig;
@@ -93,6 +93,8 @@ public final class TurretsCore {
     private final WeaponRegistry weapons = new WeaponRegistry();
     private volatile UnitCatalog catalog = UnitCatalog.EMPTY;
     private final FilterChain filters = new FilterChain();
+    /** The installed protection plugins with the settings in use (made again on every reload). */
+    private volatile tw.sunlittown.ironroost.hooks.ProtectionHooks protection;
     private final CombatHooks hooks = new CombatHooks();
     /** The old data/turrets.yml (Ironroost 0.1 to 0.3): read once and moved into the database. */
     private final TurretStorage oldFile;
@@ -134,6 +136,7 @@ public final class TurretsCore {
     public TurretsCore(Platform platform, RandomGenerator random) {
         this.platform = platform;
         this.random = random;
+        this.protection = tw.sunlittown.ironroost.hooks.ProtectionHooks.none(platform.logger());
         this.oldFile = new TurretStorage(platform.dataFolder().resolve("data").resolve("turrets.yml"), platform.logger());
         this.service = new TurretService(platform, turrets, types, this::requestSave);
         service.placementRules.add(new PlacementRule() {
@@ -143,9 +146,11 @@ public final class TurretsCore {
             }
         });
         this.menus = new Menus(platform, types);
-        BuiltinFilters.registerAll(filters, platform.worlds());
-        this.selector = new TargetSelector(platform.worlds(), filters);
-        Friends friends = new Friends(platform);
+        tw.sunlittown.ironroost.target.WorldView view = TargetSelector.view(platform.worlds());
+        BuiltinFilters.registerAll(filters, view);
+        tw.sunlittown.ironroost.hooks.ProtectionFilters.register(filters, () -> protection);
+        this.selector = new TargetSelector(view, new tw.sunlittown.ironroost.target.TargetPolicy(filters));
+        Friends friends = new Friends((owner, other) -> protection.relation(owner, other), platform.actions()::isTamedBy);
         weapons.registerBehavior(new BurstAttack());
         this.siege = new SiegeAttack(platform.worlds(), platform.visuals(), selector, friends);
         weapons.registerBehavior(siege);
@@ -193,6 +198,10 @@ public final class TurretsCore {
     /** The weapons and unit types (turrets and drones) in use, with every level's numbers worked out. */
     public UnitCatalog catalog() { return catalog; }
     public FilterChain filters() { return filters; }
+    /** The installed protection plugins (WorldGuard, Towny, Lands, GriefPrevention) and their settings in use. */
+    public tw.sunlittown.ironroost.hooks.ProtectionHooks protection() { return protection; }
+    /** Finds targets for turrets (the shared target rules). */
+    public TargetSelector selector() { return selector; }
     public CombatHooks hooks() { return hooks; }
     public TurretService service() { return service; }
     public Menus menus() { return menus; }
@@ -646,6 +655,8 @@ public final class TurretsCore {
         }
         catalog = new UnitCatalog(catalog.version() + 1, l.weapons(), units);
         rules.load(l.config(), types.all(), found);
+        protection = new tw.sunlittown.ironroost.hooks.ProtectionHooks(tw.sunlittown.turrets.platform.BridgeHooks.of(platform),
+                rules.config().protection(), platform::worldPvp, platform.logger(), platform::nowMillis);
         ammo.load(l.ammoConfig(), l.ammoCatalog(), l.turretAmmo());
         droneAmmo = l.droneAmmo();
         loadFeatures(l.config(), found);

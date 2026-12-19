@@ -4,8 +4,8 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tw.sunlittown.turrets.menu.Menus;
-import tw.sunlittown.turrets.model.Priority;
-import tw.sunlittown.turrets.model.TargetCategory;
+import tw.sunlittown.ironroost.target.Priority;
+import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.turrets.testkit.TestCore;
 import tw.sunlittown.turrets.type.TurretType;
 

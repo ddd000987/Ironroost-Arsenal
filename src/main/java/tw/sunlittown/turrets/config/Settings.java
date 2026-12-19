@@ -1,5 +1,7 @@
 package tw.sunlittown.turrets.config;
 
+import tw.sunlittown.ironroost.target.Targeting;
+
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 

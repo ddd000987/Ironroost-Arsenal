@@ -5,8 +5,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 import tw.sunlittown.ironroost.core.UnitSnapshot;
 import tw.sunlittown.ironroost.testkit.FakeDronePort;
 import tw.sunlittown.turrets.model.BlockPos;
-import tw.sunlittown.turrets.model.Priority;
-import tw.sunlittown.turrets.model.TargetCategory;
+import tw.sunlittown.ironroost.target.Priority;
+import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.turrets.model.TargetSettings;
 import tw.sunlittown.turrets.model.Turret;
 

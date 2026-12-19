@@ -1,5 +1,9 @@
 package tw.sunlittown.turrets.combat;
 
+import tw.sunlittown.ironroost.target.Categorizer;
+import tw.sunlittown.ironroost.target.TargetContext;
+import tw.sunlittown.ironroost.target.TargetFilter;
+
 import org.bukkit.GameMode;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Cow;
@@ -14,9 +18,9 @@ import org.bukkit.metadata.MetadataValue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tw.sunlittown.turrets.config.Targeting;
-import tw.sunlittown.turrets.model.Priority;
-import tw.sunlittown.turrets.model.TargetCategory;
+import tw.sunlittown.ironroost.target.Targeting;
+import tw.sunlittown.ironroost.target.Priority;
+import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.testkit.Mocks;
 import tw.sunlittown.turrets.testkit.TestCore;

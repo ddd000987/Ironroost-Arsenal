@@ -6,11 +6,11 @@ import org.bukkit.entity.Zombie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tw.sunlittown.turrets.combat.Categorizer;
-import tw.sunlittown.turrets.combat.TargetContext;
+import tw.sunlittown.ironroost.target.Categorizer;
+import tw.sunlittown.ironroost.target.TargetContext;
 import tw.sunlittown.turrets.combat.TargetSelector;
 import tw.sunlittown.turrets.model.BlockPos;
-import tw.sunlittown.turrets.model.TargetCategory;
+import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.platform.RetryGate;
 import tw.sunlittown.turrets.testkit.Mocks;
@@ -61,7 +61,7 @@ class ChosenFixesTest {
         var muzzle = t.platform.muzzle(turret.pos(), t.burst().muzzleHeight());
         List<LivingEntity> out = new ArrayList<>();
         for (LivingEntity e : t.platform.nearby(muzzle, stats.range())) {
-            var ctx = new TargetContext(turret, t.burst(), stats, e, Categorizer.of(e, t.burst().targeting()),
+            var ctx = new TargetContext(new tw.sunlittown.turrets.combat.TurretShooter(turret, t.burst(), stats), e, Categorizer.of(e, t.burst().targeting()),
                     TargetSelector.aimPoint(e).distanceSquared(muzzle), muzzle);
             if (t.core.filters().cheapRejection(ctx) == null && t.core.filters().expensiveRejection(ctx) == null) {
                 out.add(e);
