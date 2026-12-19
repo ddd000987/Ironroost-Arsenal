@@ -40,7 +40,7 @@ class ReleaseChecksTest {
         } catch (Exception e) {
             throw new AssertionError(e);
         }
-        ConfigurationSection children = y.getConfigurationSection("permissions/sunlitturrets.admin/children");
+        ConfigurationSection children = y.getConfigurationSection("permissions/ironroost.admin/children");
         for (String k : children.getKeys(false)) {
             if (children.getBoolean(k)) {
                 out.add(k);
@@ -70,15 +70,15 @@ class ReleaseChecksTest {
         for (String sub : TurretCommand.SUBCOMMANDS) {
             assertTrue(zh.contains("help." + sub), "zh help." + sub);
             assertTrue(en.contains("help." + sub), "en help." + sub);
-            assertTrue(perms.contains("sunlitturrets.command." + sub), "plugin.yml sunlitturrets.command." + sub);
-            assertTrue(admin.contains("sunlitturrets.command." + sub), "admin gets sunlitturrets.command." + sub);
+            assertTrue(perms.contains("ironroost.turret.command." + sub), "plugin.yml ironroost.turret.command." + sub);
+            assertTrue(admin.contains("ironroost.turret.command." + sub), "admin gets ironroost.turret.command." + sub);
         }
     }
 
     @Test
     void everyPermissionInTheCodeIsDeclared() throws Exception {
         Set<String> perms = declared();
-        Pattern p = Pattern.compile("\"(sunlitturrets\\.[a-z0-9.\\-]*[a-z0-9])\"");
+        Pattern p = Pattern.compile("\"(ironroost\\.[a-z0-9.\\-]*[a-z0-9])\"");
         List<String> missing = new ArrayList<>();
         try (Stream<Path> files = Files.walk(Path.of("src/main/java"))) {
             for (Path f : files.filter(x -> x.toString().endsWith(".java")).toList()) {
@@ -96,9 +96,9 @@ class ReleaseChecksTest {
     @Test
     void adminsGetEveryManagementPermission() {
         // these are left out on purpose: they change how the game treats the admin as a player
-        Set<String> notForAdmins = Set.of("sunlitturrets.admin", "sunlitturrets.bypass", "sunlitturrets.upgrade.free",
-                "sunlitturrets.repair.free", "sunlitturrets.ammo.infinite", "sunlitturrets.limit.vip",
-                "sunlitturrets.limit.mvp", "sunlitturrets.limit.unlimited");
+        Set<String> notForAdmins = Set.of("ironroost.admin", "ironroost.bypass", "ironroost.turret.upgrade.free",
+                "ironroost.turret.repair.free", "ironroost.turret.ammo.infinite", "ironroost.turret.limit.vip",
+                "ironroost.turret.limit.mvp", "ironroost.turret.limit.unlimited");
         Set<String> admin = adminChildren();
         List<String> missing = new ArrayList<>();
         for (String perm : declared()) {

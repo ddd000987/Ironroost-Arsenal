@@ -1,0 +1,91 @@
+package tw.sunlittown.ironroost;
+
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.junit.jupiter.api.Test;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** The jar is one plugin with one entry point, under Ironroost's own name, and it never phones home. */
+class PackagingTest {
+
+    static YamlConfiguration pluginYml() throws Exception {
+        YamlConfiguration y = new YamlConfiguration();
+        y.options().pathSeparator('/');
+        y.loadFromString(new String(PackagingTest.class.getClassLoader().getResourceAsStream("plugin.yml").readAllBytes(),
+                StandardCharsets.UTF_8));
+        return y;
+    }
+
+    static List<Path> sources(String root) throws Exception {
+        try (Stream<Path> files = Files.walk(Path.of(root))) {
+            return files.filter(Files::isRegularFile).toList();
+        }
+    }
+
+    @Test
+    void thereIsOnePluginAndOneEntryPoint() throws Exception {
+        YamlConfiguration y = pluginYml();
+        assertEquals("Ironroost", y.getString("name"));
+        assertEquals(IronroostPlugin.class.getName(), y.getString("main"));
+        assertEquals(List.of("ironroost"), new ArrayList<>(y.getConfigurationSection("commands").getKeys(false)));
+        List<String> entryPoints = new ArrayList<>();
+        for (Path f : sources("src/main/java")) {
+            if (Files.readString(f).contains("extends JavaPlugin")) {
+                entryPoints.add(f.getFileName().toString());
+            }
+        }
+        assertEquals(List.of("IronroostPlugin.java"), entryPoints);
+    }
+
+    @Test
+    void everyPermissionIsUnderIronroost() throws Exception {
+        for (String perm : pluginYml().getConfigurationSection("permissions").getKeys(false)) {
+            assertTrue(perm.startsWith("ironroost."), perm);
+        }
+    }
+
+    @Test
+    void noOldNamesAreLeftInTheResources() throws Exception {
+        List<String> found = new ArrayList<>();
+        for (Path f : sources("src/main/resources")) {
+            String text = Files.readString(f);
+            for (String old : List.of("sunlitturrets", "SunlitTurrets", "battledrones", "BattleDrones", "/st ")) {
+                if (text.contains(old)) {
+                    found.add(f.getFileName() + ": " + old);
+                }
+            }
+        }
+        assertEquals(List.of(), found);
+    }
+
+    @Test
+    void nothingSendsDataOutOrChecksForUpdates() throws Exception {
+        List<String> found = new ArrayList<>();
+        for (Path f : sources("src/main/java")) {
+            String text = Files.readString(f);
+            for (String bad : List.of("org.bstats", "Metrics(", "spigotmc.org", "api.spiget.org", "HttpURLConnection", "HttpClient")) {
+                if (text.contains(bad)) {
+                    found.add(f.getFileName() + ": " + bad);
+                }
+            }
+        }
+        assertEquals(List.of(), found);
+    }
+
+    @Test
+    void theLicenseAndNoticeAreThere() throws Exception {
+        assertTrue(Files.readString(Path.of("LICENSE")).contains("GNU GENERAL PUBLIC LICENSE"));
+        String notice = Files.readString(Path.of("NOTICE"));
+        assertTrue(notice.contains("MathiasMC"), "the original BattleDrones author is credited");
+        assertTrue(notice.contains("SunlitTurrets"));
+        assertNotNull(PackagingTest.class.getClassLoader().getResource("LICENSE"), "LICENSE is packed in the jar");
+        assertNotNull(PackagingTest.class.getClassLoader().getResource("NOTICE"), "NOTICE is packed in the jar");
+    }
+}

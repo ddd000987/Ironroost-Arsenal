@@ -1,4 +1,4 @@
-# One file per turret type. To make a new type, copy this file, change the file name and the id, then /st reload.
+# One file per turret type. To make a new type, copy this file, change the file name and the id, then /ir reload.
 # The file name doesn't matter; the id is the type's code (lowercase letters, digits, _ and - only).
 id: burst
 # false switches this type off for now (placed turrets are kept but don't attack)
@@ -15,7 +15,7 @@ block: LODESTONE
 item-model: ""
 # Attack: burst (instant hit), siege (lobbed bomb), slowness (slows), healing (heals)
 attack: burst
-# Permission to place this type. Empty = sunlitturrets.place.burst (everyone has it unless you change that)
+# Permission to place this type. Empty = ironroost.turret.place.burst (everyone has it unless you change that)
 permission: ""
 # Damage type (affects armour and the death message), for example minecraft:arrow, minecraft:magic, minecraft:generic
 damage-type: "minecraft:arrow"
@@ -141,7 +141,7 @@ levels:
       items:
         NETHERITE_INGOT: 1
         DIAMOND: 8
-    permission: "sunlitturrets.upgrade.burst.5"
+    permission: "ironroost.turret.upgrade.burst.5"
 
 # Shot effects. particle NONE = no particles; a sound of "" = no sound.
 effects:

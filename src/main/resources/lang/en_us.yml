@@ -1,5 +1,5 @@
-# SunlitTurrets English language file. Keep the <placeholders>. Colours use MiniMessage.
-# Set a line to "" to switch that message off. Run /st reload after editing.
+# Ironroost English language file. Keep the <placeholders>. Colours use MiniMessage.
+# Set a line to "" to switch that message off. Run /ir reload after editing.
 
 prefix: "<gold>[Turrets]</gold> "
 unknown-type: "<red>Unknown type (<type>)"
@@ -181,7 +181,7 @@ menu:
       name: "<green>Add a player"
       lore:
         - "<gray>Pick from the players online."
-        - "<gray>For offline players use /st trust <player>."
+        - "<gray>For offline players use /ir turret trust <player>."
     info:
       name: "<white>Trusted <count>/<max>"
       lore:
@@ -412,8 +412,13 @@ usage:
   trusted: "<red>Usage: /<label> trusted <id>"
   pardon: "<red>Usage: /<label> pardon <player>"
 
+root-help:
+  header: "<gold>Ironroost commands:"
+  help: "<yellow>/<label> help</yellow> <gray>this list"
+  turret: "<yellow>/<label> turret help</yellow> <gray>turret commands"
+  reload: "<yellow>/<label> reload</yellow> <gray>reload the settings and language files"
 help:
-  header: "<gold>SunlitTurrets commands:"
+  header: "<gold>Ironroost turret commands:"
   help: "<yellow>/<label> help</yellow> <gray>this list"
   give: "<yellow>/<label> give <player> <type> [amount] [level]</yellow> <gray>give turrets"
   giveammo: "<yellow>/<label> giveammo <player> <ammo> [amount]</yellow> <gray>give ammo (ammo ids are in config.yml)"

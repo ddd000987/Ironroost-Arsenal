@@ -92,7 +92,7 @@ class ListenerTest {
 
     @Test
     void placingNeedsPermission() {
-        bob.denied.add("sunlitturrets.place");
+        bob.denied.add("ironroost.turret.place");
         BlockPlaceEvent e = placeTurret(bob, at);
         assertTrue(e.isCancelled());
         assertEquals(0, t.core.turrets().size());
@@ -101,12 +101,12 @@ class ListenerTest {
 
     @Test
     void typePermissionSetOnPurposeIsRespected() {
-        bob.denied.add("sunlitturrets.place.burst");
+        bob.denied.add("ironroost.turret.place.burst");
         assertTrue(placeTurret(bob, at).isCancelled());
         bob.denied.clear();
-        bob.permissions.remove("sunlitturrets.place.all");
+        bob.permissions.remove("ironroost.turret.place.all");
         assertTrue(placeTurret(bob, at).isCancelled(), "without place.all and no type permission");
-        bob.permissions.add("sunlitturrets.place.burst");
+        bob.permissions.add("ironroost.turret.place.burst");
         assertFalse(placeTurret(bob, at).isCancelled());
     }
 

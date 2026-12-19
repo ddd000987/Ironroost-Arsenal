@@ -123,10 +123,10 @@ public final class Mocks {
 
     /** Default permissions every normal player has (as plugin.yml gives them). */
     public static final String[] DEFAULT_PERMS = {
-            "sunlitturrets.use", "sunlitturrets.place", "sunlitturrets.place.all",
-            "sunlitturrets.command.help", "sunlitturrets.command.types", "sunlitturrets.command.list",
-            "sunlitturrets.command.info", "sunlitturrets.command.trust", "sunlitturrets.command.untrust",
-            "sunlitturrets.command.trusted", "sunlitturrets.upgrade", "sunlitturrets.repair"};
+            "ironroost.turret.use", "ironroost.turret.place", "ironroost.turret.place.all",
+            "ironroost.turret.command.help", "ironroost.turret.command.types", "ironroost.turret.command.list",
+            "ironroost.turret.command.info", "ironroost.turret.command.trust", "ironroost.turret.command.untrust",
+            "ironroost.turret.command.trusted", "ironroost.turret.upgrade", "ironroost.turret.repair"};
 
     public static TestPlayer player(FakePlatform platform, String name) {
         TestPlayer t = new TestPlayer(name);
@@ -137,10 +137,10 @@ public final class Mocks {
 
     public static TestPlayer admin(FakePlatform platform, String name) {
         TestPlayer t = player(platform, name);
-        t.with("sunlitturrets.admin", "sunlitturrets.command.give", "sunlitturrets.command.tp",
-                "sunlitturrets.command.remove", "sunlitturrets.command.reload", "sunlitturrets.command.list.others",
-                "sunlitturrets.command.giveammo", "sunlitturrets.command.setlevel", "sunlitturrets.command.setammo",
-                "sunlitturrets.ammo.infinite.toggle");
+        t.with("ironroost.admin", "ironroost.turret.command.give", "ironroost.turret.command.tp",
+                "ironroost.turret.command.remove", "ironroost.turret.command.reload", "ironroost.turret.command.list.others",
+                "ironroost.turret.command.giveammo", "ironroost.turret.command.setlevel", "ironroost.turret.command.setammo",
+                "ironroost.turret.ammo.infinite.toggle");
         return t;
     }
 

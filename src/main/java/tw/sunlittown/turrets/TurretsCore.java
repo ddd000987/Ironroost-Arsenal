@@ -58,7 +58,7 @@ import java.util.random.RandomGenerator;
 import java.util.stream.Stream;
 
 /**
- * The whole plugin without the server: files, turrets, combat, menus. {@link SunlitTurrets} makes one with
+ * The whole plugin without the server: files, turrets, combat, menus. {@link tw.sunlittown.ironroost.IronroostPlugin} makes one with
  * the real server; tests make one with a stand-in.
  */
 public final class TurretsCore {
@@ -211,7 +211,7 @@ public final class TurretsCore {
         problems = List.copyOf(all);
         reportProblems();
         startTasks();
-        platform.logger().info("SunlitTurrets started: " + types.ids().size() + " turret types, " + turrets.size() + " turrets placed.");
+        platform.logger().info("Ironroost started: " + types.ids().size() + " turret types, " + turrets.size() + " turrets placed.");
     }
 
     /** Reads config, language, menus and types again. Placed turrets stay. */
@@ -248,7 +248,7 @@ public final class TurretsCore {
     }
 
     private void startTasks() {
-        // each turret's next shot is a tick of this loop's clock, so a new loop (after /st reload) keeps counting
+        // each turret's next shot is a tick of this loop's clock, so a new loop (after /ir reload) keeps counting
         // from the old one; starting again at 0 would leave every turret that had fired waiting a long time
         long clock = ticker == null ? 0 : ticker.tick();
         ticker = new TurretTicker(platform, turrets, types, attacks, selector,

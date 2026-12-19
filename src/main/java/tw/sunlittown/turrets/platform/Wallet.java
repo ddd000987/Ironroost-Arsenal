@@ -6,8 +6,8 @@ import org.bukkit.entity.Player;
  * Players' money, through Vault. {@link VaultWallet} talks to the economy plugin Vault points to;
  * {@link #NONE} is used when there is none, and then every money price simply can't be paid.
  *
- * <p>With SunlitEconomy (the SunlitTown economy plugin) money taken here goes back into its treasury and
- * money given back comes out of it, so no money is made or lost (see README, "Money").
+ * <p>Any economy plugin that Vault supports works. Whether money taken here disappears or goes into an
+ * account (such as a server treasury) is up to that plugin.
  */
 public interface Wallet {
 

@@ -1,5 +1,5 @@
 # Siege turret: lobs a bomb that explodes where it lands and hurts targets in range (more near the centre).
-# To make a new type, copy this file, change the file name and the id, then /st reload. example-custom.yml
+# To make a new type, copy this file, change the file name and the id, then /ir reload. example-custom.yml
 # explains every setting.
 id: siege
 enabled: true
@@ -114,7 +114,7 @@ levels:
       items:
         NETHERITE_INGOT: 1
         TNT: 32
-    permission: "sunlitturrets.upgrade.siege.5"
+    permission: "ironroost.turret.upgrade.siege.5"
 
 # Firing sound (the bomb draws no line, so particle is unused; hit-sound does nothing, the blast sound is siege.blast below)
 effects:

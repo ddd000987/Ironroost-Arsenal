@@ -90,7 +90,7 @@ public final class TurretRegistry {
         return byId.get(id);
     }
 
-    /** Finds by full id or by the first characters of the id (as shown in /st list). */
+    /** Finds by full id or by the first characters of the id (as shown in /ir turret list). */
     public List<Turret> byIdPrefix(String prefix) {
         String p = prefix.toLowerCase(java.util.Locale.ROOT);
         List<Turret> out = new ArrayList<>();

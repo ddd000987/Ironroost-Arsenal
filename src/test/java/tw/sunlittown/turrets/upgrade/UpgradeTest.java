@@ -153,7 +153,7 @@ class UpgradeTest {
         t.platform.putItem(bob.player, 0, "NETHERITE_INGOT", null, 1);
         t.platform.putItem(bob.player, 1, "DIAMOND", null, 8);
         assertEquals(UpgradeService.Denial.LEVEL_PERMISSION, upgrades().check(bob.player, turret));
-        bob.with("sunlitturrets.upgrade.burst.5");
+        bob.with("ironroost.turret.upgrade.burst.5");
         assertTrue(upgrades().upgrade(bob.player, turret));
         assertEquals(5, turret.level());
         assertEquals(UpgradeService.Denial.MAX_LEVEL, upgrades().check(bob.player, turret));

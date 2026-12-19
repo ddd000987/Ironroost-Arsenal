@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- SunlitTurrets: turrets for the SunlitTown Minecraft server. Paper 26.4, Java 25. -->
+<!-- Ironroost: turrets and drones for Paper servers. Paper 26.4, Java 25. GPL-3.0. -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>tw.sunlittown</groupId>
-    <artifactId>SunlitTurrets</artifactId>
-    <version>1.3.0</version>
+    <artifactId>Ironroost</artifactId>
+    <version>0.1.0</version>
     <packaging>jar</packaging>
-    <name>SunlitTurrets</name>
+    <name>Ironroost</name>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -29,7 +29,7 @@
     </dependencies>
 
     <build>
-        <finalName>SunlitTurrets-${project.version}</finalName>
+        <finalName>Ironroost-${project.version}</finalName>
         <resources>
             <resource>
                 <directory>src/main/resources</directory>
@@ -40,6 +40,12 @@
                 <directory>src/main/resources</directory>
                 <filtering>false</filtering>
                 <excludes><exclude>plugin.yml</exclude></excludes>
+            </resource>
+            <!-- GPL-3.0: the license and the credits travel inside the jar -->
+            <resource>
+                <directory>${project.basedir}</directory>
+                <filtering>false</filtering>
+                <includes><include>LICENSE</include><include>NOTICE</include></includes>
             </resource>
         </resources>
         <plugins>

@@ -19,12 +19,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
-/** /sunlitturrets (alias /st, /turret): help, give, giveammo, types, list, info, tp, remove, setlevel, setammo, sethealth, trust… reload. */
+/** /ir turret (under /ironroost, alias /ir): help, give, giveammo, types, list, info, tp, remove, setlevel, setammo, sethealth, trust… reload. */
 public final class TurretCommand implements TabExecutor {
 
     public static final List<String> SUBCOMMANDS = List.of("help", "give", "giveammo", "types", "list", "info", "tp", "remove",
             "setlevel", "setammo", "sethealth", "trust", "untrust", "trusted", "pardon", "reload");
-    private static final String P = "sunlitturrets.command.";
+    private static final String P = "ironroost.turret.command.";
 
     private final TurretsCore core;
 
@@ -134,7 +134,7 @@ public final class TurretCommand implements TabExecutor {
         }
     }
 
-    /** /st giveammo <player> <ammo> [amount] */
+    /** /ir turret giveammo <player> <ammo> [amount] */
     private void giveAmmo(CommandSender s, String label, String[] args) {
         if (args.length < 3) {
             lang(s).send(s, "usage.giveammo", "label", label);
@@ -172,7 +172,7 @@ public final class TurretCommand implements TabExecutor {
         }
     }
 
-    /** /st setlevel <id> <level> */
+    /** /ir turret setlevel <id> <level> */
     private void setLevel(CommandSender s, String label, String[] args) {
         if (args.length < 3) {
             lang(s).send(s, "usage.setlevel", "label", label);
@@ -193,7 +193,7 @@ public final class TurretCommand implements TabExecutor {
         lang(s).send(s, "setlevel.done", "id", t.shortId(), "level", t.level());
     }
 
-    /** /st setammo <id> <rounds> */
+    /** /ir turret setammo <id> <rounds> */
     private void setAmmo(CommandSender s, String label, String[] args) {
         if (args.length < 3) {
             lang(s).send(s, "usage.setammo", "label", label);
@@ -223,7 +223,7 @@ public final class TurretCommand implements TabExecutor {
         lang(s).send(s, "setammo.done", "id", t.shortId(), "ammo", t.ammo(), "max", cap);
     }
 
-    /** /st sethealth <id> <health|full> */
+    /** /ir turret sethealth <id> <health|full> */
     private void setHealth(CommandSender s, String label, String[] args) {
         if (args.length < 3) {
             lang(s).send(s, "usage.sethealth", "label", label);
@@ -268,7 +268,7 @@ public final class TurretCommand implements TabExecutor {
     }
 
     private void list(CommandSender s, String label, String[] args) {
-        // /st list [player|all] [page]
+        // /ir turret list [player|all] [page]
         String who = null;
         int page = 1;
         for (int i = 1; i < args.length; i++) {
@@ -435,7 +435,7 @@ public final class TurretCommand implements TabExecutor {
         }
     }
 
-    /** /st trust|untrust <player> [id|all]: the looked-at turret, one by id, or all of your own. */
+    /** /ir turret trust|untrust <player> [id|all]: the looked-at turret, one by id, or all of your own. */
     private void trust(CommandSender s, String label, String[] args, boolean add) {
         String sub = add ? "trust" : "untrust";
         if (!(s instanceof Player p)) {
@@ -498,7 +498,7 @@ public final class TurretCommand implements TabExecutor {
         }
     }
 
-    /** /st trusted [id]: who is on a turret's trusted list. */
+    /** /ir turret trusted [id]: who is on a turret's trusted list. */
     private void trusted(CommandSender s, String label, String[] args) {
         Turret t = find(s, label, args, "trusted");
         if (t == null) {
@@ -518,7 +518,7 @@ public final class TurretCommand implements TabExecutor {
         }
     }
 
-    /** /st pardon <player>: forgets that a player started fights, so peacekeeping turrets stop shooting them. */
+    /** /ir turret pardon <player>: forgets that a player started fights, so peacekeeping turrets stop shooting them. */
     private void pardon(CommandSender s, String label, String[] args) {
         if (args.length < 2) {
             lang(s).send(s, "usage.pardon", "label", label);

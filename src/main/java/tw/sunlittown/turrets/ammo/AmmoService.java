@@ -31,8 +31,8 @@ import java.util.function.Supplier;
  */
 public final class AmmoService {
 
-    public static final String PERM_INFINITE = "sunlitturrets.ammo.infinite";
-    public static final String PERM_TOGGLE_INFINITE = "sunlitturrets.ammo.infinite.toggle";
+    public static final String PERM_INFINITE = "ironroost.turret.ammo.infinite";
+    public static final String PERM_TOGGLE_INFINITE = "ironroost.turret.ammo.infinite.toggle";
     /** Turret data: "true" when an admin switched this turret to infinite ammo. */
     public static final String INFINITE_KEY = "ammo-infinite";
     /** Turret data: whether the owner had the infinite-ammo permission when last seen online. */

@@ -5,9 +5,9 @@
 #   1. Copy this file and give it any name (for example poison.yml)
 #   2. Change the id (unique per type; lowercase letters, digits, _ and - only)
 #   3. Set enabled to true
-#   4. Run /st reload; any mistakes are listed in chat and in the console
+#   4. Run /ir reload; any mistakes are listed in chat and in the console
 # Settings you leave out use their defaults, so you rarely need to write much.
-# Give a player a turret: /st give <player> <id> [amount] [level]
+# Give a player a turret: /ir turret give <player> <id> [amount] [level]
 
 id: poison-example
 enabled: false
@@ -33,7 +33,7 @@ item-model: ""
 #   slowness gives a potion effect on hit (also needs a slowness: section, see slowness.yml)
 #   healing  heals friendly players (also needs a healing: section, see healing.yml)
 attack: burst
-# Permission to place it. Empty = sunlitturrets.place.<id>
+# Permission to place it. Empty = ironroost.turret.place.<id>
 permission: ""
 # Damage type: affects armour (when armor.mode in config.yml is GAME) and the death message.
 #   minecraft:arrow, minecraft:magic (ignores armour), minecraft:explosion, minecraft:generic

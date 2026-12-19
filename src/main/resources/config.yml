@@ -1,11 +1,11 @@
-# SunlitTurrets settings
-# Run /st reload in game after editing.
+# Ironroost settings
+# Run /ir reload in game after editing.
 # Everything players read is in the lang/ folder; menu layout and icons are in menus.yml; each turret type's
 # stats are in the types/ folder.
 
 # The language of everything the plugin shows: messages, menus, floating text and item names. The whole server
 # uses this one language. The texts are in lang/<code>.yml (en_us.yml English, zh_tw.yml Traditional Chinese);
-# edit that file to change any text, then run /st reload. To add a language, copy en_us.yml to lang/<code>.yml
+# edit that file to change any text, then run /ir reload. To add a language, copy en_us.yml to lang/<code>.yml
 # (for example ja_jp.yml), translate it and set its code here.
 # To show each player their own language, use a translation plugin such as Triton.
 language: en_us
@@ -31,7 +31,7 @@ protection:
   #   OWNER     = the owner can break it (nobody else)
   #   ANYONE    = anyone (who may break blocks there anyway)
   break-mode: OWNER
-  # Players with sunlitturrets.admin can break any turret
+  # Players with ironroost.admin can break any turret
   admins-can-break: true
   # Drop the turret item when it is broken (not in creative)
   drop-item-on-break: true
@@ -63,13 +63,13 @@ removal:
   confirm: true
   # Players who can open this turret's menu (trusted list etc.) can also remove it there. false = only the owner and admins
   trusted-can-remove: false
-  # /st remove also clears the block (no item is given back)
+  # /ir turret remove also clears the block (no item is given back)
   admin-remove-clears-block: true
 
 commands:
-  # Entries per page of /st list
+  # Entries per page of /ir turret list
   list-page-size: 8
-  # Most items /st give gives at once
+  # Most items /ir turret give gives at once
   give-max-amount: 64
 
 # How turrets pick targets. Each type can change any of these with targeting: in its types/ file.
@@ -88,7 +88,7 @@ targeting:
   never-target-owner: true
   # Don't shoot pets the owner tamed
   ignore-owner-pets: true
-  # Players with sunlitturrets.bypass are never shot
+  # Players with ironroost.bypass are never shot
   bypass-permission: true
   # Don't shoot creatures named with a name tag
   ignore-named-mobs: false
@@ -181,7 +181,7 @@ towny:
   #   OWN_TOWN_OR_WILDERNESS = own town or the wilderness (not in other towns)
   #   ANY_TOWN               = in any town (not in the wilderness)
   #   ANYWHERE               = anywhere
-  # Players with sunlitturrets.bypass.towny aren't limited
+  # Players with ironroost.turret.bypass.towny aren't limited
   placement: OWN_TOWN
   # On a plot with a personal owner, only that owner may place
   require-own-plot: false
@@ -213,15 +213,15 @@ worlds:
   list: []
   # Turrets already in a world that isn't allowed stop firing too
   stop-existing-turrets: true
-  # Players with sunlitturrets.bypass.world can place in any world
+  # Players with ironroost.turret.bypass.world can place in any world
 
 # ---------------------------------------------------------------- Limits
 limits:
   enabled: true
   # Most turrets per player (-1 = no limit)
   default: 10
-  # Tiers: players with sunlitturrets.limit.<name> get the number after it (the highest if several, -1 = no limit)
-  # For example, give the VIP group sunlitturrets.limit.vip and VIPs can place 20. Name and add tiers as you like.
+  # Tiers: players with ironroost.turret.limit.<name> get the number after it (the highest if several, -1 = no limit)
+  # For example, give the VIP group ironroost.turret.limit.vip and VIPs can place 20. Name and add tiers as you like.
   tiers:
     vip: 20
     mvp: 40
@@ -229,7 +229,7 @@ limits:
   # Most turrets in one chunk (16x16), whoever owns them (-1 = no limit)
   max-per-chunk: -1
   # The limit per type is placement.max-per-player in its types/ file
-  # Players with sunlitturrets.bypass.limit aren't limited
+  # Players with ironroost.turret.bypass.limit aren't limited
 
 # ---------------------------------------------------------------- Spacing
 spacing:
@@ -237,7 +237,7 @@ spacing:
   min-distance: 3
   # true = only between turrets of the same owner
   only-same-owner: false
-  # Players with sunlitturrets.bypass.spacing aren't limited
+  # Players with ironroost.turret.bypass.spacing aren't limited
 
 # ---------------------------------------------------------------- Protection around turrets
 near-turret:
@@ -259,7 +259,7 @@ near-turret:
   owner-exempt: true
   # Trusted players aren't limited
   trusted-exempt: true
-  # Players with sunlitturrets.bypass.area aren't limited
+  # Players with ironroost.turret.bypass.area aren't limited
 
 # ---------------------------------------------------------------- Ammo
 # Whether a type needs ammo and which it takes is in ammo: of its types/ file. These are the shared settings and the ammo list.
@@ -268,7 +268,7 @@ ammo:
   enabled: true
   # Most rounds a turret holds (each type and level can set max-ammo in levels of its types/ file)
   default-capacity: 576
-  # Turrets of players with sunlitturrets.ammo.infinite need no ammo
+  # Turrets of players with ironroost.turret.ammo.infinite need no ammo
   infinite-permission: true
   # Remember the infinite-ammo permission while the owner is offline (when off, their turrets use ammo then)
   remember-offline-permission: true
@@ -288,13 +288,13 @@ ammo:
   trusted-can-deposit: true
   # Players who can open this turret's menu can take ammo out too (the owner and admins always can)
   trusted-can-withdraw: false
-  # Starting ammo (starting-ammo in types/) only comes with brand-new turret items (from /st give).
+  # Starting ammo (starting-ammo in types/) only comes with brand-new turret items (from /ir turret give).
   # A turret picked up and placed again gets none, so it can't be farmed. false = every time it is placed
   starting-ammo-only-new-items: true
   # The ammo list. Codes (for example arrow) are yours to pick (lowercase letters, digits, _ and -); types/ uses them.
   #   material      item material
   #   rounds        rounds per item
-  #   custom        true = only the special item from /st giveammo counts (not ordinary items of that material)
+  #   custom        true = only the special item from /ir turret giveammo counts (not ordinary items of that material)
   #   display-name  the special item's name (MiniMessage), the same for every player. Unset = ammo-items.<code>.name
   #   lore          its description. Unset = ammo-items.<code>.lore in the language files
   #   item-model    its model (for resource packs); empty = the item's own look
@@ -322,7 +322,7 @@ upgrade:
   # Switches upgrades as a whole
   enabled: true
   # Who can upgrade: OWNER = only the owner; MANAGERS = anyone who can open this turret's menu
-  # Either way they need sunlitturrets.upgrade (everyone has it by default). Admins always can
+  # Either way they need ironroost.turret.upgrade (everyone has it by default). Admins always can
   who-can-upgrade: OWNER
   # Ask "are you sure?" before upgrading
   confirm: true
@@ -352,7 +352,7 @@ repair:
   # Switches repair (paying needs money above to work too)
   enabled: false
   # Who can repair: OWNER = only the owner; MANAGERS = anyone who can open this turret's menu (the trusted list, if allowed)
-  # Either way they need sunlitturrets.repair (everyone has it by default). Admins always can
+  # Either way they need ironroost.turret.repair (everyone has it by default). Admins always can
   who-can-repair: MANAGERS
   # Price per health point restored (0 = free)
   money-per-health: 10

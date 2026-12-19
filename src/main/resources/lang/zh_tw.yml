@@ -1,7 +1,7 @@
-# SunlitTurrets 繁體中文語言檔
+# Ironroost 繁體中文語言檔
 # 只改引號裡的字。<名稱> 這種是會自動換成內容的位置（例如 <owner> 換成主人名字），請保留。
 # 顏色用 MiniMessage 寫法，例如 <green>綠色</green>、<red>紅色、<gray>灰色。
-# 把某一行改成 "" 就不會送出那則訊息。改完打 /st reload。
+# 把某一行改成 "" 就不會送出那則訊息。改完打 /ir reload。
 
 prefix: "<gold>[砲塔]</gold> "
 unknown-type: "<red>未知種類（<type>）"
@@ -182,7 +182,7 @@ menu:
       name: "<green>加人"
       lore:
         - "<gray>從線上玩家裡挑人加進名單。"
-        - "<gray>不在線上的人請用 /st trust <玩家>。"
+        - "<gray>不在線上的人請用 /ir turret trust <玩家>。"
     info:
       name: "<white>信任名單 <count>/<max>"
       lore:
@@ -413,8 +413,13 @@ usage:
   trusted: "<red>用法：/<label> trusted <編號>"
   pardon: "<red>用法：/<label> pardon <玩家>"
 
+root-help:
+  header: "<gold>Ironroost 指令："
+  help: "<yellow>/<label> help</yellow> <gray>這份清單"
+  turret: "<yellow>/<label> turret help</yellow> <gray>砲塔指令"
+  reload: "<yellow>/<label> reload</yellow> <gray>重新載入設定與語言檔"
 help:
-  header: "<gold>SunlitTurrets 指令："
+  header: "<gold>Ironroost 砲塔指令："
   help: "<yellow>/<label> help</yellow> <gray>顯示這個說明"
   give: "<yellow>/<label> give <玩家> <種類> [數量] [等級]</yellow> <gray>給玩家砲塔"
   giveammo: "<yellow>/<label> giveammo <玩家> <彈藥> [數量]</yellow> <gray>給玩家彈藥（彈藥代號在 config.yml）"

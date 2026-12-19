@@ -93,7 +93,7 @@ levels:
       items:
         DIAMOND: 8
         GOLDEN_APPLE: 4
-    permission: "sunlitturrets.upgrade.healing.5"
+    permission: "ironroost.turret.upgrade.healing.5"
 
 effects:
   particle: HAPPY_VILLAGER

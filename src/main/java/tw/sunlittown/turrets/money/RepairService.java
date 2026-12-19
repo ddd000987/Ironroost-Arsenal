@@ -26,8 +26,8 @@ import java.util.function.Supplier;
  */
 public final class RepairService {
 
-    public static final String PERM_REPAIR = "sunlitturrets.repair";
-    public static final String PERM_FREE = "sunlitturrets.repair.free";
+    public static final String PERM_REPAIR = "ironroost.turret.repair";
+    public static final String PERM_FREE = "ironroost.turret.repair.free";
 
     /** Why a repair can't happen now (null = it can). */
     public enum Denial {

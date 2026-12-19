@@ -14,7 +14,7 @@ import java.util.function.Predicate;
 /** The target rules that come with the plugin. Each can be switched in config.yml or a type file. */
 public final class BuiltinFilters {
 
-    public static final String BYPASS_PERMISSION = "sunlitturrets.bypass";
+    public static final String BYPASS_PERMISSION = "ironroost.bypass";
 
     private BuiltinFilters() {
     }

@@ -1,0 +1,57 @@
+package tw.sunlittown.ironroost;
+
+import org.bukkit.command.PluginCommand;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.java.JavaPlugin;
+import tw.sunlittown.ironroost.command.IronroostCommand;
+import tw.sunlittown.turrets.command.TurretCommand;
+import tw.sunlittown.turrets.listener.CombatListener;
+import tw.sunlittown.turrets.listener.RuleListener;
+import tw.sunlittown.turrets.listener.TurretListener;
+import tw.sunlittown.turrets.platform.BukkitPlatform;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.random.RandomGenerator;
+
+/** The plugin's only entry point. All the work is in {@link IronroostCore}. */
+public final class IronroostPlugin extends JavaPlugin {
+
+    private IronroostCore core;
+
+    @Override
+    public void onEnable() {
+        List<String> replaced = IronroostCore.replacedPluginsAmong(Arrays.stream(getServer().getPluginManager().getPlugins())
+                .filter(Plugin::isEnabled).map(Plugin::getName).toList());
+        if (!replaced.isEmpty()) {
+            getLogger().severe("Ironroost replaces " + String.join(" and ", replaced)
+                    + ". Remove " + (replaced.size() == 1 ? "it" : "them") + " from the plugins folder and restart; Ironroost stays off until then.");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+        core = new IronroostCore(new BukkitPlatform(this), RandomGenerator.getDefault());
+        core.start();
+        var pm = getServer().getPluginManager();
+        pm.registerEvents(new TurretListener(core.turrets()), this);
+        pm.registerEvents(new RuleListener(core.turrets()), this);
+        pm.registerEvents(new CombatListener(core.turrets()), this);
+        IronroostCommand command = new IronroostCommand(core, new TurretCommand(core.turrets()));
+        PluginCommand c = getCommand("ironroost");
+        if (c != null) {
+            c.setExecutor(command);
+            c.setTabCompleter(command);
+        }
+    }
+
+    @Override
+    public void onDisable() {
+        if (core != null) {
+            core.stop();
+        }
+    }
+
+    /** For other plugins until the public API exists. */
+    public IronroostCore core() {
+        return core;
+    }
+}

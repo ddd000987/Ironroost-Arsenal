@@ -148,7 +148,7 @@ public final class TypeLoader {
 
         String permission = y.getString("permission", "");
         if (permission == null || permission.isBlank()) {
-            permission = "sunlitturrets.place." + id;
+            permission = "ironroost.turret.place." + id;
         }
         String itemModel = y.getString("item-model", "");
         double muzzle = y.getDouble("muzzle-height", 1.2);

@@ -49,7 +49,7 @@ public final class TurretTicker implements Runnable {
     }
 
     /**
-     * Continues counting from where an earlier loop stopped (after /st reload), so the cooldowns turrets
+     * Continues counting from where an earlier loop stopped (after /ir reload), so the cooldowns turrets
      * already have still line up with this loop's clock.
      */
     public void continueFrom(long tick) {

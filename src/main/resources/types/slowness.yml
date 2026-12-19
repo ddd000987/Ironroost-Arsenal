@@ -104,7 +104,7 @@ levels:
       items:
         DIAMOND: 8
         BLUE_ICE: 16
-    permission: "sunlitturrets.upgrade.slowness.5"
+    permission: "ironroost.turret.upgrade.slowness.5"
 
 effects:
   particle: SNOWFLAKE
