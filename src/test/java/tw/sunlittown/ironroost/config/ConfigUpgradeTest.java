@@ -167,7 +167,10 @@ class ConfigUpgradeTest {
         TurretType plain = t.core.types().get("plain");
         assertNotNull(plain, t.core.problems().toString());
         assertEquals("burst", plain.weapon().id());
-        assertEquals(t.burst().levels(), plain.levels(), "the same numbers as the bundled burst it was copied from");
+        // the same numbers as the bundled burst it was copied from; since 0.6 the bundled burst writes the cooldowns
+        // the old turrets really fired at (rounded up to their 5-tick search), which the old file still fired at too
+        assertEquals(t.burst().levels(), plain.levels().stream().map(l -> new tw.sunlittown.turrets.type.LevelStats(
+                l.range(), l.damage(), (l.cooldownTicks() + 4) / 5 * 5, l.maxTargets(), l.accuracy(), l.extra())).toList());
         assertEquals(List.of(), t.core.problems());
     }
 

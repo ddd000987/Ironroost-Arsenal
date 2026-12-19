@@ -43,6 +43,8 @@ ammo:
 #   max-targets is how many it heals at once; damage and accuracy are unused
 #   crit-chance lets it sometimes heal more (critical.applies-to-healing in config.yml)
 # Level 1 starts from the weapon's numbers (damage, cooldown-ticks, accuracy and max-targets in weapons/healing.yml).
+# The cooldowns below are the rates the original turrets really fired at (they could only fire on a 5-tick
+# search). Ironroost fires exactly on cooldown-ticks, so any number of ticks works.
 levels:
   1:
     range: 8
@@ -51,7 +53,7 @@ levels:
   2:
     range: 9
     heal: 2.5
-    cooldown-ticks: 38
+    cooldown-ticks: 40
     max-targets: 2
     health: 55
     cost:
@@ -71,7 +73,7 @@ levels:
   4:
     range: 11
     heal: 3.5
-    cooldown-ticks: 32
+    cooldown-ticks: 35
     max-targets: 4
     health: 90
     cost:

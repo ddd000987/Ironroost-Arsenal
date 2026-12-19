@@ -71,6 +71,8 @@ ammo:
 #     money: 1000         money to pay (needs Vault and an economy plugin, see money: in config.yml). It can go with items
 #                         or alone; money is taken after the items. Without an economy plugin the level can't be bought
 #   permission: ""        permission needed for this level (empty = none)
+# The cooldowns below are the rates the original turrets really fired at (they could only fire on a 5-tick
+# search). Ironroost fires exactly on cooldown-ticks, so any number of ticks works.
 levels:
   1:
     range: 12
@@ -81,7 +83,7 @@ levels:
   2:
     range: 14
     damage: 5.0
-    cooldown-ticks: 18
+    cooldown-ticks: 20
     accuracy: 1.0
     max-ammo: 512
     health: 60
@@ -93,7 +95,7 @@ levels:
   3:
     range: 16
     damage: 6.0
-    cooldown-ticks: 16
+    cooldown-ticks: 20
     max-targets: 2
     max-ammo: 768
     health: 80
@@ -105,7 +107,7 @@ levels:
   4:
     range: 18
     damage: 7.0
-    cooldown-ticks: 14
+    cooldown-ticks: 15
     max-targets: 2
     max-ammo: 1024
     health: 110
@@ -118,7 +120,7 @@ levels:
   5:
     range: 20
     damage: 8.5
-    cooldown-ticks: 12
+    cooldown-ticks: 15
     max-targets: 3
     max-ammo: 1536
     health: 150

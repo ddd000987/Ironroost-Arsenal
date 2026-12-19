@@ -41,7 +41,44 @@ class BundledStatsTest {
         try (InputStream in = getClass().getClassLoader().getResourceAsStream("golden/bundled-turrets-0.2.0.txt")) {
             expected = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
-        assertEquals(expected, sb.toString());
+        assertEquals(firedAsInSunlitTurrets(expected), sb.toString());
+    }
+
+    /**
+     * SunlitTurrets (and Ironroost up to 0.5) only fired on its 5-tick search, so a cooldown of 18 really meant a shot
+     * every 20 ticks. Since 0.6 a turret fires exactly on its cooldown, so the bundled files now give the cooldowns
+     * the turrets really had (plan 5.1: keep the old real rate in the turret's own cooldown); the sample keeps the
+     * old file numbers, rounded up here to the 5-tick search they fired on.
+     */
+    static String firedAsInSunlitTurrets(String sample) {
+        StringBuilder out = new StringBuilder();
+        for (String line : sample.split("\n", -1)) {
+            String[] f = line.split("\\|", -1);
+            if (f.length > 4 && f[1].matches("\\d+")) {
+                int cooldown = Integer.parseInt(f[4]);
+                f[4] = Integer.toString((cooldown + 4) / 5 * 5);
+                line = String.join("|", f);
+            }
+            out.append(line).append('\n');
+        }
+        return out.substring(0, out.length() - 1);
+    }
+
+    @Test
+    void theBundledTurretsFireAsOftenAsTheyReallyDidInSunlitTurrets(@TempDir Path dir) {
+        TestCore t = new TestCore(dir);
+        // type -> level 1..4 cooldown ticks, as fired by SunlitTurrets 1.3.0 with its default 5-tick search
+        java.util.Map<String, int[]> real = java.util.Map.of(
+                "burst", new int[]{20, 20, 20, 15, 15},
+                "slowness", new int[]{30, 30, 30, 25, 20},
+                "siege", new int[]{60, 55, 50, 45, 40},
+                "healing", new int[]{40, 40, 35, 35, 30});
+        for (var e : real.entrySet()) {
+            TurretType ty = t.core.types().get(e.getKey());
+            for (int l = 1; l <= ty.maxLevel(); l++) {
+                assertEquals(e.getValue()[l - 1], ty.stats(l).cooldownTicks(), e.getKey() + " level " + l);
+            }
+        }
     }
 
     /**
