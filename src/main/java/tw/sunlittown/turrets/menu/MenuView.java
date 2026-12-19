@@ -1,0 +1,64 @@
+package tw.sunlittown.turrets.menu;
+
+import net.kyori.adventure.text.Component;
+import org.bukkit.inventory.ItemStack;
+import tw.sunlittown.turrets.model.Turret;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** What one open menu page shows: a title, a size and the buttons by slot. */
+public final class MenuView {
+
+    private final String page;
+    private final Component title;
+    private final int rows;
+    private final Turret turret;
+    private final Map<Integer, Button> buttons = new LinkedHashMap<>();
+    private ItemStack filler;
+    private int pageIndex;
+
+    public MenuView(String page, Component title, int rows, Turret turret) {
+        this.page = page;
+        this.title = title;
+        this.rows = Math.max(1, Math.min(6, rows));
+        this.turret = turret;
+    }
+
+    public String page() { return page; }
+    public Component title() { return title; }
+    public int rows() { return rows; }
+    public int size() { return rows * 9; }
+    /** The turret this menu is about, or null. */
+    public Turret turret() { return turret; }
+    public ItemStack filler() { return filler; }
+    /** Which page of a list this menu shows (0 = first). */
+    public int pageIndex() { return pageIndex; }
+    public void setPageIndex(int pageIndex) { this.pageIndex = Math.max(0, pageIndex); }
+    public void setFiller(ItemStack filler) { this.filler = filler; }
+
+    public void put(int slot, Button button) {
+        if (slot >= 0 && slot < size()) {
+            buttons.put(slot, button);
+        }
+    }
+
+    public Button at(int slot) {
+        return buttons.get(slot);
+    }
+
+    public Map<Integer, Button> buttons() {
+        return Collections.unmodifiableMap(buttons);
+    }
+
+    /** Finds the slot of the first button made for the given id, or -1. Used by tests. */
+    public int slotOf(Button b) {
+        for (var e : buttons.entrySet()) {
+            if (e.getValue() == b) {
+                return e.getKey();
+            }
+        }
+        return -1;
+    }
+}

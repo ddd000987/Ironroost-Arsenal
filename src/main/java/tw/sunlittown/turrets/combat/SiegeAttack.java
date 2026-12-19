@@ -1,0 +1,211 @@
+package tw.sunlittown.turrets.combat;
+
+import org.bukkit.Location;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.MemoryConfiguration;
+import org.bukkit.entity.LivingEntity;
+import tw.sunlittown.turrets.config.Merge;
+import tw.sunlittown.turrets.platform.Visuals;
+import tw.sunlittown.turrets.platform.WorldBridge;
+import tw.sunlittown.turrets.type.LevelStats;
+import tw.sunlittown.turrets.type.TurretType;
+
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
+
+/**
+ * Lobs a shell in an arc at each target. Where it lands, everything in {@code splash-radius} takes damage,
+ * less towards the edge ({@code splash-falloff}). A miss lands a few blocks away. Can break blocks if the
+ * type file allows it (off by default).
+ */
+public final class SiegeAttack implements AttackBehavior {
+
+    public static final String ID = "siege";
+
+    /**
+     * Rules even the widest splash keeps: dead or unknown things, the game-mode and bypass-permission settings,
+     * and players that peacekeeping protects.
+     */
+    static final java.util.Set<String> SPARED_BY_ANY_SPLASH = java.util.Set.of("valid", "game-mode", "bypass", "peacekeeping", "no-pvp");
+
+    /** Who the blast hurts. */
+    public enum Splash {
+        /** Only the entity the shell was aimed at. */
+        TARGET_ONLY,
+        /** Anything this turret would be allowed to shoot (its settings, owner, trusted, peacekeeping…). */
+        VALID_TARGETS,
+        /**
+         * Everything except the turret's friends (owner, trusted, town, pets), whatever the turret's own target
+         * choices. Still spares bypass-permission and creative/spectator players (per the targeting settings) and
+         * players that peacekeeping protects.
+         */
+        EVERYONE_EXCEPT_FRIENDS
+    }
+
+    public record Rules(Splash splash, Friends.Who friends, double speed, int minFlightTicks, int maxFlightTicks,
+                        double arcHeight, double missDistance, boolean breakBlocks, float blockPower, boolean setFire,
+                        boolean damageTurrets, Visuals.ShellStyle shell, Visuals.BlastStyle blast) {
+    }
+
+    private final WorldBridge worlds;
+    private final Visuals visuals;
+    private final TargetSelector selector;
+    private final Friends friends;
+    private Map<String, Rules> rules = Map.of();
+
+    public SiegeAttack(WorldBridge worlds, Visuals visuals, TargetSelector selector, Friends friends) {
+        this.worlds = worlds;
+        this.visuals = visuals;
+        this.selector = selector;
+        this.friends = friends;
+    }
+
+    @Override
+    public String id() {
+        return ID;
+    }
+
+    public void load(Collection<TurretType> types, List<String> problems) {
+        Map<String, Rules> m = new HashMap<>();
+        for (TurretType t : types) {
+            if (ID.equals(t.attack())) {
+                m.put(t.id(), read(t.section() == null ? null : t.section().getConfigurationSection("siege"),
+                        problems, "types/" + t.id() + ".siege"));
+            }
+        }
+        rules = Map.copyOf(m);
+    }
+
+    public Rules rules(TurretType type) {
+        Rules r = rules.get(type.id());
+        return r != null ? r : read(null, new java.util.ArrayList<>(), "");
+    }
+
+    static Rules read(ConfigurationSection s, List<String> problems, String where) {
+        if (s == null) {
+            s = new MemoryConfiguration();
+        }
+        int min = (int) Merge.clamp(s, "min-flight-ticks", 10, 1, 200, problems, where);
+        int max = (int) Merge.clamp(s, "max-flight-ticks", 60, 1, 400, problems, where);
+        if (max < min) {
+            problems.add(where + ".max-flight-ticks: smaller than min-flight-ticks, using the same value");
+            max = min;
+        }
+        ConfigurationSection shell = s.getConfigurationSection("shell");
+        if (shell == null) {
+            shell = new MemoryConfiguration();
+        }
+        ConfigurationSection blast = s.getConfigurationSection("blast");
+        if (blast == null) {
+            blast = new MemoryConfiguration();
+        }
+        return new Rules(
+                Merge.choice(s, "splash-hits", Splash.VALID_TARGETS, problems, where),
+                Friends.Who.read(s.getConfigurationSection("friends"), Friends.Who.DEFAULT),
+                Merge.clamp(s, "speed", 0.8, 0.05, 10, problems, where),
+                min, max,
+                Merge.clamp(s, "arc-height", 4, 0, 32, problems, where),
+                Merge.clamp(s, "miss-distance", 3, 0, 16, problems, where),
+                s.getBoolean("break-blocks", false),
+                (float) Merge.clamp(s, "block-power", 2, 0.1, 8, problems, where),
+                s.getBoolean("set-fire", false),
+                s.getBoolean("damage-turrets", false),
+                new Visuals.ShellStyle(shell.getString("item", "FIRE_CHARGE"), blankToNull(shell.getString("item-model", "")),
+                        (float) Merge.clamp(shell, "scale", 0.6, 0.05, 4, problems, where + ".shell"),
+                        shell.getString("trail-particle", "SMOKE")),
+                new Visuals.BlastStyle(blast.getString("particle", "EXPLOSION"),
+                        (int) Merge.clamp(blast, "particle-count", 3, 0, 100, problems, where + ".blast"),
+                        blast.getString("sound", "minecraft:entity.generic.explode"),
+                        (float) blast.getDouble("volume", 1.0), (float) blast.getDouble("pitch", 1.0)));
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
+    }
+
+    @Override
+    public int fire(FireContext ctx) {
+        if (ctx.targets().isEmpty()) {
+            return 0;
+        }
+        Rules r = rules(ctx.type());
+        ctx.effects().shoot(ctx.type(), ctx.muzzle());
+        int onTarget = 0;
+        for (LivingEntity target : ctx.targets()) {
+            boolean hit = ctx.stats().accuracy() >= 1.0 || ctx.random().nextDouble() < ctx.stats().accuracy();
+            Location land = target.getLocation().clone();
+            if (!hit && r.missDistance() > 0) {
+                double angle = ctx.random().nextDouble() * Math.PI * 2;
+                double dist = r.missDistance() * (0.5 + ctx.random().nextDouble() * 0.5);
+                land.add(Math.cos(angle) * dist, 0, Math.sin(angle) * dist);
+            }
+            if (hit) {
+                onTarget++;
+            }
+            double distance = horizontal(ctx.muzzle(), land);
+            int ticks = (int) Math.round(Math.max(r.minFlightTicks(), Math.min(r.maxFlightTicks(), distance / r.speed())));
+            final Location at = land;
+            visuals.lob(ctx.muzzle().clone(), at, ticks, r.arcHeight(), r.shell(), () -> land(ctx, r, target, at));
+        }
+        return onTarget;
+    }
+
+    private static double horizontal(Location a, Location b) {
+        double dx = a.getX() - b.getX(), dz = a.getZ() - b.getZ();
+        return Math.sqrt(dx * dx + dz * dz);
+    }
+
+    /** The shell lands: blast, splash damage, maybe broken blocks. */
+    void land(FireContext ctx, Rules r, LivingEntity aimedAt, Location at) {
+        LevelStats stats = ctx.stats();
+        double radius = Math.max(0.5, stats.extra("splash-radius", 3));
+        double falloff = Math.max(0, Math.min(1, stats.extra("splash-falloff", 0.5)));
+        visuals.blast(at, radius, r.blast());
+        boolean missed = true;
+        for (LivingEntity e : worlds.nearby(at, radius)) {
+            if (e.isDead() || !e.isValid()) {
+                continue;
+            }
+            Location aim = TargetSelector.aimPoint(e);
+            if (aim.getWorld() != null && at.getWorld() != null && !aim.getWorld().equals(at.getWorld())) {
+                continue;
+            }
+            double d = Math.min(aim.distance(at), e.getLocation().distance(at));
+            if (d > radius) {
+                continue;
+            }
+            if (!hurts(ctx, r, aimedAt, e, at)) {
+                continue;
+            }
+            if (e == aimedAt) {
+                missed = false;
+            }
+            double damage = stats.damage() * (1 - falloff * Math.min(1, d / radius));
+            ctx.hit(e, damage, at);
+        }
+        if (missed && aimedAt.isValid()) {
+            ctx.miss(aimedAt);
+        }
+        if (r.breakBlocks() || r.setFire()) {
+            TurretExplosion.run(r.damageTurrets(), () -> visuals.breakBlocks(at, r.blockPower(), r.breakBlocks(), r.setFire()));
+        }
+    }
+
+    private boolean hurts(FireContext ctx, Rules r, LivingEntity aimedAt, LivingEntity e, Location at) {
+        return switch (r.splash()) {
+            case TARGET_ONLY -> e == aimedAt;
+            case VALID_TARGETS -> selector.allowed(ctx.turret(), ctx.type(), ctx.stats(), e, at);
+            case EVERYONE_EXCEPT_FRIENDS -> Categorizer.of(e, ctx.type().targeting()) != null
+                    && !friends.isFriend(ctx.turret(), e, r.friends())
+                    && selector.allowedBy(ctx.turret(), ctx.type(), ctx.stats(), e, at, SPARED_BY_ANY_SPLASH);
+        };
+    }
+
+    /** For tests and other code: what this type's shells look like and do. */
+    public Supplier<Map<String, Rules>> all() {
+        return () -> rules;
+    }
+}

@@ -1,0 +1,122 @@
+# Contributing to SunlitTurrets
+
+This file is for people changing the code. Server owners: see [README.md](README.md).
+
+## Building
+
+You need JDK 25 and Maven.
+
+```
+mvn package
+```
+
+If `repo.papermc.io` can't be reached, run `build-support/build-deps.sh` first. It builds `paper-api 26.4` from Paper's
+public source into your local Maven repository; then run `mvn package`. The result is
+`target/SunlitTurrets-<version>.jar`.
+
+## Tests
+
+`mvn test` runs only the tests (296 at the time of writing). They run on a simulated server
+(`testkit/FakePlatform`), not a real Paper server.
+
+## Project structure
+
+Source: `src/main/java/tw/sunlittown/turrets/`.
+
+- `TurretsCore`: wires everything together; startup, `/st reload` and saving on shutdown all go through it.
+- `platform/`: everything that talks to the server sits behind the `Platform` interface (`BukkitPlatform`
+  is the real server). Tests use a fake platform (`testkit/FakePlatform`), so most logic can be tested
+  without a server.
+- Turret types: `types/*.yml` → `TypeLoader` → `TurretType`. Stats per level are `LevelStats`; unknown
+  numeric fields go into `LevelStats.extra()` for new features to read. The raw yml is `TurretType.section()`.
+- Targeting: `combat/FilterChain` is an ordered list of rules (`TargetFilter`). Cheap ones run first, and
+  `expensive()` ones (line of sight) run last, only on the sorted candidates. Add rules with
+  `core.filters().register(...)`.
+- Firing: `AttackRegistry` finds the `AttackBehavior` for a type's `attack` (currently `burst`, `siege`,
+  `slowness`, `healing`). `CombatHooks` can block firing (`FireGate`), change damage (`DamageModifier`),
+  act after a hit (`HitListener`) and after a volley (`AfterFire`). While damage is being dealt,
+  `TurretDamage.current()` is the turret.
+- Placing and using: add rules to `TurretService.placementRules` and `TurretService.accessRules`.
+- Menus: the layout is in `menus.yml`; button behaviour is registered with
+  `Menus.register(page, buttonId, ButtonFactory)`. Buttons without registered behaviour aren't shown.
+  Clicks in the player's own inventory use `Menus.registerInventoryClick(page, ...)`. Lists with one entry
+  per slot use `Menus.registerList(page, id, ListButtonFactory)` with a range such as `slots: "0-44"` in
+  `menus.yml`, and are paged automatically (`MenuSession.pageIndex()`).
+- Rules: all in `rule/`. `RuleBook` reads the rule sections of `config.yml` and per-type overrides
+  (`TypeRules`) and hooks them in: target rules `trusted`(70), `towny`(75), `peacekeeping`(80); fire gates
+  `owner-offline`, `world`; placement rules `world`, `towny`, `limit`, `spacing`; access rule `trusted`.
+  Who struck first is tracked in `AggressionTracker`. Menu buttons are in `menu/RuleButtons`, events in
+  `listener/RuleListener`.
+- Towny: the `platform/TownBridge` interface; `TownyBridge` calls Towny's public API by reflection (no
+  Towny or an error = no towns), so building doesn't need Towny. Tests use `FakePlatform.FakeTowns`.
+- Money: the `platform/Wallet` interface; `VaultWallet` calls Vault's `Economy` by reflection (it looks up
+  the economy plugin each time; with none it is `Wallet.NONE`), so building doesn't need Vault. Tests use
+  `testkit/FakeWallet` (which acts like SunlitEconomy: whole numbers only, rounding up, and simulated
+  payment or refund failures). `money/MoneyConfig` reads `money` from `config.yml`.
+- Saving: `data/turrets.yml`. Each turret's `Turret.data()` is a string map; data put there by new
+  features is saved with it.
+- Ammo: `ammo/`. `AmmoService` reads the settings, limits shots per volley through the `CombatHooks` gate
+  and `shotLimits`, and uses up ammo after firing. Ammo is stored in `ammo-stock` in `Turret.data()`
+  (`code:shots;…`, where `_free` is ammo given by command that can't be taken out). Buttons are in
+  `menu/AmmoButtons`; player inventory handling is in `platform/PlayerItems`.
+- Upgrades: `upgrade/`. `UpgradeService` decides whether an upgrade is possible, takes the cost and
+  levels up. Costs use the `Cost` interface, with kinds registered by `CostKind` (`items` → `ItemCost`,
+  `money` → `MoneyCost`). Add a new way to pay with `core.upgrades().registerCostKind(...)`. Each cost has
+  `order()` (lower is taken first; money goes last), `available()` (when false the whole level shows as
+  unavailable), `refund()` (undo after a later failure) and `settled()` (clean up after success). Each
+  level's `health` and `max-ammo` are in `LevelStats.extra()`. The level is stored on the turret item,
+  so picking it up and placing it again keeps it.
+- Repair: `money/RepairService` (rules in `money/RepairRules`: global plus each type's `repair:`
+  override). `quote(...)` works out the missing health, the price and how much can be repaired when the
+  player is short. Buttons are in `menu/RepairButtons`; health uses `health/TurretHealth.set(...)` and
+  the time since the last hit uses `TurretHealth.millisSinceHit(...)`.
+- Languages: `config/Languages` reads every `lang/*.yml` and picks a file for each player's `locale()`;
+  `config/Lang` is one language (missing keys fall back to the bundled file of the same language, then
+  English). `Lang.send(recipient, …)` uses the recipient's language. For text inside a message that
+  should change with the reader's language, use `LocalText`. The old bundled Chinese names are listed in
+  `legacy/old-default-texts.yml` (`LegacyTexts`).
+- Holograms: `display/TurretDisplays` updates every few ticks, only touching loaded chunks and only
+  changing text that changed. When every online player reads one language, each turret has one text
+  entity; with several languages there is one per language, each shown only to that language's readers.
+  The actual entities are in `platform/Holograms` (`BukkitPlatform` uses `TextDisplay`, not saved to the world).
+- Turret removal: `TurretService` tells listeners why a turret was removed (picked up, removed,
+  destroyed, command); ammo and holograms clean up through this.
+- Combat: each volley has a `FireContext`; attacks use `ctx.hit(...)`, `ctx.heal(...)` and `ctx.miss(...)`.
+  Damage passes through `CombatHooks.damageModifiers` in order (`critical` before `armor`), heals through
+  `healModifiers`, and then `hitListeners` / `healListeners` / `missListeners` are told. Whether a hit was
+  a crit, was blocked by a shield, and where it came from are recorded in `combat/HitNotes`. `fight/` has
+  crits, armor, on-hit effects and kill drops. The siege shell and explosion are in `platform/Visuals`
+  (`lob`, `breakBlocks`); `TurretExplosion.active()` is true during the plugin's own explosions.
+- Turret health: `health/TurretHealth` stores damage taken in `damage` in `Turret.data()` (not stored at
+  full health); the maximum is each level's `health`. Destruction goes through
+  `TurretService.Removal.DESTROYED`. Events are in `listener/CombatListener`, explosions in
+  `TurretListener.explode`. `damageListeners` let other features know a turret was hit.
+- Damage numbers and heads: `display/DamageNumbers` (grouped by each viewer's language) and
+  `display/TurretHeads`; the entities are in `platform/Visuals` (`BukkitVisuals` uses `TextDisplay` and
+  `ItemDisplay`, not saved to the world). Actions on mobs are in `platform/EntityActions`.
+- Bundled types and list entries: `data/bundled-types.txt` and `data/bundled-list-entries.txt` remember
+  which bundled type files, ammo kinds and limit tiers were already added, so later versions add new
+  ones once and ones the server owner deleted don't come back.
+- Release checks: `ReleaseChecksTest` checks that every command has English and Chinese help and a
+  permission, every permission used in code is in `plugin.yml`, admins have every admin permission,
+  denial messages exist in both languages, both language files have the same keys and every bundled
+  turret type and ammo kind has a name in both, and the defaults are safe (no block breaking, template
+  disabled, bundled turrets cost no money). `DefaultFilesTest` checks that the language files match and
+  every text the code uses exists. `config/LanguagesTest` checks that the whole server reads the one language
+  set in `config.yml`, English fills in missing texts, items, holograms and damage numbers use it, and the
+  older per-player `language:` section is migrated.
+
+## Releases
+
+1. Bump the version in `pom.xml` (`plugin.yml` takes it from `${project.version}`).
+2. Build with `mvn package` and try the jar (`target/SunlitTurrets-<version>.jar`) on a test server.
+3. Create a GitHub release with the jar attached. Write the changes in the release notes themselves, not only a link:
+   English in the top half, Traditional Chinese in the bottom half.
+
+## Conventions
+
+- Code, comments, docs, branch names, commits and pull requests are in English. The exceptions are
+  `README.zh-TW.md`, the Traditional Chinese language file and the bottom half of release notes.
+- `README.md` (English) and `README.zh-TW.md` (Traditional Chinese) are product introductions for server owners
+  (features, install, usage) and must say the same thing. Developer content belongs in this file.
+- Player-facing text lives in the language files, never in code; adding a language should only take one more file.

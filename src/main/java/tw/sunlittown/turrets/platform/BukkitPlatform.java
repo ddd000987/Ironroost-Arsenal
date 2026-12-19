@@ -1,0 +1,664 @@
+package tw.sunlittown.turrets.platform;
+
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
+import org.bukkit.Color;
+import org.bukkit.FluidCollisionMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
+import org.bukkit.World;
+import org.bukkit.damage.DamageSource;
+import org.bukkit.damage.DamageType;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
+import tw.sunlittown.turrets.combat.TargetSelector;
+import tw.sunlittown.turrets.config.Lang;
+import tw.sunlittown.turrets.menu.Button;
+import tw.sunlittown.turrets.menu.MenuHolder;
+import tw.sunlittown.turrets.menu.MenuView;
+import tw.sunlittown.turrets.model.BlockPos;
+import tw.sunlittown.turrets.type.TurretType;
+
+import java.io.InputStream;
+import java.nio.file.Path;
+import java.util.Collection;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Logger;
+
+/** The real server. */
+public final class BukkitPlatform implements Platform, WorldBridge, Damager, Effects, TurretItems, Icons, PlayerItems, Holograms {
+
+    private final JavaPlugin plugin;
+    private final NamespacedKey typeKey;
+    private final NamespacedKey ammoKey;
+    private final NamespacedKey levelKey;
+    private final NamespacedKey usedKey;
+    private final NamespacedKey hologramKey;
+    private final BukkitVisuals visuals;
+    /** Turret id → its text display entity id. */
+    private final Map<UUID, UUID> holograms = new ConcurrentHashMap<>();
+    private final Map<String, DamageType> damageTypes = new ConcurrentHashMap<>();
+    private final Set<String> warned = ConcurrentHashMap.newKeySet();
+    private TownBridge towns;
+    private RegionBridge regions;
+    private Wallet wallet;
+
+    public BukkitPlatform(JavaPlugin plugin) {
+        this.plugin = plugin;
+        this.typeKey = new NamespacedKey(plugin, "type");
+        this.ammoKey = new NamespacedKey(plugin, "ammo");
+        this.levelKey = new NamespacedKey(plugin, "level");
+        this.usedKey = new NamespacedKey(plugin, "used");
+        this.hologramKey = new NamespacedKey(plugin, "hologram");
+        this.visuals = new BukkitVisuals(plugin);
+    }
+
+    // ------------------------------------------------------------------ Platform
+
+    @Override public Logger logger() { return plugin.getLogger(); }
+    @Override public Path dataFolder() { return plugin.getDataFolder().toPath(); }
+    @Override public InputStream resource(String path) { return plugin.getResource(path); }
+
+    @Override
+    public Runnable repeat(Runnable task, long periodTicks) {
+        BukkitTask t = Bukkit.getScheduler().runTaskTimer(plugin, task, periodTicks, periodTicks);
+        return t::cancel;
+    }
+
+    @Override
+    public void async(Runnable task) {
+        if (plugin.isEnabled()) {
+            Bukkit.getScheduler().runTaskAsynchronously(plugin, task);
+        } else {
+            task.run();
+        }
+    }
+
+    @Override public boolean isMainThread() { return Bukkit.isPrimaryThread(); }
+    @Override public Player player(UUID id) { return Bukkit.getPlayer(id); }
+    @Override public Player player(String name) { return Bukkit.getPlayerExact(name); }
+    @Override public Collection<? extends Player> onlinePlayers() { return Bukkit.getOnlinePlayers(); }
+
+    @Override
+    public boolean isPlaceableBlock(String material) {
+        Material m = Material.matchMaterial(material);
+        return m != null && m.isBlock() && m.isItem() && !m.isAir();
+    }
+
+    @Override public WorldBridge worlds() { return this; }
+    @Override public Damager damager() { return this; }
+    @Override public Effects effects() { return this; }
+    @Override public TurretItems items() { return this; }
+    @Override public Icons icons() { return this; }
+    @Override public PlayerItems inventories() { return this; }
+    @Override public Holograms holograms() { return this; }
+    @Override public EntityActions actions() { return visuals; }
+    @Override public Visuals visuals() { return visuals; }
+
+    @Override
+    public Boolean offlinePermission(UUID player, String permission) {
+        Player p = Bukkit.getPlayer(player);
+        return p == null ? null : p.hasPermission(permission);
+    }
+
+    @Override
+    public KnownPlayer knownPlayer(String name) {
+        Player online = Bukkit.getPlayerExact(name);
+        if (online != null) {
+            return new KnownPlayer(online.getUniqueId(), online.getName());
+        }
+        org.bukkit.OfflinePlayer off = Bukkit.getOfflinePlayerIfCached(name);
+        if (off == null || !off.hasPlayedBefore()) {
+            return null;
+        }
+        return new KnownPlayer(off.getUniqueId(), off.getName() == null ? name : off.getName());
+    }
+
+    @Override
+    public String heldItem(Player player, boolean offHand) {
+        ItemStack item = offHand ? player.getInventory().getItemInOffHand() : player.getInventory().getItemInMainHand();
+        return item == null || item.getType().isAir() ? null : item.getType().name();
+    }
+
+    @Override
+    public TownBridge towns() {
+        // looked up on first use, after every plugin (Towny included) has started
+        if (towns == null) {
+            towns = TownyBridge.find(plugin.getLogger());
+        }
+        return towns;
+    }
+
+    @Override
+    public RegionBridge regions() {
+        // looked up on first use, after every plugin (WorldGuard included) has started
+        if (regions == null) {
+            regions = WorldGuardBridge.find(plugin.getLogger());
+        }
+        return regions;
+    }
+
+    @Override
+    public boolean worldPvp(String world) {
+        World w = Bukkit.getWorld(world);
+        return w == null || w.getPVP();
+    }
+
+    @Override
+    public Wallet wallet() {
+        // looked up on first use, after every plugin (Vault included) has started
+        if (wallet == null) {
+            wallet = VaultWallet.find(plugin.getLogger());
+        }
+        return wallet;
+    }
+
+    @Override
+    public void openMenu(Player player, MenuView view) {
+        Inventory top = player.getOpenInventory().getTopInventory();
+        if (top.getHolder(false) instanceof MenuHolder holder && top.getSize() == view.size()
+                && holder.view().page().equals(view.page())) {
+            holder.setView(view);
+            fill(top, view);
+            return;
+        }
+        MenuHolder holder = new MenuHolder(view);
+        Inventory inv = Bukkit.createInventory(holder, view.size(), view.title());
+        holder.setInventory(inv);
+        fill(inv, view);
+        // Paper asks not to open or close inventories inside a click event, so this waits for the next tick.
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (player.isOnline()) {
+                player.openInventory(inv);
+            }
+        });
+    }
+
+    private static void fill(Inventory inv, MenuView view) {
+        inv.clear();
+        if (view.filler() != null) {
+            for (int i = 0; i < view.size(); i++) {
+                inv.setItem(i, view.filler());
+            }
+        }
+        for (Map.Entry<Integer, Button> e : view.buttons().entrySet()) {
+            inv.setItem(e.getKey(), e.getValue().icon());
+        }
+    }
+
+    @Override
+    public void closeMenu(Player player) {
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (player.isOnline() && player.getOpenInventory().getTopInventory().getHolder(false) instanceof MenuHolder) {
+                player.closeInventory();
+            }
+        });
+    }
+
+    @Override
+    public void teleport(Player player, BlockPos pos) {
+        World w = Bukkit.getWorld(pos.world());
+        if (w != null) {
+            player.teleport(new Location(w, pos.x() + 0.5, pos.y() + 1, pos.z() + 0.5, player.getLocation().getYaw(),
+                    player.getLocation().getPitch()));
+        }
+    }
+
+    // ------------------------------------------------------------------ WorldBridge
+
+    @Override
+    public boolean isLoaded(BlockPos pos) {
+        World w = Bukkit.getWorld(pos.world());
+        return w != null && w.isChunkLoaded(pos.chunkX(), pos.chunkZ());
+    }
+
+    @Override
+    public boolean isBlock(BlockPos pos, String material) {
+        World w = Bukkit.getWorld(pos.world());
+        return w != null && w.getBlockAt(pos.x(), pos.y(), pos.z()).getType().name().equals(material);
+    }
+
+    @Override
+    public void setAir(BlockPos pos) {
+        World w = Bukkit.getWorld(pos.world());
+        if (w != null) {
+            w.getBlockAt(pos.x(), pos.y(), pos.z()).setType(Material.AIR);
+        }
+    }
+
+    @Override
+    public Location muzzle(BlockPos pos, double height) {
+        return new Location(Bukkit.getWorld(pos.world()), pos.x() + 0.5, pos.y() + height, pos.z() + 0.5);
+    }
+
+    @Override
+    public Collection<LivingEntity> nearby(Location centre, double radius) {
+        return centre.getWorld() == null ? List.of() : centre.getWorld().getNearbyLivingEntities(centre, radius);
+    }
+
+    @Override
+    public boolean clearLine(Location from, LivingEntity target) {
+        return clear(from, TargetSelector.aimPoint(target)) || clear(from, target.getEyeLocation());
+    }
+
+    private static boolean clear(Location from, Location to) {
+        if (from.getWorld() == null) {
+            return false;
+        }
+        Vector dir = to.toVector().subtract(from.toVector());
+        double dist = dir.length();
+        if (dist < 0.01) {
+            return true;
+        }
+        RayTraceResult r = from.getWorld().rayTraceBlocks(from, dir.normalize(), dist, FluidCollisionMode.NEVER, true);
+        return r == null || r.getHitBlock() == null;
+    }
+
+    @Override
+    public void drop(BlockPos pos, ItemStack item) {
+        World w = Bukkit.getWorld(pos.world());
+        if (w != null) {
+            w.dropItemNaturally(new Location(w, pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5), item);
+        }
+    }
+
+    // ------------------------------------------------------------------ Damager
+
+    @Override
+    public void damage(LivingEntity target, double amount, TurretType type, Location from, String damageType) {
+        DamageType dt = damageTypes.computeIfAbsent(damageType == null ? type.damageType() : damageType, this::lookupDamageType);
+        target.damage(amount, DamageSource.builder(dt).withDamageLocation(from).build());
+    }
+
+    @Override
+    public double heal(LivingEntity target, double amount) {
+        return visuals.heal(target, amount);
+    }
+
+    private DamageType lookupDamageType(String key) {
+        NamespacedKey k = NamespacedKey.fromString(key.toLowerCase(Locale.ROOT));
+        DamageType dt = k == null ? null : RegistryAccess.registryAccess().getRegistry(RegistryKey.DAMAGE_TYPE).get(k);
+        if (dt == null) {
+            warnOnce("damage-type " + key, "damage-type '" + key + "' doesn't exist, using minecraft:arrow");
+            dt = DamageType.ARROW;
+        }
+        return dt;
+    }
+
+    // ------------------------------------------------------------------ Effects
+
+    @Override
+    public void shoot(TurretType type, Location muzzle) {
+        TurretType.Effects e = type.effects();
+        if (muzzle.getWorld() != null && e.shootSound() != null && !e.shootSound().isBlank()) {
+            muzzle.getWorld().playSound(muzzle, e.shootSound(), e.shootVolume(), e.shootPitch());
+        }
+    }
+
+    @Override
+    public void beam(TurretType type, Location from, LivingEntity target, boolean hit) {
+        TurretType.Effects e = type.effects();
+        World w = from.getWorld();
+        if (w == null) {
+            return;
+        }
+        Particle particle = particle(e.particle(), type);
+        if (particle != null) {
+            Location to = TargetSelector.aimPoint(target);
+            Vector step = to.toVector().subtract(from.toVector());
+            double len = step.length();
+            if (!hit) {
+                // a miss flies a little to the side
+                step.add(new Vector(0.6, 0.3, -0.6));
+            }
+            step.normalize().multiply(e.particleSpacing());
+            Location at = from.clone();
+            for (double d = 0; d < len; d += e.particleSpacing()) {
+                w.spawnParticle(particle, at, 1, 0, 0, 0, 0);
+                at.add(step);
+            }
+        }
+        if (hit && e.hitSound() != null && !e.hitSound().isBlank()) {
+            w.playSound(target.getLocation(), e.hitSound(), e.hitVolume(), e.hitPitch());
+        }
+    }
+
+    @Override
+    public void sound(BlockPos pos, String sound, float volume, float pitch) {
+        World w = Bukkit.getWorld(pos.world());
+        if (w != null && sound != null && !sound.isBlank()) {
+            w.playSound(new Location(w, pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5), sound, volume, pitch);
+        }
+    }
+
+    private Particle particle(String name, TurretType type) {
+        if (name == null || name.isBlank() || name.equalsIgnoreCase("none")) {
+            return null;
+        }
+        try {
+            Particle p = Particle.valueOf(name.trim().toUpperCase(Locale.ROOT));
+            if (p.getDataType() != Void.class) {
+                warnOnce("particle " + name, "types/" + type.id() + " effects.particle: " + name + " needs extra data and can't be used here, using CRIT");
+                return Particle.CRIT;
+            }
+            return p;
+        } catch (IllegalArgumentException ex) {
+            warnOnce("particle " + name, "types/" + type.id() + " effects.particle: '" + name + "' doesn't exist, using CRIT");
+            return Particle.CRIT;
+        }
+    }
+
+    private void warnOnce(String key, String message) {
+        if (warned.add(key)) {
+            logger().warning(message);
+        }
+    }
+
+    // ------------------------------------------------------------------ TurretItems and Icons
+
+    @Override
+    public ItemStack create(TurretType type, int amount, int level, Component name, List<Component> lore) {
+        Material m = Material.matchMaterial(type.block());
+        ItemStack item = ItemStack.of(m == null ? Material.LODESTONE : m, Math.max(1, amount));
+        ItemMeta meta = item.getItemMeta();
+        meta.displayName(Lang.noItalic(name));
+        meta.lore(lore.stream().map(Lang::noItalic).toList());
+        meta.getPersistentDataContainer().set(typeKey, PersistentDataType.STRING, type.id());
+        if (level > 1) {
+            meta.getPersistentDataContainer().set(levelKey, PersistentDataType.INTEGER, level);
+        }
+        if (type.itemModel() != null && !type.itemModel().isBlank()) {
+            NamespacedKey model = NamespacedKey.fromString(type.itemModel());
+            if (model != null) {
+                meta.setItemModel(model);
+            } else {
+                warnOnce("model " + type.itemModel(), "types/" + type.id() + " item-model: '" + type.itemModel() + "' is not a valid key");
+            }
+        }
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    @Override
+    public int levelOf(ItemStack item) {
+        if (item == null || item.isEmpty()) {
+            return 1;
+        }
+        Integer level = item.getPersistentDataContainer().get(levelKey, PersistentDataType.INTEGER);
+        return level == null ? 1 : Math.max(1, level);
+    }
+
+    @Override
+    public ItemStack markUsed(ItemStack item) {
+        if (item != null && !item.isEmpty()) {
+            ItemMeta meta = item.getItemMeta();
+            meta.getPersistentDataContainer().set(usedKey, PersistentDataType.BYTE, (byte) 1);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    @Override
+    public boolean isUsed(ItemStack item) {
+        return item != null && !item.isEmpty() && item.getPersistentDataContainer().has(usedKey);
+    }
+
+    @Override
+    public String typeOf(ItemStack item) {
+        if (item == null || item.isEmpty()) {
+            return null;
+        }
+        return item.getPersistentDataContainer().get(typeKey, PersistentDataType.STRING);
+    }
+
+    @Override
+    public ItemStack icon(String material, Component name, List<Component> lore, boolean glow) {
+        Material m = Material.matchMaterial(material == null ? "" : material);
+        if (m == null || !m.isItem() || m.isAir()) {
+            warnOnce("icon " + material, "menus.yml: '" + material + "' is not an item, using STONE");
+            m = Material.STONE;
+        }
+        ItemStack item = ItemStack.of(m);
+        ItemMeta meta = item.getItemMeta();
+        meta.displayName(name);
+        meta.lore(lore);
+        if (glow) {
+            meta.setEnchantmentGlintOverride(true);
+        }
+        meta.addItemFlags(org.bukkit.inventory.ItemFlag.values());
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    @Override
+    public ItemStack head(UUID player, String playerName, Component name, List<Component> lore) {
+        ItemStack item = ItemStack.of(Material.PLAYER_HEAD);
+        org.bukkit.inventory.meta.SkullMeta meta = (org.bukkit.inventory.meta.SkullMeta) item.getItemMeta();
+        meta.setPlayerProfile(Bukkit.createProfile(player, playerName));
+        meta.displayName(name);
+        meta.lore(lore);
+        meta.addItemFlags(org.bukkit.inventory.ItemFlag.values());
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    // ------------------------------------------------------------------ PlayerItems
+
+    private static boolean usable(int slot) {
+        return (slot >= 0 && slot <= 35) || slot == OFF_HAND;
+    }
+
+    private Stack describe(ItemStack item) {
+        if (item == null || item.isEmpty()) {
+            return null;
+        }
+        var pdc = item.getPersistentDataContainer();
+        String ammo = pdc.get(ammoKey, PersistentDataType.STRING);
+        boolean tagged = ammo != null || pdc.has(typeKey) || !pdc.isEmpty() || special(item);
+        return new Stack(item.getType().name(), ammo, item.getAmount(), tagged);
+    }
+
+    /**
+     * True for an item that isn't an ordinary one of its material: renamed, with lore, a custom model or
+     * enchantments. Such items usually come from another plugin or matter to the player, so plain-material
+     * ammo and item costs leave them alone (marked items from other plugins are caught by their stored data).
+     */
+    private static boolean special(ItemStack item) {
+        if (!item.hasItemMeta()) {
+            return false;
+        }
+        var meta = item.getItemMeta();
+        return meta.hasCustomName() || meta.hasItemName() || meta.hasLore() || meta.hasCustomModelData()
+                || meta.hasItemModel() || meta.hasEnchants();
+    }
+
+    @Override
+    public Stack slot(Player p, int slot) {
+        return usable(slot) ? describe(p.getInventory().getItem(slot)) : null;
+    }
+
+    @Override
+    public int takeSlot(Player p, int slot, int max) {
+        if (!usable(slot) || max <= 0) {
+            return 0;
+        }
+        ItemStack item = p.getInventory().getItem(slot);
+        if (item == null || item.isEmpty()) {
+            return 0;
+        }
+        int n = Math.min(max, item.getAmount());
+        item.setAmount(item.getAmount() - n);
+        p.getInventory().setItem(slot, item.getAmount() <= 0 ? null : item);
+        return n;
+    }
+
+    @Override
+    public int count(Player p, ItemMatch match) {
+        int n = 0;
+        for (int slot = 0; slot <= OFF_HAND; slot++) {
+            if (usable(slot) && match.matches(slot(p, slot))) {
+                n += p.getInventory().getItem(slot).getAmount();
+            }
+        }
+        return n;
+    }
+
+    @Override
+    public int take(Player p, ItemMatch match, int max) {
+        int taken = 0;
+        for (int slot = 0; slot <= OFF_HAND && taken < max; slot++) {
+            if (usable(slot) && match.matches(slot(p, slot))) {
+                taken += takeSlot(p, slot, max - taken);
+            }
+        }
+        return taken;
+    }
+
+    @Override
+    public ItemStack plain(String material, int amount) {
+        Material m = Material.matchMaterial(material);
+        return ItemStack.of(m == null ? Material.STONE : m, Math.max(1, amount));
+    }
+
+    @Override
+    public ItemStack ammo(tw.sunlittown.turrets.ammo.AmmoItem a, int amount, Component name, List<Component> lore) {
+        ItemStack item = plain(a.material(), amount);
+        ItemMeta meta = item.getItemMeta();
+        if (name != null) {
+            meta.displayName(Lang.noItalic(name));
+        }
+        if (lore != null && !lore.isEmpty()) {
+            meta.lore(lore.stream().map(Lang::noItalic).toList());
+        }
+        if (a.itemModel() != null && !a.itemModel().isBlank()) {
+            NamespacedKey model = NamespacedKey.fromString(a.itemModel());
+            if (model != null) {
+                meta.setItemModel(model);
+            } else {
+                warnOnce("ammo model " + a.itemModel(), "config.yml ammo.items." + a.id() + ".item-model: '" + a.itemModel() + "' has the wrong format");
+            }
+        }
+        if (a.glow()) {
+            meta.setEnchantmentGlintOverride(true);
+        }
+        meta.getPersistentDataContainer().set(ammoKey, PersistentDataType.STRING, a.id());
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    @Override
+    public int maxStack(String material) {
+        Material m = Material.matchMaterial(material);
+        return m == null ? 64 : m.getMaxStackSize();
+    }
+
+    @Override
+    public boolean isItem(String material) {
+        Material m = Material.matchMaterial(material == null ? "" : material);
+        return m != null && m.isItem() && !m.isAir();
+    }
+
+    @Override
+    public Component materialName(String material) {
+        Material m = Material.matchMaterial(material);
+        return m == null ? Component.text(material) : Component.translatable(m.translationKey());
+    }
+
+    // ------------------------------------------------------------------ Holograms
+
+    private org.bukkit.entity.TextDisplay display(UUID turret) {
+        UUID e = holograms.get(turret);
+        if (e == null) {
+            return null;
+        }
+        org.bukkit.entity.Entity entity = Bukkit.getEntity(e);
+        return entity instanceof org.bukkit.entity.TextDisplay d && d.isValid() ? d : null;
+    }
+
+    @Override
+    public boolean update(UUID turret, BlockPos pos, Component text, Style style, boolean visibleToAll) {
+        World w = Bukkit.getWorld(pos.world());
+        if (w == null) {
+            return false;
+        }
+        org.bukkit.entity.TextDisplay d = display(turret);
+        if (d != null) {
+            d.text(text);
+            return false;
+        }
+        Location at = new Location(w, pos.x() + 0.5, pos.y() + style.height(), pos.z() + 0.5);
+        org.bukkit.entity.TextDisplay made = w.spawn(at, org.bukkit.entity.TextDisplay.class, n -> {
+            n.setPersistent(false);
+            n.setVisibleByDefault(visibleToAll);
+            n.getPersistentDataContainer().set(hologramKey, PersistentDataType.STRING, turret.toString());
+            n.text(text);
+            n.setBillboard(org.bukkit.entity.Display.Billboard.valueOf(style.billboard()));
+            n.setShadowed(style.shadow());
+            n.setSeeThrough(style.seeThrough());
+            n.setDefaultBackground(style.useDefaultBackground());
+            if (!style.useDefaultBackground()) {
+                n.setBackgroundColor(Color.fromARGB(style.background()));
+            }
+            n.setLineWidth(style.lineWidth());
+            n.setViewRange(style.viewRange());
+            if (style.scale() != 1f) {
+                n.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(),
+                        new org.joml.AxisAngle4f(), new org.joml.Vector3f(style.scale()), new org.joml.AxisAngle4f()));
+            }
+        });
+        holograms.put(turret, made.getUniqueId());
+        return true;
+    }
+
+    @Override
+    public void remove(UUID turret) {
+        org.bukkit.entity.TextDisplay d = display(turret);
+        holograms.remove(turret);
+        if (d != null) {
+            d.remove();
+        }
+    }
+
+    @Override
+    public void removeAll() {
+        for (UUID turret : List.copyOf(holograms.keySet())) {
+            remove(turret);
+        }
+    }
+
+    @Override
+    public void show(UUID turret, Player player, boolean visible) {
+        org.bukkit.entity.TextDisplay d = display(turret);
+        if (d == null) {
+            return;
+        }
+        if (visible) {
+            player.showEntity(plugin, d);
+        } else {
+            player.hideEntity(plugin, d);
+        }
+    }
+
+    @Override
+    public BlockPos lookingAt(Player player, double maxDistance) {
+        org.bukkit.block.Block b = player.getTargetBlockExact((int) Math.ceil(maxDistance));
+        return b == null ? null : new BlockPos(b.getWorld().getName(), b.getX(), b.getY(), b.getZ());
+    }
+}

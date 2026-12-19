@@ -1,0 +1,151 @@
+name: SunlitTurrets
+version: ${project.version}
+main: tw.sunlittown.turrets.SunlitTurrets
+description: "Turrets for SunlitTown: place turrets that attack on their own, and set their targets in a menu."
+authors: [ SunlitTown contributors ]
+api-version: "26.4"
+folia-supported: false
+softdepend: [ Vault, Towny, SunlitEconomy ]
+
+commands:
+  sunlitturrets:
+    description: SunlitTurrets turret commands
+    usage: /<command> help
+    aliases: [ st, turret, turrets ]
+
+permissions:
+  sunlitturrets.use:
+    description: Open the menu of your own turrets and change their settings
+    default: true
+  sunlitturrets.place:
+    description: Place turrets
+    default: true
+  sunlitturrets.place.all:
+    description: Place every turret type (sunlitturrets.place.<type> sets one type on its own)
+    default: true
+  sunlitturrets.bypass:
+    description: Turrets never attack this player
+    default: false
+  sunlitturrets.command.help:
+    default: true
+  sunlitturrets.command.types:
+    default: true
+  sunlitturrets.command.list:
+    description: List your own turrets
+    default: true
+  sunlitturrets.command.info:
+    description: See details of your own turrets
+    default: true
+  sunlitturrets.command.list.others:
+    description: List and see other players' turrets
+    default: op
+  sunlitturrets.command.give:
+    description: Give turret items
+    default: op
+  sunlitturrets.command.tp:
+    description: Teleport to a turret
+    default: op
+  sunlitturrets.command.remove:
+    description: Remove any turret by command
+    default: op
+  sunlitturrets.command.reload:
+    description: Reload the settings
+    default: op
+  sunlitturrets.command.trust:
+    description: Add a player to your turrets' trusted list
+    default: true
+  sunlitturrets.command.untrust:
+    description: Remove a player from your turrets' trusted list
+    default: true
+  sunlitturrets.command.trusted:
+    description: See your turrets' trusted list
+    default: true
+  sunlitturrets.command.pardon:
+    description: Pardon a player, so peacekeeping turrets stop attacking them for an earlier attack
+    default: op
+  sunlitturrets.command.giveammo:
+    description: Give ammo
+    default: op
+  sunlitturrets.command.setlevel:
+    description: Set a turret's level by command
+    default: op
+  sunlitturrets.command.setammo:
+    description: Set a turret's ammo by command
+    default: op
+  sunlitturrets.command.sethealth:
+    description: Set a turret's health by command
+    default: op
+  sunlitturrets.upgrade:
+    description: Upgrade turrets
+    default: true
+  sunlitturrets.upgrade.free:
+    description: Upgrade without paying anything
+    default: false
+  sunlitturrets.repair:
+    description: Pay to repair turrets (needs repair.enabled in config.yml)
+    default: true
+  sunlitturrets.repair.free:
+    description: Repair turrets for free
+    default: false
+  sunlitturrets.ammo.infinite:
+    description: This player's turrets need no ammo
+    default: false
+  sunlitturrets.ammo.infinite.toggle:
+    description: Switch infinite ammo for one turret on its ammo page
+    default: op
+  sunlitturrets.bypass.world:
+    description: Place turrets in worlds where they are not allowed
+    default: op
+  sunlitturrets.bypass.limit:
+    description: Place turrets beyond the limit
+    default: op
+  sunlitturrets.bypass.spacing:
+    description: Place turrets without the spacing rule
+    default: op
+  sunlitturrets.bypass.towny:
+    description: Place turrets without Towny's town rules
+    default: op
+  sunlitturrets.bypass.area:
+    description: Place and break blocks near other players' turrets
+    default: op
+  sunlitturrets.limit.vip:
+    description: Turret limit from limits.tiers.vip in config.yml
+    default: false
+  sunlitturrets.limit.mvp:
+    description: Turret limit from limits.tiers.mvp in config.yml
+    default: false
+  sunlitturrets.limit.unlimited:
+    description: Turret limit from limits.tiers.unlimited in config.yml (no limit by default)
+    default: false
+  sunlitturrets.admin:
+    description: "Admin: open any turret's menu, remove any turret, use every command"
+    default: op
+    children:
+      sunlitturrets.use: true
+      sunlitturrets.place: true
+      sunlitturrets.place.all: true
+      sunlitturrets.command.help: true
+      sunlitturrets.command.types: true
+      sunlitturrets.command.list: true
+      sunlitturrets.command.info: true
+      sunlitturrets.command.list.others: true
+      sunlitturrets.command.give: true
+      sunlitturrets.command.tp: true
+      sunlitturrets.command.remove: true
+      sunlitturrets.command.reload: true
+      sunlitturrets.command.trust: true
+      sunlitturrets.command.untrust: true
+      sunlitturrets.command.trusted: true
+      sunlitturrets.command.pardon: true
+      sunlitturrets.command.giveammo: true
+      sunlitturrets.command.setlevel: true
+      sunlitturrets.command.setammo: true
+      sunlitturrets.command.sethealth: true
+      sunlitturrets.upgrade: true
+      sunlitturrets.repair: true
+      sunlitturrets.ammo.infinite.toggle: true
+      sunlitturrets.bypass.world: true
+      sunlitturrets.bypass.limit: true
+      sunlitturrets.bypass.spacing: true
+      sunlitturrets.bypass.towny: true
+      sunlitturrets.bypass.area: true

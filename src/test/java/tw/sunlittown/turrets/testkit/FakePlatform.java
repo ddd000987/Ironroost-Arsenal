@@ -1,0 +1,428 @@
+package tw.sunlittown.turrets.testkit;
+
+import net.kyori.adventure.text.Component;
+import org.bukkit.Location;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import tw.sunlittown.turrets.config.Lang;
+import tw.sunlittown.turrets.menu.MenuView;
+import tw.sunlittown.turrets.model.BlockPos;
+import tw.sunlittown.turrets.platform.Damager;
+import tw.sunlittown.turrets.platform.Effects;
+import tw.sunlittown.turrets.platform.Icons;
+import tw.sunlittown.turrets.platform.Platform;
+import tw.sunlittown.turrets.platform.TownBridge;
+import tw.sunlittown.turrets.platform.TurretItems;
+import tw.sunlittown.turrets.platform.WorldBridge;
+import tw.sunlittown.turrets.type.TurretType;
+
+import java.io.InputStream;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.logging.Logger;
+
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+/**
+ * A stand-in server for tests: one or more flat worlds kept in maps, entities that are Mockito mocks,
+ * and logs of everything the plugin did (damage, effects, menus, drops, saves). Scheduled tasks are kept
+ * so a test can run them by hand; "async" work runs at once.
+ */
+public final class FakePlatform implements Platform, WorldBridge, Damager, Effects, TurretItems, Icons,
+        tw.sunlittown.turrets.platform.PlayerItems, tw.sunlittown.turrets.platform.Holograms {
+
+    public record Hit(LivingEntity target, double amount, String type) { }
+    public record Icon(String material, String name, List<String> lore, boolean glow) { }
+    public record Drop(BlockPos pos, ItemStack item) { }
+
+    public final Logger logger = Logger.getLogger("FakePlatform");
+    public final List<String> warnings = new ArrayList<>();
+    public final Path dataFolder;
+    public final Map<BlockPos, String> blocks = new HashMap<>();
+    public final Set<String> unloadedChunks = new HashSet<>();
+    public final List<LivingEntity> entities = new ArrayList<>();
+    /** Entities that a wall hides from every turret. */
+    public final Set<LivingEntity> behindWalls = new HashSet<>();
+    public final List<Hit> hits = new ArrayList<>();
+    public final List<String> effects = new ArrayList<>();
+    public final List<Drop> drops = new ArrayList<>();
+    public final Map<ItemStack, String> itemTypes = new IdentityHashMap<>();
+    public final Map<ItemStack, Integer> itemAmounts = new IdentityHashMap<>();
+    public final Map<ItemStack, Icon> icons = new IdentityHashMap<>();
+    public final Map<Player, MenuView> openMenus = new HashMap<>();
+    public final Map<UUID, Player> players = new LinkedHashMap<>();
+    public final List<Runnable> repeating = new ArrayList<>();
+    public final List<Long> repeatPeriods = new ArrayList<>();
+    public final List<String> teleports = new ArrayList<>();
+    public int asyncRuns;
+    /** The clock the plugin sees; tests move it by hand. */
+    public long now = 1_000_000L;
+    /** Players who have played before but may be offline, by lower-case name. */
+    public final Map<String, KnownPlayer> known = new HashMap<>();
+    /** What each player holds: key is the player's id plus ":main" or ":off". */
+    public final Map<String, String> held = new HashMap<>();
+    public final FakeTowns towns = new FakeTowns();
+    /** The economy (Vault); set {@code wallet.active = false} for a server without one. */
+    public final FakeWallet wallet = new FakeWallet();
+    /** Each player's inventory: slot → what is in it. */
+    public final Map<UUID, Map<Integer, Stack>> inventories = new HashMap<>();
+    /** What each item this platform made is (ammo and plain items), for checking what a player received. */
+    public final Map<ItemStack, Stack> madeItems = new IdentityHashMap<>();
+    /** The level stored on turret items. */
+    public final Map<ItemStack, Integer> itemLevels = new IdentityHashMap<>();
+    public final List<String> sounds = new ArrayList<>();
+    /** The floating text above each turret. */
+    public static final class FakeHologram {
+        public BlockPos pos;
+        public Component text;
+        public Style style;
+        public boolean visibleToAll;
+        public final Set<UUID> shownTo = new HashSet<>();
+        public String plain() { return Lang.plain(text); }
+    }
+    public final Map<UUID, FakeHologram> holograms = new HashMap<>();
+    public int hologramsMade;
+    /** The block each player is looking at (for the "looking" display mode). */
+    public final Map<UUID, BlockPos> looking = new HashMap<>();
+
+    /** A town world kept in maps: which town owns a block, each player's town, plot owners, relations. */
+    public static final class FakeTowns implements TownBridge {
+        public boolean active = true;
+        /** True = Towny is installed but its calls fail right now. */
+        public boolean failing;
+        /** Blocks in towns with PvP off. */
+        public final java.util.Set<BlockPos> pvpOff = new java.util.HashSet<>();
+        public final Map<BlockPos, String> townAt = new HashMap<>();
+        public final Map<UUID, String> townOf = new HashMap<>();
+        public final Map<BlockPos, UUID> plotOwner = new HashMap<>();
+        /** Pairs of town ids "a|b" (both orders added by {@link #relate}). */
+        public final Map<String, Relation> relations = new HashMap<>();
+
+        public void relate(String a, String b, Relation r) { relations.put(a + "|" + b, r); relations.put(b + "|" + a, r); }
+        public boolean active() { return active; }
+        public boolean failing() { return failing; }
+        public boolean pvpOff(BlockPos pos) { return failing || pvpOff.contains(pos); }
+        public String townAt(BlockPos pos) { return townAt.get(pos); }
+        public String townOf(UUID player) { return townOf.get(player); }
+        public UUID plotOwner(BlockPos pos) { return plotOwner.get(pos); }
+        public Relation relation(UUID a, UUID b) {
+            String ta = townOf.get(a), tb = townOf.get(b);
+            if (ta == null || tb == null) return Relation.NONE;
+            if (ta.equals(tb)) return Relation.SAME_TOWN;
+            return relations.getOrDefault(ta + "|" + tb, Relation.NONE);
+        }
+    }
+
+    /** A stand-in for WorldGuard: the blocks (any height) where pvp is denied, or everything while failing. */
+    public static final class FakeRegions implements tw.sunlittown.turrets.platform.RegionBridge {
+        public boolean installed;
+        public boolean failing;
+        public final java.util.Set<String> pvpOffColumns = new java.util.HashSet<>();
+        public void denyPvp(int x, int z) { pvpOffColumns.add(x + "," + z); }
+        public boolean active() { return installed; }
+        public boolean pvpOff(org.bukkit.Location at) {
+            return failing || pvpOffColumns.contains(at.getBlockX() + "," + at.getBlockZ());
+        }
+    }
+    public final FakeRegions regions = new FakeRegions();
+    /** Worlds whose own pvp setting is off. */
+    public final java.util.Set<String> noPvpWorlds = new java.util.HashSet<>();
+    public tw.sunlittown.turrets.platform.RegionBridge regions() { return regions; }
+    public boolean worldPvp(String world) { return !noPvpWorlds.contains(world); }
+
+    /** Puts a special item (renamed, with lore, or from another plugin) of a material in a player's slot. */
+    public void putSpecialItem(Player p, int slot, String material, int amount) {
+        inv(p).put(slot, new Stack(material, null, amount, true));
+    }
+
+    /** If false, {@link #towns()} answers like a server without Towny. */
+    public boolean townyInstalled = false;
+    public boolean lineCheckCalled;
+
+    public FakePlatform(Path dataFolder) {
+        this.dataFolder = dataFolder;
+        logger.setUseParentHandlers(false);
+        logger.addHandler(new java.util.logging.Handler() {
+            public void publish(java.util.logging.LogRecord r) {
+                if (r.getLevel().intValue() >= java.util.logging.Level.WARNING.intValue()) {
+                    warnings.add(r.getMessage());
+                }
+            }
+            public void flush() { }
+            public void close() { }
+        });
+    }
+
+    /** Runs every repeating task once (the ticker and autosave). */
+    public void runRepeating() {
+        for (Runnable r : new ArrayList<>(repeating)) {
+            r.run();
+        }
+    }
+
+    // Platform
+    public Logger logger() { return logger; }
+    public Path dataFolder() { return dataFolder; }
+    public InputStream resource(String path) { return FakePlatform.class.getClassLoader().getResourceAsStream(path); }
+
+    public Runnable repeat(Runnable task, long periodTicks) {
+        repeating.add(task);
+        repeatPeriods.add(periodTicks);
+        return () -> {
+            int i = repeating.indexOf(task);
+            if (i >= 0) {
+                repeating.remove(i);
+                repeatPeriods.remove(i);
+            }
+        };
+    }
+
+    public void async(Runnable task) { asyncRuns++; task.run(); }
+    public boolean isMainThread() { return true; }
+    public Player player(UUID id) { return players.get(id); }
+    public Player player(String name) {
+        return players.values().stream().filter(p -> p.getName().equalsIgnoreCase(name)).findFirst().orElse(null);
+    }
+    public Collection<? extends Player> onlinePlayers() { return players.values(); }
+    public boolean isPlaceableBlock(String m) { return !m.equals("AIR") && !m.equals("NOT_A_BLOCK") && m.matches("[A-Z_]+"); }
+    public WorldBridge worlds() { return this; }
+    public Damager damager() { return this; }
+    public Effects effects() { return this; }
+    public TurretItems items() { return this; }
+    public Icons icons() { return this; }
+    public tw.sunlittown.turrets.platform.PlayerItems inventories() { return this; }
+    public tw.sunlittown.turrets.platform.Holograms holograms() { return this; }
+    public long nowMillis() { return now; }
+    public tw.sunlittown.turrets.platform.Wallet wallet() { return wallet; }
+    public KnownPlayer knownPlayer(String name) {
+        for (Player p : players.values()) if (p.getName().equalsIgnoreCase(name)) return new KnownPlayer(p.getUniqueId(), p.getName());
+        return known.get(name.toLowerCase(java.util.Locale.ROOT));
+    }
+    public String heldItem(Player p, boolean offHand) { return held.get(p.getUniqueId() + (offHand ? ":off" : ":main")); }
+    public TownBridge towns() { return townyInstalled ? towns : TownBridge.NONE; }
+    public void hold(Player p, String item, boolean offHand) { held.put(p.getUniqueId() + (offHand ? ":off" : ":main"), item); }
+    public void openMenu(Player p, MenuView view) { openMenus.put(p, view); }
+    public void closeMenu(Player p) { openMenus.remove(p); }
+    public void teleport(Player p, BlockPos pos) { teleports.add(p.getName() + "->" + pos); }
+
+    // WorldBridge
+    public boolean isLoaded(BlockPos pos) { return !unloadedChunks.contains(pos.world() + ":" + pos.chunkX() + ":" + pos.chunkZ()); }
+    public boolean isBlock(BlockPos pos, String material) { return material.equals(blocks.get(pos)); }
+    public void setAir(BlockPos pos) { blocks.remove(pos); }
+    public Location muzzle(BlockPos pos, double height) { return new Location(Mocks.WORLD, pos.x() + 0.5, pos.y() + height, pos.z() + 0.5); }
+
+    public Collection<LivingEntity> nearby(Location c, double r) {
+        List<LivingEntity> out = new ArrayList<>();
+        for (LivingEntity e : entities) {
+            Location l = e.getLocation();
+            if (Math.abs(l.getX() - c.getX()) <= r + 1 && Math.abs(l.getY() - c.getY()) <= r + 3 && Math.abs(l.getZ() - c.getZ()) <= r + 1) {
+                out.add(e);
+            }
+        }
+        return out;
+    }
+
+    public int sightChecks;
+
+    public boolean clearLine(Location from, LivingEntity target) {
+        lineCheckCalled = true;
+        sightChecks++;
+        return !behindWalls.contains(target);
+    }
+
+    public void drop(BlockPos pos, ItemStack item) { drops.add(new Drop(pos, item)); }
+
+    // Damager and Effects
+    public void damage(LivingEntity target, double amount, TurretType type, Location from, String damageType) {
+        hits.add(new Hit(target, amount, type.id()));
+        damageTypes.add(damageType);
+        if (onDamage != null) {
+            onDamage.run();
+        }
+    }
+
+    /** The damage type of each hit, in the same order as {@link #hits}. */
+    public final List<String> damageTypes = new ArrayList<>();
+
+    public double heal(LivingEntity target, double amount) { return actions.heal(target, amount); }
+
+    public final FakeActions actions = new FakeActions();
+    public final FakeVisuals visuals = new FakeVisuals();
+    public tw.sunlittown.turrets.platform.EntityActions actions() { return actions; }
+    public tw.sunlittown.turrets.platform.Visuals visuals() { return visuals; }
+
+    /** Called while damage is dealt, so a test can look at what is true at that moment. */
+    public Runnable onDamage;
+    public void sound(BlockPos pos, String sound, float volume, float pitch) { sounds.add(sound + "@" + pos); }
+    public void shoot(TurretType type, Location muzzle) { effects.add("shoot " + type.id()); }
+    public void beam(TurretType type, Location from, LivingEntity target, boolean hit) { effects.add((hit ? "hit " : "miss ") + type.id()); }
+
+    // Items
+    public ItemStack create(TurretType type, int amount) {
+        ItemStack item = mock(ItemStack.class);
+        when(item.getAmount()).thenReturn(amount);
+        itemTypes.put(item, type.id());
+        itemAmounts.put(item, amount);
+        return item;
+    }
+
+    public String typeOf(ItemStack item) { return item == null ? null : itemTypes.get(item); }
+
+    public ItemStack icon(String material, Component name, List<Component> lore, boolean glow) {
+        ItemStack item = mock(ItemStack.class);
+        icons.put(item, new Icon(material, Lang.plain(name), lore.stream().map(Lang::plain).toList(), glow));
+        return item;
+    }
+
+    public Icon iconOf(ItemStack item) { return icons.get(item); }
+
+    public ItemStack head(UUID player, String playerName, Component name, List<Component> lore) {
+        return icon("PLAYER_HEAD:" + playerName, name, lore, false);
+    }
+
+    public void putBlock(BlockPos pos, String material) { blocks.put(pos, material); }
+
+    /** The name and lore written on each turret or ammo item, as plain text. */
+    public final Map<ItemStack, List<String>> itemTexts = new IdentityHashMap<>();
+
+    public ItemStack create(TurretType type, int amount, int level, Component name, List<Component> lore) {
+        ItemStack item = create(type, amount);
+        if (level > 1) {
+            itemLevels.put(item, level);
+        }
+        List<String> text = new java.util.ArrayList<>();
+        text.add(Lang.plain(name));
+        lore.forEach(l -> text.add(Lang.plain(l)));
+        itemTexts.put(item, text);
+        return item;
+    }
+
+    public int levelOf(ItemStack item) { return item == null ? 1 : itemLevels.getOrDefault(item, 1); }
+
+    public final java.util.Set<ItemStack> usedItems = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+    public ItemStack markUsed(ItemStack item) { if (item != null) usedItems.add(item); return item; }
+    public boolean isUsed(ItemStack item) { return item != null && usedItems.contains(item); }
+
+    // Player inventories
+    private Map<Integer, Stack> inv(Player p) { return inventories.computeIfAbsent(p.getUniqueId(), k -> new HashMap<>()); }
+
+    /** Puts items in a player's inventory slot. ammoId null means a plain item. */
+    public void putItem(Player p, int slot, String material, String ammoId, int amount) {
+        inv(p).put(slot, new Stack(material, ammoId, amount, ammoId != null));
+    }
+
+    /** How many items a player has in total of a material (and ammo id, if given). */
+    public int carried(Player p, String material, String ammoId) {
+        int n = 0;
+        for (Stack s : inv(p).values()) {
+            if (s.material().equals(material) && java.util.Objects.equals(ammoId, s.ammoId())) n += s.amount();
+        }
+        return n;
+    }
+
+    public Stack slot(Player p, int slot) { return inv(p).get(slot); }
+
+    public int takeSlot(Player p, int slot, int max) {
+        Stack s = inv(p).get(slot);
+        if (s == null || max <= 0) return 0;
+        int n = Math.min(max, s.amount());
+        if (n == s.amount()) inv(p).remove(slot);
+        else inv(p).put(slot, new Stack(s.material(), s.ammoId(), s.amount() - n, s.tagged()));
+        return n;
+    }
+
+    public int count(Player p, ItemMatch match) {
+        int n = 0;
+        for (Stack s : inv(p).values()) if (match.matches(s)) n += s.amount();
+        return n;
+    }
+
+    public int take(Player p, ItemMatch match, int max) {
+        int taken = 0;
+        for (Integer slot : new java.util.TreeSet<>(inv(p).keySet())) {
+            if (taken >= max) break;
+            if (match.matches(inv(p).get(slot))) taken += takeSlot(p, slot, max - taken);
+        }
+        return taken;
+    }
+
+    private ItemStack made(Stack s) {
+        ItemStack item = mock(ItemStack.class);
+        when(item.getAmount()).thenReturn(s.amount());
+        madeItems.put(item, s);
+        return item;
+    }
+
+    public ItemStack plain(String material, int amount) { return made(new Stack(material, null, amount, false)); }
+    public ItemStack ammo(tw.sunlittown.turrets.ammo.AmmoItem a, int amount, Component name, List<Component> lore) {
+        ItemStack item = made(new Stack(a.material(), a.id(), amount, true));
+        List<String> text = new java.util.ArrayList<>();
+        text.add(name == null ? "" : Lang.plain(name));
+        lore.forEach(l -> text.add(Lang.plain(l)));
+        itemTexts.put(item, text);
+        return item;
+    }
+    /** Test helper: an ammo item without texts. */
+    public ItemStack ammo(tw.sunlittown.turrets.ammo.AmmoItem a, int amount) { return ammo(a, amount, null, List.of()); }
+    public int maxStack(String material) { return material.endsWith("_SWORD") ? 1 : material.equals("ENDER_PEARL") ? 16 : 64; }
+    public boolean isItem(String material) { return material != null && material.matches("[A-Z_]+") && !material.equals("AIR") && !material.equals("NOT_AN_ITEM"); }
+    public Component materialName(String material) { return Component.text(material.toLowerCase(java.util.Locale.ROOT)); }
+
+    /** Totals of what a player received (by "MATERIAL" or "ammo:id"). */
+    public Map<String, Integer> receivedTotals(Mocks.TestPlayer p) {
+        Map<String, Integer> out = new java.util.TreeMap<>();
+        for (ItemStack it : p.received) {
+            Stack s = madeItems.get(it);
+            if (s != null) out.merge(s.ammoId() != null ? "ammo:" + s.ammoId() : s.material(), s.amount(), Integer::sum);
+        }
+        return out;
+    }
+
+    /** Totals of what was dropped on the ground (by "MATERIAL" or "ammo:id"). */
+    public Map<String, Integer> droppedTotals() {
+        Map<String, Integer> out = new java.util.TreeMap<>();
+        for (Drop d : drops) {
+            Stack s = madeItems.get(d.item());
+            if (s != null) out.merge(s.ammoId() != null ? "ammo:" + s.ammoId() : s.material(), s.amount(), Integer::sum);
+        }
+        return out;
+    }
+
+    // Holograms
+    public boolean update(UUID turret, BlockPos pos, Component text, Style style, boolean visibleToAll) {
+        FakeHologram h = holograms.get(turret);
+        boolean made = h == null;
+        if (made) {
+            h = new FakeHologram();
+            h.pos = pos;
+            h.style = style;
+            h.visibleToAll = visibleToAll;
+            holograms.put(turret, h);
+            hologramsMade++;
+        }
+        h.text = text;
+        return made;
+    }
+
+    public void remove(UUID turret) { holograms.remove(turret); }
+    public void removeAll() { holograms.clear(); }
+
+    public void show(UUID turret, Player player, boolean visible) {
+        FakeHologram h = holograms.get(turret);
+        if (h == null) return;
+        if (visible) h.shownTo.add(player.getUniqueId()); else h.shownTo.remove(player.getUniqueId());
+    }
+
+    public BlockPos lookingAt(Player player, double maxDistance) { return looking.get(player.getUniqueId()); }
+}

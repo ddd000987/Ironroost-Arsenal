@@ -1,0 +1,224 @@
+package tw.sunlittown.turrets.combat;
+
+import org.bukkit.entity.Cow;
+import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Wolf;
+import org.bukkit.entity.Zombie;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import tw.sunlittown.turrets.model.Turret;
+import tw.sunlittown.turrets.testkit.FakeActions;
+import tw.sunlittown.turrets.testkit.FakePlatform;
+import tw.sunlittown.turrets.testkit.Mocks;
+import tw.sunlittown.turrets.testkit.TestCore;
+
+import java.nio.file.Path;
+import java.util.SplittableRandom;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** The siege, slowness and healing turrets. */
+class NewAttacksTest {
+
+    @TempDir
+    Path dir;
+    TestCore t;
+    Mocks.TestPlayer owner;
+
+    @BeforeEach
+    void setUp() {
+        t = new TestCore(dir, new SplittableRandom(7));
+        owner = Mocks.player(t.platform, "Owner");
+    }
+
+    void accurate(String type) {
+        t.edit("types/" + type + ".yml", "    accuracy: 0.85\n", "    accuracy: 1.0\n");
+    }
+
+    double damageTo(Object target) {
+        return t.platform.hits.stream().filter(h -> h.target() == target).mapToDouble(FakePlatform.Hit::amount).sum();
+    }
+
+    // ------------------------------------------------------------------ siege
+
+    @Test
+    void siegeShellsFlyThenBlastEveryoneNearTheLandingPoint() {
+        accurate("siege");
+        Turret turret = t.placeType(owner, "siege", TestCore.pos(0, 64, 0));
+        Zombie aimed = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 10, 64, 0, 20);
+        Zombie near = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 12, 64, 0, 20);
+        Zombie far = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 16, 64, 0, 20);
+        t.platform.entities.add(aimed);
+        t.platform.entities.add(near);
+        t.platform.entities.add(far);
+        t.fire();
+        assertTrue(t.platform.hits.isEmpty(), "nothing is hurt while the shell is in the air");
+        assertEquals(1, t.platform.visuals.lobs.size());
+        assertTrue(t.platform.visuals.lobs.getFirst().ticks() >= 10);
+        assertEquals(63, turret.ammo() + 0, "one round used"); // starts full at 64
+        t.platform.visuals.landAll();
+        assertEquals(1, t.platform.visuals.blasts.size());
+        assertEquals(8.0, damageTo(aimed), 1e-9, "full damage in the middle");
+        // 2 blocks out of a 3 block radius with half falloff: 8 * (1 - 0.5 * 2/3)
+        assertEquals(8.0 * (1 - 0.5 * 2.0 / 3), damageTo(near), 1e-6);
+        assertEquals(0, damageTo(far), "outside the blast");
+        assertEquals("minecraft:explosion", t.platform.damageTypes.getFirst());
+        assertTrue(t.platform.visuals.explosions.isEmpty(), "no blocks are broken by default");
+    }
+
+    @Test
+    void siegeSplashSparesWhatTheTurretMayNotShoot() {
+        accurate("siege");
+        t.placeType(owner, "siege", TestCore.pos(0, 64, 0));
+        Zombie aimed = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 10, 64, 0, 20);
+        Cow cow = Mocks.mob(Cow.class, EntityType.COW, 11, 64, 0, 10);
+        owner.at(10, 64, 1);
+        t.platform.entities.add(aimed);
+        t.platform.entities.add(cow);
+        t.platform.entities.add(owner.player);
+        t.fire();
+        t.platform.visuals.landAll();
+        assertTrue(damageTo(aimed) > 0);
+        assertEquals(0, damageTo(cow), "animals are off in this turret's settings");
+        assertEquals(0, damageTo(owner.player), "the owner is never a valid target");
+
+        t.edit("types/siege.yml", "splash-hits: VALID_TARGETS", "splash-hits: EVERYONE_EXCEPT_FRIENDS");
+        t.platform.hits.clear();
+        t.fire();
+        t.platform.visuals.landAll();
+        assertTrue(damageTo(cow) > 0, "everyone but friends");
+        assertEquals(0, damageTo(owner.player));
+
+        t.edit("types/siege.yml", "splash-hits: EVERYONE_EXCEPT_FRIENDS", "splash-hits: TARGET_ONLY");
+        t.platform.hits.clear();
+        t.fire();
+        t.platform.visuals.landAll();
+        assertTrue(damageTo(aimed) > 0);
+        assertEquals(0, damageTo(cow));
+    }
+
+    @Test
+    void siegeCanBreakBlocksWhenAllowed() {
+        accurate("siege");
+        t.edit("types/siege.yml", "  break-blocks: false", "  break-blocks: true");
+        t.placeType(owner, "siege", TestCore.pos(0, 64, 0));
+        t.platform.entities.add(Mocks.mob(Zombie.class, EntityType.ZOMBIE, 10, 64, 0, 20));
+        t.fire();
+        t.platform.visuals.landAll();
+        assertEquals(1, t.platform.visuals.explosions.size());
+        var e = t.platform.visuals.explosions.getFirst();
+        assertTrue(e.breakBlocks());
+        assertFalse(e.fire());
+        assertTrue(e.whileActive(), "listeners can tell the plugin's own blast apart");
+        assertFalse(e.damagesTurrets());
+        assertFalse(TurretExplosion.active(), "over afterwards");
+    }
+
+    @Test
+    void siegeMissesLandBesideTheTarget() {
+        t.edit("types/siege.yml", "    accuracy: 0.85\n", "    accuracy: 0.0\n");
+        t.edit("types/siege.yml", "  miss-distance: 3", "  miss-distance: 16");
+        t.placeType(owner, "siege", TestCore.pos(0, 64, 0));
+        Zombie z = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 10, 64, 0, 20);
+        t.platform.entities.add(z);
+        t.fire();
+        var lob = t.platform.visuals.lobs.getFirst();
+        assertTrue(lob.to().distance(z.getLocation()) >= 8, "lands at least half the miss distance away");
+        t.platform.visuals.landAll();
+        assertEquals(0, damageTo(z));
+        assertTrue(t.platform.visuals.numberTexts().contains("miss"));
+    }
+
+    // ------------------------------------------------------------------ slowness
+
+    @Test
+    void slownessGivesTheEffectAndPrefersTargetsNotYetSlowed() {
+        Turret turret = t.placeType(owner, "slowness", TestCore.pos(0, 64, 0));
+        Zombie a = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 3, 64, 0, 20);
+        Zombie b = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 6, 64, 0, 20);
+        t.platform.entities.add(a);
+        t.platform.entities.add(b);
+        t.fire();
+        FakeActions.Potion p = t.platform.actions.potions.getFirst();
+        assertEquals(a, p.target(), "the closest first");
+        assertEquals("SLOWNESS", p.effect());
+        assertEquals(60, p.ticks(), "3 seconds");
+        assertEquals(0, p.amplifier());
+        assertEquals(1.0, damageTo(a));
+        t.fire();
+        assertEquals(b, t.platform.actions.potions.get(1).target(), "the one already slowed waits");
+        t.core.upgrades().setLevel(turret, 3);
+        t.platform.actions.potions.clear();
+        t.platform.actions.effectLevels.clear();
+        t.fire();
+        assertEquals(2, t.platform.actions.potions.size(), "two targets from level 2");
+        assertEquals(1, t.platform.actions.potions.getFirst().amplifier(), "level II from level 3");
+        assertEquals(80, t.platform.actions.potions.getFirst().ticks(), "4 seconds from level 2");
+    }
+
+    @Test
+    void slownessCanGiveAnotherEffect() {
+        t.edit("types/slowness.yml", "  effect: SLOWNESS", "  effect: WEAKNESS");
+        t.placeType(owner, "slowness", TestCore.pos(0, 64, 0));
+        t.platform.entities.add(Mocks.mob(Zombie.class, EntityType.ZOMBIE, 3, 64, 0, 20));
+        t.fire();
+        assertEquals("WEAKNESS", t.platform.actions.potions.getFirst().effect());
+    }
+
+    // ------------------------------------------------------------------ healing
+
+    @Test
+    void healingHelpsFriendsMostHurtFirstAndNeedsNoAmmo() {
+        Turret turret = t.placeType(owner, "healing", TestCore.pos(0, 64, 0));
+        assertEquals(0, turret.ammo());
+        Mocks.TestPlayer friend = Mocks.player(t.platform, "Friend").at(2, 64, 0);
+        Mocks.TestPlayer stranger = Mocks.player(t.platform, "Stranger").at(3, 64, 0);
+        owner.at(1, 64, 1);
+        owner.health = 15;
+        friend.health = 6;
+        stranger.health = 2;
+        tw.sunlittown.turrets.rule.TrustedList.add(turret, friend.id, "Friend");
+        t.platform.entities.add(owner.player);
+        t.platform.entities.add(friend.player);
+        t.platform.entities.add(stranger.player);
+        Zombie zombie = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 2, 64, 2, 5);
+        t.platform.entities.add(zombie);
+        t.fire();
+        assertEquals(8.0, t.platform.actions.healed.get(friend.player), "the most hurt friend got 2");
+        assertEquals(17.0, t.platform.actions.healed.get(owner.player));
+        assertNull(t.platform.actions.healed.get(stranger.player), "strangers aren't healed");
+        assertNull(t.platform.actions.healed.get(zombie));
+        assertTrue(t.platform.hits.isEmpty(), "healing never hurts");
+        assertTrue(t.platform.visuals.numberTexts().contains("+2.0"));
+    }
+
+    @Test
+    void healingLeavesFullHealthAndHiddenPeopleAlone() {
+        t.placeType(owner, "healing", TestCore.pos(0, 64, 0));
+        owner.at(2, 64, 0);
+        t.platform.entities.add(owner.player);
+        t.fire();
+        assertTrue(t.platform.actions.healed.isEmpty(), "full health");
+        owner.health = 10;
+        t.platform.behindWalls.add(owner.player);
+        t.fire();
+        assertTrue(t.platform.actions.healed.isEmpty(), "behind a wall");
+        t.platform.behindWalls.clear();
+        t.fire();
+        assertEquals(12.0, t.platform.actions.healed.get(owner.player));
+    }
+
+    @Test
+    void healingHealsTheOwnersPets() {
+        t.placeType(owner, "healing", TestCore.pos(0, 64, 0));
+        Wolf wolf = Mocks.mob(Wolf.class, EntityType.WOLF, 2, 64, 0, 4);
+        Wolf other = Mocks.mob(Wolf.class, EntityType.WOLF, 3, 64, 0, 4);
+        t.platform.actions.tamedBy.put(wolf, owner.id);
+        t.platform.entities.add(wolf);
+        t.platform.entities.add(other);
+        t.fire();
+        assertEquals(6.0, t.platform.actions.healed.get(wolf));
+        assertNull(t.platform.actions.healed.get(other));
+    }
+}

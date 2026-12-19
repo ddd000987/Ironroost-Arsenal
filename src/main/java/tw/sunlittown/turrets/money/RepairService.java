@@ -1,0 +1,231 @@
+package tw.sunlittown.turrets.money;
+
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import tw.sunlittown.turrets.TurretService;
+import tw.sunlittown.turrets.config.Lang;
+import tw.sunlittown.turrets.config.Merge;
+import tw.sunlittown.turrets.health.TurretHealth;
+import tw.sunlittown.turrets.model.Turret;
+import tw.sunlittown.turrets.platform.Platform;
+import tw.sunlittown.turrets.platform.Wallet;
+import tw.sunlittown.turrets.type.TurretType;
+import tw.sunlittown.turrets.type.TypeRegistry;
+
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
+
+/**
+ * Paying money to give a damaged turret its health back (config.yml {@code repair:}, off by default).
+ * The price is {@code money-per-health} for each point of missing health; with {@code allow-partial} a player
+ * who can't pay for all of it repairs as many whole points as they can pay for.
+ */
+public final class RepairService {
+
+    public static final String PERM_REPAIR = "sunlitturrets.repair";
+    public static final String PERM_FREE = "sunlitturrets.repair.free";
+
+    /** Why a repair can't happen now (null = it can). */
+    public enum Denial {
+        DISABLED("repair.disabled"),
+        FULL("repair.full"),
+        NO_PERMISSION("repair.no-permission"),
+        NOT_OWNER("repair.not-owner"),
+        RECENTLY_HIT("repair.recently-hit"),
+        PAYMENT_UNAVAILABLE("repair.payment-unavailable"),
+        CANT_AFFORD("repair.cant-afford"),
+        UNKNOWN_TYPE("repair.unknown-type");
+
+        public final String langKey;
+
+        Denial(String langKey) {
+            this.langKey = langKey;
+        }
+    }
+
+    /** How much health a player would get back and for what price. */
+    public record Quote(double missing, double health, double price, boolean free) {
+        public boolean partial() {
+            return health + 0.0001 < missing;
+        }
+    }
+
+    private final Platform platform;
+    private final TypeRegistry types;
+    private final TurretService service;
+    private final TurretHealth health;
+    private final Supplier<MoneyConfig> money;
+    private final Supplier<Lang> lang;
+    private RepairRules global;
+    private Map<String, RepairRules> perType = Map.of();
+
+    public RepairService(Platform platform, TypeRegistry types, TurretService service, TurretHealth health,
+                         Supplier<MoneyConfig> money, Supplier<Lang> lang) {
+        this.platform = platform;
+        this.types = types;
+        this.service = service;
+        this.health = health;
+        this.money = money;
+        this.lang = lang;
+    }
+
+    public void load(YamlConfiguration config, Collection<TurretType> all, List<String> problems) {
+        ConfigurationSection g = config.getConfigurationSection("repair");
+        global = RepairRules.read(Merge.of(g, null), problems, "config.yml repair");
+        Map<String, RepairRules> m = new HashMap<>();
+        for (TurretType t : all) {
+            ConfigurationSection own = t.section() == null ? null : t.section().getConfigurationSection("repair");
+            if (own != null) {
+                m.put(t.id(), RepairRules.read(Merge.of(g, own), problems, "types/" + t.id() + ".repair"));
+            }
+        }
+        perType = Map.copyOf(m);
+    }
+
+    public RepairRules rules(TurretType type) {
+        return type == null ? global : perType.getOrDefault(type.id(), global);
+    }
+
+    /** True if some type can be repaired for money (to warn when there's no economy). */
+    public boolean anyUsesMoney() {
+        if (global.enabled() && global.moneyPerHealth() > 0) {
+            return true;
+        }
+        return perType.values().stream().anyMatch(r -> r.enabled() && r.moneyPerHealth() > 0);
+    }
+
+    /** True if this kind of turret shows a repair button on this server. */
+    public boolean offered(TurretType type) {
+        return type != null && rules(type).enabled() && health.enabled(type);
+    }
+
+    private Wallet wallet() {
+        return platform.wallet();
+    }
+
+    private boolean needsMoney(Player p, RepairRules r) {
+        return r.moneyPerHealth() > 0 && !p.hasPermission(PERM_FREE);
+    }
+
+    /**
+     * What repairing now would give and cost. {@code cap} limits the health repaired (the amount the menu
+     * showed, so a click never pays for damage taken after the menu was drawn).
+     */
+    public Quote quote(Player p, Turret t, double cap) {
+        TurretType type = types.get(t.typeId());
+        RepairRules r = rules(type);
+        double missing = Math.max(0, Math.min(health.damageTaken(t), cap));
+        if (missing <= 0) {
+            return new Quote(0, 0, 0, true);
+        }
+        if (!needsMoney(p, r)) {
+            return new Quote(missing, missing, 0, true);
+        }
+        MoneyConfig mc = money.get();
+        double full = mc.round(Math.max(r.minimumPrice(), missing * r.moneyPerHealth()));
+        if (!mc.enabled() || !wallet().active() || wallet().has(p, full) || !r.allowPartial()) {
+            return new Quote(missing, missing, full, false);
+        }
+        // as many whole points as the player can pay for
+        double balance = wallet().balance(p);
+        long points = (long) Math.min(Math.floor(missing), Math.floor(balance / r.moneyPerHealth()));
+        while (points > 0) {
+            double price = mc.round(Math.max(r.minimumPrice(), points * r.moneyPerHealth()));
+            if (wallet().has(p, price)) {
+                return new Quote(missing, points, price, false);
+            }
+            points--;
+        }
+        return new Quote(missing, missing, full, false);
+    }
+
+    public Quote quote(Player p, Turret t) {
+        return quote(p, t, Double.MAX_VALUE);
+    }
+
+    /** Why the player can't repair this turret now, or null if they can. */
+    public Denial check(Player p, Turret t, double cap) {
+        TurretType type = types.get(t.typeId());
+        if (type == null) {
+            return Denial.UNKNOWN_TYPE;
+        }
+        RepairRules r = rules(type);
+        if (!offered(type)) {
+            return Denial.DISABLED;
+        }
+        if (health.damageTaken(t) <= 0.0001) {
+            return Denial.FULL;
+        }
+        boolean admin = service.isAdmin(p);
+        if (!admin && !p.hasPermission(PERM_REPAIR)) {
+            return Denial.NO_PERMISSION;
+        }
+        if (!admin && !t.owner().equals(p.getUniqueId()) && (r.who() == RepairRules.Who.OWNER || !service.mayManage(p, t))) {
+            return Denial.NOT_OWNER;
+        }
+        if (r.waitAfterDamageSeconds() > 0 && health.millisSinceHit(t) < r.waitAfterDamageSeconds() * 1000) {
+            return Denial.RECENTLY_HIT;
+        }
+        if (needsMoney(p, r)) {
+            if (!money.get().enabled() || !wallet().active()) {
+                return Denial.PAYMENT_UNAVAILABLE;
+            }
+            Quote q = quote(p, t, cap);
+            if (!wallet().has(p, q.price())) {
+                return Denial.CANT_AFFORD;
+            }
+        }
+        return null;
+    }
+
+    /** Repairs (up to {@code cap} health) and tells the player what happened. */
+    public boolean repair(Player p, Turret t, double cap) {
+        Denial d = check(p, t, cap);
+        if (d != null) {
+            sendDenial(p, t, d);
+            return false;
+        }
+        TurretType type = types.get(t.typeId());
+        RepairRules r = rules(type);
+        Quote q = quote(p, t, cap);
+        if (!q.free() && q.price() > 0) {
+            Wallet.Result paid = wallet().take(p, q.price());
+            if (!paid.ok()) {
+                lang.get().send(p, Denial.CANT_AFFORD.langKey, "amount", wallet().format(q.price()));
+                return false;
+            }
+            q = new Quote(q.missing(), q.health(), paid.amount(), false);
+        }
+        double now = health.current(t, type);
+        double after = health.set(t, now + q.health());
+        platform.effects().sound(t.pos(), r.sound(), r.volume(), r.pitch());
+        double max = health.max(t, type);
+        lang.get().send(p, q.partial() ? "repair.done-partial" : "repair.done",
+                "health", TurretHealth.fmt(after), "max_health", TurretHealth.fmt(max),
+                "amount", q.free() || q.price() <= 0 ? tw.sunlittown.turrets.config.LocalText.key("repair.free-word") : wallet().format(q.price()),
+                "id", t.shortId());
+        if (r.announceToOwner() && !t.owner().equals(p.getUniqueId())) {
+            Player owner = platform.player(t.owner());
+            if (owner != null) {
+                lang.get().send(owner, "repair.owner-notice", "player", p.getName(), "id", t.shortId(),
+                        "health", TurretHealth.fmt(after), "max_health", TurretHealth.fmt(max));
+            }
+        }
+        return true;
+    }
+
+    /** Seconds until a turret that was just hit may be repaired (at least 1). */
+    public long secondsLeft(Turret t) {
+        RepairRules r = rules(types.get(t.typeId()));
+        double left = r.waitAfterDamageSeconds() - health.millisSinceHit(t) / 1000.0;
+        return Math.max(1, (long) Math.ceil(Math.min(left, 86_400)));
+    }
+
+    public void sendDenial(Player p, Turret t, Denial d) {
+        lang.get().send(p, d.langKey, "seconds", secondsLeft(t), "amount", wallet().format(quote(p, t).price()));
+    }
+}

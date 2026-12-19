@@ -1,0 +1,237 @@
+package tw.sunlittown.turrets.command;
+
+import org.bukkit.Material;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import tw.sunlittown.turrets.model.Turret;
+import tw.sunlittown.turrets.testkit.Mocks;
+import tw.sunlittown.turrets.testkit.TestCore;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+
+class CommandTest {
+
+    @TempDir
+    Path dir;
+    TestCore t;
+    TurretCommand cmd;
+    Mocks.TestPlayer bob;
+    Mocks.TestPlayer admin;
+    final Command command = mock(Command.class);
+
+    @BeforeEach
+    void setUp() {
+        t = new TestCore(dir);
+        cmd = new TurretCommand(t.core);
+        bob = Mocks.player(t.platform, "Bob");
+        admin = Mocks.admin(t.platform, "Admin");
+    }
+
+    void run(Mocks.TestPlayer p, String line) {
+        cmd.onCommand(p.player, command, "st", line.isEmpty() ? new String[0] : line.split(" "));
+    }
+
+    @Test
+    void helpListsOnlyWhatYouMayUse() {
+        run(bob, "");
+        String all = String.join("\n", bob.messages);
+        assertTrue(all.contains("list"));
+        assertFalse(all.contains("reload"), all);
+        run(admin, "help");
+        assertTrue(String.join("\n", admin.messages).contains("reload"));
+    }
+
+    @Test
+    void normalPlayersCannotGiveOrReload() {
+        run(bob, "give Bob burst");
+        assertEquals(t.msg("command.no-permission"), bob.lastMessage());
+        assertTrue(bob.received.isEmpty());
+        run(bob, "reload");
+        assertEquals(t.msg("command.no-permission"), bob.lastMessage());
+    }
+
+    @Test
+    void giveHandsOutItemsInStacks() throws Exception {
+        run(admin, "give Bob burst 70");
+        assertEquals(t.msg("command.bad-amount", "max", 64), admin.lastMessage(), "64 at most by default");
+        Files.writeString(dir.resolve("config.yml"),
+                Files.readString(dir.resolve("config.yml")).replace("give-max-amount: 64", "give-max-amount: 200"));
+        t.core.reload();
+        run(admin, "give Bob burst 70");
+        assertEquals(2, bob.received.size());
+        assertEquals(64, t.platform.itemAmounts.get(bob.received.get(0)));
+        assertEquals(6, t.platform.itemAmounts.get(bob.received.get(1)));
+        assertNotNull(bob.lastMessage());
+        run(admin, "give Bob burst 0");
+        assertEquals(t.msg("command.bad-amount", "max", 200), admin.lastMessage());
+        run(admin, "give Bob nope");
+        assertTrue(admin.lastMessage().contains("nope"));
+        run(admin, "give Nobody burst");
+        assertEquals(t.msg("command.player-not-found", "player", "Nobody"), admin.lastMessage());
+        run(admin, "give Bob");
+        assertEquals(t.msg("usage.give", "label", "st"), admin.lastMessage());
+    }
+
+    @Test
+    void listShowsOwnTurretsAndOthersNeedPermission() {
+        Turret a = t.place(bob, TestCore.pos(1, 64, 1));
+        t.place(admin, TestCore.pos(5, 64, 5));
+        run(bob, "list");
+        String out = String.join("\n", bob.messages);
+        assertTrue(out.contains(a.shortId()), out);
+        run(bob, "list Admin");
+        assertEquals(t.msg("command.no-permission"), bob.lastMessage());
+        admin.messages.clear();
+        run(admin, "list all");
+        assertEquals(3, admin.messages.size(), "header and two lines: " + admin.messages);
+    }
+
+    @Test
+    void listPages() {
+        for (int i = 0; i < 10; i++) {
+            t.place(bob, TestCore.pos(i * 3, 64, 0));
+        }
+        bob.messages.clear();
+        run(bob, "list");
+        assertEquals(1 + 8 + 1, bob.messages.size(), "header, 8 lines, next-page hint");
+        bob.messages.clear();
+        run(bob, "list 2");
+        assertEquals(1 + 2, bob.messages.size());
+    }
+
+    @Test
+    void infoByIdOrByLooking() {
+        Turret a = t.place(bob, TestCore.pos(1, 64, 1));
+        run(bob, "info " + a.shortId());
+        assertTrue(String.join("\n", bob.messages).contains(a.id().toString()));
+        bob.messages.clear();
+        bob.lookingAt = Mocks.block(a.pos(), Material.LODESTONE);
+        run(bob, "info");
+        assertTrue(String.join("\n", bob.messages).contains(a.id().toString()));
+        run(bob, "info zzzzzz");
+        assertEquals(t.msg("command.turret-not-found", "id", "zzzzzz"), bob.lastMessage());
+        Mocks.TestPlayer eve = Mocks.player(t.platform, "Eve");
+        run(eve, "info " + a.shortId());
+        assertEquals(t.msg("menu.not-yours", "owner", "Bob"), eve.lastMessage());
+    }
+
+    @Test
+    void adminRemoveClearsTheBlockAndTellsTheOwner() {
+        Turret a = t.place(bob, TestCore.pos(1, 64, 1));
+        run(admin, "remove " + a.shortId());
+        assertNull(t.core.turrets().byId(a.id()));
+        assertFalse(t.platform.blocks.containsKey(a.pos()));
+        assertEquals(t.msg("remove.owner-notice", "id", a.shortId(), "x", 1, "y", 64, "z", 1), bob.lastMessage());
+    }
+
+    @Test
+    void tpGoesToTheTurret() {
+        Turret a = t.place(bob, TestCore.pos(1, 64, 1));
+        run(admin, "tp " + a.shortId());
+        assertEquals(List.of("Admin->" + a.pos()), t.platform.teleports);
+    }
+
+    @Test
+    void reloadReadsFilesAndKeepsTurrets() throws Exception {
+        Turret a = t.place(bob, TestCore.pos(1, 64, 1));
+        Files.writeString(dir.resolve("types/burst.yml"),
+                Files.readString(dir.resolve("types/burst.yml")).replace("range: 12", "range: 20"));
+        run(admin, "reload");
+        assertEquals(20, t.burst().stats(1).range());
+        assertNotNull(t.core.turrets().byId(a.id()));
+        assertEquals(t.msg("reload.done", "types", 4, "problems", 0), admin.lastMessage());
+    }
+
+    @Test
+    void consoleCanUseIdCommands() {
+        Turret a = t.place(bob, TestCore.pos(1, 64, 1));
+        CommandSender console = mock(CommandSender.class, org.mockito.Mockito.withSettings().defaultAnswer(i ->
+                i.getMethod().getName().equals("hasPermission") ? Boolean.TRUE : org.mockito.Answers.RETURNS_DEFAULTS.answer(i)));
+        assertTrue(cmd.onCommand(console, command, "st", new String[]{"remove", a.shortId()}));
+        assertNull(t.core.turrets().byId(a.id()));
+        assertTrue(cmd.onCommand(console, command, "st", new String[]{"list", "all"}));
+        assertTrue(cmd.onCommand(console, command, "st", new String[]{"give", "Bob", "burst"}));
+        assertEquals(1, bob.received.size());
+    }
+
+    @Test
+    void tabCompletion() {
+        List<String> subs = cmd.onTabComplete(bob.player, command, "st", new String[]{""});
+        assertTrue(subs.contains("list"));
+        assertFalse(subs.contains("give"));
+        List<String> adminSubs = cmd.onTabComplete(admin.player, command, "st", new String[]{"g"});
+        assertEquals(List.of("give", "giveammo"), adminSubs);
+        assertEquals(List.of("burst"), cmd.onTabComplete(admin.player, command, "st", new String[]{"give", "Bob", "b"}));
+        assertTrue(cmd.onTabComplete(admin.player, command, "st", new String[]{"give", "B"}).contains("Bob"));
+    }
+
+    @Test
+    void giveAmmoGivesTheItems() {
+        run(admin, "giveammo Bob shell 3");
+        assertEquals(java.util.Map.of("ammo:shell", 3), t.platform.receivedTotals(bob));
+        assertTrue(bob.lastMessage().contains("3"), bob.lastMessage());
+        run(admin, "giveammo Bob arrow 100");
+        assertEquals(100, t.platform.receivedTotals(bob).get("ARROW"), "two stacks: 64 + 36");
+        assertEquals(2, bob.received.stream().filter(i -> "ARROW".equals(
+                t.platform.madeItems.get(i) == null ? null : t.platform.madeItems.get(i).material())).count());
+        run(admin, "giveammo Bob nothing");
+        assertTrue(admin.lastMessage().contains("arrow"), admin.lastMessage());
+        run(bob, "giveammo Bob arrow");
+        assertEquals(t.msg("command.no-permission"), bob.lastMessage());
+        assertEquals(List.of("arrow", "spectral", "shell", "tnt"),
+                cmd.onTabComplete(admin.player, command, "st", new String[]{"giveammo", "Bob", ""}));
+    }
+
+    @Test
+    void setLevelAndSetAmmo() {
+        tw.sunlittown.turrets.model.Turret turret = t.place(bob, TestCore.pos(0, 64, 0));
+        run(admin, "setlevel " + turret.shortId() + " 4");
+        assertEquals(4, turret.level());
+        run(admin, "setlevel " + turret.shortId() + " 9");
+        assertEquals(4, turret.level());
+        assertEquals(t.msg("command.bad-level", "max", 5), admin.lastMessage());
+        run(admin, "setammo " + turret.shortId() + " 100");
+        assertEquals(100, turret.ammo());
+        run(admin, "setammo " + turret.shortId() + " 99999");
+        assertEquals(100, turret.ammo());
+        run(bob, "setlevel " + turret.shortId() + " 5");
+        assertEquals(4, turret.level(), "players can't");
+        assertEquals(List.of("1", "2", "3", "4", "5"),
+                cmd.onTabComplete(admin.player, command, "st", new String[]{"setlevel", turret.shortId(), ""}));
+    }
+
+    @Test
+    void giveCanMakeAnUpgradedItem() {
+        run(admin, "give Bob burst 1 3");
+        org.bukkit.inventory.ItemStack item = bob.received.getLast();
+        assertEquals(3, t.platform.levelOf(item));
+        run(admin, "give Bob burst 1 6");
+        assertEquals(t.msg("command.bad-level", "max", 5), admin.lastMessage());
+    }
+
+    @Test
+    void infoShowsAmmoAndLevel() {
+        tw.sunlittown.turrets.model.Turret turret = t.placeNew(bob, TestCore.pos(0, 64, 0));
+        run(bob, "info " + turret.shortId());
+        String all = String.join("\n", bob.messages);
+        assertTrue(all.contains("32/256"), all);
+        assertTrue(all.contains("1/5"), all);
+    }
+
+    @Test
+    void removingByCommandDropsTheAmmoThatWasPutIn() {
+        tw.sunlittown.turrets.model.Turret turret = t.placeNew(bob, TestCore.pos(0, 64, 0));
+        t.platform.putItem(bob.player, 0, "ARROW", null, 5);
+        t.core.ammo().depositAll(bob.player, turret);
+        run(admin, "remove " + turret.shortId());
+        assertEquals(java.util.Map.of("ARROW", 5), t.platform.droppedTotals());
+    }
+}

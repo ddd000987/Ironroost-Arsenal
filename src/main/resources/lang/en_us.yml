@@ -1,0 +1,581 @@
+# SunlitTurrets English language file. Keep the <placeholders>. Colours use MiniMessage.
+# Set a line to "" to switch that message off. Run /st reload after editing.
+
+prefix: "<gold>[Turrets]</gold> "
+unknown-type: "<red>Unknown type (<type>)"
+state:
+  "on": "<green>On"
+  "off": "<red>Off"
+priority:
+  closest: "Closest"
+  farthest: "Farthest"
+  lowest_health: "Lowest health"
+  highest_health: "Highest health"
+
+place:
+  placed: "<green>Placed <type><green> (id <white><id></white>). Right-click it to open its menu."
+  unknown-type: "<red>This turret's type (<type>) no longer exists, so it can't be placed."
+  outdated-item: "<red>This <type><red> item is outdated (its block was changed). Ask an admin for a new one."
+  no-permission: "<red>You may not place <type><red>."
+  occupied: "<red>There is already a turret here."
+  blocked-world: "<red>Turrets can't be placed in this world (<world>)."
+  towny-own-town: "<red>Turrets can only be placed in your own town."
+  towny-other-town: "<red>Turrets can't be placed in someone else's town."
+  towny-any-town: "<red>Turrets can only be placed inside a town, not in the wilderness."
+  towny-plot: "<red>This plot has an owner; only they can place turrets here."
+  towny-unavailable: "<red>Town rules can't be checked right now. Try again in a minute."
+  limit: "<red>You already have <white><limit></white> turrets, which is your limit."
+  limit-type: "<red>You already have <white><limit></white> <type><red>, which is the limit."
+  limit-chunk: "<red>This chunk already has <white><limit></white> turrets, which is the limit."
+  too-close: "<red>Too close to another turret; keep at least <white><distance></white> blocks apart."
+
+break:
+  not-yours: "<red>This turret belongs to <white><owner></white>; you can't break it."
+  use-menu: "<red>Right-click the turret and use the Remove button in its menu."
+  removed: "<yellow>Turret <id> removed."
+
+remove:
+  picked-up: "<green>Turret picked up (id <id>)."
+  removed: "<yellow>Removed <owner>'s turret (id <id>)."
+  owner-notice: "<yellow>An admin removed your turret at <x> <y> <z> (id <id>)."
+  owner-only: "<red>Only the owner, <white><owner></white>, can remove this turret."
+
+menu:
+  not-yours: "<red>This turret belongs to <white><owner></white>. Only its owner can change it."
+  turret-gone: "<red>This turret is gone."
+  locked: "<red>The server doesn't allow changing this option."
+
+  main:
+    title: "<dark_gray>Turret: <type>"
+    info:
+      name: "<type>"
+      lore:
+        - "<gray>Owner: <white><owner>"
+        - "<gray>Status: <state>"
+        - "<gray>Level: <white><level></white>/<white><max_level>"
+        - "<gray>Range: <white><range></white> blocks"
+        - "<gray>Damage: <white><damage>"
+        - "<gray>Fires every <white><cooldown></white> s"
+        - "<gray>Targets at once: <white><targets>"
+        - "<gray>Accuracy: <white><accuracy>%"
+        - "<dark_gray><world> <x> <y> <z>"
+        - "<dark_gray>Id: <id>"
+      unknown:
+        name: "<red>Unknown type (<type>)"
+        lore:
+          - "<gray>Owner: <white><owner>"
+          - "<gray>This type was removed from the config, so it doesn't fire."
+          - "<dark_gray>Id: <id>"
+    options:
+      name: "<yellow>Options"
+      lore:
+        - "<gray>Switch it on or off, pick targets and priority."
+    upgrade:
+      name: "<aqua>Upgrade"
+      lore:
+        - "<gray>Level <white><level></white>/<white><max_level></white>."
+        - "<gray>Click to see the next level and its price."
+      max:
+        name: "<gold>Top level reached"
+        lore:
+          - "<gray>Level <white><level></white>/<white><max_level></white>."
+    remove:
+      name: "<red>Remove"
+      lore:
+        - "<gray>Put the turret back in your inventory."
+    # The repair button (only when config.yml repair.enabled is true). <health> now, <max_health> the most
+    repair:
+      name: "<green>Repair"
+      lore:
+        - "<gray>Health: <yellow><health></yellow>/<white><max_health>"
+        - "<gray>Click to pay and get its health back."
+      denied:
+        name: "<red>Repair"
+        lore:
+          - "<gray>Health: <yellow><health></yellow>/<white><max_health>"
+      full:
+        name: "<gray>Repair"
+        lore:
+          - "<gray>Health: <green><health></green>/<white><max_health>"
+          - "<gray>It has full health, nothing to repair."
+    close:
+      name: "<gray>Close"
+      lore: []
+
+  options:
+    title: "<dark_gray>Turret options"
+    status:
+      name: "<white>Turret: <state>"
+      lore:
+        - "<gray>Click to switch."
+        - "<gray>When off, it attacks nothing."
+    target-players:
+      name: "<white>Attack players: <state>"
+      lore:
+        - "<gray>Click to switch."
+    target-monsters:
+      name: "<white>Attack monsters: <state>"
+      lore:
+        - "<gray>Click to switch."
+    target-animals:
+      name: "<white>Attack animals: <state>"
+      lore:
+        - "<gray>Click to switch."
+    target-others:
+      name: "<white>Attack other mobs: <state>"
+      lore:
+        - "<gray>Villagers, iron golems…"
+        - "<gray>Click to switch."
+    priority:
+      name: "<white>Attack first: <yellow><priority>"
+      lore:
+        - "<gray>Left-click: next. Right-click: previous."
+    peacekeeping:
+      "on":
+        name: "<white>Peacekeeping: <state>"
+        lore:
+          - "<gray>Mobs are still shot; players only if they"
+          - "<gray>attacked someone in the last <white><seconds></white> seconds"
+          - "<gray>or hold a dangerous item."
+          - "<gray>Click to switch."
+      "off":
+        name: "<white>Peacekeeping: <state>"
+        lore:
+          - "<gray>When on, the turret only shoots players who"
+          - "<gray>start fights or hold dangerous items (mobs as usual)."
+          - "<gray>Click to switch."
+    trusted:
+      name: "<white>Trusted players"
+      lore:
+        - "<gray>Players on this list are never shot by this turret."
+        - "<gray>Now <white><count></white>/<white><max></white>."
+        - "<gray>Click to view, add or remove."
+    ammo:
+      name: "<white>Ammo: <total>/<max>"
+      lore:
+        - "<gray>Uses <white><per_shot></white> per target hit."
+        - "<gray>Click to put ammo in or take it out."
+    back:
+      name: "<gray>Back"
+      lore: []
+
+  trusted:
+    title: "<dark_gray>Trusted players"
+    entries:
+      name: "<white><player>"
+      lore:
+        - "<gray><online>"
+        - "<red>Click to remove"
+    prev:
+      name: "<gray>Previous page"
+      lore:
+        - "<gray>Page <page>/<pages>"
+    next:
+      name: "<gray>Next page"
+      lore:
+        - "<gray>Page <page>/<pages>"
+    back:
+      name: "<gray>Back to options"
+      lore: []
+    add:
+      name: "<green>Add a player"
+      lore:
+        - "<gray>Pick from the players online."
+        - "<gray>For offline players use /st trust <player>."
+    info:
+      name: "<white>Trusted <count>/<max>"
+      lore:
+        - "<gray>Players on this list are never shot by this turret."
+
+  trusted-add:
+    title: "<dark_gray>Add a trusted player"
+    entries:
+      name: "<white><player>"
+      lore:
+        - "<green>Click to add"
+    prev:
+      name: "<gray>Previous page"
+      lore:
+        - "<gray>Page <page>/<pages>"
+    next:
+      name: "<gray>Next page"
+      lore:
+        - "<gray>Page <page>/<pages>"
+    back:
+      name: "<gray>Back to the trusted list"
+      lore: []
+
+  ammo:
+    title: "<dark_gray>Turret ammo"
+    info:
+      name: "<white>Ammo: <total>/<max>"
+      lore:
+        - "<gray>Uses <white><per_shot></white> per target hit."
+        - "<gray>Click ammo below, or ammo in your own inventory, to put it in."
+        - "<dark_gray>Page <page>/<pages>"
+      infinite:
+        name: "<light_purple>Ammo: infinite"
+        lore:
+          - "<gray>This turret needs no ammo."
+    infinite:
+      "on":
+        name: "<light_purple>Infinite ammo: <state>"
+        lore:
+          - "<gray>Admins: click to switch."
+      "off":
+        name: "<light_purple>Infinite ammo: <state>"
+        lore:
+          - "<gray>Admins: click to switch."
+    entries:
+      name: "<ammo>"
+      lore:
+        - "<gray>One is worth <white><rounds></white> rounds"
+        - "<gray>In the turret: <white><stored></white> rounds (<white><stored_items></white> can come out)"
+        - "<gray>You carry: <white><carried></white>"
+        - ""
+        - "<green>Left</green> <gray>put in a stack  <green>Shift+left</green> <gray>put in all"
+        - "<yellow>Right</yellow> <gray>take out a stack  <yellow>Shift+right</yellow> <gray>take out all"
+    deposit-all:
+      name: "<green>Put all in"
+      lore:
+        - "<gray>Puts in all the ammo you carry that it can use."
+    withdraw-all:
+      name: "<yellow>Take all out"
+      lore:
+        - "<gray>Gives back all the ammo that was put in."
+        - "<gray>Ammo it came with can't come out."
+    prev:
+      name: "<gray>Previous page"
+      lore:
+        - "<gray>Page <page>/<pages>"
+    next:
+      name: "<gray>Next page"
+      lore:
+        - "<gray>Page <page>/<pages>"
+    back:
+      name: "<gray>Back to options"
+      lore: []
+
+  upgrade:
+    title: "<dark_gray>Turret upgrade"
+    current:
+      name: "<white>Now: level <level>"
+      lore:
+        - "<gray>Range: <white><range></white> blocks"
+        - "<gray>Damage: <white><damage>"
+        - "<gray>Fires every <white><cooldown></white> s"
+        - "<gray>Targets at once: <white><targets>"
+        - "<gray>Accuracy: <white><accuracy>%"
+        - "<gray>Max ammo: <white><max_ammo>"
+        - "<gray>Health: <white><health>"
+    next:
+      name: "<aqua>Next: level <next_level>"
+      lore:
+        - "<gray>Range: <white><range></white> → <aqua><next_range></aqua> blocks"
+        - "<gray>Damage: <white><damage></white> → <aqua><next_damage>"
+        - "<gray>Fires every <white><cooldown></white> → <aqua><next_cooldown></aqua> s"
+        - "<gray>Targets at once: <white><targets></white> → <aqua><next_targets>"
+        - "<gray>Accuracy: <white><accuracy>%</white> → <aqua><next_accuracy>%"
+        - "<gray>Max ammo: <white><max_ammo></white> → <aqua><next_max_ammo>"
+        - "<gray>Health: <white><health></white> → <aqua><next_health>"
+      max:
+        name: "<gold>Top level reached"
+        lore:
+          - "<gray>This turret is level <white><level></white> and can't go higher."
+    buy:
+      name: "<green>Upgrade to level <next_level>"
+      lore:
+        - "<gray>Click to upgrade."
+      denied:
+        name: "<red>Upgrade to level <next_level>"
+        lore: []
+      max:
+        name: "<gold>Top level reached"
+        lore:
+          - "<gray>Level <white><level></white>/<white><max_level></white>."
+    back:
+      name: "<gray>Back"
+      lore: []
+
+  upgrade-confirm:
+    title: "<dark_green>Upgrade this turret?"
+    confirm:
+      name: "<green>Yes, to level <next_level>"
+      lore: []
+    cancel:
+      name: "<red>Cancel"
+      lore: []
+
+  confirm-remove:
+    title: "<dark_red>Remove this turret?"
+    confirm:
+      name: "<green>Remove"
+      lore:
+        - "<gray>The turret goes back to your inventory."
+    cancel:
+      name: "<red>Cancel"
+      lore: []
+
+item:
+  # An extra line on upgraded turret items, showing their level
+  level-line: "<aqua>Level <level>"
+
+ammo:
+  infinite: "<light_purple>infinite"
+  not-accepted: "<red>This turret doesn't take that as ammo."
+  no-deposit: "<red>You can't put ammo in this turret."
+  no-withdraw: "<red>You can't take ammo out of this turret."
+  none-carried: "<red>You don't carry any <ammo><red>."
+  none-carried-any: "<red>You don't carry any ammo this turret can use."
+  full: "<yellow>The turret is full (<max> rounds)."
+  deposited: "<green>Put in <white><amount></white> × <ammo><green> (<rounds> rounds); now <white><total></white>/<white><max></white>."
+  deposited-all: "<green>Put in <white><amount></white> ammo items; now <white><total></white>/<white><max></white>."
+  nothing-to-withdraw: "<yellow>There is no <ammo><yellow> in the turret that can come out."
+  nothing-to-withdraw-any: "<yellow>There is no ammo in the turret that can come out."
+  withdrawn: "<green>Took out <white><amount></white> × <ammo><green>; <white><total></white> rounds left."
+  withdrawn-all: "<green>Took out <white><amount></white> ammo items; <white><total></white> rounds left."
+  empty-notice: "<yellow>Your turret at <world> <x> <y> <z> (id <id>) is out of ammo."
+
+upgrade:
+  none: "-"
+  disabled: "<red>Upgrades are switched off on this server."
+  max-level: "<yellow>It is already at the top level (<max_level>)."
+  no-permission: "<red>You don't have permission to upgrade turrets."
+  not-owner: "<red>Only the owner can upgrade this turret."
+  level-permission: "<red>You don't have permission for the next level."
+  cant-afford: "<red>You don't have everything the upgrade needs."
+  unknown-type: "<red>This turret type no longer exists, so it can't be upgraded."
+  cost-header: "<gray>Needs:"
+  cost-free: "<green>Free"
+  cost-free-admin: "<light_purple>Free for admins"
+  cost-item-ok: "<green> ✔ <amount> × <item> <dark_gray>(have <have>)"
+  cost-item-missing: "<red> ✘ <amount> × <item> <dark_gray>(have <have>)"
+  # Money (<amount> the price, <have> what the player has, both written the economy plugin's way)
+  cost-money-ok: "<green> ✔ <amount> <dark_gray>(have <have>)"
+  cost-money-missing: "<red> ✘ <amount> <dark_gray>(have <have>)"
+  cost-money-unavailable: "<red> ✘ <amount> <dark_gray>(no economy plugin, money can't be paid right now)"
+  cost-money-off: "<red> ✘ <amount> <dark_gray>(paying with money is switched off on this server)"
+  payment-unavailable: "<red>This level costs money, but money can't be paid right now (no economy plugin, or switched off). Please tell an admin."
+  done: "<green>The turret is now level <white><level></white>/<white><max_level></white>!"
+  owner-notice: "<aqua><player></aqua> <green>upgraded your turret (id <id>) to level <white><level></white>."
+
+# The floating text above turrets. lines is for turrets that use ammo, lines-no-ammo for the rest. One line each.
+# You can use: <type>, <owner>, <level>, <max_level>, <ammo> (formatted as below), <state>, <id>
+display:
+  lines:
+    - "<type> <gray>Lv.<white><level>"
+    - "<gray>Owner: <white><owner>"
+    - "<health>"
+    - "<ammo>"
+  lines-no-ammo:
+    - "<type> <gray>Lv.<white><level>"
+    - "<gray>Owner: <white><owner>"
+    - "<health>"
+  ammo: "<gray>Ammo: <white><ammo></white>/<white><max_ammo>"
+  ammo-empty: "<red>Out of ammo <dark_gray>(<ammo>/<max_ammo>)"
+  ammo-infinite: "<gray>Ammo: <light_purple>infinite"
+  ammo-none: ""
+  # The health line (<health> now, <max_health> most). health-none is used when the turret has no health
+  health: "<gray>Health: <yellow><health></yellow>/<white><max_health>"
+  health-full: "<gray>Health: <green><health></green>/<white><max_health>"
+  health-low: "<red>Health: <health>/<max_health>"
+  health-none: ""
+
+command:
+  unknown: "<red>Unknown command. Try <white>/<label> help</white>."
+  no-permission: "<red>You don't have permission."
+  players-only: "<red>Only players can use this."
+  player-not-found: "<red>No online player called <white><player></white>."
+  unknown-type: "<red>No turret type <white><type></white>. Types: <white><types>"
+  bad-amount: "<red>The amount must be a whole number from 1 to <max>."
+  turret-not-found: "<red>No turret id starts with <white><id></white>."
+  turret-ambiguous: "<red>More than one turret id starts with <white><id></white>; type more of it."
+  look-at-turret: "<red>Look at a turret (within 6 blocks) or add its id."
+  player-unknown: "<red>No player named <white><player></white> has played here."
+  unknown-ammo: "<red>No ammo called <white><ammo></white>. Ammo: <white><list>"
+  bad-level: "<red>The level must be a whole number from 1 to <max>."
+  bad-rounds: "<red>The rounds must be a whole number from 0 to <max>."
+  bad-health: "<red>The health must be a number above 0 and at most <max>, or full."
+
+usage:
+  give: "<red>Usage: /<label> give <player> <type> [amount] [level]"
+  giveammo: "<red>Usage: /<label> giveammo <player> <ammo> [amount]"
+  setlevel: "<red>Usage: /<label> setlevel <id> <level>"
+  setammo: "<red>Usage: /<label> setammo <id> <rounds>"
+  sethealth: "<red>Usage: /<label> sethealth <id> <health|full>"
+  list: "<red>Usage: /<label> list <player|all> [page]"
+  info: "<red>Usage: /<label> info <id>"
+  tp: "<red>Usage: /<label> tp <id>"
+  remove: "<red>Usage: /<label> remove <id>"
+  trust: "<red>Usage: /<label> trust <player> [id|all]"
+  untrust: "<red>Usage: /<label> untrust <player> [id|all]"
+  trusted: "<red>Usage: /<label> trusted <id>"
+  pardon: "<red>Usage: /<label> pardon <player>"
+
+help:
+  header: "<gold>SunlitTurrets commands:"
+  help: "<yellow>/<label> help</yellow> <gray>this list"
+  give: "<yellow>/<label> give <player> <type> [amount] [level]</yellow> <gray>give turrets"
+  giveammo: "<yellow>/<label> giveammo <player> <ammo> [amount]</yellow> <gray>give ammo (ammo ids are in config.yml)"
+  setlevel: "<yellow>/<label> setlevel <id> <level></yellow> <gray>set a turret's level (no price)"
+  setammo: "<yellow>/<label> setammo <id> <rounds></yellow> <gray>set a turret's ammo (it can't be taken out)"
+  sethealth: "<yellow>/<label> sethealth <id> <health|full></yellow> <gray>set a turret's health"
+  types: "<yellow>/<label> types</yellow> <gray>list turret types"
+  list: "<yellow>/<label> list [player|all] [page]</yellow> <gray>list turrets"
+  info: "<yellow>/<label> info [id]</yellow> <gray>turret details (or the one you look at)"
+  tp: "<yellow>/<label> tp <id></yellow> <gray>teleport to a turret"
+  remove: "<yellow>/<label> remove [id]</yellow> <gray>remove a turret (or the one you look at)"
+  reload: "<yellow>/<label> reload</yellow> <gray>reload the config"
+  trust: "<yellow>/<label> trust <player> [id|all]</yellow> <gray>add someone to a turret's trusted list (all = all your turrets)"
+  untrust: "<yellow>/<label> untrust <player> [id|all]</yellow> <gray>remove someone from the trusted list"
+  trusted: "<yellow>/<label> trusted [id]</yellow> <gray>show a turret's trusted list"
+  pardon: "<yellow>/<label> pardon <player></yellow> <gray>forgive a player, so peacekeeping turrets stop shooting them for earlier fights"
+
+give:
+  given: "<green>Gave <white><player></white> <white><amount></white> × <type><green>."
+  received: "<green>You received <white><amount></white> × <type><green>."
+
+giveammo:
+  given: "<green>Gave <white><player></white> <white><amount></white> × <ammo><green>."
+  received: "<green>You received <white><amount></white> × <ammo><green>."
+
+setlevel:
+  done: "<green>Turret <id> is now level <white><level></white>."
+
+setammo:
+  done: "<green>Turret <id> now has <white><ammo></white>/<white><max></white> rounds."
+  no-ammo: "<red>This turret type doesn't use ammo."
+
+types:
+  header: "<gold>Turret types (<count>):"
+  line: "<yellow><id></yellow> <gray>-</gray> <type> <gray>(block <block>, attack <attack>, <levels> levels)"
+
+list:
+  everyone: "Everyone"
+  header: "<gold><owner>'s turrets: <count> (page <page>/<pages>)"
+  empty: "<gray>No turrets."
+  line: "<yellow><id></yellow> <type> <gray><owner> · <world> <x> <y> <z> · <state>"
+  next-page: "<gray>Next page: /<label> list <who><next>"
+
+info:
+  header: "<gold>Turret <white><id>"
+  lines:
+    - "<gray>Type: <type>"
+    - "<gray>Owner: <white><owner>"
+    - "<gray>Status: <state>  <gray>Level: <white><level></white>/<white><max_level>"
+    - "<gray>Ammo: <ammo>"
+    - "<gray>Health: <health>"
+    - "<gray>Location: <white><world> <x> <y> <z>"
+    - "<gray>Players <players>  <gray>Monsters <monsters>  <gray>Animals <animals>  <gray>Others <others>"
+    - "<gray>Attack first: <yellow><priority>"
+  ammo: "<white><ammo></white>/<white><max></white> rounds"
+  ammo-none: "<gray>no ammo needed"
+  health: "<white><health></white>/<white><max></white>"
+  health-none: "<gray>can't be destroyed"
+
+tp:
+  done: "<green>Teleported to turret <id>."
+
+reload:
+  done: "<green>Reloaded: <white><types></white> turret types, <white><problems></white> problems."
+  more-problems: "<yellow><count> more problems; see the server console."
+
+trusted:
+  "online": "<green>Online"
+  "offline": "<gray>Offline"
+  added: "<green>Added <white><player></white> to the trusted list."
+  removed: "<yellow>Removed <white><player></white> from the trusted list."
+  already: "<yellow><player> is already trusted."
+  not-on-list: "<yellow><player> isn't on this turret's trusted list."
+  full: "<red>The trusted list is full (at most <max>)."
+  is-owner: "<yellow>Owners are never shot by their own turrets anyway."
+  no-edit: "<red>Only the turret's owner can change its trusted list."
+  disabled: "<red>Trusted lists are switched off on this server."
+  list-header: "<gold>Trusted list of turret <id> (<count>/<max>):"
+  list-empty: "<gray>The list is empty."
+
+near-turret:
+  no-place: "<red>Too close to <white><owner></white>'s turret to place blocks here."
+  no-break: "<red>Too close to <white><owner></white>'s turret to change the ground here."
+
+pardon:
+  done: "<green>Forgave <white><player></white>; peacekeeping turrets won't shoot them for earlier fights."
+
+sethealth:
+  done: "<green>Turret <id> now has <white><health></white>/<white><max_health></white> health."
+  no-health: "<red>This kind of turret has no health (health.enabled is off in config.yml or its type file)."
+
+# Turret health messages (<id> turret id, <x> <y> <z> where, <attacker> who attacked)
+# Repairs (<amount> money, <health> health after, <max_health> the most, <seconds> wait, <repair> health repaired)
+repair:
+  disabled: "<red>This turret can't be repaired."
+  full: "<yellow>It has full health, nothing to repair."
+  no-permission: "<red>You don't have permission to repair turrets."
+  not-owner: "<red>Only the owner can repair this turret."
+  recently-hit: "<red>The turret was just attacked. You can repair it in <white><seconds></white> s."
+  payment-unavailable: "<red>Repairs cost money, but money can't be paid right now (no economy plugin, or switched off). Please tell an admin."
+  cant-afford: "<red>Not enough money. The repair costs <white><amount></white>."
+  unknown-type: "<red>This turret type no longer exists, so it can't be repaired."
+  price: "<gray>Full repair: <gold><amount>"
+  price-partial: "<gray>You can pay for <white><repair></white> health: <gold><amount>"
+  price-free: "<gray>Repair <white><repair></white> health: <green>free"
+  free-word: "free"
+  done: "<green>Turret repaired (<amount>). Health <white><health></white>/<white><max_health></white>."
+  done-partial: "<yellow>Not enough money for a full repair, repaired part of it (<amount>). Health <white><health></white>/<white><max_health></white>."
+  owner-notice: "<aqua><player></aqua> <green>repaired your turret (id <id>). Health <white><health></white>/<white><max_health></white>."
+
+# Money
+money:
+  refund-failed: "<red>Something went wrong giving back <white><amount></white>; it was not refunded. Please show this message to an admin."
+
+health:
+  attacked: "<red>Your turret <white><id></white> (<x> <y> <z>) is under attack by <white><attacker></white>! <white><health></white>/<white><max_health></white> health left."
+  destroyed: "<red>Your turret <white><id></white> (<x> <y> <z>) was destroyed by <white><attacker></white>."
+  you-destroyed: "<yellow>You destroyed <white><owner></white>'s turret."
+  unknown-attacker: "an unknown attack"
+
+# Damage numbers (<amount> the number). "" hides that kind
+numbers:
+  damage: "<red>-<amount>"
+  critical: "<gold><bold>-<amount>!"
+  heal: "<green>+<amount>"
+  heal-critical: "<green><bold>+<amount>!"
+  miss: "<gray>miss"
+  blocked: "<aqua>blocked"
+  turret: "<dark_red>-<amount>"
+
+# Names and descriptions of the bundled turret types and custom ammo items. A turret type or ammo item that
+# sets its own display-name/lore (in types/*.yml or config.yml) shows that text to everyone instead.
+# For a turret type you add yourself, add turret-types.<id>.name and .lore here (and in any other language file you use).
+turret-types:
+  burst:
+    name: "<gold>Burst Turret"
+    lore:
+      - "<gray>Hits targets in range instantly."
+      - "<gray>Right-click it after placing to open its menu."
+  siege:
+    name: "<red>Siege Turret"
+    lore:
+      - "<gray>Lobs bombs that explode where they land."
+      - "<gray>Does not break blocks by default."
+      - "<gray>Right-click it after placing to open its menu."
+  slowness:
+    name: "<aqua>Slowness Turret"
+    lore:
+      - "<gray>Slows its targets down."
+      - "<gray>Right-click it after placing to open its menu."
+  healing:
+    name: "<green>Healing Turret"
+    lore:
+      - "<gray>Heals friendly players nearby."
+      - "<gray>Right-click it after placing to open its menu."
+  poison-example:
+    name: "<dark_green>Poison Turret"
+    lore:
+      - "<gray>Poisons what it hits."
+      - "<gray>Right-click it after placing to open its menu."
+ammo-items:
+  shell:
+    name: "<aqua>Turret Shell"
+    lore:
+      - "<gray>Put it in a turret to add 32 rounds."

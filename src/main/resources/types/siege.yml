@@ -1,0 +1,191 @@
+# Siege turret: lobs a bomb that explodes where it lands and hurts targets in range (more near the centre).
+# To make a new type, copy this file, change the file name and the id, then /st reload. example-custom.yml
+# explains every setting.
+id: siege
+enabled: true
+# Name and description: turret-types.siege in lang/*.yml (see burst.yml to set a fixed text here instead)
+block: CHISELED_POLISHED_BLACKSTONE
+item-model: ""
+attack: siege
+permission: ""
+damage-type: "minecraft:explosion"
+muzzle-height: 1.4
+
+defaults:
+  enabled: true
+  targets:
+    players: false
+    monsters: true
+    animals: false
+    others: false
+  priority: CLOSEST
+
+player-can-change:
+  enabled: true
+  players: true
+  monsters: true
+  animals: true
+  others: true
+  priority: true
+
+allowed-priorities:
+  - CLOSEST
+  - FARTHEST
+  - LOWEST_HEALTH
+  - HIGHEST_HEALTH
+
+targeting: {}
+
+ammo:
+  required: true
+  # The siege turret takes shells and TNT (codes from ammo.items in config.yml)
+  items:
+    - shell
+    - tnt
+  rounds-per-shot: 1
+  starting-ammo: 8
+
+# Stats per level (as in burst.yml). The siege turret adds:
+#   splash-radius  blast radius (blocks)
+#   splash-falloff share of damage lost at the edge (0 = the same everywhere, 0.5 = half at the edge)
+#   damage is the damage at the centre; on a miss (accuracy) the bomb lands next to the target and may still hit it
+levels:
+  1:
+    range: 16
+    damage: 8.0
+    cooldown-ticks: 60
+    max-targets: 1
+    accuracy: 0.85
+    max-ammo: 64
+    health: 60
+    splash-radius: 3.0
+    splash-falloff: 0.5
+    crit-chance: 0
+    crit-multiplier: 1.5
+  2:
+    range: 18
+    damage: 10.0
+    cooldown-ticks: 55
+    accuracy: 0.88
+    max-ammo: 96
+    health: 90
+    splash-radius: 3.25
+    cost:
+      items:
+        IRON_INGOT: 24
+        GUNPOWDER: 16
+  3:
+    range: 20
+    damage: 12.0
+    cooldown-ticks: 50
+    accuracy: 0.9
+    max-ammo: 128
+    health: 120
+    splash-radius: 3.5
+    crit-chance: 0.05
+    cost:
+      items:
+        GOLD_INGOT: 16
+        TNT: 8
+  4:
+    range: 23
+    damage: 14.0
+    cooldown-ticks: 45
+    accuracy: 0.92
+    max-ammo: 192
+    health: 160
+    splash-radius: 4.0
+    crit-chance: 0.08
+    cost:
+      items:
+        DIAMOND: 8
+        TNT: 16
+  5:
+    range: 26
+    damage: 16.0
+    cooldown-ticks: 40
+    max-targets: 2
+    accuracy: 0.95
+    max-ammo: 256
+    health: 200
+    splash-radius: 4.5
+    crit-chance: 0.1
+    cost:
+      items:
+        NETHERITE_INGOT: 1
+        TNT: 32
+    permission: "sunlitturrets.upgrade.siege.5"
+
+# Firing sound (the bomb draws no line, so particle is unused; hit-sound does nothing, the blast sound is siege.blast below)
+effects:
+  particle: NONE
+  particle-spacing: 0.4
+  shoot-sound: "minecraft:entity.generic.explode"
+  shoot-volume: 0.5
+  shoot-pitch: 1.8
+  hit-sound: ""
+  hit-volume: 0.6
+  hit-pitch: 1.0
+
+# Siege turret settings
+siege:
+  # Who the blast hurts:
+  #   TARGET_ONLY             only the target aimed at
+  #   VALID_TARGETS           whatever this turret would shoot anyway (menu settings, trusted list, peace rules...)
+  #   EVERYONE_EXCEPT_FRIENDS every creature except the friends below (also animals it isn't meant to hit).
+  #                           Players with the bypass permission, in creative or spectator (as targeting says) or
+  #                           protected by peace rules or standing in a no-PvP area are still not hurt
+  splash-hits: VALID_TARGETS
+  # Who isn't hurt with EVERYONE_EXCEPT_FRIENDS
+  friends:
+    owner: true
+    trusted: true
+    same-town: true
+    same-nation: true
+    allies: true
+    owner-pets: true
+    all-players: false
+  # Bomb speed (blocks per tick); higher is faster
+  speed: 0.8
+  # Shortest and longest flight time (ticks)
+  min-flight-ticks: 10
+  max-flight-ticks: 60
+  # How many blocks the top of the arc is above a straight line
+  arc-height: 4
+  # Most blocks a missed bomb lands away from the target
+  miss-distance: 3
+  # Break blocks where it lands (follows Towny and other protection plugins; blocks protected around turrets stay)
+  break-blocks: false
+  # Block-breaking power (TNT is 4)
+  block-power: 2
+  # Set fire where it lands
+  set-fire: false
+  # The block-breaking explosion also hurts nearby turrets (there is one only with break-blocks or set-fire on)
+  damage-turrets: false
+  # What the flying bomb looks like. item NONE = only the trail particles
+  shell:
+    item: FIRE_CHARGE
+    item-model: ""
+    scale: 0.6
+    trail-particle: SMOKE
+  # Look and sound of the blast (the plugin works out the real damage)
+  blast:
+    particle: EXPLOSION
+    particle-count: 3
+    sound: "minecraft:entity.generic.explode"
+    volume: 1.0
+    pitch: 1.0
+
+head:
+  enabled: true
+  item: DISPENSER
+  item-model: ""
+  height: 1.3
+  scale: 0.5
+
+on-hit: []
+
+peacekeeping: {}
+owner-offline: {}
+placement:
+  max-per-player: -1

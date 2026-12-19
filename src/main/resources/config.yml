@@ -1,0 +1,604 @@
+# SunlitTurrets settings
+# Run /st reload in game after editing.
+# Everything players read is in the lang/ folder; menu layout and icons are in menus.yml; each turret type's
+# stats are in the types/ folder.
+
+# The language of everything the plugin shows: messages, menus, floating text and item names. The whole server
+# uses this one language. The texts are in lang/<code>.yml (en_us.yml English, zh_tw.yml Traditional Chinese);
+# edit that file to change any text, then run /st reload. To add a language, copy en_us.yml to lang/<code>.yml
+# (for example ja_jp.yml), translate it and set its code here.
+# To show each player their own language, use a translation plugin such as Triton.
+language: en_us
+
+# Ticks between target searches (20 ticks = 1 second). Lower reacts faster but costs more performance.
+# A turret's own shot interval (cooldown-ticks in types/) can't be shorter than this.
+scan-interval-ticks: 5
+
+# Most candidate targets each turret checks for walls in the way per search.
+# This keeps the server smooth when a big crowd of creatures is near a turret (a mob farm, for example).
+# Too low, and a turret may find no target when many creatures are behind walls.
+max-sight-checks-per-scan: 24
+
+# Most seconds before changed turret data is saved (placing and removing save at once).
+autosave-seconds: 30
+
+# Prints more to the console, for finding problems.
+debug: false
+
+protection:
+  # Who can break a turret block directly:
+  #   MENU_ONLY = only with the menu's remove button
+  #   OWNER     = the owner can break it (nobody else)
+  #   ANYONE    = anyone (who may break blocks there anyway)
+  break-mode: OWNER
+  # Players with sunlitturrets.admin can break any turret
+  admins-can-break: true
+  # Drop the turret item when it is broken (not in creative)
+  drop-item-on-break: true
+  # Explosions can't destroy turrets. When off, an exploded turret drops its item (if the setting above is on)
+  # Note: with turret health on (health.enabled below), this does nothing and explosions take health instead
+  explosion-proof: true
+  # Fire can't burn turrets
+  fire-proof: true
+  # Endermen, withers and other mobs can't take or destroy turrets
+  mob-grief-proof: true
+  # Remove a turret from the list when its block disappears some other way (WorldEdit, for example)
+  remove-when-block-missing: true
+  # Pistons can never push a turret; there is no switch for this.
+
+interaction:
+  # Right-click a turret to open its menu
+  open-menu-on-right-click: true
+  # Sneaking and right-clicking a turret with a block places the block as usual, without the menu
+  sneak-with-block-places-normally: true
+  # Admins can open anyone's turret menu
+  admins-open-any-menu: true
+
+removal:
+  # Give the turret item back when it is removed from the menu
+  give-item-back: true
+  # Drop it on the ground when the inventory is full (when off, the item is lost then)
+  drop-if-inventory-full: true
+  # Ask "are you sure?" before removing
+  confirm: true
+  # Players who can open this turret's menu (trusted list etc.) can also remove it there. false = only the owner and admins
+  trusted-can-remove: false
+  # /st remove also clears the block (no item is given back)
+  admin-remove-clears-block: true
+
+commands:
+  # Entries per page of /st list
+  list-page-size: 8
+  # Most items /st give gives at once
+  give-max-amount: 64
+
+# How turrets pick targets. Each type can change any of these with targeting: in its types/ file.
+targeting:
+  # Don't shoot through walls
+  line-of-sight: true
+  # Don't shoot invisible creatures and players (invisibility potions included)
+  ignore-invisible: true
+  # Don't shoot players hidden by a vanish plugin
+  ignore-vanished: true
+  # Don't shoot players in creative
+  ignore-creative: true
+  # Don't shoot players in spectator
+  ignore-spectator: true
+  # Never shoot the turret's owner
+  never-target-owner: true
+  # Don't shoot pets the owner tamed
+  ignore-owner-pets: true
+  # Players with sunlitturrets.bypass are never shot
+  bypass-permission: true
+  # Don't shoot creatures named with a name tag
+  ignore-named-mobs: false
+  # Entity types never shot (for example ARMOR_STAND, VILLAGER)
+  excluded-entity-types:
+    - ARMOR_STAND
+  # Count some creatures as another category (players / monsters / animals / others).
+  # Unlisted ones follow the game: hostile mobs are monsters; animals, water creatures and bats are animals; the rest (villagers, iron golems...) are others.
+  category-overrides:
+    IRON_GOLEM: others
+    SNOW_GOLEM: others
+
+# ---------------------------------------------------------------- Peacekeeping
+# Peacekeeping: the turret still shoots monsters, but only shoots players who recently attacked someone first or hold a dangerous item.
+# Each turret switches it on its settings page. Every setting below can be set per type with peacekeeping: in its types/ file.
+peacekeeping:
+  # Switches peacekeeping as a whole (when off, the menu has no such button and every turret shoots as usual)
+  enabled: true
+  # New turrets start in peacekeeping mode
+  default-on: false
+  # Players can switch peacekeeping in the menu (false = only admins)
+  player-can-toggle: true
+  # Seconds after attacking first during which peacekeeping turrets attack the player
+  aggression-seconds: 30
+  # Whether hitting back counts. false = only who attacked first counts; hitting back within the seconds below doesn't
+  retaliation-counts: false
+  # Seconds after being hit during which hitting back counts as hitting back
+  retaliation-window-seconds: 30
+  # true = only attacks within this turret's range count; false = attacks anywhere on the server count
+  only-in-range: true
+  # Extra blocks counted as in range (for example 5 = range + 5 blocks)
+  range-margin: 0
+  # What counts as an attack
+  count-attacks-on:
+    # Hitting other players
+    players: true
+    # Hitting other players' tamed pets (wolves, cats...)
+    tamed-pets: false
+    # Hitting villagers and wandering traders
+    villagers: false
+    # Hitting turrets (punching the block, shooting it). The owner and trusted players don't count
+    turrets: true
+  # Peacekeeping turrets also shoot players holding these items
+  dangerous-items:
+    enabled: true
+    # Check the main hand
+    main-hand: true
+    # Check the off hand
+    off-hand: true
+    # Item materials
+    items:
+      - FLINT_AND_STEEL
+      - TNT
+      - LAVA_BUCKET
+      - FIRE_CHARGE
+      - END_CRYSTAL
+      - RESPAWN_ANCHOR
+  # In peacekeeping mode, don't shoot animals either (whatever the menu says)
+  spare-animals: false
+  # In peacekeeping mode, don't shoot other creatures either (villagers, iron golems...)
+  spare-others: false
+
+# ---------------------------------------------------------------- Trusted list
+# Each turret has its own trusted list (add and remove players on its settings page). Players on it are never shot by that turret.
+trusted:
+  enabled: true
+  # Most players on one turret's trusted list
+  max-entries: 27
+  # Players on the list can also open this turret's menu and change its settings
+  can-open-menu: false
+  # Players on the list can also change the list (needs the setting above too)
+  can-edit-list: false
+  # Don't shoot the pets of players on the list either
+  spare-trusted-pets: true
+
+# ---------------------------------------------------------------- Owner offline
+# Each type can set these with owner-offline: in its types/ file.
+owner-offline:
+  # Stop firing while the owner is offline
+  stop-firing: false
+  # Seconds to wait after the owner leaves (0 = stop at once). After a restart, turrets of offline owners stop at once
+  grace-seconds: 0
+
+# ---------------------------------------------------------------- Towny
+# Works only with Towny installed; without it this whole section does nothing.
+towny:
+  enabled: true
+  # Where turrets may be placed:
+  #   OWN_TOWN               = only in the player's own town
+  #   OWN_TOWN_OR_WILDERNESS = own town or the wilderness (not in other towns)
+  #   ANY_TOWN               = in any town (not in the wilderness)
+  #   ANYWHERE               = anywhere
+  # Players with sunlitturrets.bypass.towny aren't limited
+  placement: OWN_TOWN
+  # On a plot with a personal owner, only that owner may place
+  require-own-plot: false
+  # Don't shoot players of the owner's town
+  protect-same-town: true
+  # Don't shoot players of the owner's nation
+  protect-same-nation: true
+  # Don't shoot allies of the owner's town or nation
+  protect-allies: true
+
+# ---------------------------------------------------------------- No-PvP areas
+no-pvp-areas:
+  # Where players can't fight each other, turrets never target players (splash damage spares them too).
+  # Checked at the turret and where the player stands. Mobs are shot as usual
+  enabled: true
+  # Which settings make an area no-PvP:
+  # the world's own pvp setting
+  world: true
+  # towns with PvP off (needs Towny)
+  towny: true
+  # regions with the pvp flag set to deny (needs WorldGuard)
+  worldguard: true
+
+# ---------------------------------------------------------------- Worlds
+worlds:
+  # BLACKLIST = no turrets in the worlds below; WHITELIST = turrets only in the worlds below
+  mode: BLACKLIST
+  # World folder names, for example world_nether
+  list: []
+  # Turrets already in a world that isn't allowed stop firing too
+  stop-existing-turrets: true
+  # Players with sunlitturrets.bypass.world can place in any world
+
+# ---------------------------------------------------------------- Limits
+limits:
+  enabled: true
+  # Most turrets per player (-1 = no limit)
+  default: 10
+  # Tiers: players with sunlitturrets.limit.<name> get the number after it (the highest if several, -1 = no limit)
+  # For example, give the VIP group sunlitturrets.limit.vip and VIPs can place 20. Name and add tiers as you like.
+  tiers:
+    vip: 20
+    mvp: 40
+    unlimited: -1
+  # Most turrets in one chunk (16x16), whoever owns them (-1 = no limit)
+  max-per-chunk: -1
+  # The limit per type is placement.max-per-player in its types/ file
+  # Players with sunlitturrets.bypass.limit aren't limited
+
+# ---------------------------------------------------------------- Spacing
+spacing:
+  # Least blocks between two turrets (0 = no limit). A type can set placement.min-distance in types/; the larger of the two applies
+  min-distance: 3
+  # true = only between turrets of the same owner
+  only-same-owner: false
+  # Players with sunlitturrets.bypass.spacing aren't limited
+
+# ---------------------------------------------------------------- Protection around turrets
+near-turret:
+  # No block placing within this many blocks of a turret (0 = off). Placing turrets follows spacing above
+  no-place-radius: 1
+  # Blocks within this many blocks of a turret can't be broken (0 = off)
+  protect-terrain-radius: 1
+  # No pouring or taking water and lava in the protected area
+  block-buckets: true
+  # Explosions don't break blocks in the protected area
+  block-explosions: true
+  # Pistons can't push blocks in or out of the protected area
+  block-pistons: true
+  # Fire doesn't burn blocks in the protected area
+  block-fire: true
+  # Endermen and other mobs, and falling sand, can't change blocks in the protected area
+  block-mobs: true
+  # The turret's owner isn't limited
+  owner-exempt: true
+  # Trusted players aren't limited
+  trusted-exempt: true
+  # Players with sunlitturrets.bypass.area aren't limited
+
+# ---------------------------------------------------------------- Ammo
+# Whether a type needs ammo and which it takes is in ammo: of its types/ file. These are the shared settings and the ammo list.
+ammo:
+  # Switches ammo as a whole. When off, no turret needs ammo
+  enabled: true
+  # Most rounds a turret holds (each type and level can set max-ammo in levels of its types/ file)
+  default-capacity: 576
+  # Turrets of players with sunlitturrets.ammo.infinite need no ammo
+  infinite-permission: true
+  # Remember the infinite-ammo permission while the owner is offline (when off, their turrets use ammo then)
+  remember-offline-permission: true
+  # Tell the owner when a turret runs out of ammo
+  notify-owner-when-empty: true
+  # Seconds before the same turret notifies again
+  notify-cooldown-seconds: 300
+  # Give back the ammo put in when a turret is removed from the menu (ammo from commands or starting ammo isn't)
+  return-on-pick-up: true
+  # Drop the ammo put in when a turret is broken
+  return-on-break: true
+  # Drop the ammo put in when a turret is destroyed
+  drop-on-destroy: true
+  # With the ammo page open, clicking ammo in your inventory puts it in (right-click puts in 1)
+  click-inventory-to-deposit: true
+  # Players who can open this turret's menu (trusted list, admins...) can put ammo in too
+  trusted-can-deposit: true
+  # Players who can open this turret's menu can take ammo out too (the owner and admins always can)
+  trusted-can-withdraw: false
+  # Starting ammo (starting-ammo in types/) only comes with brand-new turret items (from /st give).
+  # A turret picked up and placed again gets none, so it can't be farmed. false = every time it is placed
+  starting-ammo-only-new-items: true
+  # The ammo list. Codes (for example arrow) are yours to pick (lowercase letters, digits, _ and -); types/ uses them.
+  #   material      item material
+  #   rounds        rounds per item
+  #   custom        true = only the special item from /st giveammo counts (not ordinary items of that material)
+  #   display-name  the special item's name (MiniMessage), the same for every player. Unset = ammo-items.<code>.name
+  #   lore          its description. Unset = ammo-items.<code>.lore in the language files
+  #   item-model    its model (for resource packs); empty = the item's own look
+  #   glow          make it glow
+  items:
+    arrow:
+      material: ARROW
+      rounds: 1
+    spectral:
+      material: SPECTRAL_ARROW
+      rounds: 2
+    shell:
+      material: IRON_NUGGET
+      rounds: 32
+      custom: true
+      item-model: ""
+      glow: true
+    tnt:
+      material: TNT
+      rounds: 4
+
+# ---------------------------------------------------------------- Upgrades
+# The stats and price of each level are in levels of the types/ files.
+upgrade:
+  # Switches upgrades as a whole
+  enabled: true
+  # Who can upgrade: OWNER = only the owner; MANAGERS = anyone who can open this turret's menu
+  # Either way they need sunlitturrets.upgrade (everyone has it by default). Admins always can
+  who-can-upgrade: OWNER
+  # Ask "are you sure?" before upgrading
+  confirm: true
+  # Sound on a successful upgrade ("" = none)
+  sound: "minecraft:entity.player.levelup"
+  volume: 1.0
+  pitch: 1.2
+  # Tell the owner when someone else upgrades their turret
+  announce-to-owner: true
+  # A removed or broken turret's item keeps its level when placed again
+  keep-level-on-pick-up: true
+
+# ---------------------------------------------------------------- Money
+# Paying with money (money in upgrade costs, repairs) needs Vault and an economy plugin (for example SunlitEconomy).
+# Without them, anything that costs money shows as unavailable in the menu; nothing breaks and nothing becomes free.
+# With SunlitEconomy, money paid goes to the treasury and refunds come from it, so no money appears or disappears.
+money:
+  # false = everything that costs money is unavailable (levels with money in their cost can't be bought)
+  enabled: true
+  # Round amounts with decimals up to whole numbers (SunlitEconomy only uses whole numbers; keep true)
+  whole-amounts: true
+
+# ---------------------------------------------------------------- Repair
+# Pay to restore a damaged turret's health. Adds a repair button to the main menu. Off by default.
+# Each type can change any of these with repair: in its types/ file (for example pricier repairs for one type).
+repair:
+  # Switches repair (paying needs money above to work too)
+  enabled: false
+  # Who can repair: OWNER = only the owner; MANAGERS = anyone who can open this turret's menu (the trusted list, if allowed)
+  # Either way they need sunlitturrets.repair (everyone has it by default). Admins always can
+  who-can-repair: MANAGERS
+  # Price per health point restored (0 = free)
+  money-per-health: 10
+  # Lowest price of one repair (0 = none)
+  minimum-price: 0
+  # When there's not enough money for a full repair, repair as much as the money pays for (false = no repair then)
+  allow-partial: true
+  # Seconds after the turret is hit before it can be repaired (0 = any time; stops repairs mid-fight)
+  wait-after-damage-seconds: 10
+  # Sound on repair ("" = none)
+  sound: "minecraft:block.anvil.use"
+  volume: 1.0
+  pitch: 1.0
+  # Tell the owner when someone else repairs their turret
+  announce-to-owner: true
+
+# ---------------------------------------------------------------- Floating text
+# The text floating above a turret (owner, type, level, ammo). Its wording is under display: in lang/.
+display:
+  # Switches the floating text as a whole
+  enabled: true
+  # When it can be seen:
+  #   ALWAYS  = always (within the game's own view distance)
+  #   NEAR    = within distance blocks below
+  #   LOOKING = when looking at the turret within distance blocks
+  show-when: ALWAYS
+  # Distance for NEAR and LOOKING (blocks)
+  distance: 16
+  # Who can see it: EVERYONE, OWNER only, MANAGERS (the owner and whoever can open this turret's menu)
+  who-can-see: EVERYONE
+  # Admins always see it (matters only with OWNER or MANAGERS)
+  admins-always-see: true
+  # Ticks between updates (20 ticks = 1 second)
+  update-interval-ticks: 10
+  # Hide it for switched-off turrets
+  hide-when-off: false
+  # Height above the bottom of the block (blocks)
+  height: 1.6
+  # How the text turns: CENTER always faces the player, VERTICAL turns sideways only, HORIZONTAL up and down only, FIXED doesn't turn
+  billboard: CENTER
+  # Text shadow
+  shadow: true
+  # Visible through blocks
+  see-through: false
+  # Background: DEFAULT (the game's see-through grey), NONE, or a colour #AARRGGBB (for example #80000000, see-through black)
+  background: DEFAULT
+  # Text size (1 = normal)
+  scale: 1.0
+  # Widest line before it wraps
+  line-width: 200
+  # The game's view distance multiplier (1 = about 64 blocks)
+  view-range: 1.0
+
+# ---------------------------------------------------------------- Turret health
+# A turret's maximum health is health in each level of its types/ file. Upgrading adds the extra health at once.
+# Each type can change any of this with health: in its types/ file (write only what changes).
+health:
+  # Switches health as a whole. When off, turrets can't be destroyed (explosions follow protection.explosion-proof above)
+  enabled: true
+  # Health when a types/ file sets none
+  default-max-health: 40
+  # Players hitting the turret block by hand or with a weapon
+  from-players:
+    enabled: true
+    # Damage multiplier (damage = the player's attack damage x this)
+    multiplier: 1.0
+    # Ticks before the same player's next hit counts (20 = 1 second)
+    cooldown-ticks: 10
+    # Players in creative can damage it too
+    creative-can-damage: false
+  # Arrows, tridents, snowballs and other projectiles hitting the turret block
+  from-projectiles:
+    enabled: true
+    multiplier: 1.0
+    # Arrows and tridents use their own damage (about what they do to creatures)
+    arrows-use-own-damage: true
+    # Damage of other projectiles (snowballs, eggs, wind charges...) and of all of them when the above is off
+    other-damage: 2.0
+    # Arrows shot by mobs (skeletons) count too
+    from-mobs: true
+  # Explosions (TNT, creepers, end crystals...)
+  from-explosions:
+    enabled: true
+    multiplier: 1.0
+    # Damage at the centre of the explosion; less further away
+    damage: 30
+    # No damage beyond this many blocks
+    radius: 6
+  # Whose attacks count (explosions too; an explosion with no known player, like a creeper, always counts)
+  who-can-damage:
+    # The owner
+    owner: false
+    # Players on the trusted list
+    trusted: false
+    # Same town, same nation, allies (needs Towny)
+    town-friends: false
+  # Health regeneration
+  regen:
+    enabled: true
+    # Health restored per second
+    per-second: 0.5
+    # Seconds after the last hit before it starts
+    delay-seconds: 10
+  # When its health reaches 0 and it is destroyed
+  on-destroy:
+    # Drop the turret item
+    drop-turret-item: true
+    # Drop chance (0 to 1, 1 = always)
+    drop-chance: 1.0
+    # The dropped item keeps the level (false = back to level 1)
+    keep-level: true
+    # Explosion particles and sound (no real explosion)
+    effect: true
+    sound: "minecraft:entity.generic.explode"
+    # Tell the owner
+    notify-owner: true
+  # Tell the owner when a turret is attacked
+  notify-owner-when-attacked: true
+  # Seconds before the same turret notifies again
+  notify-cooldown-seconds: 60
+  # Sound when hit ("" = none)
+  hit-sound: "minecraft:block.anvil.land"
+  hit-volume: 0.4
+  hit-pitch: 1.6
+
+# ---------------------------------------------------------------- Critical hits
+# The chance and multiplier per level are in levels of the types/ files: crit-chance (0 to 1), crit-multiplier
+# Each type can change these with critical: in its types/ file
+critical:
+  # Switches critical hits
+  enabled: true
+  # Chance when types/ sets no crit-chance (0 to 1, 0 = never)
+  default-chance: 0
+  # Multiplier when types/ sets no crit-multiplier
+  default-multiplier: 1.5
+  # Healing turrets can crit too (heal a bit more)
+  applies-to-healing: true
+  # Sound and particles of a critical hit ("" or NONE = none)
+  sound: "minecraft:entity.player.attack.crit"
+  volume: 0.8
+  pitch: 1.0
+  particle: CRIT
+  particle-count: 8
+
+# ---------------------------------------------------------------- Armour and shields
+# Each type can change these with armor: in its types/ file (for example to ignore armour)
+armor:
+  # How armour works:
+  #   GAME   = the game works it out (from damage-type in types/; minecraft:magic ignores armour, for example)
+  #   PLUGIN = the plugin works it out with the game's formula, tuned by plugin: below
+  #   NONE   = armour and shields are ignored
+  mode: GAME
+  plugin:
+    # Armour reduces damage
+    armor: true
+    # Armour strength (1 = as in the game, 0.5 = half as strong)
+    armor-effectiveness: 1.0
+    # Armour toughness counts (the extra defence of diamond and netherite)
+    toughness: true
+    # Armour loses durability
+    damage-armor: true
+    # Durability lost per hit = damage / 4 x this (at least 1)
+    armor-durability-multiplier: 1.0
+    # A raised shield blocks (when facing the turret)
+    shield: true
+    # Share of damage a shield blocks (1 = all)
+    shield-reduction: 1.0
+    # Shields lose durability
+    damage-shield: true
+  # In PLUGIN and NONE modes, damage is dealt with this type (one that ignores armour, so the game doesn't block it again)
+  bypass-damage-type: "minecraft:generic"
+
+# ---------------------------------------------------------------- Hit effects
+# Each type's hit effects are on-hit: in its types/ file (a level can replace them with its own on-hit:)
+on-hit-effects:
+  # Switches hit effects as a whole
+  enabled: true
+  # Hits a shield blocks trigger hit effects too
+  apply-when-shield-blocks: false
+  commands:
+    # Allow type: command in on-hit of types/ (runs commands as the console)
+    # Warning: commands have full console rights; a mistake can give items, change permissions or even stop the server. Only turn this on if you know what the commands do.
+    enabled: false
+    # Most such commands per second on the whole server (stops spam and lag)
+    max-per-second: 20
+
+# ---------------------------------------------------------------- Drops from kills
+# Whether creatures turrets kill drop items and experience (player deaths follow the game). Types can change this with kills:
+kills:
+  monsters:
+    drop-items: true
+    drop-exp: true
+  animals:
+    drop-items: true
+    drop-exp: true
+  others:
+    drop-items: true
+    drop-exp: true
+  # A death within this many seconds of a turret's hit (burning, falling) counts as the turret's kill
+  count-hits-within-seconds: 5
+
+# ---------------------------------------------------------------- Damage numbers
+# Numbers that float up above a target when hit. Their wording is numbers: in the language files, in each player's language.
+damage-numbers:
+  # Switches damage numbers as a whole
+  enabled: true
+  # Which to show
+  show:
+    damage: true
+    critical: true
+    heal: true
+    miss: true
+    blocked: true
+    # Damage to turrets
+    turret-damage: true
+  # Decimal places
+  decimals: 1
+  # Only the turret's owner and the player hit see them (false = everyone nearby)
+  only-owner-and-target: false
+  # Hide numbers of 0
+  hide-zero: true
+  # How long they float (ticks, 20 = 1 second)
+  lifetime-ticks: 20
+  # How high they rise (blocks)
+  rise: 0.8
+  # Random sideways spread (blocks), so numbers don't overlap
+  spread: 0.4
+  # Text size
+  scale: 1.0
+  # Visible through blocks
+  see-through-walls: false
+  # The game's view distance multiplier (1 = about 64 blocks, 0.5 = about 32)
+  view-range: 0.5
+  # Text shadow
+  shadow: true
+
+# ---------------------------------------------------------------- Head animation
+# Turrets have a "head" on top that turns to face targets (each type's item is head: in its types/ file)
+animations:
+  # Switches the animation as a whole. When off, turrets have no head
+  enabled: true
+  # Ticks to turn to a target (0 = at once)
+  turn-ticks: 4
+  # Degrees per second it slowly spins with no target (0 = none, negative = the other way)
+  idle-spin-degrees-per-second: 0
+  # Seconds after the last shot before it starts spinning
+  idle-after-seconds: 3
+  # How far a siege turret's head tilts when firing (degrees, negative = up)
+  siege-pitch: -35

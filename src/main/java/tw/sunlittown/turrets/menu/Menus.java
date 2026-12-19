@@ -1,0 +1,248 @@
+package tw.sunlittown.turrets.menu;
+
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import tw.sunlittown.turrets.config.Lang;
+import tw.sunlittown.turrets.config.Languages;
+import tw.sunlittown.turrets.model.Turret;
+import tw.sunlittown.turrets.platform.Icons;
+import tw.sunlittown.turrets.platform.Platform;
+import tw.sunlittown.turrets.type.TurretType;
+import tw.sunlittown.turrets.type.TypeRegistry;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Builds menu pages from menus.yml. A page lists buttons by id with a slot and a material; a button shows
+ * only if some feature has registered a {@link ButtonFactory} for its id on that page. So menus.yml can
+ * already hold places for features that come later.
+ */
+public final class Menus {
+
+    public static final String MAIN = "main";
+    public static final String OPTIONS = "options";
+    public static final String CONFIRM_REMOVE = "confirm-remove";
+
+    private final Platform platform;
+    private final TypeRegistry types;
+    private final Map<String, Map<String, ButtonFactory>> factories = new LinkedHashMap<>();
+    private final Map<String, Map<String, ListButtonFactory>> listFactories = new LinkedHashMap<>();
+    private final Map<String, InventoryClick> inventoryClicks = new LinkedHashMap<>();
+
+    /** A click on the player's own inventory (below the menu) while a page is open. */
+    @FunctionalInterface
+    public interface InventoryClick {
+        /** {@code inventorySlot} is the slot in the player's inventory (0-35, 40 = off hand). */
+        void click(MenuClick click, int inventorySlot);
+    }
+    private YamlConfiguration layout;
+    private Languages languages;
+
+    public Menus(Platform platform, TypeRegistry types) {
+        this.platform = platform;
+        this.types = types;
+    }
+
+    public void configure(YamlConfiguration layout, Languages languages, List<String> problems) {
+        this.layout = layout;
+        this.languages = languages;
+        for (String page : layout.getKeys(false)) {
+            ConfigurationSection p = layout.getConfigurationSection(page);
+            if (p == null) {
+                continue;
+            }
+            int rows = p.getInt("rows", 3);
+            if (rows < 1 || rows > 6) {
+                problems.add("menus.yml " + page + ".rows: " + rows + " must be between 1 and 6");
+            }
+            ConfigurationSection b = p.getConfigurationSection("buttons");
+            if (b == null) {
+                continue;
+            }
+            Map<Integer, String> used = new LinkedHashMap<>();
+            for (String id : b.getKeys(false)) {
+                if (b.contains(id + ".slots")) {
+                    List<Integer> slots = slots(b.get(id + ".slots"));
+                    if (slots.isEmpty()) {
+                        problems.add("menus.yml " + page + ".buttons." + id + ".slots: not understood; write it like \"0-44\" or [0, 1, 2]");
+                    }
+                    for (int slot : slots) {
+                        if (slot < 0 || slot >= Math.max(1, Math.min(6, rows)) * 9) {
+                            problems.add("menus.yml " + page + ".buttons." + id + ".slots: " + slot + " is outside this page");
+                        } else if (used.containsKey(slot)) {
+                            problems.add("menus.yml " + page + ": " + id + " and " + used.get(slot) + " are both in slot " + slot);
+                        } else {
+                            used.put(slot, id);
+                        }
+                    }
+                    continue;
+                }
+                int slot = b.getInt(id + ".slot", -1);
+                if (slot < 0 || slot >= Math.max(1, Math.min(6, rows)) * 9) {
+                    problems.add("menus.yml " + page + ".buttons." + id + ".slot: " + slot + " is outside this page");
+                } else if (used.containsKey(slot)) {
+                    problems.add("menus.yml " + page + ": " + id + " and " + used.get(slot) + " are both in slot " + slot);
+                } else {
+                    used.put(slot, id);
+                }
+            }
+        }
+    }
+
+    /** The server's language, which menus are shown in. */
+    public Lang lang() { return languages.lang(); }
+    public Icons icons() { return platform.icons(); }
+
+    public void register(String page, String buttonId, ButtonFactory factory) {
+        factories.computeIfAbsent(page, k -> new LinkedHashMap<>()).put(buttonId, factory);
+    }
+
+    public void registerList(String page, String buttonId, ListButtonFactory factory) {
+        listFactories.computeIfAbsent(page, k -> new LinkedHashMap<>()).put(buttonId, factory);
+    }
+
+    /** Reads "0-44", "0-8,18" or a list of numbers. */
+    public static List<Integer> slots(Object raw) {
+        List<Integer> out = new java.util.ArrayList<>();
+        try {
+            if (raw instanceof List<?> list) {
+                for (Object o : list) {
+                    out.addAll(slots(o));
+                }
+            } else if (raw instanceof Number n) {
+                out.add(n.intValue());
+            } else if (raw != null) {
+                for (String part : raw.toString().split(",")) {
+                    String p = part.trim();
+                    if (p.isEmpty()) {
+                        continue;
+                    }
+                    int dash = p.indexOf('-', 1);
+                    if (dash > 0) {
+                        int a = Integer.parseInt(p.substring(0, dash).trim());
+                        int b = Integer.parseInt(p.substring(dash + 1).trim());
+                        for (int i = Math.min(a, b); i <= Math.max(a, b) && out.size() < 54; i++) {
+                            out.add(i);
+                        }
+                    } else {
+                        out.add(Integer.parseInt(p));
+                    }
+                }
+            }
+        } catch (NumberFormatException e) {
+            return List.of();
+        }
+        return out;
+    }
+
+    /** Lets a page react to clicks on the player's own inventory (for example, putting ammo in). */
+    public void registerInventoryClick(String page, InventoryClick handler) {
+        inventoryClicks.put(page, handler);
+    }
+
+    /** Called by the listener for a click below the menu. */
+    public void inventoryClick(MenuClick click, int inventorySlot) {
+        InventoryClick h = inventoryClicks.get(click.view().page());
+        if (h != null) {
+            h.click(click, inventorySlot);
+        }
+    }
+
+    public void unregister(String page, String buttonId) {
+        Map<String, ButtonFactory> m = factories.get(page);
+        if (m != null) {
+            m.remove(buttonId);
+        }
+    }
+
+    /** {@code <turret>} in menus.yml means the turret's own block. */
+    String material(String configured, Turret turret) {
+        if ("<turret>".equalsIgnoreCase(configured) && turret != null) {
+            TurretType t = types.get(turret.typeId());
+            return t != null ? t.block() : "BARRIER";
+        }
+        return configured;
+    }
+
+    public MenuView build(Player viewer, Turret turret, String page) {
+        return build(viewer, turret, page, 0);
+    }
+
+    public MenuView build(Player viewer, Turret turret, String page, int pageIndex) {
+        MenuSession session = new MenuSession(this, viewer, turret, pageIndex);
+        ConfigurationSection p = layout.getConfigurationSection(page);
+        if (p == null) {
+            p = layout.createSection(page);
+        }
+        TurretType type = turret == null ? null : types.get(turret.typeId());
+        Lang lang = session.lang();
+        MenuView view = new MenuView(page, lang.get("menu." + page + ".title",
+                "type", type == null ? lang.get("unknown-type", "type", turret == null ? "" : turret.typeId()) : lang.typeName(type),
+                "owner", turret == null ? "" : turret.ownerName()), p.getInt("rows", 3), turret);
+        view.setPageIndex(pageIndex);
+        String filler = p.getString("filler", "");
+        if (filler != null && !filler.isBlank()) {
+            view.setFiller(platform.icons().icon(filler, net.kyori.adventure.text.Component.text(" "), List.of(), false));
+        }
+        ConfigurationSection b = p.getConfigurationSection("buttons");
+        Map<String, ButtonFactory> pageFactories = factories.getOrDefault(page, Map.of());
+        Map<String, ListButtonFactory> pageLists = listFactories.getOrDefault(page, Map.of());
+        if (b != null) {
+            // lists first, so page buttons know how many pages there are
+            for (String id : b.getKeys(false)) {
+                ListButtonFactory lf = pageLists.get(id);
+                ConfigurationSection s = b.getConfigurationSection(id);
+                if (lf == null || s == null || !s.contains("slots") || s.getBoolean("hidden", false)) {
+                    continue;
+                }
+                List<Integer> slots = slots(s.get("slots"));
+                if (slots.isEmpty()) {
+                    continue;
+                }
+                List<Button> all = lf.create(session, new ButtonSpec(page, id, slots.getFirst(), s));
+                int per = slots.size();
+                int pages = Math.max(1, (all.size() + per - 1) / per);
+                session.setPages(pages);
+                view.setPageIndex(session.pageIndex());
+                int from = Math.min(session.pageIndex(), pages - 1) * per;
+                for (int i = 0; i < per && from + i < all.size(); i++) {
+                    if (view.at(slots.get(i)) == null) {
+                        view.put(slots.get(i), all.get(from + i));
+                    }
+                }
+            }
+            for (String id : b.getKeys(false)) {
+                ButtonFactory f = pageFactories.get(id);
+                ConfigurationSection s = b.getConfigurationSection(id);
+                if (f == null || s == null || s.getBoolean("hidden", false)) {
+                    continue;
+                }
+                Button button = f.create(session, new ButtonSpec(page, id, s.getInt("slot", -1), s));
+                if (button != null && view.at(s.getInt("slot", -1)) == null) {
+                    view.put(s.getInt("slot", -1), button);
+                }
+            }
+        }
+        return view;
+    }
+
+    public void platformClose(Player viewer) {
+        platform.closeMenu(viewer);
+    }
+
+    public void open(Player viewer, Turret turret, String page) {
+        open(viewer, turret, page, 0);
+    }
+
+    public void open(Player viewer, Turret turret, String page, int pageIndex) {
+        platform.openMenu(viewer, build(viewer, turret, page, pageIndex));
+    }
+
+    /** For tests and features: the factories of a page. */
+    public Map<String, ButtonFactory> factories(String page) {
+        return factories.getOrDefault(page, Map.of());
+    }
+}

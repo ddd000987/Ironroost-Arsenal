@@ -1,0 +1,80 @@
+package tw.sunlittown.turrets.testkit;
+
+import net.kyori.adventure.text.Component;
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
+import tw.sunlittown.turrets.combat.TurretExplosion;
+import tw.sunlittown.turrets.config.Lang;
+import tw.sunlittown.turrets.model.BlockPos;
+import tw.sunlittown.turrets.platform.Visuals;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** Shells, blasts, numbers and heads kept in lists; a test lands shells by hand with {@link #landAll()}. */
+public final class FakeVisuals implements Visuals {
+
+    public record Lob(Location from, Location to, int ticks, double arc, ShellStyle style, Runnable onLand) { }
+    public record Blast(Location at, double radius) { }
+    public record Explosion(Location at, float power, boolean breakBlocks, boolean fire, boolean whileActive,
+                            boolean damagesTurrets) { }
+    public record Number(Location at, String text, List<UUID> viewers) { }
+
+    public final List<Lob> lobs = new ArrayList<>();
+    public final List<Blast> blasts = new ArrayList<>();
+    public final List<Explosion> explosions = new ArrayList<>();
+    public final List<String> particles = new ArrayList<>();
+    public final List<String> sounds = new ArrayList<>();
+    public final List<Number> numbers = new ArrayList<>();
+    public final Map<UUID, HeadStyle> heads = new HashMap<>();
+    public final Map<UUID, float[]> aims = new HashMap<>();
+    public int headsMade;
+    /** Run during an explosion (e.g. a listener's reaction). */
+    public Runnable duringExplosion;
+
+    /** Lands every shell in the air, in the order they were thrown. */
+    public void landAll() {
+        List<Lob> now = new ArrayList<>(lobs);
+        lobs.clear();
+        for (Lob l : now) {
+            l.onLand().run();
+        }
+    }
+
+    public void lob(Location from, Location to, int flightTicks, double arcHeight, ShellStyle style, Runnable onLand) {
+        lobs.add(new Lob(from, to, flightTicks, arcHeight, style, onLand));
+    }
+
+    public void blast(Location at, double radius, BlastStyle style) { blasts.add(new Blast(at, radius)); }
+
+    public void breakBlocks(Location at, float power, boolean breakBlocks, boolean fire) {
+        explosions.add(new Explosion(at, power, breakBlocks, fire, TurretExplosion.active(), TurretExplosion.damagesTurrets()));
+        if (duringExplosion != null) {
+            duringExplosion.run();
+        }
+    }
+
+    public void particle(Location at, String particle, int count, double spread) { particles.add(particle); }
+    public void sound(Location at, String sound, float volume, float pitch) { sounds.add(sound); }
+
+    public void number(Location at, Component text, NumberStyle style, Collection<? extends Player> viewers) {
+        numbers.add(new Number(at, Lang.plain(text), viewers == null ? null : viewers.stream().map(Player::getUniqueId).toList()));
+    }
+
+    public List<String> numberTexts() { return numbers.stream().map(Number::text).toList(); }
+
+    public void head(UUID turret, BlockPos pos, HeadStyle style) {
+        if (!style.equals(heads.get(turret))) {
+            headsMade++;
+        }
+        heads.put(turret, style);
+    }
+
+    public void aim(UUID turret, float yaw, float pitch, int turnTicks) { aims.put(turret, new float[]{yaw, pitch}); }
+    public void removeHead(UUID turret) { heads.remove(turret); aims.remove(turret); }
+    public void removeAllHeads() { heads.clear(); aims.clear(); }
+}

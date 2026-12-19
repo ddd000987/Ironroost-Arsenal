@@ -1,0 +1,371 @@
+package tw.sunlittown.turrets.listener;
+
+import org.bukkit.GameMode;
+import org.bukkit.block.Block;
+import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockBurnEvent;
+import org.bukkit.event.block.BlockDispenseEvent;
+import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockPistonExtendEvent;
+import org.bukkit.event.block.BlockPistonRetractEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityChangeBlockEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemStack;
+import tw.sunlittown.turrets.TurretService;
+import tw.sunlittown.turrets.TurretsCore;
+import tw.sunlittown.turrets.config.Lang;
+import tw.sunlittown.turrets.config.Settings;
+import tw.sunlittown.turrets.menu.Button;
+import tw.sunlittown.turrets.menu.MenuClick;
+import tw.sunlittown.turrets.menu.MenuHolder;
+import tw.sunlittown.turrets.menu.Menus;
+import tw.sunlittown.turrets.model.BlockPos;
+import tw.sunlittown.turrets.model.Turret;
+import tw.sunlittown.turrets.rule.PlacementRule;
+import tw.sunlittown.turrets.type.TurretType;
+
+import java.util.List;
+
+/** Placing, breaking, protecting and right-clicking turret blocks, and clicks in turret menus. */
+public final class TurretListener implements Listener {
+
+    private final TurretsCore core;
+
+    public TurretListener(TurretsCore core) {
+        this.core = core;
+    }
+
+    public static BlockPos pos(Block b) {
+        return new BlockPos(b.getWorld().getName(), b.getX(), b.getY(), b.getZ());
+    }
+
+    private Turret turretAt(Block b) {
+        return b == null ? null : core.turrets().at(pos(b));
+    }
+
+    private Lang lang() {
+        return core.lang();
+    }
+
+    private Settings settings() {
+        return core.settings();
+    }
+
+    // ------------------------------------------------------------------ placing
+
+    /**
+     * Decides whether a turret may be placed. The turret itself is made in {@link #onPlaced} at MONITOR,
+     * so a protection plugin that cancels the placing later (HIGHEST) leaves no turret without a block.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPlace(BlockPlaceEvent e) {
+        String typeId = core.platform().items().typeOf(e.getItemInHand());
+        if (typeId == null) {
+            return;
+        }
+        Player p = e.getPlayer();
+        TurretType type = core.types().get(typeId);
+        if (type == null) {
+            e.setCancelled(true);
+            lang().send(p, "place.unknown-type", "type", typeId);
+            return;
+        }
+        if (!e.getBlockPlaced().getType().name().equals(type.block())) {
+            // the item's block was changed in the type file after the item was made
+            e.setCancelled(true);
+            lang().send(p, "place.outdated-item", "type", Lang.typeLabel(type));
+            return;
+        }
+        BlockPos pos = pos(e.getBlockPlaced());
+        PlacementRule.Denial denial = core.service().checkPlace(p, type, pos);
+        if (denial != null) {
+            e.setCancelled(true);
+            lang().send(p, denial.langKey(), denial.placeholders());
+        }
+    }
+
+    /** Makes the turret once no plugin cancelled the placing. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPlaced(BlockPlaceEvent e) {
+        String typeId = core.platform().items().typeOf(e.getItemInHand());
+        TurretType type = typeId == null ? null : core.types().get(typeId);
+        if (type == null || !e.getBlockPlaced().getType().name().equals(type.block())) {
+            return;
+        }
+        BlockPos pos = pos(e.getBlockPlaced());
+        if (core.turrets().at(pos) != null) {
+            return;
+        }
+        Player p = e.getPlayer();
+        if (core.service().checkPlace(p, type, pos) != null) {
+            // another plugin let it through after our rules said no (a limit, Towny, a blocked world…):
+            // keep it refused, so those rules can't be got round
+            e.setCancelled(true);
+            return;
+        }
+        Turret t = core.service().place(p, type, pos, core.service().levelOf(e.getItemInHand(), type),
+                core.platform().items().isUsed(e.getItemInHand()));
+        lang().send(p, "place.placed", "type", Lang.typeLabel(type), "id", t.shortId());
+    }
+
+    // ------------------------------------------------------------------ breaking and protection
+
+    private boolean mayBreak(Player p, Turret t) {
+        boolean admin = core.service().isAdmin(p) && settings().adminsCanBreak();
+        return admin || switch (settings().breakMode()) {
+            case MENU_ONLY -> false;
+            case OWNER -> t.owner().equals(p.getUniqueId());
+            case ANYONE -> true;
+        };
+    }
+
+    /**
+     * Decides whether a turret block may be broken. The turret is removed (and its item and ammo dropped) in
+     * {@link #onBroken} at MONITOR, so a protection plugin that cancels the breaking later can't leave the
+     * block standing after its item was dropped.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBreak(BlockBreakEvent e) {
+        Turret t = turretAt(e.getBlock());
+        if (t == null) {
+            return;
+        }
+        Player p = e.getPlayer();
+        if (!mayBreak(p, t)) {
+            e.setCancelled(true);
+            lang().send(p, settings().breakMode() == Settings.BreakMode.OWNER && !t.owner().equals(p.getUniqueId())
+                    ? "break.not-yours" : "break.use-menu", "owner", t.ownerName());
+            return;
+        }
+        e.setDropItems(false);
+    }
+
+    /** Removes the turret once no plugin cancelled the breaking. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBroken(BlockBreakEvent e) {
+        Turret t = turretAt(e.getBlock());
+        if (t == null) {
+            return;
+        }
+        Player p = e.getPlayer();
+        if (!mayBreak(p, t)) {
+            e.setCancelled(true); // another plugin let it through after we said no: keep the turret and its block
+            return;
+        }
+        e.setDropItems(false);
+        core.service().forget(t);
+        TurretType type = core.types().get(t.typeId());
+        if (type != null && settings().dropItemOnBreak() && p.getGameMode() != GameMode.CREATIVE) {
+            core.platform().worlds().drop(t.pos(), core.service().takenDownItem(type, t.level(), p));
+        }
+        core.service().removed(t, TurretService.Removal.BROKEN, p);
+        lang().send(p, "break.removed", "id", t.shortId());
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onEntityExplode(EntityExplodeEvent e) {
+        if (e.getExplosionResult() == org.bukkit.ExplosionResult.TRIGGER_BLOCK) {
+            explode(e.blockList(), null, null); // wind charges only push buttons and doors
+            return;
+        }
+        Player cause = null;
+        if (e.getEntity() instanceof org.bukkit.entity.TNTPrimed tnt && tnt.getSource() instanceof Player p) {
+            cause = p;
+        } else if (e.getEntity() instanceof org.bukkit.entity.Projectile pr && pr.getShooter() instanceof Player p) {
+            cause = p;
+        }
+        explode(e.blockList(), e.getLocation(), cause);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBlockExplode(BlockExplodeEvent e) {
+        if (e.getExplosionResult() == org.bukkit.ExplosionResult.TRIGGER_BLOCK) {
+            explode(e.blockList(), null, null);
+            return;
+        }
+        explode(e.blockList(), e.getBlock().getLocation().add(0.5, 0.5, 0.5), null);
+    }
+
+    /**
+     * Turret blocks are never blown up as blocks. Turrets with health lose health instead (more the closer
+     * they are); without health, protection.explosion-proof: false removes them as before.
+     */
+    void explode(List<Block> blocks, org.bukkit.Location centre, Player cause) {
+        boolean ours = tw.sunlittown.turrets.combat.TurretExplosion.active();
+        boolean hurtTurrets = centre != null && (!ours || tw.sunlittown.turrets.combat.TurretExplosion.damagesTurrets());
+        java.util.Set<Turret> inBlast = new java.util.LinkedHashSet<>();
+        blocks.removeIf(b -> {
+            Turret t = turretAt(b);
+            if (t != null) {
+                inBlast.add(t);
+                return true;
+            }
+            return false;
+        });
+        if (!hurtTurrets) {
+            return;
+        }
+        var health = core.health();
+        double radius = health.global().explosionRadius();
+        for (TurretType type : core.types().all()) {
+            radius = Math.max(radius, health.rules(type).explosionRadius());
+        }
+        BlockPos at = new BlockPos(centre.getWorld().getName(), centre.getBlockX(), centre.getBlockY(), centre.getBlockZ());
+        for (Turret t : core.turrets().near(at, radius)) {
+            TurretType type = core.types().get(t.typeId());
+            if (health.enabled(type)) {
+                double dx = t.pos().x() + 0.5 - centre.getX();
+                double dy = t.pos().y() + 0.5 - centre.getY();
+                double dz = t.pos().z() + 0.5 - centre.getZ();
+                health.exploded(t, Math.sqrt(dx * dx + dy * dy + dz * dz), cause);
+            }
+        }
+        for (Turret t : inBlast) {
+            TurretType type = core.types().get(t.typeId());
+            if (health.enabled(type) || settings().explosionProof() || core.turrets().byId(t.id()) == null) {
+                continue;
+            }
+            core.service().forget(t);
+            core.platform().worlds().setAir(t.pos());
+            if (type != null && settings().dropItemOnBreak()) {
+                core.platform().worlds().drop(t.pos(),
+                        core.service().takenDownItem(type, t.level(), core.platform().player(t.owner())));
+            }
+            core.service().removed(t, TurretService.Removal.DESTROYED, cause);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPistonExtend(BlockPistonExtendEvent e) {
+        if (e.getBlocks().stream().anyMatch(b -> turretAt(b) != null)) {
+            e.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPistonRetract(BlockPistonRetractEvent e) {
+        if (e.getBlocks().stream().anyMatch(b -> turretAt(b) != null)) {
+            e.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBurn(BlockBurnEvent e) {
+        if (settings().fireProof() && turretAt(e.getBlock()) != null) {
+            e.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onMobChangeBlock(EntityChangeBlockEvent e) {
+        if (settings().mobGriefProof() && !(e.getEntity() instanceof Player) && turretAt(e.getBlock()) != null) {
+            e.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onDispense(BlockDispenseEvent e) {
+        if (turretAt(e.getBlock()) != null) {
+            e.setCancelled(true);
+        }
+    }
+
+    // ------------------------------------------------------------------ opening the menu
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onInteract(PlayerInteractEvent e) {
+        if (e.getAction() != Action.RIGHT_CLICK_BLOCK) {
+            return;
+        }
+        Turret t = turretAt(e.getClickedBlock());
+        if (t == null) {
+            return;
+        }
+        Player p = e.getPlayer();
+        ItemStack hand = p.getInventory().getItemInMainHand();
+        boolean holdingBlock = hand != null && hand.getType().isBlock() && !hand.getType().isAir();
+        if (p.isSneaking() && holdingBlock && settings().sneakWithBlockPlacesNormally()) {
+            return;
+        }
+        // the block's own use (a container, a lodestone with a compass…) never happens on a turret
+        e.setUseInteractedBlock(Event.Result.DENY);
+        if (e.getHand() != EquipmentSlot.HAND) {
+            e.setUseItemInHand(Event.Result.DENY);
+            return;
+        }
+        e.setUseItemInHand(Event.Result.DENY);
+        if (!settings().openMenuOnRightClick()) {
+            return;
+        }
+        if (!core.service().mayManage(p, t)) {
+            lang().send(p, "menu.not-yours", "owner", t.ownerName());
+            return;
+        }
+        core.menus().open(p, t, Menus.MAIN);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onJoin(PlayerJoinEvent e) {
+        core.service().refreshOwnerName(e.getPlayer().getUniqueId(), e.getPlayer().getName());
+    }
+
+    // ------------------------------------------------------------------ menu clicks
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onMenuClick(InventoryClickEvent e) {
+        MenuHolder holder = holder(e.getView().getTopInventory());
+        if (holder == null) {
+            return;
+        }
+        e.setCancelled(true);
+        if (!(e.getWhoClicked() instanceof Player p) || e.getRawSlot() < 0) {
+            return;
+        }
+        if (e.getRawSlot() >= holder.view().size()) {
+            // a click on the player's own inventory below the menu (putting ammo in…)
+            if (e.getClickedInventory() == p.getInventory()) {
+                core.menus().inventoryClick(new MenuClick(p, holder.view(), e.getRawSlot(), e.isRightClick(),
+                        e.isShiftClick()), e.getSlot());
+            }
+            return;
+        }
+        Button b = holder.view().at(e.getRawSlot());
+        if (b != null) {
+            b.click(new MenuClick(p, holder.view(), e.getRawSlot(), e.isRightClick(), e.isShiftClick()));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onMenuDrag(InventoryDragEvent e) {
+        if (holder(e.getView().getTopInventory()) != null) {
+            e.setCancelled(true);
+        }
+    }
+
+    static MenuHolder holder(Inventory inv) {
+        if (inv == null) {
+            return null;
+        }
+        InventoryHolder h = inv.getHolder(false);
+        return h instanceof MenuHolder m ? m : null;
+    }
+
+    /** For admins: what turret service decided, used by commands too. */
+    public TurretService service() {
+        return core.service();
+    }
+}

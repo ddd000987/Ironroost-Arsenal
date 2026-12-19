@@ -1,0 +1,109 @@
+package tw.sunlittown.turrets.platform;
+
+import org.bukkit.entity.Player;
+import tw.sunlittown.turrets.menu.MenuView;
+
+import java.io.InputStream;
+import java.nio.file.Path;
+import java.util.Collection;
+import java.util.UUID;
+import java.util.logging.Logger;
+
+/**
+ * Everything the plugin needs from the server. {@link BukkitPlatform} is the real one; tests use a stand-in,
+ * so the whole plugin can be run and checked without a Minecraft server.
+ */
+public interface Platform {
+
+    Logger logger();
+
+    Path dataFolder();
+
+    /** A file packed in the plugin jar, or null. */
+    InputStream resource(String path);
+
+    /** Runs the task every {@code periodTicks}; returns something that stops it. */
+    Runnable repeat(Runnable task, long periodTicks);
+
+    /** Runs off the main thread (for file writes). */
+    void async(Runnable task);
+
+    /** True if this is the server's main thread. */
+    boolean isMainThread();
+
+    Player player(UUID id);
+
+    Player player(String name);
+
+    Collection<? extends Player> onlinePlayers();
+
+    /** True if the name is a block a player can place. */
+    boolean isPlaceableBlock(String material);
+
+    WorldBridge worlds();
+
+    Damager damager();
+
+    Effects effects();
+
+    TurretItems items();
+
+    Icons icons();
+
+    void openMenu(Player player, MenuView view);
+
+    void closeMenu(Player player);
+
+    /** Teleports a player to stand on top of the block. */
+    void teleport(Player player, tw.sunlittown.turrets.model.BlockPos pos);
+
+    /** The wall-clock time in milliseconds. Tests set their own. */
+    default long nowMillis() {
+        return System.currentTimeMillis();
+    }
+
+    /** A player who has been on this server before (online or not), by name; or null. */
+    record KnownPlayer(UUID id, String name) {
+    }
+
+    KnownPlayer knownPlayer(String name);
+
+    /** The item name (e.g. FLINT_AND_STEEL) in a player's main hand or off hand, or null if empty. */
+    String heldItem(Player player, boolean offHand);
+
+    /** Towny, if it is installed; otherwise a bridge that knows no towns. */
+    TownBridge towns();
+
+    /** WorldGuard, if it is installed; otherwise a bridge that knows no regions. */
+    default RegionBridge regions() {
+        return RegionBridge.NONE;
+    }
+
+    /** True if the world's own setting lets players fight each other there (true for an unknown world). */
+    default boolean worldPvp(String world) {
+        return true;
+    }
+
+    /** Players' inventories (ammo, upgrade costs). */
+    PlayerItems inventories();
+
+    /** The floating text above turrets. */
+    Holograms holograms();
+
+    /** Armour, shields, potion effects, pushes, console commands. */
+    EntityActions actions();
+
+    /** Shells, blasts, damage numbers, turret heads. */
+    Visuals visuals();
+
+    /** Players' money through Vault; {@link Wallet#NONE} when there's no economy plugin. */
+    default Wallet wallet() {
+        return Wallet.NONE;
+    }
+
+    /** Asks the server whether a player (online or not) has a permission; null if it can't tell now. */
+    default Boolean offlinePermission(UUID player, String permission) {
+        Player p = player(player);
+        return p == null ? null : p.hasPermission(permission);
+    }
+}
