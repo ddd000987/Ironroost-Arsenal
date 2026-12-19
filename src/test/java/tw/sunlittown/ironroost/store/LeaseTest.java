@@ -190,6 +190,25 @@ class LeaseTest {
     }
 
     @Test
+    void whenTheLastWritesFailTheLeaseIsKeptUntilItRunsOut() {
+        AtomicLong clock = new AtomicLong();
+        Server a = new Server("a", clock);
+        Server b = new Server("b", clock);
+        a.leases.joined(player);
+        a.runAsync();
+        b.leases.joined(player);
+        b.runAsync();
+        a.leases.left(player, () -> false); // the database went down before A's last writes went in
+        a.runAsync();
+        b.advance(250);
+        assertEquals(PlayerLeases.State.LOADING, b.leases.state(player),
+                "B doesn't read the older data at once: A's writes may still go in (X02, X08)");
+        dbNow.addAndGet(LEASE + 1);
+        b.advance(250);
+        assertTrue(b.leases.ready(player), "after the lease runs out B carries on, as after a crash (X03)");
+    }
+
+    @Test
     void aPlayerWhoWaitsTooLongIsToldOnceAndTheTriesGoOn() {
         AtomicLong clock = new AtomicLong();
         Server a = new Server("a", clock);

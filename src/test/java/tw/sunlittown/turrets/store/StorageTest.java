@@ -140,6 +140,38 @@ class StorageTest {
     }
 
     @Test
+    void anOldTurretTheDatabaseRefusesIsReportedAndTriedAgainNextStart(@TempDir Path dir) throws Exception {
+        TestCore first = new TestCore(dir);
+        Mocks.TestPlayer p = Mocks.player(first.platform, "Bob");
+        Turret placed = first.place(p, TestCore.pos(3, 64, 3));
+        first.core.stop();
+
+        // an old file comes back with a turret on that same block (another id) and one elsewhere
+        BlockPos taken = placed.pos();
+        Turret clash = new Turret(UUID.randomUUID(), "burst", UUID.randomUUID(), "Carol",
+                new BlockPos(taken.world(), taken.x(), taken.y(), taken.z()), 1L, 1, 0, turret("world", 0).settings().copy());
+        Turret fine = turret("world", 40);
+        TurretStorage s = storage(dir);
+        s.write(s.snapshot(List.of(clash, fine)));
+
+        TestCore second = new TestCore(dir);
+        assertNotNull(second.core.turrets().byId(fine.id()), "the turret that fits is moved in");
+        assertNotNull(second.core.turrets().byId(placed.id()), "the stored turret stays");
+        assertNull(second.core.turrets().byId(clash.id()));
+        assertTrue(second.core.problems().stream().anyMatch(x -> x.contains(clash.shortId())), second.core.problems().toString());
+        assertTrue(Files.exists(dir.resolve("data/turrets.yml")), "kept, so the refused turret isn't lost");
+
+        second.core.turrets().remove(second.core.turrets().byId(placed.id()));
+        second.core.requestSave();
+        second.core.stop();
+        TestCore third = new TestCore(dir);
+        assertNotNull(third.core.turrets().byId(clash.id()), "with its block free it goes in on the next start");
+        assertEquals(2, third.core.turrets().size(), "the one already moved is not added twice");
+        assertTrue(Files.exists(dir.resolve("data/turrets.yml.imported")));
+        assertFalse(Files.exists(dir.resolve("data/turrets.yml")));
+    }
+
+    @Test
     void turretsSurviveARestart(@TempDir Path dir) {
         TestCore first = new TestCore(dir);
         Mocks.TestPlayer p = Mocks.player(first.platform, "Bob");

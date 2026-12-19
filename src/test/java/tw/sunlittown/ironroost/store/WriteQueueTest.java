@@ -39,6 +39,8 @@ class WriteQueueTest {
         final String key;
         final String value;
         boolean failing;
+        /** Refused for what it holds (a value too long for its column): SQL state 22001. */
+        boolean bad;
         WriteResult result = WriteResult.DONE;
 
         Op(String key, String value) {
@@ -51,6 +53,9 @@ class WriteQueueTest {
             if (failing) {
                 throw new SQLException("down", "08S01");
             }
+            if (bad) {
+                throw new SQLException("Data too long for column 'extra_key'", "22001");
+            }
             ran.add(key + "=" + value);
             return result;
         }
@@ -58,6 +63,7 @@ class WriteQueueTest {
             Op n = (Op) newer;
             Op m = new Op(key, value + "+" + n.value);
             m.failing = n.failing;
+            m.bad = n.bad;
             return m;
         }
         public String describe() { return key; }
@@ -100,6 +106,77 @@ class WriteQueueTest {
         assertTrue(q.drain());
         assertFalse(q.failing());
         assertEquals(List.of("b=1", "a=3"), ran);
+    }
+
+    @Test
+    void oneWriteTheDatabaseRefusesDoesNotHoldUpTheOthers() {
+        WriteQueue q = queue(100);
+        Op bad = new Op("a", "1");
+        bad.bad = true;
+        q.add(bad);
+        q.add(new Op("b", "1"));
+        q.add(new Op("c", "1"));
+        assertFalse(q.drain(), "the refused write is still waiting");
+        assertEquals(List.of("b=1", "c=1"), ran, "the writes behind it are saved");
+        assertEquals(1, q.size());
+        assertEquals(1, q.heldBackCount());
+        assertFalse(q.failing(), "the database works; one record is refused");
+        assertTrue(q.lastError().contains("Data too long"), "/ir status can say why");
+        assertEquals(1, warnings.size());
+
+        q.add(new Op("d", "1"));
+        assertFalse(q.drain());
+        assertEquals(List.of("b=1", "c=1", "d=1"), ran, "the refused one waits for its own pause, new writes don't");
+
+        clock.addAndGet(WriteQueue.FIRST_PAUSE_MILLIS);
+        assertFalse(q.drain(), "tried again after its pause, still refused");
+        assertEquals(1, warnings.size(), "said once a minute at most");
+
+        q.add(new Op("a", "2")); // the turret changed again, and this time the record is fine
+        clock.addAndGet(WriteQueue.MAX_PAUSE_MILLIS);
+        assertTrue(q.drain(), "the newer record replaces the refused one and is saved");
+        assertEquals("a=1+2", ran.getLast());
+        assertEquals(0, q.heldBackCount());
+        assertNull(q.lastError());
+    }
+
+    @Test
+    void aWriteRefusedForItsContentSucceedsLaterAndIsForgotten() {
+        WriteQueue q = queue(100);
+        Op bad = new Op("a", "1");
+        bad.bad = true;
+        q.add(bad);
+        assertFalse(q.drain());
+        bad.bad = false; // e.g. the column was widened by the server owner
+        assertTrue(q.drain(true), "a forced drain (shutdown, hand-over) ignores the pause");
+        assertEquals(List.of("a=1"), ran);
+        assertEquals(0, q.heldBackCount());
+    }
+
+    @Test
+    void aLostConnectionStopsTheDrainAtOnce() {
+        WriteQueue q = queue(100);
+        Op a = new Op("a", "1");
+        a.failing = true;
+        q.add(a);
+        Op b = new Op("b", "1");
+        b.failing = true;
+        q.add(b);
+        assertFalse(q.drain());
+        assertEquals(2, q.size());
+        assertTrue(q.failing());
+        assertEquals(1, warnings.size(), "one try, not one wait per waiting write while the database is down");
+    }
+
+    @Test
+    void whatCountsAsARefusalOfTheContent() {
+        assertTrue(WriteQueue.rejectedForContent(new SQLException("too long", "22001")));
+        assertTrue(WriteQueue.rejectedForContent(new SQLException("duplicate", "23000")));
+        assertTrue(WriteQueue.rejectedForContent(new IllegalArgumentException("bad revision")));
+        assertFalse(WriteQueue.rejectedForContent(new SQLException("link failure", "08S01")));
+        assertFalse(WriteQueue.rejectedForContent(new SQLException("lock wait timeout", "40001")));
+        assertFalse(WriteQueue.rejectedForContent(new SQLException("pool timeout", "08001")));
+        assertFalse(WriteQueue.rejectedForContent(new SQLException("no state")));
     }
 
     @Test

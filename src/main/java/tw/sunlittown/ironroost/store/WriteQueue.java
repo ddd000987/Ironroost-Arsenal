@@ -15,7 +15,8 @@ import java.util.logging.Logger;
  * {@link #drain()} writes them one after another; only one drain runs at a time, whatever thread calls it.
  *
  * <p>A write that fails (the database is down) is kept at the front and tried again later, with growing pauses;
- * failures are logged at most once a minute. Nothing is dropped because of a failure. A write the database refuses
+ * failures are logged at most once a minute. A write the database refuses for what is in it is held back on its
+ * own while the others go on. Nothing is dropped because of a failure. A write the database refuses
  * because someone else changed the unit first ({@link WriteResult#STALE}, {@link WriteResult#GONE}) goes to the
  * {@link Listener}, which reads the unit again.
  */
@@ -75,6 +76,7 @@ public final class WriteQueue {
 
     /** Drops the waiting write for a key (it was read again from the database). */
     public synchronized Op cancel(String key) {
+        heldBack.remove(key);
         return pending.remove(key);
     }
 
@@ -96,8 +98,13 @@ public final class WriteQueue {
         return lastError != null;
     }
 
+    /** Why the last write failed, or why a write is being refused; null when all is well. */
     public synchronized String lastError() {
-        return lastError;
+        if (lastError != null) {
+            return lastError;
+        }
+        heldBack.keySet().retainAll(pending.keySet());
+        return heldBack.isEmpty() ? null : heldBack.values().iterator().next().error();
     }
 
     public synchronized long written() {
@@ -121,8 +128,14 @@ public final class WriteQueue {
     }
 
     /**
-     * Like {@link #drain()}, but with {@code force} it ignores the pause after a failure and waits for a drain
+     * Like {@link #drain()}, but with {@code force} it ignores the pauses after failures and waits for a drain
      * that is already running (used at shutdown and before a hand-over).
+     *
+     * <p>Each waiting write is tried at most once per drain. When the database can't be reached, the drain stops at
+     * once (every other write would fail the same way) and the whole queue pauses. When the database refuses one
+     * write for what is in it (a value too long for its column, a broken constraint …), only that write is held
+     * back, with its own growing pause, and the others go on: one bad record never stops everything else from being
+     * saved. Nothing is dropped either way.
      */
     public boolean drain(boolean force) {
         if (force) {
@@ -131,23 +144,34 @@ public final class WriteQueue {
             return false;
         }
         try {
-            if (!force && clock.getAsLong() < retryAt) {
+            long now = clock.getAsLong();
+            if (!force && now < retryAt) {
                 return isEmpty();
             }
-            while (true) {
+            List<String> round;
+            synchronized (this) {
+                round = new ArrayList<>(pending.keySet());
+            }
+            for (String key : round) {
                 Op op;
                 synchronized (this) {
-                    if (pending.isEmpty()) {
-                        return true;
+                    Held held = heldBack.get(key);
+                    if (!force && held != null && now < held.retryAt) {
+                        continue;
                     }
-                    var it = pending.entrySet().iterator();
-                    op = it.next().getValue();
-                    it.remove();
+                    op = pending.remove(key);
+                }
+                if (op == null) {
+                    continue; // written or cancelled meanwhile
                 }
                 WriteResult result;
                 try {
                     result = op.run();
                 } catch (SQLException | RuntimeException e) {
+                    if (rejectedForContent(e)) {
+                        holdBack(op, e);
+                        continue;
+                    }
                     putBack(op);
                     failed(op, e);
                     return false;
@@ -156,6 +180,9 @@ public final class WriteQueue {
                     written++;
                     pauseMillis = 0;
                     retryAt = 0;
+                    if (heldBack.remove(key) != null) {
+                        logger.info("The database took the write it refused before (" + op.describe() + ").");
+                    }
                     if (lastError != null) {
                         logger.info("Writing to the database works again; " + pending.size() + " waiting write(s) are being saved.");
                         lastError = null;
@@ -173,9 +200,61 @@ public final class WriteQueue {
                     }
                 }
             }
+            return isEmpty();
         } finally {
             drainLock.unlock();
         }
+    }
+
+    /** A write the database refused for its content: when to try it again, and why it was refused. */
+    private record Held(long retryAt, long pauseMillis, String error, long warnedAt) {
+    }
+
+    private final Map<String, Held> heldBack = new java.util.HashMap<>();
+
+    /**
+     * True when the database refused the write itself rather than being unreachable: SQL states 22 (bad data),
+     * 23 (constraint) and 42 (syntax or access), SQLite's TOOBIG, CONSTRAINT and MISMATCH, or a check in the
+     * code (an unchecked exception). Anything else (a lost or refused connection, a lock wait, a timeout …) is
+     * taken as the database not working right now.
+     */
+    public static boolean rejectedForContent(Exception e) {
+        if (e instanceof RuntimeException) {
+            return true;
+        }
+        SQLException s = (SQLException) e;
+        String state = s.getSQLState();
+        if (state != null && (state.startsWith("22") || state.startsWith("23") || state.startsWith("42"))) {
+            return true;
+        }
+        if (s.getClass().getName().equals("org.sqlite.SQLiteException")) {
+            int code = s.getErrorCode() & 0xff;
+            return code == 18 || code == 19 || code == 20;
+        }
+        return false;
+    }
+
+    /** Keeps a write the database refused for its content, merged with anything newer, and pauses only it. */
+    private synchronized void holdBack(Op op, Exception e) {
+        Op newer = pending.remove(op.key());
+        Op merged = newer == null ? op : op.merge(newer);
+        pending.put(merged.key(), merged);
+        long now = clock.getAsLong();
+        Held before = heldBack.get(op.key());
+        long pause = before == null ? FIRST_PAUSE_MILLIS : Math.min(MAX_PAUSE_MILLIS, before.pauseMillis * 2);
+        long warnedAt = before == null ? Long.MIN_VALUE / 2 : before.warnedAt;
+        if (now - warnedAt >= WARN_EVERY_MILLIS) {
+            logger.warning("The database refused a write (" + op.describe() + "): " + e.getMessage() + ". It is kept and tried"
+                    + " again; other writes go on.");
+            warnedAt = now;
+        }
+        heldBack.put(op.key(), new Held(now + pause, pause, String.valueOf(e.getMessage()), warnedAt));
+    }
+
+    /** Writes the database keeps refusing for their content (they stay waiting). */
+    public synchronized int heldBackCount() {
+        heldBack.keySet().retainAll(pending.keySet());
+        return heldBack.size();
     }
 
     /** Puts a failed op back at the front, merged with anything for the same key that came in meanwhile. */

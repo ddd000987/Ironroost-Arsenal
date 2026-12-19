@@ -38,18 +38,20 @@ public final class StorageMigrator {
                 }
             }
             Map<String, Integer> copied = new LinkedHashMap<>();
-            to.transaction(target -> {
+            // every source table is read in one transaction, so the copy is one moment's data even if a turret is
+            // saved while it runs (writes on this server wait for the copy)
+            to.transaction(target -> from.transaction(source -> {
                 for (String table : Schema.TABLES) {
-                    copied.put(table, copyTable(from, target, to, table, serverId));
+                    copied.put(table, copyTable(source, from, target, to, table, serverId));
                 }
                 return null;
-            });
+            }));
             for (String table : Schema.TABLES) {
-                int a = count(from, table);
+                int a = copied.get(table);
                 int b = count(to, table);
                 if (a != b) {
                     throw new StorageException("After copying, " + table + " has " + b + " rows in the target but " + a
-                            + " in the source. The source is unchanged; empty the target and try again.");
+                            + " were read from the source. The source is unchanged; empty the target and try again.");
                 }
             }
             return new Result(copied);
@@ -58,38 +60,37 @@ public final class StorageMigrator {
         }
     }
 
-    private static int copyTable(Database from, Connection target, Database to, String table, String serverId) throws SQLException {
-        return from.read(src -> {
-            int n = 0;
-            try (PreparedStatement read = src.prepareStatement("SELECT * FROM " + from.table(table));
-                 ResultSet rs = read.executeQuery()) {
-                ResultSetMetaData md = rs.getMetaData();
-                List<String> columns = new ArrayList<>();
-                for (int i = 1; i <= md.getColumnCount(); i++) {
-                    columns.add(md.getColumnName(i).toLowerCase(java.util.Locale.ROOT));
-                }
-                int serverColumn = table.equals("turret_locations") ? columns.indexOf("server_id") : -1;
-                String sql = "INSERT INTO " + to.table(table) + " (" + String.join(", ", columns) + ") VALUES ("
-                        + String.join(", ", java.util.Collections.nCopies(columns.size(), "?")) + ")";
-                try (PreparedStatement write = target.prepareStatement(sql)) {
-                    while (rs.next()) {
-                        for (int i = 0; i < columns.size(); i++) {
-                            Object v = rs.getObject(i + 1);
-                            if (i == serverColumn && StorageSettings.STANDALONE.equals(v)) {
-                                v = serverId;
-                            }
-                            write.setObject(i + 1, v);
-                        }
-                        write.addBatch();
-                        if (++n % 500 == 0) {
-                            write.executeBatch();
-                        }
-                    }
-                    write.executeBatch();
-                }
+    private static int copyTable(Connection src, Database from, Connection target, Database to, String table, String serverId)
+            throws SQLException {
+        int n = 0;
+        try (PreparedStatement read = src.prepareStatement("SELECT * FROM " + from.table(table));
+             ResultSet rs = read.executeQuery()) {
+            ResultSetMetaData md = rs.getMetaData();
+            List<String> columns = new ArrayList<>();
+            for (int i = 1; i <= md.getColumnCount(); i++) {
+                columns.add(md.getColumnName(i).toLowerCase(java.util.Locale.ROOT));
             }
-            return n;
-        });
+            int serverColumn = table.equals("turret_locations") ? columns.indexOf("server_id") : -1;
+            String sql = "INSERT INTO " + to.table(table) + " (" + String.join(", ", columns) + ") VALUES ("
+                    + String.join(", ", java.util.Collections.nCopies(columns.size(), "?")) + ")";
+            try (PreparedStatement write = target.prepareStatement(sql)) {
+                while (rs.next()) {
+                    for (int i = 0; i < columns.size(); i++) {
+                        Object v = rs.getObject(i + 1);
+                        if (i == serverColumn && StorageSettings.STANDALONE.equals(v)) {
+                            v = serverId;
+                        }
+                        write.setObject(i + 1, v);
+                    }
+                    write.addBatch();
+                    if (++n % 500 == 0) {
+                        write.executeBatch();
+                    }
+                }
+                write.executeBatch();
+            }
+        }
+        return n;
     }
 
     static int count(Database db, String table) throws SQLException {

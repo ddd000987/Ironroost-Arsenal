@@ -292,15 +292,21 @@ public final class TurretsCore {
                     + " The file is left as it is; fix it and restart to move them.");
             return;
         }
-        int added = store.importTurrets(old);
+        TurretStore.Imported result = store.importTurrets(old, found);
+        if (result.refused() > 0) {
+            found.add("data/turrets.yml: " + result.refused() + " turret(s) could not be moved into the database (see above); "
+                    + result.added() + " were. The file is left as it is, so the next start tries the rest again (turrets"
+                    + " already moved are not added twice).");
+            return;
+        }
         try {
             Files.move(file, file.resolveSibling("turrets.yml.imported"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
             found.add("data/turrets.yml could not be renamed after moving its turrets into the database: " + e.getMessage()
                     + ". Rename or remove it by hand (its turrets are in the database now).");
         }
-        platform.logger().info("Moved " + added + " turret(s) from data/turrets.yml into the database (" + storage.database().description()
-                + "); the old file is kept as data/turrets.yml.imported.");
+        platform.logger().info("Moved " + result.added() + " turret(s) from data/turrets.yml into the database ("
+                + storage.database().description() + "); the old file is kept as data/turrets.yml.imported.");
     }
 
     /** A turret was read again after the database refused a save: take the database's version. */

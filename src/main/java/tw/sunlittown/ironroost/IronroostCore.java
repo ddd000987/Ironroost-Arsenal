@@ -87,11 +87,18 @@ public final class IronroostCore {
         }
     }
 
-    /** A player left (or moved to another server): their waiting writes are saved, then their lease is given up. */
+    /**
+     * A player left (or moved to another server): the waiting writes are saved, then their lease is given up. If the
+     * database could not be reached meanwhile, the lease is kept until it runs out (the next server waits for it).
+     * M07: once players have data of their own, check that their own writes went through, not the whole queue.
+     */
     public void playerLeft(UUID player) {
         StorageService storage = turrets.storage();
         if (running && storage != null) {
-            storage.leases().left(player, () -> storage.queue().drain(true));
+            storage.leases().left(player, () -> {
+                storage.queue().drain(true);
+                return !storage.queue().failing();
+            });
         }
     }
 

@@ -118,9 +118,12 @@ public final class PlayerLeases {
 
     /**
      * A player left (or moved to another server). {@code beforeRelease} runs first on the async thread: it writes
-     * whatever of theirs is still waiting, so the next server reads it; then the lease is given up.
+     * whatever of theirs is still waiting, so the next server reads it, and says whether everything got written. Only
+     * then is the lease given up. When the writes could not be finished (the database is down), the lease is kept
+     * until it runs out by itself, so the next server waits for those writes as long as it can instead of reading
+     * older data at once.
      */
-    public void left(UUID player, Runnable beforeRelease) {
+    public void left(UUID player, java.util.function.BooleanSupplier beforeRelease) {
         Session s = sessions.remove(player);
         if (s == null || !enabled) {
             return; // with one server nothing has to be written before the player can play elsewhere
@@ -128,8 +131,10 @@ public final class PlayerLeases {
         boolean held = s.state == State.READY;
         async.execute(() -> {
             try {
-                if (beforeRelease != null && held) {
-                    beforeRelease.run();
+                if (beforeRelease != null && held && !beforeRelease.getAsBoolean()) {
+                    logger.warning("The data of player " + player + " could not all be written before they left; their lease"
+                            + " is kept until it runs out (" + leaseMillis / 1000 + " seconds) so the next server waits for it.");
+                    return;
                 }
                 repo.release(player, serverId, s.sessionId);
             } catch (SQLException | RuntimeException e) {
