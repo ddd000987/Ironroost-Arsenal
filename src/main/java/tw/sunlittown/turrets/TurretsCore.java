@@ -346,6 +346,7 @@ public final class TurretsCore {
      */
     public List<String> reload() {
         Loaded next = readFiles();
+        kindsKeepTheirWorth(ammo.catalog(), next.ammoCatalog(), next.problems());
         if (next.problems().hasErrors()) {
             reloadErrors = next.problems().errors();
             List<String> p = new ArrayList<>(next.problems());
@@ -382,6 +383,35 @@ public final class TurretsCore {
         }
         reportProblems();
         return problems;
+    }
+
+    /**
+     * Plan section 4.2: a reload may not change what an ammo kind already in use is: its rounds per item, its item or
+     * whether it is the special item. Units keep rounds by kind, and whole items of the kind come out, so lowering
+     * {@code rounds} from 32 to 1 would let 2 shells put in come out as 63 (and raising it would swallow what was
+     * put in); changing the item would turn arrows put in into something else. Adding and removing kinds is fine.
+     */
+    static void kindsKeepTheirWorth(AmmoCatalog now, AmmoCatalog next, List<String> problems) {
+        if (now == null || next == null) {
+            return;
+        }
+        for (tw.sunlittown.ironroost.ammo.AmmoItem was : now.items().values()) {
+            tw.sunlittown.ironroost.ammo.AmmoItem is = next.get(was.id());
+            if (is == null) {
+                continue;
+            }
+            String what = was.rounds() != is.rounds() ? "rounds"
+                    : !was.material().equals(is.material()) ? "material"
+                    : was.custom() != is.custom() ? "custom" : null;
+            if (what != null) {
+                Object value = what.equals("rounds") ? is.rounds() : what.equals("material") ? is.material() : is.custom();
+                tw.sunlittown.ironroost.config.ConfigProblems.error(problems, tw.sunlittown.ironroost.config.ConfigProblems.format(
+                        AmmoCatalog.FILE, "items." + was.id() + "." + what, value,
+                        "can't change by a reload: the rounds of '" + was.id() + "' already in turrets and drones would be"
+                                + " worth other items when taken out. Add a new kind with its own code instead (and swap it in"
+                                + " the units' ammo.items), or put the old value back"));
+            }
+        }
     }
 
     /**

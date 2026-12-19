@@ -11,7 +11,8 @@
 #   item-model    its model (for resource packs); empty = the item's own look
 #   glow          make it glow
 # An ordinary item can be only one kind (two kinds with the same material need custom: true on one of them).
-# Changing a kind's rounds changes what the rounds already in turrets are worth when taken out, so think twice.
+# A reload refuses to change the material, custom or rounds of a kind that already exists: the rounds already in
+# turrets would come out as other items. Add a new kind with its own code instead.
 # Deleting a kind keeps the rounds of it already put in; they are not fired and can't come out until it is back.
 items:
   arrow:

@@ -762,4 +762,27 @@ class AmmoTest {
         assertNull(again.core.turrets().byId(turret.id()), "and the turret is gone for good");
         again.core.stop();
     }
+
+    /** Plan section 4.2: a reload can't change what a kind in use is worth (2 shells must never come out as 63). */
+    @Test
+    void aReloadCantChangeWhatAKindIsWorth() {
+        Turret turret = t.placeNew(bob, at);
+        t.platform.putItem(bob.player, 0, "IRON_NUGGET", "shell", 2);
+        ammo().depositAll(bob.player, turret);
+        t.edit("ammo.yml", "    material: IRON_NUGGET\n    rounds: 32\n    custom: true\n    item-model: \"\"\n    glow: true\n",
+                "    material: IRON_NUGGET\n    rounds: 1\n    custom: true\n    item-model: \"\"\n    glow: true\n");
+        assertTrue(t.core.reloadErrors().stream().anyMatch(e -> e.contains("items.shell.rounds")), t.core.reloadErrors().toString());
+        assertEquals(32, kind("shell").rounds(), "the kinds in use stay");
+        assertEquals(2, ammo().withdrawAll(bob.player, turret), "two shells in, two shells out");
+
+        t.edit("ammo.yml", "    rounds: 1\n    custom: true\n    item-model: \"\"\n    glow: true\n",
+                "    rounds: 32\n    custom: true\n    item-model: \"\"\n    glow: true\n");
+        assertTrue(t.core.reloadErrors().isEmpty(), t.core.reloadErrors().toString());
+        t.edit("ammo.yml", "  arrow:\n    material: ARROW\n", "  arrow:\n    material: DIAMOND\n");
+        assertTrue(t.core.reloadErrors().stream().anyMatch(e -> e.contains("items.arrow.material")), t.core.reloadErrors().toString());
+        t.edit("ammo.yml", "  arrow:\n    material: DIAMOND\n", "  arrow:\n    material: ARROW\n");
+        t.edit("ammo.yml", "items:\n", "items:\n  heavy:\n    material: IRON_INGOT\n    rounds: 64\n");
+        assertTrue(t.core.reloadErrors().isEmpty(), "a new kind is fine: " + t.core.reloadErrors());
+        assertEquals(64, kind("heavy").rounds());
+    }
 }

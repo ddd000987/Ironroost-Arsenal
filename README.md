@@ -240,6 +240,9 @@ from other plugins are left alone). You can add kinds. Which kinds a weapon take
 used up, is `ammo.items` in `weapons/*.yml` (a turret type can change it); `accept-all: true` instead of a list
 takes every kind. A misspelt kind, an empty list on a weapon that needs ammo, or a list together with
 `accept-all` is an error, and the reload is refused, so a mistake never makes a turret take more than you meant.
+A reload also refuses to change the item or the rounds per item of a kind that already exists (the rounds already
+in turrets would come out as different items); add a new kind with its own code instead. Change an existing kind
+only with the server stopped and no turret holding that kind.
 
 How rounds are used and given back:
 
