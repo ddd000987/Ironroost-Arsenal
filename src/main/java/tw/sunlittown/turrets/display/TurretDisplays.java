@@ -236,7 +236,7 @@ public final class TurretDisplays implements Runnable {
             ammoText = l.get("display.ammo-none");
         } else if (ammo.isInfinite(t)) {
             ammoText = l.get("display.ammo-infinite");
-        } else if (t.ammo() < ammo.rules(type).roundsPerShot()) {
+        } else if (ammo.usable(t, type) < ammo.rules(type).roundsPerShot()) {
             ammoText = l.get("display.ammo-empty", "ammo", t.ammo(), "max_ammo", ammo.capacity(t, type));
         } else {
             ammoText = l.get("display.ammo", "ammo", t.ammo(), "max_ammo", ammo.capacity(t, type));

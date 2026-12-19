@@ -149,10 +149,10 @@ class ReleaseChecksTest {
                 assertFalse(lang.getStringList("turret-types." + id + ".lore").isEmpty(), "lore of " + id);
             }
         }
-        YamlConfiguration config = bundled("config.yml");
-        for (String ammo : config.getConfigurationSection("ammo.items").getKeys(false)) {
-            if (config.getBoolean("ammo.items." + ammo + ".custom")) {
-                assertFalse(config.contains("ammo.items." + ammo + ".display-name"), ammo);
+        YamlConfiguration ammoFile = bundled("ammo.yml");
+        for (String ammo : ammoFile.getConfigurationSection("items").getKeys(false)) {
+            if (ammoFile.getBoolean("items." + ammo + ".custom")) {
+                assertFalse(ammoFile.contains("items." + ammo + ".display-name"), ammo);
                 for (YamlConfiguration lang : List.of(zh, en)) {
                     assertFalse(lang.getString("ammo-items." + ammo + ".name", "").isBlank(), "name of " + ammo);
                 }

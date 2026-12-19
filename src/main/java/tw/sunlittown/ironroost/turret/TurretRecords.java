@@ -5,7 +5,7 @@ import tw.sunlittown.ironroost.store.UnitRecord;
 import tw.sunlittown.ironroost.store.UnitRecord.AmmoBalance;
 import tw.sunlittown.ironroost.store.UnitRecord.TrustEntry;
 import tw.sunlittown.ironroost.store.UnitRecord.TurretLocation;
-import tw.sunlittown.turrets.ammo.AmmoStock;
+import tw.sunlittown.ironroost.ammo.AmmoAccount;
 import tw.sunlittown.turrets.health.TurretHealth;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Priority;
@@ -78,10 +78,9 @@ public final class TurretRecords {
         }
         extras.remove(TrustedList.KEY);
         List<AmmoBalance> ammo = new ArrayList<>();
-        for (Map.Entry<String, Long> e : AmmoStock.of(t).entries().entrySet()) {
-            ammo.add(new AmmoBalance(e.getKey(), e.getValue(), !AmmoStock.FREE.equals(e.getKey())));
+        for (AmmoAccount.Entry e : t.ammoAccount().entries()) {
+            ammo.add(new AmmoBalance(e.source(), e.rounds(), e.withdrawable()));
         }
-        extras.remove(AmmoStock.KEY);
         BlockPos p = t.pos();
         return new UnitRecord(t.id(), UnitKind.TURRET, t.typeId(), t.owner(), t.ownerName(), t.level(), t.settings().enabled(),
                 damage, wear, settings, trust, ammo, extras, new TurretLocation(serverId, p.world(), p.x(), p.y(), p.z(), t.placedAt()),
@@ -100,7 +99,7 @@ public final class TurretRecords {
         TargetSettings ts = new TargetSettings(r.enabled(), targets, Priority.parse(r.targetSettings().get(PRIORITY), Priority.CLOSEST));
         TurretLocation l = r.location();
         Turret t = new Turret(r.unitId(), r.typeId(), r.owner(), r.ownerName(), new BlockPos(l.world(), l.x(), l.y(), l.z()),
-                l.placedAt(), r.level(), r.totalAmmo(), ts);
+                l.placedAt(), r.level(), AmmoAccount.of(entries(r)), ts);
         Map<String, String> data = t.data();
         data.putAll(r.extras());
         if (r.damageTaken() > 0.0001) {
@@ -124,22 +123,16 @@ public final class TurretRecords {
             }
             data.put(TrustedList.KEY, b.toString());
         }
-        if (!r.ammo().isEmpty()) {
-            StringBuilder b = new StringBuilder();
-            for (AmmoBalance a : r.ammo()) {
-                if (a.rounds() <= 0) {
-                    continue;
-                }
-                if (!b.isEmpty()) {
-                    b.append(';');
-                }
-                b.append(a.sourceId()).append(':').append(a.rounds());
-            }
-            if (!b.isEmpty()) {
-                data.put(AmmoStock.KEY, b.toString());
-            }
-        }
         return t;
+    }
+
+    /** A record's ammo, in the stored order of use. */
+    static List<AmmoAccount.Entry> entries(UnitRecord r) {
+        List<AmmoAccount.Entry> out = new ArrayList<>();
+        for (AmmoBalance a : r.ammo()) {
+            out.add(new AmmoAccount.Entry(a.sourceId(), a.rounds(), a.withdrawable()));
+        }
+        return out;
     }
 
     /**
@@ -155,7 +148,9 @@ public final class TurretRecords {
         t.setTypeId(fresh.typeId());
         t.setOwnerName(fresh.ownerName());
         t.setLevel(fresh.level());
-        t.setAmmo(fresh.ammo());
+        if (!t.ammoAccount().busy()) {
+            t.ammoAccount().load(fresh.ammoAccount().entries());
+        }
         t.settings().setEnabled(fresh.settings().enabled());
         for (TargetCategory c : TargetCategory.values()) {
             t.settings().setTargets(c, fresh.settings().targets(c));

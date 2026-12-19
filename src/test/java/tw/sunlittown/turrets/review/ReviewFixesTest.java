@@ -12,7 +12,7 @@ import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tw.sunlittown.turrets.ammo.AmmoStock;
+import tw.sunlittown.ironroost.ammo.AmmoCatalog;
 import tw.sunlittown.turrets.combat.FilterChain;
 import tw.sunlittown.turrets.combat.TargetFilter;
 import tw.sunlittown.turrets.menu.MenuClick;
@@ -56,7 +56,7 @@ class ReviewFixesTest {
     }
 
     long freeAmmo(Turret turret) {
-        return AmmoStock.of(turret).get(AmmoStock.FREE);
+        return turret.ammoAccount().get(AmmoCatalog.FREE);
     }
 
     // ------------------------------------------------------------------ placing and breaking run late

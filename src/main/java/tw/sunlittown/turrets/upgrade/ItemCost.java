@@ -4,7 +4,7 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import tw.sunlittown.turrets.TurretService;
-import tw.sunlittown.turrets.ammo.AmmoItem;
+import tw.sunlittown.ironroost.ammo.AmmoItem;
 import tw.sunlittown.turrets.ammo.AmmoService;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.platform.Platform;
@@ -42,9 +42,9 @@ public final class ItemCost implements Cost {
                     Part part;
                     if (key.toLowerCase(Locale.ROOT).startsWith("ammo:")) {
                         String id = key.substring(5).trim().toLowerCase(Locale.ROOT);
-                        AmmoItem a = ammo.config().items().get(id);
+                        AmmoItem a = ammo.catalog().get(id);
                         if (a == null) {
-                            problems.add(where + ".items." + key + ": ammo.items in config.yml has no '" + id + "', skipped");
+                            problems.add(where + ".items." + key + ": ammo.yml has no ammo kind '" + id + "', skipped");
                             continue;
                         }
                         part = new Part(PlayerItems.ItemMatch.of(a), a);

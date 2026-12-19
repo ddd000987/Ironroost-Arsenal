@@ -79,6 +79,7 @@ public record TurretType(
     /** This type as the shared code sees it (turrets have one group, {@code default}). */
     public UnitTypeDef unitType() {
         return new UnitTypeDef(UnitKind.TURRET, id, "turrets/" + id, weapon,
-                Map.of(ResolvedStats.DEFAULT_GROUP, levels.stream().map(LevelStats::values).toList()));
+                Map.of(ResolvedStats.DEFAULT_GROUP, levels.stream().map(LevelStats::values).toList()),
+                section == null ? new org.bukkit.configuration.MemoryConfiguration() : section);
     }
 }

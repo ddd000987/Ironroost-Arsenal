@@ -2,7 +2,8 @@ package tw.sunlittown.ironroost.turret;
 
 import org.junit.jupiter.api.Test;
 import tw.sunlittown.ironroost.store.UnitRecord;
-import tw.sunlittown.turrets.ammo.AmmoStock;
+import tw.sunlittown.ironroost.ammo.AmmoAccount;
+import tw.sunlittown.ironroost.ammo.AmmoCatalog;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Priority;
 import tw.sunlittown.turrets.model.TargetCategory;
@@ -25,13 +26,13 @@ class TurretRecordsTest {
         targets.put(TargetCategory.PLAYERS, true);
         targets.put(TargetCategory.ANIMALS, true);
         Turret t = new Turret(UUID.randomUUID(), "siege", UUID.randomUUID(), "Bob", new BlockPos("world_nether", -12, 70, 400),
-                99L, 4, 99, new TargetSettings(false, targets, Priority.LOWEST_HEALTH));
+                99L, 4, AmmoAccount.of(List.of(new AmmoAccount.Entry("arrow", 3, true), new AmmoAccount.Entry("shell", 64, true),
+                        new AmmoAccount.Entry(AmmoCatalog.FREE, 32, false))), new TargetSettings(false, targets, Priority.LOWEST_HEALTH));
         t.data().put("damage", "12.50");
         t.data().put("wear", "7");
         t.data().put("peacekeeping", "off");
         t.data().put("ammo-infinite", "true");
         t.data().put("some-later-feature", "x:y;z");
-        t.data().put(AmmoStock.KEY, "arrow:3;shell:64");
         TrustedList.add(t, UUID.randomUUID(), "Ann");
         TrustedList.add(t, UUID.randomUUID(), "Cid");
         return t;
@@ -46,7 +47,7 @@ class TurretRecordsTest {
         assertEquals("off", r.targetSettings().get("peacekeeping"));
         assertEquals("LOWEST_HEALTH", r.targetSettings().get("priority"));
         assertEquals(List.of("arrow", "shell", "_free"), r.ammo().stream().map(UnitRecord.AmmoBalance::sourceId).toList(),
-                "the 32 rounds the kinds don't account for are free rounds, as the game counts them");
+                "the kinds in the order they are used up, free rounds kept apart");
         assertFalse(r.ammo().get(2).withdrawable(), "free rounds can't be taken out");
         assertEquals(99, r.totalAmmo());
         assertEquals(Map.of("ammo-infinite", "true", "some-later-feature", "x:y;z"), r.extras());
@@ -66,7 +67,7 @@ class TurretRecordsTest {
         }
         assertEquals(Priority.LOWEST_HEALTH, back.settings().priority());
         assertEquals(TrustedList.of(t), TrustedList.of(back));
-        assertEquals(AmmoStock.of(t).entries(), AmmoStock.of(back).entries());
+        assertEquals(t.ammoAccount().entries(), back.ammoAccount().entries());
         assertEquals("12.50", back.data().get("damage"));
         assertEquals("7", back.data().get("wear"));
         assertEquals("off", back.data().get("peacekeeping"));

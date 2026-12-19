@@ -4,9 +4,8 @@ import tw.sunlittown.turrets.config.LocalText;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import tw.sunlittown.turrets.TurretService;
-import tw.sunlittown.turrets.ammo.AmmoItem;
+import tw.sunlittown.ironroost.ammo.AmmoItem;
 import tw.sunlittown.turrets.ammo.AmmoService;
-import tw.sunlittown.turrets.ammo.AmmoStock;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.platform.Platform;
 import tw.sunlittown.turrets.platform.PlayerItems;
@@ -111,10 +110,9 @@ public final class AmmoButtons {
         if (!ammo.needsAmmo(type)) {
             return out;
         }
-        AmmoStock stock = AmmoStock.of(t);
         PlayerItems inv = platform.inventories();
         for (AmmoItem a : ammo.accepted(type)) {
-            long stored = stock.get(a.id());
+            long stored = t.ammoAccount().get(a.id());
             int carried = inv.count(s.viewer(), PlayerItems.ItemMatch.of(a));
             ItemStack icon = s.icon(spec, null, a.material(), List.of(),
                     "ammo", ammo.name(a), "rounds", a.rounds(), "stored", stored, "stored_items", stored / a.rounds(),

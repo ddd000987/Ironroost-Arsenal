@@ -3,6 +3,8 @@ package tw.sunlittown.turrets.store;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
+import tw.sunlittown.ironroost.ammo.AmmoAccount;
+import tw.sunlittown.ironroost.ammo.AmmoCatalog;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Priority;
 import tw.sunlittown.turrets.model.TargetCategory;
@@ -17,6 +19,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -67,16 +70,23 @@ public final class TurretStorage {
             s.set("placed-at", t.placedAt());
             s.set("level", t.level());
             s.set("ammo", t.ammo());
+            StringBuilder stock = new StringBuilder();
+            for (AmmoAccount.Entry e : t.ammoAccount().entries()) {
+                stock.append(stock.isEmpty() ? "" : ";").append(e.source()).append(':').append(e.rounds());
+            }
             TargetSettings ts = t.settings();
             s.set("enabled", ts.enabled());
             for (TargetCategory c : TargetCategory.values()) {
                 s.set("targets." + c.key(), ts.targets(c));
             }
             s.set("priority", ts.priority().name());
-            if (!t.data().isEmpty()) {
+            if (!t.data().isEmpty() || !stock.isEmpty()) {
                 ConfigurationSection d = s.createSection("data");
                 for (Map.Entry<String, String> e : t.data().entrySet()) {
                     d.set(e.getKey(), e.getValue());
+                }
+                if (!stock.isEmpty()) {
+                    d.set(AMMO_STOCK_KEY, stock.toString());
                 }
             }
         }
@@ -151,14 +161,18 @@ public final class TurretStorage {
                 if (world == null) {
                     throw new IllegalArgumentException("no world");
                 }
+                ConfigurationSection d = s.getConfigurationSection("data");
+                String stock = d == null ? null : d.getString(AMMO_STOCK_KEY);
                 Turret t = new Turret(UUID.fromString(key), s.getString("type", "burst"),
                         UUID.fromString(s.getString("owner", "")), s.getString("owner-name", "?"),
                         new BlockPos(world, s.getInt("x"), s.getInt("y"), s.getInt("z")),
-                        s.getLong("placed-at"), s.getInt("level", 1), s.getLong("ammo", 0), ts);
-                ConfigurationSection d = s.getConfigurationSection("data");
+                        s.getLong("placed-at"), s.getInt("level", 1),
+                        AmmoAccount.of(ammo(stock, Math.max(0, s.getLong("ammo", 0)))), ts);
                 if (d != null) {
                     for (String k : d.getKeys(false)) {
-                        t.data().put(k, d.getString(k));
+                        if (!k.equals(AMMO_STOCK_KEY)) {
+                            t.data().put(k, d.getString(k));
+                        }
                     }
                 }
                 out.add(t);
@@ -166,6 +180,59 @@ public final class TurretStorage {
                 problems.add("turrets.yml entry " + key + " could not be read (" + e.getMessage() + "); skipped, but the data is not deleted");
                 unreadable.put(key, s.getValues(false));
             }
+        }
+        return out;
+    }
+
+    /** Where the old file kept a turret's rounds by kind ({@code "arrow:32;shell:160"}). */
+    public static final String AMMO_STOCK_KEY = "ammo-stock";
+
+    /**
+     * The rounds by kind from the old file. When the kinds don't add up to the turret's total, the difference is free
+     * rounds (more) or is taken from free rounds first (less), as the old plugin did.
+     */
+    static List<AmmoAccount.Entry> ammo(String stock, long total) {
+        Map<String, Long> rounds = new LinkedHashMap<>();
+        if (stock != null) {
+            for (String part : stock.split(";")) {
+                int c = part.lastIndexOf(':');
+                if (c <= 0) {
+                    continue;
+                }
+                try {
+                    long n = Long.parseLong(part.substring(c + 1).trim());
+                    if (n > 0) {
+                        rounds.merge(part.substring(0, c).trim(), n, Math::addExact);
+                    }
+                } catch (NumberFormatException ignored) {
+                    // a broken part is dropped
+                }
+            }
+        }
+        long known = rounds.values().stream().mapToLong(Long::longValue).sum();
+        if (total > known) {
+            rounds.merge(AmmoCatalog.FREE, total - known, Long::sum);
+        } else if (total < known) {
+            long left = known - total;
+            List<String> order = new ArrayList<>();
+            order.add(AmmoCatalog.FREE);
+            order.addAll(rounds.keySet());
+            for (String k : order) {
+                long have = rounds.getOrDefault(k, 0L);
+                long n = Math.min(have, left);
+                if (n > 0) {
+                    left -= n;
+                    if (have - n > 0) {
+                        rounds.put(k, have - n);
+                    } else {
+                        rounds.remove(k);
+                    }
+                }
+            }
+        }
+        List<AmmoAccount.Entry> out = new ArrayList<>();
+        for (Map.Entry<String, Long> e : rounds.entrySet()) {
+            out.add(new AmmoAccount.Entry(e.getKey(), e.getValue(), !AmmoCatalog.FREE.equals(e.getKey())));
         }
         return out;
     }

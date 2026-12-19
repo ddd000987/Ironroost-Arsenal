@@ -259,6 +259,11 @@ public final class WriteQueue {
         heldBack.put(op.key(), new Held(now + pause, pause, String.valueOf(e.getMessage()), warnedAt));
     }
 
+    /** True when the waiting write for this key is one the database refused for its content and is held back. */
+    public synchronized boolean heldBack(String key) {
+        return pending.containsKey(key) && heldBack.containsKey(key);
+    }
+
     /** Writes the database keeps refusing for their content (they stay waiting). */
     public synchronized int heldBackCount() {
         heldBack.keySet().retainAll(pending.keySet());

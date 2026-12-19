@@ -324,7 +324,7 @@ near-turret:
 ammo:
   # Switches ammo as a whole. When off, no turret needs ammo
   enabled: true
-  # Most rounds a turret holds (each type and level can set max-ammo in levels of its turrets/ file)
+  # Most rounds a turret holds (each type and level can set max-ammo in levels of its turrets/ file; at most 1000000000)
   default-capacity: 576
   # Turrets of players with ironroost.turret.ammo.infinite need no ammo
   infinite-permission: true
@@ -349,30 +349,7 @@ ammo:
   # Starting ammo (starting-ammo in turrets/) only comes with brand-new turret items (from /ir turret give).
   # A turret picked up and placed again gets none, so it can't be farmed. false = every time it is placed
   starting-ammo-only-new-items: true
-  # The ammo list. Codes (for example arrow) are yours to pick (lowercase letters, digits, _ and -); weapons/ and turrets/ use them.
-  #   material      item material
-  #   rounds        rounds per item
-  #   custom        true = only the special item from /ir turret giveammo counts (not ordinary items of that material)
-  #   display-name  the special item's name (MiniMessage), the same for every player. Unset = ammo-items.<code>.name
-  #   lore          its description. Unset = ammo-items.<code>.lore in the language files
-  #   item-model    its model (for resource packs); empty = the item's own look
-  #   glow          make it glow
-  items:
-    arrow:
-      material: ARROW
-      rounds: 1
-    spectral:
-      material: SPECTRAL_ARROW
-      rounds: 2
-    shell:
-      material: IRON_NUGGET
-      rounds: 32
-      custom: true
-      item-model: ""
-      glow: true
-    tnt:
-      material: TNT
-      rounds: 4
+  # The ammo kinds themselves (their codes, items and rounds per item) are in ammo.yml.
 
 # ---------------------------------------------------------------- Upgrades
 # The stats and price of each level are in levels of the turrets/ files.

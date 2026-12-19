@@ -11,10 +11,42 @@ import tw.sunlittown.turrets.type.TurretType;
 import java.util.List;
 import java.util.random.RandomGenerator;
 
-/** Everything an attack needs for one volley. */
+/**
+ * Everything an attack needs for one volley. An attack calls {@link #fired()} once for every shot it really fires
+ * (a shot leaves the muzzle, a shell is launched, a friend is really healed): only those are paid for.
+ */
 public record FireContext(Turret turret, TurretType type, LevelStats stats, Location muzzle,
                           List<LivingEntity> targets, Damager damager, Effects effects, CombatHooks hooks,
-                          RandomGenerator random) {
+                          RandomGenerator random, Volley volley) {
+
+    /** Counts the shots of one volley. */
+    public static final class Volley {
+        private int fired;
+
+        public int fired() {
+            return fired;
+        }
+    }
+
+    public FireContext(Turret turret, TurretType type, LevelStats stats, Location muzzle, List<LivingEntity> targets,
+                       Damager damager, Effects effects, CombatHooks hooks, RandomGenerator random) {
+        this(turret, type, stats, muzzle, targets, damager, effects, hooks, random, new Volley());
+    }
+
+    /**
+     * One shot was really fired. Never more than the volley's targets: a shot beyond what was paid for in advance
+     * isn't counted.
+     */
+    public void fired() {
+        if (volley.fired < targets.size()) {
+            volley.fired++;
+        }
+    }
+
+    /** Shots really fired so far in this volley. */
+    public int shotsFired() {
+        return volley.fired;
+    }
 
     /**
      * Applies damage modifiers, deals the damage (marked as turret damage, see {@link TurretDamage}) and

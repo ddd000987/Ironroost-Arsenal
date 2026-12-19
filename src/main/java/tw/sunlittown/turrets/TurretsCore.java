@@ -35,6 +35,9 @@ import tw.sunlittown.turrets.combat.FilterChain;
 import tw.sunlittown.turrets.combat.TargetSelector;
 import tw.sunlittown.turrets.combat.TurretTicker;
 import tw.sunlittown.turrets.combat.filter.BuiltinFilters;
+import tw.sunlittown.ironroost.ammo.AmmoCatalog;
+import tw.sunlittown.ironroost.ammo.AmmoRules;
+import tw.sunlittown.turrets.ammo.AmmoConfig;
 import tw.sunlittown.turrets.ammo.AmmoService;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.config.Languages;
@@ -100,6 +103,7 @@ public final class TurretsCore {
     private final Menus menus;
     private final RuleBook rules;
     private final AmmoService ammo;
+    private Map<String, AmmoRules> droneAmmo = Map.of();
     private final UpgradeService upgrades;
     private final TurretDisplays displays;
     private final TargetSelector selector;
@@ -194,6 +198,9 @@ public final class TurretsCore {
     public Menus menus() { return menus; }
     public RuleBook rules() { return rules; }
     public AmmoService ammo() { return ammo; }
+
+    /** Each drone type's ammo rules (read from drones/ against ammo.yml). */
+    public Map<String, AmmoRules> droneAmmo() { return droneAmmo; }
     public UpgradeService upgrades() { return upgrades; }
     public TurretDisplays displays() { return displays; }
     public TurretHealth health() { return health; }
@@ -244,6 +251,16 @@ public final class TurretsCore {
         }
         store = new TurretStore(storage, platform::sync, platform.logger());
         store.onReloaded(this::reloadedFromDatabase);
+        ammo.setBarrier(new AmmoService.SaveBarrier() {
+            public boolean failing(java.util.UUID unitId) {
+                StorageService s = storage;
+                return s != null && !s.closed() && (s.queue().failing() || s.queue().heldBack(TurretStore.KEY_PREFIX + unitId));
+            }
+
+            public void saveThen(java.util.UUID unitId, Runnable then) {
+                saveUnitThen(then);
+            }
+        });
         List<String> loadProblems = new ArrayList<>();
         List<Turret> loaded;
         try {
@@ -429,6 +446,27 @@ public final class TurretsCore {
         service.forget(t);
     }
 
+    /**
+     * The write barrier of plan section 4.4: queues every change now, writes the queue on another thread, then runs
+     * {@code then} on the main thread, whether the writes went through or failed (they are kept and tried again, and
+     * kept on disk at shutdown). Used before items leave a turret.
+     */
+    void saveUnitThen(Runnable then) {
+        StorageService s = storage;
+        if (s == null || s.closed()) {
+            then.run();
+            return;
+        }
+        requestSave();
+        platform.async(() -> {
+            try {
+                s.queue().drain(true);
+            } finally {
+                platform.sync(then);
+            }
+        });
+    }
+
     /** Saves every turret that changed (and every removal) soon, off the main thread. */
     public void requestSave() {
         if (storage == null || storage.closed()) {
@@ -449,7 +487,9 @@ public final class TurretsCore {
     /** Everything read from the files, checked, and not in use yet. */
     private record Loaded(YamlConfiguration config, Settings settings, Languages languages, YamlConfiguration menus,
                           Map<String, WeaponDef> weapons, Map<String, TurretType> types, Map<String, UnitTypeDef> drones,
-                          ConfigProblems problems, StorageSettings storage, ConfigProblems storageProblems) {
+                          ConfigProblems problems, StorageSettings storage, ConfigProblems storageProblems,
+                          AmmoConfig ammoConfig, AmmoCatalog ammoCatalog, Map<String, AmmoRules> turretAmmo,
+                          Map<String, AmmoRules> droneAmmo) {
     }
 
     /**
@@ -469,6 +509,10 @@ public final class TurretsCore {
         Map<String, UnitTypeDef> readDrones = Map.of();
         ConfigProblems storageFound = new ConfigProblems();
         StorageSettings readStorage = StorageSettings.DEFAULTS;
+        AmmoConfig readAmmoConfig = null;
+        AmmoCatalog readCatalog = null;
+        Map<String, AmmoRules> readTurretAmmo = Map.of();
+        Map<String, AmmoRules> readDroneAmmo = Map.of();
         try {
             Files.createDirectories(dir);
             config = loadMerged("config.yml", found);
@@ -491,6 +535,17 @@ public final class TurretsCore {
                 found.add("turrets/ has no usable turret type");
             }
             readDrones = new DroneTypeLoader(w::get, weapons::behavior).load(readFolder("drones", found), globals, found);
+
+            // ammo: the kinds of ammo.yml, then every unit type's rules checked against them (an unknown kind is an
+            // error that refuses the reload, never a reason to take every kind)
+            readAmmoConfig = AmmoConfig.read(config, found);
+            readCatalog = AmmoCatalog.read(loadMerged(AmmoCatalog.FILE, found), platform.inventories()::isItem, found);
+            readTurretAmmo = AmmoService.readRules(readCatalog, readTypes.values(), readAmmoConfig.defaultCapacity(), found);
+            Map<String, AmmoRules> droneAmmo = new LinkedHashMap<>();
+            for (UnitTypeDef d : readDrones.values()) {
+                droneAmmo.put(d.id(), readCatalog.rules(d.settings().getConfigurationSection("ammo"), d.file(), found));
+            }
+            readDroneAmmo = droneAmmo;
         } catch (IOException e) {
             ConfigProblems.error(found, "Reading the settings failed: " + e.getMessage());
         }
@@ -500,7 +555,14 @@ public final class TurretsCore {
         if (readLanguages == null) {
             readLanguages = languages != null ? languages : bundledLanguagesOnly(found);
         }
-        return new Loaded(config, readSettings, readLanguages, menuYaml, readWeapons, readTypes, readDrones, found, readStorage, storageFound);
+        if (readAmmoConfig == null) {
+            readAmmoConfig = ammo.config() != null ? ammo.config() : AmmoConfig.read(new YamlConfiguration(), found);
+        }
+        if (readCatalog == null) {
+            readCatalog = ammo.catalog();
+        }
+        return new Loaded(config, readSettings, readLanguages, menuYaml, readWeapons, readTypes, readDrones, found, readStorage,
+                storageFound, readAmmoConfig, readCatalog, readTurretAmmo, readDroneAmmo);
     }
 
     /** Puts what {@link #readFiles} read in use. */
@@ -519,6 +581,8 @@ public final class TurretsCore {
         }
         catalog = new UnitCatalog(catalog.version() + 1, l.weapons(), units);
         rules.load(l.config(), types.all(), found);
+        ammo.load(l.ammoConfig(), l.ammoCatalog(), l.turretAmmo());
+        droneAmmo = l.droneAmmo();
         loadFeatures(l.config(), found);
         problems = List.copyOf(found);
     }
@@ -576,7 +640,6 @@ public final class TurretsCore {
     /** Ammo, upgrades and the floating text (read after the types, which they look at). */
     private void loadFeatures(YamlConfiguration config, List<String> found) {
         money = MoneyConfig.read(config, found);
-        ammo.load(config, types.all(), found);
         upgrades.load(config, types.all(), found);
         displays.load(config, found);
         siege.load(types.all(), found);
@@ -665,8 +728,9 @@ public final class TurretsCore {
         if (defaults == null) {
             return;
         }
-        boolean changed = offerNewListEntries(y, defaults);
-        List<String> ownLists = OWN_LISTS.stream().filter(y::isConfigurationSection).toList();
+        List<String> fileLists = ownLists(file);
+        boolean changed = offerNewListEntries(y, defaults, file, fileLists);
+        List<String> ownLists = fileLists.stream().filter(y::isConfigurationSection).toList();
         for (String key : defaults.getKeys(true)) {
             if (ownLists.stream().anyMatch(list -> key.startsWith(list + "."))) {
                 continue;
@@ -690,14 +754,22 @@ public final class TurretsCore {
      * Lists the server owner fills in themselves (ammo kinds, limit tiers): once the file has the list,
      * entries they deleted are not added back.
      */
-    static final List<String> OWN_LISTS = List.of("ammo.items", "limits.tiers");
+    static final Map<String, List<String>> OWN_LISTS = Map.of("config.yml", List.of("limits.tiers"), "ammo.yml", List.of("items"));
+
+    private List<String> ownLists(Path file) {
+        String name = platform.dataFolder().relativize(file).toString().replace('\\', '/');
+        return OWN_LISTS.getOrDefault(name, List.of());
+    }
 
     /**
      * Adds entries that a newer version put into one of {@link #OWN_LISTS} (e.g. a new ammo kind) once, so a
      * server updating the plugin gets them, while an entry the owner deleted stays deleted.
      */
-    private boolean offerNewListEntries(YamlConfiguration y, YamlConfiguration defaults) {
-        if (OWN_LISTS.stream().noneMatch(defaults::isConfigurationSection)) {
+    private boolean offerNewListEntries(YamlConfiguration y, YamlConfiguration defaults, Path file, List<String> lists) {
+        // entries of config.yml are remembered as "list.entry", those of other files as "file:list.entry"
+        String name = platform.dataFolder().relativize(file).toString().replace('\\', '/');
+        String prefix = name.equals("config.yml") ? "" : name + ":";
+        if (lists.stream().noneMatch(defaults::isConfigurationSection)) {
             return false;
         }
         Path marker = platform.dataFolder().resolve("data").resolve("bundled-list-entries.txt");
@@ -715,14 +787,14 @@ public final class TurretsCore {
         }
         boolean changed = false;
         boolean markerChanged = !Files.exists(marker);
-        for (String list : OWN_LISTS) {
+        for (String list : lists) {
             var d = defaults.getConfigurationSection(list);
             if (d == null) {
                 continue;
             }
             for (String entry : d.getKeys(false)) {
                 String key = list + "." + entry;
-                if (!offered.add(key)) {
+                if (!offered.add(prefix + key)) {
                     continue;
                 }
                 markerChanged = true;

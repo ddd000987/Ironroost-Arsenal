@@ -21,11 +21,13 @@ targeting:
 ammo:
   # Whether it needs ammo. false = it fires without ammo
   required: true
-  # Which ammo it takes (codes from ammo.items in config.yml). Unset or [] = all of them
+  # Which ammo it takes, used up in this order after free rounds (codes from ammo.yml).
+  # To take every kind of ammo.yml instead, leave items out and set accept-all: true
   items:
     - arrow
     - spectral
     - shell
+    - light
   # Rounds used per target hit
   rounds-per-shot: 1
 

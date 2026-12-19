@@ -1,0 +1,38 @@
+# The ammo kinds turrets and drones use. Every server sharing a database must have the same ammo.yml.
+# A kind's code (for example arrow) is yours to pick: lowercase letters, digits, _ and - (at most 32 characters,
+# starting with a letter or digit). weapons/, turrets/ and drones/ name kinds by these codes in ammo.items.
+#   material      item material
+#   rounds        rounds one item is worth (1 to 1000000)
+#   custom        true = only the special item from /ir turret giveammo counts, recognised by a mark stored on it
+#                 (never by its name), not ordinary items of that material. false = any ordinary item of that
+#                 material (renamed items, items with lore and other plugins' special items never count)
+#   display-name  the special item's name (MiniMessage), the same for every player. Unset = ammo-items.<code>.name
+#   lore          its description. Unset = ammo-items.<code>.lore in the language files
+#   item-model    its model (for resource packs); empty = the item's own look
+#   glow          make it glow
+# An ordinary item can be only one kind (two kinds with the same material need custom: true on one of them).
+# Changing a kind's rounds changes what the rounds already in turrets are worth when taken out, so think twice.
+# Deleting a kind keeps the rounds of it already put in; they are not fired and can't come out until it is back.
+items:
+  arrow:
+    material: ARROW
+    rounds: 1
+  spectral:
+    material: SPECTRAL_ARROW
+    rounds: 2
+  shell:
+    material: IRON_NUGGET
+    rounds: 32
+    custom: true
+    item-model: ""
+    glow: true
+  tnt:
+    material: TNT
+    rounds: 4
+  # A box of light rounds for machine guns, shared by turrets and drones
+  light:
+    material: IRON_NUGGET
+    rounds: 32
+    custom: true
+    item-model: ""
+    glow: false

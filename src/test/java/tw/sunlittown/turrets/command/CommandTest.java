@@ -213,7 +213,7 @@ class CommandTest {
         assertTrue(admin.lastMessage().contains("arrow"), admin.lastMessage());
         run(bob, "giveammo Bob arrow");
         assertEquals(t.msg("command.no-permission"), bob.lastMessage());
-        assertEquals(List.of("arrow", "spectral", "shell", "tnt"),
+        assertEquals(List.of("arrow", "spectral", "shell", "tnt", "light"),
                 cmd.onTabComplete(admin.player, command, "st", new String[]{"giveammo", "Bob", ""}));
     }
 

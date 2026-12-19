@@ -497,9 +497,21 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
             return null;
         }
         var pdc = item.getPersistentDataContainer();
-        String ammo = pdc.get(ammoKey, PersistentDataType.STRING);
-        boolean tagged = ammo != null || pdc.has(typeKey) || !pdc.isEmpty() || special(item);
-        return new Stack(item.getType().name(), ammo, item.getAmount(), tagged);
+        String ammo = null;
+        boolean badMark = false;
+        if (pdc.has(ammoKey)) {
+            try {
+                ammo = pdc.get(ammoKey, PersistentDataType.STRING);
+            } catch (IllegalArgumentException e) {
+                ammo = null; // stored as another type of data: not a mark this plugin wrote
+            }
+            badMark = ammo == null || ammo.isBlank();
+            if (badMark) {
+                ammo = null;
+            }
+        }
+        boolean tagged = ammo != null || badMark || pdc.has(typeKey) || !pdc.isEmpty() || special(item);
+        return new Stack(item.getType().name(), ammo, item.getAmount(), tagged, badMark);
     }
 
     /**
@@ -559,13 +571,31 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
     }
 
     @Override
+    public int room(Player p, ItemStack sample) {
+        if (sample == null || sample.isEmpty()) {
+            return 0;
+        }
+        int max = sample.getMaxStackSize();
+        long room = 0;
+        for (int slot = 0; slot <= 35; slot++) {
+            ItemStack in = p.getInventory().getItem(slot);
+            if (in == null || in.isEmpty()) {
+                room += max;
+            } else if (in.isSimilar(sample)) {
+                room += Math.max(0, max - in.getAmount());
+            }
+        }
+        return (int) Math.min(Integer.MAX_VALUE, room);
+    }
+
+    @Override
     public ItemStack plain(String material, int amount) {
         Material m = Material.matchMaterial(material);
         return ItemStack.of(m == null ? Material.STONE : m, Math.max(1, amount));
     }
 
     @Override
-    public ItemStack ammo(tw.sunlittown.turrets.ammo.AmmoItem a, int amount, Component name, List<Component> lore) {
+    public ItemStack ammo(tw.sunlittown.ironroost.ammo.AmmoItem a, int amount, Component name, List<Component> lore) {
         ItemStack item = plain(a.material(), amount);
         ItemMeta meta = item.getItemMeta();
         if (name != null) {

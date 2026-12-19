@@ -61,7 +61,7 @@ class CoreIndependenceTest {
     @Test
     void weaponConfigAndStorageClassesUseNoTurretOrServerClasses() throws IOException {
         List<String> found = new ArrayList<>();
-        for (String dir : new String[] {"weapon", "config", "store"}) {
+        for (String dir : new String[] {"weapon", "config", "store", "ammo"}) {
             try (Stream<Path> files = Files.walk(Path.of("src/main/java/tw/sunlittown/ironroost", dir))) {
                 for (Path f : files.filter(p -> p.toString().endsWith(".java")).toList()) {
                     for (String line : Files.readAllLines(f)) {

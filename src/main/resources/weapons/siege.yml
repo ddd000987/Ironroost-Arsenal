@@ -19,7 +19,7 @@ targeting:
 # Ammo (has no effect when ammo.enabled in config.yml is false)
 ammo:
   required: true
-  # The siege turret takes shells and TNT (codes from ammo.items in config.yml)
+  # The siege turret takes shells and TNT (codes from ammo.yml)
   items:
     - shell
     - tnt

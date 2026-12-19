@@ -1,5 +1,6 @@
 package tw.sunlittown.ironroost.testkit;
 
+import tw.sunlittown.ironroost.ammo.AmmoAccount;
 import tw.sunlittown.ironroost.core.AmmoView;
 import tw.sunlittown.ironroost.core.ChangeResult;
 import tw.sunlittown.ironroost.core.TargetPrefs;
@@ -41,7 +42,8 @@ public final class FakeDronePort implements UnitPort {
         public boolean summoned = true;
         public UnitPosition position = new UnitPosition("world", 0.5, 66, 0.5);
         public TargetPrefs targets = new TargetPrefs(Map.of("players", false, "monsters", true, "animals", false), "closest");
-        public Map<String, Long> rounds = new LinkedHashMap<>();
+        /** The drone's rounds; only the ammo ledger changes them, as for turrets. */
+        public final AmmoAccount ammo = AmmoAccount.empty();
         public final Map<String, String> traits = new LinkedHashMap<>();
         long revision = 1;
         UnitSnapshot last;
@@ -98,7 +100,7 @@ public final class FakeDronePort implements UnitPort {
 
     private UnitSnapshot current(Drone d) {
         UnitSnapshot now = new UnitSnapshot(d.ref, d.revision, d.level, "default", d.hp, d.maxHp, d.wear, d.enabled,
-                d.targets, new AmmoView(d.rounds), d.traits);
+                d.targets, new AmmoView(d.ammo.asMap()), d.traits);
         if (d.last != null && !now.sameStateAs(d.last)) {
             d.revision = d.last.revision() + 1;
             now = now.withRevision(d.revision);

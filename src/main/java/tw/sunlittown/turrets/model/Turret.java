@@ -1,5 +1,7 @@
 package tw.sunlittown.turrets.model;
 
+import tw.sunlittown.ironroost.ammo.AmmoAccount;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -19,15 +21,21 @@ public final class Turret {
     private final BlockPos pos;
     private final long placedAt;
     private int level;
-    private long ammo;
+    private final AmmoAccount ammo;
     private final TargetSettings settings;
     private final Map<String, String> data = new LinkedHashMap<>();
 
     /** Not saved: the server tick at or after which the turret may fire again. */
     private long nextFireTick;
 
+    /** A turret holding {@code ammo} free rounds (see {@link AmmoAccount#ofFree}). */
     public Turret(UUID id, String typeId, UUID owner, String ownerName, BlockPos pos, long placedAt,
                   int level, long ammo, TargetSettings settings) {
+        this(id, typeId, owner, ownerName, pos, placedAt, level, AmmoAccount.ofFree(Math.max(0, ammo)), settings);
+    }
+
+    public Turret(UUID id, String typeId, UUID owner, String ownerName, BlockPos pos, long placedAt,
+                  int level, AmmoAccount ammo, TargetSettings settings) {
         this.id = Objects.requireNonNull(id);
         this.typeId = Objects.requireNonNull(typeId);
         this.owner = Objects.requireNonNull(owner);
@@ -35,7 +43,7 @@ public final class Turret {
         this.pos = Objects.requireNonNull(pos);
         this.placedAt = placedAt;
         this.level = Math.max(1, level);
-        this.ammo = Math.max(0, ammo);
+        this.ammo = Objects.requireNonNull(ammo);
         this.settings = Objects.requireNonNull(settings);
     }
 
@@ -50,8 +58,10 @@ public final class Turret {
     public long placedAt() { return placedAt; }
     public int level() { return level; }
     public void setLevel(int level) { this.level = Math.max(1, level); }
-    public long ammo() { return ammo; }
-    public void setAmmo(long ammo) { this.ammo = Math.max(0, ammo); }
+    /** All rounds the turret holds (the sum of {@link #ammoAccount()}). */
+    public long ammo() { return ammo.total(); }
+    /** The turret's rounds by source. Only the ammo ledger changes them. */
+    public AmmoAccount ammoAccount() { return ammo; }
     public TargetSettings settings() { return settings; }
     /** Free-form saved values for later features (key → text). */
     public Map<String, String> data() { return data; }

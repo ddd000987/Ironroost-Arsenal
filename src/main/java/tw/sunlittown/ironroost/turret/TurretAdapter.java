@@ -11,7 +11,6 @@ import tw.sunlittown.ironroost.core.UnitRef;
 import tw.sunlittown.ironroost.core.UnitSnapshot;
 import tw.sunlittown.turrets.TurretsCore;
 import tw.sunlittown.turrets.ammo.AmmoService;
-import tw.sunlittown.turrets.ammo.AmmoStock;
 import tw.sunlittown.turrets.health.TurretHealth;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Priority;
@@ -55,7 +54,7 @@ public final class TurretAdapter implements UnitPort {
 
     /** Saved data that belongs to one feature each; it is never shown or written as a trait. */
     public static final Set<String> OWNED_KEYS = Set.of(
-            TurretHealth.KEY, AmmoStock.KEY, WEAR_KEY, AmmoService.INFINITE_KEY, AmmoService.OWNER_INFINITE_KEY,
+            TurretHealth.KEY, WEAR_KEY, AmmoService.INFINITE_KEY, AmmoService.OWNER_INFINITE_KEY,
             TrustedList.KEY, RuleBook.PEACE_KEY);
 
     /** Turrets have no permission groups (yet); every turret is in this one. */
@@ -111,7 +110,7 @@ public final class TurretAdapter implements UnitPort {
         double max = health.max(t, type);
         double hp = Math.min(max, health.current(t, type));
         return new UnitSnapshot(ref(t), revision, t.level(), GROUP, hp, max, wear(t), t.settings().enabled(),
-                prefs(t.settings()), new AmmoView(AmmoStock.of(t).all()), traits(t));
+                prefs(t.settings()), new AmmoView(t.ammoAccount().asMap()), traits(t));
     }
 
     private static UnitRef ref(Turret t) {

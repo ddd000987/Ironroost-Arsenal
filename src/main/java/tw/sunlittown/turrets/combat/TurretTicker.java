@@ -108,11 +108,39 @@ public final class TurretTicker implements Runnable {
         if (targets.size() > maxShots) {
             targets = List.copyOf(targets.subList(0, maxShots));
         }
-        FireContext ctx = new FireContext(t, type, stats, muzzle, targets, platform.damager(), platform.effects(),
-                hooks, random);
-        int hits = attack.fire(ctx);
+        // pay in advance (cut the volley to what can be paid), fire, then pay only for the shots really fired
+        List<CombatHooks.Charge> charges = new ArrayList<>();
+        FireContext ctx = null;
+        int hits;
+        try {
+            int allowed = targets.size();
+            for (CombatHooks.Charger c : hooks.chargers) {
+                CombatHooks.Charge charge = c.begin(t, type, allowed);
+                if (charge != null) {
+                    charges.add(charge);
+                    allowed = Math.min(allowed, charge.allowed());
+                }
+            }
+            if (allowed <= 0) {
+                return true;
+            }
+            if (targets.size() > allowed) {
+                targets = List.copyOf(targets.subList(0, allowed));
+            }
+            ctx = new FireContext(t, type, stats, muzzle, targets, platform.damager(), platform.effects(), hooks, random);
+            hits = attack.fire(ctx);
+        } finally {
+            int fired = ctx == null ? 0 : ctx.shotsFired();
+            for (CombatHooks.Charge charge : charges) {
+                try {
+                    charge.settle(fired);
+                } catch (RuntimeException e) {
+                    platform.logger().warning("Error while paying for a volley of turret " + t.shortId() + ": " + e);
+                }
+            }
+        }
         for (CombatHooks.AfterFire a : hooks.afterFire) {
-            a.afterFire(ctx, targets.size(), hits);
+            a.afterFire(ctx, ctx.shotsFired(), hits);
         }
         t.setNextFireTick(tick + stats.cooldownTicks());
         return true;

@@ -33,6 +33,7 @@ public final class BurstAttack implements AttackBehavior {
         for (LivingEntity target : ctx.targets()) {
             boolean hit = ctx.stats().accuracy() >= 1.0 || ctx.random().nextDouble() < ctx.stats().accuracy();
             ctx.effects().beam(ctx.type(), ctx.muzzle(), target, hit);
+            ctx.fired(); // a shot that misses was still fired
             if (hit) {
                 ctx.hit(target, ctx.stats().rollDamage(ctx.random()));
                 hits++;

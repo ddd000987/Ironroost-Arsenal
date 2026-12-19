@@ -6,7 +6,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 import tw.sunlittown.turrets.TurretsCore;
-import tw.sunlittown.turrets.ammo.AmmoItem;
+import tw.sunlittown.ironroost.ammo.AmmoItem;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.config.LocalText;
 import tw.sunlittown.turrets.listener.TurretListener;
@@ -145,7 +145,7 @@ public final class TurretCommand implements TabExecutor {
             lang(s).send(s, "command.player-not-found", "player", args[1]);
             return;
         }
-        var items = core.ammo().config().items();
+        var items = core.ammo().catalog().items();
         AmmoItem a = items.get(args[2].toLowerCase(Locale.ROOT));
         if (a == null) {
             lang(s).send(s, "command.unknown-ammo", "ammo", args[2], "list", String.join(", ", items.keySet()));
@@ -219,7 +219,10 @@ public final class TurretCommand implements TabExecutor {
             lang(s).send(s, "command.bad-rounds", "max", cap);
             return;
         }
-        core.ammo().setByCommand(t, rounds);
+        if (!core.ammo().setByCommand(t, rounds)) {
+            lang(s).send(s, "ammo.busy");
+            return;
+        }
         lang(s).send(s, "setammo.done", "id", t.shortId(), "ammo", t.ammo(), "max", cap);
     }
 
@@ -572,7 +575,7 @@ public final class TurretCommand implements TabExecutor {
                 out.add(p.getName());
             }
         } else if (args.length == 3 && args[0].equalsIgnoreCase("giveammo") && s.hasPermission(P + "giveammo")) {
-            out.addAll(core.ammo().config().items().keySet());
+            out.addAll(core.ammo().catalog().items().keySet());
         } else if (args.length == 3 && args[0].equalsIgnoreCase("sethealth") && s.hasPermission(P + "sethealth")) {
             out.add("full");
         } else if (args.length == 3 && args[0].equalsIgnoreCase("setlevel") && s.hasPermission(P + "setlevel")) {

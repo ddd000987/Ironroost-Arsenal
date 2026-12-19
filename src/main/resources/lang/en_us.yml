@@ -336,6 +336,9 @@ ammo:
   withdrawn: "<green>Took out <white><amount></white> × <ammo><green>; <white><total></white> rounds left."
   withdrawn-all: "<green>Took out <white><amount></white> ammo items; <white><total></white> rounds left."
   empty-notice: "<yellow>Your turret at <world> <x> <y> <z> (id <id>) is out of ammo."
+  busy: "<yellow>The turret is busy right now; try again in a moment."
+  storage-busy: "<yellow>The turret's data can't be saved right now, so ammo can't come out yet. Try again later."
+  inventory-full: "<yellow>Your inventory has no room for that ammo; it stays in the turret."
 
 upgrade:
   none: "-"
@@ -614,6 +617,10 @@ turret-types:
       - "<gray>Poisons what it hits."
       - "<gray>Right-click it after placing to open its menu."
 ammo-items:
+  light:
+    name: "<aqua>Light Ammo Box"
+    lore:
+      - "<gray>Put it in a turret or a drone to add 32 rounds."
   shell:
     name: "<aqua>Turret Shell"
     lore:

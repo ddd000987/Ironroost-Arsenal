@@ -3,7 +3,8 @@ package tw.sunlittown.turrets.platform;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import tw.sunlittown.turrets.ammo.AmmoItem;
+import tw.sunlittown.ironroost.ammo.AmmoItem;
+import tw.sunlittown.ironroost.ammo.AmmoMatcher;
 
 import java.util.List;
 
@@ -17,12 +18,17 @@ public interface PlayerItems {
     int OFF_HAND = 40;
 
     /**
-     * What is in one slot. {@code ammoId} is set for ammo items this plugin made; {@code tagged} is true for
-     * any item that isn't an ordinary one of its material: made by this plugin (turret items too) or another
-     * plugin (stored data), renamed, with lore, a custom model or enchantments. Plain-material matching skips
-     * them, so ammo and item costs never take another plugin's special items.
+     * What is in one slot. {@code ammoId} is the ammo code this plugin stored on it (null if none); {@code badMark}
+     * is true when it carries this plugin's ammo mark but the mark can't be read as a code (another type of data,
+     * blank), and then it is no ammo at all. {@code tagged} is true for any item that isn't an ordinary one of its
+     * material: made by this plugin (turret items too) or another plugin (stored data), renamed, with lore, a
+     * custom model or enchantments. Plain-material matching skips them, so ammo and item costs never take another
+     * plugin's special items.
      */
-    record Stack(String material, String ammoId, int amount, boolean tagged) {
+    record Stack(String material, String ammoId, int amount, boolean tagged, boolean badMark) {
+        public Stack(String material, String ammoId, int amount, boolean tagged) {
+            this(material, ammoId, amount, tagged, false);
+        }
     }
 
     /** Which items count: a plain material (ammoId null), or one of this plugin's ammo items. */
@@ -35,12 +41,13 @@ public interface PlayerItems {
             return a.custom() ? new ItemMatch(a.material(), a.id()) : plain(a.material());
         }
 
+        /** True if the item is this one (for ammo, by the shared rule of {@link AmmoMatcher}). */
         public boolean matches(Stack s) {
-            if (s == null || s.amount() <= 0) {
+            if (s == null || s.amount() <= 0 || s.badMark()) {
                 return false;
             }
             if (ammoId != null) {
-                return ammoId.equals(s.ammoId());
+                return ammoId.equals(s.ammoId()) && material.equals(s.material());
             }
             return !s.tagged() && material.equals(s.material());
         }
@@ -57,6 +64,12 @@ public interface PlayerItems {
 
     /** Takes up to {@code max} matching items; returns how many were taken. */
     int take(Player p, ItemMatch match, int max);
+
+    /**
+     * How many more items like {@code sample} fit in the player's main inventory (slots 0-35): free slots and the
+     * room left on stacks of the same item. Used to keep in a unit what a player couldn't carry.
+     */
+    int room(Player p, ItemStack sample);
 
     /** A plain item of a material. */
     ItemStack plain(String material, int amount);

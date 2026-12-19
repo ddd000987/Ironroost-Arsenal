@@ -136,7 +136,7 @@ class LanguagesTest {
         ItemStack turret = t.core.service().newTurretItem(t.burst(), 1, 1, amy.player);
         assertEquals(burst(), t.platform.itemTexts.get(turret).getFirst());
         assertTrue(t.platform.itemTexts.get(turret).size() > 1, "the description is there too");
-        var shell = t.core.ammo().config().items().get("shell");
+        var shell = t.core.ammo().catalog().get("shell");
         ItemStack ammo = t.core.ammo().make(shell, 1, amy.player);
         assertEquals(Lang.plain(t.core.lang().get("ammo-items.shell.name")), t.platform.itemTexts.get(ammo).getFirst());
     }

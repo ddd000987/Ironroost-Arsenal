@@ -12,7 +12,7 @@ import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tw.sunlittown.turrets.ammo.AmmoStock;
+import tw.sunlittown.ironroost.ammo.AmmoLedger;
 import tw.sunlittown.turrets.listener.CombatListener;
 import tw.sunlittown.turrets.listener.RuleListener;
 import tw.sunlittown.turrets.model.BlockPos;
@@ -156,8 +156,7 @@ class SecondReviewTest {
         FakePlatform.FakeHologram h = t.platform.holograms.get(turret.id());
         String first = h.plain();
 
-        AmmoStock.of(turret).add(AmmoStock.FREE, 5);
-        turret.setAmmo(turret.ammo() + 5);
+        AmmoLedger.grantFree(turret.ammoAccount(), 5);
         t.core.displays().run();
         assertNotEquals(first, h.plain(), "ammo change shows");
 

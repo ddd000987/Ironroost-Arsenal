@@ -121,6 +121,6 @@ public final class DroneTypeLoader {
                     "is missing; add groups.default.levels.1 (or a plain levels.1). This file is skipped"));
             return null;
         }
-        return new UnitTypeDef(UnitKind.DRONE, id, file, weapon, groups);
+        return new UnitTypeDef(UnitKind.DRONE, id, file, weapon, groups, UnitTypes.merged(weapon, y));
     }
 }

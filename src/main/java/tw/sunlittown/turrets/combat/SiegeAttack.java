@@ -149,6 +149,7 @@ public final class SiegeAttack implements AttackBehavior {
             int ticks = (int) Math.round(Math.max(r.minFlightTicks(), Math.min(r.maxFlightTicks(), distance / r.speed())));
             final Location at = land;
             visuals.lob(ctx.muzzle().clone(), at, ticks, r.arcHeight(), r.shell(), () -> land(ctx, r, target, at));
+            ctx.fired(); // paid for once launched, however many it hits where it lands
         }
         return onTarget;
     }

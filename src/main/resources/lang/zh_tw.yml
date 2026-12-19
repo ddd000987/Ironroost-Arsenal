@@ -337,6 +337,9 @@ ammo:
   withdrawn: "<green>拿出 <white><amount></white> 個 <ammo><green>，砲塔剩 <white><total></white> 發。"
   withdrawn-all: "<green>拿出 <white><amount></white> 個彈藥，砲塔剩 <white><total></white> 發。"
   empty-notice: "<yellow>你在 <world> <x> <y> <z> 的砲塔（編號 <id>）沒有彈藥了。"
+  busy: "<yellow>砲塔正在忙，請稍後再試。"
+  storage-busy: "<yellow>砲塔的資料暫時存不進去，所以彈藥還不能拿出來，請稍後再試。"
+  inventory-full: "<yellow>你的背包放不下這些彈藥，它們留在砲塔裡。"
 
 upgrade:
   none: "-"
@@ -615,6 +618,10 @@ turret-types:
       - "<gray>打中會讓目標中毒。"
       - "<gray>放下後右鍵打開選單。"
 ammo-items:
+  light:
+    name: "<aqua>輕型彈藥盒"
+    lore:
+      - "<gray>放進砲塔或無人機可增加 32 發。"
   shell:
     name: "<aqua>砲塔彈匣"
     lore:

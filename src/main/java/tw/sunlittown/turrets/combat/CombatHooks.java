@@ -11,10 +11,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * Places where later features plug into firing without touching the attack code:
  * <ul>
  *   <li>{@link FireGate}: may a turret fire at all now (owner offline, out of ammo, blocked world…)</li>
- *   <li>{@link ShotLimit}: how many targets the next volley may shoot (ammo)</li>
+ *   <li>{@link ShotLimit}: how many targets the next volley may shoot</li>
+ *   <li>{@link Charger}: pays for a volley: sets aside what the planned shots cost, then pays only for the shots
+ *       really fired (ammo)</li>
  *   <li>{@link DamageModifier}: change the damage of one hit (critical hits, armour…)</li>
  *   <li>{@link HitListener}: after a hit landed (potion effects, knockback, damage numbers…)</li>
- *   <li>{@link AfterFire}: after a volley (use up ammo, turn the turret's head…)</li>
+ *   <li>{@link AfterFire}: after a volley has been paid for (turn the turret's head…)</li>
  *   <li>healModifiers / healListeners: the same as damage modifiers and hit listeners, for healing turrets</li>
  *   <li>{@link MissListener}: a shot that missed (damage numbers)</li>
  *   <li>{@link #damageType}: which damage type a hit is dealt as (armour rules may change it)</li>
@@ -43,9 +45,28 @@ public final class CombatHooks {
         void onHit(FireContext ctx, LivingEntity target, double damage);
     }
 
+    /** After a volley. {@code shots} is the shots really fired (and paid for), {@code hits} those that hit. */
     public interface AfterFire {
         String id();
         void afterFire(FireContext ctx, int shots, int hits);
+    }
+
+    /**
+     * Pays for a volley (plan section 4.3). Before firing, {@link #begin} sets aside what up to {@code planned} shots
+     * cost and says how many may fire; after firing, the ticker calls {@link Charge#settle} exactly once with the
+     * shots really fired, also when the attack failed half way, so only those are paid for and the rest is given
+     * back. Returns null when this turret pays nothing.
+     */
+    public interface Charger {
+        String id();
+        Charge begin(Turret turret, TurretType type, int planned);
+    }
+
+    /** What a {@link Charger} set aside: how many shots may fire, and how to pay for those fired. */
+    public record Charge(int allowed, java.util.function.IntConsumer settle) {
+        public void settle(int fired) {
+            settle.accept(fired);
+        }
     }
 
     /** A shot that missed its target. */
@@ -65,6 +86,7 @@ public final class CombatHooks {
     public final List<DamageModifier> damageModifiers = new CopyOnWriteArrayList<>();
     public final List<HitListener> hitListeners = new CopyOnWriteArrayList<>();
     public final List<AfterFire> afterFire = new CopyOnWriteArrayList<>();
+    public final List<Charger> chargers = new CopyOnWriteArrayList<>();
     public final List<DamageModifier> healModifiers = new CopyOnWriteArrayList<>();
     public final List<HitListener> healListeners = new CopyOnWriteArrayList<>();
     public final List<MissListener> missListeners = new CopyOnWriteArrayList<>();

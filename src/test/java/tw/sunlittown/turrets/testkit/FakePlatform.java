@@ -338,8 +338,28 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
         if (s == null || max <= 0) return 0;
         int n = Math.min(max, s.amount());
         if (n == s.amount()) inv(p).remove(slot);
-        else inv(p).put(slot, new Stack(s.material(), s.ammoId(), s.amount() - n, s.tagged()));
+        else inv(p).put(slot, new Stack(s.material(), s.ammoId(), s.amount() - n, s.tagged(), s.badMark()));
         return n;
+    }
+
+    /** Puts exactly this in a slot (for items with a broken mark, renamed items …). */
+    public void putStack(Player p, int slot, Stack s) {
+        inv(p).put(slot, s);
+    }
+
+    /** Room in slots 0-35 for items like {@code sample} (an item this platform made). */
+    public int room(Player p, ItemStack sample) {
+        Stack like = madeItems.get(sample);
+        if (like == null) return 0;
+        int max = maxStack(like.material());
+        int room = 0;
+        for (int slot = 0; slot <= 35; slot++) {
+            Stack in = inv(p).get(slot);
+            if (in == null) room += max;
+            else if (in.material().equals(like.material()) && java.util.Objects.equals(in.ammoId(), like.ammoId())
+                    && in.tagged() == like.tagged() && !in.badMark()) room += Math.max(0, max - in.amount());
+        }
+        return room;
     }
 
     public int count(Player p, ItemMatch match) {
@@ -365,7 +385,7 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     }
 
     public ItemStack plain(String material, int amount) { return made(new Stack(material, null, amount, false)); }
-    public ItemStack ammo(tw.sunlittown.turrets.ammo.AmmoItem a, int amount, Component name, List<Component> lore) {
+    public ItemStack ammo(tw.sunlittown.ironroost.ammo.AmmoItem a, int amount, Component name, List<Component> lore) {
         ItemStack item = made(new Stack(a.material(), a.id(), amount, true));
         List<String> text = new java.util.ArrayList<>();
         text.add(name == null ? "" : Lang.plain(name));
@@ -374,7 +394,7 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
         return item;
     }
     /** Test helper: an ammo item without texts. */
-    public ItemStack ammo(tw.sunlittown.turrets.ammo.AmmoItem a, int amount) { return ammo(a, amount, null, List.of()); }
+    public ItemStack ammo(tw.sunlittown.ironroost.ammo.AmmoItem a, int amount) { return ammo(a, amount, null, List.of()); }
     public int maxStack(String material) { return material.endsWith("_SWORD") ? 1 : material.equals("ENDER_PEARL") ? 16 : 64; }
     public boolean isItem(String material) { return material != null && material.matches("[A-Z_]+") && !material.equals("AIR") && !material.equals("NOT_AN_ITEM"); }
     public Component materialName(String material) { return Component.text(material.toLowerCase(java.util.Locale.ROOT)); }

@@ -120,6 +120,7 @@ public final class HealingAttack implements AttackBehavior {
         for (LivingEntity target : ctx.targets()) {
             ctx.effects().beam(ctx.type(), ctx.muzzle(), target, true);
             if (ctx.heal(target, amount) > 0) {
+                ctx.fired(); // only a friend really healed is paid for
                 healed++;
             }
         }

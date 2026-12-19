@@ -39,38 +39,38 @@ class UpdateFilesTest {
     void oldInstallsGetTheNewKindsOnceAndDeletedOnesStayDeleted(@TempDir Path dir) throws Exception {
         Files.createDirectories(dir.resolve("turrets"));
         Files.writeString(dir.resolve("turrets/burst.yml"), bundledText("turrets/burst.yml"));
-        String config = bundledText("config.yml");
+        String ammoText = bundledText("ammo.yml");
         String oldConfig;
         // drop the whole tnt entry (every line indented under it)
         StringBuilder sb = new StringBuilder();
         boolean skipping = false;
-        for (String line : config.split("\n", -1)) {
-            if (line.equals("    tnt:")) {
+        for (String line : ammoText.split("\n", -1)) {
+            if (line.equals("  tnt:")) {
                 skipping = true;
                 continue;
             }
-            if (skipping && line.startsWith("      ")) {
+            if (skipping && line.startsWith("    ")) {
                 continue;
             }
             skipping = false;
             sb.append(line).append('\n');
         }
         oldConfig = sb.toString();
-        assertFalse(oldConfig.contains("    tnt:"));
-        Files.writeString(dir.resolve("config.yml"), oldConfig);
+        assertFalse(oldConfig.contains("  tnt:"));
+        Files.writeString(dir.resolve("ammo.yml"), oldConfig);
 
         TestCore t = new TestCore(dir);
         assertEquals(List.of(), t.core.problems());
         assertTrue(Files.exists(dir.resolve("turrets/siege.yml")), "new kinds are added");
-        assertTrue(YamlConfiguration.loadConfiguration(dir.resolve("config.yml").toFile()).isConfigurationSection("ammo.items.tnt"),
+        assertTrue(YamlConfiguration.loadConfiguration(dir.resolve("ammo.yml").toFile()).isConfigurationSection("items.tnt"),
                 "the new ammo is added");
         t.core.stop();
 
         Files.delete(dir.resolve("turrets/siege.yml"));
-        Files.writeString(dir.resolve("config.yml"), oldConfig);
+        Files.writeString(dir.resolve("ammo.yml"), oldConfig);
         TestCore again = new TestCore(dir);
         assertFalse(Files.exists(dir.resolve("turrets/siege.yml")), "a kind the owner deleted stays deleted");
-        assertFalse(YamlConfiguration.loadConfiguration(dir.resolve("config.yml").toFile()).isConfigurationSection("ammo.items.tnt"),
+        assertFalse(YamlConfiguration.loadConfiguration(dir.resolve("ammo.yml").toFile()).isConfigurationSection("items.tnt"),
                 "and so does ammo they deleted");
         assertNull(again.core.types().get("siege"));
     }

@@ -1,12 +1,14 @@
 package tw.sunlittown.turrets.ammo;
 
-import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import tw.sunlittown.ironroost.ammo.AmmoAccount;
+import tw.sunlittown.ironroost.ammo.AmmoCatalog;
+import tw.sunlittown.ironroost.ammo.AmmoItem;
+import tw.sunlittown.ironroost.ammo.AmmoLedger;
+import tw.sunlittown.ironroost.ammo.AmmoRules;
 import tw.sunlittown.turrets.TurretService;
 import tw.sunlittown.turrets.combat.CombatHooks;
-import tw.sunlittown.turrets.combat.FireContext;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.config.LocalText;
 import tw.sunlittown.turrets.model.BlockPos;
@@ -16,17 +18,19 @@ import tw.sunlittown.turrets.platform.PlayerItems;
 import tw.sunlittown.turrets.type.TurretType;
 import tw.sunlittown.turrets.type.TypeRegistry;
 
-import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
- * Ammo: which turrets need it, what counts as ammo, putting it in and taking it out, using it up when
- * firing, and giving it back when a turret is taken down. Turrets whose type doesn't need ammo (or when
+ * Ammo on turrets: which turrets need it, putting it in and taking it out from a player's inventory, paying for
+ * shots, and giving it back when a turret is taken down. Every change of rounds goes through the shared
+ * {@link AmmoLedger}, and items are recognised by the shared rule of {@code AmmoMatcher}, so drones (M07) use the
+ * same rules through {@link #depositInto} and {@link #withdrawFrom}. Turrets whose type doesn't need ammo (or when
  * ammo is switched off in config.yml) fire as before.
  */
 public final class AmmoService {
@@ -38,13 +42,42 @@ public final class AmmoService {
     /** Turret data: whether the owner had the infinite-ammo permission when last seen online. */
     public static final String OWNER_INFINITE_KEY = "owner-infinite";
 
+    /**
+     * Writes a unit's state to storage before items leave it (plan section 4.4, write barrier): rounds taken out of a
+     * unit are saved as gone before the items are handed over, so a crash can't leave both.
+     */
+    public interface SaveBarrier {
+        /** True when the database isn't taking this unit's writes right now; taking ammo out waits until it does. */
+        boolean failing(UUID unitId);
+
+        /** Saves the unit as it is now, then runs {@code then} on the main thread (after the write, or after it failed). */
+        void saveThen(UUID unitId, Runnable then);
+
+        SaveBarrier NONE = new SaveBarrier() {
+            public boolean failing(UUID unitId) { return false; }
+            public void saveThen(UUID unitId, Runnable then) { then.run(); }
+        };
+    }
+
+    /** What a deposit or a withdrawal on any unit did. */
+    public record Exchange(AmmoLedger.Outcome outcome, long items, long rounds) {
+        static Exchange of(AmmoLedger.Outcome o) {
+            return new Exchange(o, 0, 0);
+        }
+    }
+
     private final Platform platform;
     private final TypeRegistry types;
     private final TurretService service;
     private final Supplier<Lang> lang;
     private final Map<UUID, Long> lastNotice = new HashMap<>();
+    /** Turrets whose owner was told they ran dry; told again only after they could fire again. */
+    private final Set<UUID> toldEmpty = new HashSet<>();
+    private SaveBarrier barrier = SaveBarrier.NONE;
     private AmmoConfig config;
-    private Map<String, TypeAmmo> typeAmmo = Map.of();
+    private AmmoCatalog catalog = AmmoCatalog.EMPTY;
+    private Map<String, AmmoRules> typeRules = Map.of();
+    private long actions;
 
     public AmmoService(Platform platform, TypeRegistry types, TurretService service, Supplier<Lang> lang) {
         this.platform = platform;
@@ -55,21 +88,40 @@ public final class AmmoService {
 
     public AmmoConfig config() { return config; }
 
-    public void load(YamlConfiguration configFile, Collection<TurretType> allTypes, List<String> problems) {
-        config = AmmoConfig.read(configFile, m -> platform.inventories().isItem(m), problems);
-        Map<String, TypeAmmo> m = new HashMap<>();
-        for (TurretType t : allTypes) {
-            ConfigurationSection s = t.section() == null ? null : t.section().getConfigurationSection("ammo");
-            TypeAmmo ta = config.readType(s, problems, "turrets/" + t.id());
+    /** The ammo kinds of ammo.yml in use. */
+    public AmmoCatalog catalog() { return catalog; }
+
+    public void setBarrier(SaveBarrier barrier) {
+        this.barrier = barrier == null ? SaveBarrier.NONE : barrier;
+    }
+
+    /** Puts settings read (and checked) by the file reader in use. */
+    public void load(AmmoConfig config, AmmoCatalog catalog, Map<String, AmmoRules> typeRules) {
+        this.config = config;
+        this.catalog = catalog;
+        this.typeRules = Map.copyOf(typeRules);
+    }
+
+    /**
+     * Reads each turret type's ammo rules against the catalog, and checks capacities. Problems that would make a type
+     * take more ammo than its file says are errors (see {@link AmmoCatalog#rules}).
+     */
+    public static Map<String, AmmoRules> readRules(AmmoCatalog catalog, Iterable<TurretType> all, long defaultCapacity,
+                                                   List<String> problems) {
+        Map<String, AmmoRules> m = new HashMap<>();
+        for (TurretType t : all) {
+            var s = t.section() == null ? null : t.section().getConfigurationSection("ammo");
+            m.put(t.id(), catalog.rules(s, "turrets/" + t.id(), problems));
             for (int level = 1; level <= t.maxLevel(); level++) {
-                double cap = t.stats(level).extra("max-ammo", config.defaultCapacity());
-                if (cap < 0) {
-                    problems.add("turrets/" + t.id() + ".levels." + level + ".max-ammo: " + (long) cap + " can't be below 0");
+                double cap = t.stats(level).extra("max-ammo", defaultCapacity);
+                if (cap < 0 || cap > AmmoConfig.MAX_CAPACITY) {
+                    tw.sunlittown.ironroost.config.ConfigProblems.error(problems, tw.sunlittown.ironroost.config.ConfigProblems.format(
+                            "turrets/" + t.id(), "levels." + level + ".max-ammo", (long) cap,
+                            "must be from 0 to " + AmmoConfig.MAX_CAPACITY));
                 }
             }
-            m.put(t.id(), ta);
         }
-        typeAmmo = Map.copyOf(m);
+        return m;
     }
 
     /** Plugs ammo into firing, placing and removing. */
@@ -77,22 +129,13 @@ public final class AmmoService {
         hooks.gates.add(new CombatHooks.FireGate() {
             public String id() { return "ammo"; }
             public boolean canFire(Turret t, TurretType type) {
-                return !usesAmmo(t, type) || t.ammo() >= rules(type).roundsPerShot();
+                return !usesAmmo(t, type) || AmmoLedger.affordableShots(t.ammoAccount(), rules(type), catalog) > 0;
             }
         });
-        hooks.shotLimits.add(new CombatHooks.ShotLimit() {
+        hooks.chargers.add(new CombatHooks.Charger() {
             public String id() { return "ammo"; }
-            public int maxShots(Turret t, TurretType type) {
-                if (!usesAmmo(t, type)) {
-                    return Integer.MAX_VALUE;
-                }
-                return (int) Math.min(Integer.MAX_VALUE, t.ammo() / rules(type).roundsPerShot());
-            }
-        });
-        hooks.afterFire.add(new CombatHooks.AfterFire() {
-            public String id() { return "ammo"; }
-            public void afterFire(FireContext ctx, int shots, int hits) {
-                useUp(ctx.turret(), ctx.type(), shots);
+            public CombatHooks.Charge begin(Turret t, TurretType type, int planned) {
+                return charge(t, type, planned);
             }
         });
         service.placeListeners.add(this::fillStartingAmmo);
@@ -101,8 +144,8 @@ public final class AmmoService {
 
     // ------------------------------------------------------------------ rules
 
-    public TypeAmmo rules(TurretType type) {
-        return type == null ? TypeAmmo.NONE : typeAmmo.getOrDefault(type.id(), TypeAmmo.NONE);
+    public AmmoRules rules(TurretType type) {
+        return type == null ? AmmoRules.NONE : typeRules.getOrDefault(type.id(), AmmoRules.NONE);
     }
 
     /** True if this type of turret needs ammo on this server. */
@@ -122,22 +165,14 @@ public final class AmmoService {
         return Math.max(0, (long) type.stats(t.level()).extra("max-ammo", config.defaultCapacity()));
     }
 
-    /** The ammo kinds this type takes, in the order listed. */
+    /** Rounds this turret can fire now (rounds of kinds it doesn't take are kept but not counted). */
+    public long usable(Turret t, TurretType type) {
+        return AmmoLedger.usable(t.ammoAccount(), rules(type), catalog);
+    }
+
+    /** The ammo kinds this type takes, in the order they are used up. */
     public List<AmmoItem> accepted(TurretType type) {
-        List<AmmoItem> out = new ArrayList<>();
-        TypeAmmo r = rules(type);
-        if (r.items().isEmpty()) {
-            out.addAll(config.items().values().stream()
-                    .sorted(java.util.Comparator.comparing(AmmoItem::id)).toList());
-        } else {
-            for (String id : r.items()) {
-                AmmoItem a = config.items().get(id);
-                if (a != null) {
-                    out.add(a);
-                }
-            }
-        }
-        return out;
+        return rules(type).accepted(catalog);
     }
 
     public boolean isInfinite(Turret t) {
@@ -182,26 +217,41 @@ public final class AmmoService {
 
     // ------------------------------------------------------------------ firing
 
-    void useUp(Turret t, TurretType type, int shots) {
-        if (shots <= 0 || !usesAmmo(t, type)) {
-            return;
+    /**
+     * Sets aside what up to {@code planned} shots cost (cut to what the turret can pay), and pays for the shots
+     * really fired when the volley ends (plan section 4.3). Null when this turret doesn't pay for shots.
+     */
+    CombatHooks.Charge charge(Turret t, TurretType type, int planned) {
+        if (planned <= 0 || !usesAmmo(t, type)) {
+            return null;
         }
-        long perShot = rules(type).roundsPerShot();
-        AmmoStock stock = AmmoStock.of(t);
-        stock.take(shots * perShot, rules(type).items());
-        stock.save(t);
-        service.turrets().markDirty();
-        if (t.ammo() < perShot) {
-            notifyEmpty(t);
+        AmmoRules r = rules(type);
+        AmmoAccount acc = t.ammoAccount();
+        long perShot = r.roundsPerShot();
+        int allowed = (int) Math.min(planned, AmmoLedger.affordableShots(acc, r, catalog));
+        AmmoLedger.Reservation res = allowed <= 0 ? null
+                : AmmoLedger.reserve(acc, t.id() + ":" + (++actions), allowed * perShot, r, catalog);
+        if (res == null) {
+            return new CombatHooks.Charge(0, fired -> { });
         }
+        return new CombatHooks.Charge(allowed, fired -> {
+            AmmoLedger.Settled s = AmmoLedger.commit(acc, res, Math.min(Math.max(0, fired), allowed) * perShot);
+            if (s.used() > 0) {
+                service.turrets().markDirty();
+            }
+            if (AmmoLedger.affordableShots(acc, r, catalog) <= 0) {
+                notifyEmpty(t);
+            }
+        });
     }
 
     private void notifyEmpty(Turret t) {
-        if (!config.notifyOwnerWhenEmpty()) {
+        if (!config.notifyOwnerWhenEmpty() || !toldEmpty.add(t.id())) {
             return;
         }
         Player owner = platform.player(t.owner());
         if (owner == null) {
+            toldEmpty.remove(t.id()); // tell them when they are back and it is still empty
             return;
         }
         long now = platform.nowMillis();
@@ -214,17 +264,20 @@ public final class AmmoService {
                 "x", t.pos().x(), "y", t.pos().y(), "z", t.pos().z());
     }
 
+    /** After rounds were added: the turret can fire again, so running dry again is news again. */
+    private void refilled(Turret t, TurretType type) {
+        if (AmmoLedger.affordableShots(t.ammoAccount(), rules(type), catalog) > 0) {
+            toldEmpty.remove(t.id());
+        }
+    }
+
     private void fillStartingAmmo(Turret t) {
         TurretType type = types.get(t.typeId());
         if (!needsAmmo(type) || (config.startingAmmoOnlyNewItems() && service.placingUsedItem())) {
             return;
         }
         long start = Math.min(rules(type).startingAmmo(), capacity(t, type));
-        if (start > 0) {
-            AmmoStock s = AmmoStock.of(t);
-            s.add(AmmoStock.FREE, start);
-            s.save(t);
-        }
+        AmmoLedger.grantFree(t.ammoAccount(), start);
     }
 
     // ------------------------------------------------------------------ who may do what
@@ -237,7 +290,80 @@ public final class AmmoService {
         return t.owner().equals(p.getUniqueId()) || service.isAdmin(p) || config.trustedCanWithdraw();
     }
 
-    // ------------------------------------------------------------------ putting in and taking out
+    // ------------------------------------------------------------------ any unit (turrets now, drones in M07)
+
+    /**
+     * Puts up to {@code maxItems} items of one kind from the player's inventory into a unit: as many as the player
+     * has, as asked, and as fit whole under the capacity, never part of an item. If {@code slot} is 0 or more, only
+     * that slot is used (and only if it really holds that kind). The items are taken first, then exactly their
+     * rounds are added.
+     */
+    public Exchange depositInto(Player p, AmmoAccount acc, long capacity, AmmoRules r, AmmoItem a, long maxItems, int slot) {
+        AmmoLedger.Outcome can = AmmoLedger.canDeposit(acc, a, capacity, r, catalog);
+        if (can != AmmoLedger.Outcome.DONE) {
+            return Exchange.of(can);
+        }
+        PlayerItems inv = platform.inventories();
+        PlayerItems.ItemMatch match = PlayerItems.ItemMatch.of(a);
+        int have;
+        if (slot >= 0) {
+            PlayerItems.Stack s = inv.slot(p, slot);
+            have = match.matches(s) ? s.amount() : 0;
+        } else {
+            have = inv.count(p, match);
+        }
+        if (have <= 0) {
+            return Exchange.of(AmmoLedger.Outcome.NONE);
+        }
+        int want = (int) Math.min(Math.min(have, Math.max(0, maxItems)), AmmoLedger.room(acc, a, capacity));
+        if (want <= 0) {
+            return Exchange.of(AmmoLedger.Outcome.FULL);
+        }
+        int taken = slot >= 0 ? inv.takeSlot(p, slot, want) : inv.take(p, match, want);
+        if (taken <= 0) {
+            return Exchange.of(AmmoLedger.Outcome.NONE);
+        }
+        long rounds = AmmoLedger.credit(acc, a, taken);
+        return new Exchange(AmmoLedger.Outcome.DONE, taken, rounds);
+    }
+
+    /**
+     * Takes up to {@code maxItems} whole items of one kind out of a unit, no more than fit in the player's inventory
+     * (the rest stays in the unit). Returns what was taken out; the caller hands it over with {@link #handOver}.
+     */
+    public Exchange withdrawFrom(Player p, AmmoAccount acc, AmmoItem a, long maxItems) {
+        if (acc.closed()) {
+            return Exchange.of(AmmoLedger.Outcome.CLOSED);
+        }
+        if (acc.busy()) {
+            return Exchange.of(AmmoLedger.Outcome.BUSY);
+        }
+        long can = AmmoLedger.withdrawable(acc, a);
+        if (can <= 0) {
+            return Exchange.of(AmmoLedger.Outcome.NONE);
+        }
+        long fits = platform.inventories().room(p, make(a, 1, p));
+        long items = Math.min(Math.min(Math.max(0, maxItems), can), fits);
+        if (items <= 0) {
+            return Exchange.of(AmmoLedger.Outcome.FULL);
+        }
+        long taken = AmmoLedger.withdraw(acc, a, items);
+        return new Exchange(AmmoLedger.Outcome.DONE, taken, Math.multiplyExact(taken, a.rounds()));
+    }
+
+    /** Gives items to a player (if they are still online), dropping what doesn't fit at {@code dropAt}. */
+    public void handOver(UUID playerId, AmmoItem a, long items, BlockPos dropAt) {
+        Player p = platform.player(playerId);
+        if (p == null) {
+            if (dropAt != null) {
+                dropItems(dropAt, a, items, null);
+            }
+            return;
+        }
+        giveItems(p, a, items, dropAt);
+    }
+
+    // ------------------------------------------------------------------ putting in and taking out of turrets
 
     /** The ammo kind an inventory slot holds, if this turret takes it; else null. */
     public AmmoItem kindIn(Player p, int slot, TurretType type) {
@@ -255,8 +381,7 @@ public final class AmmoService {
 
     /** How many items of a kind still fit. */
     public long room(Turret t, TurretType type, AmmoItem a) {
-        long space = capacity(t, type) - t.ammo();
-        return space <= 0 ? 0 : space / a.rounds();
+        return AmmoLedger.room(t.ammoAccount(), a, capacity(t, type));
     }
 
     /**
@@ -265,7 +390,7 @@ public final class AmmoService {
      */
     public int deposit(Player p, Turret t, AmmoItem a, int maxItems, int slot) {
         TurretType type = types.get(t.typeId());
-        if (!needsAmmo(type) || !rules(type).accepts(a.id())) {
+        if (!needsAmmo(type) || a == null || !rules(type).accepts(a.id(), catalog)) {
             lang.get().send(p, "ammo.not-accepted");
             return 0;
         }
@@ -273,30 +398,21 @@ public final class AmmoService {
             lang.get().send(p, "ammo.no-deposit");
             return 0;
         }
-        PlayerItems inv = platform.inventories();
-        PlayerItems.ItemMatch match = PlayerItems.ItemMatch.of(a);
-        int have = slot >= 0 ? (match.matches(inv.slot(p, slot)) ? inv.slot(p, slot).amount() : 0) : inv.count(p, match);
-        if (have <= 0) {
-            lang.get().send(p, "ammo.none-carried", "ammo", name(a));
-            return 0;
+        long cap = capacity(t, type);
+        Exchange e = depositInto(p, t.ammoAccount(), cap, rules(type), a, maxItems, slot);
+        switch (e.outcome()) {
+            case DONE -> {
+                service.turrets().markDirty();
+                refilled(t, type);
+                lang.get().send(p, "ammo.deposited", "amount", e.items(), "ammo", name(a), "rounds", e.rounds(),
+                        "total", t.ammo(), "max", cap);
+            }
+            case NONE -> lang.get().send(p, "ammo.none-carried", "ammo", name(a));
+            case FULL -> lang.get().send(p, "ammo.full", "max", cap);
+            case BUSY, CLOSED -> lang.get().send(p, "ammo.busy");
+            default -> lang.get().send(p, "ammo.not-accepted");
         }
-        long fit = room(t, type, a);
-        if (fit <= 0) {
-            lang.get().send(p, "ammo.full", "max", capacity(t, type));
-            return 0;
-        }
-        int want = (int) Math.min(Math.min(have, maxItems), fit);
-        int taken = slot >= 0 ? inv.takeSlot(p, slot, want) : inv.take(p, match, want);
-        if (taken <= 0) {
-            return 0;
-        }
-        AmmoStock stock = AmmoStock.of(t);
-        stock.add(a.id(), taken * a.rounds());
-        stock.save(t);
-        service.turrets().markDirty();
-        lang.get().send(p, "ammo.deposited", "amount", taken, "ammo", name(a), "rounds", taken * a.rounds(),
-                "total", t.ammo(), "max", capacity(t, type));
-        return taken;
+        return (int) e.items();
     }
 
     /** Puts every kind of ammo the player carries into the turret, as much as fits. Returns the items put in. */
@@ -310,123 +426,165 @@ public final class AmmoService {
             lang.get().send(p, "ammo.no-deposit");
             return 0;
         }
-        PlayerItems inv = platform.inventories();
+        long cap = capacity(t, type);
         int total = 0;
         boolean full = false;
         for (AmmoItem a : accepted(type)) {
-            PlayerItems.ItemMatch match = PlayerItems.ItemMatch.of(a);
-            int have = inv.count(p, match);
-            if (have <= 0) {
-                continue;
+            // each kind is worked out again after the one before went in
+            Exchange e = depositInto(p, t.ammoAccount(), cap, rules(type), a, Integer.MAX_VALUE, -1);
+            if (e.outcome() == AmmoLedger.Outcome.BUSY || e.outcome() == AmmoLedger.Outcome.CLOSED) {
+                lang.get().send(p, "ammo.busy");
+                return total;
             }
-            long fit = room(t, type, a);
-            if (fit <= 0) {
-                full = true;
-                continue;
-            }
-            int taken = inv.take(p, match, (int) Math.min(have, fit));
-            if (taken > 0) {
-                AmmoStock stock = AmmoStock.of(t);
-                stock.add(a.id(), taken * a.rounds());
-                stock.save(t);
-                total += taken;
-            }
-            if (taken < have) {
+            if (e.outcome() == AmmoLedger.Outcome.FULL
+                    || (e.outcome() == AmmoLedger.Outcome.DONE && platform.inventories().count(p, PlayerItems.ItemMatch.of(a)) > 0)) {
                 full = true;
             }
+            total += (int) e.items();
         }
         if (total > 0) {
             service.turrets().markDirty();
-            lang.get().send(p, "ammo.deposited-all", "amount", total, "total", t.ammo(), "max", capacity(t, type));
+            refilled(t, type);
+            lang.get().send(p, "ammo.deposited-all", "amount", total, "total", t.ammo(), "max", cap);
         } else {
-            lang.get().send(p, full ? "ammo.full" : "ammo.none-carried-any", "max", capacity(t, type));
+            lang.get().send(p, full ? "ammo.full" : "ammo.none-carried-any", "max", cap);
         }
         return total;
     }
 
-    /** Takes up to {@code maxItems} of one kind out of the turret into the player's inventory. */
+    /** Why taking ammo out of this turret has to wait (it is firing, or the database isn't saving), or null. */
+    private String waitReason(Turret t) {
+        if (t.ammoAccount().busy() || t.ammoAccount().closed()) {
+            return "ammo.busy";
+        }
+        return barrier.failing(t.id()) ? "ammo.storage-busy" : null;
+    }
+
+    /**
+     * Takes up to {@code maxItems} of one kind out of the turret into the player's inventory (no more than fit; the
+     * rest stays in). The turret is saved without them before they are handed over.
+     */
     public int withdraw(Player p, Turret t, AmmoItem a, int maxItems) {
         if (!mayWithdraw(p, t)) {
             lang.get().send(p, "ammo.no-withdraw");
             return 0;
         }
-        AmmoStock stock = AmmoStock.of(t);
-        long items = Math.min(maxItems, stock.get(a.id()) / a.rounds());
-        if (items <= 0) {
+        String wait = waitReason(t);
+        if (wait != null) {
+            lang.get().send(p, wait);
+            return 0;
+        }
+        Exchange e = withdrawFrom(p, t.ammoAccount(), a, maxItems);
+        if (e.outcome() == AmmoLedger.Outcome.FULL) {
+            lang.get().send(p, "ammo.inventory-full");
+            return 0;
+        }
+        if (e.items() <= 0) {
             lang.get().send(p, "ammo.nothing-to-withdraw", "ammo", name(a));
             return 0;
         }
-        stock.remove(a.id(), items * a.rounds());
-        stock.save(t);
         service.turrets().markDirty();
-        giveItems(p, a, items, null);
-        lang.get().send(p, "ammo.withdrawn", "amount", items, "ammo", name(a), "total", t.ammo());
+        UUID who = p.getUniqueId();
+        long items = e.items();
+        long left = t.ammo();
+        barrier.saveThen(t.id(), () -> {
+            handOver(who, a, items, t.pos());
+            Player now = platform.player(who);
+            if (now != null) {
+                lang.get().send(now, "ammo.withdrawn", "amount", items, "ammo", name(a), "total", left);
+            }
+        });
         return (int) items;
     }
 
-    /** Takes every kind that can come out. Returns the items given. */
+    /** Takes every kind that can come out (as much as fits in the inventory). Returns the items taken out. */
     public int withdrawAll(Player p, Turret t) {
         if (!mayWithdraw(p, t)) {
             lang.get().send(p, "ammo.no-withdraw");
             return 0;
         }
-        int total = 0;
-        AmmoStock stock = AmmoStock.of(t);
-        for (AmmoItem a : config.items().values()) {
-            long items = stock.get(a.id()) / a.rounds();
-            if (items > 0) {
-                stock.remove(a.id(), items * a.rounds());
-                giveItems(p, a, items, null);
-                total += (int) Math.min(Integer.MAX_VALUE, items);
-            }
-        }
-        if (total == 0) {
-            lang.get().send(p, "ammo.nothing-to-withdraw-any");
+        String wait = waitReason(t);
+        if (wait != null) {
+            lang.get().send(p, wait);
             return 0;
         }
-        stock.save(t);
-        service.turrets().markDirty();
-        lang.get().send(p, "ammo.withdrawn-all", "amount", total, "total", t.ammo());
-        return total;
-    }
-
-    /** Sets the turret's ammo by command: the new amount is free ammo (can't be taken out). */
-    public void setByCommand(Turret t, long rounds) {
-        AmmoStock s = AmmoStock.of(t);
-        long now = s.total();
-        if (rounds > now) {
-            s.add(AmmoStock.FREE, rounds - now);
-        } else if (rounds < now) {
-            s.take(now - rounds, List.of());
+        Map<AmmoItem, Long> out = new java.util.LinkedHashMap<>();
+        boolean full = false;
+        for (AmmoItem a : catalog.items().values()) {
+            Exchange e = withdrawFrom(p, t.ammoAccount(), a, Long.MAX_VALUE);
+            if (e.outcome() == AmmoLedger.Outcome.FULL) {
+                full = true;
+            } else if (e.items() > 0) {
+                out.put(a, e.items());
+            }
         }
-        s.save(t);
+        if (out.isEmpty()) {
+            lang.get().send(p, full ? "ammo.inventory-full" : "ammo.nothing-to-withdraw-any");
+            return 0;
+        }
         service.turrets().markDirty();
+        UUID who = p.getUniqueId();
+        long total = out.values().stream().mapToLong(Long::longValue).sum();
+        long left = t.ammo();
+        barrier.saveThen(t.id(), () -> {
+            out.forEach((a, n) -> handOver(who, a, n, t.pos()));
+            Player now = platform.player(who);
+            if (now != null) {
+                lang.get().send(now, "ammo.withdrawn-all", "amount", total, "total", left);
+            }
+        });
+        return (int) Math.min(Integer.MAX_VALUE, total);
     }
 
-    /** What a removed turret gives back: the items put in (whole items only; free ammo is lost). */
+    /**
+     * Sets the turret's ammo by command: more is free ammo (can't be taken out); less is used up as if fired. Returns
+     * false while the turret is firing.
+     */
+    public boolean setByCommand(Turret t, long rounds) {
+        TurretType type = types.get(t.typeId());
+        boolean done = AmmoLedger.setTotal(t.ammoAccount(), rounds, rules(type), catalog);
+        if (done) {
+            service.turrets().markDirty();
+            refilled(t, type);
+        }
+        return done;
+    }
+
+    /**
+     * What a removed turret gives back: the whole items put in (free rounds and part of an item are lost). The turret
+     * is saved empty before anything is handed over.
+     */
     private void giveBack(Turret t, TurretService.Removal how, Player by) {
         boolean give = switch (how) {
             case PICKED_UP -> config.returnOnPickUp();
             case BROKEN -> config.returnOnBreak();
             case DESTROYED -> config.dropOnDestroy();
         };
-        AmmoStock stock = AmmoStock.of(t);
+        List<AmmoAccount.Entry> held = AmmoLedger.close(t.ammoAccount());
+        lastNotice.remove(t.id());
+        toldEmpty.remove(t.id());
+        service.turrets().markDirty();
+        Map<AmmoItem, Long> items = new java.util.LinkedHashMap<>();
         if (give) {
-            for (AmmoItem a : config.items().values()) {
-                long items = stock.get(a.id()) / a.rounds();
-                if (items <= 0) {
-                    continue;
-                }
-                if (how == TurretService.Removal.PICKED_UP && by != null) {
-                    giveItems(by, a, items, t.pos());
-                } else {
-                    dropItems(t, a, items);
+            for (AmmoAccount.Entry e : held) {
+                AmmoItem a = catalog.get(e.source());
+                if (a != null && e.rounds() / a.rounds() > 0) {
+                    items.put(a, e.rounds() / a.rounds());
                 }
             }
         }
-        stock.clear();
-        stock.save(t);
-        lastNotice.remove(t.id());
+        if (items.isEmpty()) {
+            return;
+        }
+        UUID to = how == TurretService.Removal.PICKED_UP && by != null ? by.getUniqueId() : null;
+        BlockPos at = t.pos();
+        barrier.saveThen(t.id(), () -> items.forEach((a, n) -> {
+            if (to != null) {
+                handOver(to, a, n, at);
+            } else {
+                dropItems(at, a, n, platform.player(t.owner()));
+            }
+        }));
     }
 
     private void giveItems(Player p, AmmoItem a, long items, BlockPos dropAt) {
@@ -439,13 +597,12 @@ public final class AmmoService {
         }
     }
 
-    private void dropItems(Turret t, AmmoItem a, long items) {
+    private void dropItems(BlockPos at, AmmoItem a, long items, Player reader) {
         int max = Math.max(1, platform.inventories().maxStack(a.material()));
         long left = items;
-        Player owner = platform.player(t.owner());
         while (left > 0) {
             int n = (int) Math.min(left, max);
-            platform.worlds().drop(t.pos(), make(a, n, owner));
+            platform.worlds().drop(at, make(a, n, reader));
             left -= n;
         }
     }
@@ -481,5 +638,10 @@ public final class AmmoService {
             return l.get(key);
         }
         return platform.inventories().materialName(a.material());
+    }
+
+    /** For tests and the per-turret listing: the turret's rounds of one source. */
+    public static long stored(Turret t, String source) {
+        return t.ammoAccount().get(source);
     }
 }

@@ -8,6 +8,13 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tw.sunlittown.ironroost.ammo.AmmoAccount;
+import tw.sunlittown.ironroost.ammo.AmmoCatalog;
+import tw.sunlittown.ironroost.ammo.AmmoItem;
+import tw.sunlittown.ironroost.ammo.AmmoLedger;
+import tw.sunlittown.ironroost.ammo.AmmoRules;
+import tw.sunlittown.ironroost.testkit.FakeDronePort;
+import tw.sunlittown.turrets.platform.PlayerItems;
 import tw.sunlittown.turrets.TurretService;
 import tw.sunlittown.turrets.menu.MenuClick;
 import tw.sunlittown.turrets.menu.MenuView;
@@ -18,6 +25,7 @@ import tw.sunlittown.turrets.testkit.TestCore;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -44,7 +52,7 @@ class AmmoTest {
     }
 
     long stock(Turret turret, String id) {
-        return AmmoStock.of(turret).get(id);
+        return turret.ammoAccount().get(id);
     }
 
     void zombieAt(double x) {
@@ -71,7 +79,7 @@ class AmmoTest {
     void aNewTurretComesWithItsStartingAmmo() {
         Turret turret = t.placeNew(bob, at);
         assertEquals(32, turret.ammo());
-        assertEquals(32, stock(turret, AmmoStock.FREE), "starting ammo can't be taken out");
+        assertEquals(32, stock(turret, AmmoCatalog.FREE), "starting ammo can't be taken out");
         assertEquals(256, ammo().capacity(turret, t.burst()));
     }
 
@@ -234,7 +242,7 @@ class AmmoTest {
         t.platform.putItem(bob.player, 0, "SPECTRAL_ARROW", null, 5);
         MenuView v = openAmmo(bob, turret);
         assertEquals(ARROW, v.buttons().keySet().stream().filter(s -> s >= 9 && s < 45).min(Integer::compare).orElseThrow());
-        assertEquals(2, v.buttons().keySet().stream().filter(s -> s >= 9 && s < 45).count(), "arrow and shell only");
+        assertEquals(3, v.buttons().keySet().stream().filter(s -> s >= 9 && s < 45).count(), "arrow, shell and light only");
         t.core.menus().inventoryClick(new MenuClick(bob.player, v, 54, false, false), 0);
         assertEquals(32, turret.ammo());
     }
@@ -287,8 +295,8 @@ class AmmoTest {
         TestCore again = new TestCore(dir);
         Turret loaded = again.core.turrets().byId(turret.id());
         assertEquals(42, loaded.ammo());
-        assertEquals(10, AmmoStock.of(loaded).get("arrow"));
-        assertEquals(32, AmmoStock.of(loaded).get(AmmoStock.FREE));
+        assertEquals(10, loaded.ammoAccount().get("arrow"));
+        assertEquals(32, loaded.ammoAccount().get(AmmoCatalog.FREE));
     }
 
     @Test
@@ -331,31 +339,35 @@ class AmmoTest {
     void theAmmoListPages() {
         StringBuilder items = new StringBuilder();
         for (int i = 0; i < 40; i++) {
-            items.append("    a").append(i).append(":\n      material: ARROW\n      custom: true\n      rounds: 1\n");
+            items.append("  a").append(i).append(":\n    material: ARROW\n    custom: true\n    rounds: 1\n");
         }
-        t.edit("config.yml", "  items:\n    arrow:", "  items:\n" + items + "    arrow:");
-        t.edit("weapons/burst.yml", "  items:\n    - arrow\n    - spectral\n    - shell\n", "  items: []\n");
+        t.edit("ammo.yml", "items:\n  arrow:", "items:\n" + items + "  arrow:");
+        t.edit("weapons/burst.yml", "  items:\n    - arrow\n    - spectral\n    - shell\n    - light\n", "  accept-all: true\n");
         Turret turret = t.placeNew(bob, at);
         MenuView v = openAmmo(bob, turret);
         assertNotNull(v.at(53), "a next page");
         click(bob, 53, false, false);
         MenuView second = t.platform.openMenus.get(bob.player);
         assertEquals(1, second.pageIndex());
-        assertEquals(44 - 36, second.buttons().keySet().stream().filter(s -> s >= 9 && s < 45).count());
+        assertEquals(45 - 36, second.buttons().keySet().stream().filter(s -> s >= 9 && s < 45).count());
     }
 
     @Test
     void deletedAmmoKindsAreNotAddedBack() throws Exception {
-        t.edit("config.yml", "    spectral:\n      material: SPECTRAL_ARROW\n      rounds: 2\n", "");
-        assertFalse(Files.readString(dir.resolve("config.yml")).contains("SPECTRAL_ARROW"));
-        assertFalse(t.core.ammo().config().items().containsKey("spectral"));
+        t.edit("weapons/burst.yml", "    - spectral\n", "");
+        t.edit("weapons/slowness.yml", "    - spectral\n", "");
+        t.edit("ammo.yml", "  spectral:\n    material: SPECTRAL_ARROW\n    rounds: 2\n", "");
+        assertFalse(Files.readString(dir.resolve("ammo.yml")).contains("SPECTRAL_ARROW"));
+        assertFalse(t.core.ammo().catalog().has("spectral"));
     }
 
     @Test
     void badAmmoSettingsAreReported() {
-        t.edit("config.yml", "      material: SPECTRAL_ARROW", "      material: NOT_AN_ITEM");
-        assertTrue(t.core.problems().stream().anyMatch(p -> p.contains("ammo.items.spectral")), t.core.problems().toString());
-        assertTrue(t.core.problems().stream().anyMatch(p -> p.contains("'spectral'")), "the type is told too");
+        t.edit("ammo.yml", "    material: SPECTRAL_ARROW", "    material: NOT_AN_ITEM");
+        assertTrue(t.core.problems().stream().anyMatch(p -> p.contains("ammo.yml") && p.contains("items.spectral")), t.core.problems().toString());
+        assertTrue(t.core.problems().stream().anyMatch(p -> p.contains("burst") && p.contains("spectral")), "the type is told too");
+        assertFalse(t.core.reloadErrors().isEmpty(), "and the reload is refused, so nothing takes more ammo meanwhile");
+        assertTrue(t.core.ammo().catalog().has("spectral"), "the kinds in use stay");
     }
 
     @Test
@@ -367,5 +379,296 @@ class AmmoTest {
         t.core.service().pickUp(bob.player, turret);
         assertEquals(Map.of(), t.platform.receivedTotals(bob));
         assertEquals(TurretService.Removal.values().length, 3);
+    }
+
+    // ------------------------------------------------------------------ M05 acceptance (plan section 10.1, A01-A06)
+
+    AmmoItem kind(String id) {
+        return ammo().catalog().get(id);
+    }
+
+    /** A01: one stack of light boxes shared by a turret and a drone; each fires and pays from its own rounds. */
+    @Test
+    void a01OneStackFeedsATurretAndADroneEachFromItsOwnRounds() {
+        Turret turret = t.placeNew(bob, at);
+        ammo().setByCommand(turret, 0);
+        FakeDronePort drones = new FakeDronePort();
+        AmmoAccount drone = drones.drone(drones.add(bob.id, "machine_gun").unitId()).ammo;
+        AmmoRules droneRules = new AmmoRules(true, List.of("light"), false, 1, 0);
+        AmmoItem light = kind("light");
+        t.platform.putItem(bob.player, 0, "IRON_NUGGET", "light", 3);
+
+        assertEquals(2, ammo().deposit(bob.player, turret, light, 2, -1));
+        assertEquals(1, ammo().depositInto(bob.player, drone, 128, droneRules, light, 1, -1).items());
+        assertEquals(0, t.platform.carried(bob.player, "IRON_NUGGET", "light"));
+        assertEquals(64, turret.ammo());
+        assertEquals(32, drone.total());
+
+        zombieAt(3);
+        t.fire();
+        // the drone's firing loop comes in M07; it pays through the same ledger as the turret's volley did
+        AmmoLedger.commit(drone, AmmoLedger.reserve(drone, "drone-shot", 1, droneRules, ammo().catalog()), 1);
+        assertEquals(63, turret.ammo());
+        assertEquals(31, drone.total());
+
+        assertEquals(1, ammo().withdraw(bob.player, turret, light, 1));
+        assertEquals(31, turret.ammo());
+        assertEquals(31, drone.total(), "the drone's rounds are its own");
+        assertEquals(Map.of("ammo:light", 1), t.platform.receivedTotals(bob));
+
+        t.core.stop();
+        TestCore again = new TestCore(dir);
+        Turret loaded = again.core.turrets().byId(turret.id());
+        assertEquals(31, loaded.ammo(), "the same after a restart");
+        assertEquals(Map.of("light", 31L), loaded.ammoAccount().asMap());
+    }
+
+    /** A02: an item goes in whole or not at all. */
+    @Test
+    void a02AnItemGoesInWholeOrNotAtAll() {
+        t.edit("turrets/burst.yml", "    max-ammo: 256\n", "    max-ammo: 128\n");
+        Turret turret = t.placeNew(bob, at);
+        ammo().setByCommand(turret, 100);
+        t.platform.putItem(bob.player, 0, "IRON_NUGGET", "light", 1);
+        assertEquals(0, ammo().deposit(bob.player, turret, kind("light"), 1, -1));
+        assertEquals(100, turret.ammo());
+        assertEquals(1, t.platform.carried(bob.player, "IRON_NUGGET", "light"), "the box isn't taken");
+        assertTrue(bob.lastMessage().contains("full"), bob.lastMessage());
+        ammo().setByCommand(turret, 96);
+        t.platform.putItem(bob.player, 1, "IRON_NUGGET", "light", 5);
+        assertEquals(1, ammo().depositAll(bob.player, turret));
+        assertEquals(128, turret.ammo());
+        assertEquals(5, t.platform.carried(bob.player, "IRON_NUGGET", "light"), "only one box of the six");
+    }
+
+    /** A05: whole items only, of the kind put in, never the free rounds, nothing given twice, the rest stays. */
+    @Test
+    void a05TakingOutKeepsEverythingAccountedFor() {
+        Turret turret = t.placeNew(bob, at);
+        t.platform.putItem(bob.player, 0, "IRON_NUGGET", "shell", 2);
+        t.platform.putItem(bob.player, 1, "ARROW", null, 3);
+        ammo().depositAll(bob.player, turret);
+        assertEquals(99, turret.ammo());
+        // fire 36 rounds: 32 free, the 3 arrows, then 1 round of a shell (plan section 4.1's example)
+        ammo().setInfinite(turret, false);
+        t.edit("weapons/burst.yml", "rounds-per-shot: 1", "rounds-per-shot: 36");
+        zombieAt(3);
+        t.fire();
+        assertEquals(Map.of("shell", 63L), turret.ammoAccount().asMap());
+
+        assertEquals(0, ammo().withdraw(bob.player, turret, kind("arrow"), 10), "shell rounds don't come out as arrows");
+        assertEquals(1, ammo().withdraw(bob.player, turret, kind("shell"), 1));
+        assertEquals(0, ammo().withdraw(bob.player, turret, kind("shell"), 1), "a second click finds no whole shell");
+        assertEquals(31, turret.ammo(), "31 rounds stay and can still be fired");
+        assertEquals(Map.of("ammo:shell", 1), t.platform.receivedTotals(bob));
+        assertEquals(0, ammo().withdrawAll(bob.player, turret));
+    }
+
+    @Test
+    void a05AFullInventoryKeepsTheAmmoInTheTurret() {
+        Turret turret = t.placeNew(bob, at);
+        t.platform.putItem(bob.player, 0, "ARROW", null, 64);
+        t.platform.putItem(bob.player, 1, "ARROW", null, 36);
+        ammo().depositAll(bob.player, turret);
+        for (int slot = 0; slot < 36; slot++) {
+            t.platform.putItem(bob.player, slot, "DIRT", null, 64);
+        }
+        assertEquals(0, ammo().withdraw(bob.player, turret, kind("arrow"), 100));
+        assertTrue(bob.lastMessage().contains("no room"), bob.lastMessage());
+        assertEquals(132, turret.ammo(), "nothing left the turret");
+        assertTrue(t.platform.drops.isEmpty(), "and nothing was dropped");
+
+        t.platform.inventories.get(bob.id).remove(5); // one free slot: 64 arrows fit
+        assertEquals(64, ammo().withdraw(bob.player, turret, kind("arrow"), 100));
+        assertEquals(68, turret.ammo(), "the 36 arrows that didn't fit stay in");
+        assertEquals(Map.of("ARROW", 64), t.platform.receivedTotals(bob));
+    }
+
+    @Test
+    void a05TwoPeopleTakingOutAtOnceGetNoMoreThanWasPutIn() {
+        Turret turret = t.placeNew(bob, at);
+        Mocks.TestPlayer admin = Mocks.admin(t.platform, "Admin");
+        t.platform.putItem(bob.player, 0, "IRON_NUGGET", "shell", 3);
+        t.platform.putItem(bob.player, 1, "ARROW", null, 10);
+        ammo().depositAll(bob.player, turret);
+        int a = ammo().withdrawAll(bob.player, turret);
+        int b = ammo().withdrawAll(admin.player, turret);
+        int c = ammo().withdrawAll(bob.player, turret);
+        assertEquals(13, a + b + c);
+        Map<String, Integer> all = new java.util.HashMap<>(t.platform.receivedTotals(bob));
+        t.platform.receivedTotals(admin).forEach((k, v) -> all.merge(k, v, Integer::sum));
+        assertEquals(Map.of("ARROW", 10, "ammo:shell", 3), all);
+        assertEquals(32, turret.ammo(), "the free starting rounds stay");
+        assertEquals(Map.of(AmmoCatalog.FREE, 32L), turret.ammoAccount().asMap());
+    }
+
+    /** A06: only this plugin's real items count; a wrong, broken or foreign mark is never taken as ammo. */
+    @Test
+    void a06QuestionableItemsAreNeverAmmo() {
+        Turret turret = t.placeNew(bob, at);
+        t.platform.putStack(bob.player, 0, new PlayerItems.Stack("ARROW", null, 5, true));            // renamed arrows
+        t.platform.putStack(bob.player, 1, new PlayerItems.Stack("ARROW", "arrow", 5, true));         // a mark naming a plain kind
+        t.platform.putStack(bob.player, 2, new PlayerItems.Stack("IRON_NUGGET", "bogus", 5, true));   // a mark naming no kind
+        t.platform.putStack(bob.player, 3, new PlayerItems.Stack("IRON_NUGGET", null, 5, true, true)); // a broken mark
+        t.platform.putStack(bob.player, 4, new PlayerItems.Stack("DIAMOND", "shell", 5, true));       // shell mark, wrong item
+        assertEquals(0, ammo().depositAll(bob.player, turret));
+        assertEquals(32, turret.ammo());
+        for (int slot = 0; slot < 5; slot++) {
+            assertNull(ammo().kindIn(bob.player, slot, t.burst()), "slot " + slot);
+        }
+
+        Turret siege = t.placeType(bob, "siege", TestCore.pos(10, 64, 0));
+        ammo().setByCommand(siege, 0);
+        t.platform.putItem(bob.player, 6, "IRON_NUGGET", "light", 2);
+        assertEquals(0, ammo().depositAll(bob.player, siege), "same item as a shell, but a light box: siege doesn't take it");
+        assertEquals(0, ammo().deposit(bob.player, siege, kind("light"), 2, -1));
+        assertEquals(2, t.platform.carried(bob.player, "IRON_NUGGET", "light"));
+    }
+
+    @Test
+    void a06BadNumbersAndUnknownKindsAreRefused() {
+        t.edit("ammo.yml", "  arrow:\n    material: ARROW\n    rounds: 1\n", "  arrow:\n    material: ARROW\n    rounds: 2000000000\n");
+        assertFalse(t.core.reloadErrors().isEmpty(), "too many rounds an item: the reload is refused");
+        assertEquals(1, kind("arrow").rounds(), "the kinds in use stay");
+        t.edit("ammo.yml", "rounds: 2000000000", "rounds: 1");
+        t.edit("turrets/burst.yml", "    max-ammo: 256\n", "    max-ammo: 99999999999\n");
+        assertFalse(t.core.reloadErrors().isEmpty(), "too big a capacity");
+        t.edit("turrets/burst.yml", "    max-ammo: 99999999999\n", "    max-ammo: 256\n");
+        t.edit("weapons/burst.yml", "    - arrow\n", "    - arow\n");
+        assertFalse(t.core.reloadErrors().isEmpty(), "a misspelt kind");
+        assertTrue(ammo().rules(t.burst()).order().contains("arrow"), "the rules in use stay: still arrows, never everything");
+        t.edit("weapons/burst.yml", "    - arow\n", "");
+        assertTrue(t.core.reloadErrors().isEmpty(), t.core.reloadErrors().toString());
+        assertFalse(ammo().rules(t.burst()).accepts("arrow", ammo().catalog()));
+    }
+
+    @Test
+    void a06PuttingATurretBackTenTimesGivesNothingTwice() {
+        Turret turret = t.placeNew(bob, at);
+        t.platform.putItem(bob.player, 0, "ARROW", null, 10);
+        ammo().depositAll(bob.player, turret);
+        for (int i = 0; i < 10; i++) {
+            Turret now = t.core.turrets().at(at);
+            assertTrue(t.core.service().pickUp(bob.player, now));
+            org.bukkit.inventory.ItemStack back = bob.received.stream().filter(it -> t.platform.typeOf(it) != null)
+                    .reduce((x, y) -> y).orElseThrow();
+            bob.received.remove(back);
+            t.platform.putBlock(at, "LODESTONE");
+            t.placeBlock(new org.bukkit.event.block.BlockPlaceEvent(Mocks.block(at, Material.LODESTONE),
+                    org.mockito.Mockito.mock(org.bukkit.block.BlockState.class), org.mockito.Mockito.mock(org.bukkit.block.Block.class),
+                    back, bob.player, true));
+            assertEquals(0, t.core.turrets().at(at).ammo(), "no new starting rounds, round " + i);
+        }
+        assertEquals(Map.of("ARROW", 10), t.platform.receivedTotals(bob).entrySet().stream()
+                .filter(e -> !e.getKey().equals("LODESTONE")).collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)),
+                "the arrows came back once");
+    }
+
+    /** Plan section 4.4: rounds taken out are saved as gone before the items are handed over. */
+    @Test
+    void takenOutAmmoIsSavedBeforeItIsHandedOver() throws Exception {
+        Turret turret = t.placeNew(bob, at);
+        t.platform.putItem(bob.player, 0, "ARROW", null, 10);
+        ammo().depositAll(bob.player, turret);
+        t.core.requestSave();
+        t.core.storage().flush(1000);
+        long[] storedWhenHanded = {-1};
+        ammo().setBarrier(new AmmoService.SaveBarrier() {
+            public boolean failing(java.util.UUID id) { return false; }
+            public void saveThen(java.util.UUID id, Runnable then) {
+                t.core.requestSave();
+                t.core.storage().flush(1000);
+                try {
+                    storedWhenHanded[0] = t.core.storage().units().load(id).orElseThrow().totalAmmo();
+                } catch (java.sql.SQLException e) {
+                    throw new AssertionError(e);
+                }
+                assertTrue(t.platform.receivedTotals(bob).isEmpty(), "nothing handed over yet");
+                then.run();
+            }
+        });
+        assertEquals(10, ammo().withdraw(bob.player, turret, kind("arrow"), 10));
+        assertEquals(32, storedWhenHanded[0], "the database had the turret without the arrows first");
+        assertEquals(Map.of("ARROW", 10), t.platform.receivedTotals(bob));
+    }
+
+    /** The real barrier: the turret's write is in the database when the withdrawal returns; a failing database stops it. */
+    @Test
+    void takingOutWaitsWhileTheDatabaseIsFailing() throws Exception {
+        Turret turret = t.placeNew(bob, at);
+        t.platform.putItem(bob.player, 0, "ARROW", null, 10);
+        ammo().depositAll(bob.player, turret);
+        assertEquals(4, ammo().withdraw(bob.player, turret, kind("arrow"), 4));
+        assertEquals(38, t.core.storage().units().load(turret.id()).orElseThrow().totalAmmo(), "written before handing over");
+        assertFalse(t.core.storage().queue().has("unit:" + turret.id()));
+
+        tw.sunlittown.ironroost.store.WriteQueue.Op broken = new tw.sunlittown.ironroost.store.WriteQueue.Op() {
+            public String key() { return "broken"; }
+            public tw.sunlittown.ironroost.store.WriteResult run() throws java.sql.SQLException {
+                throw new java.sql.SQLException("Communications link failure", "08S01");
+            }
+            public tw.sunlittown.ironroost.store.WriteQueue.Op merge(tw.sunlittown.ironroost.store.WriteQueue.Op newer) { return this; }
+            public String describe() { return "broken"; }
+        };
+        t.core.storage().queue().add(broken);
+        t.core.storage().queue().drain(true);
+        assertTrue(t.core.storage().queue().failing());
+        assertEquals(0, ammo().withdraw(bob.player, turret, kind("arrow"), 4));
+        assertTrue(bob.lastMessage().contains("can't be saved"), bob.lastMessage());
+        assertEquals(38, turret.ammo(), "nothing left the turret");
+        assertEquals(Map.of("ARROW", 4), t.platform.receivedTotals(bob));
+        t.core.storage().queue().cancel("broken");
+    }
+
+    /** The M04 review's point: from now on turrets hold real items, so a stop with the database down must not lose them. */
+    @Test
+    void ammoPutInWhileTheDatabaseIsDownSurvivesAStop() throws Exception {
+        Turret turret = t.placeNew(bob, at);
+        t.core.requestSave();
+        t.core.storage().flush(1000);
+        t.core.storage().queue().add(new tw.sunlittown.ironroost.store.WriteQueue.Op() {
+            public String key() { return "aaa-down"; }
+            public tw.sunlittown.ironroost.store.WriteResult run() throws java.sql.SQLException {
+                throw new java.sql.SQLException("Communications link failure", "08S01");
+            }
+            public tw.sunlittown.ironroost.store.WriteQueue.Op merge(tw.sunlittown.ironroost.store.WriteQueue.Op newer) { return this; }
+            public String describe() { return "down"; }
+        });
+        t.platform.putItem(bob.player, 0, "ARROW", null, 10);
+        assertEquals(10, ammo().depositAll(bob.player, turret));
+        t.core.storage().setShutdownWait(300);
+        t.core.stop();
+        assertTrue(Files.exists(dir.resolve("data/pending-writes.dat")));
+
+        TestCore again = new TestCore(dir);
+        Turret loaded = again.core.turrets().byId(turret.id());
+        assertEquals(42, loaded.ammo(), "the arrows put in while the database was down are there");
+        assertEquals(10, loaded.ammoAccount().get("arrow"));
+        assertFalse(Files.exists(dir.resolve("data/pending-writes.dat")));
+    }
+
+    /** Drone files are checked against ammo.yml the same way, with the same weapon (section 6.1's shared machine gun). */
+    @Test
+    void droneTypesReadTheirAmmoByTheSameRules() throws Exception {
+        Files.createDirectories(dir.resolve("drones"));
+        Files.writeString(dir.resolve("drones/mg.yml"), """
+                id: mg
+                weapon: burst
+                ammo:
+                  items: [light]
+                levels:
+                  1: {range: 10, max-ammo: 128, health: 50}
+                """);
+        t.core.reload();
+        assertTrue(t.core.reloadErrors().isEmpty(), t.core.reloadErrors().toString());
+        AmmoRules mg = t.core.droneAmmo().get("mg");
+        assertEquals(List.of("light"), mg.order(), "its own list replaces the weapon's");
+        assertTrue(mg.required(), "needing ammo comes from the weapon");
+        assertTrue(ammo().rules(t.burst()).accepts("light", ammo().catalog()), "and the turret with that weapon takes it too");
+
+        t.edit("drones/mg.yml", "items: [light]", "items: [lihgt]");
+        assertTrue(t.core.reloadErrors().stream().anyMatch(e -> e.contains("drones/mg.yml") && e.contains("lihgt")),
+                t.core.reloadErrors().toString());
+        assertEquals(List.of("light"), t.core.droneAmmo().get("mg").order(), "refused: the rules in use stay");
     }
 }

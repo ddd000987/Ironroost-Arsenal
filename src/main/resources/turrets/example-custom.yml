@@ -67,7 +67,7 @@ targeting: {}
 # ---- Ammo ----
 ammo:
   required: true
-  # Which of the ammo in ammo.items of config.yml it takes
+  # Which of the ammo kinds of ammo.yml it takes
   items:
     - arrow
   rounds-per-shot: 1
