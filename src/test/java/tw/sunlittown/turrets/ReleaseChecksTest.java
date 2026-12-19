@@ -98,7 +98,7 @@ class ReleaseChecksTest {
         // these are left out on purpose: they change how the game treats the admin as a player
         Set<String> notForAdmins = Set.of("ironroost.admin", "ironroost.bypass", "ironroost.turret.upgrade.free",
                 "ironroost.turret.repair.free", "ironroost.turret.ammo.infinite", "ironroost.turret.limit.vip",
-                "ironroost.turret.limit.mvp", "ironroost.turret.limit.unlimited");
+                "ironroost.turret.limit.mvp", "ironroost.turret.limit.unlimited", "ironroost.drone.ammo.infinite.machine_gun");
         Set<String> admin = adminChildren();
         List<String> missing = new ArrayList<>();
         for (String perm : declared()) {

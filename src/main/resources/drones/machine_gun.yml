@@ -1,0 +1,72 @@
+# A drone type. A player gets a drone of a type unlocked (for now: /ir drone unlock <player> machine_gun), summons it
+# with /ir drone activate machine_gun, and it follows them and shoots what they allow (monsters by default).
+# Settings you leave out use their defaults; numbers you leave out come from the weapon (weapons/machine_gun.yml).
+# The numbers are those of the original machine-gun drone.
+id: machine_gun
+enabled: true
+weapon: machine_gun
+
+# ---- Looks ----
+# The name shown in messages comes from the language files (drone-types.machine_gun.name).
+appearance:
+  # The head the drone wears: a skin texture URL (textures.minecraft.net), or empty for head-material
+  head-texture: "https://textures.minecraft.net/texture/3ff4b8e8deafc60c3319f449e5581b33efc2c1fb6ca8bdbe4c7227621b8b7"
+  head-material: PLAYER_HEAD
+  # A name above the drone (MiniMessage, <player> = its owner); empty = none
+  name: "<gold>Machine gun drone <gray>(<player>)"
+
+# ---- Flight ----
+# Where it flies beside its owner (offset-x and offset-z turn the point around them, offset-y is the height), and how
+# fast it flies (blocks per tick) while pursuing a target: close-speed nearer than close-range, far-speed beyond
+# far-range, middle-speed between.
+flight:
+  offset-x: 1.575
+  offset-y: 2
+  offset-z: 1.575
+  close-range: 5
+  close-speed: 0.25
+  middle-speed: 0.2
+  far-range: 6
+  far-speed: 0.14
+# true = it stays where it was summoned (it still shoots)
+stationary: false
+
+# ---- Targets ----
+# This type's own targeting rules (any setting of targeting in config.yml; unset ones follow config.yml).
+# The original machine-gun drone never shot these.
+targeting:
+  excluded-entity-types:
+    - ARMOR_STAND
+    - VILLAGER
+    - VINDICATOR
+    - IRON_GOLEM
+    - SILVERFISH
+
+# ---- Health ----
+# Health one hit from another player takes off (only where players may fight each other)
+hit-damage: 1
+# Health it gets back while it has nothing to shoot (0 = none)
+regen:
+  amount: 1
+  every-seconds: 14
+# When it is destroyed (by hits or by wear): the level it drops to (0 = keeps its level), whether it stays unlocked,
+# and whether the rounds in it are kept
+dead:
+  set-level: 1
+  unlocked: false
+  keep-ammo: false
+
+# ---- Numbers per group and level ----
+# Groups are for ranks (the default group is used by everyone; more groups are given by permission from M09 on).
+#   range (blocks)  scan-interval-ticks between target searches  max-ammo rounds it holds  health maximum
+#   wear-every-rounds: it loses 1 health every this many rounds fired (0 = no wear)
+# Damage, cooldown-ticks and accuracy come from the weapon unless a level sets them.
+scan-interval-ticks: 3
+wear-every-rounds: 15
+groups:
+  default:
+    levels:
+      1:
+        range: 10
+        max-ammo: 128
+        health: 50

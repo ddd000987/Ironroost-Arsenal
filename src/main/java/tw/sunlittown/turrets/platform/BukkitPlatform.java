@@ -326,11 +326,52 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
         }
     }
 
+    @Override
+    public tw.sunlittown.ironroost.combat.DamageResult damageBy(LivingEntity target, double amount, Player attacker,
+                                                                Location from, String damageType) {
+        DamageType dt = damageTypes.computeIfAbsent(damageType == null ? "minecraft:player_attack" : damageType, this::lookupDamageType);
+        DamageSource.Builder source = DamageSource.builder(dt).withDamageLocation(from);
+        if (attacker != null && attacker.isValid()) {
+            // the owner is both the causing and the direct attacker, so every protection plugin sees a player attack
+            source = DamageSource.builder(dt).withCausingEntity(attacker).withDirectEntity(attacker);
+        }
+        damageWatch.begin(target.getUniqueId());
+        boolean ended = false;
+        try {
+            target.damage(amount, source.build());
+            ended = true;
+            return damageWatch.end(target.isDead() || target.getHealth() <= 0);
+        } finally {
+            if (!ended) {
+                damageWatch.end(false);
+            }
+        }
+    }
+
     private final tw.sunlittown.ironroost.combat.DamageWatch damageWatch = new tw.sunlittown.ironroost.combat.DamageWatch();
 
     /** Ties damage events back to the hits that asked for them (see {@link tw.sunlittown.turrets.listener.DamageMonitor}). */
     public tw.sunlittown.ironroost.combat.DamageWatch damageWatch() {
         return damageWatch;
+    }
+
+    private BukkitDroneBodies droneBodies;
+    private BukkitDroneItems droneItems;
+
+    @Override
+    public tw.sunlittown.ironroost.drone.DroneBodies droneBodies() {
+        if (droneBodies == null) {
+            droneBodies = new BukkitDroneBodies(plugin);
+        }
+        return droneBodies;
+    }
+
+    @Override
+    public tw.sunlittown.ironroost.drone.DroneItems droneItems() {
+        if (droneItems == null) {
+            droneItems = new BukkitDroneItems(plugin);
+        }
+        return droneItems;
     }
 
     private java.util.List<tw.sunlittown.ironroost.hooks.ProtectionHook> protectionHooks;
@@ -372,7 +413,11 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
 
     @Override
     public void shoot(TurretType type, Location muzzle) {
-        TurretType.Effects e = type.effects();
+        shoot(type.effects(), "turrets/" + type.id(), muzzle);
+    }
+
+    @Override
+    public void shoot(TurretType.Effects e, String where, Location muzzle) {
         if (muzzle.getWorld() != null && e.shootSound() != null && !e.shootSound().isBlank()) {
             muzzle.getWorld().playSound(muzzle, e.shootSound(), e.shootVolume(), e.shootPitch());
         }
@@ -380,12 +425,16 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
 
     @Override
     public void beam(TurretType type, Location from, LivingEntity target, boolean hit) {
-        TurretType.Effects e = type.effects();
+        beam(type.effects(), "turrets/" + type.id(), from, target, hit);
+    }
+
+    @Override
+    public void beam(TurretType.Effects e, String where, Location from, LivingEntity target, boolean hit) {
         World w = from.getWorld();
         if (w == null) {
             return;
         }
-        Particle particle = particle(e.particle(), type);
+        Particle particle = particle(e.particle(), where);
         if (particle != null) {
             Location to = TargetSelector.aimPoint(target);
             Vector step = to.toVector().subtract(from.toVector());
@@ -414,19 +463,19 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
         }
     }
 
-    private Particle particle(String name, TurretType type) {
+    private Particle particle(String name, String where) {
         if (name == null || name.isBlank() || name.equalsIgnoreCase("none")) {
             return null;
         }
         try {
             Particle p = Particle.valueOf(name.trim().toUpperCase(Locale.ROOT));
             if (p.getDataType() != Void.class) {
-                warnOnce("particle " + name, "turrets/" + type.id() + " effects.particle: " + name + " needs extra data and can't be used here, using CRIT");
+                warnOnce("particle " + name, where + " effects.particle: " + name + " needs extra data and can't be used here, using CRIT");
                 return Particle.CRIT;
             }
             return p;
         } catch (IllegalArgumentException ex) {
-            warnOnce("particle " + name, "turrets/" + type.id() + " effects.particle: '" + name + "' doesn't exist, using CRIT");
+            warnOnce("particle " + name, where + " effects.particle: '" + name + "' doesn't exist, using CRIT");
             return Particle.CRIT;
         }
     }

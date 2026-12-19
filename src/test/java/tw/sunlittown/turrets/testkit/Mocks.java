@@ -126,7 +126,8 @@ public final class Mocks {
             "ironroost.turret.use", "ironroost.turret.place", "ironroost.turret.place.all",
             "ironroost.turret.command.help", "ironroost.turret.command.types", "ironroost.turret.command.list",
             "ironroost.turret.command.info", "ironroost.turret.command.trust", "ironroost.turret.command.untrust",
-            "ironroost.turret.command.trusted", "ironroost.turret.upgrade", "ironroost.turret.repair"};
+            "ironroost.turret.command.trusted", "ironroost.turret.upgrade", "ironroost.turret.repair",
+            "ironroost.drone.use", "ironroost.drone.type.all", "ironroost.drone.target.players"};
 
     public static TestPlayer player(FakePlatform platform, String name) {
         TestPlayer t = new TestPlayer(name);
@@ -140,7 +141,7 @@ public final class Mocks {
         t.with("ironroost.admin", "ironroost.turret.command.give", "ironroost.turret.command.tp",
                 "ironroost.turret.command.remove", "ironroost.turret.command.reload", "ironroost.turret.command.list.others",
                 "ironroost.turret.command.giveammo", "ironroost.turret.command.setlevel", "ironroost.turret.command.setammo",
-                "ironroost.turret.ammo.infinite.toggle");
+                "ironroost.turret.ammo.infinite.toggle", "ironroost.drone.command.unlock", "ironroost.drone.command.controller");
         return t;
     }
 

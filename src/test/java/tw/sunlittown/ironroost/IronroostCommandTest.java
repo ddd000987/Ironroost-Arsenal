@@ -74,8 +74,8 @@ class IronroostCommandTest {
 
     @Test
     void tabCompletionOffersOnlyWhatTheSenderMayUse() {
-        assertEquals(List.of("help", "turret"), cmd.onTabComplete(bob.player, command, "ir", new String[] {""}));
-        assertEquals(List.of("help", "turret", "reload"), cmd.onTabComplete(admin.player, command, "ir", new String[] {""}));
+        assertEquals(List.of("help", "turret", "drone"), cmd.onTabComplete(bob.player, command, "ir", new String[] {""}));
+        assertEquals(List.of("help", "turret", "drone", "reload"), cmd.onTabComplete(admin.player, command, "ir", new String[] {""}));
         assertEquals(List.of("turret"), cmd.onTabComplete(bob.player, command, "ir", new String[] {"tu"}));
         assertTrue(cmd.onTabComplete(bob.player, command, "ir", new String[] {"turret", ""}).contains("list"));
         assertFalse(cmd.onTabComplete(bob.player, command, "ir", new String[] {"turret", ""}).contains("give"));

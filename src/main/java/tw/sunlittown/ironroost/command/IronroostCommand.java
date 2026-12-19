@@ -28,7 +28,7 @@ import java.util.Locale;
  */
 public final class IronroostCommand implements TabExecutor {
 
-    public static final List<String> SUBCOMMANDS = List.of("help", "turret", "reload", "status", "migrate-storage");
+    public static final List<String> SUBCOMMANDS = List.of("help", "turret", "drone", "reload", "status", "migrate-storage");
     static final String RELOAD_PERMISSION = "ironroost.turret.command.reload";
     static final String STATUS_PERMISSION = "ironroost.command.status";
     /** The optional plugins /ir status reports. */
@@ -36,8 +36,14 @@ public final class IronroostCommand implements TabExecutor {
 
     private final IronroostCore core;
     private final TurretCommand turret;
+    private final tw.sunlittown.ironroost.drone.DroneCommand drone;
 
     public IronroostCommand(IronroostCore core, TurretCommand turret) {
+        this(core, turret, new tw.sunlittown.ironroost.drone.DroneCommand(core.drones()));
+    }
+
+    public IronroostCommand(IronroostCore core, TurretCommand turret, tw.sunlittown.ironroost.drone.DroneCommand drone) {
+        this.drone = drone;
         this.core = core;
         this.turret = turret;
     }
@@ -48,6 +54,7 @@ public final class IronroostCommand implements TabExecutor {
         switch (sub) {
             case "help" -> help(sender, label);
             case "turret", "turrets" -> turret.onCommand(sender, command, label + " turret", rest(args));
+            case "drone", "drones" -> drone.onCommand(sender, command, label + " drone", rest(args));
             case "reload" -> turret.onCommand(sender, command, label + " turret", new String[] {"reload"});
             case "status" -> status(sender);
             case "migrate-storage" -> migrate(sender, label, rest(args));
@@ -65,6 +72,7 @@ public final class IronroostCommand implements TabExecutor {
         lang.send(s, "root-help.header");
         s.sendMessage(lang.get("root-help.help", "label", label));
         s.sendMessage(lang.get("root-help.turret", "label", label));
+        s.sendMessage(lang.get("root-help.drone", "label", label));
         if (s.hasPermission(RELOAD_PERMISSION)) {
             s.sendMessage(lang.get("root-help.reload", "label", label));
         }
@@ -101,6 +109,8 @@ public final class IronroostCommand implements TabExecutor {
             }
         }
         s.sendMessage(l.get("status.turrets", "here", core.turrets().turrets().size()));
+        s.sendMessage(l.get("status.drones", "out", core.drones().activeCount(),
+                "state", l.get(core.drones().settings().enabled() ? "status.drones-on" : "status.drones-off")));
         net.kyori.adventure.text.Component plugins = net.kyori.adventure.text.Component.empty();
         boolean first = true;
         for (String name : OPTIONAL_PLUGINS) {
@@ -182,7 +192,9 @@ public final class IronroostCommand implements TabExecutor {
             for (String sub : SUBCOMMANDS) {
                 if (sub.equals("reload") && !s.hasPermission(RELOAD_PERMISSION)
                         || sub.equals("status") && !s.hasPermission(STATUS_PERMISSION)
-                        || sub.equals("migrate-storage") && !(s instanceof ConsoleCommandSender)) {
+                        || sub.equals("migrate-storage") && !(s instanceof ConsoleCommandSender)
+                        || sub.equals("drone") && !s.hasPermission(tw.sunlittown.ironroost.drone.DronesCore.PERM_USE)
+                        && !s.hasPermission(tw.sunlittown.ironroost.drone.DroneCommand.PERM_UNLOCK)) {
                     continue;
                 }
                 if (sub.startsWith(typed)) {
@@ -193,6 +205,9 @@ public final class IronroostCommand implements TabExecutor {
         }
         if (args[0].equalsIgnoreCase("turret") || args[0].equalsIgnoreCase("turrets")) {
             return turret.onTabComplete(s, command, label + " turret", rest(args));
+        }
+        if (args[0].equalsIgnoreCase("drone") || args[0].equalsIgnoreCase("drones")) {
+            return drone.onTabComplete(s, command, label + " drone", rest(args));
         }
         if (args[0].equalsIgnoreCase("migrate-storage") && s instanceof ConsoleCommandSender) {
             return switch (args.length) {

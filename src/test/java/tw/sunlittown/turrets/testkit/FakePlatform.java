@@ -40,7 +40,8 @@ import static org.mockito.Mockito.when;
  * so a test can run them by hand; "async" work runs at once.
  */
 public final class FakePlatform implements Platform, WorldBridge, Damager, Effects, TurretItems, Icons,
-        tw.sunlittown.turrets.platform.PlayerItems, tw.sunlittown.turrets.platform.Holograms {
+        tw.sunlittown.turrets.platform.PlayerItems, tw.sunlittown.turrets.platform.Holograms,
+        tw.sunlittown.ironroost.drone.DroneItems {
 
     public record Hit(LivingEntity target, double amount, String type) { }
     public record Icon(String material, String name, List<String> lore, boolean glow) { }
@@ -299,6 +300,115 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     /** Lands and GriefPrevention stand-ins (installed when added here). */
     public final List<tw.sunlittown.ironroost.hooks.ProtectionHook> extraHooks = new ArrayList<>();
     public List<tw.sunlittown.ironroost.hooks.ProtectionHook> protectionHooks() { return extraHooks; }
+
+    // ------------------------------------------------------------------ drones
+
+    /** A drone hit dealt in a player's name. */
+    public record DroneHit(LivingEntity target, double amount, Player attacker, String damageType) { }
+    public final List<DroneHit> droneHits = new ArrayList<>();
+
+    public tw.sunlittown.ironroost.combat.DamageResult damageBy(LivingEntity target, double amount, Player attacker,
+                                                                Location from, String damageType) {
+        tw.sunlittown.ironroost.combat.DamageOutcome outcome = damageOutcome.apply(target);
+        if (outcome != tw.sunlittown.ironroost.combat.DamageOutcome.DEALT
+                && outcome != tw.sunlittown.ironroost.combat.DamageOutcome.KILLED) {
+            refusedHits.add(new Hit(target, amount, "drone"));
+            return new tw.sunlittown.ironroost.combat.DamageResult(outcome, 0);
+        }
+        droneHits.add(new DroneHit(target, amount, attacker, damageType));
+        droneDamageSources.add(tw.sunlittown.ironroost.drone.DroneDamage.current());
+        if (onDamage != null) {
+            onDamage.run();
+        }
+        return new tw.sunlittown.ironroost.combat.DamageResult(outcome, amount);
+    }
+
+    /** What {@code DroneDamage.current()} said while each drone hit was dealt. */
+    public final List<tw.sunlittown.ironroost.drone.DroneDamage.Source> droneDamageSources = new ArrayList<>();
+
+    /** Drone bodies kept in a list: they move where the plugin moves them; a test can make them vanish. */
+    public static final class FakeBodies implements tw.sunlittown.ironroost.drone.DroneBodies {
+        public final List<FakeBody> spawned = new ArrayList<>();
+        public boolean failSpawn;
+        /** Lines between two points that a block stands on (checked by the pursuit's path check). */
+        public java.util.function.BiPredicate<Location, Location> blocked = (a, b) -> false;
+
+        public Body spawn(Tag tag, Location at, Look look) {
+            if (failSpawn) return null;
+            FakeBody b = new FakeBody(tag, at.clone(), look);
+            spawned.add(b);
+            return b;
+        }
+        public boolean clearPath(Location from, Location to) { return !blocked.test(from, to); }
+        public Tag tagOf(org.bukkit.entity.Entity entity) {
+            for (FakeBody b : spawned) if (entity != null && b.id.equals(entity.getUniqueId())) return b.tag;
+            return null;
+        }
+        public int removeStray(java.util.function.BiPredicate<UUID, Long> alive) {
+            int n = 0;
+            for (FakeBody b : spawned) {
+                if (b.valid && !alive.test(b.tag.unitId(), b.tag.generation())) { b.valid = false; n++; }
+            }
+            return n;
+        }
+        /** Bodies still in the world. */
+        public List<FakeBody> alive() { return spawned.stream().filter(b -> b.valid).toList(); }
+    }
+
+    public static final class FakeBody implements tw.sunlittown.ironroost.drone.DroneBodies.Body {
+        public final UUID id = UUID.randomUUID();
+        public final tw.sunlittown.ironroost.drone.DroneBodies.Tag tag;
+        public final tw.sunlittown.ironroost.drone.DroneBodies.Look look;
+        public Location location;
+        public boolean valid = true;
+        public Location lookingAt;
+        public int moves;
+
+        FakeBody(tw.sunlittown.ironroost.drone.DroneBodies.Tag tag, Location at, tw.sunlittown.ironroost.drone.DroneBodies.Look look) {
+            this.tag = tag;
+            this.location = at;
+            this.look = look;
+        }
+        public Location location() { return location.clone(); }
+        public Location eye() { return location.clone(); }
+        public boolean valid() { return valid; }
+        public void move(Location to) { location = to.clone(); moves++; }
+        public void lookAt(Location target) { lookingAt = target; }
+        public void remove() { valid = false; }
+        public UUID entityId() { return id; }
+    }
+
+    public final FakeBodies bodies = new FakeBodies();
+    public tw.sunlittown.ironroost.drone.DroneBodies droneBodies() { return bodies; }
+    public tw.sunlittown.ironroost.drone.DroneItems droneItems() { return this; }
+
+    /** Controllers this platform made, and what each player holds in each hand ("id:main", "id:off"). */
+    public final java.util.Set<ItemStack> controllers = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+    public final Map<String, ItemStack> handItems = new HashMap<>();
+    /** Durability taken off controllers: "player:hand:amount". */
+    public final List<String> controllerWear = new ArrayList<>();
+
+    public ItemStack controller(String material, Component name, List<Component> lore) {
+        ItemStack item = mock(ItemStack.class);
+        controllers.add(item);
+        return item;
+    }
+    public boolean isController(ItemStack item) { return item != null && controllers.contains(item); }
+    public ItemStack held(Player player, boolean offHand) { return handItems.get(player.getUniqueId() + (offHand ? ":off" : ":main")); }
+    public void wear(Player player, boolean offHand, int amount) {
+        if (amount > 0) controllerWear.add(player.getName() + ":" + (offHand ? "off" : "main") + ":" + amount);
+    }
+    /** Puts a new controller in a player's hand. */
+    public ItemStack giveController(Player p, boolean offHand) {
+        ItemStack c = controller("GOLDEN_AXE", Component.empty(), List.of());
+        handItems.put(p.getUniqueId() + (offHand ? ":off" : ":main"), c);
+        return c;
+    }
+
+    public void shoot(TurretType.Effects e, String where, Location muzzle) { effects.add("shoot " + where); }
+    public void beam(TurretType.Effects e, String where, Location from, LivingEntity target, boolean hit) {
+        effects.add((hit ? "hit " : "miss ") + where);
+    }
 
     /** The damage type of each hit, in the same order as {@link #hits}. */
     public final List<String> damageTypes = new ArrayList<>();

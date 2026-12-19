@@ -127,6 +127,16 @@ public interface Platform {
         return Wallet.NONE;
     }
 
+    /** Drone bodies in the world; {@link tw.sunlittown.ironroost.drone.DroneBodies#NONE} where drones can't be shown. */
+    default tw.sunlittown.ironroost.drone.DroneBodies droneBodies() {
+        return tw.sunlittown.ironroost.drone.DroneBodies.NONE;
+    }
+
+    /** The drone controller item. */
+    default tw.sunlittown.ironroost.drone.DroneItems droneItems() {
+        return tw.sunlittown.ironroost.drone.DroneItems.NONE;
+    }
+
     /** Asks the server whether a player (online or not) has a permission; null if it can't tell now. */
     default Boolean offlinePermission(UUID player, String permission) {
         Player p = player(player);

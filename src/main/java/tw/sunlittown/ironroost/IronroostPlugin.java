@@ -43,10 +43,12 @@ public final class IronroostPlugin extends JavaPlugin {
         pm.registerEvents(new TurretListener(core.turrets()), this);
         pm.registerEvents(new RuleListener(core.turrets()), this);
         pm.registerEvents(new CombatListener(core.turrets()), this);
+        pm.registerEvents(new tw.sunlittown.ironroost.drone.DroneListener(core.drones(), this), this);
         if (core.platform() instanceof BukkitPlatform bp) {
             pm.registerEvents(new tw.sunlittown.turrets.listener.DamageMonitor(bp.damageWatch()), this);
         }
-        IronroostCommand command = new IronroostCommand(core, new TurretCommand(core.turrets()));
+        IronroostCommand command = new IronroostCommand(core, new TurretCommand(core.turrets()),
+                new tw.sunlittown.ironroost.drone.DroneCommand(core.drones()));
         PluginCommand c = getCommand("ironroost");
         if (c != null) {
             c.setExecutor(command);

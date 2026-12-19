@@ -3,6 +3,7 @@ package tw.sunlittown.ironroost;
 import tw.sunlittown.ironroost.core.GameClock;
 import org.bukkit.entity.Player;
 import tw.sunlittown.ironroost.core.UnitPorts;
+import tw.sunlittown.ironroost.drone.DronesCore;
 import tw.sunlittown.ironroost.store.PlayerLeases;
 import tw.sunlittown.ironroost.store.StorageService;
 import tw.sunlittown.ironroost.turret.TurretAdapter;
@@ -17,9 +18,9 @@ import java.util.UUID;
 import java.util.random.RandomGenerator;
 
 /**
- * The whole plugin without the server, and its one place to start and stop. It owns the shared clock and
- * the turret part ({@link TurretsCore}); the drone part joins here in later milestones. Nothing else
- * schedules repeating work on its own. Shared code reaches units of either kind through {@link #units()}.
+ * The whole plugin without the server, and its one place to start and stop. It owns the shared clock, the turret
+ * part ({@link TurretsCore}) and the drone part ({@link DronesCore}), which uses the turret part's shared services.
+ * Nothing else schedules repeating work on its own. Shared code reaches units of either kind through {@link #units()}.
  */
 public final class IronroostCore {
 
@@ -29,6 +30,7 @@ public final class IronroostCore {
     private final Platform platform;
     private final GameClock clock = new GameClock();
     private final TurretsCore turrets;
+    private final DronesCore drones;
     private final UnitPorts units = new UnitPorts();
     private Runnable clockTask;
     private boolean running;
@@ -36,6 +38,7 @@ public final class IronroostCore {
     public IronroostCore(Platform platform, RandomGenerator random) {
         this.platform = platform;
         this.turrets = new TurretsCore(platform, random, clock, false);
+        this.drones = new DronesCore(platform, turrets, clock, random);
         units.register(new TurretAdapter(turrets));
     }
 
@@ -55,9 +58,15 @@ public final class IronroostCore {
             clockTask = null;
             throw e;
         }
+        drones.start();
         running = true;
         StorageService storage = turrets.storage();
         storage.leases().addListener(new PlayerLeases.Listener() {
+            @Override
+            public void ready(UUID player) {
+                drones.leaseReady(player);
+            }
+
             @Override
             public void stillWaiting(UUID player) {
                 Player p = platform.player(player);
@@ -68,6 +77,7 @@ public final class IronroostCore {
 
             @Override
             public void lost(UUID player) {
+                drones.leaseLost(player);
                 Player p = platform.player(player);
                 if (p != null) {
                     turrets.lang().send(p, "storage.lease-lost");
@@ -75,29 +85,46 @@ public final class IronroostCore {
             }
         });
         for (Player p : platform.onlinePlayers()) {
+            drones.playerJoined(p);
             storage.leases().joined(p.getUniqueId());
         }
     }
 
-    /** A player joined: in a shared database this server asks for their data lease. */
+    /**
+     * A player joined: their drone data waits (LOADING) while, in a shared database, this server asks for their data
+     * lease; with SQLite it is read at once.
+     */
     public void playerJoined(UUID player) {
         StorageService storage = turrets.storage();
         if (running && storage != null) {
+            Player p = platform.player(player);
+            if (p != null) {
+                drones.playerJoined(p);
+            }
             storage.leases().joined(player);
         }
     }
 
     /**
-     * A player left (or moved to another server): the waiting writes are saved, then their lease is given up. If the
-     * database could not be reached meanwhile, the lease is kept until it runs out (the next server waits for it).
-     * M07: once players have data of their own, check that their own writes went through, not the whole queue.
+     * A player left (or moved to another server): their drone is put away and their changes queued, the waiting writes
+     * are saved, then their lease is given up. If their own writes could not all reach the database, the lease is kept
+     * until it runs out, so the next server waits for them as long as it can (plan 8.2 step 5).
      */
     public void playerLeft(UUID player) {
         StorageService storage = turrets.storage();
         if (running && storage != null) {
+            var s = drones.player(player);
+            List<UUID> ids = s == null ? List.of() : s.drones().stream().map(tw.sunlittown.ironroost.drone.Drone::id).toList();
+            List<String> keys = drones.writeKeys(player, ids);
+            drones.playerLeft(player);
             storage.leases().left(player, () -> {
                 storage.queue().drain(true);
-                return !storage.queue().failing();
+                for (String k : keys) {
+                    if (storage.queue().has(k)) {
+                        return false;
+                    }
+                }
+                return true;
             });
         }
     }
@@ -113,7 +140,9 @@ public final class IronroostCore {
             return;
         }
         running = false;
+        drones.stop();
         turrets.stop();
+        drones.finishHandOvers(); // after the drones' last writes reached the database or data/pending-writes.dat
         if (clockTask != null) {
             clockTask.run();
             clockTask = null;
@@ -132,7 +161,12 @@ public final class IronroostCore {
         return turrets;
     }
 
-    /** Every kind of unit through one contract: turrets now, drones from M07. */
+    /** The drone part. */
+    public DronesCore drones() {
+        return drones;
+    }
+
+    /** Every kind of unit through one contract (turrets; drones reach the shared services directly). */
     public UnitPorts units() {
         return units;
     }

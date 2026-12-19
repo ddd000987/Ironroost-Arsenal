@@ -88,6 +88,45 @@ debug: false
 #     health: 40
 unit-defaults: {}
 
+# Drones (drones/ has one file per drone type). Every setting here may differ from server to server.
+drones:
+  # false = drones can't be summoned on this server (players keep their drones, ammo and levels for other servers)
+  enabled: true
+  # Worlds drones may be out in (lowercase names); empty = every world. A drone goes away when its owner enters another
+  worlds: []
+  # A drone that was out when its owner left (or moved to another server) comes back where they arrive
+  resume-on-join: true
+  # Ticks between two hits on the same drone that count (0 = every hit counts)
+  hit-cooldown-ticks: 10
+  # The drone controller (an item marked by the plugin; /ir drone controller [player]):
+  #   shift + right click: switch between automatic and aiming by hand
+  #   left click: pick the mob or player you look at (aiming by hand; the target rules still apply)
+  #   right click: let go of the target    shift + left click: pursue the target / stop pursuing
+  controller:
+    material: GOLDEN_AXE
+    # How far away (blocks) a target can be picked
+    reach: 32
+    # Durability each action uses (0 = none)
+    durability:
+      select: 2
+      clear: 1
+      pursue: 5
+      mode: 1
+  # While pursuing, a drone flies between points on these rings around its target
+  pursuit-rings:
+    "1":
+      points: 10
+      radius: 4
+      height: 1.2
+    "2":
+      points: 16
+      radius: 8
+      height: 2.9
+    "3":
+      points: 20
+      radius: 12
+      height: 4.8
+
 protection:
   # Who can break a turret block directly:
   #   MENU_ONLY = only with the menu's remove button

@@ -121,6 +121,24 @@ permissions:
   ironroost.turret.limit.unlimited:
     description: Turret limit from limits.tiers.unlimited in config.yml (no limit by default)
     default: false
+  ironroost.drone.use:
+    description: Summon, park and put away your own drones, load their ammo, and keep your friends list
+    default: true
+  ironroost.drone.type.all:
+    description: Use every drone type you unlocked (ironroost.drone.type.<type> sets one type on its own)
+    default: true
+  ironroost.drone.target.players:
+    description: Let your drones shoot players (where the protection rules allow it)
+    default: true
+  ironroost.drone.ammo.infinite.machine_gun:
+    description: Your machine-gun drone needs no ammo (ironroost.drone.ammo.infinite.<type> for other types)
+    default: false
+  ironroost.drone.command.unlock:
+    description: Unlock or lock drone types for players
+    default: op
+  ironroost.drone.command.controller:
+    description: Give drone controllers
+    default: op
   ironroost.admin:
     description: "Admin: manage every turret and drone, use every command"
     default: op
@@ -154,3 +172,8 @@ permissions:
       ironroost.turret.bypass.spacing: true
       ironroost.turret.bypass.towny: true
       ironroost.turret.bypass.area: true
+      ironroost.drone.use: true
+      ironroost.drone.type.all: true
+      ironroost.drone.target.players: true
+      ironroost.drone.command.unlock: true
+      ironroost.drone.command.controller: true

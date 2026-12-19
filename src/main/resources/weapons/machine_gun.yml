@@ -1,0 +1,43 @@
+# A weapon: what fires and how. The machine-gun drone (drones/machine_gun.yml) uses it, and so can a turret
+# (turrets/mg_example.yml shows one). Each unit file may override any value below for its own type.
+# The numbers are those of the original machine-gun drone.
+id: machine_gun
+# How it fires: hitscan (instant hit, like the burst turret)
+behavior: hitscan
+# Damage type (affects armour and the death message). Drones deal damage in their owner's name
+damage-type: "minecraft:player_attack"
+
+# Numbers of level 1 of every unit using this weapon; a unit file's levels can change them.
+#   damage: min is the damage of a hit; with bonus-roll-chance (0 to 1) a hit rolls between min and max instead
+#           (it is not a hit chance: accuracy is)
+#   cooldown-ticks between shots (20 = 1 second)  accuracy (0 to 1, 1 = never misses)
+damage:
+  min: 3.5
+  max: 5.0
+  bonus-roll-chance: 0.45
+cooldown-ticks: 2
+accuracy: 1.0
+targeting:
+  # How many targets one shot can hit at once
+  max-targets: 1
+  line-of-sight: true
+
+# Ammo (has no effect when ammo.enabled in config.yml is false)
+ammo:
+  required: true
+  # Which ammo it takes, used up in this order after free rounds (codes from ammo.yml)
+  items:
+    - light
+  # Rounds used per shot
+  rounds-per-shot: 1
+
+# Shot effects. particle NONE = no particles; a sound of "" = no sound.
+effects:
+  particle: CRIT
+  particle-spacing: 0.6
+  shoot-sound: "minecraft:entity.firework_rocket.blast"
+  shoot-volume: 0.6
+  shoot-pitch: 1.5
+  hit-sound: ""
+  hit-volume: 0.6
+  hit-pitch: 1.2

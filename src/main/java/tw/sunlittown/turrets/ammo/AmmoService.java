@@ -339,7 +339,7 @@ public final class AmmoService {
      * The room left in a player's inventory while several kinds are taken out at once: each kind fits on its own
      * stacks and in the empty slots, and the empty slots one kind fills are gone for the next.
      */
-    private final class Room {
+    public final class Room {
         private final Player player;
         private long emptySlots;
 
@@ -349,7 +349,7 @@ public final class AmmoService {
         }
 
         /** How many items of this kind still fit. */
-        long fits(AmmoItem a) {
+        public long fits(AmmoItem a) {
             long max = Math.max(1, platform.inventories().maxStack(a.material()));
             long all = platform.inventories().room(player, make(a, 1, player));
             long onStacks = Math.max(0, all - platform.inventories().emptySlots(player) * max);
@@ -366,7 +366,13 @@ public final class AmmoService {
         }
     }
 
-    private Exchange withdrawFrom(Player p, AmmoAccount acc, AmmoItem a, long maxItems, Room room) {
+    /** The room in a player's inventory, shared by several kinds taken out at once (see {@link Room}). */
+    public Room room(Player p) {
+        return new Room(p);
+    }
+
+    /** {@link #withdrawFrom(Player, AmmoAccount, AmmoItem, long)} with the room shared with other kinds taken out now. */
+    public Exchange withdrawFrom(Player p, AmmoAccount acc, AmmoItem a, long maxItems, Room room) {
         if (acc.closed()) {
             return Exchange.of(AmmoLedger.Outcome.CLOSED);
         }

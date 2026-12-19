@@ -84,8 +84,11 @@ import java.util.stream.Stream;
  */
 public final class TurretsCore {
 
-    public static final List<String> BUNDLED_TURRETS = List.of("burst.yml", "siege.yml", "slowness.yml", "healing.yml", "example-custom.yml");
-    public static final List<String> BUNDLED_WEAPONS = List.of("burst.yml", "siege.yml", "slowness.yml", "healing.yml");
+    public static final List<String> BUNDLED_TURRETS = List.of("burst.yml", "siege.yml", "slowness.yml", "healing.yml",
+            "example-custom.yml", "mg_example.yml");
+    public static final List<String> BUNDLED_WEAPONS = List.of("burst.yml", "siege.yml", "slowness.yml", "healing.yml",
+            "machine_gun.yml");
+    public static final List<String> BUNDLED_DRONES = List.of("machine_gun.yml");
     public static final List<String> BUNDLED_LANGS = List.of("en_us", "zh_tw");
 
     private final Platform platform;
@@ -138,6 +141,12 @@ public final class TurretsCore {
     private Runnable stopStorage = () -> { };
     private List<String> problems = List.of();
     private volatile List<String> reloadErrors = List.of();
+    /**
+     * Told after every start or reload put the files in use (config.yml and the problems list to add to). The drone part
+     * reads its settings and types here.
+     */
+    public final List<java.util.function.BiConsumer<YamlConfiguration, List<String>>> loadListeners =
+            new java.util.concurrent.CopyOnWriteArrayList<>();
 
     public TurretsCore(Platform platform, RandomGenerator random) {
         this(platform, random, new GameClock(), true);
@@ -636,6 +645,7 @@ public final class TurretsCore {
 
             offerBundled("weapons", BUNDLED_WEAPONS, "bundled-weapons.txt", found);
             offerBundled("turrets", BUNDLED_TURRETS, "bundled-turrets.txt", found);
+            offerBundled("drones", BUNDLED_DRONES, "bundled-drones.txt", found);
             ConfigurationSection globals = config.getConfigurationSection("unit-defaults");
             if (globals != null) {
                 StatLayers.base(List.of(new StatLayers.Layer(globals, "config.yml unit-defaults")), found);
@@ -770,6 +780,9 @@ public final class TurretsCore {
         repair.load(config, types.all(), found);
         checkMoney(found);
         service.setLanguages(languages);
+        for (var l : loadListeners) {
+            l.accept(config, found);
+        }
     }
 
     /** Warns when something costs money but there's no way to pay it (the menus say so too). */

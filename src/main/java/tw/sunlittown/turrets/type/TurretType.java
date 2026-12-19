@@ -52,6 +52,22 @@ public record TurretType(
 
     public record Effects(String particle, double particleSpacing, String shootSound, float shootVolume,
                           float shootPitch, String hitSound, float hitVolume, float hitPitch) {
+
+        /** A weapon's or unit's {@code effects} section (null = every default). Turrets and drones read it the same way. */
+        public static Effects read(org.bukkit.configuration.ConfigurationSection ef) {
+            if (ef == null) {
+                ef = new org.bukkit.configuration.file.YamlConfiguration();
+            }
+            return new Effects(
+                    ef.getString("particle", "CRIT"),
+                    Math.max(0.1, ef.getDouble("particle-spacing", 0.4)),
+                    ef.getString("shoot-sound", "minecraft:entity.arrow.shoot"),
+                    (float) ef.getDouble("shoot-volume", 0.8),
+                    (float) ef.getDouble("shoot-pitch", 1.4),
+                    ef.getString("hit-sound", "minecraft:entity.arrow.hit"),
+                    (float) ef.getDouble("hit-volume", 0.6),
+                    (float) ef.getDouble("hit-pitch", 1.2));
+        }
     }
 
     /** The stats of a level, using the highest defined level if asked for one above it. */

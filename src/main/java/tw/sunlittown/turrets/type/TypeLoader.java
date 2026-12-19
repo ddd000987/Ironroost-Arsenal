@@ -154,15 +154,7 @@ public final class TypeLoader {
         if (ef == null) {
             ef = y.createSection("effects");
         }
-        TurretType.Effects effects = new TurretType.Effects(
-                ef.getString("particle", "CRIT"),
-                Math.max(0.1, ef.getDouble("particle-spacing", 0.4)),
-                ef.getString("shoot-sound", "minecraft:entity.arrow.shoot"),
-                (float) ef.getDouble("shoot-volume", 0.8),
-                (float) ef.getDouble("shoot-pitch", 1.4),
-                ef.getString("hit-sound", "minecraft:entity.arrow.hit"),
-                (float) ef.getDouble("hit-volume", 0.6),
-                (float) ef.getDouble("hit-pitch", 1.2));
+        TurretType.Effects effects = TurretType.Effects.read(ef);
 
         String permission = y.getString("permission", "");
         if (permission == null || permission.isBlank()) {

@@ -19,6 +19,16 @@ public interface Damager {
         return damage(target, amount, type, from, type.damageType());
     }
 
+    /**
+     * Deals damage in a player's name (a drone's owner, plan 7.3): the player is the attacker the server, protection
+     * plugins, kills and on-hit enchantments see. Says what became of it like {@link #damage}.
+     */
+    default tw.sunlittown.ironroost.combat.DamageResult damageBy(LivingEntity target, double amount,
+                                                                 org.bukkit.entity.Player attacker, Location from,
+                                                                 String damageType) {
+        return tw.sunlittown.ironroost.combat.DamageResult.UNKNOWN;
+    }
+
     /** Heals up to the entity's max health. Returns how much it really healed. */
     double heal(LivingEntity target, double amount);
 }
