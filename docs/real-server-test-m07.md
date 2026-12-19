@@ -49,5 +49,10 @@ step says what to record; particles on screen alone don't prove that ammo or dam
 - Damage from the drone counts as P's attack: kills are credited to P, mobs hit turn on P, a target with Thorns
   hurts P. Check this is acceptable for your server.
 - Protection plugins see the drone's damage as P hitting the target (WorldGuard `pvp: deny` must stop it).
+- Hits on the drone: Q (in survival, where PvP is allowed) hits P's drone with a sword and then with an arrow.
+  Each counts once per `hit-cooldown-ticks` (P is told the drone's health), the arrow disappears, and the armor
+  stand itself never breaks or drops its head. P's own hits and arrows do nothing. The plugin reads these from
+  Paper's attack event and the projectile hit event, because the server sends no damage event for an
+  invulnerable armor stand.
 - The controller (a golden axe by default) loses durability per action and its left click on a mob doesn't
   also hit the mob.

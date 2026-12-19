@@ -1,5 +1,6 @@
 package tw.sunlittown.ironroost.drone;
 
+import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -11,6 +12,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
@@ -24,6 +26,11 @@ import org.bukkit.plugin.Plugin;
  * Server events for drones: the controller's clicks, hits on drone bodies (players only; the body itself never takes
  * vanilla damage), and the owner teleporting, changing world or dying. Each handler only reads the event and hands it
  * to {@link DronesCore}, which checks everything.
+ *
+ * <p>A body is an invulnerable armour stand, and the server never sends a damage event for an invulnerable entity hit
+ * by a player in survival (nor for an arrow, which just bounces off). So hits are read where the server still tells
+ * us: {@link PrePlayerAttackEntityEvent} for a melee hit and {@link ProjectileHitEvent} for a projectile, as
+ * BattleDrones did for arrows. The damage event is only cancelled (it comes for creative players and /kill).
  */
 public final class DroneListener implements Listener {
 
@@ -102,13 +109,9 @@ public final class DroneListener implements Listener {
     @EventHandler(priority = EventPriority.LOW)
     public void onDamage(EntityDamageByEntityEvent e) {
         DroneBodies.Tag tag = bodies().tagOf(e.getEntity());
-        Player attacker = e.getDamager() instanceof Player p ? p
-                : e.getDamager() instanceof Projectile pr && pr.getShooter() instanceof Player p2 ? p2 : null;
         if (tag != null) {
-            e.setCancelled(true); // the body never takes vanilla damage; a hit costs the drone health instead
-            if (attacker != null) {
-                drones.bodyHit(tag, attacker);
-            }
+            // the body never takes vanilla damage; hits are counted by onAttack and onProjectileHit, never twice here
+            e.setCancelled(true);
             if (e.getDamager() instanceof Projectile pr) {
                 pr.remove();
             }
@@ -121,6 +124,29 @@ public final class DroneListener implements Listener {
             e.setCancelled(true);
             answer(p, drones.controllerClick(p, false, DronesCore.Click.LEFT, p.isSneaking(), p.isSneaking() ? null : target));
         }
+    }
+
+    /** A player swings at a drone body (fired before the server's own checks, so also for an invulnerable body). */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onAttack(PrePlayerAttackEntityEvent e) {
+        DroneBodies.Tag tag = bodies().tagOf(e.getAttacked());
+        if (tag == null) {
+            return;
+        }
+        e.setCancelled(true); // no swing at the armour stand itself
+        drones.bodyHit(tag, e.getPlayer());
+    }
+
+    /** A player's projectile reaches a drone body: it counts as a hit and the projectile is used up. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onProjectileHit(ProjectileHitEvent e) {
+        DroneBodies.Tag tag = bodies().tagOf(e.getHitEntity());
+        if (tag == null || !(e.getEntity().getShooter() instanceof Player shooter)) {
+            return;
+        }
+        e.setCancelled(true);
+        e.getEntity().remove();
+        drones.bodyHit(tag, shooter);
     }
 
     @EventHandler(priority = EventPriority.LOW)
