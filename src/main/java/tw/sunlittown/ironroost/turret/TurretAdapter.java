@@ -38,7 +38,10 @@ import java.util.UUID;
  * the {@link Turret} objects directly and adds what they lack:
  * <ul>
  *   <li>a revision, which goes up whenever a turret's state is seen to have changed since its last snapshot,
- *       however the change was made (menu, command, upgrade, firing…);</li>
+ *       however the change was made (menu, command, upgrade, firing…). Changes that cancel out between two
+ *       reads (hurt, then healed back to the same health) leave it as it was, which is safe for a change
+ *       checked against that revision, since the state really is the one it was decided on. Revisions aren't
+ *       saved and start at 1 again after a restart; storage (M04) replaces this numbering;</li>
  *   <li>wear, kept in the turret's saved data under {@value #WEAR_KEY} (nothing uses it yet);</li>
  *   <li>traits: the turret's saved data, minus the values that belong to a feature of their own
  *       ({@link #OWNED_KEYS}), which no one may write as a trait.</li>
@@ -86,14 +89,19 @@ public final class TurretAdapter implements UnitPort {
         return t == null ? Optional.empty() : Optional.of(snapshot(t));
     }
 
-    /** The turret's snapshot now, numbering the revision against the last one seen. */
+    /**
+     * The turret's snapshot now, numbering the revision against the last one seen. A turret object that is no
+     * longer placed (an event still holding a removed turret) is read but not remembered, so it can't linger.
+     */
     public UnitSnapshot snapshot(Turret t) {
         UnitSnapshot last = lastSeen.get(t.id());
         UnitSnapshot now = read(t, last == null ? 1 : last.revision());
         if (last != null && !now.sameStateAs(last)) {
             now = now.withRevision(last.revision() + 1);
         }
-        lastSeen.put(t.id(), now);
+        if (core.turrets().byId(t.id()) == t) {
+            lastSeen.put(t.id(), now);
+        }
         return now;
     }
 
@@ -250,6 +258,12 @@ public final class TurretAdapter implements UnitPort {
             priority[0] = Priority.parse(change.targets().priority(), null);
             if (priority[0] == null) {
                 return "unknown priority: " + change.targets().priority();
+            }
+            // the same choice the options menu offers; keeping a priority the type no longer allows is fine
+            String current = before.targets().priority();
+            if (type != null && !priority[0].name().equalsIgnoreCase(current)
+                    && !type.allowedPriorities().contains(priority[0])) {
+                return "priority not allowed for this type: " + change.targets().priority();
             }
         }
         for (String k : change.setTraits().keySet()) {

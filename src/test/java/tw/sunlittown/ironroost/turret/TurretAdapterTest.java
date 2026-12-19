@@ -8,12 +8,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tw.sunlittown.ironroost.IronroostCore;
 import tw.sunlittown.ironroost.core.ChangeResult;
+import tw.sunlittown.ironroost.core.TargetPrefs;
 import tw.sunlittown.ironroost.core.UnitChange;
 import tw.sunlittown.ironroost.core.UnitKind;
 import tw.sunlittown.ironroost.core.UnitPort;
 import tw.sunlittown.ironroost.core.UnitPosition;
 import tw.sunlittown.ironroost.core.UnitSnapshot;
 import tw.sunlittown.turrets.menu.Menus;
+import tw.sunlittown.turrets.model.Priority;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.rule.TrustedList;
 import tw.sunlittown.turrets.testkit.FakePlatform;
@@ -22,6 +24,7 @@ import tw.sunlittown.turrets.testkit.TestCore;
 import tw.sunlittown.turrets.type.TurretType;
 
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.SplittableRandom;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -189,6 +192,36 @@ class TurretAdapterTest {
         assertTrue(t.core.service().pickUp(owner.player, turret));
         assertEquals(0, adapter.remembered());
         assertTrue(adapter.snapshot(turret.id()).isEmpty());
+    }
+
+    @Test
+    void aRemovedTurretStillHeldBySomeoneIsReadButNotRemembered() {
+        assertTrue(t.core.service().pickUp(owner.player, turret));
+        UnitSnapshot late = adapter.snapshot(turret);
+        assertEquals(turret.id(), late.ref().unitId());
+        assertEquals(0, adapter.remembered(), "a removed turret must not linger in the adapter");
+    }
+
+    @Test
+    void onlyPrioritiesTheTypeAllowsCanBeChosen() {
+        // healing turrets only pick the weakest target (allowed-priorities: LOWEST_HEALTH), as in the options menu
+        Turret healer = t.placeType(owner, "healing", TestCore.pos(20, 64, 0));
+        UnitSnapshot s = adapter.snapshot(healer.id()).orElseThrow();
+        ChangeResult r = adapter.applyChange(healer.id(), s.revision(),
+                UnitChange.builder().targets(new TargetPrefs(Map.of("players", true), "closest")).build());
+        assertEquals(ChangeResult.Status.REJECTED, r.status());
+        assertEquals(s, adapter.snapshot(healer.id()).orElseThrow(), "nothing of the refused change was applied");
+        r = adapter.applyChange(healer.id(), s.revision(),
+                UnitChange.builder().targets(new TargetPrefs(Map.of("players", true), "lowest_health")).build());
+        assertTrue(r.applied(), r.reason());
+
+        // a priority left over from an older type file can be kept while other groups change
+        healer.settings().setPriority(Priority.FARTHEST);
+        s = adapter.snapshot(healer.id()).orElseThrow();
+        r = adapter.applyChange(healer.id(), s.revision(),
+                UnitChange.builder().targets(new TargetPrefs(Map.of("animals", true), "farthest")).build());
+        assertTrue(r.applied(), r.reason());
+        assertTrue(r.snapshot().targets().targets("animals"));
     }
 
     @Test
