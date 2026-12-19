@@ -16,8 +16,22 @@ public source into your local Maven repository; then run `mvn package`. The resu
 
 ## Tests
 
-`mvn test` runs only the tests (391 at the time of writing). They run on a simulated server
-(`testkit/FakePlatform`), not a real Paper server.
+`mvn test` runs only the tests (449 at the time of writing). They run on a simulated server
+(`testkit/FakePlatform`), not a real Paper server, with SQLite in a temporary folder.
+
+The tests tagged `mysql` (32 at the time of writing) need a real MySQL or MariaDB server and only run with
+`mvn -Pmysql test`. They read the server from environment variables and make their own tables with a random prefix,
+dropping them afterwards:
+
+```
+export IR_TEST_MYSQL_HOST=127.0.0.1 IR_TEST_MYSQL_PORT=3306 IR_TEST_MYSQL_DATABASE=irtest \
+       IR_TEST_MYSQL_USER=ir IR_TEST_MYSQL_PASSWORD=secret
+mvn -Pmysql test
+```
+
+They were run against MariaDB 10.11 and MySQL 8.0 (installed with the system's package manager). The database
+drivers are not packed in the jar: Paper ships sqlite-jdbc and mysql-connector-j (see the `paper-server` build file);
+the tests use the same versions.
 
 ## Where Ironroost is going
 
@@ -52,8 +66,9 @@ Source: `src/main/java/`.
   writes back (`applyChange(unitId, expectedRevision, change)`, refused as `STALE` when the unit changed
   since, applied whole or not at all, never touching ammo). `IronroostCore.units()` holds one port per kind.
   Nothing in `core/` may use turret classes or server classes (`CoreIndependenceTest`).
-- `tw/sunlittown/ironroost/turret/TurretAdapter`: turrets as a `UnitPort`. Until storage moves (M04) it reads
-  and writes the `Turret` objects and numbers revisions by comparing each snapshot with the last one seen.
+- `tw/sunlittown/ironroost/turret/TurretAdapter`: turrets as a `UnitPort`. It reads and writes the `Turret`
+  objects and numbers its revisions by comparing each snapshot with the last one seen (separate from the stored
+  revision, which `TurretStore` keeps).
   Values with a feature of their own (health, ammo stock, trusted list…) are never traits. Drones get a real
   port in M07; until then tests use `testkit/FakeDronePort`, and `UnitPortContractTest` runs every case on
   both.
@@ -112,8 +127,23 @@ Source: `src/main/java/`.
   the economy plugin each time; with none it is `Wallet.NONE`), so building doesn't need Vault. Tests use
   `testkit/FakeWallet` (which acts like an economy plugin that only uses whole numbers, rounding up, with simulated
   payment or refund failures). `money/MoneyConfig` reads `money` from `config.yml`.
-- Saving: `data/turrets.yml`. Each turret's `Turret.data()` is a string map; data put there by new
-  features is saved with it.
+- Storage: `tw/sunlittown/ironroost/store/` (M04). `StorageService` puts it together: `Database` (JDBC; SQLite
+  uses one connection, MySQL/MariaDB a small pool; drivers looked up by class name), `Schema` (`schema_history`;
+  add a new step and raise `Schema.CURRENT` for any table change, never edit a released step; a database newer
+  than the plugin refuses to start), `UnitRepository` (every write checks the stored revision:
+  `save(record, expected, server)` and `delete(...)` return `DONE`, `STALE` or `GONE`; removals leave a tombstone),
+  `WriteQueue` (one waiting write per unit, merged in place, written in order off the main thread, failures kept and
+  retried), and in a shared database `ServerRegistry` (one row per server-id, heartbeat, `ConfigFingerprint`) and
+  `LeaseRepository`/`PlayerLeases` (which server may change a player's data; times are the database's clock).
+  `StorageSettings` reads `storage:` in `config.yml` at start only. `StorageMigrator` backs `/ir migrate-storage`.
+  Nothing in `store/` uses turret or server classes (`CoreIndependenceTest`).
+- Saving turrets: `turret/TurretStore` compares every turret with what it last sent and queues only the changed ones
+  (and removals), each with the next revision; `turret/TurretRecords` turns a `Turret` into a `UnitRecord` and back
+  (level, health, wear, target settings, trusted list and ammo by kind get their own columns and tables; any other
+  key of `Turret.data()` goes to `unit_extras` unchanged, so data put there by new features is saved with it).
+  Features keep calling `markDirty()`/`requestSave()` and never touch the database. A save the database refuses
+  (someone else changed the turret) reads it again and puts the database's values in the placed turret.
+  `data/turrets.yml` from Ironroost 0.1 to 0.3 is moved into the database once (`TurretStorage` reads it).
 - Ammo: `ammo/`. `AmmoService` reads the settings, limits shots per volley through the `CombatHooks` gate
   and `shotLimits`, and uses up ammo after firing. Ammo is stored in `ammo-stock` in `Turret.data()`
   (`code:shots;…`, where `_free` is ammo given by command that can't be taken out). Buttons are in

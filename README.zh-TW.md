@@ -1,4 +1,4 @@
-# Ironroost 0.3.0
+# Ironroost 0.4.0
 
 [English](README.md) | 繁體中文
 
@@ -32,14 +32,15 @@
 3. [需要哪些插件](#需要哪些插件)
 4. [設定檔在哪裡、怎麼改](#設定檔在哪裡怎麼改)
 5. [config.yml 每個區塊在做什麼](#configyml-每個區塊在做什麼)
-6. [指令](#指令)
-7. [權限](#權限)
-8. [語言](#語言)
-9. [維和模式怎麼用](#維和模式怎麼用)
-10. [用錢升級和修理](#用錢升級和修理)
-11. [怎麼自訂砲塔種類](#怎麼自訂砲塔種類)
-12. [從 SunlitTurrets 或 BattleDrones 換過來](#從-sunlitturrets-或-battledrones-換過來)
-13. [已知限制](#已知限制)
+6. [資料儲存與多台伺服器](#資料儲存與多台伺服器)
+7. [指令](#指令)
+8. [權限](#權限)
+9. [語言](#語言)
+10. [維和模式怎麼用](#維和模式怎麼用)
+11. [用錢升級和修理](#用錢升級和修理)
+12. [怎麼自訂砲塔種類](#怎麼自訂砲塔種類)
+13. [從 SunlitTurrets 或 BattleDrones 換過來](#從-sunlitturrets-或-battledrones-換過來)
+14. [已知限制](#已知限制)
 
 ---
 
@@ -75,7 +76,7 @@
 ## 安裝
 
 1. 確認伺服器是 **Paper 26.4**，Java 是 **25** 版。
-2. 把 `Ironroost-0.3.0.jar` 放進伺服器的 `plugins/` 資料夾。
+2. 把 `Ironroost-0.4.0.jar` 放進伺服器的 `plugins/` 資料夾。
 3. （要用錢升級或修理的話）也裝好 Vault 和經濟插件，見下一節。
 4. 重開伺服器。第一次開服會自動產生 `plugins/Ironroost/` 資料夾和所有設定檔。
 5. 給自己一座砲塔試試看：`/ir turret give 你的名字 burst`，放下去，右鍵打開選單。
@@ -111,7 +112,7 @@
 | `lang/zh_tw.yml`、`lang/en_us.yml` | 遊戲裡看到的所有文字，一個檔案一種語言。伺服器用 `config.yml` 選的那一種，見[語言](#語言) |
 | `weapons/*.yml` | 一個檔案一種武器：開火方式、傷害、射擊間隔、命中率、彈藥、特效 |
 | `turrets/*.yml` | 一個檔案一種砲塔：方塊、名字、用哪種武器、每級數值、升級價錢；武器的任何數值都能在這裡另外改 |
-| `data/turrets.yml` | 已經放下的砲塔資料。**不要手動改** |
+| `data/ironroost.db` | 已經放下的砲塔和其他資料（SQLite，見[資料儲存與多台伺服器](#資料儲存與多台伺服器)）。**不要手動改** |
 
 改完任何一個檔案，在遊戲裡打 `/ir reload` 就會生效，不用重開伺服器。已經放下的砲塔會照新設定跑。
 
@@ -258,6 +259,33 @@ health……）照這個順序找，後面的蓋過前面的：內建預設 → 
 
 ---
 
+## 資料儲存與多台伺服器
+
+預設情況下，Ironroost 把資料存在一個檔案裡：`plugins/Ironroost/data/ironroost.db`（SQLite）。不用另外安裝任何東西，也不用設定。
+
+如果要讓**代理（Velocity 或 BungeeCord）後面的多台伺服器**共用砲塔、無人機和玩家資料，改用 MySQL 或 MariaDB 資料庫。代理上不用裝任何東西。
+
+1. 在 MySQL 或 MariaDB 上建立一個資料庫和使用者。
+2. 在**每一台**伺服器的 `config.yml` 的 `storage:` 底下，把 `type` 改成 `mysql`，填好 `mysql:` 的連線設定，並給每台伺服器自己的 `server-id`（例如 `lobby`、`survival`）。
+3. 把同一份 `weapons/`、`turrets/`（之後還有 `drones/`、`ammo.yml`）複製到每台伺服器。設定檔和其他伺服器不一樣時，後台和 `/ir status` 都會提醒。
+4. 重新啟動伺服器。
+
+共用的規則：
+
+- 砲塔屬於放置它的那台伺服器。只有那台會載入和修改它，其他伺服器只能在資料庫裡看到它。
+- 玩家自己的資料（無人機，之後的版本加入）只能由玩家所在的伺服器修改。玩家換伺服器時，新伺服器會等舊伺服器存完（通常一下子就好）。等超過 `storage.lease.wait-seconds` 秒時，會告訴玩家資料還在同步。
+- 伺服器當機時，它的玩家在 `storage.lease.seconds` 秒（預設 30）後就能在別台伺服器繼續。當機前最多 `autosave-seconds` 秒（預設 5）內的變更可能遺失，例如剛用掉的彈藥。
+- 兩台同時運作的伺服器不能用同一個 `server-id`，第二台會拒絕啟動。
+- 資料庫沒有回應時，變更會先排隊，資料庫恢復後馬上存進去。排隊的變更太多（`storage.write-queue-limit`）時，會暫時不能放新的砲塔，直到資料庫跟上。
+
+**從 SQLite 換成 MySQL。** 在沒有人上線時，從後台執行 `/ir migrate-storage sqlite mysql <伺服器名稱>`。它會把所有資料複製到 `storage.mysql` 設定的（空的）MySQL 資料庫，這台伺服器的砲塔會歸到 `<伺服器名稱>`。接著把 `type` 改成 `mysql`、`server-id` 改成 `<伺服器名稱>`，然後重新啟動。SQLite 檔案會保留。
+
+儲存設定只在啟動時讀取：`/ir reload` 不會切換資料庫。設定有錯時（例如用 SQLite 卻填了 `server-id`，或連不上資料庫），Ironroost 不會啟動，後台會說明要改什麼，而不是用空的資料庫啟動。
+
+Ironroost 0.1～0.3 把砲塔存在 `data/turrets.yml`。這一版第一次啟動時會把它們搬進資料庫，舊檔案改名成 `data/turrets.yml.imported` 保留。
+
+---
+
 ## 指令
 
 主指令是 `/ironroost`，可以簡寫成 `/ir`。砲塔指令都在 `/ir turret` 底下；打 `/ir help` 或 `/ir turret help` 會列出你能用的指令。
@@ -280,6 +308,8 @@ health……）照這個順序找，後面的蓋過前面的：內建預設 → 
 | `/ir turret remove [編號]` | 管理員移除砲塔 | `ironroost.turret.command.remove`（OP） |
 | `/ir turret pardon <玩家>` | 原諒玩家：維和砲塔不再因為他先前動手而打他 | `ironroost.turret.command.pardon`（OP） |
 | `/ir reload` | 重新讀取所有設定 | `ironroost.turret.command.reload`（OP） |
+| `/ir status` | 版本、儲存方式、資料庫連線、共用資料庫的其他伺服器、偵測到哪些選配插件 | `ironroost.command.status`（OP） |
+| `/ir migrate-storage sqlite mysql <伺服器名稱>` | 把所有資料從 SQLite 複製到 MySQL／MariaDB（只能在後台、沒有人上線時） | 後台 |
 
 「編號」是每座砲塔的代碼，用 `/ir turret list` 或 `/ir turret info` 看得到。只打前幾碼也可以（例如 `/ir turret info 3fa2`）。
 
@@ -308,6 +338,7 @@ health……）照這個順序找，後面的蓋過前面的：內建預設 → 
 | `ironroost.turret.bypass.spacing` | 不受砲塔間距 | OP |
 | `ironroost.turret.bypass.towny` | 不受 Towny 放置規則 | OP |
 | `ironroost.turret.bypass.area` | 可以在別人砲塔旁邊放方塊、改地形 | OP |
+| `ironroost.command.status` | 使用 `/ir status` | OP |
 | `ironroost.admin` | 管理員：開任何砲塔的選單、改鎖住的選項、拆任何砲塔、修任何砲塔、用所有指令 | OP |
 
 `ironroost.admin` **不包含** `ironroost.bypass`、`upgrade.free`、`repair.free`、`ammo.infinite` 和 `limit.*`，
@@ -470,7 +501,7 @@ levels:
 
 ## 已知限制
 
-- 這個插件**還沒在真的 Paper 26.4 伺服器上跑過**，所有功能都是用模擬的伺服器自動測試（共 391 項測試全部通過）。
+- 這個插件**還沒在真的 Paper 26.4 伺服器上跑過**，所有功能都是用模擬的伺服器自動測試（共 449 項測試全部通過，另有 32 項連真的 MySQL 8.0 與 MariaDB 10.11 資料庫測過）。
   第一次上線建議先在測試伺服器試一輪。
 - 和 Towny、WorldGuard、Vault（經濟插件）的連接只用模擬資料測過，還沒在真的裝了這些插件的伺服器上試過。
 - 轉頭動畫、頭頂文字、飄字用的是遊戲內建的顯示實體，在不同材質包下的樣子沒有實際看過。

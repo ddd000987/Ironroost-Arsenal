@@ -1,4 +1,4 @@
-# Ironroost 0.3.0
+# Ironroost 0.4.0
 
 English | [繁體中文](README.zh-TW.md)
 
@@ -33,14 +33,15 @@ This guide is written for server owners and needs no programming.
 3. [Required and optional plugins](#required-and-optional-plugins)
 4. [Where the files are and how to edit them](#where-the-files-are-and-how-to-edit-them)
 5. [What each config.yml section does](#what-each-configyml-section-does)
-6. [Commands](#commands)
-7. [Permissions](#permissions)
-8. [Languages](#languages)
-9. [Peacekeeping](#peacekeeping)
-10. [Paying money for upgrades and repairs](#paying-money-for-upgrades-and-repairs)
-11. [Making your own turret types](#making-your-own-turret-types)
-12. [Coming from SunlitTurrets or BattleDrones](#coming-from-sunlitturrets-or-battledrones)
-13. [Known limits](#known-limits)
+6. [Storage and several servers](#storage-and-several-servers)
+7. [Commands](#commands)
+8. [Permissions](#permissions)
+9. [Languages](#languages)
+10. [Peacekeeping](#peacekeeping)
+11. [Paying money for upgrades and repairs](#paying-money-for-upgrades-and-repairs)
+12. [Making your own turret types](#making-your-own-turret-types)
+13. [Coming from SunlitTurrets or BattleDrones](#coming-from-sunlitturrets-or-battledrones)
+14. [Known limits](#known-limits)
 
 ---
 
@@ -85,7 +86,7 @@ This guide is written for server owners and needs no programming.
 ## Installing
 
 1. Check that the server runs **Paper 26.4** on **Java 25**.
-2. Put `Ironroost-0.3.0.jar` in the server's `plugins/` folder.
+2. Put `Ironroost-0.4.0.jar` in the server's `plugins/` folder.
 3. (Only to charge money for upgrades or repairs) install Vault and an economy plugin too. See the next section.
 4. Restart the server. The first start creates `plugins/Ironroost/` with every config file.
 5. Give yourself a turret to try: `/ir turret give <your name> burst`, place it and right-click it.
@@ -122,7 +123,7 @@ Everything is in `plugins/Ironroost/`:
 | `lang/en_us.yml`, `lang/zh_tw.yml` | All text seen in the game, one file per language. The server uses the one set in `config.yml`; see [Languages](#languages) |
 | `weapons/*.yml` | One file per weapon: how it fires, damage, cooldown, accuracy, ammo, effects |
 | `turrets/*.yml` | One file per turret type: block, the weapon it uses, stats per level, upgrade costs. It can change any value of its weapon |
-| `data/turrets.yml` | Placed turrets. **Don't edit by hand** |
+| `data/ironroost.db` | Placed turrets and other data (SQLite; see [Storage and several servers](#storage-and-several-servers)). **Don't edit by hand** |
 
 After editing any file, run `/ir reload` in game. There is no need to restart. Turrets already placed
 follow the new settings.
@@ -292,6 +293,48 @@ different states (for example `material-on` / `material-off`, `material-max`, `m
 
 ---
 
+## Storage and several servers
+
+Out of the box Ironroost keeps its data in one file, `plugins/Ironroost/data/ironroost.db` (SQLite). Nothing
+else needs to be installed and there is nothing to set up.
+
+To have **several servers behind a proxy** (Velocity or BungeeCord) share turrets, drones and player data, use a
+MySQL or MariaDB database instead. Nothing is installed on the proxy.
+
+1. Create a database and a user for it on your MySQL or MariaDB server.
+2. On **every** server, in `config.yml` under `storage:`, set `type: mysql`, fill in the `mysql:` connection
+   settings, and give each server its own `server-id` (for example `lobby`, `survival`).
+3. Copy the same `weapons/`, `turrets/` (and later `drones/`, `ammo.yml`) to every server. A server whose files
+   differ from the others says so in the console and in `/ir status`.
+4. Restart the servers.
+
+How sharing works:
+
+- A turret belongs to the server it was placed on. Only that server loads and changes it; the others can see it
+  in the database.
+- A player's own data (drones, from a later version) can only be changed by the server the player is on. When a
+  player moves, the new server waits until the old one has saved (usually a moment). If that takes longer than
+  `storage.lease.wait-seconds`, the player is told their data is still being synced.
+- If a server crashes, its players can carry on on another server after `storage.lease.seconds` (30 by default).
+  Changes from at most `autosave-seconds` (5 by default) before the crash can be lost, such as ammo just used.
+- Two running servers can't use the same `server-id`; the second one refuses to start.
+- When the database stops answering, changes wait and are saved as soon as it is back. If too many wait
+  (`storage.write-queue-limit`), new turrets can't be placed until it catches up.
+
+**Moving from SQLite to MySQL.** With nobody online, run `/ir migrate-storage sqlite mysql <server-id>` in the
+console. It copies everything into the (empty) MySQL database set in `storage.mysql`, with this server's turrets
+belonging to `<server-id>`. Then set `type: mysql` and `server-id: <server-id>` and restart. The SQLite file is
+kept.
+
+Storage settings are only read at start: `/ir reload` never switches databases. If they are wrong (for example
+SQLite with a `server-id`, or a database that can't be reached), Ironroost doesn't start and the console says
+what to fix, rather than starting with an empty database.
+
+Ironroost 0.1 to 0.3 kept turrets in `data/turrets.yml`. The first start of this version moves them into the
+database and keeps the old file as `data/turrets.yml.imported`.
+
+---
+
 ## Commands
 
 The main command is `/ironroost`, shortened to `/ir`. Turret commands are under `/ir turret`;
@@ -315,6 +358,8 @@ The main command is `/ironroost`, shortened to `/ir`. Turret commands are under 
 | `/ir turret remove [id]` | Remove a turret as an admin | `ironroost.turret.command.remove` (OP) |
 | `/ir turret pardon <player>` | Forgive a player so peacekeeping turrets stop attacking them for earlier aggression | `ironroost.turret.command.pardon` (OP) |
 | `/ir reload` | Reload all settings | `ironroost.turret.command.reload` (OP) |
+| `/ir status` | Version, storage, database connection, other servers sharing it, and which optional plugins were found | `ironroost.command.status` (OP) |
+| `/ir migrate-storage sqlite mysql <server-id>` | Copy all data from SQLite to MySQL/MariaDB (console only, nobody online) | console |
 
 The id is each turret's code, shown by `/ir turret list` and `/ir turret info`. The first few characters are enough
 (for example `/ir turret info 3fa2`).
@@ -345,6 +390,7 @@ The id is each turret's code, shown by `/ir turret list` and `/ir turret info`. 
 | `ironroost.turret.bypass.spacing` | Ignore turret spacing | OP |
 | `ironroost.turret.bypass.towny` | Ignore Towny placement rules | OP |
 | `ironroost.turret.bypass.area` | Build next to other players' turrets | OP |
+| `ironroost.command.status` | Use `/ir status` | OP |
 | `ironroost.admin` | Admin: open any turret's menu, change locked options, remove or repair any turret, use every command | OP |
 
 `ironroost.admin` **doesn't include** `ironroost.bypass`, `upgrade.free`, `repair.free`, `ammo.infinite` or
@@ -526,7 +572,7 @@ Then name it in a turret type with
 ## Known limits
 
 - This plugin **hasn't run on a real Paper 26.4 server yet**. Everything was tested automatically on a
-  simulated server (all 391 tests pass). Try it on a test server first.
+  simulated server (all 449 tests pass, and 32 more against real MySQL 8.0 and MariaDB 10.11 databases). Try it on a test server first.
 - The Towny, WorldGuard and Vault (economy) hooks were only tested with simulated data, not on a server with those
   plugins installed.
 - Turning heads, holograms and damage numbers use the game's display entities, and haven't been seen
