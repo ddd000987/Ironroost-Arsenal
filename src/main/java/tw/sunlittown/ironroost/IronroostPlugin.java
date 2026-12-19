@@ -21,8 +21,7 @@ public final class IronroostPlugin extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        List<String> replaced = IronroostCore.replacedPluginsAmong(Arrays.stream(getServer().getPluginManager().getPlugins())
-                .filter(Plugin::isEnabled).map(Plugin::getName).toList());
+        List<String> replaced = IronroostCore.replacedPluginsAmong(installedPluginNames(getServer().getPluginManager().getPlugins()));
         if (!replaced.isEmpty()) {
             getLogger().severe("Ironroost replaces " + String.join(" and ", replaced)
                     + ". Remove " + (replaced.size() == 1 ? "it" : "them") + " from the plugins folder and restart; Ironroost stays off until then.");
@@ -48,6 +47,14 @@ public final class IronroostPlugin extends JavaPlugin {
         if (core != null) {
             core.stop();
         }
+    }
+
+    /**
+     * The names of every plugin the server loaded, enabled or not. A plugin Ironroost replaces may be loaded
+     * after Ironroost and so not be enabled yet when this runs; checking only enabled plugins would miss it.
+     */
+    static List<String> installedPluginNames(Plugin[] plugins) {
+        return Arrays.stream(plugins).map(Plugin::getName).toList();
     }
 
     /** For other plugins until the public API exists. */

@@ -16,7 +16,7 @@ public source into your local Maven repository; then run `mvn package`. The resu
 
 ## Tests
 
-`mvn test` runs only the tests (310 at the time of writing). They run on a simulated server
+`mvn test` runs only the tests (312 at the time of writing). They run on a simulated server
 (`testkit/FakePlatform`), not a real Paper server.
 
 ## Where Ironroost is going
@@ -43,8 +43,8 @@ own tests:
 Source: `src/main/java/`.
 
 - `tw/sunlittown/ironroost/`: new code. `IronroostPlugin` is the only entry point (the only class that
-  extends `JavaPlugin`); `IronroostCore` starts and stops everything, owns the one `core/GameClock` and
-  refuses to run next to SunlitTurrets or BattleDrones; `command/IronroostCommand` is `/ironroost`
+  extends `JavaPlugin`) and refuses to start while SunlitTurrets or BattleDrones is installed (enabled or
+  not); `IronroostCore` starts and stops everything and owns the one `core/GameClock`; `command/IronroostCommand` is `/ironroost`
   (`/ir`), which hands `/ir turret ...` to the turret commands. New shared code goes under this package.
 - `tw/sunlittown/turrets/`: the turret code taken from SunlitTurrets. It keeps its package for now so its
   tests keep working, and moves into `tw/sunlittown/ironroost/` module by module as the milestones go.
