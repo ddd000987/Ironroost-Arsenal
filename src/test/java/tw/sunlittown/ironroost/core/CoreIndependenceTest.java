@@ -56,11 +56,12 @@ class CoreIndependenceTest {
     /**
      * Weapons and the files they come from are shared by turrets and drones too: weapon/ and config/ may read
      * configuration sections (org.bukkit.configuration) but know nothing of turrets, blocks or the running server.
+     * The storage (store/, M04) holds both kinds of unit, so the same goes for it.
      */
     @Test
-    void weaponAndConfigClassesUseNoTurretOrServerClasses() throws IOException {
+    void weaponConfigAndStorageClassesUseNoTurretOrServerClasses() throws IOException {
         List<String> found = new ArrayList<>();
-        for (String dir : new String[] {"weapon", "config"}) {
+        for (String dir : new String[] {"weapon", "config", "store"}) {
             try (Stream<Path> files = Files.walk(Path.of("src/main/java/tw/sunlittown/ironroost", dir))) {
                 for (Path f : files.filter(p -> p.toString().endsWith(".java")).toList()) {
                     for (String line : Files.readAllLines(f)) {

@@ -1,0 +1,231 @@
+package tw.sunlittown.ironroost.store;
+
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.LongSupplier;
+import java.util.logging.Logger;
+
+/**
+ * Writes waiting to go to the database, in order, at most one per unit: a newer write for the same unit replaces the
+ * waiting one in place (keeping the revision the database still has, so the optimistic check stays right).
+ * {@link #drain()} writes them one after another; only one drain runs at a time, whatever thread calls it.
+ *
+ * <p>A write that fails (the database is down) is kept at the front and tried again later, with growing pauses;
+ * failures are logged at most once a minute. Nothing is dropped because of a failure. A write the database refuses
+ * because someone else changed the unit first ({@link WriteResult#STALE}, {@link WriteResult#GONE}) goes to the
+ * {@link Listener}, which reads the unit again.
+ */
+public final class WriteQueue {
+
+    /** One write. Runs on the thread that drains. */
+    public interface Op {
+        /** One key per unit (or player): two ops with the same key are merged. */
+        String key();
+
+        WriteResult run() throws SQLException;
+
+        /** This op followed by {@code newer} as one op (this one hasn't run yet). */
+        Op merge(Op newer);
+
+        /** For log lines. */
+        String describe();
+    }
+
+    /** Told about writes the database refused. Called on the draining thread. */
+    @FunctionalInterface
+    public interface Listener {
+        void refused(Op op, WriteResult result);
+    }
+
+    static final long FIRST_PAUSE_MILLIS = 1_000;
+    static final long MAX_PAUSE_MILLIS = 30_000;
+    static final long WARN_EVERY_MILLIS = 60_000;
+
+    private final Logger logger;
+    private final LongSupplier clock;
+    private final int limit;
+    private final Listener listener;
+    private final ReentrantLock drainLock = new ReentrantLock();
+    private final LinkedHashMap<String, Op> pending = new LinkedHashMap<>();
+
+    private long pauseMillis;
+    private long retryAt;
+    private long lastWarn = Long.MIN_VALUE / 2;
+    private int failuresSinceWarn;
+    private String lastError;
+    private long written;
+    private long refused;
+
+    public WriteQueue(Logger logger, LongSupplier clock, int limit, Listener listener) {
+        this.logger = logger;
+        this.clock = clock;
+        this.limit = limit;
+        this.listener = listener;
+    }
+
+    /** Adds a write (or merges it into the waiting one for the same key). */
+    public synchronized void add(Op op) {
+        Op old = pending.get(op.key());
+        pending.put(op.key(), old == null ? op : old.merge(op));
+    }
+
+    /** Drops the waiting write for a key (it was read again from the database). */
+    public synchronized Op cancel(String key) {
+        return pending.remove(key);
+    }
+
+    public synchronized int size() {
+        return pending.size();
+    }
+
+    public synchronized boolean isEmpty() {
+        return pending.isEmpty();
+    }
+
+    /** True when so many writes wait that new changes should be refused until the database catches up. */
+    public synchronized boolean full() {
+        return pending.size() >= limit;
+    }
+
+    /** True when the last write failed and the queue is waiting to try again. */
+    public synchronized boolean failing() {
+        return lastError != null;
+    }
+
+    public synchronized String lastError() {
+        return lastError;
+    }
+
+    public synchronized long written() {
+        return written;
+    }
+
+    public synchronized long refusedCount() {
+        return refused;
+    }
+
+    public synchronized boolean has(String key) {
+        return pending.containsKey(key);
+    }
+
+    /**
+     * Writes everything waiting, in order. Returns at once if another thread is draining or the queue is pausing after
+     * a failure. Returns true when the queue is empty afterwards.
+     */
+    public boolean drain() {
+        return drain(false);
+    }
+
+    /**
+     * Like {@link #drain()}, but with {@code force} it ignores the pause after a failure and waits for a drain
+     * that is already running (used at shutdown and before a hand-over).
+     */
+    public boolean drain(boolean force) {
+        if (force) {
+            drainLock.lock();
+        } else if (!drainLock.tryLock()) {
+            return false;
+        }
+        try {
+            if (!force && clock.getAsLong() < retryAt) {
+                return isEmpty();
+            }
+            while (true) {
+                Op op;
+                synchronized (this) {
+                    if (pending.isEmpty()) {
+                        return true;
+                    }
+                    var it = pending.entrySet().iterator();
+                    op = it.next().getValue();
+                    it.remove();
+                }
+                WriteResult result;
+                try {
+                    result = op.run();
+                } catch (SQLException | RuntimeException e) {
+                    putBack(op);
+                    failed(op, e);
+                    return false;
+                }
+                synchronized (this) {
+                    written++;
+                    pauseMillis = 0;
+                    retryAt = 0;
+                    if (lastError != null) {
+                        logger.info("Writing to the database works again; " + pending.size() + " waiting write(s) are being saved.");
+                        lastError = null;
+                        failuresSinceWarn = 0;
+                    }
+                }
+                if (result != WriteResult.DONE) {
+                    synchronized (this) {
+                        refused++;
+                    }
+                    try {
+                        listener.refused(op, result);
+                    } catch (RuntimeException e) {
+                        logger.warning("Handling a refused write (" + op.describe() + ") failed: " + e);
+                    }
+                }
+            }
+        } finally {
+            drainLock.unlock();
+        }
+    }
+
+    /** Puts a failed op back at the front, merged with anything for the same key that came in meanwhile. */
+    private synchronized void putBack(Op op) {
+        Op newer = pending.remove(op.key());
+        Op merged = newer == null ? op : op.merge(newer);
+        LinkedHashMap<String, Op> rest = new LinkedHashMap<>(pending);
+        pending.clear();
+        pending.put(merged.key(), merged);
+        pending.putAll(rest);
+    }
+
+    private synchronized void failed(Op op, Exception e) {
+        long now = clock.getAsLong();
+        pauseMillis = pauseMillis == 0 ? FIRST_PAUSE_MILLIS : Math.min(MAX_PAUSE_MILLIS, pauseMillis * 2);
+        retryAt = now + pauseMillis;
+        lastError = String.valueOf(e.getMessage());
+        failuresSinceWarn++;
+        if (now - lastWarn >= WARN_EVERY_MILLIS) {
+            logger.warning("Writing to the database failed (" + op.describe() + "): " + e.getMessage() + ". " + pending.size()
+                    + " write(s) are kept and tried again"
+                    + (failuresSinceWarn > 1 ? " (" + failuresSinceWarn + " failures since the last message)" : "") + ".");
+            lastWarn = now;
+            failuresSinceWarn = 0;
+        }
+    }
+
+    /**
+     * Keeps draining until the queue is empty or {@code timeoutMillis} has passed (waiting {@code pauseMillis} between
+     * tries). Returns the writes still waiting.
+     */
+    public List<Op> flush(long timeoutMillis, long pauseBetweenMillis) {
+        long end = System.nanoTime() + timeoutMillis * 1_000_000L;
+        while (!drain(true)) {
+            if (System.nanoTime() >= end) {
+                break;
+            }
+            try {
+                Thread.sleep(Math.max(1, pauseBetweenMillis));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        synchronized (this) {
+            return new ArrayList<>(pending.values());
+        }
+    }
+
+    synchronized Map<String, Op> snapshot() {
+        return new LinkedHashMap<>(pending);
+    }
+}

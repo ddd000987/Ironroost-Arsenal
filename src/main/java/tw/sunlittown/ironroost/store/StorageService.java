@@ -1,0 +1,288 @@
+package tw.sunlittown.ironroost.store;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
+import java.util.function.LongSupplier;
+import java.util.logging.Logger;
+
+/**
+ * The plugin's storage, put together: the database connection, the tables, the write queue, and in a shared
+ * database (MySQL/MariaDB) this server's identity, its settings fingerprint and the player leases.
+ *
+ * <p>{@link #tick()} is called about four times a second on the main thread. Database work runs on {@code async};
+ * results that change game state come back on {@code main}.
+ */
+public final class StorageService implements AutoCloseable {
+
+    /** What /ir status shows. */
+    public record Status(StorageType type, String where, String serverId, boolean shared, boolean connected,
+                         int leasesHeld, int playersWaiting, int pendingWrites, String lastError, int otherServers,
+                         List<String> configMismatches) {
+    }
+
+    /** How long shutdown waits for waiting writes. */
+    static final long FLUSH_TIMEOUT_MILLIS = 10_000;
+    static final long LEASE_RETRY_MILLIS = 250;
+
+    private final StorageSettings settings;
+    private final Database db;
+    private final UnitRepository units;
+    private final LeaseRepository leaseRepo;
+    private final ServerRegistry servers;
+    private final PlayerLeases leases;
+    private final WriteQueue queue;
+    private final String pluginVersion;
+    private final String instanceId = UUID.randomUUID().toString();
+    private final Path dataFolder;
+    private final Executor async;
+    private final Executor main;
+    private final LongSupplier clock;
+    private final Logger logger;
+    private final Map<String, WriteQueue.Listener> refusalHandlers = new ConcurrentHashMap<>();
+
+    private volatile ConfigFingerprint fingerprint;
+    private volatile boolean connected = true;
+    private volatile List<String> mismatches = List.of();
+    private volatile int otherServers;
+    private volatile boolean heartbeatBusy;
+    /** True once another instance took this server-id (said once, not at every heartbeat). */
+    private volatile boolean idTaken;
+    private long nextHeartbeat;
+    private long nextDrain;
+    private boolean closed;
+
+    private StorageService(StorageSettings settings, Database db, String pluginVersion, Path dataFolder, Executor async,
+                           Executor main, LongSupplier clock, Logger logger, java.util.function.LongSupplier fixedDbNow) {
+        this.settings = settings;
+        this.db = db;
+        this.pluginVersion = pluginVersion;
+        this.dataFolder = dataFolder;
+        this.async = async;
+        this.main = main;
+        this.clock = clock;
+        this.logger = logger;
+        this.units = new UnitRepository(db);
+        this.queue = new WriteQueue(logger, clock, settings.queueLimit(), this::refused);
+        if (settings.shared()) {
+            this.leaseRepo = new LeaseRepository(db, fixedDbNow);
+            this.servers = new ServerRegistry(db, fixedDbNow);
+            this.leases = new PlayerLeases(leaseRepo, settings.serverId(), settings, LEASE_RETRY_MILLIS, async, main, clock, logger);
+        } else {
+            this.leaseRepo = null;
+            this.servers = null;
+            this.leases = PlayerLeases.standalone(main, clock, logger);
+        }
+    }
+
+    /**
+     * Connects, sets up or upgrades the tables and, in a shared database, registers this server. Fails (with a
+     * message for the server owner) instead of starting on data it can't read or would share wrongly.
+     */
+    public static StorageService open(StorageSettings s, Path dataFolder, String pluginVersion, Executor async, Executor main,
+                                      LongSupplier clock, Logger logger) throws StorageException {
+        return open(s, dataFolder, pluginVersion, async, main, clock, logger, null);
+    }
+
+    /** {@code fixedDbNow} stands in for the database clock in leases and the server list (tests only). */
+    public static StorageService open(StorageSettings s, Path dataFolder, String pluginVersion, Executor async, Executor main,
+                                      LongSupplier clock, Logger logger, LongSupplier fixedDbNow) throws StorageException {
+        Database db = Database.open(s, dataFolder);
+        try {
+            Schema.upgrade(db, pluginVersion);
+            StorageService service = new StorageService(s, db, pluginVersion, dataFolder, async, main, clock, logger, fixedDbNow);
+            service.fingerprint = ConfigFingerprint.compute(dataFolder);
+            if (s.shared()) {
+                try {
+                    service.servers.register(s.serverId(), service.instanceId, pluginVersion, service.fingerprint, "turrets",
+                            s.leaseSeconds() * 1000L);
+                } catch (ServerRegistry.DuplicateServerException e) {
+                    throw new StorageException("Another server with storage.server-id '" + s.serverId() + "' used this database "
+                            + e.ageMillis() / 1000 + " seconds ago. Every server sharing a database needs its own server-id."
+                            + " If that server was this one and it stopped without shutting down, wait " + s.leaseSeconds()
+                            + " seconds and start again.");
+                }
+                service.checkOthers();
+            }
+            return service;
+        } catch (StorageException e) {
+            db.close();
+            throw e;
+        } catch (SQLException | IOException | RuntimeException e) {
+            db.close();
+            throw new StorageException("Starting the storage (" + s.describe() + ") failed: " + e.getMessage(), e);
+        }
+    }
+
+    public StorageSettings settings() { return settings; }
+    public Database database() { return db; }
+    public UnitRepository units() { return units; }
+    public PlayerLeases leases() { return leases; }
+    public WriteQueue queue() { return queue; }
+    public boolean shared() { return settings.shared(); }
+    public String serverId() { return settings.serverId(); }
+    public String instanceId() { return instanceId; }
+    public ConfigFingerprint fingerprint() { return fingerprint; }
+    /** Settings files that differ from other servers', as lines for the server owner (empty when all match). */
+    public List<String> configMismatches() { return mismatches; }
+    /** The lease repository (shared database only, otherwise null). */
+    public LeaseRepository leaseRepository() { return leaseRepo; }
+    public ServerRegistry servers() { return servers; }
+
+    /** Handles writes the database refused whose key starts with {@code prefix} (one handler per kind of key). */
+    public void onRefused(String prefix, WriteQueue.Listener handler) {
+        refusalHandlers.put(prefix, handler);
+    }
+
+    private void refused(WriteQueue.Op op, WriteResult result) {
+        for (Map.Entry<String, WriteQueue.Listener> e : refusalHandlers.entrySet()) {
+            if (op.key().startsWith(e.getKey())) {
+                e.getValue().refused(op, result);
+                return;
+            }
+        }
+        logger.warning("The database refused a write (" + op.describe() + ", " + result + ") and nothing handles it.");
+    }
+
+    /** Queues a write and starts writing soon (off the main thread). */
+    public void write(WriteQueue.Op op) {
+        queue.add(op);
+        requestDrain();
+    }
+
+    public void requestDrain() {
+        if (!closed) {
+            async.execute(queue::drain);
+        }
+    }
+
+    /** True when too many writes are waiting: refuse new things to save until the database catches up. */
+    public boolean backedUp() {
+        return queue.full();
+    }
+
+    /** Main thread, about four times a second: leases, retries of failed writes, the heartbeat. */
+    public void tick() {
+        if (closed) {
+            return;
+        }
+        long now = clock.getAsLong();
+        leases.tick();
+        if (now >= nextDrain) {
+            nextDrain = now + 1000;
+            if (!queue.isEmpty()) {
+                requestDrain();
+            }
+        }
+        if (settings.shared() && now >= nextHeartbeat && !heartbeatBusy) {
+            nextHeartbeat = now + settings.renewSeconds() * 1000L;
+            heartbeatBusy = true;
+            async.execute(() -> {
+                try {
+                    boolean ours = servers.heartbeat(settings.serverId(), instanceId, fingerprint);
+                    boolean toldBefore = idTaken;
+                    idTaken = !ours;
+                    if (!ours && !toldBefore) {
+                        logger.severe("Another server took storage.server-id '" + settings.serverId() + "' in the shared database."
+                                + " Give each server its own server-id and restart, or both will change the same turrets.");
+                    }
+                    checkOthers();
+                    if (!connected) {
+                        logger.info("The database (" + db.description() + ") answers again.");
+                    }
+                    connected = true;
+                } catch (SQLException | RuntimeException e) {
+                    if (connected) {
+                        logger.warning("The database (" + db.description() + ") doesn't answer: " + e.getMessage());
+                    }
+                    connected = false;
+                } finally {
+                    heartbeatBusy = false;
+                }
+            });
+        } else if (!settings.shared() && now >= nextHeartbeat) {
+            nextHeartbeat = now + 10_000;
+            connected = !queue.failing();
+        }
+    }
+
+    /** Compares this server's settings fingerprint with every other running server's; warns when that changes. */
+    private void checkOthers() throws SQLException {
+        List<ServerRegistry.ServerRow> rows = servers.others(settings.serverId(), settings.leaseSeconds() * 2000L);
+        List<String> found = new ArrayList<>();
+        for (ServerRegistry.ServerRow r : rows) {
+            if (!r.fingerprint().equals(fingerprint.hash())) {
+                List<String> files = fingerprint.differences(r.files());
+                found.add("server '" + r.serverId() + "': " + (files.isEmpty() ? "different settings" : String.join(", ", files)));
+            }
+        }
+        otherServers = rows.size();
+        List<String> before = mismatches;
+        mismatches = List.copyOf(found);
+        if (!found.isEmpty() && !found.equals(before)) {
+            logger.warning("Servers sharing this database use different weapon or unit files, so the same turret or drone"
+                    + " works differently on each: " + String.join("; ", found) + ". Copy the same ammo.yml, weapons/, drones/"
+                    + " and turrets/ to every server.");
+        } else if (found.isEmpty() && !before.isEmpty()) {
+            logger.info("All servers sharing this database now use the same weapon and unit files.");
+        }
+    }
+
+    /** After a reload: the files may have changed, so the fingerprint is worked out again (and compared next heartbeat). */
+    public void refreshFingerprint() {
+        try {
+            fingerprint = ConfigFingerprint.compute(dataFolder);
+            nextHeartbeat = 0;
+        } catch (IOException e) {
+            logger.warning("Working out the settings fingerprint failed: " + e.getMessage());
+        }
+    }
+
+    public Status status() {
+        return new Status(settings.type(), db.description(), settings.serverId(), settings.shared(), connected && !queue.failing(),
+                leases.held(), leases.waiting(), queue.size(), queue.lastError(), otherServers, mismatches);
+    }
+
+    /**
+     * Writes whatever is waiting (for up to {@code timeoutMillis}) right now, on the calling thread. Returns the number
+     * of writes still waiting.
+     */
+    public int flush(long timeoutMillis) {
+        return queue.flush(timeoutMillis, 250).size();
+    }
+
+    /** Stops: writes what is waiting, gives up this server's leases and closes the connection. */
+    @Override
+    public void close() {
+        if (closed) {
+            return;
+        }
+        closed = true;
+        int left = flush(FLUSH_TIMEOUT_MILLIS);
+        if (left > 0) {
+            logger.severe(left + " change(s) could not be written to the database before stopping (" + queue.lastError()
+                    + "). They are lost; the data in the database is the last that was saved.");
+        }
+        if (settings.shared()) {
+            try {
+                leaseRepo.releaseAll(settings.serverId());
+                servers.goodbye(settings.serverId(), instanceId);
+            } catch (SQLException e) {
+                logger.warning("Giving up this server's data leases failed (" + e.getMessage() + "); they run out by themselves in "
+                        + settings.leaseSeconds() + " seconds.");
+            }
+        }
+        leases.clear();
+        db.close();
+    }
+
+    public boolean closed() {
+        return closed;
+    }
+}
