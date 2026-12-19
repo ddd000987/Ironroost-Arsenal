@@ -16,7 +16,7 @@ public source into your local Maven repository; then run `mvn package`. The resu
 
 ## Tests
 
-`mvn test` runs only the tests (356 at the time of writing). They run on a simulated server
+`mvn test` runs only the tests (383 at the time of writing). They run on a simulated server
 (`testkit/FakePlatform`), not a real Paper server.
 
 ## Where Ironroost is going
@@ -57,6 +57,21 @@ Source: `src/main/java/`.
   Values with a feature of their own (health, ammo stock, trusted list…) are never traits. Drones get a real
   port in M07; until then tests use `testkit/FakeDronePort`, and `UnitPortContractTest` runs every case on
   both.
+- `tw/sunlittown/ironroost/weapon/`: weapons and unit types, shared by turrets and drones. `WeaponRegistry`
+  holds the behaviors (registered once: `hitscan`, `siege`, `slowness`, `healing`) and the weapons read from
+  `weapons/*.yml` by `WeaponLoader`. A behavior says which kinds of unit may carry it (`WeaponBehavior.kinds()`);
+  a type whose weapon its kind can't carry is refused when the files are read. `StatLayers` works out every
+  number in this order, later winning: built-in → config.yml `unit-defaults` → weapon → type → group → level
+  (each level from the one below). `UnitTypes.merged` lays a type file over its weapon's file (sections key by
+  key, lists replaced) so features read their own sections from `TurretType.section()` whichever file sets
+  them. `UnitCatalog` is one complete version of all of it, with each `ResolvedStats` worked out up front and
+  keyed by kind, type, group and level; its `version()` counts up with every load put in use.
+  `DroneTypeLoader` reads `drones/*.yml` (numbers only until M07). Nothing here may use turret or server
+  classes other than `org.bukkit.configuration` (`CoreIndependenceTest`).
+- `tw/sunlittown/ironroost/config/`: `ConfigProblems` (problems, some of them errors: a reload with an error is
+  refused and nothing changes) and `ConfigUpgrader` (`config-version`: each step moves what changed, then the
+  usual pass adds new settings without touching set ones; the step to 1 moved `types/` to `turrets/` and
+  `attack:` to `weapon:`). Add a step and raise `CURRENT` when the layout changes.
 - `tw/sunlittown/turrets/`: the turret code taken from SunlitTurrets. It keeps its package for now so its
   tests keep working, and moves into `tw/sunlittown/ironroost/` module by module as the milestones go.
   Everything below describes this package.
@@ -65,13 +80,16 @@ Source: `src/main/java/`.
 - `platform/`: everything that talks to the server sits behind the `Platform` interface (`BukkitPlatform`
   is the real server). Tests use a fake platform (`testkit/FakePlatform`), so most logic can be tested
   without a server.
-- Turret types: `types/*.yml` → `TypeLoader` → `TurretType`. Stats per level are `LevelStats`; unknown
-  numeric fields go into `LevelStats.extra()` for new features to read. The raw yml is `TurretType.section()`.
+- Turret types: `turrets/*.yml` (each naming a weapon from `weapons/*.yml`) → `TypeLoader` → `TurretType`.
+  Stats per level are `LevelStats` (the same numbers as the shared `StatValues`); unknown numeric fields go
+  into `LevelStats.extra()` for new features to read. `TurretType.section()` is the weapon's file with the
+  type's file laid over it. `TurretsCore.reload()` reads and checks everything first (`readFiles`) and only
+  then puts it in use in one step (`apply`).
 - Targeting: `combat/FilterChain` is an ordered list of rules (`TargetFilter`). Cheap ones run first, and
   `expensive()` ones (line of sight) run last, only on the sorted candidates. Add rules with
   `core.filters().register(...)`.
-- Firing: `AttackRegistry` finds the `AttackBehavior` for a type's `attack` (currently `burst`, `siege`,
-  `slowness`, `healing`). `CombatHooks` can block firing (`FireGate`), change damage (`DamageModifier`),
+- Firing: the `WeaponRegistry` gives the `AttackBehavior` for a type's `attack()` (its weapon's behavior:
+  `hitscan`, `siege`, `slowness`, `healing`). `CombatHooks` can block firing (`FireGate`), change damage (`DamageModifier`),
   act after a hit (`HitListener`) and after a volley (`AfterFire`). While damage is being dealt,
   `TurretDamage.current()` is the turret.
 - Placing and using: add rules to `TurretService.placementRules` and `TurretService.accessRules`.

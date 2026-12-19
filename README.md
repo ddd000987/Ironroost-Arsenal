@@ -1,4 +1,4 @@
-# Ironroost 0.2.0
+# Ironroost 0.3.0
 
 English | [繁體中文](README.zh-TW.md)
 
@@ -46,7 +46,9 @@ This guide is written for server owners and needs no programming.
 
 ## Features
 
-- **Five bundled turret types** (one `types/*.yml` file each, every value can be changed, 5 levels each):
+- **Four bundled weapons** (`weapons/*.yml`: burst, siege, slowness, healing). A weapon says how a unit fires:
+  damage, shots per second, accuracy, ammo, effects. Turret types name a weapon and can change any of its values.
+- **Five bundled turret types** (one `turrets/*.yml` file each, every value can be changed, 5 levels each):
   - **Burst turret** (`burst.yml`, block: lodestone): a basic turret that hits instantly.
   - **Siege turret** (`siege.yml`, block: chiseled polished blackstone): fires a lobbed shell that
     explodes over an area, with less damage towards the edge. It **doesn't break blocks** by default.
@@ -83,7 +85,7 @@ This guide is written for server owners and needs no programming.
 ## Installing
 
 1. Check that the server runs **Paper 26.4** on **Java 25**.
-2. Put `Ironroost-0.2.0.jar` in the server's `plugins/` folder.
+2. Put `Ironroost-0.3.0.jar` in the server's `plugins/` folder.
 3. (Only to charge money for upgrades or repairs) install Vault and an economy plugin too. See the next section.
 4. Restart the server. The first start creates `plugins/Ironroost/` with every config file.
 5. Give yourself a turret to try: `/ir turret give <your name> burst`, place it and right-click it.
@@ -118,11 +120,27 @@ Everything is in `plugins/Ironroost/`:
 | `config.yml` | Shared settings (explained section by section below) |
 | `menus.yml` | Menu layout: which slot each button uses, its icon, and whether it's hidden |
 | `lang/en_us.yml`, `lang/zh_tw.yml` | All text seen in the game, one file per language. The server uses the one set in `config.yml`; see [Languages](#languages) |
-| `types/*.yml` | One file per turret type: block, attack, stats per level, upgrade costs, ammo |
+| `weapons/*.yml` | One file per weapon: how it fires, damage, cooldown, accuracy, ammo, effects |
+| `turrets/*.yml` | One file per turret type: block, the weapon it uses, stats per level, upgrade costs. It can change any value of its weapon |
 | `data/turrets.yml` | Placed turrets. **Don't edit by hand** |
 
 After editing any file, run `/ir reload` in game. There is no need to restart. Turrets already placed
 follow the new settings.
+
+A reload is all or nothing. Every file is read and checked first; if one can't be used (a format error, a
+missing weapon, two types with one id…), nothing changes, turrets keep working with the settings they had,
+and the problems are listed with the file, the setting, the wrong value and how to fix it. Fix them and
+reload again. Values that are only out of range (a range of 500, for example) are fixed to a safe value,
+reported, and the reload goes ahead.
+
+**How a value is chosen.** Each number (range, damage, cooldown-ticks, max-targets, accuracy, max-ammo,
+health…) is looked up in this order, the later one winning: built-in default → `unit-defaults` in
+`config.yml` → the weapon → the turret type → the type's level, each level starting from the one below.
+Lists (such as the ammo a weapon takes) are replaced, never joined. No file can raise a range above 64
+blocks.
+
+`config-version` at the top of `config.yml` tells the plugin which layout the folder has; don't change it.
+When an update changes the layout, the plugin moves things over itself and keeps every value you set.
 
 Text uses MiniMessage for colors, for example `<gold>gold text` or `<gray>gray text`.
 
@@ -132,7 +150,7 @@ Every setting has a comment in the file. This guide says what each section is fo
 
 ## What each config.yml section does
 
-Many sections can also be written in a `types/*.yml` file under the same name to change just that type
+Many sections can also be written in a `turrets/*.yml` file under the same name to change just that type
 (marked "per type" below).
 
 ### Basics
@@ -195,7 +213,7 @@ turrets already in a disallowed world hold fire.
 ### `limits`
 10 turrets per player by default. Permissions raise it in tiers (bundled: VIP 20, MVP 40, unlimited);
 you can add tiers. You can also limit turrets per chunk. Per-type limits are `placement.max-per-player`
-in `types/*.yml`.
+in `turrets/*.yml`.
 
 ### `spacing`
 The fewest blocks between two turrets (default 3), optionally only for the same owner's turrets.
@@ -213,12 +231,12 @@ default, so picking a turret up and placing it again doesn't give it again), and
 the ones `/ir turret giveammo` hands out). Ammo and item costs only take ordinary items: renamed items, items
 with lore, a custom model or enchantments, and items from other plugins are left alone. You can add
 ammo kinds. Which ammo each type uses is in `ammo` in
-`types/*.yml`.
+`turrets/*.yml`.
 
 ### `upgrade`
 The switch for upgrades, who can upgrade (only the owner / anyone who can open the menu), confirmation,
 the upgrade sound, telling the owner when someone else upgrades their turret, and whether the level is
-kept when a turret is picked up and placed again. Stats and costs per level are in `levels` in `types/*.yml`.
+kept when a turret is picked up and placed again. Stats and costs per level are in `levels` in `turrets/*.yml`.
 
 ### `money`
 Whether paying money is allowed, and whether amounts with decimals are rounded up to whole numbers
@@ -239,11 +257,11 @@ Whether turrets can be destroyed and their default health. Separate switches and
 hits, projectiles and explosions; whose attacks count (owner, trusted players, town members, creative
 players); how long without being hit before healing starts; whether a destroyed turret drops its item
 and keeps its level; and telling the owner when it's attacked. Maximum health per level is `health` in
-`types/*.yml`.
+`turrets/*.yml`.
 
 ### `critical`: critical hits (per type)
 The switch, default chance and multiplier, whether healing turrets can crit, and the crit sound and
-particles. Chance and multiplier per level are `crit-chance` and `crit-multiplier` in `types/*.yml`.
+particles. Chance and multiplier per level are `crit-chance` and `crit-multiplier` in `turrets/*.yml`.
 
 ### `armor`: armor and shields (per type)
 Leave it to the game (default), let the plugin calculate it (with adjustable armor strength and armor
@@ -265,7 +283,7 @@ the language files.
 ### `animations`: turning heads
 A "head" on top of the turret turns towards its target. Turning speed, idle turning, and how far the
 siege turret raises its head to fire. Turning this off removes the head. The head's item and size are
-`head` in `types/*.yml`.
+`head` in `turrets/*.yml`.
 
 ### `menus.yml`
 For each menu page, each button's slot (`slot`, from 0, 9 per row), item (`material`), icons for
@@ -368,11 +386,6 @@ as Triton, which translates the plugin's messages for each player.
 - **Command and permission descriptions in `plugin.yml`**: these are in English. The descriptions in
   `/ir turret help` follow the language.
 
-**Coming from an older version**: the `language:` section that 1.1.0 to 1.2.0 used (each player in their
-own language) is replaced automatically by `language: <code>`, using the old `default` (normally `en_us`).
-A one-time note is shown in the console. The old bundled Chinese names written into `types/*.yml` and the
-ammo in `config.yml` are treated as unset and replaced by the language files. Names you changed yourself
-are shown as you wrote them.
 
 ---
 
@@ -401,7 +414,7 @@ causing trouble.
 - `spare-animals` and `spare-others` make peacekeeping turrets leave animals and other mobs alone too.
 - Admins can run `/ir turret pardon <player>` so turrets stop attacking that player for what they just did.
 - Trusted players and town members (with Towny) are still never attacked.
-- To give one type different peacekeeping rules, add a `peacekeeping:` section to its `types/*.yml`.
+- To give one type different peacekeeping rules, add a `peacekeeping:` section to its `turrets/*.yml`.
 - To remove the feature: `peacekeeping.enabled: false`, and the button disappears from the menu.
 
 ---
@@ -417,7 +430,7 @@ explains that paying isn't possible right now. The console also warns at startup
 configured but no economy plugin was found.
 
 ### Making an upgrade cost money
-Add `money:` under a level's `cost:` in `types/*.yml`, for example:
+Add `money:` under a level's `cost:` in `turrets/*.yml`, for example:
 
 ```yaml
 levels:
@@ -441,7 +454,7 @@ Set `repair.enabled` to `true` in `config.yml` and an anvil "Repair" button appe
 The button shows the price. If the player can't afford a full repair, by default they repair as much as
 they can pay for (`allow-partial`). A turret can only be repaired 10 seconds after it was last hit
 (`wait-after-damage-seconds`), so it can't be healed over and over during a fight. To price one type
-differently, add a `repair:` section to its `types/*.yml`, for example `money-per-health: 5`.
+differently, add a `repair:` section to its `turrets/*.yml`, for example `money-per-health: 5`.
 `money-per-health: 0` makes repairs free and needs no economy plugin.
 
 ### Where the money goes
@@ -458,11 +471,11 @@ them the amount shown in the console.
 
 ## Making your own turret types
 
-1. Open `plugins/Ironroost/types/example-custom.yml` (a poison turret template with a comment on
+1. Open `plugins/Ironroost/turrets/example-custom.yml` (a poison turret template with a comment on
    every setting).
 2. **Copy** the file under any name, for example `poison.yml`.
 3. Change its `id` (unique per type; lowercase letters, digits, `_` and `-` only) and set `enabled` to `true`.
-4. Change the block, attack and stats (don't reuse another type's block). Write the name and description
+4. Change the block, the weapon and the stats (don't reuse another type's block). Write the name and description
    under `turret-types.<id>` in the language file you use (a language file without it uses English, and
    with no English name the id is shown).
 5. Run `/ir reload`. Mistakes are listed in chat and the console.
@@ -474,13 +487,13 @@ them the amount shown in the console.
 | --- | --- |
 | `block`, `item-model` | Looks: block and resource pack model |
 | `display-name`, `lore` | Optional. If set, everyone sees this text whatever their language; if not, the language files' `turret-types.<id>` is used |
-| `attack` | How it attacks: `burst` (instant hit), `siege` (lobbed shell), `slowness` (potion effect), `healing` (heals) |
+| `weapon` | The weapon from `weapons/` it fires: `burst` (instant hit), `siege` (lobbed shell), `slowness` (potion effect), `healing` (heals), or one of your own |
 | `permission` | Permission needed to place it (empty = `ironroost.turret.place.<id>`) |
-| `damage-type` | Damage type, which affects armor and death messages (for example `minecraft:magic` ignores armor) |
+| `damage-type` | Damage type, which affects armor and death messages (for example `minecraft:magic` ignores armor). Comes from the weapon unless set here |
 | `defaults`, `player-can-change`, `allowed-priorities` | Who it targets when placed and whether players can change that |
-| `ammo` | Whether it needs ammo, which kinds, shots used per attack, and starting ammo |
+| `ammo` | Starting ammo; whether it needs ammo, which kinds and shots used per attack come from the weapon unless set here |
 | `levels` | Per level: range, damage, attack interval, targets at once, accuracy, ammo capacity, health, crits, upgrade cost (`items:` and `money:` under `cost:`) and the permission needed. Unset values carry over from the level before |
-| `effects` | Particles and sounds for firing and hits |
+| `effects` | Particles and sounds for firing and hits (from the weapon unless set here) |
 | `on-hit` | Effects on hit (potions, fire, freezing, knockback, pulling, commands) |
 | `head` | The head's item, size and height |
 | `targeting`, `peacekeeping`, `owner-offline`, `health`, `critical`, `armor`, `kills`, `repair` | Override the `config.yml` section of the same name for this type only |
@@ -488,6 +501,13 @@ them the amount shown in the console.
 
 You can also change the five bundled types by editing their files. To drop one, set its `enabled` to
 `false` (or delete the file; deleted bundled files aren't put back).
+
+**Your own weapon.** Copy a file in `weapons/`, change its `id`, pick a `behavior` (`hitscan` instant hit,
+`siege` lobbed shell, `slowness` hit and slow, `healing` heal friends), and set its damage, `cooldown-ticks`,
+`accuracy`, `targeting.max-targets`, `ammo` and `effects`. Damage can also be a range:
+`damage: {min: 3.5, max: 5, bonus-roll-chance: 0.45}` hits for 3.5, and with a 45% chance for a random
+amount up to 5 (accuracy decides whether it hits at all). Then name it in a turret type with
+`weapon: <id>`. One weapon can serve many types, and each type can change any of its values.
 
 ---
 
@@ -504,7 +524,7 @@ You can also change the five bundled types by editing their files. To drop one, 
 ## Known limits
 
 - This plugin **hasn't run on a real Paper 26.4 server yet**. Everything was tested automatically on a
-  simulated server (all 356 tests pass). Try it on a test server first.
+  simulated server (all 383 tests pass). Try it on a test server first.
 - The Towny, WorldGuard and Vault (economy) hooks were only tested with simulated data, not on a server with those
   plugins installed.
 - Turning heads, holograms and damage numbers use the game's display entities, and haven't been seen
