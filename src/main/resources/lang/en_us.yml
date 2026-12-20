@@ -562,6 +562,7 @@ upgrade:
   cost-money-missing: "<red> ✘ <amount> <dark_gray>(have <have>)"
   cost-money-unavailable: "<red> ✘ <amount> <dark_gray>(no economy plugin, money can't be paid right now)"
   cost-money-off: "<red> ✘ <amount> <dark_gray>(paying with money is switched off on this server)"
+  cost-unreadable: "<red> ✘ <dark_gray>(this price has a mistake in its file and can't be paid; please tell an admin)"
   payment-unavailable: "<red>This level costs money, but money can't be paid right now (no economy plugin, or switched off). Please tell an admin."
   done: "<green>The turret is now level <white><level></white>/<white><max_level></white>!"
   owner-notice: "<aqua><player></aqua> <green>upgraded your turret (id <id>) to level <white><level></white>."

@@ -231,7 +231,12 @@ class MoneyUpgradeTest {
         t.edit("turrets/burst.yml", "      items:\n        GOLD_INGOT: 12", "      money: -5\n      items:\n        GOLD_INGOT: 12");
         assertTrue(t.core.problems().stream().anyMatch(p -> p.contains("levels.2.cost.money")), t.core.problems().toString());
         assertTrue(t.core.problems().stream().anyMatch(p -> p.contains("levels.3.cost.money")), t.core.problems().toString());
-        assertTrue(upgrades().costOf(t.burst(), 2).parts().isEmpty());
+        // M09 review: a price that couldn't be read can't be paid at all (it used to become free)
+        assertEquals(java.util.List.of(tw.sunlittown.turrets.upgrade.UnreadableCost.INSTANCE), upgrades().costOf(t.burst(), 2).parts());
+        assertFalse(upgrades().costOf(t.burst(), 3).parts().stream().anyMatch(tw.sunlittown.turrets.upgrade.MoneyCost.class::isInstance),
+                "the bad money part is not paid");
+        assertTrue(upgrades().costOf(t.burst(), 3).parts().contains(tw.sunlittown.turrets.upgrade.UnreadableCost.INSTANCE),
+                "and the rest of that price (the gold) is not enough to buy the level");
     }
 
     @Test

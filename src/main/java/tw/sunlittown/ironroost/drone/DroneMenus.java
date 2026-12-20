@@ -377,10 +377,15 @@ public final class DroneMenus {
             lore.add(Lang.noItalic(lang().get("drone." + denied.key(), denied.placeholders())));
         }
         ItemStack icon = core.platform().icons().icon(spec.material(state), lang().item(nameKey, ph), lore, spec.glow(state));
+        int from = d.level();
         return new Button() {
             public ItemStack icon() { return icon; }
             public void click(MenuClick c) {
-                core.tell(c.player(), core.upgrade(c.player(), d.typeId()));
+                // only the level this page showed (with its price): one click never buys two levels, and a page left
+                // open while the level changed (a double click, an admin's setlevel) buys nothing
+                if (drone(s) == d && d.level() == from) {
+                    core.tell(c.player(), core.upgrade(c.player(), d.typeId()));
+                }
                 s.open(DRONE, s.context());
             }
         };

@@ -563,6 +563,7 @@ upgrade:
   cost-money-missing: "<red> ✘ <amount> <dark_gray>（有 <have>）"
   cost-money-unavailable: "<red> ✘ <amount> <dark_gray>（伺服器沒有可用的經濟插件，暫時無法付錢）"
   cost-money-off: "<red> ✘ <amount> <dark_gray>（這個伺服器關閉了用錢付費）"
+  cost-unreadable: "<red> ✘ <dark_gray>（這個價格的設定檔有錯，暫時不能付；請通知管理員）"
   payment-unavailable: "<red>這一級要付錢，但現在沒辦法付錢（沒有經濟插件或被關閉），暫時不能升級。請通知管理員。"
   done: "<green>砲塔升到第 <white><level></white>/<white><max_level></white> 級了！"
   owner-notice: "<aqua><player></aqua> <green>把你的砲塔（編號 <id>）升到第 <white><level></white> 級。"

@@ -106,16 +106,25 @@ public final class UpgradeService {
                     perm = ls.getString("permission", "");
                     ConfigurationSection c = ls.getConfigurationSection("cost");
                     if (c != null) {
+                        boolean broken = false;
                         for (String key : c.getKeys(false)) {
                             CostKind kind = kinds.get(key);
                             if (kind == null) {
-                                problems.add(where + ".cost." + key + ": this kind of cost isn't supported (supported: " + String.join(", ", kinds.keySet()) + "), skipped");
+                                problems.add(where + ".cost." + key + ": this kind of cost isn't supported (supported: " + String.join(", ", kinds.keySet())
+                                        + "); this level can't be bought until it is fixed");
+                                broken = true;
                                 continue;
                             }
+                            int before = problems.size();
                             Cost cost = kind.read(c, problems, where + ".cost");
                             if (cost != null) {
                                 parts.add(cost);
                             }
+                            broken |= cost == null || problems.size() > before;
+                        }
+                        if (broken) {
+                            // never free (or cheaper than written) because of a mistake in the file
+                            parts.add(UnreadableCost.INSTANCE);
                         }
                     }
                 }
