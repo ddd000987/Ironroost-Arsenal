@@ -171,8 +171,19 @@ public final class TurretStore {
         storage.queue().cancel(KEY_PREFIX + id);
     }
 
+    /** Writes of each turret the database refused (any thread). */
+    private final java.util.concurrent.ConcurrentHashMap<UUID, java.util.concurrent.atomic.AtomicLong> refusals =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** How many writes of this turret the database has refused so far (a newer version was there, or it was gone). */
+    public long refusals(UUID id) {
+        var n = refusals.get(id);
+        return n == null ? 0 : n.get();
+    }
+
     private void refused(WriteQueue.Op op, WriteResult result) {
         UUID id = UUID.fromString(op.key().substring(KEY_PREFIX.length()));
+        refusals.computeIfAbsent(id, k -> new java.util.concurrent.atomic.AtomicLong()).incrementAndGet();
         Optional<UnitRecord> fresh;
         try {
             fresh = storage.units().load(id);

@@ -578,7 +578,7 @@ class AmmoTest {
         long[] storedWhenHanded = {-1};
         ammo().setBarrier(new AmmoService.SaveBarrier() {
             public boolean failing(java.util.UUID id) { return false; }
-            public void saveThen(java.util.UUID id, Runnable then) {
+            public void saveThen(java.util.UUID id, Runnable then, Runnable refused) {
                 t.core.requestSave();
                 t.core.storage().flush(1000);
                 try {

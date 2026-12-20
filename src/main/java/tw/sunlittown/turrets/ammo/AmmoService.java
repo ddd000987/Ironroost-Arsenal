@@ -51,11 +51,20 @@ public final class AmmoService {
         boolean failing(UUID unitId);
 
         /** Saves the unit as it is now, then runs {@code then} on the main thread (after the write, or after it failed). */
-        void saveThen(UUID unitId, Runnable then);
+        default void saveThen(UUID unitId, Runnable then) {
+            saveThen(unitId, then, then);
+        }
+
+        /**
+         * As {@link #saveThen(UUID, Runnable)}, but runs {@code refused} instead when the database refused the write
+         * because it has a newer version of the unit: the server then takes that version, which still holds what
+         * was taken out, so nothing may be handed over.
+         */
+        void saveThen(UUID unitId, Runnable then, Runnable refused);
 
         SaveBarrier NONE = new SaveBarrier() {
             public boolean failing(UUID unitId) { return false; }
-            public void saveThen(UUID unitId, Runnable then) { then.run(); }
+            public void saveThen(UUID unitId, Runnable then, Runnable refused) { then.run(); }
         };
     }
 
@@ -535,7 +544,7 @@ public final class AmmoService {
             if (now != null) {
                 lang.get().send(now, "ammo.withdrawn", "amount", items, "ammo", name(a), "total", left);
             }
-        });
+        }, () -> changedElsewhere(who));
         return (int) items;
     }
 
@@ -575,9 +584,17 @@ public final class AmmoService {
             if (now != null) {
                 lang.get().send(now, "ammo.withdrawn-all", "amount", total, "total", left);
             }
-        });
+        }, () -> changedElsewhere(who));
         return (int) Math.min(Integer.MAX_VALUE, total);
     }
+
+    private void changedElsewhere(UUID who) {
+        Player now = platform.player(who);
+        if (now != null) {
+            lang.get().send(now, "ammo.changed-elsewhere");
+        }
+    }
+
 
     /**
      * Sets the turret's ammo by command: more is free ammo (can't be taken out); less is used up as if fired. Returns

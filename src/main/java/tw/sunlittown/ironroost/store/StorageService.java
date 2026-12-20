@@ -314,6 +314,11 @@ public final class StorageService implements AutoCloseable {
     }
 
     /** What writing the changes kept at the last stop did (at start). */
+    /** Records ammo.yml's rates and changes stored balances of kinds whose rounds per item changed (AmmoRates). */
+    public List<AmmoRates.Change> reconcileAmmoRates(java.util.Map<String, AmmoRates.Rate> current) throws SQLException {
+        return AmmoRates.reconcile(db, current, clock.getAsLong());
+    }
+
     public WriteSpool.Replayed replayed() {
         return replayed;
     }

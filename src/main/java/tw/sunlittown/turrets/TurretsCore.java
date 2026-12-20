@@ -322,13 +322,14 @@ public final class TurretsCore {
                 return s != null && !s.closed() && (s.queue().failing() || s.queue().heldBack(TurretStore.KEY_PREFIX + unitId));
             }
 
-            public void saveThen(java.util.UUID unitId, Runnable then) {
-                saveUnitThen(then);
+            public void saveThen(java.util.UUID unitId, Runnable then, Runnable refused) {
+                saveUnitThen(unitId, then, refused);
             }
         });
         List<String> loadProblems = new ArrayList<>();
         List<Turret> loaded;
         try {
+            reconcileAmmoRates();
             importOldFile(loadProblems);
             loaded = store.load(loadProblems);
         } catch (StorageException e) {
@@ -555,14 +556,18 @@ public final class TurretsCore {
      * {@code then} on the main thread, whether the writes went through or failed (they are kept and tried again, and
      * kept on disk at shutdown). Used before items leave a turret.
      */
-    void saveUnitThen(Runnable then) {
+    void saveUnitThen(java.util.UUID unitId, Runnable then, Runnable refused) {
         StorageService s = storage;
-        if (s == null || s.closed()) {
+        TurretStore st = store;
+        if (s == null || s.closed() || st == null) {
             then.run();
             return;
         }
+        long before = st.refusals(unitId);
         requestSave();
-        HandOver once = new HandOver(then);
+        // the database refusing the write (a newer version there) is counted when it happens, off the main thread,
+        // so it is seen here even when the server is stopping and the reload never runs
+        HandOver once = new HandOver(() -> (st.refusals(unitId) == before ? then : refused).run());
         handOvers.add(once);
         platform.async(() -> {
             try {
@@ -628,6 +633,32 @@ public final class TurretsCore {
      * ones, files are brought up to the current layout (see {@link ConfigUpgrader}) and new settings added to
      * them; that is the only thing written.
      */
+    /**
+     * Before any unit is loaded: if ammo.yml's rounds per item changed since the last start, the rounds already
+     * stored are changed to be worth the same number of items (AmmoRates), and the server owner is told once.
+     */
+    private void reconcileAmmoRates() throws StorageException {
+        java.util.Map<String, tw.sunlittown.ironroost.store.AmmoRates.Rate> rates = new java.util.LinkedHashMap<>();
+        ammo.catalog().items().forEach((id, item) -> rates.put(id, new tw.sunlittown.ironroost.store.AmmoRates.Rate(item.rounds(), item.material())));
+        List<tw.sunlittown.ironroost.store.AmmoRates.Change> changes;
+        try {
+            changes = storage.reconcileAmmoRates(rates);
+        } catch (java.sql.SQLException e) {
+            throw new StorageException("Checking ammo.yml against the stored ammo failed: " + e.getMessage(), e);
+        }
+        for (var ch : changes) {
+            if (ch.before().rounds() != ch.now().rounds()) {
+                platform.logger().warning("ammo.yml: '" + ch.source() + "' is now " + ch.now().rounds() + " rounds per item (was "
+                        + ch.before().rounds() + "). The " + ch.source() + " rounds already loaded in " + ch.balances()
+                        + " turrets and drones were changed to be worth the same number of items.");
+            }
+            if (!ch.before().material().equals(ch.now().material())) {
+                platform.logger().warning("ammo.yml: '" + ch.source() + "' is now made of " + ch.now().material() + " (was "
+                        + ch.before().material() + "); " + ch.source() + " rounds already loaded come out as " + ch.now().material() + ".");
+            }
+        }
+    }
+
     private Loaded readFiles() {
         ConfigProblems found = new ConfigProblems();
         Path dir = platform.dataFolder();

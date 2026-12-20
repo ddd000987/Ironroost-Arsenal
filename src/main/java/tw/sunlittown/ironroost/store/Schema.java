@@ -23,7 +23,7 @@ import java.util.List;
 public final class Schema {
 
     /** The newest version this plugin knows. */
-    public static final int CURRENT = 1;
+    public static final int CURRENT = 2;
 
     private Schema() {
     }
@@ -66,6 +66,11 @@ public final class Schema {
                             + " PRIMARY KEY (unit_uuid, source_id))" + o,
                     "CREATE TABLE {p}unit_extras (unit_uuid VARCHAR(36) NOT NULL, extra_key VARCHAR(64) NOT NULL,"
                             + " extra_value " + t + " NOT NULL, PRIMARY KEY (unit_uuid, extra_key))" + o);
+        }
+        if (version == 2) {
+            // M09: what one item of each ammo kind was worth at the last start (AmmoRates)
+            return List.of("CREATE TABLE {p}ammo_rates (source_id VARCHAR(64) NOT NULL PRIMARY KEY, rounds BIGINT NOT NULL,"
+                    + " material VARCHAR(64) NOT NULL, updated_at BIGINT NOT NULL)" + o);
         }
         throw new IllegalArgumentException("no schema step " + version);
     }
