@@ -47,6 +47,18 @@ public final class TurretService {
     /** Told when a turret is taken down in a way that gives things back (ammo…). */
     public final List<RemovalHook> removalHooks = new CopyOnWriteArrayList<>();
 
+    /**
+     * Saved data key: the turret's block disappeared while remove-when-block-missing was false. Such a turret never
+     * fires again and hands out nothing (its item and ammo may already have been handed out, if the database lost
+     * its removal in a crash); an admin removes it.
+     */
+    public static final String BLOCK_GONE_KEY = "block-gone";
+
+    /** True when the turret's block was found missing once (see {@link #BLOCK_GONE_KEY}). */
+    public static boolean blockWasGone(Turret t) {
+        return t.data().containsKey(BLOCK_GONE_KEY);
+    }
+
     /** How a turret was taken down. */
     public enum Removal {
         /** With the menu's remove button: things go to the player. */
@@ -239,7 +251,7 @@ public final class TurretService {
         forget(t);
         platform.worlds().setAir(t.pos());
         TurretType type = types.get(t.typeId());
-        if (type != null && settings.giveItemOnMenuRemove()) {
+        if (type != null && settings.giveItemOnMenuRemove() && !blockWasGone(t)) {
             ItemStack item = takenDownItem(type, t.level(), p);
             give(p, item, settings.dropIfInventoryFull(), t.pos());
         }

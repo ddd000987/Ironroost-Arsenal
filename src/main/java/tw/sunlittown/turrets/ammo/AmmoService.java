@@ -615,7 +615,7 @@ public final class AmmoService {
      * is saved empty before anything is handed over.
      */
     private void giveBack(Turret t, TurretService.Removal how, Player by) {
-        boolean give = switch (how) {
+        boolean give = !TurretService.blockWasGone(t) && switch (how) {
             case PICKED_UP -> config.returnOnPickUp();
             case BROKEN -> config.returnOnBreak();
             case DESTROYED -> config.dropOnDestroy();

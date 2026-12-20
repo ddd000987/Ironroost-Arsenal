@@ -430,6 +430,9 @@ public final class TurretCommand implements TabExecutor {
                     "health", tw.sunlittown.turrets.health.TurretHealth.fmt(Math.ceil(core.health().current(t, type) * 10) / 10),
                     "max", tw.sunlittown.turrets.health.TurretHealth.fmt(core.health().max(t, type)));
         }
+        if (tw.sunlittown.turrets.TurretService.blockWasGone(t)) {
+            lang(s).send(s, "info.block-gone", "id", t.shortId());
+        }
         for (String line : lang(s).rawList("info.lines")) {
             s.sendMessage(lang(s).line(line, "type", typeName, "health", healthText, "owner", t.ownerName(), "level", t.level(),
                     "max_level", type == null ? t.level() : type.maxLevel(), "ammo", ammoText,

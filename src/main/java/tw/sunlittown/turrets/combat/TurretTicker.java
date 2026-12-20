@@ -1,5 +1,7 @@
 package tw.sunlittown.turrets.combat;
 
+import tw.sunlittown.turrets.TurretService;
+
 import org.bukkit.Location;
 import org.bukkit.entity.LivingEntity;
 import tw.sunlittown.ironroost.combat.RuntimeTable;
@@ -244,14 +246,19 @@ public final class TurretTicker implements Runnable {
             rt.setNextScan(now + scanInterval);
             return true;
         }
-        if (!platform.worlds().isBlock(t.pos(), type.block())) {
-            if (removeWhenBlockMissing) {
-                return false;
-            }
-            // kept without its block (remove-when-block-missing: false): it doesn't fire, and is looked at again
-            // only now and then instead of on every tick
+        boolean blockThere = platform.worlds().isBlock(t.pos(), type.block());
+        if (!blockThere && removeWhenBlockMissing) {
+            return false;
+        }
+        if (TurretService.blockWasGone(t) || !blockThere) {
+            // kept without its block (remove-when-block-missing: false): it never fires again, even when a block of
+            // the same kind is put back, and is looked at only now and then instead of on every tick
             lock.lock(List.of(), now);
             rt.setNextScan(now + idleScanInterval);
+            if (!TurretService.blockWasGone(t)) {
+                t.data().put(TurretService.BLOCK_GONE_KEY, Long.toString(System.currentTimeMillis()));
+                return false; // told and saved after the loop
+            }
             return true;
         }
         AttackBehavior attack = weapons.behavior(type.attack(), AttackBehavior.class);

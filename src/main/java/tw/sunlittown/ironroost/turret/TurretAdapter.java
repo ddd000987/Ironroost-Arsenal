@@ -55,7 +55,7 @@ public final class TurretAdapter implements UnitPort {
     /** Saved data that belongs to one feature each; it is never shown or written as a trait. */
     public static final Set<String> OWNED_KEYS = Set.of(
             TurretHealth.KEY, WEAR_KEY, AmmoService.INFINITE_KEY, AmmoService.OWNER_INFINITE_KEY,
-            TrustedList.KEY, RuleBook.PEACE_KEY);
+            TrustedList.KEY, RuleBook.PEACE_KEY, tw.sunlittown.turrets.TurretService.BLOCK_GONE_KEY);
 
     /** Turrets have no permission groups (yet); every turret is in this one. */
     public static final String GROUP = "default";

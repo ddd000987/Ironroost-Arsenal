@@ -547,6 +547,13 @@ public final class TurretsCore {
     }
 
     private void blockMissing(Turret t) {
+        if (TurretService.blockWasGone(t) && !settings.removeWhenBlockMissing()) {
+            platform.logger().warning("The block of turret " + t.shortId() + " (" + t.pos() + ") is gone. The turret is kept"
+                    + " (remove-when-block-missing: false) but never fires again, even if the block is put back, and gives"
+                    + " nothing back when it is taken down. An admin can remove it with /ir turret remove " + t.shortId() + ".");
+            requestSave();
+            return;
+        }
         platform.logger().info("The block of turret " + t.shortId() + " (" + t.pos() + ") is gone; the turret was removed.");
         service.forget(t);
     }
@@ -698,6 +705,7 @@ public final class TurretsCore {
                 found.add("turrets/ has no usable turret type");
             }
             readDrones = new DroneTypeLoader(w::get, weapons::behavior).load(readFolder("drones", found), globals, found);
+            noteOldDroneFiles(readDrones, found);
 
             // ammo: the kinds of ammo.yml, then every unit type's rules checked against them (an unknown kind is an
             // error that refuses the reload, never a reason to take every kind)
@@ -1014,6 +1022,31 @@ public final class TurretsCore {
         }
         int i = s.indexOf('\n');
         return i < 0 ? s : s.substring(0, i);
+    }
+
+    /**
+     * drones/ files are written once and never merged, so a server that ran Ironroost 0.8 or older keeps drone files
+     * with one level, no level heads and no shop price. Says so (a warning, nothing changes) for each such file
+     * whose bundled version has more levels, with how to get the new one.
+     */
+    private void noteOldDroneFiles(Map<String, UnitTypeDef> drones, List<String> found) {
+        for (String f : BUNDLED_DRONES) {
+            YamlConfiguration b = bundled("drones/" + f);
+            if (b == null) {
+                continue;
+            }
+            UnitTypeDef def = drones.get(b.getString("id", ""));
+            ConfigurationSection levels = b.getConfigurationSection("groups.default.levels");
+            if (def == null || levels == null || !def.file().equals("drones/" + f)) {
+                continue;
+            }
+            List<?> mine = def.groups().get(tw.sunlittown.ironroost.weapon.ResolvedStats.DEFAULT_GROUP);
+            if (mine != null && mine.size() == 1 && levels.getKeys(false).size() > 1 && !def.settings().contains("shop")) {
+                found.add("drones/" + f + " has one level and no shop price: it was written by Ironroost 0.8 or older, before"
+                        + " drones had levels. To get the bundled levels, level heads and prices, rename the file (for example to "
+                        + f + ".old) and reload; the current one is written. Keep it as it is for a single level.");
+            }
+        }
     }
 
     YamlConfiguration bundled(String path) {

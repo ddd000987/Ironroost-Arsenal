@@ -552,6 +552,7 @@ upgrade:
   level-permission: "<red>You don't have permission for the next level."
   cant-afford: "<red>You don't have everything the upgrade needs."
   unknown-type: "<red>This turret type no longer exists, so it can't be upgraded."
+  cancelled: "<red>The upgrade was stopped."
   cost-header: "<gray>Needs:"
   cost-free: "<green>Free"
   cost-free-admin: "<light_purple>Free for admins"
@@ -686,6 +687,7 @@ list:
 
 info:
   header: "<gold>Turret <white><id>"
+  block-gone: "<red>This turret's block disappeared once, so it no longer fires and gives nothing back when taken down. An admin can remove it with /ir turret remove <white><id></white>."
   lines:
     - "<gray>Type: <type>"
     - "<gray>Owner: <white><owner>"

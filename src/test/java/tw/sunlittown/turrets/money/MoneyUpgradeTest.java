@@ -81,6 +81,20 @@ class MoneyUpgradeTest {
         assertEquals(0, t.platform.carried(bob.player, "IRON_INGOT", null));
     }
 
+    /** An upgrade stopped by another plugin (UnitUpgradeEvent) tells the player, as a drone's does. M09 review, done in M10. */
+    @Test
+    void anUpgradeStoppedByAnotherPluginTellsThePlayerAndTakesNothing() {
+        priceLevel2("1000");
+        giveItems();
+        t.platform.wallet.set(bob.player, 1500);
+        upgrades().beforeUpgrade = (p, tu) -> false;
+        assertFalse(upgrades().upgrade(bob.player, turret));
+        assertEquals(1, turret.level());
+        assertEquals(1500, t.platform.wallet.balance(bob.player));
+        assertEquals(16, t.platform.carried(bob.player, "IRON_INGOT", null));
+        assertEquals(t.msg("upgrade.cancelled"), bob.lastMessage());
+    }
+
     @Test
     void notEnoughMoneyTakesNothing() {
         priceLevel2("1000");

@@ -198,6 +198,7 @@ public final class UpgradeService {
         }
         int next = t.level() + 1;
         if (!beforeUpgrade.test(p, t)) {
+            lang.get().send(p, "upgrade.cancelled", "level", next, "max_level", type.maxLevel());
             return false;
         }
         if (!isFree(p)) {

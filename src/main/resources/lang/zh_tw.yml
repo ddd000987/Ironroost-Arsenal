@@ -553,6 +553,7 @@ upgrade:
   level-permission: "<red>你沒有升到下一級的權限。"
   cant-afford: "<red>升級需要的東西不夠。"
   unknown-type: "<red>這種砲塔已經不存在，不能升級。"
+  cancelled: "<red>升級被中止了。"
   cost-header: "<gray>需要："
   cost-free: "<green>免費"
   cost-free-admin: "<light_purple>管理員免費升級"
@@ -691,6 +692,7 @@ list:
 
 info:
   header: "<gold>砲塔 <white><id>"
+  block-gone: "<red>這座砲塔的方塊曾經不見，所以不再開火，拆掉時也不會退回任何東西。管理員可用 /ir turret remove <white><id></white> 移除。"
   lines:
     - "<gray>種類：<type>"
     - "<gray>主人：<white><owner>"

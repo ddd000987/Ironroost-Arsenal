@@ -178,7 +178,9 @@ protection:
   fire-proof: true
   # Endermen, withers and other mobs can't take or destroy turrets
   mob-grief-proof: true
-  # Remove a turret from the list when its block disappears some other way (WorldEdit, for example)
+  # Remove a turret from the list when its block disappears some other way (WorldEdit, for example).
+  # When false, the turret is kept but never fires again, even if its block is put back, and gives nothing back when
+  # taken down (its item and ammo may already have been handed out); an admin removes it with /ir turret remove <id>.
   remove-when-block-missing: true
   # Pistons can never push a turret; there is no switch for this.
 
