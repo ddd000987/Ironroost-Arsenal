@@ -95,6 +95,16 @@ public final class StorageService implements AutoCloseable {
     /** {@code fixedDbNow} stands in for the database clock in leases and the server list (tests only). */
     public static StorageService open(StorageSettings s, Path dataFolder, String pluginVersion, Executor async, Executor main,
                                       LongSupplier clock, Logger logger, LongSupplier fixedDbNow) throws StorageException {
+        return open(s, dataFolder, pluginVersion, async, main, clock, logger, fixedDbNow, Thread::sleep);
+    }
+
+    /**
+     * {@code waiter} waits while another instance's row under this server-id is watched (see
+     * {@link ServerRegistry#registerWaiting}); tests move a clock instead of sleeping.
+     */
+    public static StorageService open(StorageSettings s, Path dataFolder, String pluginVersion, Executor async, Executor main,
+                                      LongSupplier clock, Logger logger, LongSupplier fixedDbNow, ServerRegistry.Waiter waiter)
+            throws StorageException {
         Database db = Database.open(s, dataFolder);
         StorageService started = null;
         try {
@@ -104,17 +114,23 @@ public final class StorageService implements AutoCloseable {
             service.fingerprint = ConfigFingerprint.compute(dataFolder);
             if (s.shared()) {
                 try {
-                    service.servers.register(s.serverId(), service.instanceId, pluginVersion, service.fingerprint, "turrets",
-                            s.leaseSeconds() * 1000L);
+                    service.servers.registerWaiting(s.serverId(), service.instanceId, pluginVersion, service.fingerprint, "turrets",
+                            s.leaseSeconds() * 1000L, waiter, left -> logger.warning("storage.server-id '" + s.serverId()
+                                    + "' was in use until a few seconds ago (this server crashed, or another server uses the same id)."
+                                    + " Waiting up to " + (left + 999) / 1000 + " seconds to see whether that server is still running."));
                 } catch (ServerRegistry.DuplicateServerException e) {
-                    throw new StorageException("Another server with storage.server-id '" + s.serverId() + "' used this database "
-                            + e.ageMillis() / 1000 + " seconds ago. Every server sharing a database needs its own server-id."
-                            + " If that server was this one and it stopped without shutting down, wait " + s.leaseSeconds()
-                            + " seconds and start again.");
+                    throw new StorageException("Another running server uses storage.server-id '" + s.serverId() + "' in this"
+                            + " database (it wrote " + e.ageMillis() / 1000 + " seconds ago). Every server sharing a database needs"
+                            + " its own server-id.");
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new StorageException("Starting was interrupted while waiting for storage.server-id '" + s.serverId()
+                            + "' to be free.");
                 }
                 service.checkOthers();
             }
-            service.replayed = WriteSpool.replay(dataFolder, s.serverId(), service.units, logger);
+            service.replayed = WriteSpool.replay(dataFolder, s.serverId(), s.describe(), java.util.Set.of(db.description()),
+                    service.units, logger);
             return service;
         } catch (StorageException e) {
             unregister(started);
@@ -339,7 +355,7 @@ public final class StorageService implements AutoCloseable {
             return;
         }
         try {
-            WriteSpool.write(dataFolder, settings.serverId(), db.description(), System.currentTimeMillis(), keep);
+            WriteSpool.write(dataFolder, settings.serverId(), settings.describe(), System.currentTimeMillis(), keep);
             logger.warning(keep.size() + " change(s) could not be written to the database before stopping (" + queue.lastError()
                     + "). They are kept in data/" + WriteSpool.FILE + " and written at the next start.");
         } catch (IOException | RuntimeException e) {

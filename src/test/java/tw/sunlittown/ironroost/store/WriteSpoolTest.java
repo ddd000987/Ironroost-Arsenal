@@ -62,6 +62,11 @@ abstract class WriteSpoolTest {
         return settings.serverId();
     }
 
+    /** The database these settings name, as a kept file records it. */
+    String here() {
+        return settings.describe();
+    }
+
     /** A write that fails as if the database were unreachable (keeps the queue from writing what comes after it). */
     static WriteQueue.Op unreachable() {
         return new WriteQueue.Op() {
@@ -116,14 +121,14 @@ abstract class WriteSpoolTest {
         ProfileRecord profile = new ProfileRecord(owner, "default", "machine_gun", true,
                 List.of(new UnitRecord.TrustEntry(UUID.randomUUID(), "Friend", "")), 1);
         s.close();
-        WriteSpool.write(dir, server(), "test", 1, List.of(new PendingWrite.SaveUnit(drone, 0), new PendingWrite.SaveProfile(profile, 0)));
+        WriteSpool.write(dir, server(), here(), 1, List.of(new PendingWrite.SaveUnit(drone, 0), new PendingWrite.SaveProfile(profile, 0)));
         StorageService again = open();
         assertEquals(new WriteSpool.Replayed(2, 0, 0), again.replayed());
         assertEquals(profile, again.units().loadProfile(owner).orElseThrow());
         assertEquals(drone, again.units().load(drone.unitId()).orElseThrow());
         again.close();
         // kept again (the answer was lost): recognised as already there
-        WriteSpool.write(dir, server(), "test", 2, List.of(new PendingWrite.SaveProfile(profile, 0)));
+        WriteSpool.write(dir, server(), here(), 2, List.of(new PendingWrite.SaveProfile(profile, 0)));
         StorageService third = open();
         assertEquals(new WriteSpool.Replayed(0, 1, 0), third.replayed());
         third.close();
@@ -140,7 +145,7 @@ abstract class WriteSpoolTest {
         s.units().save(gone, 0, server());
         s.units().delete(gone.unitId(), 1, 2, server()); // so did this removal
         s.close();
-        WriteSpool.write(dir, server(), "test", 1, List.of(new PendingWrite.SaveUnit(two, 1),
+        WriteSpool.write(dir, server(), here(), 1, List.of(new PendingWrite.SaveUnit(two, 1),
                 new PendingWrite.DeleteUnit(gone.unitId(), 1, 2)));
         StorageService again = open();
         assertEquals(new WriteSpool.Replayed(0, 2, 0), again.replayed());
@@ -158,7 +163,7 @@ abstract class WriteSpoolTest {
         s.close();
         UnitRecord late = new UnitRecord(r.unitId(), r.kind(), r.typeId(), r.owner(), r.ownerName(), 9, r.enabled(), 0, 0,
                 Map.of(), List.of(), List.of(new AmmoBalance("arrow", 99, true)), Map.of(), r.location(), 2);
-        WriteSpool.write(dir, server(), "test", 1, List.of(new PendingWrite.SaveUnit(late, 1)));
+        WriteSpool.write(dir, server(), here(), 1, List.of(new PendingWrite.SaveUnit(late, 1)));
         StorageService again = open();
         assertEquals(new WriteSpool.Replayed(0, 0, 1), again.replayed());
         assertEquals(byAdmin, again.units().load(r.unitId()).orElseThrow(), "the newer version stays");
@@ -169,14 +174,14 @@ abstract class WriteSpoolTest {
     @Test
     void aFileOfAnotherServerIdIsLeftAlone() throws Exception {
         UnitRecord r = Fixtures.turret("someone-else", 1, 1);
-        WriteSpool.write(dir, "someone-else", "test", 1, List.of(new PendingWrite.SaveUnit(r, 0)));
+        WriteSpool.write(dir, "someone-else", here(), 1, List.of(new PendingWrite.SaveUnit(r, 0)));
         StorageService s = open();
         assertEquals(WriteSpool.Replayed.NONE, s.replayed());
         assertTrue(Files.exists(WriteSpool.file(dir)));
         assertTrue(s.units().load(r.unitId()).isEmpty());
         assertTrue(log.stream().anyMatch(l -> l.contains("someone-else")), log.toString());
         s.close();
-        WriteSpool.write(dir, server(), "test", 7, List.of(new PendingWrite.SaveUnit(Fixtures.turret(server(), 2, 1), 0)));
+        WriteSpool.write(dir, server(), here(), 7, List.of(new PendingWrite.SaveUnit(Fixtures.turret(server(), 2, 1), 0)));
         assertEquals(server(), WriteSpool.read(WriteSpool.file(dir)).serverId());
         assertEquals(List.of(new PendingWrite.SaveUnit(r, 0)),
                 WriteSpool.read(dir.resolve("data/pending-writes.dat.server-someone-else-7")).writes(), "set aside, not overwritten");
@@ -189,7 +194,7 @@ abstract class WriteSpoolTest {
     @Test
     void aBrokenFileStopsTheStartUntilItIsMovedAway() throws Exception {
         UnitRecord r = Fixtures.turret(server(), 1, 1);
-        WriteSpool.write(dir, server(), "test", 1, List.of(new PendingWrite.SaveUnit(r, 0)));
+        WriteSpool.write(dir, server(), here(), 1, List.of(new PendingWrite.SaveUnit(r, 0)));
         byte[] bytes = Files.readAllBytes(WriteSpool.file(dir));
         bytes[bytes.length / 2] ^= 0x55;
         Files.write(WriteSpool.file(dir), bytes);
@@ -215,8 +220,8 @@ abstract class WriteSpoolTest {
         UnitRecord drone = Fixtures.drone(UUID.randomUUID(), 2);
         UnitRecord longText = new UnitRecord(UUID.randomUUID(), turret.kind(), "burst", UUID.randomUUID(), "x", 1, true, 0, 0,
                 Map.of(), List.of(), List.of(), Map.of("big", "長".repeat(40_000)), turret.location(), 1);
-        WriteSpool.write(dir, server(), "test", 1, List.of(new PendingWrite.SaveUnit(turret, 3), new PendingWrite.SaveUnit(drone, 1)));
-        WriteSpool.write(dir, server(), "test", 2, List.of(new PendingWrite.DeleteUnit(turret.unitId(), 4, 5),
+        WriteSpool.write(dir, server(), here(), 1, List.of(new PendingWrite.SaveUnit(turret, 3), new PendingWrite.SaveUnit(drone, 1)));
+        WriteSpool.write(dir, server(), here(), 2, List.of(new PendingWrite.DeleteUnit(turret.unitId(), 4, 5),
                 new PendingWrite.SaveUnit(longText, 0)));
         WriteSpool.Contents c = WriteSpool.read(WriteSpool.file(dir));
         assertEquals(List.of(new PendingWrite.SaveUnit(turret, 3), new PendingWrite.SaveUnit(drone, 1),
@@ -231,8 +236,41 @@ abstract class WriteSpoolTest {
         UnitRepository units = s.units();
         s.close(); // its connection is closed now: every write fails like an unreachable database
         UnitRecord r = Fixtures.turret(server(), 1, 1);
-        WriteSpool.write(dir, server(), "test", 1, List.of(new PendingWrite.SaveUnit(r, 0)));
+        WriteSpool.write(dir, server(), here(), 1, List.of(new PendingWrite.SaveUnit(r, 0)));
         assertThrows(StorageException.class, () -> WriteSpool.replay(dir, server(), units, logger));
         assertTrue(Files.exists(WriteSpool.file(dir)), "kept for the next start");
+    }
+
+    /**
+     * A file kept for another database (the storage settings or the table prefix changed after a stop that couldn't
+     * reach the database) is set aside, not written here: a new turret kept there (expected revision 0) would
+     * otherwise appear in this database. Review of M05, done in M10.
+     */
+    @Test
+    void aFileKeptForAnotherDatabaseIsSetAsideNotWrittenHere() throws Exception {
+        UnitRecord r = Fixtures.turret(server(), 1, 1);
+        WriteSpool.write(dir, server(), "MySQL/MariaDB elsewhere:3306/old (tables old_*)", 1, List.of(new PendingWrite.SaveUnit(r, 0)));
+        StorageService s = open();
+        assertEquals(WriteSpool.Replayed.NONE, s.replayed());
+        assertTrue(s.units().load(r.unitId()).isEmpty(), "not written into this database");
+        assertFalse(Files.exists(WriteSpool.file(dir)), "set aside, so the next stop doesn't add to it");
+        try (var files = Files.list(dir.resolve("data"))) {
+            Path aside = files.filter(p -> p.getFileName().toString().startsWith("pending-writes.dat.other-storage-")).findFirst()
+                    .orElseThrow();
+            assertEquals(List.of(new PendingWrite.SaveUnit(r, 0)), WriteSpool.read(aside).writes(), "kept whole");
+        }
+        assertTrue(log.stream().anyMatch(l -> l.contains("elsewhere") && l.contains("not written")), log.toString());
+        s.close();
+    }
+
+    @Test
+    void aStopThatCantReachANewDatabaseDoesntMixWithAFileKeptForTheOldOne() throws Exception {
+        UnitRecord old = Fixtures.turret(server(), 1, 1);
+        WriteSpool.write(dir, server(), "SQLite old.db", 1, List.of(new PendingWrite.SaveUnit(old, 0)));
+        UnitRecord now = Fixtures.turret(server(), 2, 1);
+        WriteSpool.write(dir, server(), here(), 5, List.of(new PendingWrite.SaveUnit(now, 0)));
+        assertEquals(List.of(new PendingWrite.SaveUnit(now, 0)), WriteSpool.read(WriteSpool.file(dir)).writes());
+        assertEquals(List.of(new PendingWrite.SaveUnit(old, 0)),
+                WriteSpool.read(dir.resolve("data/pending-writes.dat.other-storage-5")).writes());
     }
 }

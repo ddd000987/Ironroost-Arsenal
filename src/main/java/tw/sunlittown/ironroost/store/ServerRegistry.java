@@ -119,6 +119,84 @@ public final class ServerRegistry {
         throw new DuplicateServerException(age);
     }
 
+    /** Waits between looks at another instance's row (Thread::sleep on a server; tests move a clock instead). */
+    @FunctionalInterface
+    public interface Waiter {
+        void sleep(long millis) throws InterruptedException;
+    }
+
+    /**
+     * Like {@link #register}, but when the row belongs to another instance that wrote it less than
+     * {@code aliveMillis} ago, watches it instead of refusing right away: a running server renews its row at least
+     * twice in that time, so if the row stays as it was until it is {@code aliveMillis} old, its server has
+     * stopped (crashed, or was killed without shutting down) and this one takes over. Hosting panels often restart
+     * a crashed server within seconds, which used to leave the plugin disabled until someone restarted it by hand.
+     * Refused as soon as the row changes (the other server is alive, or a third one took it).
+     *
+     * @param onWait told once, with the longest it will wait, when this start has to wait
+     */
+    public void registerWaiting(String serverId, String instanceId, String pluginVersion, ConfigFingerprint fp, String features,
+                                long aliveMillis, Waiter waiter, java.util.function.LongConsumer onWait)
+            throws SQLException, DuplicateServerException, InterruptedException {
+        try {
+            register(serverId, instanceId, pluginVersion, fp, features, aliveMillis);
+            return;
+        } catch (DuplicateServerException first) {
+            Row seen = row(serverId);
+            if (seen == null) {
+                throw first;
+            }
+            boolean told = false;
+            long waited = 0;
+            // The row must age to aliveMillis; a little extra for clocks that tick unevenly. Never longer than that.
+            long limit = aliveMillis + 2_000;
+            while (true) {
+                long left = aliveMillis - seen.ageMillis;
+                if (left > 0) {
+                    if (waited >= limit) {
+                        throw new DuplicateServerException(seen.ageMillis);
+                    }
+                    if (!told) {
+                        onWait.accept(left);
+                        told = true;
+                    }
+                    long step = Math.min(Math.min(left + 250, 1_000), limit - waited);
+                    waiter.sleep(step);
+                    waited += step;
+                    Row now = row(serverId);
+                    if (now == null || !now.instanceId.equals(seen.instanceId) || now.lastSeen != seen.lastSeen) {
+                        // renewed (alive), handed to someone else, or removed: not a crashed copy of this server
+                        if (now != null && now.lastSeen == 0) {
+                            register(serverId, instanceId, pluginVersion, fp, features, aliveMillis); // it shut down
+                            return;
+                        }
+                        throw new DuplicateServerException(now == null ? 0 : now.ageMillis);
+                    }
+                    seen = now;
+                    continue;
+                }
+                register(serverId, instanceId, pluginVersion, fp, features, aliveMillis);
+                return;
+            }
+        }
+    }
+
+    private record Row(String instanceId, long lastSeen, long ageMillis) {
+    }
+
+    private Row row(String serverId) throws SQLException {
+        return db.read(c -> {
+            try (PreparedStatement ps = c.prepareStatement("SELECT instance_id, last_seen, " + now() + " - last_seen FROM "
+                    + db.table("servers") + " WHERE server_id = ?")) {
+                int i = bindNow(ps, 1);
+                ps.setString(i, serverId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next() ? new Row(rs.getString(1), rs.getLong(2), rs.getLong(3)) : null;
+                }
+            }
+        });
+    }
+
     /**
      * Refreshes this server's row (and fingerprint). False when the row now belongs to another instance: another
      * server started with the same server-id.

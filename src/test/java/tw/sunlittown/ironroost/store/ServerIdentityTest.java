@@ -70,6 +70,60 @@ class ServerIdentityTest {
         assertTrue(servers.heartbeat("lobby", "i3", fp));
     }
 
+    interface SqlCall {
+        Object call() throws java.sql.SQLException;
+    }
+
+    static void sql(SqlCall c) {
+        try {
+            c.call();
+        } catch (java.sql.SQLException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @Test
+    void aServerRestartedRightAfterACrashWaitsForItsOldRowAndStarts() throws Exception {
+        servers.register("lobby", "crashed", "0.4.0", fp, "turrets", 30_000);
+        now.addAndGet(5_000); // a hosting panel restarts the crashed server five seconds later
+        AtomicLong waited = new AtomicLong();
+        AtomicLong told = new AtomicLong(-1);
+        servers.registerWaiting("lobby", "restarted", "0.4.0", fp, "turrets", 30_000,
+                ms -> { waited.addAndGet(ms); now.addAndGet(ms); }, told::set);
+        assertTrue(servers.heartbeat("lobby", "restarted", fp), "the restarted server holds the id");
+        assertFalse(servers.heartbeat("lobby", "crashed", fp));
+        assertEquals(25_000, told.get(), "the owner is told how long it may wait");
+        assertTrue(waited.get() >= 25_000 && waited.get() <= 32_000, "waited " + waited.get());
+    }
+
+    @Test
+    void aServerWaitingForAnIdThatIsStillRenewedIsRefused() throws Exception {
+        servers.register("lobby", "alive", "0.4.0", fp, "turrets", 30_000);
+        now.addAndGet(5_000);
+        AtomicLong waited = new AtomicLong();
+        assertThrows(ServerRegistry.DuplicateServerException.class, () -> servers.registerWaiting("lobby", "second", "0.4.0", fp,
+                "turrets", 30_000, ms -> {
+                    waited.addAndGet(ms);
+                    now.addAndGet(ms);
+                    if (waited.get() >= 4_000) {
+                        sql(() -> servers.heartbeat("lobby", "alive", fp)); // the other server renews every 10 seconds at most
+                    }
+                }, ms -> { }));
+        assertTrue(waited.get() < 10_000, "refused as soon as the row was renewed, after " + waited.get());
+        assertTrue(servers.heartbeat("lobby", "alive", fp), "the running server keeps its id");
+    }
+
+    @Test
+    void aServerWaitingForAnIdThatShutsDownMeanwhileStarts() throws Exception {
+        servers.register("lobby", "stopping", "0.4.0", fp, "turrets", 30_000);
+        now.addAndGet(1_000);
+        servers.registerWaiting("lobby", "next", "0.4.0", fp, "turrets", 30_000, ms -> {
+            now.addAndGet(ms);
+            sql(() -> { servers.goodbye("lobby", "stopping"); return null; });
+        }, ms -> { });
+        assertTrue(servers.heartbeat("lobby", "next", fp));
+    }
+
     @Test
     void twoServersStartingAtTheSameMomentWithOneIdCantBothGetIn() throws Exception {
         servers.register("lobby", "old", "0.4.0", fp, "turrets", 30_000);

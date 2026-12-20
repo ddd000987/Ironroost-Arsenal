@@ -129,11 +129,46 @@ class MysqlNetworkTest {
     void oneServerIdCantBeUsedByTwoRunningServers() throws Exception {
         useMysql(a, "lobby");
         useMysql(c, "lobby");
-        start(a);
+        Server sa = start(a);
         FakePlatform platform = new FakePlatform(c);
         IronroostCore twin = new IronroostCore(platform, new SplittableRandom(1));
-        IllegalStateException e = assertThrows(IllegalStateException.class, twin::start);
-        assertTrue(e.getMessage().contains("needs its own server-id"), e.getMessage());
+        // since 1.0.0 a start finding its server-id in use watches the row (a crashed copy of itself stops renewing
+        // it); lobby keeps renewing, as a running server does every renew-seconds
+        StorageService la = sa.core().storage();
+        java.util.concurrent.ScheduledExecutorService beat = java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
+        beat.scheduleAtFixedRate(() -> {
+            try {
+                la.servers().heartbeat("lobby", la.instanceId(), la.fingerprint());
+            } catch (java.sql.SQLException ignored) {
+            }
+        }, 500, 500, java.util.concurrent.TimeUnit.MILLISECONDS);
+        try {
+            long started = System.nanoTime();
+            IllegalStateException e = assertThrows(IllegalStateException.class, twin::start);
+            assertTrue(e.getMessage().contains("needs its own server-id"), e.getMessage());
+            assertTrue(System.nanoTime() - started < 10_000_000_000L, "refused as soon as lobby renewed, not after the lease");
+        } finally {
+            beat.shutdownNow();
+        }
+    }
+
+    /** A server restarted right after it crashed (its old row no longer renewed) waits for the row and starts. */
+    @Test
+    void aServerRestartedRightAfterACrashStartsOnceItsOldRowRunsOut() throws Exception {
+        useMysql(a, "lobby");
+        Files.writeString(a.resolve("config.yml"), Files.readString(a.resolve("config.yml")).replace("    seconds: 30\n", "    seconds: 10\n")
+                .replace("renew-seconds: 10", "renew-seconds: 3"));
+        start(a); // and never renews again: as if it crashed
+        IronroostCore again = new IronroostCore(new FakePlatform(a), new SplittableRandom(2));
+        long started = System.nanoTime();
+        again.start();
+        try {
+            long waited = (System.nanoTime() - started) / 1_000_000;
+            assertTrue(waited >= 5_000 && waited < 15_000, "waited " + waited + " ms for the 10-second lease");
+            assertTrue(again.storage().shared());
+        } finally {
+            again.stop();
+        }
     }
 
     @Test

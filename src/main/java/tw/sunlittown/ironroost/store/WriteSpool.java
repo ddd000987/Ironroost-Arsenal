@@ -59,8 +59,11 @@ public final class WriteSpool {
         if (Files.exists(f)) {
             try {
                 Contents before = read(f);
-                if (before.serverId().equals(serverId)) {
+                if (before.serverId().equals(serverId) && before.storage().equals(storage)) {
                     all.addAll(before.writes());
+                } else if (before.serverId().equals(serverId)) {
+                    // kept for another database: set aside, not mixed with these
+                    Files.move(f, f.resolveSibling(FILE + ".other-storage-" + now));
                 } else {
                     // kept by another server-id: set aside, not overwritten
                     Files.move(f, f.resolveSibling(FILE + ".server-" + before.serverId().replaceAll("[^A-Za-z0-9_-]", "_") + "-" + now));
@@ -147,6 +150,18 @@ public final class WriteSpool {
      * server-id is left alone (with a warning).
      */
     public static Replayed replay(Path dataFolder, String serverId, UnitRepository units, Logger logger) throws StorageException {
+        return replay(dataFolder, serverId, null, java.util.Set.of(), units, logger);
+    }
+
+    /**
+     * Like {@link #replay(Path, String, UnitRepository, Logger)}, and also checks that the file was kept for this
+     * database ({@code storage}, or one of {@code alsoThisStorage}, older names of the same one). A file kept for
+     * another database (the storage settings or the table prefix changed since that stop) is set aside as
+     * {@code pending-writes.dat.other-storage-<time>} and not written: writing it here could put turrets kept for
+     * the other database into this one. {@code storage} null skips the check.
+     */
+    public static Replayed replay(Path dataFolder, String serverId, String storage, java.util.Set<String> alsoThisStorage,
+                                  UnitRepository units, Logger logger) throws StorageException {
         Path f = file(dataFolder);
         if (!Files.exists(f)) {
             return Replayed.NONE;
@@ -166,6 +181,20 @@ public final class WriteSpool {
             logger.warning("data/" + FILE + " holds " + c.writes().size() + " change(s) kept by server-id '" + c.serverId()
                     + "', but this server is now '" + serverId + "'. They are not written; set storage.server-id back to"
                     + " write them, or delete the file to drop them.");
+            return Replayed.NONE;
+        }
+        if (storage != null && !c.storage().equals(storage) && !alsoThisStorage.contains(c.storage())) {
+            Path aside = f.resolveSibling(FILE + ".other-storage-" + System.currentTimeMillis());
+            try {
+                Files.move(f, aside);
+            } catch (IOException e) {
+                throw new StorageException("data/" + FILE + " was kept for another database (" + c.storage() + ") and can't be"
+                        + " set aside (" + e.getMessage() + "); move it out of the data folder by hand before starting again.", e);
+            }
+            logger.warning("data/" + FILE + " holds " + c.writes().size() + " change(s) kept for " + c.storage() + " at the last"
+                    + " stop, but the storage is now " + storage + ". They are not written here; the file is kept as data/"
+                    + aside.getFileName() + ". To write them, set the storage back to what it was, rename the file to " + FILE
+                    + " and start again.");
             return Replayed.NONE;
         }
         int applied = 0;
