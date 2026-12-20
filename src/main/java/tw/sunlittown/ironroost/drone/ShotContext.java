@@ -64,6 +64,9 @@ final class ShotContext implements DroneShot {
     public UUID unitId() { return drone.drone().id(); }
     public Player owner() { return core.platform().player(pilot.player()); }
     public String typeId() { return type.id(); }
+
+    @Override
+    public int level() { return drone.drone().level(); }
     public StatValues values() { return stats.values(); }
     public Location muzzle() { return muzzle.clone(); }
     public List<LivingEntity> targets() { return targets; }

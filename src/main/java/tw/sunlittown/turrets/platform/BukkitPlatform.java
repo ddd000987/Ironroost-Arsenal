@@ -247,6 +247,19 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
     }
 
     @Override
+    public void declarePermission(String node, String description) {
+        var pm = plugin.getServer().getPluginManager();
+        if (pm.getPermission(node) != null) {
+            return;
+        }
+        try {
+            pm.addPermission(new org.bukkit.permissions.Permission(node, description, org.bukkit.permissions.PermissionDefault.FALSE));
+        } catch (IllegalArgumentException alreadyThere) {
+            // declared meanwhile: fine
+        }
+    }
+
+    @Override
     public void closeMenu(Player player) {
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (player.isOnline() && player.getOpenInventory().getTopInventory().getHolder(false) instanceof MenuHolder) {

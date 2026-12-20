@@ -97,6 +97,12 @@ class MysqlNetworkTest {
                         new String[] {"turret", "list", "network"});
         assertTrue(admin.messages.stream().anyMatch(m -> m.contains("lobby") && m.contains("Bob")), admin.messages.toString());
 
+        // %ironroost_turrets% is this server's, %ironroost_turrets_total% the whole network's (counted in the background)
+        var survivalValues = new tw.sunlittown.ironroost.papi.PlaceholderValues(sb.core());
+        assertEquals("0", survivalValues.value(bob.id, "turrets"));
+        survivalValues.value(bob.id, "turrets_total");
+        assertEquals("1", survivalValues.value(bob.id, "turrets_total"));
+
         sa.core().stop();
         running.remove(sa.core());
         Server again = start(a);

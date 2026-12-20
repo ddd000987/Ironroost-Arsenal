@@ -541,8 +541,8 @@ The id is each turret's code, shown by `/ir turret list` and `/ir turret info`. 
 (for example `/ir turret info 3fa2`).
 
 **Shortcuts.** Turn on `command-aliases` in config.yml for shortcuts such as `/st` (for `/ir turret`) and `/bd` (for
-`/ir drone`). They are added when the server starts; a name another plugin already uses stays that plugin's and is
-skipped with a warning. If another plugin also uses `/ir`, `/ironroost` always works.
+`/ir drone`). They are added when the server starts; a name another plugin uses (registered already, or written in
+its plugin.yml even if that plugin starts after Ironroost) stays that plugin's and is skipped with a warning. If another plugin also uses `/ir`, `/ironroost` always works.
 
 ---
 
@@ -687,6 +687,10 @@ turrets only cost items; add money yourself if you want it.
 and take the money last. If any step fails, everything already taken is refunded and the turret doesn't
 level up.
 
+**A mistake in a price never makes it free.** If part of a price can't be read (an unknown kind such as `mony:`, a
+number that isn't one, an item that isn't an item), the console reports it and that level (or drone price) can't be
+paid at all until the file is fixed. This is the same for turrets and drones.
+
 ### Turning on repairs
 Set `repair.enabled` to `true` in `config.yml` and an anvil "Repair" button appears in the main menu.
 The button shows the price. If the player can't afford a full repair, by default they repair as much as
@@ -755,9 +759,17 @@ Then name it in a turret type with
 
 With PlaceholderAPI installed, these work in any plugin that shows placeholders (scoreboards, tab lists, chat). They
 read what the server holds in memory, so they are cheap; the drone ones are empty while the player has no drone out.
+`turrets_total` is counted from the database in the background (at most every 30 seconds), never while a scoreboard
+waits.
 
 | Placeholder | Shows |
 | --- | --- |
+| `%ironroost_active%` | The type id of the drone that is out (empty when none) |
+| `%ironroost_health%` / `_health_max` / `_health_percent` | Its health (the same as the `drone_health` ones) |
+| `%ironroost_ammo%` / `_ammo_max` / `_ammo_percent` | Its rounds (the same as the `drone_ammo` ones) |
+| `%ironroost_parked%` / `%ironroost_stationary%` | `true` when it is parked / is a type that stays where it is |
+| `%ironroost_group%` | The player's drone group |
+| `%ironroost_turrets_total%` | How many turrets the player has on every server sharing the database |
 | `%ironroost_drone%` / `%ironroost_drone_name%` | The type id / name of the drone that is out |
 | `%ironroost_drone_level%` / `%ironroost_drone_max_level%` | Its level / highest level |
 | `%ironroost_drone_health%` / `_health_max` / `_health_percent` | Its health |
@@ -772,10 +784,14 @@ read what the server holds in memory, so they are cheap; the drone ones are empt
 ## For plugin developers
 
 Other plugins can use Ironroost through `tw.sunlittown.ironroost.api.IronroostApi.get()` (add Ironroost to
-`softdepend`): read players' drones and turrets, add drone weapons of their own (`registerDroneWeapon`), and listen to
-events in `tw.sunlittown.ironroost.api.event`: turrets placed and removed, units firing, hitting and killing, drone
-purchases and upgrades (both can be cancelled) and a player's drone data being loaded. The API has its own version
-(`IronroostApi.VERSION`, now 1.0); a new minor version only adds things.
+`softdepend`): read players' drones and turrets, add drone weapons of their own (`registerDroneWeapon` with a
+`tw.sunlittown.ironroost.api.weapon.CustomDroneWeapon`; Ironroost picks the targets, pays for each action the weapon
+reports with `shot.fired()` and deals damage in the owner's name through `shot.strike`), and listen to events in
+`tw.sunlittown.ironroost.api.event`: turrets placed and removed, units firing, hitting and killing, drone purchases and
+upgrades of drones and turrets (both can be cancelled; nothing is paid then) and a player's drone data being loaded.
+Everything an addon needs is in the `tw.sunlittown.ironroost.api` packages; other packages are Ironroost's own and can
+change in any version. The API has its own version (`IronroostApi.VERSION`, now 1.0); a new minor version only adds
+things.
 
 ---
 

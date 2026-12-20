@@ -89,6 +89,20 @@ public final class UnitRepository {
         });
     }
 
+    /** How many units of a kind one player has (not removed), on every server sharing the database. */
+    public int countOwned(UUID owner, UnitKind kind) throws SQLException {
+        return db.read(c -> {
+            try (PreparedStatement ps = c.prepareStatement("SELECT COUNT(*) FROM " + db.table("units")
+                    + " WHERE owner_uuid = ? AND kind = ? AND deleted = 0")) {
+                ps.setString(1, owner.toString());
+                ps.setString(2, kind.name());
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next() ? rs.getInt(1) : 0;
+                }
+            }
+        });
+    }
+
     /** How many units of a kind are stored (not removed). */
     public int count(UnitKind kind) throws SQLException {
         return db.read(c -> {

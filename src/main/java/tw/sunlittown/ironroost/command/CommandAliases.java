@@ -58,6 +58,32 @@ public final class CommandAliases {
         return out;
     }
 
+    /**
+     * Every command name and alias that other plugins declare in their plugin.yml, in lower case. The command map alone
+     * isn't enough: plugins enabled after Ironroost register their commands later, and would lose a name taken first.
+     */
+    public static java.util.Set<String> declaredByOthers(java.util.Collection<org.bukkit.plugin.PluginDescriptionFile> plugins,
+                                                         String self) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (org.bukkit.plugin.PluginDescriptionFile d : plugins) {
+            if (d == null || d.getName().equalsIgnoreCase(self) || d.getCommands() == null) {
+                continue;
+            }
+            for (Map.Entry<String, Map<String, Object>> c : d.getCommands().entrySet()) {
+                out.add(c.getKey().toLowerCase(Locale.ROOT));
+                Object aliases = c.getValue() == null ? null : c.getValue().get("aliases");
+                if (aliases instanceof Iterable<?> list) {
+                    for (Object a : list) {
+                        out.add(String.valueOf(a).toLowerCase(Locale.ROOT));
+                    }
+                } else if (aliases != null) {
+                    out.add(aliases.toString().toLowerCase(Locale.ROOT));
+                }
+            }
+        }
+        return out;
+    }
+
     /** The arguments of /ir for an alias's own arguments: {@code /bd park} → {@code drone park}. */
     public static String[] expand(String sub, String[] args) {
         List<String> out = new ArrayList<>();

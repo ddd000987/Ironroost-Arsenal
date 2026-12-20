@@ -84,9 +84,7 @@ class ExternalApiTest {
         List<String> bad = new ArrayList<>();
         for (String file : List.of("ExampleAddon.java", "SparklerWeapon.java")) {
             for (String line : Files.readAllLines(src.resolve(file))) {
-                if (line.startsWith("import tw.sunlittown.") && !line.startsWith("import tw.sunlittown.ironroost.api.")
-                        && !line.equals("import tw.sunlittown.ironroost.drone.weapon.DroneShot;")
-                        && !line.equals("import tw.sunlittown.ironroost.drone.weapon.DroneWeapon;")) {
+                if (line.startsWith("import tw.sunlittown.") && !line.startsWith("import tw.sunlittown.ironroost.api.")) {
                     bad.add(file + ": " + line);
                 }
             }

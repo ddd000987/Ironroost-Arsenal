@@ -86,8 +86,13 @@ public final class IronroostPlugin extends JavaPlugin {
                 new java.io.File(getDataFolder(), "config.yml"));
         org.bukkit.command.CommandMap map = getServer().getCommandMap();
         List<String> warnings = new java.util.ArrayList<>();
+        // names other plugins declare count as taken even when those plugins are enabled after us
+        @SuppressWarnings("deprecation")
+        java.util.Set<String> declared = tw.sunlittown.ironroost.command.CommandAliases.declaredByOthers(
+                java.util.Arrays.stream(getServer().getPluginManager().getPlugins()).map(org.bukkit.plugin.Plugin::getDescription).toList(),
+                getName());
         var plan = tw.sunlittown.ironroost.command.CommandAliases.plan(config.getConfigurationSection("command-aliases"),
-                name -> map.getCommand(name) != null, warnings);
+                name -> map.getCommand(name) != null || declared.contains(name), warnings);
         warnings.forEach(getLogger()::warning);
         plan.forEach((alias, sub) -> map.register("ironroost", new org.bukkit.command.Command(alias,
                 "Shortcut for /ir " + sub, "/" + alias + " help", List.of()) {

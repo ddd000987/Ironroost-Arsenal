@@ -214,8 +214,25 @@ public final class DronesCore {
         types = Map.copyOf(out);
         prices = Map.copyOf(price);
         typesVersion = c.version();
+        declarePermissions(out.keySet());
         if (problems != null && !out.isEmpty()) {
             checkMoney(price.values(), problems);
+        }
+    }
+
+    /**
+     * Permissions made from names in the files are declared as nobody's by default: on a server a permission that no
+     * plugin declared is true for every operator, which would give operators infinite ammo for every type but the one
+     * plugin.yml names, and put them in the first permission group.
+     */
+    private void declarePermissions(java.util.Collection<String> typeIds) {
+        for (String id : typeIds) {
+            platform.declarePermission(PERM_INFINITE + id, "Your " + id + " drone needs no ammo");
+        }
+        if (settings != null) {
+            for (String g : settings.players().permissionGroups()) {
+                platform.declarePermission(PERM_GROUP + g, "Drone numbers of the group " + g + " (config.yml drones.permission-groups)");
+            }
         }
     }
 

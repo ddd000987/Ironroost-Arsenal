@@ -49,6 +49,14 @@ public final class IronroostExpansion extends PlaceholderExpansion {
 
     @Override
     public String onRequest(OfflinePlayer player, @NotNull String params) {
-        return player == null ? null : values.value(player.getUniqueId(), params);
+        if (player == null) {
+            return null;
+        }
+        try {
+            return values.value(player.getUniqueId(), params);
+        } catch (RuntimeException e) {
+            // chat and scoreboard plugins may ask from their own threads while the main thread changes the data
+            return "";
+        }
     }
 }

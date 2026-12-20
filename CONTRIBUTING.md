@@ -150,14 +150,20 @@ Source: `src/main/java/`.
   BattleDrones history (commit `e8aa3da`, the last one with levels before they were removed). Tests:
   `drone/DronePlayerFeaturesTest`, `drone/DroneCommandsAndMenusTest`, `drone/TeleportTargetsTest`.
 - Public API (M09), `tw/sunlittown/ironroost/api/`: `IronroostApi` (a Bukkit service registered by `IronroostPlugin`,
-  implemented by `IronroostApiImpl`), `UnitView` and the events in `api/event`. Nothing outside these packages (and
-  `drone/weapon/DroneWeapon`/`DroneShot` for addon weapons) is meant for other plugins. `com.example.irtest` in the
-  tests is a stand-in addon that may only import those (`ExternalApiTest` checks its imports and delivers events to
-  its `@EventHandler` methods the way Bukkit does). Weapons registered by addons are read on the first tick after
-  every plugin is enabled.
-- PlaceholderAPI (M09), `tw/sunlittown/ironroost/papi/`: `PlaceholderValues` (no PlaceholderAPI classes, memory only)
-  and `IronroostExpansion`, the only class naming PlaceholderAPI (`PackagingTest`), created only when PlaceholderAPI
-  is enabled.
+  implemented by `IronroostApiImpl`), `UnitView`, the events in `api/event` and addon weapons in `api/weapon`
+  (`CustomDroneWeapon`, `WeaponShot`; `AddonWeapon` wraps one as an internal `DroneWeapon`). Nothing outside the
+  `api` packages is meant for other plugins, and the `api` sources import nothing else of Ironroost.
+  `com.example.irtest` in the tests is a stand-in addon that may only import those (`ExternalApiTest` and
+  `drone/M09ReviewTest` check the imports; events reach its `@EventHandler` methods the way Bukkit delivers them).
+  Weapons registered by addons are read on the first tick after every plugin is enabled.
+- PlaceholderAPI (M09), `tw/sunlittown/ironroost/papi/`: `PlaceholderValues` (no PlaceholderAPI classes, memory only;
+  `turrets_total` is `UnitRepository.countOwned` run in the background at most every 30 seconds) and
+  `IronroostExpansion`, the only class naming PlaceholderAPI (`PackagingTest`), created only when PlaceholderAPI is
+  enabled.
+- Prices: a `cost:` with a part that can't be read gets `upgrade/UnreadableCost`, which can never be paid (turret
+  levels in `UpgradeService.load`, drone prices in `DronePrices.costs`), so a mistake never makes something free.
+- Permissions made from file names (`ironroost.drone.ammo.infinite.<type>`, `ironroost.drone.group.<group>`) are
+  declared at load as nobody's (`Platform.declarePermission`); Bukkit gives undeclared permissions to operators.
 - Ammo rates (M09), `store/AmmoRates` and schema version 2 (`ammo_rates`): what one item of each kind was worth at
   the last start. A changed `rounds` in `ammo.yml` rescales stored balances to the same number of items (rounded
   down) and bumps those units' revisions before anything is loaded. A withdrawal whose save is refused as `STALE`

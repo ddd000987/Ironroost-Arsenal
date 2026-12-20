@@ -114,10 +114,11 @@ final class DroneAdmin {
                         : DronesCore.Answer.no("admin.online-elsewhere", "player", name, "server", server);
             }
         }
+        int[] level = {0};
         for (int attempt = 0; attempt < 2; attempt++) {
             WriteResult r = switch (edit.kind()) {
                 case GROUP -> writeGroup(storage, owner, edit.value());
-                default -> writeDrone(storage, here, owner, name, edit);
+                default -> writeDrone(storage, here, owner, name, edit, level);
             };
             if (r == null) {
                 return DronesCore.Answer.no(edit.kind() == Edit.Kind.UNLOCK ? "already-unlocked" : "not-unlocked",
@@ -128,7 +129,7 @@ final class DroneAdmin {
                     case UNLOCK -> DronesCore.Answer.ok("admin.unlocked-offline", "player", name, "type", edit.type());
                     case LOCK -> DronesCore.Answer.ok("admin.locked-offline", "player", name, "type", edit.type());
                     case SET_LEVEL -> DronesCore.Answer.ok("admin.level-set", "player", name, "type", edit.type(),
-                            "level", clampLevel(edit.type(), Integer.parseInt(edit.value()), null));
+                            "level", level[0]);
                     case GROUP -> DronesCore.Answer.ok("admin.group-set", "player", name, "group", edit.value(), "effective",
                             edit.value());
                 };
@@ -140,12 +141,16 @@ final class DroneAdmin {
 
     private int clampLevel(String type, int level, String group) {
         DroneType t = core.type(type);
-        int max = t == null ? Math.max(1, level) : t.def().maxLevel(group == null ? "default" : group);
+        int max = t == null ? Math.max(1, level) : t.def().maxLevel(group);
         return Math.max(1, Math.min(level, max));
     }
 
-    /** The drone row changed as asked; null when there is nothing to change (already unlocked, nothing to lock). */
-    private WriteResult writeDrone(StorageService storage, String here, UUID owner, String name, Edit edit) throws SQLException {
+    /**
+     * The drone row changed as asked; null when there is nothing to change (already unlocked, nothing to lock). For a
+     * level, {@code level[0]} is the level written (kept within the levels of the player's own group).
+     */
+    private WriteResult writeDrone(StorageService storage, String here, UUID owner, String name, Edit edit, int[] level)
+            throws SQLException {
         String type = edit.type().toLowerCase(java.util.Locale.ROOT);
         UnitRecord found = null;
         for (UnitRecord r : storage.units().loadOwned(owner, UnitKind.DRONE)) {
@@ -181,7 +186,10 @@ final class DroneAdmin {
                     }
                     d.setUnlocked(false);
                 }
-                case SET_LEVEL -> d.setLevel(clampLevel(type, Integer.parseInt(edit.value()), group));
+                case SET_LEVEL -> {
+                    d.setLevel(clampLevel(type, Integer.parseInt(edit.value()), group));
+                    level[0] = d.level();
+                }
                 default -> { }
             }
         }

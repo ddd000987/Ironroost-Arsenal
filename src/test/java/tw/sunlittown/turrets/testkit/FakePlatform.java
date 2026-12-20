@@ -62,6 +62,8 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     public final Map<ItemStack, Integer> itemAmounts = new IdentityHashMap<>();
     public final Map<ItemStack, Icon> icons = new IdentityHashMap<>();
     public final Map<Player, MenuView> openMenus = new HashMap<>();
+    /** Permissions declared at run time, with their default for everyone (false = nobody, operators included). */
+    public final Map<String, Boolean> declaredPermissions = new HashMap<>();
     public final Map<UUID, Player> players = new LinkedHashMap<>();
     public final List<Runnable> repeating = new ArrayList<>();
     public final List<Long> repeatPeriods = new ArrayList<>();
@@ -648,4 +650,9 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     }
 
     public BlockPos lookingAt(Player player, double maxDistance) { return looking.get(player.getUniqueId()); }
+
+    @Override
+    public void declarePermission(String node, String description) {
+        declaredPermissions.putIfAbsent(node, false);
+    }
 }

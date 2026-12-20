@@ -78,6 +78,13 @@ public interface Platform {
         return event;
     }
 
+    /**
+     * Declares a permission that is made from a name in the files (a drone type, a group), so nobody has it unless it
+     * is given: a permission no plugin declared is true for every operator. Does nothing when it is declared already.
+     */
+    default void declarePermission(String node, String description) {
+    }
+
     /** Teleports a player to stand on top of the block. */
     void teleport(Player player, tw.sunlittown.turrets.model.BlockPos pos);
 

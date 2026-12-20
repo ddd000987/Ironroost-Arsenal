@@ -5,7 +5,7 @@ import tw.sunlittown.ironroost.api.IronroostApi;
 import tw.sunlittown.ironroost.api.UnitView;
 import tw.sunlittown.ironroost.drone.Drone;
 import tw.sunlittown.ironroost.drone.PlayerDrones;
-import tw.sunlittown.ironroost.drone.weapon.DroneWeapon;
+import tw.sunlittown.ironroost.api.weapon.CustomDroneWeapon;
 import tw.sunlittown.turrets.TurretsCore;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.type.TurretType;
@@ -105,11 +105,11 @@ public final class IronroostApiImpl implements IronroostApi {
     }
 
     @Override
-    public boolean registerDroneWeapon(String id, DroneWeapon weapon) {
+    public boolean registerDroneWeapon(String id, CustomDroneWeapon weapon) {
         if (weapon == null || id == null || !id.equalsIgnoreCase(weapon.id())) {
             return false;
         }
-        boolean added = core.turrets().weapons().registerDroneOnly(id, weapon);
+        boolean added = core.turrets().weapons().registerDroneOnly(id, new AddonWeapon(id.toLowerCase(java.util.Locale.ROOT), weapon));
         if (added) {
             addedWeapons++;
         }

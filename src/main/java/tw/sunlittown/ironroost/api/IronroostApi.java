@@ -2,7 +2,7 @@ package tw.sunlittown.ironroost.api;
 
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import tw.sunlittown.ironroost.drone.weapon.DroneWeapon;
+import tw.sunlittown.ironroost.api.weapon.CustomDroneWeapon;
 
 import java.util.List;
 import java.util.Optional;
@@ -62,12 +62,12 @@ public interface IronroostApi {
      * Adds a drone weapon behavior: any weapon file in weapons/ with {@code behavior: <id>}, and the drone files using
      * that weapon, then fire with it. An id can be registered once per server start. The weapon never pays, wears or
      * destroys anything itself: it calls {@code shot.fired()} for each action that really happened, and Ironroost pays
-     * for exactly those. Register in your onEnable; Ironroost reads its files again once every plugin is enabled, and
+     * for exactly those. The weapon aims at enemies picked by Ironroost's target rules. Register in your onEnable; Ironroost reads its files again once every plugin is enabled, and
      * /ir reload reads them again later.
      *
      * @return false if the id is already used by Ironroost's own weapons or another plugin's
      */
-    boolean registerDroneWeapon(String id, DroneWeapon weapon);
+    boolean registerDroneWeapon(String id, CustomDroneWeapon weapon);
 
     /** True if the player's drone data is loaded here (they can summon, buy and upgrade). */
     boolean ready(Player player);

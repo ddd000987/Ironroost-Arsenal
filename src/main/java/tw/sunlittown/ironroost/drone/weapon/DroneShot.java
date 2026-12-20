@@ -30,6 +30,9 @@ public interface DroneShot {
 
     String typeId();
 
+    /** The drone's level. */
+    int level();
+
     /** The numbers of the drone's group and level. */
     StatValues values();
 

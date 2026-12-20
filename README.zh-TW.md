@@ -462,7 +462,8 @@ Ironroost 0.1～0.3 把砲塔存在 `data/turrets.yml`。這一版第一次啟�
 「編號」是每座砲塔的代碼，用 `/ir turret list` 或 `/ir turret info` 看得到。只打前幾碼也可以（例如 `/ir turret info 3fa2`）。
 
 **簡寫指令。** 在 config.yml 打開 `command-aliases` 就能用 `/st`（等於 `/ir turret`）和 `/bd`（等於 `/ir drone`）這類簡寫。
-簡寫在伺服器啟動時加入；別的插件已經在用的名稱還是歸那個插件，會跳過並在後台提醒。如果別的插件也用了 `/ir`，`/ironroost` 一定能用。
+簡寫在伺服器啟動時加入；別的插件在用的名稱（已經註冊的，或寫在它的 plugin.yml 裡、即使那個插件比 Ironroost 晚啟動）還是歸
+那個插件，會跳過並在後台提醒。如果別的插件也用了 `/ir`，`/ironroost` 一定能用。
 
 ---
 
@@ -594,6 +595,9 @@ levels:
 **付錢的順序：** 先檢查東西和錢都夠，再扣物品，最後扣錢。如果中途有任何一步失敗，
 已經扣的物品和錢會退回去，砲塔不會升級。
 
+**價格寫錯不會變免費。** 價格裡有任何一部分讀不懂（不認得的種類，例如 `mony:`、不是數字的金額、不是物品的物品），
+後台會提醒，而且在檔案改好之前那一級（或那個無人機價格）完全不能買。砲塔和無人機都一樣。
+
 ### 開啟修理
 `config.yml` 的 `repair.enabled` 改成 `true`，主選單就會多一個鐵砧「修理」按鈕。
 按鈕上會寫要多少錢。錢不夠修滿時，預設會用身上的錢修多少算多少（`allow-partial`）。
@@ -655,10 +659,17 @@ levels:
 ## Placeholder（PlaceholderAPI）
 
 裝了 PlaceholderAPI 之後，這些可以用在任何支援 placeholder 的插件（計分板、Tab 列表、聊天）。數值是從伺服器記憶體讀的，
-很省資源；玩家沒叫出無人機時，無人機相關的會是空的。
+很省資源；玩家沒叫出無人機時，無人機相關的會是空的。`turrets_total` 是在背景從資料庫數的（最多每 30 秒一次），
+不會讓計分板等資料庫。
 
 | Placeholder | 顯示 |
 | --- | --- |
+| `%ironroost_active%` | 叫出來的無人機的種類代碼（沒有就是空的） |
+| `%ironroost_health%` / `_health_max` / `_health_percent` | 它的血量（和 `drone_health` 那幾個一樣） |
+| `%ironroost_ammo%` / `_ammo_max` / `_ammo_percent` | 它的彈藥（和 `drone_ammo` 那幾個一樣） |
+| `%ironroost_parked%` / `%ironroost_stationary%` | 停住時／是會固定在原地的種類時為 `true` |
+| `%ironroost_group%` | 玩家的無人機群組 |
+| `%ironroost_turrets_total%` | 玩家在共用同一個資料庫的所有伺服器上共有幾座砲塔 |
 | `%ironroost_drone%` / `%ironroost_drone_name%` | 叫出來的無人機的種類代碼／名稱 |
 | `%ironroost_drone_level%` / `%ironroost_drone_max_level%` | 它的等級／最高等級 |
 | `%ironroost_drone_health%` / `_health_max` / `_health_percent` | 它的血量 |
@@ -673,9 +684,11 @@ levels:
 ## 給插件開發者
 
 其他插件可以透過 `tw.sunlittown.ironroost.api.IronroostApi.get()` 使用 Ironroost（把 Ironroost 加進 `softdepend`）：讀取
-玩家的無人機和砲塔、加入自己的無人機武器（`registerDroneWeapon`），以及監聽 `tw.sunlittown.ironroost.api.event` 裡的事件：
-放置和拆除砲塔、開火、命中、擊殺、購買和升級無人機（這兩個可以取消）、玩家的無人機資料載入完成。API 有自己的版本
-（`IronroostApi.VERSION`，目前 1.0）；小版本只會新增東西。
+玩家的無人機和砲塔、加入自己的無人機武器（`registerDroneWeapon`，實作 `tw.sunlittown.ironroost.api.weapon.CustomDroneWeapon`；
+目標由 Ironroost 挑，武器用 `shot.fired()` 回報的每一次動作由 Ironroost 扣彈，傷害透過 `shot.strike` 以主人的名義造成），
+以及監聽 `tw.sunlittown.ironroost.api.event` 裡的事件：放置和拆除砲塔、開火、命中、擊殺、購買無人機、升級無人機和砲塔
+（購買和升級可以取消，取消就不會扣任何東西）、玩家的無人機資料載入完成。外掛需要的東西都在 `tw.sunlittown.ironroost.api`
+底下；其他套件是 Ironroost 自己的，任何版本都可能變。API 有自己的版本（`IronroostApi.VERSION`，目前 1.0）；小版本只會新增東西。
 
 ---
 
