@@ -14,7 +14,9 @@ import tw.sunlittown.turrets.combat.SiegeAttack;
  * {@code max-steps} steps, and stops at the first wall. When it reaches its target (within {@code hit-radius}) the
  * target is hit once, after the rules are checked again where the jet is, and a target really hit may be set alight
  * ({@code ignite-chance}, {@code burn-ticks}). A jet is paid for once when it starts, whatever it reaches; once the
- * drone is put away the jet is gone, with no damage left to come.
+ * drone is put away the jet is gone, with no damage left to come. A jet that missed (its target moved) goes out once
+ * it is {@code max-distance} blocks from the drone (by default the drone's range plus {@code hit-radius}), and never
+ * into an unloaded chunk.
  *
  * <p>Its behaviour is rewritten from the flamethrower drone of MathiasMC's BattleDrones (GPL-3.0); no file was copied whole.
  */
@@ -51,6 +53,8 @@ public final class FlamethrowerWeapon implements DroneWeapon {
         private final int maxSteps;
         private final double radius;
         private final String particle;
+        private final Location start;
+        private final double maxDistanceSquared;
         private final Impact impact = new Impact(0);
         private Location at;
         private int ticks;
@@ -64,6 +68,9 @@ public final class FlamethrowerWeapon implements DroneWeapon {
             this.maxSteps = Math.max(1, (int) shot.number(ID, "max-steps", 160));
             this.radius = Math.max(0.1, shot.number(ID, "hit-radius", 1.1));
             this.particle = shot.section(ID).getString("particle", "FLAME");
+            this.start = at.clone();
+            double far = Math.max(radius, shot.number(ID, "max-distance", shot.values().range() + radius));
+            this.maxDistanceSquared = far * far;
             Vector d = Aim.point(target).toVector().subtract(at.toVector());
             double len = d.length();
             double space = Math.max(0.05, shot.number(ID, "step-distance", 0.9));
@@ -92,6 +99,9 @@ public final class FlamethrowerWeapon implements DroneWeapon {
                 return true;
             }
             Location next = at.clone().add(step);
+            if (next.distanceSquared(start) > maxDistanceSquared || !shot.loaded(next)) {
+                return true; // it missed: out of reach (else jets that missed would fill the drone's projectile limit)
+            }
             if (!shot.clear(at, next)) {
                 return true; // flames stop at walls
             }

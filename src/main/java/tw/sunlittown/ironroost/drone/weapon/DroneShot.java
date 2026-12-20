@@ -84,6 +84,12 @@ public interface DroneShot {
     /** True if the block at the point is solid. */
     boolean solid(Location at);
 
+    /**
+     * True if the chunk at the point is loaded. A projectile ends quietly before it would step into an unloaded chunk:
+     * looking at a block there would make the server load (or even generate) the chunk on the main thread (plan 5.1).
+     */
+    boolean loaded(Location at);
+
     /** Puts a projectile in the air (tracked every tick). False if it can't be (too many in the air). */
     boolean launch(Projectile projectile);
 

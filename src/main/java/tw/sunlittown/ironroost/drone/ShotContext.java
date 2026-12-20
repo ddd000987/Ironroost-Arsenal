@@ -164,6 +164,11 @@ final class ShotContext implements DroneShot {
         return core.platform().droneBodies().solid(at);
     }
 
+    public boolean loaded(Location at) {
+        return at.getWorld() != null && core.platform().worlds().isLoaded(new tw.sunlittown.turrets.model.BlockPos(
+                at.getWorld().getName(), at.getBlockX(), at.getBlockY(), at.getBlockZ()));
+    }
+
     public boolean launch(Projectile projectile) {
         return current() && core.projectiles().launch(drone.drone().id(), generation, projectile);
     }

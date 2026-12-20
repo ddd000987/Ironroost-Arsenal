@@ -97,6 +97,9 @@ abstract class MissileWeapon implements DroneWeapon {
             if (next == null) {
                 return explode();
             }
+            if (!shot.loaded(next)) {
+                return true; // never into an unloaded chunk: it ends quietly (plan 5.1)
+            }
             if (!shot.clear(at, next)) {
                 return explode(); // in front of the wall
             }
