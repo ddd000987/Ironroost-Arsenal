@@ -951,8 +951,9 @@ public final class DronesCore {
         }
         PlayerDrones s = sessions.get(victim.getUniqueId());
         ActiveDrone a = s == null ? null : s.active();
-        if (a == null || a.dying() || damage <= 0 || damager == null || damager.equals(victim)
-                || DroneDamage.current() != null) {
+        // a hit from another player's drone counts too: it is dealt in that player's name, an entity's hit like any
+        // other, and the original shield took its share of those as well
+        if (a == null || a.dying() || damage <= 0 || damager == null || damager.equals(victim)) {
             return damage;
         }
         ResolvedStats stats = stats(s, a.drone());
