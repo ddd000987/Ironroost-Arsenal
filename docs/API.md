@@ -1,0 +1,223 @@
+# Ironroost API
+
+This is the reference for plugins that use Ironroost: reading turrets and drones, listening to what they do, and
+adding drone weapons of their own. Server owners don't need it; see [README.md](../README.md).
+
+- API version: **1.0** (`IronroostApi.VERSION`), shipped with Ironroost 1.0.0.
+- Everything an addon needs is in the packages `tw.sunlittown.ironroost.api`, `tw.sunlittown.ironroost.api.event`
+  and `tw.sunlittown.ironroost.api.weapon`. Every other package is Ironroost's own and can change in any version.
+- A new minor version (1.1, 1.2...) only adds things, so code written for 1.0 keeps working with every 1.x. Check
+  `api.version().startsWith("1.")` if you want to be sure.
+- Every method and every event is for the server's main thread.
+
+## Setting up your plugin
+
+Ironroost isn't published to a Maven repository. Install the jar into your local repository once and depend on it as
+`provided` (it must never be shaded into your plugin):
+
+```
+mvn install:install-file -Dfile=Ironroost-1.0.0.jar -DgroupId=tw.sunlittown -DartifactId=Ironroost \
+    -Dversion=1.0.0 -Dpackaging=jar
+```
+
+```xml
+<dependency>
+    <groupId>tw.sunlittown</groupId>
+    <artifactId>Ironroost</artifactId>
+    <version>1.0.0</version>
+    <scope>provided</scope>
+</dependency>
+```
+
+In your `plugin.yml`, add Ironroost to `depend` (your plugin needs it) or `softdepend` (your plugin works without it):
+
+```yaml
+softdepend: [ Ironroost ]
+```
+
+## Getting the API
+
+```java
+import tw.sunlittown.ironroost.api.IronroostApi;
+
+IronroostApi.get().ifPresent(api -> getLogger().info("Ironroost API " + api.version()));
+```
+
+`IronroostApi.get()` is empty when Ironroost isn't enabled. The API is a Bukkit service, so
+`Bukkit.getServicesManager().load(IronroostApi.class)` works too.
+
+## Reading turrets and drones
+
+| Method | Returns |
+| --- | --- |
+| `String version()` | The API version of the running Ironroost |
+| `String serverId()` | This server's `storage.server-id` (`standalone` with SQLite) |
+| `List<UnitView> turrets(UUID owner)` | The turrets this player owns **on this server** |
+| `List<UnitView> drones(UUID owner)` | The drones of a player who is online here and whose data is loaded (empty while it is being read, or when they are on another server) |
+| `Optional<UnitView> activeDrone(UUID owner)` | The drone the player has out now |
+| `Optional<UnitView> unit(UUID unitId)` | One turret or drone by id, if this server holds it |
+| `List<String> droneTypes()` / `turretTypes()` | The type ids in use (file names in `drones/` and `turrets/`) |
+| `boolean ready(Player player)` | True when the player's drone data is loaded here (they can summon, buy and upgrade) |
+
+Queries read what the server holds in memory and never wait for the database.
+
+`UnitView` is a read-only record taken at the moment you asked; it doesn't change when the unit changes later:
+
+| Field | Meaning |
+| --- | --- |
+| `unitId` | The unit's permanent id |
+| `owner` | The owning player |
+| `kind` | `UnitView.Kind.TURRET` or `DRONE` |
+| `type` | Its type id, for example `burst` or `machine_gun` |
+| `level` | Its level (1 or more) |
+| `health`, `maxHealth` | Its health now and its highest health at this level |
+| `ammo`, `capacity` | The rounds it holds and the most it can hold |
+| `active` | A turret: placed on this server. A drone: out in the world now |
+| `server` | The server it belongs to; for a drone, the server its owner is on |
+
+## Events
+
+All events are in `tw.sunlittown.ironroost.api.event`, extend `IronroostEvent` (a Bukkit `Event`) and are called on
+the main thread. Listen to them as to any Bukkit event. A cancelled event has no other effect: nothing is paid, given
+or changed.
+
+| Event | When | Cancellable | Values |
+| --- | --- | --- | --- |
+| `TurretPlaceEvent` | A turret was placed (registered and saved) | no (protection plugins cancel the block placing) | `player()`, `turret()` |
+| `TurretRemoveEvent` | A turret was removed: picked up, broken, destroyed or removed by an admin | no | `player()` (null when nobody did it), `turret()` |
+| `UnitFireEvent` | A turret or drone fired; its rounds are paid for | no | `unit()`, `targets()` |
+| `UnitHitEvent` | Damage from a turret or drone really reached a target, after every plugin had its say | no | `unit()`, `target()`, `damage()` |
+| `UnitKillEvent` | A turret or drone killed something, decided once at the hit that killed it | no | `unit()`, `victim()` |
+| `DroneBuyEvent` | A player is about to buy (unlock) a drone type | **yes** | `player()`, `type()` |
+| `UnitUpgradeEvent` | A player is about to upgrade a turret or a drone | **yes** | `player()`, `unit()`, `toLevel()` |
+| `DroneDataLoadedEvent` | A player's drone data is loaded on this server (after joining, or after moving from another server) | no | `player()`, `drones()` |
+
+When `DroneBuyEvent` or `UnitUpgradeEvent` is cancelled the player is told the purchase or upgrade was stopped, and
+nothing is paid.
+
+```java
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import tw.sunlittown.ironroost.api.UnitView;
+import tw.sunlittown.ironroost.api.event.UnitKillEvent;
+import tw.sunlittown.ironroost.api.event.UnitUpgradeEvent;
+
+public final class IronroostListener implements Listener {
+
+    @EventHandler
+    public void onKill(UnitKillEvent e) {
+        UnitView unit = e.unit();
+        // for example: reward the owner for kills by their drones
+    }
+
+    @EventHandler
+    public void onUpgrade(UnitUpgradeEvent e) {
+        if (e.toLevel() > 3 && !e.player().hasPermission("myplugin.vip")) {
+            e.setCancelled(true); // nothing is paid, the level stays
+        }
+    }
+}
+```
+
+## Adding a drone weapon
+
+An addon can add a drone weapon **behavior**. A weapon file in `weapons/` that says `behavior: <your id>` then uses it,
+and any drone type that names that weapon fires with it. Ironroost keeps everything around the weapon: it picks the
+targets (enemies, by the same rules as its own weapons, including protection plugins and the friends list), checks
+range, cooldown and line of sight, pays for every action the weapon reports, wears the drone down and handles its
+death. The weapon only acts.
+
+```java
+import org.bukkit.entity.LivingEntity;
+import tw.sunlittown.ironroost.api.weapon.CustomDroneWeapon;
+import tw.sunlittown.ironroost.api.weapon.WeaponShot;
+
+public final class SparklerWeapon implements CustomDroneWeapon {
+
+    @Override
+    public String id() {
+        return "sparkler"; // lower case letters, digits, _ or -
+    }
+
+    @Override
+    public int fire(WeaponShot shot) {
+        if (shot.targets().isEmpty()) {
+            return 0;
+        }
+        LivingEntity target = shot.targets().getFirst();
+        shot.fired();                                          // one action happened: one is paid for
+        shot.strike(target, shot.number("spark-damage", 1.0)); // damage in the owner's name
+        return 1;                                              // how many actions were effective
+    }
+}
+```
+
+Register it in your `onEnable`:
+
+```java
+IronroostApi.get().ifPresent(api -> {
+    if (!api.registerDroneWeapon("sparkler", new SparklerWeapon())) {
+        getLogger().warning("The weapon id sparkler is already in use");
+    }
+});
+```
+
+`registerDroneWeapon` returns false when the id is already used by one of Ironroost's weapons or another plugin's. An
+id can be registered once per server start. Ironroost reads its weapon files again on the first tick after every
+plugin is enabled, so files using your behavior load even though Ironroost starts before your plugin; `/ir reload`
+reads them again later.
+
+The server owner then adds the files:
+
+```yaml
+# weapons/sparkler.yml
+id: sparkler
+behavior: sparkler
+damage-type: "minecraft:player_attack"
+damage:
+  min: 2.0
+cooldown-ticks: 10
+accuracy: 1.0
+targeting:
+  max-targets: 1
+  line-of-sight: true
+ammo:
+  required: true
+  items:
+    - light
+```
+
+and a drone type in `drones/` with `weapon: sparkler` (copy `drones/machine_gun.yml` and change `id` and `weapon`).
+Values your weapon reads with `shot.number("spark-damage", 1.0)` come from the drone level's own value, then
+`sparkler.spark-damage` in the drone file, then the fallback.
+
+### What a `WeaponShot` offers
+
+| Method | Use |
+| --- | --- |
+| `droneId()`, `owner()`, `droneType()`, `level()` | Which drone acts and whose it is |
+| `muzzle()` | Where the drone shoots from, as it was when the action started |
+| `targets()` | The targets Ironroost chose for this action (never more than the weapon's `max-targets`) |
+| `rollDamage()` | One damage roll of the drone's level (its damage, up to its maximum with its bonus chance) |
+| `number(key, fallback)` | A number of the weapon (see above) |
+| `fired()` | One action really happened: it is paid for. Never more than the targets this shot was given |
+| `strike(target, damage)` | Damage in the owner's name; true if the server really dealt it (not cancelled, not blocked, the drone still out) |
+| `heal(target, amount)` | Heals up to the maximum health; returns how much it really healed |
+| `current()` | True while the drone that started this action is still the one out |
+| `shootEffect()`, `beam(target, hit)` | The drone's own firing sound and particles, and a line to a target |
+
+Rules for a weapon:
+
+- Call `fired()` once for each action that really happened, and only then. Ironroost pays for exactly those (a miss
+  that was fired still counts) and nothing else; the weapon never takes ammo, wears or destroys anything itself.
+- Deal damage only through `strike`, so protection plugins see who is attacking and cancelled hits have no effects.
+- An action that continues later (a projectile in flight) should check `current()` before it acts again: when the
+  owner switches or puts the drone away, the action is over.
+
+## What the API doesn't do (yet)
+
+- There is no API for adding **turret** weapons or turret behaviors; turrets use the bundled behaviors (`hitscan`,
+  `siege`, `slowness`, `healing`) and anything a weapon file can set.
+- There is no API for changing units (giving ammo, setting levels, unlocking drones). Use the commands from the console
+  (`/ir drone unlock`, `/ir turret setlevel` and so on), which handle offline players and other servers safely.
+- Queries only see this server. In a shared database, a player's drones are only listed by the server they are on.

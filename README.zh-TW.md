@@ -1,4 +1,4 @@
-# Ironroost 0.9.0
+# Ironroost 1.0.0
 
 [English](README.md) | 繁體中文
 
@@ -7,7 +7,7 @@
 > [Paper 26.4 移植版](https://github.com/SunlitTown/BattleDrones-Paper26.4)）。
 >
 > 和原版的差異：
-> - 兩個插件合成一個：砲塔和無人機會共用同一套彈藥、同一套目標規則和同一套選單。
+> - 兩個插件合成一個：砲塔和無人機共用同一套彈藥、同一套目標規則和同一套選單。
 > - 只有一個指令 `/ironroost`（簡寫 `/ir`），權限都以 `ironroost.` 開頭。
 > - 不會把任何使用統計送出去，也沒有更新檢查（BattleDrones 原本兩者都有）。
 > - 無人機改用 Vault 的錢或物品付費，不再用 BattleDrones 自己的 coins。
@@ -18,8 +18,13 @@
 右鍵砲塔打開選單，可以設定要打玩家、怪物、動物還是其他生物，優先打誰，開關維和模式，
 管理信任名單、放彈藥、升級和修理。無人機會飛在主人身邊，用同一套彈藥和目標規則打附近的目標。
 
-**目前狀態：開發初期。** 這一版有砲塔和 BattleDrones 全部十種無人機。無人機選單、購買和升級無人機會在之後的
-版本加入。請先不要用在正式伺服器。
+**目前狀態：1.0.0，第一個完整版本。** 兩個原版插件中計畫要保留的功能都做好了，有 811 項自動測試（另有 57 項連真的
+MySQL 8.0 和 MariaDB 10.11 資料庫跑）。目前只有一部分在真的伺服器上試過（見[已知限制](#已知限制)），請先在測試伺服器
+試過再放上正式伺服器。
+
+![Paper 26.4 測試伺服器上的 /ir status 畫面](docs/images/status.png)
+
+*Paper 26.4 測試伺服器上的 `/ir status`（0.7.0 版）：儲存方式、資料庫、單位數量和找到的選配插件。*
 
 這份說明是寫給伺服器主看的，不需要會寫程式。
 
@@ -86,7 +91,7 @@
 ## 安裝
 
 1. 確認伺服器是 **Paper 26.4**，Java 是 **25** 版。
-2. 把 `Ironroost-0.9.0.jar` 放進伺服器的 `plugins/` 資料夾。
+2. 把 `Ironroost-1.0.0.jar` 放進伺服器的 `plugins/` 資料夾。
 3. （要用錢升級或修理的話）也裝好 Vault 和經濟插件，見下一節。
 4. 重開伺服器。第一次開服會自動產生 `plugins/Ironroost/` 資料夾和所有設定檔。
 5. 給自己一座砲塔試試看：`/ir turret give 你的名字 burst`，放下去，右鍵打開選單。
@@ -166,7 +171,9 @@ health……）照這個順序找，後面的蓋過前面的：內建預設 → 
 
 ### `protection`：砲塔方塊本身的保護
 誰能直接敲掉砲塔（只能用選單拆／主人可以敲／誰都可以）、敲掉會不會掉砲塔物品、
-防不防爆炸、防不防火、防不防終界使者等生物。開了砲塔血量時，爆炸改成扣血。
+防不防爆炸、防不防火、防不防終界使者等生物。開了砲塔血量時，爆炸改成扣血。`remove-when-block-missing`（預設開）
+會移除方塊被其他方式弄不見的砲塔（例如 WorldEdit）。關掉時，這種砲塔會留著，但不會再開火（就算方塊放回去也一樣），
+拆掉時也不會退回任何東西（它的物品和彈藥可能已經退過了）；`/ir turret info` 會註明，管理員用 `/ir turret remove <id>` 移除。
 
 ### `interaction`：右鍵砲塔
 右鍵要不要開選單、蹲下拿方塊右鍵時照常放方塊、管理員能不能開別人的砲塔選單。
@@ -397,11 +404,15 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 - 砲塔屬於放置它的那台伺服器。只有那台會載入和修改它，其他伺服器只能在資料庫裡看到它。
 - 玩家自己的資料（無人機、裡面的彈藥、無人機好友名單）只能由玩家所在的伺服器修改。玩家換伺服器時，新伺服器會等舊伺服器存完（通常一下子就好）。等超過 `storage.lease.wait-seconds` 秒時，會告訴玩家資料還在同步。
 - 伺服器當機時，它的玩家在 `storage.lease.seconds` 秒（預設 30）後就能在別台伺服器繼續。當機前最多 `autosave-seconds` 秒（預設 5）內的變更可能遺失，例如剛用掉的彈藥。
-- 兩台同時運作的伺服器不能用同一個 `server-id`，第二台會拒絕啟動。
+- 兩台同時運作的伺服器不能用同一個 `server-id`。伺服器啟動時，如果它的 `server-id` 幾秒前還有人在用（常見的情況是
+  主機面板在伺服器當機後馬上重開），會等最多 `storage.lease.seconds` 秒，看另一台是不是還在運作：那筆紀錄沒有更新，
+  就由這台接手並啟動；有更新，這台就拒絕啟動並說明原因。等待期間伺服器的啟動會暫停。
 - 資料庫沒有回應時，變更會先排隊，資料庫恢復後馬上存進去。排隊的變更太多（`storage.write-queue-limit`）時，會暫時不能放新的砲塔，直到資料庫跟上。
   從砲塔拿彈藥也會等（砲塔會先存成「彈藥已拿走」，你才拿到東西）。如果資料庫還沒恢復伺服器就關了，排隊的變更會存到
   `data/pending-writes.dat`，下次啟動時寫進資料庫；如果那段時間資料已經被更新的版本蓋過（別台伺服器或管理員改過），就不會硬蓋回去。
   如果這個檔案損壞，Ironroost 不會啟動（少了這些變更直接載入，可能讓已經拿出來的彈藥又回到砲塔裡）；把檔案移出 data 資料夾就能在不寫回的情況下啟動。
+  如果這個檔案是存給另一個資料庫的（那段時間改了 `storage` 設定或資料表前綴），不會寫進現在的資料庫，而是改名成
+  `data/pending-writes.dat.other-storage-<時間>` 保留，後台會說明怎麼寫回。
 
 **從 SQLite 換成 MySQL。** 在沒有人上線時，從後台執行 `/ir migrate-storage sqlite mysql <伺服器名稱>`。它會把所有資料複製到 `storage.mysql` 設定的（空的）MySQL 資料庫，這台伺服器的砲塔會歸到 `<伺服器名稱>`。接著把 `type` 改成 `mysql`、`server-id` 改成 `<伺服器名稱>`，然後重新啟動。SQLite 檔案會保留。
 
@@ -689,6 +700,7 @@ levels:
 以及監聽 `tw.sunlittown.ironroost.api.event` 裡的事件：放置和拆除砲塔、開火、命中、擊殺、購買無人機、升級無人機和砲塔
 （購買和升級可以取消，取消就不會扣任何東西）、玩家的無人機資料載入完成。外掛需要的東西都在 `tw.sunlittown.ironroost.api`
 底下；其他套件是 Ironroost 自己的，任何版本都可能變。API 有自己的版本（`IronroostApi.VERSION`，目前 1.0）；小版本只會新增東西。
+目前還沒有新增砲塔武器的 API。完整說明和範例在 [docs/API.md](docs/API.md)（英文）。
 
 ---
 
@@ -699,16 +711,57 @@ levels:
 - 指令從 `/st ...` 改成 `/ir turret ...`，`/ir reload` 會重新載入全部設定。
 - 權限改名：`sunlitturrets.admin` → `ironroost.admin`、`sunlitturrets.bypass` → `ironroost.bypass`，
   其他的 `sunlitturrets.<名稱>` 都改成 `ironroost.turret.<名稱>`。請更新權限插件的設定。
+- BattleDrones 的權限也不會沿用。下表列出每個權限在 Ironroost 最接近的對應。
+
+**從 BattleDrones 換過來，玩家和服主會看到的差異**
+- 以前開火不扣彈的七種無人機（雷射、火焰、閃電、火箭、迫擊砲、追蹤飛彈、護盾）現在真的會用彈藥，而且只為真的發生的事扣。
+- 磨損照無人機檔案的設定運作：每 `wear-every-rounds` 發扣 1 點血。
+- 射程和保護對每一發都用同一套檢查：無人機不會打超出射程、穿牆，也不會打保護插件保護的人，手動瞄準時也一樣。
+- 不再有 BattleDrones 自己的 coins：價格改用 Vault 的錢、物品，或兩者都要。
+- 舊的無人機物品、控制器、coins 和權限都不能用了；新的控制器用 `/ir drone controller` 拿。
+- 火箭、迫擊砲彈、飛彈改用插件自己的爆炸傷害，閃電的爆炸只剩視覺效果，傳送無人機不再磨損（以前每 tick 都扣血）。
+
+| BattleDrones 權限 | Ironroost | 說明 |
+| --- | --- | --- |
+| `battledrones.player.help` | 不需要 | `/ir help` 會列出你能用的指令 |
+| `battledrones.player.drone`、`.activate`、`.deactivate`、`.park`、`.move` | `ironroost.drone.use` | 預設所有人都有 |
+| `battledrones.player.menu`、`battledrones.gui.menu.<種類>` | `ironroost.drone.use`、`ironroost.drone.type.<種類>` | `type.all` 預設所有人都有 |
+| `battledrones.player.shop`、`battledrones.gui.shop.<種類>` | `ironroost.drone.shop.all`、`ironroost.drone.shop.<種類>` | 預設所有人都有 |
+| `battledrones.gui.toggle.players` | `ironroost.drone.target.players` | 怪物、動物和其他生物不需要權限 |
+| `battledrones.gui.toggle.monsters`、`.animals` | 不需要 | |
+| `battledrones.player.controller`、`.controller.follow` | 不需要 | 拿著控制器就能用，由管理員發 |
+| `battledrones.bypass.controller.durability` | 沒有 | 把 `drones.controller.durability` 的數字設成 0 |
+| `battledrones.bypass.ammo.<種類>` | `ironroost.drone.ammo.infinite.<種類>` | 無人機仍會磨損 |
+| `battledrones.bypass.drone-amount` | `ironroost.drone.bypass.limit` | 對應 `drones.max-out` |
+| `battledrones.bypass.activate`、`.drone-worlds.*` | 沒有 | 允許的世界在 config.yml 的 `drones.worlds` |
+| `battledrones.admin.unlock`、`.lock` | `ironroost.drone.command.unlock` | `/ir drone unlock`／`lock`，離線玩家也可以 |
+| `battledrones.admin.group` | `ironroost.drone.command.group` | |
+| `battledrones.admin.prune` | `ironroost.drone.command.prune` | |
+| `battledrones.admin.give` | `ironroost.drone.command.controller` | `/ir drone controller`；彈藥用 `ironroost.turret.command.giveammo` |
+| `battledrones.admin.reload` | `ironroost.turret.command.reload` | `/ir reload` 會重新載入全部設定 |
+| `battledrones.admin.deactivate` | 沒有 | |
+| `battledrones.admin.coins` | 沒有 | 改用經濟插件 |
+| `battledrones.admin.save`、`.update` | 沒有 | 資料會自動存；沒有更新檢查 |
+| `battledrones.admin.message`、`.actionbar`、`.broadcast`、`.sound` | 沒有 | 改用其他插件 |
+| `battledrones.*`、`battledrones.admin.*` | `ironroost.admin` | `ironroost.admin` 不含免費和無限彈藥的權限 |
 
 ---
 
 ## 已知限制
 
-- 0.7.0（砲塔和機槍無人機）已經在真的 Paper 26.4 測試伺服器上試過。0.8.0 新加的九種無人機，和 0.9.0 新加的商店、
-  等級、選單、placeholder 和 API，只用模擬的伺服器自動測試（790 項測試全部通過）。連真的 MySQL、MariaDB 資料庫的測試
-  上一次是在 0.8.0 跑的。新版本請先在測試伺服器試一輪。
-- 已經有 0.7.0 或 0.8.0 的 `drones/` 檔案的伺服器會保留舊檔，所以沒有無人機等級、每級的頭顱和商店價格。把 `drones/`
-  資料夾改名（自己改過的地方另外留著）再重新啟動，就會拿到新檔案。
+- 0.7.0（砲塔和機槍無人機）已經在真的 Paper 26.4 測試伺服器上試過。0.8.0 新加的九種無人機、0.9.0 新加的商店、
+  等級、選單、placeholder 和 API，以及 1.0.0 的修改，只用模擬的伺服器自動測試（811 項全部通過），以及連真的
+  MySQL 8.0.46 和 MariaDB 10.11.14 資料庫測試（各 868 項，含兩三個插件共用一個資料庫），還沒在真的伺服器上試過。
+  新版本請先在測試伺服器試一輪；檢查清單在 `docs/real-server-test-m07.md`、`-m08.md`、`-m09.md`。
+- 已經有 0.7.0 或 0.8.0 的 `drones/` 檔案的伺服器會保留舊檔，所以沒有無人機等級、每級的頭顱和商店價格。啟動和
+  `/ir reload` 時後台會列出這些檔案；把檔案改名（自己改過的地方另外留著）再重新載入，就會拿到新檔案。
+- BattleDrones 的 `ability-commands` 和 `chance-commands` 沒有搬過來，只搬了擊殺時執行的指令（無人機檔案的 `commands: on-kill:`）。
+- 砲塔的傷害不算主人的攻擊（無人機的算），所以 Ironroost 沒有專門連接的保護插件可以取消砲塔傷害，但看不出砲塔是哪位玩家的。
+- 指令簡寫（`command-aliases`）看不到 Paper 插件在程式裡註冊的指令（用 `paper-plugin.yml`、檔案裡沒寫指令的插件）；
+  如果這種插件用了其中一個名稱，請把它從清單拿掉。
+- 運作中的伺服器如果超過 `storage.lease.seconds` 秒沒更新它的 `server-id`（資料庫連不上或伺服器卡住），而這段時間另一台
+  拿走了這個 id，前一台會在後台警告一次然後繼續運作；版號檢查會擋住兩台互相覆蓋資料，但請給每台伺服器自己的 id。
+- 追蹤飛彈無人機每 tick 都會檢查目標，在大型伺服器上的負擔還沒量過。
 - 火箭、迫擊砲彈、飛彈、火焰、閃電、護盾和傳送在遊戲裡的樣子和手感還沒實際看過。飛行中的投射物只用粒子顯示（沒有
   飛行的頭顱）。
 - 和 Towny、WorldGuard、Lands、GriefPrevention、Vault（經濟插件）的連接只用模擬資料或它們 API 的替身測過，還沒在真的裝了這些插件的伺服器上試過。

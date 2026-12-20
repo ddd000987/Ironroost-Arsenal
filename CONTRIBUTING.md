@@ -18,10 +18,10 @@ same commit BattleDrones used) from its source, into your local Maven repository
 
 ## Tests
 
-`mvn test` runs only the tests (790 at the time of writing). They run on a simulated server
+`mvn test` runs only the tests (811 at the time of writing). They run on a simulated server
 (`testkit/FakePlatform`), not a real Paper server, with SQLite in a temporary folder.
 
-The tests tagged `mysql` (51 at the time of writing) need a real MySQL or MariaDB server and only run with
+The tests tagged `mysql` (57 at the time of writing) need a real MySQL or MariaDB server and only run with
 `mvn -Pmysql test`. They read the server from environment variables and make their own tables with a random prefix,
 dropping them afterwards:
 
@@ -31,7 +31,8 @@ export IR_TEST_MYSQL_HOST=127.0.0.1 IR_TEST_MYSQL_PORT=3306 IR_TEST_MYSQL_DATABA
 mvn -Pmysql test
 ```
 
-They were run against MariaDB 10.11 and MySQL 8.0 (installed with the system's package manager). The database
+For 1.0.0 they were run against MariaDB 10.11.14 (Ubuntu package) and MySQL 8.0.46 (the Ubuntu
+`mysql-server-core-8.0` package unpacked into a folder and started on port 3307 next to MariaDB). The database
 drivers are not packed in the jar: Paper ships sqlite-jdbc and mysql-connector-j (see the `paper-server` build file);
 the tests use the same versions.
 
@@ -155,7 +156,8 @@ Source: `src/main/java/`.
   `api` packages is meant for other plugins, and the `api` sources import nothing else of Ironroost.
   `com.example.irtest` in the tests is a stand-in addon that may only import those (`ExternalApiTest` and
   `drone/M09ReviewTest` check the imports; events reach its `@EventHandler` methods the way Bukkit delivers them).
-  Weapons registered by addons are read on the first tick after every plugin is enabled.
+  Weapons registered by addons are read on the first tick after every plugin is enabled. The reference for addon
+  authors is [docs/API.md](docs/API.md); keep it in step with the `api` packages.
 - PlaceholderAPI (M09), `tw/sunlittown/ironroost/papi/`: `PlaceholderValues` (no PlaceholderAPI classes, memory only;
   `turrets_total` is `UnitRepository.countOwned` run in the background at most every 30 seconds) and
   `IronroostExpansion`, the only class naming PlaceholderAPI (`PackagingTest`), created only when PlaceholderAPI is
@@ -211,13 +213,18 @@ Source: `src/main/java/`.
   than the plugin refuses to start), `UnitRepository` (every write checks the stored revision:
   `save(record, expected, server)` and `delete(...)` return `DONE`, `STALE` or `GONE`; removals leave a tombstone),
   `WriteQueue` (one waiting write per unit, merged in place, written in order off the main thread, failures kept and
-  retried), and in a shared database `ServerRegistry` (one row per server-id, heartbeat, `ConfigFingerprint`) and
+  retried), and in a shared database `ServerRegistry` (one row per server-id, heartbeat, `ConfigFingerprint`;
+  `registerWaiting` lets a server whose id was in use until moments ago watch the row for up to the lease time and take
+  over when it isn't renewed, so a crashed server restarted at once by a hosting panel starts; tests pass a `Waiter`
+  that moves a clock instead of sleeping) and
   `LeaseRepository`/`PlayerLeases` (which server may change a player's data; times are the database's clock).
   `StorageSettings` reads `storage:` in `config.yml` at start only. `StorageMigrator` backs `/ir migrate-storage`.
   Writes still waiting when the server stops and the database can't be reached go to `data/pending-writes.dat`
   (`WriteSpool`, via `WriteQueue.Op.pending()`) and are written at the next start, before anything is loaded,
   with the same revision checks (already there: skipped; overtaken by something newer: dropped and logged).
-  A file that can't be read stops the start (the server owner moves it away to start without it). Items waiting
+  A file that can't be read stops the start (the server owner moves it away to start without it). The file records
+  `StorageSettings.describe()`; a file kept for another database is set aside as `pending-writes.dat.other-storage-<time>`
+  and not written. Items waiting
   for their write (`TurretsCore.saveUnitThen`) are handed over by `TurretsCore.stop()` after the last writes, since
   the server drops main-thread tasks once the plugin is disabled.
   Nothing in `store/` uses turret or server classes (`CoreIndependenceTest`).
@@ -324,10 +331,18 @@ Source: `src/main/java/`.
 
 ## Releases
 
-1. Bump the version in `pom.xml` (`plugin.yml` takes it from `${project.version}`).
-2. Build with `mvn package` and try the jar (`target/Ironroost-<version>.jar`) on a test server.
-3. Create a GitHub release with the jar attached. Write the changes in the release notes themselves, not only a link:
-   English in the top half, Traditional Chinese in the bottom half.
+1. Bump the version in `pom.xml` (`plugin.yml` takes it from `${project.version}`), and the version in the title and
+   the install step of both READMEs.
+2. Run `mvn -B clean verify` and `mvn -B -Pmysql test` against MariaDB and MySQL 8; write down the counts.
+3. Check the jar (`target/Ironroost-<version>.jar`): one `plugin.yml` with the right version, only
+   `tw/sunlittown/**` classes (no Paper API, PlaceholderAPI, database drivers, bStats, test classes or stand-ins;
+   `PackagingTest` checks part of this), and the bundled files (`config.yml`, `ammo.yml`, `menus.yml`, `lang/`,
+   `weapons/`, `turrets/`, `drones/`).
+4. Try the jar on a test server with the checklists in `docs/real-server-test-*.md`.
+5. Tag `v<version>` and create a GitHub release with the jar attached. Write the changes in the release notes
+   themselves, not only a link: English in the top half, Traditional Chinese in the bottom half
+   (`docs/release-notes/` keeps each version's notes).
+6. `docs/release-checklist.md` is the plan's pre-release checklist (section 11.1), filled in for the last release.
 
 ## Conventions
 

@@ -1,4 +1,4 @@
-# Ironroost 0.9.0
+# Ironroost 1.0.0
 
 English | [繁體中文](README.zh-TW.md)
 
@@ -7,7 +7,7 @@ English | [繁體中文](README.zh-TW.md)
 > [Paper 26.4 port](https://github.com/SunlitTown/BattleDrones-Paper26.4)).
 >
 > Differences from the originals:
-> - One plugin instead of two: turrets and drones will share one ammo system, one set of targeting rules and one menu.
+> - One plugin instead of two: turrets and drones share one ammo system, one set of targeting rules and one menu.
 > - One command, `/ironroost` (short `/ir`), and one permission prefix, `ironroost.`.
 > - No usage statistics are sent anywhere and there is no update check (BattleDrones had both).
 > - Drones will pay with Vault money or items instead of BattleDrones' own coins.
@@ -20,8 +20,13 @@ attacks players, monsters, animals or other mobs, who it attacks first, turns pe
 manages the trusted list, loads ammo, upgrades and repairs it. Drones fly beside their owner and shoot
 nearby targets with the same ammo and targeting rules.
 
-**Status: early development.** This version contains the turrets and all ten BattleDrones drone types. The drone
-menu, buying and upgrading drones arrive in a later version. Don't use it on a live server yet.
+**Status: 1.0.0, the first complete version.** Every feature of both original plugins that was planned is in, with
+811 automated tests (plus 57 more against real MySQL 8.0 and MariaDB 10.11 databases). Only part of it has been tried
+on a real server so far (see [Known limits](#known-limits)), so try it on a test server before a live one.
+
+![The /ir status page on a Paper 26.4 test server](docs/images/status.png)
+
+*`/ir status` on a Paper 26.4 test server (version 0.7.0): storage, database, units and the optional plugins found.*
 
 This guide is written for server owners and needs no programming.
 
@@ -101,7 +106,7 @@ This guide is written for server owners and needs no programming.
 ## Installing
 
 1. Check that the server runs **Paper 26.4** on **Java 25**.
-2. Put `Ironroost-0.9.0.jar` in the server's `plugins/` folder.
+2. Put `Ironroost-1.0.0.jar` in the server's `plugins/` folder.
 3. (Only to charge money for upgrades or repairs) install Vault and an economy plugin too. See the next section.
 4. Restart the server. The first start creates `plugins/Ironroost/` with every config file.
 5. Give yourself a turret to try: `/ir turret give <your name> burst`, place it and right-click it.
@@ -187,7 +192,10 @@ Many sections can also be written in a `turrets/*.yml` file under the same name 
 ### `protection`: the turret block itself
 Who can break a turret directly (only from the menu / the owner / anyone), whether breaking drops the
 turret item, and protection against explosions, fire and block-moving mobs such as endermen. With turret
-health on, explosions damage the turret instead.
+health on, explosions damage the turret instead. `remove-when-block-missing` (on by default) removes a turret whose
+block disappeared some other way (WorldEdit, for example). When it is off, such a turret is kept but never fires
+again, even if its block is put back, and gives nothing back when it is taken down (its item and ammo may already
+have been handed out); `/ir turret info` says so, and an admin removes it with `/ir turret remove <id>`.
 
 ### `interaction`: right-clicking a turret
 Whether right-clicking opens the menu, whether sneaking with a block in hand places the block as
@@ -465,14 +473,19 @@ How sharing works:
   `storage.lease.wait-seconds`, the player is told their data is still being synced.
 - If a server crashes, its players can carry on on another server after `storage.lease.seconds` (30 by default).
   Changes from at most `autosave-seconds` (5 by default) before the crash can be lost, such as ammo just used.
-- Two running servers can't use the same `server-id`; the second one refuses to start.
+- Two running servers can't use the same `server-id`. A server that starts while its `server-id` was in use until
+  a few seconds ago (typically a crashed server that a hosting panel restarts at once) waits up to
+  `storage.lease.seconds` to see whether the other one is still running: if its entry isn't renewed, this server takes
+  over and starts; if it is, this server refuses to start and says why. The wait holds up the server's start.
 - When the database stops answering, changes wait and are saved as soon as it is back. If too many wait
   (`storage.write-queue-limit`), new turrets can't be placed until it catches up. Taking ammo out of a turret
   waits too (the turret is saved without the ammo before you get it). If the server stops while the database
   is still down, the waiting changes are kept in `data/pending-writes.dat` and written at the next start; a
   change something newer overtook meanwhile (another server, an admin) is not forced over it. If that file is
   damaged, Ironroost doesn't start (loading without those changes could undo ammo already taken out); move the
-  file out of the data folder to start without them.
+  file out of the data folder to start without them. A file kept for another database (the `storage` settings or the
+  table prefix changed meanwhile) is not written into this one: it is kept as `data/pending-writes.dat.other-storage-<time>`
+  and the console says how to write it.
 
 **Moving from SQLite to MySQL.** With nobody online, run `/ir migrate-storage sqlite mysql <server-id>` in the
 console. It copies everything into the (empty) MySQL database set in `storage.mysql`, with this server's turrets
@@ -791,7 +804,8 @@ reports with `shot.fired()` and deals damage in the owner's name through `shot.s
 upgrades of drones and turrets (both can be cancelled; nothing is paid then) and a player's drone data being loaded.
 Everything an addon needs is in the `tw.sunlittown.ironroost.api` packages; other packages are Ironroost's own and can
 change in any version. The API has its own version (`IronroostApi.VERSION`, now 1.0); a new minor version only adds
-things.
+things. There is no API for adding turret weapons yet. The full reference, with examples, is in
+[docs/API.md](docs/API.md).
 
 ---
 
@@ -802,17 +816,66 @@ things.
 - The command is now `/ir turret ...` instead of `/st ...`, and `/ir reload` reloads everything.
 - Permissions are renamed: `sunlitturrets.admin` → `ironroost.admin`, `sunlitturrets.bypass` → `ironroost.bypass`,
   and every other `sunlitturrets.<name>` → `ironroost.turret.<name>`. Update your permissions plugin.
+- BattleDrones permissions don't carry over either. The table below lists the closest Ironroost permission for each.
+
+**What changes for players and server owners coming from BattleDrones**
+- The seven drones that used to fire without paying for it (laser, flamethrower, lightning, rocket, mortar, F&F missile,
+  shield) now really use ammo, and only for what really happened.
+- Wear works as the drone files say: every `wear-every-rounds` rounds take one health point.
+- Range and protection are checked the same way for every shot: a drone never shoots past its range, through walls or
+  at someone a protection plugin protects, also when aimed by hand.
+- BattleDrones' own coins are gone: prices are Vault money, items, or both.
+- Old drone items, controllers, coins and permissions no longer work; there is a new drone controller
+  (`/ir drone controller`).
+- Rockets, mortar shells and missiles deal the plugin's own explosion damage, the lightning's explosion is only a visual,
+  and the teleport drone doesn't wear down (it used to lose health on every tick).
+
+| BattleDrones permission | Ironroost | Note |
+| --- | --- | --- |
+| `battledrones.player.help` | none needed | `/ir help` lists what you may use |
+| `battledrones.player.drone`, `.activate`, `.deactivate`, `.park`, `.move` | `ironroost.drone.use` | everyone by default |
+| `battledrones.player.menu`, `battledrones.gui.menu.<type>` | `ironroost.drone.use`, `ironroost.drone.type.<type>` | `type.all` is everyone by default |
+| `battledrones.player.shop`, `battledrones.gui.shop.<type>` | `ironroost.drone.shop.all`, `ironroost.drone.shop.<type>` | everyone by default |
+| `battledrones.gui.toggle.players` | `ironroost.drone.target.players` | monsters, animals and others need no permission |
+| `battledrones.gui.toggle.monsters`, `.animals` | none needed | |
+| `battledrones.player.controller`, `.controller.follow` | none needed | holding a controller is enough; admins give it |
+| `battledrones.bypass.controller.durability` | none | set `drones.controller.durability` values to 0 |
+| `battledrones.bypass.ammo.<type>` | `ironroost.drone.ammo.infinite.<type>` | the drone still wears down |
+| `battledrones.bypass.drone-amount` | `ironroost.drone.bypass.limit` | for `drones.max-out` |
+| `battledrones.bypass.activate`, `.drone-worlds.*` | none | allowed worlds are config.yml `drones.worlds` |
+| `battledrones.admin.unlock`, `.lock` | `ironroost.drone.command.unlock` | `/ir drone unlock` / `lock`, offline players too |
+| `battledrones.admin.group` | `ironroost.drone.command.group` | |
+| `battledrones.admin.prune` | `ironroost.drone.command.prune` | |
+| `battledrones.admin.give` | `ironroost.drone.command.controller` | `/ir drone controller`; ammo with `ironroost.turret.command.giveammo` |
+| `battledrones.admin.reload` | `ironroost.turret.command.reload` | `/ir reload` reloads everything |
+| `battledrones.admin.deactivate` | none | |
+| `battledrones.admin.coins` | none | use your economy plugin |
+| `battledrones.admin.save`, `.update` | none | data is saved on its own; there is no update check |
+| `battledrones.admin.message`, `.actionbar`, `.broadcast`, `.sound` | none | use another plugin for these |
+| `battledrones.*`, `battledrones.admin.*` | `ironroost.admin` | `ironroost.admin` doesn't include the free and infinite permissions |
 
 ---
 
 ## Known limits
 
 - Version 0.7.0 (turrets and the machine-gun drone) was tried on a real Paper 26.4 test server. The nine drone types
-  added in 0.8.0, and the shop, levels, menus, placeholders and API added in 0.9.0, were only tested automatically
-  on a simulated server (all 790 tests pass). The tests against real MySQL and MariaDB databases were last run for
-  0.8.0. Try a new version on a test server first.
+  added in 0.8.0, the shop, levels, menus, placeholders and API added in 0.9.0, and the changes of 1.0.0 were only
+  tested automatically on a simulated server (all 811 tests pass) and against real MySQL 8.0.46 and MariaDB 10.11.14
+  databases (868 tests each, two or three plugin copies sharing one database), not yet on a real server. Try a new
+  version on a test server first; the checklists are in `docs/real-server-test-m07.md`, `-m08.md` and `-m09.md`.
 - A server that already has `drones/` files from 0.7.0 or 0.8.0 keeps them as they are, so it has no drone levels,
-  head per level or shop prices. Rename the `drones/` folder (keep your own edits) and restart to get the new files.
+  head per level or shop prices. The console names each such file at start and on `/ir reload`; rename it (keep your
+  own edits) and reload to get the new one.
+- BattleDrones' `ability-commands` and `chance-commands` were not brought over; only commands on a kill
+  (`commands: on-kill:` in a drone file) are.
+- A turret's health and damage don't count as its owner's attack (drones' do), so protection plugins without a hook
+  in Ironroost can cancel turret damage but can't tell which player owns the turret.
+- Command shortcuts (`command-aliases`) can't see commands that Paper plugins register in code (with a
+  `paper-plugin.yml` and no commands in it); if such a plugin uses one of the names, remove it from the list.
+- If a running server stops renewing its `server-id` for longer than `storage.lease.seconds` (the database was
+  unreachable, or the server froze) and another server takes that id meanwhile, the first one warns once in the console
+  and carries on; version checks keep the two from overwriting each other's data, but give each server its own id.
+- How busy the homing missile drone is on a large server (it checks its target every tick) hasn't been measured.
 - How rockets, mortar shells, missiles, flame jets, lightning, the shield and the teleport look and feel in the game
   hasn't been seen yet. Projectiles in the air are shown with particles only (no flying head).
 - The Towny, WorldGuard, Lands, GriefPrevention and Vault (economy) hooks were only tested with simulated data or
