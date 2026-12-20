@@ -1,0 +1,61 @@
+# A drone type: It sends jets of flame at its target and may set it alight.
+# A player gets it unlocked (for now: /ir drone unlock <player> flamethrower) and summons it with /ir drone activate flamethrower, and it follows them and burns what they allow (monsters by default).
+# Settings you leave out use their defaults; numbers you leave out come from the weapon (weapons/flamethrower.yml).
+# The numbers are those of the original flamethrower drone.
+id: flamethrower
+enabled: true
+weapon: flamethrower
+
+# ---- Looks ----
+# The name shown in messages comes from the language files (drone-types.flamethrower.name).
+appearance:
+  # The head the drone wears: a skin texture URL (textures.minecraft.net), or empty for head-material
+  head-texture: "https://textures.minecraft.net/texture/382662a199ca29479ffea9de82ca6305ef5c2b5d478ac7626a420465bc69c5b"
+  head-material: PLAYER_HEAD
+  # A name above the drone (MiniMessage, <player> = its owner); empty = none
+  name: "<gold>Flamethrower drone <gray>(<player>)"
+
+# ---- Flight ---- (see drones/machine_gun.yml)
+flight:
+  offset-x: 1.575
+  offset-y: 2
+  offset-z: 1.575
+  close-range: 5
+  close-speed: 0.25
+  middle-speed: 0.2
+  far-range: 6
+  far-speed: 0.14
+stationary: false
+
+# ---- Targets ----
+# This type's own targeting rules (any setting of targeting in config.yml; unset ones follow config.yml).
+# The original drone never shot these.
+targeting:
+  excluded-entity-types:
+    - ARMOR_STAND
+    - VILLAGER
+    - VINDICATOR
+    - IRON_GOLEM
+    - SILVERFISH
+
+# ---- Health ---- (see drones/machine_gun.yml)
+hit-damage: 1
+regen:
+  amount: 1
+  every-seconds: 14
+dead:
+  set-level: 1
+  unlocked: false
+  keep-ammo: false
+
+# ---- Numbers per group and level ---- (see drones/machine_gun.yml)
+# A level may also set any number of its weapon's own section (for example splash-radius).
+scan-interval-ticks: 3
+wear-every-rounds: 12
+groups:
+  default:
+    levels:
+      1:
+        range: 10
+        max-ammo: 128
+        health: 50

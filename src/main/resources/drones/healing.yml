@@ -1,0 +1,85 @@
+# A drone type: It heals its owner and their friends instead of attacking.
+# A player gets it unlocked (for now: /ir drone unlock <player> healing) and summons it with /ir drone activate healing, and it follows them and heals them and their friends (never enemies).
+# Settings you leave out use their defaults; numbers you leave out come from the weapon (weapons/healing.yml).
+# The numbers are those of the original healing drone.
+id: healing
+enabled: true
+weapon: healing
+
+# ---- Looks ----
+# The name shown in messages comes from the language files (drone-types.healing.name).
+appearance:
+  # The head the drone wears: a skin texture URL (textures.minecraft.net), or empty for head-material
+  head-texture: "https://textures.minecraft.net/texture/913bf75dffb816baea6bc2a753ed5e16b98391fde533baeaca3b8b9f4aa7b1"
+  head-material: PLAYER_HEAD
+  # A name above the drone (MiniMessage, <player> = its owner); empty = none
+  name: "<gold>Healing drone <gray>(<player>)"
+
+# ---- Flight ---- (see drones/machine_gun.yml)
+flight:
+  offset-x: 1.575
+  offset-y: 2
+  offset-z: 1.575
+  close-range: 5
+  close-speed: 0.25
+  middle-speed: 0.2
+  far-range: 6
+  far-speed: 0.14
+stationary: false
+
+# ---- Who it heals ---- (the weapon's healing: section; any of it can be changed here)
+healing:
+  heal:
+    owner: true
+    trusted: true
+    same-town: true
+    same-nation: true
+    allies: true
+    owner-pets: true
+    all-players: false
+  # Only friends missing at least this much health are healed
+  min-missing-health: 1
+  line-of-sight: true
+  heal-creative: false
+# It heals one friend at a time, between min and max (bonus-roll-chance 1 = always rolls), and uses medical ammo
+damage:
+  min: 1.0
+  max: 3.0
+  bonus-roll-chance: 1.0
+cooldown-ticks: 100
+targeting:
+  max-targets: 1
+ammo:
+  required: true
+  items:
+    - medical
+  rounds-per-shot: 1
+effects:
+  particle: HEART
+  particle-spacing: 0.6
+  shoot-sound: "minecraft:entity.guardian.death"
+  shoot-volume: 0.4
+  shoot-pitch: 2.0
+  hit-sound: ""
+
+# ---- Health ---- (see drones/machine_gun.yml)
+hit-damage: 1
+regen:
+  amount: 1
+  every-seconds: 14
+dead:
+  set-level: 1
+  unlocked: false
+  keep-ammo: false
+
+# ---- Numbers per group and level ---- (see drones/machine_gun.yml)
+# A level may also set any number of its weapon's own section (for example splash-radius).
+scan-interval-ticks: 3
+wear-every-rounds: 15
+groups:
+  default:
+    levels:
+      1:
+        range: 10
+        max-ammo: 128
+        health: 50

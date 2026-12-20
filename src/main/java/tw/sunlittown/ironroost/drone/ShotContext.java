@@ -1,0 +1,204 @@
+package tw.sunlittown.ironroost.drone;
+
+import org.bukkit.Location;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.MemoryConfiguration;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import tw.sunlittown.ironroost.combat.DamageResult;
+import tw.sunlittown.ironroost.drone.weapon.DroneShot;
+import tw.sunlittown.ironroost.target.Categorizer;
+import tw.sunlittown.ironroost.target.Friends;
+import tw.sunlittown.ironroost.target.Phase;
+import tw.sunlittown.ironroost.target.Purpose;
+import tw.sunlittown.ironroost.target.TargetPolicy;
+import tw.sunlittown.ironroost.weapon.ResolvedStats;
+import tw.sunlittown.ironroost.weapon.StatValues;
+import tw.sunlittown.turrets.combat.SiegeAttack;
+import tw.sunlittown.turrets.platform.EntityActions;
+import tw.sunlittown.turrets.platform.Visuals;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.UUID;
+import java.util.random.RandomGenerator;
+
+/**
+ * The drone loop's side of a {@link DroneShot}: one action of one drone. Damage and healing check first that the
+ * drone which started the action is still the one out (same unit, same generation), so a projectile from a drone
+ * that was put away, destroyed or moved to a new body lands without effect. Main thread only.
+ */
+final class ShotContext implements DroneShot {
+
+    private final DronesCore core;
+    private final PlayerDrones pilot;
+    private final ActiveDrone drone;
+    private final DroneType type;
+    private final ResolvedStats stats;
+    private final Location muzzle;
+    private final List<LivingEntity> targets;
+    private final DroneSpend spend;
+    private final long generation;
+    private final DroneDamage.Source source;
+
+    ShotContext(DronesCore core, PlayerDrones pilot, ActiveDrone drone, DroneType type, ResolvedStats stats, Location muzzle,
+                List<LivingEntity> targets, DroneSpend spend) {
+        this.core = core;
+        this.pilot = pilot;
+        this.drone = drone;
+        this.type = type;
+        this.stats = stats;
+        this.muzzle = muzzle.clone();
+        this.targets = targets;
+        this.spend = spend;
+        this.generation = drone.generation();
+        Drone d = drone.drone();
+        this.source = new DroneDamage.Source(d.id(), d.owner(), d.typeId());
+    }
+
+    DroneShooter shooter() {
+        return new DroneShooter(drone.drone(), type, pilot, stats.range());
+    }
+
+    public UUID unitId() { return drone.drone().id(); }
+    public Player owner() { return core.platform().player(pilot.player()); }
+    public String typeId() { return type.id(); }
+    public StatValues values() { return stats.values(); }
+    public Location muzzle() { return muzzle.clone(); }
+    public List<LivingEntity> targets() { return targets; }
+    public RandomGenerator random() { return core.random(); }
+
+    public ConfigurationSection section(String name) {
+        ConfigurationSection s = type.def().settings().getConfigurationSection(name);
+        return s == null ? new MemoryConfiguration() : s;
+    }
+
+    public double number(String behavior, String key, double fallback) {
+        Double v = stats.values().extra().get(key);
+        if (v != null) {
+            return v;
+        }
+        ConfigurationSection s = type.def().settings().getConfigurationSection(behavior);
+        return s != null && s.isSet(key) ? s.getDouble(key, fallback) : fallback;
+    }
+
+    public void fired() {
+        if (spend != null) {
+            spend.act();
+        }
+    }
+
+    public boolean current() {
+        return core.runtimes().current(drone.drone().id(), generation) && pilot.active() == drone && !drone.dying();
+    }
+
+    public DamageResult strike(LivingEntity target, double damage, Location from) {
+        if (damage <= 0) {
+            return DamageResult.NONE;
+        }
+        if (!current()) {
+            return DamageResult.CANCELLED;
+        }
+        Player now = owner();
+        if (now == null) {
+            return DamageResult.CANCELLED;
+        }
+        DamageResult r = DroneDamage.run(source, () -> core.platform().damager().damageBy(target, damage, now, from,
+                type.damageType()));
+        return r == null ? DamageResult.UNKNOWN : r;
+    }
+
+    public double heal(LivingEntity target, double amount) {
+        if (amount <= 0 || !current() || target.isDead() || !target.isValid()) {
+            return 0;
+        }
+        return core.platform().damager().heal(target, amount);
+    }
+
+    public boolean mayHit(LivingEntity e, Location at, SiegeAttack.Splash mode, LivingEntity aimedAt) {
+        if (e == null || e.isDead() || !e.isValid() || !Flight.sameWorld(e.getLocation(), at)) {
+            return false;
+        }
+        TargetPolicy policy = core.turrets().selector().policy();
+        DroneShooter shooter = shooter();
+        var ctx = TargetPolicy.context(shooter, e, at, muzzle, Purpose.DAMAGE, Phase.IMPACT);
+        return switch (mode) {
+            case TARGET_ONLY -> e == aimedAt && policy.evaluate(ctx).allowed();
+            case VALID_TARGETS -> policy.evaluate(ctx).allowed();
+            case EVERYONE_EXCEPT_FRIENDS -> Categorizer.of(e, type.targeting()) != null
+                    && !core.turrets().friends().isFriend(shooter, e, Friends.Who.DEFAULT)
+                    && policy.evaluate(ctx, TargetPolicy.Scope.SAFETY_ONLY).allowed();
+        };
+    }
+
+    public boolean stillTarget(LivingEntity e, Location at) {
+        return mayHit(e, at, SiegeAttack.Splash.VALID_TARGETS, e);
+    }
+
+    /** True if {@code e} is one of the owner's friends by these rules (healing). */
+    public boolean friend(LivingEntity e, Friends.Who who) {
+        return core.turrets().friends().isFriend(shooter(), e, who);
+    }
+
+    /** True if the drone sees {@code e} (no wall in between). */
+    public boolean sees(LivingEntity e) {
+        return core.platform().worlds().clearLine(muzzle, e);
+    }
+
+    public Collection<LivingEntity> nearby(Location at, double radius) {
+        List<LivingEntity> out = new ArrayList<>();
+        for (LivingEntity e : core.platform().worlds().nearby(at, radius)) {
+            if (!e.isDead() && e.isValid() && core.platform().droneBodies().tagOf(e) == null) {
+                out.add(e);
+            }
+        }
+        return out;
+    }
+
+    public boolean clear(Location from, Location to) {
+        return Flight.sameWorld(from, to) && core.platform().droneBodies().clearPath(from, to);
+    }
+
+    public boolean solid(Location at) {
+        return core.platform().droneBodies().solid(at);
+    }
+
+    public boolean launch(Projectile projectile) {
+        return current() && core.projectiles().launch(drone.drone().id(), generation, projectile);
+    }
+
+    public void shootEffect() {
+        core.platform().effects().shoot(type.effects(), type.file(), muzzle);
+    }
+
+    public void beam(LivingEntity target, boolean hit) {
+        core.platform().effects().beam(type.effects(), type.file(), muzzle, target, hit);
+    }
+
+    public String damageType() { return type.damageType(); }
+    public Visuals visuals() { return core.platform().visuals(); }
+    public EntityActions actions() { return core.platform().actions(); }
+
+    public void tell(String key, Object... placeholders) {
+        Player p = owner();
+        if (p != null) {
+            core.lang().send(p, "drone." + key, placeholders);
+        }
+    }
+
+    public void dropTarget() {
+        var rt = core.runtimes().find(drone.drone().id());
+        if (rt != null && rt.generation() == generation) {
+            rt.lock().clear();
+        }
+        if (drone.mode() == ActiveDrone.Mode.PURSUE) {
+            drone.setMode(ActiveDrone.Mode.FOLLOW);
+        }
+    }
+
+    public boolean teleportOwner(Location to) {
+        Player p = owner();
+        return p != null && current() && core.platform().droneBodies().teleport(p, to);
+    }
+}

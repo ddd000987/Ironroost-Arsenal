@@ -305,6 +305,14 @@ final class BukkitVisuals implements EntityActions, Visuals {
     }
 
     @Override
+    public void lightning(Location at) {
+        World w = at.getWorld();
+        if (w != null) {
+            w.strikeLightningEffect(at); // only the look and sound: no damage, no fire
+        }
+    }
+
+    @Override
     public void particle(Location at, String particle, int count, double spread) {
         Particle p = particle(particle);
         if (p != null && at.getWorld() != null && count > 0) {

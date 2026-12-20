@@ -156,6 +156,31 @@ public final class DroneListener implements Listener {
         }
     }
 
+    // ------------------------------------------------------------------ the shield drone
+
+    /**
+     * An entity hurts a player: a shield drone of theirs may take its share of the hit (changing the damage before
+     * armour, so armour isn't counted twice). Paid for only at {@link #onOwnerHurtDone} if no plugin cancelled the hit.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onOwnerHurt(EntityDamageByEntityEvent e) {
+        if (e.getEntity() instanceof Player p && bodies().tagOf(p) == null) {
+            double now = e.getDamage();
+            double shielded = drones.shieldHit(p, e.getDamager(), now);
+            if (shielded != now) {
+                e.setDamage(shielded);
+            }
+        }
+    }
+
+    /** The end of the hit: the shield is paid for (and rests) only if the hit really happened. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onOwnerHurtDone(EntityDamageByEntityEvent e) {
+        if (e.getEntity() instanceof Player p) {
+            drones.shieldDone(p, e.isCancelled() || e.getFinalDamage() <= 0);
+        }
+    }
+
     // ------------------------------------------------------------------ the owner
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

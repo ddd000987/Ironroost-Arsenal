@@ -1,0 +1,59 @@
+# A weapon: what fires and how. The mortar drone (drones/mortar.yml) uses it; any unit file may override a value
+# below for its own type. The numbers are those of the original mortar drone.
+id: mortar
+# How it fires: mortar (a shell in a high arc to where the target stood)
+behavior: mortar
+damage-type: "minecraft:player_explosion"
+
+# damage: everyone the blast may hurt takes their own roll between min and max (bonus-roll-chance 1 = always rolls)
+damage:
+  min: 2.0
+  max: 5.0
+  bonus-roll-chance: 1.0
+cooldown-ticks: 80
+accuracy: 1.0
+targeting:
+  max-targets: 1
+  line-of-sight: true
+
+ammo:
+  required: true
+  items:
+    - warhead
+  rounds-per-shot: 1
+
+effects:
+  particle: NONE
+  shoot-sound: "minecraft:entity.generic.explode"
+  shoot-volume: 0.5
+  shoot-pitch: 1.6
+  hit-sound: ""
+
+# Every number here may also be set by a level of the unit file (with the same name).
+mortar:
+  # Ticks the shell takes to come down where the target stood (the original's speed 0.5 = 50 ticks)
+  arc-ticks: 50
+  # The top of the arc is the distance divided by this
+  arc-height-divisor: 1.1
+  # Longest flight (ticks) in any case
+  flight-ticks: 600
+  hit-radius: 1.0
+  self-destruct: false
+  splash-radius: 3
+  splash-hits: VALID_TARGETS
+  break-blocks: false
+  set-fire: false
+  block-power: 1
+  trail-particle: SMOKE
+  blast:
+    particle: EXPLOSION
+    particle-count: 3
+    sound: "minecraft:entity.generic.explode"
+    volume: 1.0
+    pitch: 1.0
+  # Players really hit may be shell-shocked
+  on-hit:
+    chance: 0.35
+    players-only: true
+    effects:
+      - {effect: NAUSEA, seconds: 10, amplifier: 1}

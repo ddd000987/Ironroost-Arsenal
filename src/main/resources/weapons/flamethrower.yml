@@ -1,0 +1,45 @@
+# A weapon: what fires and how. The flamethrower drone (drones/flamethrower.yml) uses it; any unit file may override
+# a value below for its own type. The numbers are those of the original flamethrower drone.
+id: flamethrower
+# How it fires: flamethrower (a jet of flame that flies at the target and hits it once)
+behavior: flamethrower
+damage-type: "minecraft:player_attack"
+
+# damage: each jet that reaches its target does between min and max (bonus-roll-chance 1 = always rolls)
+damage:
+  min: 0.5
+  max: 3.0
+  bonus-roll-chance: 1.0
+cooldown-ticks: 25
+accuracy: 1.0
+targeting:
+  max-targets: 1
+  line-of-sight: true
+
+ammo:
+  required: true
+  items:
+    - fuel
+  # Rounds one jet uses (a jet is paid for once when it starts, whatever it reaches)
+  rounds-per-shot: 1
+
+effects:
+  particle: NONE
+  shoot-sound: "minecraft:item.firecharge.use"
+  shoot-volume: 0.6
+  shoot-pitch: 1.2
+  hit-sound: ""
+
+# Every number here may also be set by a level of the unit file (with the same name).
+flamethrower:
+  # The jet moves step-distance blocks every step-ticks ticks, for at most max-steps steps, and stops at walls
+  step-ticks: 2
+  step-distance: 0.9
+  max-steps: 160
+  # How close the jet must come to its target to hit it (blocks)
+  hit-radius: 1.1
+  # Chance (0 to 1) that a target really hit is set alight, and for how long (ticks)
+  ignite-chance: 0.45
+  burn-ticks: 60
+  # Particles of the flying jet (NONE = none)
+  particle: FLAME

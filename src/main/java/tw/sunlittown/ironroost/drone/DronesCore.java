@@ -13,6 +13,7 @@ import tw.sunlittown.ironroost.combat.RuntimeTable;
 import tw.sunlittown.ironroost.combat.UnitRuntime;
 import tw.sunlittown.ironroost.core.GameClock;
 import tw.sunlittown.ironroost.core.UnitKind;
+import tw.sunlittown.ironroost.drone.weapon.DroneWeapon;
 import tw.sunlittown.ironroost.store.PlayerLeases;
 import tw.sunlittown.ironroost.store.ProfileRecord;
 import tw.sunlittown.ironroost.store.StorageService;
@@ -73,6 +74,10 @@ public final class DronesCore {
     /** Active drones by unit id (to find the drone a hit or an event is about). */
     private final Map<UUID, PlayerDrones> activeByUnit = new HashMap<>();
     private final DroneTicker ticker;
+    /** Rockets, shells, missiles and flame jets in the air. */
+    private final DroneProjectiles projectiles = new DroneProjectiles();
+    /** Shields that took part of a hit on their owner and wait to hear whether the hit really happened. */
+    private final Map<UUID, Shielding> shields = new HashMap<>();
     private volatile DroneSettings settings = DroneSettings.DEFAULTS;
     private volatile Map<String, DroneType> types = Map.of();
     private long typesVersion = -1;
@@ -127,6 +132,7 @@ public final class DronesCore {
     public DroneSettings settings() { return settings; }
     public DroneTicker ticker() { return ticker; }
     public DroneStore store() { return store; }
+    public DroneProjectiles projectiles() { return projectiles; }
     public boolean running() { return running; }
     Lang lang() { return turrets.lang(); }
 
@@ -242,6 +248,11 @@ public final class DronesCore {
         }
         sessions.clear();
         activeByUnit.clear();
+        projectiles.clear();
+        for (Shielding sh : shields.values()) {
+            sh.spend().finish();
+        }
+        shields.clear();
         store = null;
     }
 
@@ -585,6 +596,7 @@ public final class DronesCore {
         }
         a.body().remove();
         runtimes.forget(a.drone().id());
+        projectiles.forget(a.drone().id());
         activeByUnit.remove(a.drone().id());
         s.setActive(null);
         if (messageKey != null) {
@@ -679,6 +691,7 @@ public final class DronesCore {
         Drone d = a.drone();
         a.body().remove();
         runtimes.forget(d.id());
+        projectiles.forget(d.id());
         activeByUnit.remove(d.id());
         s.setActive(null);
         if (type == null) {
@@ -694,6 +707,7 @@ public final class DronesCore {
         }
         ActiveDrone fresh = new ActiveDrone(d, rt.generation(), body);
         fresh.setManual(a.manual());
+        fresh.setShieldReady(a.shieldReady()); // a new body doesn't recharge the shield
         s.setActive(fresh);
         activeByUnit.put(d.id(), s);
         return true;
@@ -807,6 +821,7 @@ public final class DronesCore {
             return Answer.no("controller.no-drone");
         }
         UnitRuntime rt = runtimes.get(a.drone().id(), clock.now());
+        boolean byHand = byHand(a, weapon(stats(s, a.drone())));
         if (click == Click.RIGHT && sneaking) {
             boolean manual = !a.manual();
             a.setManual(manual);
@@ -818,7 +833,7 @@ public final class DronesCore {
             return Answer.ok(manual ? "controller.manual" : "controller.automatic");
         }
         if (click == Click.RIGHT) {
-            if (!a.manual() || rt.lock().manual() == null && !rt.lock().byHand()) {
+            if (!byHand || rt.lock().manual() == null && !rt.lock().byHand()) {
                 return Answer.no("controller.no-target");
             }
             rt.lock().clear();
@@ -842,7 +857,7 @@ public final class DronesCore {
             items.wear(p, offHand, settings.wear("pursue"));
             return Answer.ok("controller.pursue-on");
         }
-        if (!a.manual()) {
+        if (!byHand) {
             return Answer.no("controller.automatic-mode");
         }
         if (aimed == null) {
@@ -872,12 +887,113 @@ public final class DronesCore {
             return TargetPolicy.Verdict.refuse("unknown");
         }
         Location muzzle = a.body().eye();
-        DroneTicker.Check c = ticker.check(s, a, type, stats, muzzle, target, Phase.SELECT);
+        DroneWeapon weapon = weapon(stats);
+        if (weapon == null || weapon.aiming() == DroneWeapon.Aiming.PASSIVE) {
+            return TargetPolicy.Verdict.refuse("no-target-needed");
+        }
+        DroneTicker.Check c = ticker.check(s, a, type, stats, muzzle, target, Phase.SELECT, weapon);
         if (c.verdict().allowed() || c.hidden()) {
             runtimes.get(a.drone().id(), clock.now()).lock().setManual(target, clock.now());
             return TargetPolicy.Verdict.ALLOW;
         }
         return c.verdict();
+    }
+
+    // ------------------------------------------------------------------ weapons, payment and wear
+
+    /** The drone side of the weapon a drone carries at these numbers, or null (no such behavior for drones). */
+    public DroneWeapon weapon(ResolvedStats stats) {
+        return stats == null ? null : turrets.weapons().behavior(stats.behavior(), DroneWeapon.class);
+    }
+
+    /** True if the drone acts only on what its owner picks: aimed by hand, or a weapon that never picks on its own. */
+    static boolean byHand(ActiveDrone a, DroneWeapon weapon) {
+        return a.manual() || weapon != null && weapon.aiming() == DroneWeapon.Aiming.BY_HAND;
+    }
+
+    /**
+     * Plan 4.3: every {@code wear-every-rounds} rounds used the drone loses 1 health; at 0 it is destroyed once. The
+     * only wear of every weapon, the shield and the teleport (called by {@link DroneSpend#finish()}).
+     */
+    void wear(PlayerDrones s, ActiveDrone a, ResolvedStats stats, long rounds) {
+        int every = stats.wearEveryRounds();
+        if (rounds <= 0 || every <= 0) {
+            return;
+        }
+        Drone d = a.drone();
+        long progress = d.wear() + rounds;
+        long lost = progress / every;
+        d.setWear(progress % every);
+        if (lost > 0) {
+            d.setDamageTaken(d.damageTaken() + lost);
+            if (d.health(maxHealth(s, d)) <= 0) {
+                destroy(s, a, "destroyed-wear");
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ the shield
+
+    /** A shield that took part of a hit and waits for the end of the damage event. */
+    record Shielding(PlayerDrones owner, ActiveDrone drone, ResolvedStats stats, DroneSpend spend, double share) {
+    }
+
+    /**
+     * An entity is hurting a player (the damage event, before it is final): if the player's drone out is a shield
+     * that is ready and can pay, it takes its share of the hit. Returns the damage the hit should do now (unchanged
+     * when no shield takes part). Rounds are set aside here and paid only by {@link #shieldDone} once the hit really
+     * happened.
+     */
+    public double shieldHit(Player victim, org.bukkit.entity.Entity damager, double damage) {
+        Shielding old = shields.remove(victim.getUniqueId());
+        if (old != null) {
+            old.spend().finish(); // an event that never reached its end: nothing is paid
+        }
+        PlayerDrones s = sessions.get(victim.getUniqueId());
+        ActiveDrone a = s == null ? null : s.active();
+        if (a == null || a.dying() || damage <= 0 || damager == null || damager.equals(victim)
+                || DroneDamage.current() != null) {
+            return damage;
+        }
+        ResolvedStats stats = stats(s, a.drone());
+        if (!(weapon(stats) instanceof tw.sunlittown.ironroost.drone.weapon.ShieldWeapon shield)
+                || a.drone().health(maxHealth(s, a.drone())) <= 0 || clock.now() < a.shieldReady()) {
+            return damage;
+        }
+        DroneSpend spend = DroneSpend.begin(this, s, a, stats, victim, 1);
+        if (spend == null) {
+            return damage;
+        }
+        double share = shield.share(stats.values(), random);
+        if (share <= 0) {
+            spend.finish();
+            return damage;
+        }
+        shields.put(victim.getUniqueId(), new Shielding(s, a, stats, spend, share));
+        return damage * (1 - share);
+    }
+
+    /**
+     * The end of the damage event {@link #shieldHit} took part in: a hit that really happened pays the shield once,
+     * starts its rest and tells the owner; a cancelled one gives the rounds back and leaves the shield ready.
+     */
+    public void shieldDone(Player victim, boolean cancelled) {
+        Shielding sh = shields.remove(victim.getUniqueId());
+        if (sh == null) {
+            return;
+        }
+        ActiveDrone a = sh.drone();
+        boolean counts = !cancelled && sh.owner().active() == a && !a.dying();
+        if (counts) {
+            sh.spend().act();
+            a.setShieldReady(clock.now() + Math.max(0, sh.stats().cooldownTicks()));
+            DroneType type = type(a.drone().typeId());
+            if (type != null) {
+                platform.effects().shoot(type.effects(), type.file(), a.body().eye());
+            }
+            lang().send(victim, "drone.shield.blocked", "percent", Long.toString(Math.round(sh.share() * 100)));
+        }
+        sh.spend().finish();
     }
 
     // ------------------------------------------------------------------ ammo

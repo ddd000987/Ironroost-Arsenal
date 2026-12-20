@@ -110,6 +110,21 @@ public final class BukkitDroneBodies implements DroneBodies {
     }
 
     @Override
+    public boolean solid(Location at) {
+        World w = at.getWorld();
+        return w != null && w.getBlockAt(at.getBlockX(), at.getBlockY(), at.getBlockZ()).getType().isSolid();
+    }
+
+    @Override
+    public boolean teleport(org.bukkit.entity.Player player, Location to) {
+        if (to.getWorld() == null || !player.isOnline()) {
+            return false;
+        }
+        // a plugin teleport, so protection plugins may refuse it; false when one did
+        return player.teleport(to, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.PLUGIN);
+    }
+
+    @Override
     public boolean clearPath(Location from, Location to) {
         World w = from.getWorld();
         if (w == null || to.getWorld() == null || !w.equals(to.getWorld())) {

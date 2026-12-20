@@ -349,7 +349,10 @@ class AmmoTest {
         click(bob, 53, false, false);
         MenuView second = t.platform.openMenus.get(bob.player);
         assertEquals(1, second.pageIndex());
-        assertEquals(45 - 36, second.buttons().keySet().stream().filter(s -> s >= 9 && s < 45).count());
+        // 36 kinds a page; the bundled kinds (more since the M08 drone ammo) come after the 40 added here
+        int kinds = t.core.ammo().catalog().items().size();
+        assertTrue(kinds > 36 && kinds <= 72, "two pages: " + kinds);
+        assertEquals(kinds - 36, second.buttons().keySet().stream().filter(s -> s >= 9 && s < 45).count());
     }
 
     @Test

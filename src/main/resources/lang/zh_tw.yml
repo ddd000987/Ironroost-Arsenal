@@ -636,10 +636,56 @@ ammo-items:
     name: "<aqua>砲塔彈匣"
     lore:
       - "<gray>放進砲塔可以補 32 發。"
+  energy:
+    name: "<red>能量電池"
+    lore:
+      - "<gray>雷射與閃電無人機的彈藥（1 發）。"
+  warhead:
+    name: "<gray>彈頭"
+    lore:
+      - "<gray>火箭與迫擊砲無人機的彈藥（1 發）。"
+  guided:
+    name: "<gold>導引彈頭"
+    lore:
+      - "<gray>追蹤飛彈無人機的彈藥（1 發）。"
+  fuel:
+    name: "<gold>噴火燃料"
+    lore:
+      - "<gray>火焰無人機的彈藥（1 發）。"
+  medical:
+    name: "<green>醫療包"
+    lore:
+      - "<gray>治療無人機的彈藥（治療 1 次）。"
+  shield_cell:
+    name: "<aqua>護盾電池"
+    lore:
+      - "<gray>護盾無人機的彈藥（使用 1 次）。"
+  phase_cell:
+    name: "<dark_aqua>相位電池"
+    lore:
+      - "<gray>傳送無人機的彈藥（傳送一次用 2 個）。"
 
 drone-types:
   machine_gun:
     name: "<gold>機槍無人機"
+  laser:
+    name: "<gold>雷射無人機"
+  healing:
+    name: "<gold>治療無人機"
+  flamethrower:
+    name: "<gold>火焰無人機"
+  lightning:
+    name: "<gold>閃電無人機"
+  rocket:
+    name: "<gold>火箭無人機"
+  mortar:
+    name: "<gold>迫擊砲無人機"
+  faf_missile:
+    name: "<gold>追蹤飛彈無人機"
+  shield_generator:
+    name: "<gold>護盾無人機"
+  teleport:
+    name: "<gold>傳送無人機"
 drone:
   disabled: "<red>這台伺服器不能使用無人機。"
   syncing: "<yellow>你的無人機資料還在同步，請稍後再試。"
@@ -662,6 +708,13 @@ drone:
   hit: "<red>你的無人機被擊中了！<gray>生命：<white><health></white>/<max>"
   destroyed-hit: "<red>你的<type><red>被擊毀了。"
   destroyed-wear: "<red>你的<type><red>因磨損而損毀。"
+  need-ammo: "<red>你的無人機需要 <white><rounds></white> 發彈藥才能這麼做，已放開目標。"
+  shield:
+    blocked: "<aqua>你的護盾無人機擋下了這次傷害的 <white><percent>%</white>。"
+  teleport:
+    done: "<light_purple>無人機把你帶到了 <white><target></white> 旁邊。"
+    blocked: "<red>那裡沒有空間可以傳送，無人機已放開目標。"
+    cancelled: "<red>傳送被阻止了，無人機已放開目標。"
   target-lost: "<yellow>無人機停止射擊：目標已經不能攻擊（<reason>）。"
   no-ammo-needed: "<yellow>這台無人機不需要彈藥。"
   busy: "<yellow>無人機正在射擊，請稍後再試。"

@@ -5,9 +5,8 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import tw.sunlittown.ironroost.ammo.AmmoLedger;
 import tw.sunlittown.ironroost.ammo.AmmoRules;
-import tw.sunlittown.ironroost.combat.DamageResult;
-import tw.sunlittown.ironroost.combat.Hitscan;
 import tw.sunlittown.ironroost.combat.UnitRuntime;
+import tw.sunlittown.ironroost.drone.weapon.DroneWeapon;
 import tw.sunlittown.ironroost.target.LockState;
 import tw.sunlittown.ironroost.target.Phase;
 import tw.sunlittown.ironroost.target.Purpose;
@@ -18,16 +17,16 @@ import tw.sunlittown.ironroost.weapon.ResolvedStats;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.random.RandomGenerator;
 
 /**
  * The drones' part of the combat loop (plan 5.1 and 5.2), run once every server tick on the plugin's one clock, with
  * the same rules as the turrets' loop: a drone works only when its next action or next scan is due; what it aims at
  * stays locked between scans and is checked again just before every shot; a target behind a wall only pauses it for
  * {@link LockState#HIDDEN_TOLERANCE_TICKS}; lag never gives extra shots. Before that, every tick, the drone flies
- * (beside its owner, parked, or pursuing its target). The weapon fires through the shared {@link Hitscan}; ammo is
- * set aside and paid through the shared {@link AmmoLedger}; damage goes through the platform in the owner's name and
- * only a hit the server really dealt counts.
+ * (beside its owner, parked, or pursuing its target) and every projectile in the air moves. What the drone does is
+ * its weapon's {@link DroneWeapon}, found by the weapon's behavior; whatever it is, ammo is set aside and paid through
+ * the one {@link DroneSpend} (the shared {@link AmmoLedger}), wear and death follow the rounds really used, and damage
+ * goes through the platform in the owner's name, where only a hit the server really dealt counts.
  */
 public final class DroneTicker implements Runnable {
 
@@ -64,6 +63,7 @@ public final class DroneTicker implements Runnable {
     @Override
     public void run() {
         long now = core.clock().now();
+        core.projectiles().tick(core::alive, core.platform().logger());
         snapshot.clear();
         snapshot.addAll(core.players());
         try {
@@ -105,11 +105,14 @@ public final class DroneTicker implements Runnable {
             a = s.active();
         }
         UnitRuntime rt = core.runtimes().get(a.drone().id(), now);
-        fly(s, a, type, owner, rt.lock());
-        shoot(s, a, type, stats, owner, rt, now);
+        DroneWeapon weapon = core.weapon(stats);
+        fly(s, a, type, owner, rt.lock(), weapon);
+        if (weapon != null && weapon.aiming() != DroneWeapon.Aiming.PASSIVE) {
+            shoot(s, a, type, stats, owner, rt, now, weapon);
+        }
     }
 
-    private void fly(PlayerDrones s, ActiveDrone a, DroneType type, Player owner, LockState lock) {
+    private void fly(PlayerDrones s, ActiveDrone a, DroneType type, Player owner, LockState lock, DroneWeapon weapon) {
         DroneBodies.Body body = a.body();
         Location head = body.location();
         LivingEntity target = lock.manual() != null ? lock.manual() : lock.targets().isEmpty() ? null : lock.targets().getFirst();
@@ -119,6 +122,10 @@ public final class DroneTicker implements Runnable {
         Location next;
         if (type.stationary() || a.mode() == ActiveDrone.Mode.PARK) {
             next = head;
+        } else if (weapon != null && weapon.approaches() && lock.manual() != null && target != null) {
+            // straight at the target picked by hand (teleport)
+            Location aim = tw.sunlittown.ironroost.target.Aim.point(target);
+            next = Flight.step(head, aim, head.distance(target.getLocation()), type.flight());
         } else if (a.mode() == ActiveDrone.Mode.PURSUE && target != null) {
             Location w = a.waypoint();
             if (w == null || !Flight.sameWorld(w, head) || head.distanceSquared(w) < 1) {
@@ -153,19 +160,36 @@ public final class DroneTicker implements Runnable {
     record Check(TargetPolicy.Verdict verdict, boolean hidden) {
     }
 
-    Check check(PlayerDrones s, ActiveDrone a, DroneType type, ResolvedStats stats, Location muzzle, LivingEntity e, Phase phase) {
+    /**
+     * Whether the drone may act on {@code e} now, for its weapon's purpose: in range of the drone, alive, allowed by the
+     * shared rules (for hurting, every rule; for healing, a shield or a teleport, only those meant for that purpose)
+     * and by the weapon's own rules. A wall in between only makes it wait.
+     */
+    Check check(PlayerDrones s, ActiveDrone a, DroneType type, ResolvedStats stats, Location muzzle, LivingEntity e, Phase phase,
+                DroneWeapon weapon) {
+        if (e == null || e.isDead() || !e.isValid()) {
+            return new Check(TargetPolicy.Verdict.refuse("dead"), false);
+        }
         DroneShooter shooter = new DroneShooter(a.drone(), type, s, stats.range());
-        TargetContext ctx = TargetPolicy.context(shooter, e, muzzle, muzzle, Purpose.DAMAGE, phase);
+        Purpose purpose = weapon == null ? Purpose.DAMAGE : weapon.purpose();
+        TargetContext ctx = TargetPolicy.context(shooter, e, muzzle, muzzle, purpose, phase);
         if (ctx.distanceSquared() > stats.range() * stats.range()) {
             return new Check(TargetPolicy.Verdict.refuse("range"), false);
         }
         TargetPolicy.Verdict v = core.turrets().selector().policy().evaluate(ctx);
+        if (v.allowed() && weapon != null) {
+            String own = weapon.refusal(new ShotContext(core, s, a, type, stats, muzzle, List.of(), null), e);
+            if (own != null) {
+                v = TargetPolicy.Verdict.refuse(own);
+            }
+        }
         return new Check(v, !v.allowed() && "line-of-sight".equals(v.reason()));
     }
 
-    private void shoot(PlayerDrones s, ActiveDrone a, DroneType type, ResolvedStats stats, Player owner, UnitRuntime rt, long now) {
+    private void shoot(PlayerDrones s, ActiveDrone a, DroneType type, ResolvedStats stats, Player owner, UnitRuntime rt, long now,
+                       DroneWeapon weapon) {
         LockState lock = rt.lock();
-        boolean byHand = a.manual();
+        boolean byHand = DronesCore.byHand(a, weapon);
         if (now < rt.nextAction()) {
             return;
         }
@@ -181,17 +205,22 @@ public final class DroneTicker implements Runnable {
         AmmoRules rules = core.ammoRules(d);
         boolean pays = core.usesAmmo(owner, d);
         long perShot = Math.max(1, rules.roundsPerShot());
-        if (d.health(core.maxHealth(s, d)) <= 0
-                || (pays && AmmoLedger.affordableShots(d.ammo(), rules, core.turrets().ammo().catalog()) <= 0)) {
+        boolean broke = d.health(core.maxHealth(s, d)) <= 0;
+        if (broke || (pays && AmmoLedger.affordableShots(d.ammo(), rules, core.turrets().ammo().catalog()) <= 0)) {
             rt.setNextScan(now + scan);
             if (!byHand) {
                 lock.lock(List.of(), now);
+            } else if (!broke && weapon.aiming() == DroneWeapon.Aiming.BY_HAND && lock.manual() != null) {
+                // a drone that only acts on a target picked by hand lets go of it when it can't pay (teleport)
+                lock.clear();
+                core.lang().send(owner, "drone.need-ammo", "rounds", Long.toString(perShot));
             }
             return;
         }
         Location muzzle = a.body().eye();
-        List<LivingEntity> targets = byHand ? handTarget(s, a, type, stats, muzzle, lock, now)
-                : autoTargets(s, a, type, stats, muzzle, lock, now, scan);
+        List<LivingEntity> targets = byHand ? handTarget(s, a, type, stats, muzzle, lock, now, weapon)
+                : weapon.aiming() == DroneWeapon.Aiming.FRIENDS ? friendTargets(s, a, type, stats, muzzle, lock, now, weapon)
+                : autoTargets(s, a, type, stats, muzzle, lock, now, scan, weapon);
         if (targets.isEmpty()) {
             rt.foundNothing();
             rt.setNextScan(now + (rt.emptyScans() >= EMPTY_SCANS_BEFORE_IDLE ? idle : scan));
@@ -201,7 +230,7 @@ public final class DroneTicker implements Runnable {
         rt.setNextScan(now + scan);
         int fired;
         try {
-            fired = fire(s, a, type, stats, owner, muzzle, targets, rt, pays, rules, perShot);
+            fired = fire(s, a, type, stats, owner, muzzle, targets, weapon);
         } catch (RuntimeException e) {
             rt.setNextAction(now + Math.max(1, stats.cooldownTicks()));
             throw e;
@@ -210,9 +239,9 @@ public final class DroneTicker implements Runnable {
     }
 
     private List<LivingEntity> handTarget(PlayerDrones s, ActiveDrone a, DroneType type, ResolvedStats stats, Location muzzle,
-                                          LockState lock, long now) {
+                                          LockState lock, long now, DroneWeapon weapon) {
         LivingEntity target = lock.manual();
-        Check c = check(s, a, type, stats, muzzle, target, Phase.FIRE);
+        Check c = check(s, a, type, stats, muzzle, target, Phase.FIRE, weapon);
         if (c.verdict().allowed()) {
             lock.seen(target);
             return List.of(target);
@@ -228,11 +257,20 @@ public final class DroneTicker implements Runnable {
         return List.of(); // never swapped for another target on its own
     }
 
+    /** Friends to heal: chosen again by the weapon for every action, the most hurt first (a full one is never kept). */
+    private List<LivingEntity> friendTargets(PlayerDrones s, ActiveDrone a, DroneType type, ResolvedStats stats, Location muzzle,
+                                             LockState lock, long now, DroneWeapon weapon) {
+        int max = Math.max(1, stats.values().maxTargets());
+        List<LivingEntity> found = List.copyOf(weapon.choose(new ShotContext(core, s, a, type, stats, muzzle, List.of(), null), max));
+        lock.lock(found, now);
+        return found;
+    }
+
     private List<LivingEntity> autoTargets(PlayerDrones s, ActiveDrone a, DroneType type, ResolvedStats stats, Location muzzle,
-                                           LockState lock, long now, int scan) {
+                                           LockState lock, long now, int scan, DroneWeapon weapon) {
         List<LivingEntity> kept = new ArrayList<>();
         for (LivingEntity e : lock.targets()) {
-            Check c = check(s, a, type, stats, muzzle, e, Phase.FIRE);
+            Check c = check(s, a, type, stats, muzzle, e, Phase.FIRE, weapon);
             if (c.verdict().allowed()) {
                 lock.seen(e);
                 kept.add(e);
@@ -262,74 +300,24 @@ public final class DroneTicker implements Runnable {
         return result;
     }
 
-    /** Pays for and fires one volley; returns the shots really fired. Wear follows the rounds really used. */
+    /**
+     * Pays for one action and lets the weapon do it (plan 4.3): rounds for as many targets as the drone can pay for
+     * are set aside, the weapon reports each action that really happened, and exactly those are paid for, the rest
+     * given back, and the drone worn by the rounds really used, even when the weapon fails half-way. Returns the
+     * actions really taken.
+     */
     private int fire(PlayerDrones s, ActiveDrone a, DroneType type, ResolvedStats stats, Player owner, Location muzzle,
-                     List<LivingEntity> targets, UnitRuntime rt, boolean pays, AmmoRules rules, long perShot) {
-        Drone d = a.drone();
-        var catalog = core.turrets().ammo().catalog();
-        int allowed = targets.size();
-        AmmoLedger.Reservation res = null;
-        if (pays) {
-            allowed = (int) Math.min(allowed, AmmoLedger.affordableShots(d.ammo(), rules, catalog));
-            res = allowed <= 0 ? null : AmmoLedger.reserve(d.ammo(), d.id() + ":" + core.nextAction(), allowed * perShot, rules, catalog);
-            if (res == null) {
-                return 0;
-            }
+                     List<LivingEntity> targets, DroneWeapon weapon) {
+        DroneSpend spend = DroneSpend.begin(core, s, a, stats, owner, targets.size());
+        if (spend == null) {
+            return 0;
         }
-        List<LivingEntity> shotAt = targets.size() > allowed ? List.copyOf(targets.subList(0, allowed)) : targets;
-        long gen = a.generation();
-        int[] fired = {0};
-        DroneDamage.Source source = new DroneDamage.Source(d.id(), d.owner(), d.typeId());
-        RandomGenerator random = core.random();
+        List<LivingEntity> acting = targets.size() > spend.allowed() ? List.copyOf(targets.subList(0, spend.allowed())) : targets;
         try {
-            Hitscan.fire(new Hitscan.Shot() {
-                public List<LivingEntity> targets() { return shotAt; }
-                public double accuracy() { return stats.values().accuracy(); }
-                public RandomGenerator random() { return random; }
-                public double rollDamage() { return stats.values().rollDamage(random); }
-                public void shootEffect() { core.platform().effects().shoot(type.effects(), type.file(), muzzle); }
-                public void beam(LivingEntity target, boolean hit) { core.platform().effects().beam(type.effects(), type.file(), muzzle, target, hit); }
-                public void fired() {
-                    if (fired[0] < shotAt.size()) {
-                        fired[0]++;
-                    }
-                }
-                public DamageResult strike(LivingEntity target, double damage) {
-                    if (!core.runtimes().current(d.id(), gen) || damage <= 0) {
-                        return damage <= 0 ? DamageResult.NONE : DamageResult.CANCELLED;
-                    }
-                    Player now = core.platform().player(d.owner());
-                    DamageResult r = DroneDamage.run(source, () -> core.platform().damager().damageBy(target, damage, now, muzzle,
-                            type.damageType()));
-                    return r == null ? DamageResult.UNKNOWN : r;
-                }
-                public void miss(LivingEntity target) { }
-            });
+            weapon.fire(new ShotContext(core, s, a, type, stats, muzzle, acting, spend));
         } finally {
-            long used = (long) fired[0] * perShot;
-            if (res != null) {
-                used = AmmoLedger.commit(d.ammo(), res, used).used();
-            }
-            wear(s, a, stats, used);
+            spend.finish();
         }
-        return fired[0];
-    }
-
-    /** Plan 4.3: every {@code wear-every-rounds} rounds fired the drone loses 1 health; at 0 it is destroyed once. */
-    private void wear(PlayerDrones s, ActiveDrone a, ResolvedStats stats, long rounds) {
-        int every = stats.wearEveryRounds();
-        if (rounds <= 0 || every <= 0) {
-            return;
-        }
-        Drone d = a.drone();
-        long progress = d.wear() + rounds;
-        long lost = progress / every;
-        d.setWear(progress % every);
-        if (lost > 0) {
-            d.setDamageTaken(d.damageTaken() + lost);
-            if (d.health(core.maxHealth(s, d)) <= 0) {
-                core.destroy(s, a, "destroyed-wear");
-            }
-        }
+        return spend.fired();
     }
 }

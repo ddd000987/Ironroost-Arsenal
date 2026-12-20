@@ -340,6 +340,18 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
             return b;
         }
         public boolean clearPath(Location from, Location to) { return !blocked.test(from, to); }
+        /** Points that are inside a solid block. */
+        public java.util.function.Predicate<Location> solidAt = l -> false;
+        public boolean solid(Location at) { return solidAt.test(at); }
+        /** Teleports a plugin asked for (where to), and whether the next ones are refused (another plugin cancels). */
+        public record Teleport(Player player, Location to) { }
+        public final List<Teleport> teleports = new ArrayList<>();
+        public boolean refuseTeleports;
+        public boolean teleport(Player player, Location to) {
+            if (refuseTeleports) return false;
+            teleports.add(new Teleport(player, to.clone()));
+            return true;
+        }
         public Tag tagOf(org.bukkit.entity.Entity entity) {
             for (FakeBody b : spawned) if (entity != null && b.id.equals(entity.getUniqueId())) return b.tag;
             return null;

@@ -1,0 +1,61 @@
+# A drone type: It fires missiles that follow their target.
+# A player gets it unlocked (for now: /ir drone unlock <player> faf_missile) and summons it with /ir drone activate faf_missile, and it follows them and fires at what they allow (monsters by default).
+# Settings you leave out use their defaults; numbers you leave out come from the weapon (weapons/faf_missile.yml).
+# The numbers are those of the original f&f missile drone.
+id: faf_missile
+enabled: true
+weapon: faf_missile
+
+# ---- Looks ----
+# The name shown in messages comes from the language files (drone-types.faf_missile.name).
+appearance:
+  # The head the drone wears: a skin texture URL (textures.minecraft.net), or empty for head-material
+  head-texture: "https://textures.minecraft.net/texture/e309001ce4b5213577a186e47af012b334c2558b9a45ac0b5d0c9c3a6ad63dbf"
+  head-material: PLAYER_HEAD
+  # A name above the drone (MiniMessage, <player> = its owner); empty = none
+  name: "<gold>F&F missile drone <gray>(<player>)"
+
+# ---- Flight ---- (see drones/machine_gun.yml)
+flight:
+  offset-x: 1.575
+  offset-y: 2
+  offset-z: 1.575
+  close-range: 5
+  close-speed: 0.25
+  middle-speed: 0.2
+  far-range: 6
+  far-speed: 0.14
+stationary: false
+
+# ---- Targets ----
+# This type's own targeting rules (any setting of targeting in config.yml; unset ones follow config.yml).
+# The original drone never shot these.
+targeting:
+  excluded-entity-types:
+    - ARMOR_STAND
+    - VILLAGER
+    - VINDICATOR
+    - IRON_GOLEM
+    - SILVERFISH
+
+# ---- Health ---- (see drones/machine_gun.yml)
+hit-damage: 1
+regen:
+  amount: 1
+  every-seconds: 14
+dead:
+  set-level: 1
+  unlocked: false
+  keep-ammo: false
+
+# ---- Numbers per group and level ---- (see drones/machine_gun.yml)
+# A level may also set any number of its weapon's own section (for example splash-radius).
+scan-interval-ticks: 20
+wear-every-rounds: 2
+groups:
+  default:
+    levels:
+      1:
+        range: 15
+        max-ammo: 128
+        health: 50

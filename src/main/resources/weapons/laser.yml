@@ -1,0 +1,40 @@
+# A weapon: what fires and how. The laser drone (drones/laser.yml) uses it; any unit file may override a value
+# below for its own type. The numbers are those of the original laser drone.
+id: laser
+# How it fires: laser (an instant beam at one target)
+behavior: laser
+# Damage type (affects armour and the death message). Drones deal damage in their owner's name
+damage-type: "minecraft:player_attack"
+
+# Numbers of level 1 of every unit using this weapon; a unit file's levels can change them.
+#   damage: min is the damage of a hit; with bonus-roll-chance (0 to 1) a hit rolls between min and max instead
+#   cooldown-ticks between shots (20 = 1 second)  accuracy (0 to 1, 1 = never misses)
+damage:
+  min: 0.5
+  max: 3.0
+  bonus-roll-chance: 0.45
+cooldown-ticks: 23
+accuracy: 1.0
+targeting:
+  max-targets: 1
+  line-of-sight: true
+
+ammo:
+  required: true
+  items:
+    - energy
+  rounds-per-shot: 1
+
+effects:
+  particle: END_ROD
+  particle-spacing: 0.4
+  shoot-sound: "minecraft:entity.guardian.death"
+  shoot-volume: 0.6
+  shoot-pitch: 2.0
+  hit-sound: ""
+  hit-volume: 0.6
+  hit-pitch: 1.2
+
+laser:
+  # Pushes a target that was really hit away from the drone (0 = no push). A level may set its own knockback
+  knockback: 0

@@ -87,8 +87,12 @@ public final class TurretsCore {
     public static final List<String> BUNDLED_TURRETS = List.of("burst.yml", "siege.yml", "slowness.yml", "healing.yml",
             "example-custom.yml", "mg_example.yml");
     public static final List<String> BUNDLED_WEAPONS = List.of("burst.yml", "siege.yml", "slowness.yml", "healing.yml",
-            "machine_gun.yml");
-    public static final List<String> BUNDLED_DRONES = List.of("machine_gun.yml");
+            "machine_gun.yml", "laser.yml", "flamethrower.yml", "lightning.yml", "rocket.yml", "mortar.yml",
+            "faf_missile.yml", "shield_generator.yml", "teleport.yml");
+    /** The ten drone types of the original, in the order M08 brought them in after the machine gun. */
+    public static final List<String> BUNDLED_DRONES = List.of("machine_gun.yml", "laser.yml", "healing.yml",
+            "flamethrower.yml", "lightning.yml", "rocket.yml", "mortar.yml", "faf_missile.yml", "shield_generator.yml",
+            "teleport.yml");
     public static final List<String> BUNDLED_LANGS = List.of("en_us", "zh_tw");
 
     private final Platform platform;
@@ -96,6 +100,7 @@ public final class TurretsCore {
     private final TurretRegistry turrets = new TurretRegistry();
     private final TypeRegistry types = new TypeRegistry();
     private final WeaponRegistry weapons = new WeaponRegistry();
+    private final Friends friends;
     private volatile UnitCatalog catalog = UnitCatalog.EMPTY;
     private final FilterChain filters = new FilterChain();
     private final GameClock clock;
@@ -186,6 +191,7 @@ public final class TurretsCore {
         tw.sunlittown.ironroost.hooks.ProtectionFilters.register(filters, () -> protection);
         this.selector = new TargetSelector(view, new tw.sunlittown.ironroost.target.TargetPolicy(filters));
         Friends friends = new Friends((owner, other) -> protection.relation(owner, other), platform.actions()::isTamedBy);
+        this.friends = friends;
         weapons.registerBehavior(new BurstAttack());
         this.siege = new SiegeAttack(platform.worlds(), platform.visuals(), selector, friends);
         weapons.registerBehavior(siege);
@@ -193,6 +199,7 @@ public final class TurretsCore {
         weapons.registerBehavior(slowness);
         this.healing = new HealingAttack(platform.worlds(), platform.actions(), friends);
         weapons.registerBehavior(healing);
+        tw.sunlittown.ironroost.drone.weapon.DroneWeapons.registerAll(weapons);
         DefaultButtons.registerAll(menus, service);
         this.rules = new RuleBook(platform, turrets, types, service);
         rules.register(filters, hooks);
@@ -236,6 +243,8 @@ public final class TurretsCore {
     public Platform platform() { return platform; }
     public TurretRegistry turrets() { return turrets; }
     public TypeRegistry types() { return types; }
+    /** Who counts as a unit's friend (owner, trusted, town, allies, pets): shared by turrets and drones. */
+    public Friends friends() { return friends; }
     /** The weapon behaviors and the weapons read from weapons/. */
     public WeaponRegistry weapons() { return weapons; }
     /** The weapons and unit types (turrets and drones) in use, with every level's numbers worked out. */

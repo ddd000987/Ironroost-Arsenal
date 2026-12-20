@@ -547,7 +547,7 @@ class DroneTest {
         DroneWorld w = new DroneWorld(dir);
         Mocks.TestPlayer p = w.join("Pilot");
         assertEquals("locked", w.drones().summon(p.player, "machine_gun").key());
-        assertEquals("unknown-type", w.drones().summon(p.player, "laser").key());
+        assertEquals("unknown-type", w.drones().summon(p.player, "plasma").key()); // laser is a bundled type since M08
         w.unlock(p);
         p.denied.add("ironroost.drone.type.machine_gun");
         assertEquals("no-permission", w.drones().summon(p.player, "machine_gun").key());

@@ -87,9 +87,9 @@ class AtomicReloadTest {
 
     @Test
     void aWeaponWithAnUnknownBehaviorChangesNothing() throws Exception {
-        write("weapons/burst.yml", "behavior: hitscan", "behavior: laser");
+        write("weapons/burst.yml", "behavior: hitscan", "behavior: lazer"); // laser is a drone behavior since M08
         List<String> problems = t.core.reload();
-        assertTrue(problems.stream().anyMatch(p -> p.contains("weapons/burst.yml behavior: 'laser'")), problems.toString());
+        assertTrue(problems.stream().anyMatch(p -> p.contains("weapons/burst.yml behavior: 'lazer'")), problems.toString());
         assertNothingChanged(problems);
     }
 

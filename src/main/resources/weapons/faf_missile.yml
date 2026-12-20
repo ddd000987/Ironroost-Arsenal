@@ -1,0 +1,54 @@
+# A weapon: what fires and how. The fire-and-forget missile drone (drones/faf_missile.yml) uses it; any unit file
+# may override a value below for its own type. The numbers are those of the original F&F missile drone.
+id: faf_missile
+# How it fires: homing_missile (turns towards its target every tick)
+behavior: homing_missile
+damage-type: "minecraft:player_explosion"
+
+# damage: everyone the blast may hurt takes their own roll between min and max. The original did this damage with
+# the server's own explosion; the plugin now deals it itself (a balance change)
+damage:
+  min: 1.0
+  max: 6.0
+  bonus-roll-chance: 1.0
+cooldown-ticks: 70
+accuracy: 1.0
+targeting:
+  max-targets: 1
+  line-of-sight: true
+
+ammo:
+  required: true
+  items:
+    - guided
+  rounds-per-shot: 1
+
+effects:
+  particle: NONE
+  shoot-sound: "minecraft:entity.firework_rocket.launch"
+  shoot-volume: 0.8
+  shoot-pitch: 1.2
+  hit-sound: ""
+
+# Every number here may also be set by a level of the unit file (with the same name).
+homing_missile:
+  speed: 0.2
+  flight-ticks: 240
+  hit-radius: 1.0
+  # Explodes where it is when its target dies on the way. A target that left, became a friend or went where it may
+  # not be hurt makes the missile fall away quietly; it never turns towards anyone else
+  self-destruct: true
+  # false = the missile does no damage at all (as the original with its explosion off)
+  explosion: true
+  splash-radius: 3
+  splash-hits: VALID_TARGETS
+  break-blocks: false
+  set-fire: false
+  block-power: 1
+  trail-particle: FIREWORK
+  blast:
+    particle: EXPLOSION
+    particle-count: 3
+    sound: "minecraft:entity.generic.explode"
+    volume: 1.0
+    pitch: 1.2

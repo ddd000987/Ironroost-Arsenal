@@ -1,0 +1,30 @@
+# A weapon: what fires and how. The shield generator drone (drones/shield_generator.yml) uses it; any unit file may
+# override a value below for its own type. The numbers are those of the original shield generator drone.
+id: shield_generator
+# How it works: shield (when an entity hurts the owner, it takes a share of that hit, then rests)
+behavior: shield
+damage-type: "minecraft:magic"
+
+# damage: here the share of a hit the shield takes, between min and max (0.2 = 20 %; bonus-roll-chance 1 = always
+# rolls). It is taken off the hit before armour
+damage:
+  min: 0.20
+  max: 0.30
+  bonus-roll-chance: 1.0
+# How long it rests after taking part of a hit (the original's 8 seconds)
+cooldown-ticks: 160
+accuracy: 1.0
+
+ammo:
+  required: true
+  items:
+    - shield_cell
+  # Rounds used each time it takes part of a hit (only when the hit really happened)
+  rounds-per-shot: 1
+
+effects:
+  particle: ENCHANT
+  shoot-sound: "minecraft:entity.experience_orb.pickup"
+  shoot-volume: 0.8
+  shoot-pitch: 2.0
+  hit-sound: ""

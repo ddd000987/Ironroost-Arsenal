@@ -22,6 +22,7 @@ public final class ActiveDrone {
     private long lastHitTick = Long.MIN_VALUE;
     private boolean dying;
     private long nextRegen = Long.MIN_VALUE;
+    private long shieldReady = Long.MIN_VALUE;
 
     ActiveDrone(Drone drone, long generation, DroneBodies.Body body) {
         this.drone = drone;
@@ -46,6 +47,9 @@ public final class ActiveDrone {
     void setLastHitTick(long t) { lastHitTick = t; }
     long nextRegen() { return nextRegen; }
     void setNextRegen(long t) { nextRegen = t; }
+    /** The tick from which a shield may take part of a hit again. */
+    long shieldReady() { return shieldReady; }
+    void setShieldReady(long t) { shieldReady = t; }
     boolean dying() { return dying; }
     void setDying() { dying = true; }
 }

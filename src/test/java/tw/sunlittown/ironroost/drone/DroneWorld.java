@@ -102,6 +102,48 @@ final class DroneWorld {
         return drones().player(p.id).drone("machine_gun");
     }
 
+    /** The player's drone of this type, unlocked for them by an admin first. */
+    Drone unlock(Mocks.TestPlayer p, String type) {
+        DronesCore.Answer a = drones().unlock(p.player, type);
+        if (!a.ok()) {
+            throw new AssertionError("unlock refused: " + a.key());
+        }
+        return drones().player(p.id).drone(type);
+    }
+
+    ActiveDrone summon(Mocks.TestPlayer p, String type) {
+        DronesCore.Answer a = drones().summon(p.player, type);
+        if (!a.ok()) {
+            throw new AssertionError("summon refused: " + a.key());
+        }
+        return drones().activeOf(p.player);
+    }
+
+    /** Puts this many items of an ammo kind into a drone (as if loaded from an inventory). */
+    long give(Drone d, String kind, long items) {
+        return tw.sunlittown.ironroost.ammo.AmmoLedger.credit(d.ammo(), core.turrets().ammo().catalog().get(kind), items);
+    }
+
+    /** Changes a file in the plugin folder and reloads; returns the reload's problems. */
+    java.util.List<String> edit(String path, String from, String to) {
+        try {
+            java.nio.file.Path f = platform.dataFolder.resolve(path);
+            String text = java.nio.file.Files.readString(f);
+            if (!text.contains(from)) {
+                throw new AssertionError(path + " has no '" + from + "'");
+            }
+            java.nio.file.Files.writeString(f, text.replace(from, to));
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+        return core.turrets().reload();
+    }
+
+    /** Lands every turret shell in the air. */
+    void landShells() {
+        platform.visuals.landAll();
+    }
+
     ActiveDrone summon(Mocks.TestPlayer p) {
         DronesCore.Answer a = drones().summon(p.player, "machine_gun");
         if (!a.ok()) {
