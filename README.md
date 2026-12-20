@@ -21,7 +21,7 @@ manages the trusted list, loads ammo, upgrades and repairs it. Drones fly beside
 nearby targets with the same ammo and targeting rules.
 
 **Status: 1.0.0, the first complete version.** Every feature of both original plugins that was planned is in, with
-811 automated tests (plus 57 more against real MySQL 8.0 and MariaDB 10.11 databases). Only part of it has been tried
+841 automated tests (plus 57 more against real MySQL 8.0 and MariaDB 10.11 databases). Only part of it has been tried
 on a real server so far (see [Known limits](#known-limits)), so try it on a test server before a live one.
 
 ![The /ir status page on a Paper 26.4 test server](docs/images/status.png)
@@ -860,8 +860,8 @@ things. There is no API for adding turret weapons yet. The full reference, with 
 
 - Version 0.7.0 (turrets and the machine-gun drone) was tried on a real Paper 26.4 test server. The nine drone types
   added in 0.8.0, the shop, levels, menus, placeholders and API added in 0.9.0, and the changes of 1.0.0 were only
-  tested automatically on a simulated server (all 811 tests pass) and against real MySQL 8.0.46 and MariaDB 10.11.14
-  databases (868 tests each, two or three plugin copies sharing one database), not yet on a real server. Try a new
+  tested automatically on a simulated server (all 841 tests pass) and against real MySQL 8.0.46 and MariaDB 10.11.14
+  databases (898 tests each, two or three plugin copies sharing one database), not yet on a real server. Try a new
   version on a test server first; the checklists are in `docs/real-server-test-m07.md`, `-m08.md` and `-m09.md`.
 - A server that already has `drones/` files from 0.7.0 or 0.8.0 keeps them as they are, so it has no drone levels,
   head per level or shop prices. The console names each such file at start and on `/ir reload`; rename it (keep your

@@ -9,13 +9,13 @@ and fixed random numbers, and, for the storage cases, against real databases.
 
 | Run | Result |
 | --- | --- |
-| `mvn -B clean verify` (JDK 25, Paper API 26.4 built from Paper `b714792`, PlaceholderAPI 2.12.4 `27ec162`) | exit 0, 811 tests, 0 failures, 0 errors, 0 skipped |
-| `mvn -B -Pmysql test` against MariaDB 10.11.14 | exit 0, 868 tests, 0 failures, 0 errors, 0 skipped |
-| `mvn -B -Pmysql test` against MySQL 8.0.46 | exit 0, 868 tests, 0 failures, 0 errors, 0 skipped |
+| `mvn -B clean verify` (JDK 25, Paper API 26.4 built from Paper `b714792`, PlaceholderAPI 2.12.4 `27ec162`) | exit 0, 841 tests, 0 failures, 0 errors, 0 skipped |
+| `mvn -B -Pmysql test` against MariaDB 10.11.14 | exit 0, 898 tests, 0 failures, 0 errors, 0 skipped |
+| `mvn -B -Pmysql test` against MySQL 8.0.46 | exit 0, 898 tests, 0 failures, 0 errors, 0 skipped |
 | Real Paper 26.4 server | 0.7.0 started and ran on the owner's test server (`/ir status` shown in the README). 0.8.0, 0.9.0 and 1.0.0 have not been started on a real server yet |
 
 No test was removed or weakened to get these results. The 57 tests that need a database run only with `-Pmysql`; the
-other 811 run in every build.
+other 841 run in every build.
 
 ## Required cases (plan 10.1)
 
@@ -47,8 +47,12 @@ other 811 run in every build.
 | S02 | SQLite and MySQL: failing writes, stop, restart, broken files, failing queries | `RepositoryContractTest`, `StaleWriteTest`, `WriteSpoolTest` (SQLite and MySQL) | |
 
 The asset conservation rule (start + loaded + given − used − withdrawn − stated losses = end, per source) is checked in
-`AmmoTest`, `ammo/AmmoLedgerContractTest` and `ActionCostTest`. A random operation-sequence test with a printed seed
-(plan 10.1, last paragraph) was not written; the cases above are fixed sequences.
+`AmmoTest`, `ammo/AmmoLedgerContractTest` and `ActionCostTest`. `drone/AmmoConservationSequenceTest` (plan 10.1, last
+paragraph) runs 30 random sequences of 100 steps each with one player, one turret and one drone sharing one ammo kind:
+putting in, taking out, firing, restarting the server, leaving and rejoining, and picking up a turret. After every step
+it counts the rounds the player owns (inventory, items handed over or dropped, the turret and the drone): only firing
+lowers the count (by at least one round per hit) and picking up a turret loses at most the part of an item it held.
+A failure prints the seed and every step. Before 1.0.0 it was also run with 240 seeds of 150 steps: no failure.
 
 ## Several servers (plan 10.3)
 

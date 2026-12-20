@@ -3,8 +3,8 @@
 The merge plan's checklist before a release (plan section 11.1), filled in for Ironroost 1.0.0 on 2026-12-20.
 `[x]` is done and checked, `[~]` is done in part (what is missing is written next to it), `[ ]` is not done.
 
-- [x] **Clean build.** `mvn -B clean verify`: exit 0, 811 tests, 0 failures, 0 errors, 0 skipped. With `-Pmysql`:
-  868 tests, all passing, against MariaDB 10.11.14 and against MySQL 8.0.46. No case could not be run. No original
+- [x] **Clean build.** `mvn -B clean verify`: exit 0, 841 tests, 0 failures, 0 errors, 0 skipped. With `-Pmysql`:
+  898 tests, all passing, against MariaDB 10.11.14 and against MySQL 8.0.46. No case could not be run. No original
   test was lost: the 296 SunlitTurrets tests and 22 BattleDrones tests of the baseline are kept or mapped one by one
   (`docs/merge-inventory.md`).
 - [x] **The jar.** `Ironroost-1.0.0.jar` (1,143,830 bytes, 593 entries) has one `plugin.yml` (version `1.0.0`, main
