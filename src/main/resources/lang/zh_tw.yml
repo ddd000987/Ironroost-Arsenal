@@ -318,6 +318,208 @@ menu:
       name: "<red>取消"
       lore: []
 
+  home:
+    title: "<dark_gray>Ironroost"
+    turrets:
+      name: "<gold>你的砲塔"
+      lore:
+        - "<gray>在聊天欄列出你的砲塔。"
+    drones:
+      name: "<aqua>你的無人機"
+      lore:
+        - "<gray>放出、升級與照顧你的無人機。"
+    shop:
+      name: "<green>無人機商店"
+      lore:
+        - "<gray>購買無人機。"
+    close:
+      name: "<red>關閉"
+  drones:
+    title: "<dark_gray>你的無人機"
+    entries:
+      name: "<type> <gray>（<level>/<max_level> 級）"
+      lore:
+        - "<gray>血量：<white><health></white>/<max>"
+        - "<gray>彈藥：<white><ammo></white>/<capacity>"
+        - "<gray>狀態：<state>"
+        - ""
+        - "<yellow>左鍵：<white>放出／收回"
+        - "<yellow>右鍵：<white>這台無人機的頁面"
+      syncing:
+        name: "<yellow>正在同步你的無人機資料…"
+        lore: []
+      none:
+        name: "<gray>你還沒有無人機"
+        lore:
+          - "<gray>到商店買一台吧。"
+    shop:
+      name: "<green>無人機商店"
+      lore: []
+    friends:
+      name: "<aqua>好友名單"
+      lore:
+        - "<gray>你的無人機不會攻擊好友。"
+    close:
+      name: "<red>關閉"
+    prev:
+      name: "<yellow>上一頁"
+      lore:
+        - "<gray>第 <page>/<pages> 頁"
+    next:
+      name: "<yellow>下一頁"
+      lore:
+        - "<gray>第 <page>/<pages> 頁"
+  drone:
+    title: "<dark_gray>無人機：<drone>"
+    info:
+      name: "<type> <gray>（<level>/<max_level> 級）"
+      lore:
+        - "<gray>血量：<white><health></white>/<max>"
+        - "<gray>彈藥：<white><ammo></white>/<capacity>"
+        - "<gray>射程：<white><range></white> 格，傷害 <white><damage>"
+        - "<gray>群組：<white><group>"
+        - "<gray>狀態：<state><gray>，<peace>"
+      unknown:
+        name: "<red>你沒有這台無人機"
+        lore: []
+    activate:
+      "on":
+        name: "<green>已放出 <gray>（點擊：收回）"
+        lore: []
+      "off":
+        name: "<gray>已收回 <gray>（點擊：放出）"
+        lore: []
+    park:
+      "on":
+        name: "<yellow>停泊中 <gray>（點擊：跟隨我）"
+        lore: []
+      "off":
+        name: "<white>跟隨中 <gray>（點擊：停在這裡）"
+        lore:
+          - "<gray>價格：<price>"
+    load:
+      name: "<green>裝填彈藥"
+      lore:
+        - "<gray>把身上的彈藥裝進去。"
+    unload:
+      name: "<yellow>取出彈藥"
+      lore:
+        - "<gray>把裝進去的彈藥拿出來。"
+    upgrade:
+      name: "<aqua>升到 <next> 級"
+      lore:
+        - "<gray>射程：<white><range></white> → <aqua><range_next>"
+        - "<gray>傷害：<white><damage></white> → <aqua><damage_next>"
+        - "<gray>血量：<white><health></white> → <aqua><health_next>"
+        - "<gray>彈藥上限：<white><ammo></white> → <aqua><ammo_next>"
+        - "<gray>價格："
+      denied:
+        name: "<red>升到 <next> 級"
+      max:
+        name: "<gold>已達最高等級"
+        lore:
+          - "<gray>等級 <white><level></white>/<max_level>"
+    repair:
+      name: "<green>維修 <gray>（+<health> 血量）"
+      lore:
+        - "<gray>缺少：<white><missing>"
+        - "<gray>價格：<price>"
+      denied:
+        name: "<red>維修"
+      full:
+        name: "<gray>沒有受損"
+        lore: []
+    target-players:
+      "on":
+        name: "<green>攻擊玩家"
+        lore: []
+      "off":
+        name: "<gray>不攻擊玩家"
+        lore: []
+    target-monsters:
+      "on":
+        name: "<green>攻擊怪物"
+        lore: []
+      "off":
+        name: "<gray>不攻擊怪物"
+        lore: []
+    target-animals:
+      "on":
+        name: "<green>攻擊動物"
+        lore: []
+      "off":
+        name: "<gray>不攻擊動物"
+        lore: []
+    target-others:
+      "on":
+        name: "<green>攻擊其他生物"
+        lore: []
+      "off":
+        name: "<gray>不攻擊其他生物"
+        lore: []
+    peacekeeping:
+      "on":
+        name: "<white>維和模式：開"
+        lore:
+          - "<gray>只攻擊先動手的玩家。"
+      "off":
+        name: "<gray>維和模式：關"
+        lore:
+          - "<gray>攻擊所有可攻擊的玩家（需開啟攻擊玩家）。"
+    back:
+      name: "<yellow>返回"
+  drone-shop:
+    title: "<dark_gray>無人機商店"
+    entries:
+      name: "<type>"
+      lore:
+        - "<gray>最高 <white><max_level></white> 級"
+        - "<yellow>點擊購買。<gray>價格："
+      owned:
+        name: "<type> <green>（已擁有）"
+        lore: []
+      denied:
+        name: "<type>"
+        lore:
+          - "<gray>最高 <white><max_level></white> 級"
+          - "<gray>價格："
+      syncing:
+        name: "<yellow>正在同步你的無人機資料…"
+        lore: []
+      none:
+        name: "<gray>沒有販售的無人機"
+        lore: []
+    back:
+      name: "<yellow>返回"
+    prev:
+      name: "<yellow>上一頁"
+      lore:
+        - "<gray>第 <page>/<pages> 頁"
+    next:
+      name: "<yellow>下一頁"
+      lore:
+        - "<gray>第 <page>/<pages> 頁"
+  drone-friends:
+    title: "<dark_gray>你的無人機好友"
+    entries:
+      name: "<white><player>"
+      lore:
+        - "<red>點擊移出名單。"
+    info:
+      name: "<aqua>好友名單"
+      lore:
+        - "<gray>新增好友：<white>/ir drone trust <玩家>"
+        - "<gray>你的無人機不會攻擊好友。"
+    back:
+      name: "<yellow>返回"
+    prev:
+      name: "<yellow>上一頁"
+      lore:
+        - "<gray>第 <page>/<pages> 頁"
+    next:
+      name: "<yellow>下一頁"
+      lore:
+        - "<gray>第 <page>/<pages> 頁"
 item:
   # 升級過的砲塔物品上多一行，寫著它的等級
   level-line: "<aqua>等級 <level>"
@@ -338,6 +540,7 @@ ammo:
   withdrawn-all: "<green>拿出 <white><amount></white> 個彈藥，砲塔剩 <white><total></white> 發。"
   empty-notice: "<yellow>你在 <world> <x> <y> <z> 的砲塔（編號 <id>）沒有彈藥了。"
   busy: "<yellow>砲塔正在忙，請稍後再試。"
+  changed-elsewhere: "<yellow>這座砲塔剛剛在別處被修改，所以沒有取出任何東西，請再試一次。"
   storage-busy: "<yellow>砲塔的資料暫時存不進去，所以彈藥還不能拿出來，請稍後再試。"
   inventory-full: "<yellow>你的背包放不下這些彈藥，它們留在砲塔裡。"
 
@@ -408,7 +611,7 @@ usage:
   setlevel: "<red>用法：/<label> setlevel <編號> <等級>"
   setammo: "<red>用法：/<label> setammo <編號> <發數>"
   sethealth: "<red>用法：/<label> sethealth <編號> <血量|full>"
-  list: "<red>用法：/<label> list <玩家|all> [頁數]"
+  list: "<red>用法：/<label> list <玩家|all|network> [頁數]"
   info: "<red>用法：/<label> info <編號>"
   tp: "<red>用法：/<label> tp <編號>"
   remove: "<red>用法：/<label> remove <編號>"
@@ -417,8 +620,15 @@ usage:
   trusted: "<red>用法：/<label> trusted <編號>"
   pardon: "<red>用法：/<label> pardon <玩家>"
 
+root-ammo:
+  header: "<gold>彈藥種類（ammo.yml）："
+  line: "<yellow><id></yellow> <gray>– <item> <gray>（<material>），每個 <white><rounds></white> 發"
+  give: "<gray>用 <yellow>/ir turret giveammo <玩家> <彈藥> [數量]</yellow> 給予彈藥。"
 root-help:
   header: "<gold>Ironroost 指令："
+  menu: "<yellow>/<label></yellow> <gray>主選單（砲塔、無人機、商店）"
+  shop: "<yellow>/<label> shop</yellow> <gray>無人機商店"
+  ammo: "<yellow>/<label> ammo</yellow> <gray>彈藥種類"
   help: "<yellow>/<label> help</yellow> <gray>這份清單"
   turret: "<yellow>/<label> turret help</yellow> <gray>砲塔指令"
   drone: "<yellow>/<label> drone help</yellow> <gray>無人機指令"
@@ -434,7 +644,7 @@ help:
   setammo: "<yellow>/<label> setammo <編號> <發數></yellow> <gray>直接設定砲塔彈藥（這樣給的不能拿出來）"
   sethealth: "<yellow>/<label> sethealth <編號> <血量|full></yellow> <gray>直接設定砲塔血量"
   types: "<yellow>/<label> types</yellow> <gray>列出所有砲塔種類"
-  list: "<yellow>/<label> list [玩家|all] [頁數]</yellow> <gray>列出砲塔"
+  list: "<yellow>/<label> list [玩家|all|network] [頁數]</yellow> <gray>列出砲塔"
   info: "<yellow>/<label> info [編號]</yellow> <gray>看砲塔資料（不填就看眼前那座）"
   tp: "<yellow>/<label> tp <編號></yellow> <gray>傳送到砲塔"
   remove: "<yellow>/<label> remove [編號]</yellow> <gray>移除砲塔（不填就移除眼前那座）"
@@ -473,6 +683,10 @@ list:
   empty: "<gray>沒有砲塔。"
   line: "<yellow><id></yellow> <type> <gray><owner> · <world> <x> <y> <z> · <state>"
   next-page: "<gray>下一頁：/<label> list <who><next>"
+  network: "所有伺服器"
+  network-line: "<yellow><id></yellow> <type> <gray>Lv <level> · <owner> · <white><server></white> <world> <x> <y> <z>"
+  network-unavailable: "<red>資料庫目前沒有開啟，請稍後再試。"
+  network-failed: "<red>無法從資料庫讀取砲塔清單：<error>"
 
 info:
   header: "<gold>砲塔 <white><id>"
@@ -746,10 +960,71 @@ drone:
   locked-now: "<green>已鎖定 <player> 的 <type> 無人機。"
   controller-given: "<green>已給 <player> 一個無人機控制器。"
   info-none: "<gray>你還沒有無人機。"
-  info-line: "<type> <gray>等級 <white><level></white>，生命 <white><health></white>/<max>，彈藥 <white><ammo></white>/<capacity> <gray>（<state><gray>）"
+  info-line: "<type> <gray>等級 <white><level></white>/<max_level>，生命 <white><health></white>/<max>，彈藥 <white><ammo></white>/<capacity> <gray>（<state><gray>，<peace><gray>）"
   state-out: "<green>出動中"
   state-ready: "<white>待命"
   state-locked: "<red>未解鎖"
+  price-free: "<green>免費"
+  server-full: "<red>這台伺服器同時能放出的無人機（<max> 台）已經滿了，請稍後再試。"
+  info-group: "<gray>群組：<white><group>"
+  info-peace-on: "<white>維和"
+  info-peace-off: "<gray>攻擊"
+  list-header: "<gold><player> 的無人機："
+  pruned: "<green>清掉了 <white><count></white> 個殘留的無人機身體。"
+  killed: "<gold>你的<type><gold>擊殺了 <red><target>"
+  low-health: "<red>你的<type><red>只剩 <white><percent>%</white> 血量。"
+  low-ammo: "<yellow>你的<type><yellow>只剩 <white><percent>%</white> 彈藥。"
+  out-of-ammo: "<red>你的<type><red>沒有彈藥了。"
+  hotkey:
+    choose: "<yellow>請先選一台無人機：/ir drone activate <type> 或 /ir drone menu。"
+  move:
+    not-parked: "<yellow>只有停泊中或固定式的無人機能移到你身邊。"
+    moved: "<green>你的無人機來到你身邊了。"
+  shop:
+    not-sold: "<red><type><red>沒有在這裡販售。"
+    no-permission: "<red>你不能購買<type><red>。"
+    owned: "<yellow>你已經有<type><yellow>了。"
+    payment-unavailable: "<red>現在不能購買<type><red>：這台伺服器無法支付它的價格。"
+    cant-afford: "<red>你付不起<type><red>：<price>"
+    cancelled: "<red>購買<type><red>被中止了。"
+    bought: "<green>你買下了<type><green>！用 /ir drone activate 放出它。"
+  upgrade:
+    max-level: "<yellow>你的<type><yellow>已經是最高等級（<level>）。"
+    no-permission: "<red>你不能升級無人機。"
+    level-permission: "<red>你不能把<type><red>升到 <level> 級。"
+    payment-unavailable: "<red>現在不能購買 <level> 級：這台伺服器無法支付它的價格。"
+    cant-afford: "<red>你付不起 <level> 級：<price>"
+    cancelled: "<red>升級被中止了。"
+    done: "<green>你的<type><green>現在是 <white><level></white>/<max> 級！"
+  repair:
+    disabled: "<red>這台伺服器不能維修無人機。"
+    full: "<yellow>你的<type><yellow>沒有受損。"
+    no-permission: "<red>你不能維修無人機。"
+    recently-hit: "<yellow>你的無人機剛被攻擊，<white><seconds></white> 秒後才能維修。"
+    payment-unavailable: "<red>這台伺服器現在無法支付維修費用。"
+    cant-afford: "<red>你付不起維修費（<price>）。"
+    done: "<green>你的<type><green>修好了（<white><health></white>/<max>），花費 <price>。"
+    done-partial: "<green>你的<type><green>修好了一部分（<white><health></white>/<max>），花費 <price>。"
+  cost:
+    payment-unavailable: "<red>現在不能<action>：這台伺服器無法支付它的價格。"
+    cant-afford: "<red>你付不起<action>的費用：<price>"
+    action:
+      park: "停泊無人機"
+      pursue: "追擊目標"
+      swap: "用按鍵收回無人機"
+  peacekeeping:
+    disabled: "<red>這台伺服器關閉了維和模式。"
+    no-toggle: "<red>只有管理員能切換維和模式。"
+    "on": "<green>你的<type><green>進入維和模式：只攻擊先動手的玩家。"
+    "off": "<green>你的<type><green>離開維和模式。"
+  admin:
+    failed: "<red>沒有成功：<error>"
+    online-elsewhere: "<yellow><player> 現在在伺服器 <white><server></white>；請到那台執行（或等他離線）。"
+    busy: "<yellow><player> 的資料同時被修改了，請再試一次。"
+    unlocked-offline: "<green><player> 已解鎖 <type>（已存檔，上線就有）。"
+    locked-offline: "<green><player> 的 <type> 無人機已鎖定（已存檔）。"
+    level-set: "<green><player> 的 <type> 無人機現在是 <white><level></white> 級。"
+    group-set: "<green><player> 的無人機群組設為 <white><group></white> <gray>（目前使用：<effective>）。"
   controller:
     not-held: ""
     other-hand: ""
@@ -773,6 +1048,16 @@ drone:
       - "<gray>右鍵：放開目標"
       - "<gray>Shift + 左鍵：追擊目標"
   help:
+    menu: "<yellow>/<label> menu</yellow> <gray>用選單管理你的無人機"
+    move: "<yellow>/<label> move</yellow> <gray>把停泊的無人機叫到身邊"
+    peacekeeping: "<yellow>/<label> peacekeeping [on|off] [型號]</yellow> <gray>只攻擊先動手的玩家"
+    shop: "<yellow>/<label> shop</yellow> <gray>購買無人機（/<label> buy <型號>）"
+    upgrade: "<yellow>/<label> upgrade [型號]</yellow> <gray>把無人機升一級"
+    repair: "<yellow>/<label> repair [型號]</yellow> <gray>付費維修無人機"
+    setlevel: "<yellow>/<label> setlevel <玩家> <型號> <等級></yellow> <gray>設定玩家無人機的等級"
+    group: "<yellow>/<label> group <玩家> <群組></yellow> <gray>設定玩家的無人機群組"
+    list: "<yellow>/<label> list [玩家]</yellow> <gray>查看玩家的無人機"
+    prune: "<yellow>/<label> prune</yellow> <gray>清除殘留的無人機身體"
     activate: "<yellow>/<label> activate <種類></yellow> <gray>放出你的無人機"
     deactivate: "<yellow>/<label> deactivate</yellow> <gray>收回你的無人機"
     park: "<yellow>/<label> park</yellow> <gray>停在這裡／恢復跟隨"
@@ -784,6 +1069,17 @@ drone:
     unlock: "<yellow>/<label> unlock|lock <玩家> <種類></yellow> <gray>為玩家解鎖或鎖定無人機"
     controller: "<yellow>/<label> controller [玩家]</yellow> <gray>給無人機控制器"
   usage:
+    menu: "<gray>請用 <yellow>/<label> menu</yellow>。"
+    move: "<gray>請用 <yellow>/<label> move</yellow>。"
+    peacekeeping: "<gray>請用 <yellow>/<label> peacekeeping [on|off] [型號]</yellow>。"
+    shop: "<gray>請用 <yellow>/<label> shop</yellow>。"
+    buy: "<gray>請用 <yellow>/<label> buy <型號></yellow>。"
+    upgrade: "<gray>請用 <yellow>/<label> upgrade [型號]</yellow>。"
+    repair: "<gray>請用 <yellow>/<label> repair [型號]</yellow>。"
+    setlevel: "<gray>請用 <yellow>/<label> setlevel <玩家> <型號> <等級></yellow>。"
+    group: "<gray>請用 <yellow>/<label> group <玩家> <群組></yellow>（小寫英文字母、數字、_ 與 -）。"
+    list: "<gray>請用 <yellow>/<label> list <玩家></yellow>。"
+    prune: "<gray>請用 <yellow>/<label> prune</yellow>。"
     help: "<gray>請用 <yellow>/<label> help</yellow>。"
     activate: "<gray>請用 <yellow>/<label> activate <種類></yellow>。"
     deactivate: "<gray>請用 <yellow>/<label> deactivate</yellow>。"
@@ -795,6 +1091,6 @@ drone:
     untrust: "<gray>請用 <yellow>/<label> untrust <玩家></yellow>。"
     trusted: "<gray>請用 <yellow>/<label> trusted</yellow>。"
     target: "<gray>請用 <yellow>/<label> target <players|monsters|animals|others> <on|off> [種類]</yellow>。"
-    unlock: "<gray>請用 <yellow>/<label> drone unlock <玩家> <種類></yellow>。"
-    lock: "<gray>請用 <yellow>/<label> drone lock <玩家> <種類></yellow>。"
+    unlock: "<gray>請用 <yellow>/<label> unlock <玩家> <種類></yellow>。"
+    lock: "<gray>請用 <yellow>/<label> lock <玩家> <種類></yellow>。"
     controller: "<gray>請用 <yellow>/<label> controller [玩家]</yellow>。"

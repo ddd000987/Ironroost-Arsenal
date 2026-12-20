@@ -17,6 +17,7 @@ import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -71,8 +72,13 @@ public final class DroneListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onClickEntity(PlayerInteractEntityEvent e) {
-        if (bodies().tagOf(e.getRightClicked()) != null) {
+        DroneBodies.Tag tag = bodies().tagOf(e.getRightClicked());
+        if (tag != null) {
             e.setCancelled(true);
+            // the owner sneaking and right-clicking their own drone opens its menu (BattleDrones' drone-click)
+            if (e.getHand() == EquipmentSlot.HAND && e.getPlayer().isSneaking() && drones.bodyClicked(tag, e.getPlayer())) {
+                return;
+            }
         }
         Player p = e.getPlayer();
         boolean offHand = e.getHand() == EquipmentSlot.OFF_HAND;
@@ -179,6 +185,23 @@ public final class DroneListener implements Listener {
         if (e.getEntity() instanceof Player p) {
             drones.shieldDone(p, e.isCancelled() || e.getFinalDamage() <= 0);
         }
+    }
+
+    // ------------------------------------------------------------------ the swap-hands key
+
+    /** Sneak + swap hands (F) brings out the drone used last or puts away the one out (config.yml drones.hotkey). */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onSwapHands(PlayerSwapHandItemsEvent e) {
+        Player p = e.getPlayer();
+        if (drones.settings().players().hotkeySneak() && !p.isSneaking()) {
+            return;
+        }
+        DronesCore.Answer a = drones.hotkey(p);
+        if (a == null) {
+            return;
+        }
+        e.setCancelled(true);
+        drones.tell(p, a);
     }
 
     // ------------------------------------------------------------------ the owner

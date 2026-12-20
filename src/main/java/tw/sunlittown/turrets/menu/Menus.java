@@ -171,8 +171,15 @@ public final class Menus {
         return build(viewer, turret, page, 0);
     }
 
+    /** How a page's context (a drone type) is named in its title ({@code <drone>}); set by the drone part. */
+    public java.util.function.Function<String, Object> contextName = c -> c == null ? "" : c;
+
     public MenuView build(Player viewer, Turret turret, String page, int pageIndex) {
-        MenuSession session = new MenuSession(this, viewer, turret, pageIndex);
+        return build(viewer, turret, page, pageIndex, null);
+    }
+
+    public MenuView build(Player viewer, Turret turret, String page, int pageIndex, String context) {
+        MenuSession session = new MenuSession(this, viewer, turret, pageIndex, context);
         ConfigurationSection p = layout.getConfigurationSection(page);
         if (p == null) {
             p = layout.createSection(page);
@@ -181,8 +188,10 @@ public final class Menus {
         Lang lang = session.lang();
         MenuView view = new MenuView(page, lang.get("menu." + page + ".title",
                 "type", type == null ? lang.get("unknown-type", "type", turret == null ? "" : turret.typeId()) : lang.typeName(type),
-                "owner", turret == null ? "" : turret.ownerName()), p.getInt("rows", 3), turret);
+                "owner", turret == null ? viewer.getName() : turret.ownerName(), "drone", contextName.apply(context)),
+                p.getInt("rows", 3), turret);
         view.setPageIndex(pageIndex);
+        view.setContext(context);
         String filler = p.getString("filler", "");
         if (filler != null && !filler.isBlank()) {
             view.setFiller(platform.icons().icon(filler, net.kyori.adventure.text.Component.text(" "), List.of(), false));
@@ -238,7 +247,11 @@ public final class Menus {
     }
 
     public void open(Player viewer, Turret turret, String page, int pageIndex) {
-        platform.openMenu(viewer, build(viewer, turret, page, pageIndex));
+        open(viewer, turret, page, pageIndex, null);
+    }
+
+    public void open(Player viewer, Turret turret, String page, int pageIndex, String context) {
+        platform.openMenu(viewer, build(viewer, turret, page, pageIndex, context));
     }
 
     /** For tests and features: the factories of a page. */

@@ -1,5 +1,5 @@
 # A drone type: It fires missiles that follow their target.
-# A player gets it unlocked (for now: /ir drone unlock <player> faf_missile) and summons it with /ir drone activate faf_missile, and it follows them and fires at what they allow (monsters by default).
+# A player gets it unlocked (bought with /ir drone buy faf_missile, or unlocked by an admin) and summons it with /ir drone activate faf_missile, and it follows them and fires at what they allow (monsters by default).
 # Settings you leave out use their defaults; numbers you leave out come from the weapon (weapons/faf_missile.yml).
 # The numbers are those of the original f&f missile drone.
 id: faf_missile
@@ -48,6 +48,19 @@ dead:
   unlocked: false
   keep-ammo: false
 
+# ---- Buying and other prices ---- (see drones/machine_gun.yml)
+shop:
+  enabled: true
+  cost:
+    money: 100
+# costs:
+#   park:
+#     money: 50
+#   pursue:
+#     money: 200
+#   swap:
+#     money: 100
+
 # ---- Numbers per group and level ---- (see drones/machine_gun.yml)
 # A level may also set any number of its weapon's own section (for example splash-radius).
 scan-interval-ticks: 20
@@ -59,3 +72,39 @@ groups:
         range: 15
         max-ammo: 128
         health: 50
+      2:
+        range: 18
+        max-ammo: 256
+        health: 65
+        damage:
+          min: 2
+          max: 7
+        cooldown-ticks: 64
+        wear-every-rounds: 4
+        regen-amount: 1
+        regen-seconds: 12
+        speed: 0.25
+        flight-ticks: 300
+        splash-radius: 3
+        appearance:
+          head-texture: "https://textures.minecraft.net/texture/d07cd4c9b804afe6b6cd94c005be599d4aa5885d49636fde097bb267f4f69111"
+        cost:
+          money: 1000
+      3:
+        range: 22
+        max-ammo: 384
+        health: 75
+        damage:
+          min: 3
+          max: 9
+        cooldown-ticks: 58
+        wear-every-rounds: 6
+        regen-amount: 2
+        regen-seconds: 10
+        speed: 0.3
+        flight-ticks: 400
+        splash-radius: 4
+        appearance:
+          head-texture: "https://textures.minecraft.net/texture/40f3ed6e179cc6f079ebf4348ff7cc8afa876546d1cd5c77019b71721ce60"
+        cost:
+          money: 2000

@@ -36,6 +36,14 @@ public interface Wallet {
     /** Gives money to the player (a refund). */
     Result give(Player p, double amount);
 
+    /**
+     * Puts money into an account by its name (a player's name, or an account the economy plugin keeps for the server,
+     * such as a treasury): config.yml {@code money.income-account}. Not every economy plugin has such accounts.
+     */
+    default Result deposit(String account, double amount) {
+        return Result.failed("not supported");
+    }
+
     /** The amount written the way the economy plugin writes money (for example "1,000 coins"). */
     String format(double amount);
 

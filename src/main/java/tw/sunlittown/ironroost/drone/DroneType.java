@@ -3,10 +3,12 @@ package tw.sunlittown.ironroost.drone;
 import org.bukkit.configuration.ConfigurationSection;
 import tw.sunlittown.ironroost.config.ConfigProblems;
 import tw.sunlittown.ironroost.target.Targeting;
+import tw.sunlittown.ironroost.weapon.ResolvedStats;
 import tw.sunlittown.ironroost.weapon.UnitTypeDef;
 import tw.sunlittown.turrets.type.TurretType;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Everything about a drone type that isn't a number of a level: how it flies, looks and shoots, which targets its
@@ -18,7 +20,26 @@ import java.util.List;
  */
 public record DroneType(UnitTypeDef def, Targeting targeting, Flight.Params flight, TurretType.Effects effects,
                         String damageType, String headTexture, String headMaterial, String name, Dead dead,
-                        int hitDamage, boolean stationary) {
+                        int hitDamage, boolean stationary, Map<String, List<Look>> looks) {
+
+    /** How the drone looks at one level: the head it wears and the name above it (MiniMessage, empty = none). */
+    public record Look(String headTexture, String headMaterial, String name) {
+    }
+
+    /**
+     * How the drone looks at a level of a group: the type's {@code appearance:}, with each level's own
+     * {@code appearance:} up to that one laid over it (a group the type doesn't have uses its default group).
+     */
+    public Look look(String group, int level) {
+        List<Look> list = looks.get(group == null ? ResolvedStats.DEFAULT_GROUP : group);
+        if (list == null) {
+            list = looks.get(ResolvedStats.DEFAULT_GROUP);
+        }
+        if (list == null || list.isEmpty()) {
+            return new Look(headTexture, headMaterial, name);
+        }
+        return list.get(Math.max(0, Math.min(level, list.size()) - 1));
+    }
 
     /**
      * What happens when the drone is destroyed (by hits or by wear).
@@ -58,7 +79,23 @@ public record DroneType(UnitTypeDef def, Targeting targeting, Flight.Params flig
             problems.add(ConfigProblems.format(file, "hit-damage", hit, "can't be negative; using 1"));
             hit = 1;
         }
+        Look base = new Look(texture == null ? "" : texture, material, name == null ? "" : name);
+        Map<String, List<Look>> looks = new java.util.LinkedHashMap<>();
+        for (Map.Entry<String, List<tw.sunlittown.ironroost.weapon.StatValues>> g : def.groups().entrySet()) {
+            ConfigurationSection lv = DronePrices.levelsSection(s, g.getKey());
+            List<Look> list = new java.util.ArrayList<>();
+            Look now = base;
+            for (int level = 1; level <= g.getValue().size(); level++) {
+                ConfigurationSection a = lv == null ? null : lv.getConfigurationSection(level + ".appearance");
+                if (a != null) {
+                    now = new Look(a.getString("head-texture", now.headTexture()), a.getString("head-material", now.headMaterial()),
+                            a.getString("name", now.name()));
+                }
+                list.add(now);
+            }
+            looks.put(g.getKey(), List.copyOf(list));
+        }
         return new DroneType(def, targeting, flight, effects, s.getString("damage-type", "minecraft:player_attack"),
-                texture == null ? "" : texture, material, name == null ? "" : name, dead, hit, s.getBoolean("stationary", false));
+                base.headTexture(), material, base.name(), dead, hit, s.getBoolean("stationary", false), Map.copyOf(looks));
     }
 }

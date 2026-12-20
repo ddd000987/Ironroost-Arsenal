@@ -31,7 +31,8 @@ public final class FakeWallet implements Wallet {
 
     /** Treasury plus every balance: must never change. */
     public double total() {
-        return treasury + balances.values().stream().mapToDouble(Double::doubleValue).sum();
+        return treasury + balances.values().stream().mapToDouble(Double::doubleValue).sum()
+                + accounts.values().stream().mapToDouble(Double::doubleValue).sum();
     }
 
     public boolean active() {
@@ -65,6 +66,22 @@ public final class FakeWallet implements Wallet {
         balances.merge(p.getUniqueId(), amount, Double::sum);
         treasury -= amount;
         log.add("give " + p.getName() + " " + amount);
+        return new Result(true, amount, "");
+    }
+
+    /** Named accounts (money.income-account); an unknown name is refused while {@link #failDeposits} is set. */
+    public final Map<String, Double> accounts = new HashMap<>();
+    public boolean failDeposits;
+
+    @Override
+    public Result deposit(String account, double amount) {
+        if (!active || failDeposits) {
+            return Result.failed("no such account");
+        }
+        // the money comes out of the treasury, where take() put it, so total() stays the same
+        accounts.merge(account, amount, Double::sum);
+        treasury -= amount;
+        log.add("deposit " + account + " " + amount);
         return new Result(true, amount, "");
     }
 

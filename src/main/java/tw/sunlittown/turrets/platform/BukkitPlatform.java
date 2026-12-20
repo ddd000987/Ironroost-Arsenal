@@ -231,6 +231,22 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
     }
 
     @Override
+    public boolean hiddenFrom(Player viewer, Player target) {
+        for (org.bukkit.metadata.MetadataValue v : target.getMetadata("vanished")) {
+            if (v.asBoolean()) {
+                return true;
+            }
+        }
+        return viewer != null && !viewer.equals(target) && !viewer.canSee(target);
+    }
+
+    @Override
+    public <E extends org.bukkit.event.Event> E callEvent(E event) {
+        plugin.getServer().getPluginManager().callEvent(event);
+        return event;
+    }
+
+    @Override
     public void closeMenu(Player player) {
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (player.isOnline() && player.getOpenInventory().getTopInventory().getHolder(false) instanceof MenuHolder) {
@@ -572,6 +588,34 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
         meta.addItemFlags(org.bukkit.inventory.ItemFlag.values());
         item.setItemMeta(meta);
         return item;
+    }
+
+    @Override
+    public ItemStack textured(String texture, String material, Component name, List<Component> lore, boolean glow) {
+        if (texture == null || texture.isBlank()) {
+            return icon(material, name, lore, glow);
+        }
+        ItemStack item = ItemStack.of(Material.PLAYER_HEAD);
+        try {
+            org.bukkit.inventory.meta.SkullMeta meta = (org.bukkit.inventory.meta.SkullMeta) item.getItemMeta();
+            org.bukkit.profile.PlayerProfile profile = Bukkit.createPlayerProfile(UUID.nameUUIDFromBytes(
+                    texture.getBytes(java.nio.charset.StandardCharsets.UTF_8)), "ironroost_drone");
+            org.bukkit.profile.PlayerTextures textures = profile.getTextures();
+            textures.setSkin(java.net.URI.create(texture.trim()).toURL());
+            profile.setTextures(textures);
+            meta.setOwnerProfile(profile);
+            meta.displayName(name);
+            meta.lore(lore);
+            if (glow) {
+                meta.setEnchantmentGlintOverride(true);
+            }
+            meta.addItemFlags(org.bukkit.inventory.ItemFlag.values());
+            item.setItemMeta(meta);
+            return item;
+        } catch (Exception e) {
+            warnOnce("texture " + texture, "Head texture '" + texture + "' can't be used (" + e.getMessage() + "); using " + material);
+            return icon(material, name, lore, glow);
+        }
     }
 
     // ------------------------------------------------------------------ PlayerItems

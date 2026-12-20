@@ -67,6 +67,23 @@ public final class WeaponRegistry {
         list.add(new Side(kind, side));
     }
 
+    /**
+     * Adds a behavior for drones only, from another plugin (the public API): a new id whose drone side is
+     * {@code droneSide}. Returns false (nothing changed) if the id is already used.
+     */
+    public synchronized boolean registerDroneOnly(String id, Object droneSide) {
+        String key = id == null ? "" : id.toLowerCase(Locale.ROOT);
+        if (!key.matches("[a-z0-9_-]{1,32}") || behaviors.containsKey(key)) {
+            return false;
+        }
+        behaviors.put(key, new WeaponBehavior() {
+            public String id() { return key; }
+            public Set<UnitKind> kinds() { return Set.of(UnitKind.DRONE); }
+        });
+        sides.computeIfAbsent(key, k -> new java.util.ArrayList<>()).add(new Side(UnitKind.DRONE, droneSide));
+        return true;
+    }
+
     /** The behavior with this id, its kinds including those its attached sides add; null if there is none. */
     public WeaponBehavior behavior(String id) {
         if (id == null) {

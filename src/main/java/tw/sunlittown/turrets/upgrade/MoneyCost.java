@@ -93,7 +93,25 @@ public final class MoneyCost implements Cost {
 
     @Override
     public void settled(Player p) {
-        taken.remove(p.getUniqueId());
+        Double amount = taken.remove(p.getUniqueId());
+        if (amount != null) {
+            collect(platform, config.get(), amount);
+        }
+    }
+
+    /**
+     * Money a player paid for good goes into {@code money.income-account} when one is set. If the economy refuses,
+     * the money stays taken (the player paid) and a line is left for the admins.
+     */
+    public static void collect(Platform platform, MoneyConfig config, double amount) {
+        if (config == null || config.incomeAccount().isEmpty() || !(amount > 0)) {
+            return;
+        }
+        Wallet.Result r = platform.wallet().deposit(config.incomeAccount(), amount);
+        if (!r.ok()) {
+            platform.logger().warning("Putting " + platform.wallet().format(amount) + " into the income account '"
+                    + config.incomeAccount() + "' failed: " + r.error() + ". Check money.income-account in config.yml.");
+        }
     }
 
     @Override

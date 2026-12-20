@@ -98,7 +98,8 @@ class ReleaseChecksTest {
         // these are left out on purpose: they change how the game treats the admin as a player
         Set<String> notForAdmins = Set.of("ironroost.admin", "ironroost.bypass", "ironroost.turret.upgrade.free",
                 "ironroost.turret.repair.free", "ironroost.turret.ammo.infinite", "ironroost.turret.limit.vip",
-                "ironroost.turret.limit.mvp", "ironroost.turret.limit.unlimited", "ironroost.drone.ammo.infinite.machine_gun");
+                "ironroost.turret.limit.mvp", "ironroost.turret.limit.unlimited", "ironroost.drone.ammo.infinite.machine_gun",
+                "ironroost.drone.upgrade.free", "ironroost.drone.repair.free", "ironroost.drone.costs.free");
         Set<String> admin = adminChildren();
         List<String> missing = new ArrayList<>();
         for (String perm : declared()) {
@@ -165,7 +166,8 @@ class ReleaseChecksTest {
         YamlConfiguration c = bundled("config.yml");
         assertFalse(c.getBoolean("repair.enabled"), "repairs are off until the owner turns them on");
         assertTrue(c.getBoolean("money.enabled"));
-        assertTrue(c.getBoolean("money.whole-amounts"), "whole amounts by default until M09 reviews it");
+        assertFalse(c.getBoolean("money.whole-amounts"), "M09: amounts keep their decimals unless the owner asks for whole ones");
+        assertEquals("", c.getString("money.income-account"));
         assertFalse(c.getBoolean("on-hit-effects.commands.enabled"), "console commands are off");
         assertFalse(c.getBoolean("peacekeeping.default-on"));
         assertFalse(c.getBoolean("owner-offline.stop-firing"));

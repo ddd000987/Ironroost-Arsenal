@@ -18,6 +18,7 @@ public final class MenuView {
     private final Map<Integer, Button> buttons = new LinkedHashMap<>();
     private ItemStack filler;
     private int pageIndex;
+    private String context;
 
     public MenuView(String page, Component title, int rows, Turret turret) {
         this.page = page;
@@ -37,6 +38,9 @@ public final class MenuView {
     public int pageIndex() { return pageIndex; }
     public void setPageIndex(int pageIndex) { this.pageIndex = Math.max(0, pageIndex); }
     public void setFiller(ItemStack filler) { this.filler = filler; }
+    /** What else the page is about besides a turret (for drone pages: the drone type), or null. */
+    public String context() { return context; }
+    public void setContext(String context) { this.context = context; }
 
     public void put(int slot, Button button) {
         if (slot >= 0 && slot < size()) {

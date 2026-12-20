@@ -43,7 +43,7 @@ public final class Mocks {
     /** A player stand-in that remembers the messages it got and the items given to it. */
     public static final class TestPlayer {
         public final Player player;
-        public final UUID id = UUID.randomUUID();
+        public final UUID id;
         public final List<String> messages = new ArrayList<>();
         public final List<ItemStack> received = new ArrayList<>();
         public final Set<String> permissions = new HashSet<>();
@@ -58,6 +58,11 @@ public final class Mocks {
         public java.util.Locale locale = java.util.Locale.US;
 
         TestPlayer(String name) {
+            this(name, UUID.randomUUID());
+        }
+
+        public TestPlayer(String name, UUID id) {
+            this.id = id;
             player = mock(Player.class);
             when(player.getName()).thenReturn(name);
             when(player.getUniqueId()).thenReturn(id);
@@ -127,7 +132,8 @@ public final class Mocks {
             "ironroost.turret.command.help", "ironroost.turret.command.types", "ironroost.turret.command.list",
             "ironroost.turret.command.info", "ironroost.turret.command.trust", "ironroost.turret.command.untrust",
             "ironroost.turret.command.trusted", "ironroost.turret.upgrade", "ironroost.turret.repair",
-            "ironroost.drone.use", "ironroost.drone.type.all", "ironroost.drone.target.players"};
+            "ironroost.drone.use", "ironroost.drone.type.all", "ironroost.drone.target.players", "ironroost.drone.shop.all",
+            "ironroost.drone.upgrade", "ironroost.drone.repair"};
 
     public static TestPlayer player(FakePlatform platform, String name) {
         TestPlayer t = new TestPlayer(name);
@@ -141,7 +147,9 @@ public final class Mocks {
         t.with("ironroost.admin", "ironroost.turret.command.give", "ironroost.turret.command.tp",
                 "ironroost.turret.command.remove", "ironroost.turret.command.reload", "ironroost.turret.command.list.others",
                 "ironroost.turret.command.giveammo", "ironroost.turret.command.setlevel", "ironroost.turret.command.setammo",
-                "ironroost.turret.ammo.infinite.toggle", "ironroost.drone.command.unlock", "ironroost.drone.command.controller");
+                "ironroost.turret.ammo.infinite.toggle", "ironroost.drone.command.unlock", "ironroost.drone.command.controller",
+                "ironroost.drone.command.setlevel", "ironroost.drone.command.group", "ironroost.drone.command.list.others",
+                "ironroost.drone.command.prune", "ironroost.drone.bypass.limit");
         return t;
     }
 

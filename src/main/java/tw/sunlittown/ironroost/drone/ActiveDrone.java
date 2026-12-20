@@ -23,6 +23,8 @@ public final class ActiveDrone {
     private boolean dying;
     private long nextRegen = Long.MIN_VALUE;
     private long shieldReady = Long.MIN_VALUE;
+    private int healthWarned = 101;
+    private int ammoWarned = 101;
 
     ActiveDrone(Drone drone, long generation, DroneBodies.Body body) {
         this.drone = drone;
@@ -51,5 +53,10 @@ public final class ActiveDrone {
     long shieldReady() { return shieldReady; }
     void setShieldReady(long t) { shieldReady = t; }
     boolean dying() { return dying; }
+    /** The lowest health and ammo warning (percent) told since it was last above it (101 = none yet). */
+    int healthWarned() { return healthWarned; }
+    void setHealthWarned(int p) { healthWarned = p; }
+    int ammoWarned() { return ammoWarned; }
+    void setAmmoWarned(int p) { ammoWarned = p; }
     void setDying() { dying = true; }
 }

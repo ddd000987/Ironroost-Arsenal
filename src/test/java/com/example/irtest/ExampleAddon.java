@@ -1,0 +1,98 @@
+package com.example.irtest;
+
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import tw.sunlittown.ironroost.api.IronroostApi;
+import tw.sunlittown.ironroost.api.UnitView;
+import tw.sunlittown.ironroost.api.event.DroneBuyEvent;
+import tw.sunlittown.ironroost.api.event.DroneDataLoadedEvent;
+import tw.sunlittown.ironroost.api.event.TurretPlaceEvent;
+import tw.sunlittown.ironroost.api.event.TurretRemoveEvent;
+import tw.sunlittown.ironroost.api.event.UnitFireEvent;
+import tw.sunlittown.ironroost.api.event.UnitHitEvent;
+import tw.sunlittown.ironroost.api.event.UnitKillEvent;
+import tw.sunlittown.ironroost.api.event.UnitUpgradeEvent;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * A stand-in for another server's plugin that uses Ironroost: it may only use the public API (the api packages and
+ * the drone weapon interfaces) and Bukkit, which ExternalApiTest checks. In a real plugin it would get the API with
+ * {@code IronroostApi.get()} in onEnable and register itself with the plugin manager.
+ */
+public final class ExampleAddon implements Listener {
+
+    final IronroostApi api;
+    final List<String> heard = new ArrayList<>();
+    /** Drone types this addon won't let anyone buy (to show a cancelled event). */
+    final List<String> banned = new ArrayList<>();
+    int maxLevel = Integer.MAX_VALUE;
+
+    public ExampleAddon(IronroostApi api) {
+        this.api = api;
+    }
+
+    public boolean enable() {
+        return api.version().startsWith("1.") && api.registerDroneWeapon("sparkler", new SparklerWeapon());
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBuy(DroneBuyEvent e) {
+        if (banned.contains(e.type())) {
+            e.setCancelled(true);
+            heard.add("buy-refused " + e.type());
+        } else {
+            heard.add("buy " + e.type());
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onUpgrade(UnitUpgradeEvent e) {
+        if (e.toLevel() > maxLevel) {
+            e.setCancelled(true);
+        }
+        heard.add("upgrade " + e.unit().type() + " " + e.toLevel());
+    }
+
+    @EventHandler
+    public void onFire(UnitFireEvent e) {
+        heard.add("fire " + e.unit().kind() + " " + e.unit().type());
+    }
+
+    @EventHandler
+    public void onHit(UnitHitEvent e) {
+        heard.add("hit " + e.unit().type());
+    }
+
+    @EventHandler
+    public void onKill(UnitKillEvent e) {
+        heard.add("kill " + e.unit().type());
+    }
+
+    @EventHandler
+    public void onLoaded(DroneDataLoadedEvent e) {
+        heard.add("loaded " + e.drones().size());
+    }
+
+    @EventHandler
+    public void onPlace(TurretPlaceEvent e) {
+        heard.add("place " + e.turret().type());
+    }
+
+    @EventHandler
+    public void onRemove(TurretRemoveEvent e) {
+        heard.add("remove " + e.turret().type());
+    }
+
+    /** What a scoreboard plugin might show. */
+    public String describe(java.util.UUID player) {
+        StringBuilder b = new StringBuilder();
+        for (UnitView v : api.drones(player)) {
+            b.append(v.type()).append(" lv").append(v.level()).append(' ');
+        }
+        api.activeDrone(player).ifPresent(v -> b.append("out:").append(v.type()));
+        return b.toString().trim();
+    }
+}

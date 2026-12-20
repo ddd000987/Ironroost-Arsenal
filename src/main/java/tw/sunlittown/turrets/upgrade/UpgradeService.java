@@ -58,6 +58,8 @@ public final class UpgradeService {
     private final Map<String, CostKind> kinds = new LinkedHashMap<>();
     private UpgradeConfig config;
     private Map<String, List<LevelCost>> costs = Map.of();
+    /** Asked just before an upgrade is paid for (the API's cancellable event); false = nothing happens. */
+    public java.util.function.BiPredicate<Player, Turret> beforeUpgrade = (p, t) -> true;
 
     public UpgradeService(Platform platform, TypeRegistry types, TurretService service, Supplier<Lang> lang) {
         this.platform = platform;
@@ -186,6 +188,9 @@ public final class UpgradeService {
             return false;
         }
         int next = t.level() + 1;
+        if (!beforeUpgrade.test(p, t)) {
+            return false;
+        }
         if (!isFree(p)) {
             List<Cost> paid = new ArrayList<>();
             for (Cost c : costOf(type, next).parts()) {

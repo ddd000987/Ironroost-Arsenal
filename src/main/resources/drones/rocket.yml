@@ -1,5 +1,5 @@
 # A drone type: It fires rockets that explode where they hit.
-# A player gets it unlocked (for now: /ir drone unlock <player> rocket) and summons it with /ir drone activate rocket, and it follows them and fires at what they allow (monsters by default).
+# A player gets it unlocked (bought with /ir drone buy rocket, or unlocked by an admin) and summons it with /ir drone activate rocket, and it follows them and fires at what they allow (monsters by default).
 # Settings you leave out use their defaults; numbers you leave out come from the weapon (weapons/rocket.yml).
 # The numbers are those of the original rocket drone.
 id: rocket
@@ -48,6 +48,19 @@ dead:
   unlocked: false
   keep-ammo: false
 
+# ---- Buying and other prices ---- (see drones/machine_gun.yml)
+shop:
+  enabled: true
+  cost:
+    money: 100
+# costs:
+#   park:
+#     money: 50
+#   pursue:
+#     money: 200
+#   swap:
+#     money: 100
+
 # ---- Numbers per group and level ---- (see drones/machine_gun.yml)
 # A level may also set any number of its weapon's own section (for example splash-radius).
 scan-interval-ticks: 20
@@ -59,3 +72,39 @@ groups:
         range: 10
         max-ammo: 128
         health: 50
+      2:
+        range: 11
+        max-ammo: 256
+        health: 65
+        damage:
+          min: 0.5
+          max: 5
+        cooldown-ticks: 54
+        wear-every-rounds: 4
+        regen-amount: 1
+        regen-seconds: 12
+        speed: 0.35
+        flight-ticks: 140
+        splash-radius: 3
+        appearance:
+          head-texture: "https://textures.minecraft.net/texture/87ee4e4895a9c6e24336e24665c5638272a3feeac955882ff92ae3215ae7f"
+        cost:
+          money: 1000
+      3:
+        range: 12
+        max-ammo: 384
+        health: 75
+        damage:
+          min: 2.5
+          max: 6
+        cooldown-ticks: 48
+        wear-every-rounds: 6
+        regen-amount: 2
+        regen-seconds: 10
+        speed: 0.4
+        flight-ticks: 180
+        splash-radius: 4
+        appearance:
+          head-texture: "https://textures.minecraft.net/texture/c0ee966123001f7e7889e046b38e9d216b86b40ead2b14f064994dc783000cff"
+        cost:
+          money: 2000

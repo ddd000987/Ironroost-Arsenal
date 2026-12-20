@@ -45,6 +45,11 @@ final class DroneSpend {
         }
         Drone d = a.drone();
         AmmoRules rules = core.ammoRules(d);
+        Double level = stats.values().extra().get("rounds-per-shot");
+        if (level != null && level >= 1 && level != rules.roundsPerShot()) {
+            // a level may use more rounds per action (the original teleport drone's level 2)
+            rules = new AmmoRules(rules.required(), rules.order(), rules.acceptAll(), Math.round(level), rules.startingAmmo());
+        }
         long perAction = Math.max(1, rules.roundsPerShot());
         if (!core.usesAmmo(player, d)) {
             return new DroneSpend(core, s, a, stats, perAction, null, wanted);

@@ -296,6 +296,10 @@ public final class TurretCommand implements TabExecutor {
                 lang(s).send(s, "command.no-permission");
                 return;
             }
+            if (who.equalsIgnoreCase("network")) {
+                listNetwork(s, label, page);
+                return;
+            }
             if (who.equalsIgnoreCase("all")) {
                 shown = new ArrayList<>(core.turrets().all());
                 ownerLabel = lang(s).raw("list.everyone");
@@ -328,6 +332,50 @@ public final class TurretCommand implements TabExecutor {
         if (page < pages) {
             lang(s).send(s, "list.next-page", "label", label, "next", page + 1,
                     "who", who == null ? "" : who + " ");
+        }
+    }
+
+    /**
+     * /ir turret list network: every turret of every server sharing the database, read from the database off the main
+     * thread (the network's turrets aren't all in this server's memory). With SQLite that is this server's turrets.
+     */
+    private void listNetwork(CommandSender s, String label, int page) {
+        var storage = core.storage();
+        if (storage == null || storage.closed()) {
+            lang(s).send(s, "list.network-unavailable");
+            return;
+        }
+        var platform = core.platform();
+        platform.async(() -> {
+            List<tw.sunlittown.ironroost.store.UnitRepository.TurretSummary> found;
+            try {
+                found = storage.units().listTurrets();
+            } catch (java.sql.SQLException | RuntimeException e) {
+                platform.sync(() -> lang(s).send(s, "list.network-failed", "error", String.valueOf(e.getMessage())));
+                return;
+            }
+            platform.sync(() -> showNetwork(s, label, page, found));
+        });
+    }
+
+    private void showNetwork(CommandSender s, String label, int wanted, List<tw.sunlittown.ironroost.store.UnitRepository.TurretSummary> found) {
+        int size = core.settings().listPageSize();
+        int pages = Math.max(1, (found.size() + size - 1) / size);
+        int page = Math.min(wanted, pages);
+        lang(s).send(s, "list.header", "owner", lang(s).raw("list.network"), "count", found.size(), "page", page, "pages", pages);
+        if (found.isEmpty()) {
+            lang(s).send(s, "list.empty");
+            return;
+        }
+        for (var t : found.subList((page - 1) * size, Math.min(found.size(), page * size))) {
+            TurretType type = core.types().get(t.typeId());
+            s.sendMessage(lang(s).get("list.network-line", "id", t.unitId().toString().substring(0, 8),
+                    "type", type == null ? lang(s).get("unknown-type", "type", t.typeId()) : Lang.typeLabel(type),
+                    "owner", t.ownerName() == null ? "?" : t.ownerName(), "server", t.serverId(), "world", t.world(),
+                    "x", t.x(), "y", t.y(), "z", t.z(), "level", t.level()));
+        }
+        if (page < pages) {
+            lang(s).send(s, "list.next-page", "label", label, "next", page + 1, "who", "network ");
         }
     }
 
@@ -605,6 +653,7 @@ public final class TurretCommand implements TabExecutor {
             }
         } else if (args.length == 2 && args[0].equalsIgnoreCase("list") && s.hasPermission(P + "list.others")) {
             out.add("all");
+            out.add("network");
             for (Player p : core.platform().onlinePlayers()) {
                 out.add(p.getName());
             }

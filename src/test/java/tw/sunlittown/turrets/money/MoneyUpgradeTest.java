@@ -184,7 +184,9 @@ class MoneyUpgradeTest {
     }
 
     @Test
-    void fractionsAreRoundedUpByDefault() {
+    void fractionsAreRoundedUpWhenAsked() {
+        t.edit("config.yml", "whole-amounts: false", "whole-amounts: true");
+        t.platform.wallet.integerOnly = false;
         onlyMoney("99.2");
         t.platform.wallet.set(bob.player, 100);
         assertTrue(upgrades().upgrade(bob.player, turret));
@@ -192,13 +194,35 @@ class MoneyUpgradeTest {
     }
 
     @Test
-    void fractionsCanBeKept() {
-        t.edit("config.yml", "whole-amounts: true", "whole-amounts: false");
+    void fractionsAreKeptByDefault() {
         t.platform.wallet.integerOnly = false;
         onlyMoney("99.25");
         t.platform.wallet.set(bob.player, 100);
         assertTrue(upgrades().upgrade(bob.player, turret));
         assertEquals(0.75, t.platform.wallet.balance(bob.player), 1e-9);
+    }
+
+    @Test
+    void moneyPaidGoesIntoTheIncomeAccountOnlyOnceTheUpgradeWentThrough() {
+        t.edit("config.yml", "income-account: \"\"", "income-account: \"treasury\"");
+        onlyMoney("100");
+        t.platform.wallet.set(bob.player, 150);
+        double total = t.platform.wallet.total();
+        assertTrue(upgrades().upgrade(bob.player, turret));
+        assertEquals(50, t.platform.wallet.balance(bob.player));
+        assertEquals(100, t.platform.wallet.accounts.get("treasury"));
+        assertEquals(total, t.platform.wallet.total(), 1e-9, "money only moves, it is never made or lost");
+    }
+
+    @Test
+    void aRefusedIncomeAccountLeavesThePaymentAndWarns() {
+        t.edit("config.yml", "income-account: \"\"", "income-account: \"nobody\"");
+        t.platform.wallet.failDeposits = true;
+        onlyMoney("100");
+        t.platform.wallet.set(bob.player, 150);
+        assertTrue(upgrades().upgrade(bob.player, turret));
+        assertEquals(50, t.platform.wallet.balance(bob.player));
+        assertTrue(t.platform.warnings.stream().anyMatch(w -> w.contains("income account 'nobody'")), t.platform.warnings.toString());
     }
 
     @Test

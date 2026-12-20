@@ -35,6 +35,8 @@
 
     <dependencies>
         <dependency><groupId>io.papermc.paper</groupId><artifactId>paper-api</artifactId><version>${paper.version}</version><scope>provided</scope></dependency>
+        <!-- PlaceholderAPI, built from source by build-support/build-deps.sh (only to compile the expansion; never packed) -->
+        <dependency><groupId>me.clip</groupId><artifactId>placeholderapi</artifactId><version>2.12.4-local</version><scope>provided</scope></dependency>
 
         <!-- Paper ships both database drivers (paper-server: sqlite-jdbc 3.49.1.0, mysql-connector-j 9.2.0); they are
              looked up by class name at run time and never packed in the jar. The tests use the same versions. -->

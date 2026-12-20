@@ -106,7 +106,13 @@ final class ShotContext implements DroneShot {
         }
         DamageResult r = DroneDamage.run(source, () -> core.platform().damager().damageBy(target, damage, now, from,
                 type.damageType()));
-        return r == null ? DamageResult.UNKNOWN : r;
+        if (r == null) {
+            return DamageResult.UNKNOWN;
+        }
+        if (r.landed()) {
+            core.hit(pilot, drone, target, r);
+        }
+        return r;
     }
 
     public double heal(LivingEntity target, double amount) {
@@ -144,6 +150,10 @@ final class ShotContext implements DroneShot {
     /** True if the drone sees {@code e} (no wall in between). */
     public boolean sees(LivingEntity e) {
         return core.platform().worlds().clearLine(muzzle, e);
+    }
+
+    public boolean hidden(Player p) {
+        return core.platform().hiddenFrom(owner(), p);
     }
 
     public Collection<LivingEntity> nearby(Location at, double radius) {

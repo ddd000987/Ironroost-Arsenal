@@ -54,10 +54,62 @@ public final class IronroostPlugin extends JavaPlugin {
             c.setExecutor(command);
             c.setTabCompleter(command);
         }
+        registerAliases(command);
+        IronroostApiImpl api = new IronroostApiImpl(core);
+        getServer().getServicesManager().register(tw.sunlittown.ironroost.api.IronroostApi.class, api, this,
+                org.bukkit.plugin.ServicePriority.Normal);
+        if (pm.isPluginEnabled("PlaceholderAPI")) {
+            registerPlaceholders();
+        }
+        // plugins that add drone weapons do it in their own onEnable, after ours: read the files again once all are on
+        getServer().getScheduler().runTask(this, () -> {
+            if (core != null && api.addedWeapons() > 0) {
+                core.turrets().reload().forEach(getLogger()::warning);
+            }
+        });
+    }
+
+    /** In its own method so PlaceholderAPI's classes are only loaded when it is installed. */
+    private void registerPlaceholders() {
+        try {
+            boolean ok = new tw.sunlittown.ironroost.papi.IronroostExpansion(new tw.sunlittown.ironroost.papi.PlaceholderValues(core),
+                    getPluginMeta().getVersion()).register();
+            getLogger().info(ok ? "PlaceholderAPI found: %ironroost_...% placeholders are on" : "PlaceholderAPI refused Ironroost's placeholders");
+        } catch (LinkageError | RuntimeException e) {
+            getLogger().warning("Could not add the PlaceholderAPI placeholders (" + e + "); everything else works");
+        }
+    }
+
+    /** config.yml command-aliases: /st, /bd … as shortcuts, only where no other plugin uses the name. */
+    private void registerAliases(IronroostCommand root) {
+        org.bukkit.configuration.file.YamlConfiguration config = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(
+                new java.io.File(getDataFolder(), "config.yml"));
+        org.bukkit.command.CommandMap map = getServer().getCommandMap();
+        List<String> warnings = new java.util.ArrayList<>();
+        var plan = tw.sunlittown.ironroost.command.CommandAliases.plan(config.getConfigurationSection("command-aliases"),
+                name -> map.getCommand(name) != null, warnings);
+        warnings.forEach(getLogger()::warning);
+        plan.forEach((alias, sub) -> map.register("ironroost", new org.bukkit.command.Command(alias,
+                "Shortcut for /ir " + sub, "/" + alias + " help", List.of()) {
+            @Override
+            public boolean execute(org.bukkit.command.CommandSender sender, String label, String[] args) {
+                return root.onCommand(sender, this, "ir", tw.sunlittown.ironroost.command.CommandAliases.expand(sub, args));
+            }
+
+            @Override
+            public List<String> tabComplete(org.bukkit.command.CommandSender sender, String alias, String[] args) {
+                List<String> out = root.onTabComplete(sender, this, "ir", tw.sunlittown.ironroost.command.CommandAliases.expand(sub, args));
+                return out == null ? List.of() : out;
+            }
+        }));
+        if (!plan.isEmpty()) {
+            getLogger().info("Command shortcuts: /" + String.join(", /", plan.keySet()));
+        }
     }
 
     @Override
     public void onDisable() {
+        getServer().getServicesManager().unregisterAll(this);
         if (core != null) {
             core.stop();
         }

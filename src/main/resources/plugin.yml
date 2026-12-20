@@ -6,7 +6,7 @@ authors: [ SunlitTown contributors, MathiasMC ]
 website: https://github.com/SunlitTown/Ironroost
 api-version: "26.4"
 folia-supported: false
-softdepend: [ Vault, Towny, WorldGuard, Lands, GriefPrevention ]
+softdepend: [ Vault, Towny, WorldGuard, Lands, GriefPrevention, PlaceholderAPI ]
 
 commands:
   ironroost:
@@ -133,8 +133,41 @@ permissions:
   ironroost.drone.ammo.infinite.machine_gun:
     description: Your machine-gun drone needs no ammo (ironroost.drone.ammo.infinite.<type> for other types)
     default: false
+  ironroost.drone.shop.all:
+    description: Buy every drone type that is sold (ironroost.drone.shop.<type> sets one type on its own)
+    default: true
+  ironroost.drone.upgrade:
+    description: Upgrade your drones
+    default: true
+  ironroost.drone.upgrade.free:
+    description: Upgrade drones without paying
+    default: false
+  ironroost.drone.repair:
+    description: Pay to repair your drones (needs drones.repair.enabled in config.yml)
+    default: true
+  ironroost.drone.repair.free:
+    description: Repair drones for free
+    default: false
+  ironroost.drone.costs.free:
+    description: Park, pursue and use the swap-hands key without paying what a type's costs ask
+    default: false
+  ironroost.drone.bypass.limit:
+    description: Summon a drone even when drones.max-out drones are already out on the server
+    default: op
   ironroost.drone.command.unlock:
-    description: Unlock or lock drone types for players
+    description: Unlock or lock drone types for players (online or offline)
+    default: op
+  ironroost.drone.command.setlevel:
+    description: Set the level of a player's drone (online or offline)
+    default: op
+  ironroost.drone.command.group:
+    description: Set a player's drone group (online or offline)
+    default: op
+  ironroost.drone.command.list.others:
+    description: See other players' drones
+    default: op
+  ironroost.drone.command.prune:
+    description: Remove leftover drone bodies
     default: op
   ironroost.drone.command.controller:
     description: Give drone controllers
@@ -175,5 +208,13 @@ permissions:
       ironroost.drone.use: true
       ironroost.drone.type.all: true
       ironroost.drone.target.players: true
+      ironroost.drone.shop.all: true
+      ironroost.drone.upgrade: true
+      ironroost.drone.repair: true
+      ironroost.drone.bypass.limit: true
       ironroost.drone.command.unlock: true
+      ironroost.drone.command.setlevel: true
+      ironroost.drone.command.group: true
+      ironroost.drone.command.list.others: true
+      ironroost.drone.command.prune: true
       ironroost.drone.command.controller: true

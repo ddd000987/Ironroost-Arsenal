@@ -40,6 +40,34 @@ public final class IronroostCore {
         this.turrets = new TurretsCore(platform, random, clock, false);
         this.drones = new DronesCore(platform, turrets, clock, random);
         units.register(new TurretAdapter(turrets));
+        units.register(new tw.sunlittown.ironroost.drone.DroneAdapter(drones));
+        apiEvents();
+    }
+
+    /** The public API's turret events (the drone part calls its own). */
+    private void apiEvents() {
+        turrets.service().placeListeners.add(t -> platform.callEvent(new tw.sunlittown.ironroost.api.event.TurretPlaceEvent(
+                platform.player(t.owner()), IronroostApiImpl.view(turrets, t))));
+        turrets.service().removalHooks.add((t, how, by) -> platform.callEvent(
+                new tw.sunlittown.ironroost.api.event.TurretRemoveEvent(by, IronroostApiImpl.view(turrets, t))));
+        turrets.hooks().afterFire.add(new tw.sunlittown.turrets.combat.CombatHooks.AfterFire() {
+            public String id() { return "api-events"; }
+            public void afterFire(tw.sunlittown.turrets.combat.FireContext ctx, int shots, int hits) {
+                if (shots > 0) {
+                    platform.callEvent(new tw.sunlittown.ironroost.api.event.UnitFireEvent(IronroostApiImpl.view(turrets, ctx.turret()),
+                            List.copyOf(ctx.targets().subList(0, Math.min(shots, ctx.targets().size())))));
+                }
+            }
+        });
+        turrets.upgrades().beforeUpgrade = (p, t) -> !platform.callEvent(new tw.sunlittown.ironroost.api.event.UnitUpgradeEvent(
+                p, IronroostApiImpl.view(turrets, t), t.level() + 1)).isCancelled();
+        turrets.hooks().strikeListeners.add((ctx, target, result) -> {
+            var view = IronroostApiImpl.view(turrets, ctx.turret());
+            platform.callEvent(new tw.sunlittown.ironroost.api.event.UnitHitEvent(view, target, result.finalDamage()));
+            if (result.outcome() == tw.sunlittown.ironroost.combat.DamageOutcome.KILLED) {
+                platform.callEvent(new tw.sunlittown.ironroost.api.event.UnitKillEvent(view, target));
+            }
+        });
     }
 
     /**

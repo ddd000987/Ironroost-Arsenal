@@ -53,6 +53,18 @@ class StorageCommandTest {
     }
 
     @Test
+    void theNetworkListReadsTheDatabaseAndShowsTheServer() {
+        Mocks.TestPlayer bob = Mocks.player(platform, "Bob");
+        var type = core.turrets().types().get("burst");
+        platform.putBlock(tw.sunlittown.turrets.testkit.TestCore.pos(3, 64, 3), type.block());
+        assertNotNull(core.turrets().service().place(bob.player, type, tw.sunlittown.turrets.testkit.TestCore.pos(3, 64, 3)));
+        String out = consoleRun("turret list network");
+        assertTrue(out.contains("standalone") && out.contains("Bob"), out);
+        cmd.onCommand(bob.player, command, "ir", new String[] {"turret", "list", "network"});
+        assertFalse(bob.messages.stream().anyMatch(m -> m.contains("standalone")), "players may not list everyone's");
+    }
+
+    @Test
     void statusTellsWhenARequiredProtectionPluginIsMissing() throws Exception {
         java.nio.file.Path c = dir.resolve("config.yml");
         java.nio.file.Files.writeString(c, java.nio.file.Files.readString(c).replace("  required-plugins: []", "  required-plugins: [WorldGuard]"));

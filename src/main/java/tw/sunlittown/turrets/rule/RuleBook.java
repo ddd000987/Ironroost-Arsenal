@@ -164,17 +164,34 @@ public final class RuleBook {
         return true;
     }
 
+    /** A drone keeping the peace, and where it is now (aggression counts within its range of this spot). */
+    public record Keeper(BlockPos at) {
+    }
+
+    /** Drones that keep the peace, by unit id (set by the drone part; empty = none). */
+    public java.util.function.Function<UUID, java.util.Optional<Keeper>> droneKeepers = id -> java.util.Optional.empty();
+
     boolean allowsPeacekeeping(TargetContext c) {
         Turret turret = turrets.byId(c.shooter().ref().unitId());
-        if (turret == null) {
-            return true; // only turrets keep the peace (drones get it with M09)
-        }
-        Peacekeeping pk = rules(turret.typeId()).peacekeeping();
-        if (!pk.enabled() || !isPeacekeeping(turret)) {
-            return true;
+        Peacekeeping pk;
+        BlockPos at;
+        if (turret != null) {
+            pk = rules(turret.typeId()).peacekeeping();
+            if (!pk.enabled() || !isPeacekeeping(turret)) {
+                return true;
+            }
+            at = turret.pos();
+        } else {
+            // a drone: the server's peacekeeping rules, its owner's switch, and where it flies now
+            var keeper = droneKeepers.apply(c.shooter().ref().unitId());
+            pk = fallback.peacekeeping();
+            if (keeper.isEmpty() || !pk.enabled()) {
+                return true;
+            }
+            at = keeper.get().at();
         }
         if (c.candidate() instanceof Player p) {
-            return isHostile(p, turret, pk, c.shooter().range());
+            return isHostile(p, at, pk, c.shooter().range());
         }
         if (c.category() == TargetCategory.ANIMALS && pk.spareAnimals()) {
             return false;
@@ -184,6 +201,11 @@ public final class RuleBook {
 
     /** Would a peacekeeping turret with these rules shoot this player right now? */
     public boolean isHostile(Player p, Turret t, Peacekeeping pk, double range) {
+        return isHostile(p, t.pos(), pk, range);
+    }
+
+    /** Would a peacekeeper at {@code at} with these rules shoot this player right now? */
+    public boolean isHostile(Player p, BlockPos at, Peacekeeping pk, double range) {
         if (pk.dangerousItems()) {
             if (pk.checkMainHand() && dangerous(platform.heldItem(p, false), pk)) {
                 return true;
@@ -192,7 +214,7 @@ public final class RuleBook {
                 return true;
             }
         }
-        return tracker.isAggressor(p.getUniqueId(), pk, t.pos(), range, platform.nowMillis());
+        return tracker.isAggressor(p.getUniqueId(), pk, at, range, platform.nowMillis());
     }
 
     private static boolean dangerous(String item, Peacekeeping pk) {

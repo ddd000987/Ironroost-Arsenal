@@ -1,5 +1,5 @@
 # A drone type: Pick a target with the controller: it flies there and brings its owner after it.
-# A player gets it unlocked (for now: /ir drone unlock <player> teleport) and summons it with /ir drone activate teleport. It never picks a target itself: left click one with the controller.
+# A player gets it unlocked (bought with /ir drone buy teleport, or unlocked by an admin) and summons it with /ir drone activate teleport. It never picks a target itself: left click one with the controller.
 # Settings you leave out use their defaults; numbers you leave out come from the weapon (weapons/teleport.yml).
 # The numbers are those of the original teleport drone.
 id: teleport
@@ -37,6 +37,19 @@ dead:
   unlocked: false
   keep-ammo: false
 
+# ---- Buying and other prices ---- (see drones/machine_gun.yml)
+shop:
+  enabled: true
+  cost:
+    money: 100
+# costs:
+#   park:
+#     money: 50
+#   pursue:
+#     money: 200
+#   swap:
+#     money: 100
+
 # ---- Numbers per group and level ---- (see drones/machine_gun.yml)
 # A level may also set any number of its weapon's own section (for example splash-radius).
 scan-interval-ticks: 1
@@ -50,3 +63,14 @@ groups:
         range: 48
         max-ammo: 64
         health: 50
+      2:
+        max-ammo: 128
+        health: 60
+        regen-amount: 2
+        regen-seconds: 14
+        distance: 5
+        rounds-per-shot: 5
+        appearance:
+          head-texture: "https://textures.minecraft.net/texture/4ec1c3f7d09ce6c0cb48ed30b4596a5c14fae79def8bfd14a59fc1935600bc7b"
+        cost:
+          money: 1000

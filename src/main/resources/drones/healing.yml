@@ -1,5 +1,5 @@
 # A drone type: It heals its owner and their friends instead of attacking.
-# A player gets it unlocked (for now: /ir drone unlock <player> healing) and summons it with /ir drone activate healing, and it follows them and heals them and their friends (never enemies).
+# A player gets it unlocked (bought with /ir drone buy healing, or unlocked by an admin) and summons it with /ir drone activate healing, and it follows them and heals them and their friends (never enemies).
 # Settings you leave out use their defaults; numbers you leave out come from the weapon (weapons/healing.yml).
 # The numbers are those of the original healing drone.
 id: healing
@@ -72,6 +72,19 @@ dead:
   unlocked: false
   keep-ammo: false
 
+# ---- Buying and other prices ---- (see drones/machine_gun.yml)
+shop:
+  enabled: true
+  cost:
+    money: 100
+# costs:
+#   park:
+#     money: 50
+#   pursue:
+#     money: 200
+#   swap:
+#     money: 100
+
 # ---- Numbers per group and level ---- (see drones/machine_gun.yml)
 # A level may also set any number of its weapon's own section (for example splash-radius).
 scan-interval-ticks: 3
@@ -83,3 +96,33 @@ groups:
         range: 10
         max-ammo: 128
         health: 50
+      2:
+        range: 11
+        max-ammo: 256
+        health: 65
+        damage:
+          min: 1
+          max: 4
+        cooldown-ticks: 60
+        wear-every-rounds: 18
+        regen-amount: 1
+        regen-seconds: 12
+        appearance:
+          head-texture: "https://textures.minecraft.net/texture/26b7e0ac9b117897e2e29d9e17348513d558b6b0ceedfe09f9ad67473e87ce83"
+        cost:
+          money: 1000
+      3:
+        range: 12
+        max-ammo: 384
+        health: 75
+        damage:
+          min: 1
+          max: 6
+        cooldown-ticks: 40
+        wear-every-rounds: 20
+        regen-amount: 2
+        regen-seconds: 10
+        appearance:
+          head-texture: "https://textures.minecraft.net/texture/a1ca6528deeed1ceab7de854ed94ee2c3e7d8195b4aeebab182bc005d65707e6"
+        cost:
+          money: 2000

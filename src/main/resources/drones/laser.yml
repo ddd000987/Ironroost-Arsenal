@@ -1,5 +1,5 @@
 # A drone type: It burns its target with an instant laser beam.
-# A player gets it unlocked (for now: /ir drone unlock <player> laser) and summons it with /ir drone activate laser, and it follows them and burns what they allow (monsters by default).
+# A player gets it unlocked (bought with /ir drone buy laser, or unlocked by an admin) and summons it with /ir drone activate laser, and it follows them and burns what they allow (monsters by default).
 # Settings you leave out use their defaults; numbers you leave out come from the weapon (weapons/laser.yml).
 # The numbers are those of the original laser drone.
 id: laser
@@ -48,6 +48,19 @@ dead:
   unlocked: false
   keep-ammo: false
 
+# ---- Buying and other prices ---- (see drones/machine_gun.yml)
+shop:
+  enabled: true
+  cost:
+    money: 100
+# costs:
+#   park:
+#     money: 50
+#   pursue:
+#     money: 200
+#   swap:
+#     money: 100
+
 # ---- Numbers per group and level ---- (see drones/machine_gun.yml)
 # A level may also set any number of its weapon's own section (for example splash-radius).
 scan-interval-ticks: 3
@@ -59,3 +72,37 @@ groups:
         range: 10
         max-ammo: 128
         health: 50
+      2:
+        range: 11
+        max-ammo: 256
+        health: 65
+        damage:
+          min: 1.2
+          max: 3.5
+          bonus-roll-chance: 0.55
+        cooldown-ticks: 21
+        wear-every-rounds: 14
+        regen-amount: 1
+        regen-seconds: 12
+        knockback: 0.5
+        appearance:
+          head-texture: "https://textures.minecraft.net/texture/19b99238d9f8134015d74341b17115be30f125a37ea49032b8c9e3b769cf7ee1"
+        cost:
+          money: 1000
+      3:
+        range: 12
+        max-ammo: 384
+        health: 75
+        damage:
+          min: 2.2
+          max: 4.8
+          bonus-roll-chance: 0.65
+        cooldown-ticks: 18
+        wear-every-rounds: 18
+        regen-amount: 2
+        regen-seconds: 10
+        knockback: 1.2
+        appearance:
+          head-texture: "https://textures.minecraft.net/texture/56a7d2195ff7674bbb12e2f7578a2a63c54a980e64744450ac6656e05a790499"
+        cost:
+          money: 2000

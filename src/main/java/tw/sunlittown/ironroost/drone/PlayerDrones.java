@@ -25,7 +25,10 @@ public final class PlayerDrones {
     private final long token;
     private State state = State.LOADING;
     private String name;
+    /** The group an admin set (saved with the profile). */
     private String group = "default";
+    /** The group from a permission (config.yml drones.permission-groups), or null; checked again every second. */
+    private String permissionGroup;
     private String lastType;
     private boolean resumeRequested;
     /** The player's friends: id → last known name. */
@@ -47,7 +50,12 @@ public final class PlayerDrones {
     public State state() { return state; }
     public boolean ready() { return state == State.READY; }
     public String name() { return name; }
-    public String group() { return group; }
+    /** The group whose numbers and prices this player's drones use: a permission group first, else the one set. */
+    public String group() { return permissionGroup != null ? permissionGroup : group; }
+    /** The group an admin set (saved), whatever permission groups say. */
+    public String savedGroup() { return group; }
+    void setSavedGroup(String g) { group = g == null || g.isBlank() ? "default" : g; }
+    void setPermissionGroup(String g) { permissionGroup = g; }
     public String lastType() { return lastType; }
     public ActiveDrone active() { return active; }
 

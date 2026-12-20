@@ -90,6 +90,13 @@ class MysqlNetworkTest {
         assertTrue(sa.core().storage().shared());
         assertTrue(sa.core().storage().leases().enabled());
 
+        // an admin on survival lists the network's turrets with a command
+        Mocks.TestPlayer admin = Mocks.admin(sb.platform(), "Admin");
+        new tw.sunlittown.ironroost.command.IronroostCommand(sb.core(), new tw.sunlittown.turrets.command.TurretCommand(sb.core().turrets()))
+                .onCommand(admin.player, org.mockito.Mockito.mock(org.bukkit.command.Command.class), "ir",
+                        new String[] {"turret", "list", "network"});
+        assertTrue(admin.messages.stream().anyMatch(m -> m.contains("lobby") && m.contains("Bob")), admin.messages.toString());
+
         sa.core().stop();
         running.remove(sa.core());
         Server again = start(a);

@@ -28,7 +28,8 @@ import java.util.Locale;
  */
 public final class IronroostCommand implements TabExecutor {
 
-    public static final List<String> SUBCOMMANDS = List.of("help", "turret", "drone", "reload", "status", "migrate-storage");
+    public static final List<String> SUBCOMMANDS = List.of("help", "menu", "turret", "drone", "shop", "ammo", "reload", "status",
+            "migrate-storage");
     static final String RELOAD_PERMISSION = "ironroost.turret.command.reload";
     static final String STATUS_PERMISSION = "ironroost.command.status";
     /** The optional plugins /ir status reports. */
@@ -50,9 +51,18 @@ public final class IronroostCommand implements TabExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        String sub = args.length == 0 ? "help" : args[0].toLowerCase(Locale.ROOT);
+        String sub = args.length == 0 ? (sender instanceof org.bukkit.entity.Player ? "menu" : "help") : args[0].toLowerCase(Locale.ROOT);
         switch (sub) {
             case "help" -> help(sender, label);
+            case "menu" -> {
+                if (sender instanceof org.bukkit.entity.Player p) {
+                    core.drones().menus().openHome(p);
+                } else {
+                    help(sender, label);
+                }
+            }
+            case "shop" -> drone.onCommand(sender, command, label + " drone", new String[] {"shop"});
+            case "ammo" -> ammo(sender);
             case "turret", "turrets" -> turret.onCommand(sender, command, label + " turret", rest(args));
             case "drone", "drones" -> drone.onCommand(sender, command, label + " drone", rest(args));
             case "reload" -> turret.onCommand(sender, command, label + " turret", new String[] {"reload"});
@@ -67,10 +77,27 @@ public final class IronroostCommand implements TabExecutor {
         return core.turrets().lang();
     }
 
+    /** /ir ammo: the ammo kinds (their item and rounds per item), and for admins how to give them. */
+    private void ammo(CommandSender s) {
+        Lang l = lang();
+        var catalog = core.turrets().ammo().catalog();
+        l.send(s, "root-ammo.header");
+        for (var a : catalog.items().values()) {
+            s.sendMessage(l.get("root-ammo.line", "id", a.id(), "item", core.turrets().ammo().name(a, l), "material", a.material(),
+                    "rounds", a.rounds()));
+        }
+        if (s.hasPermission("ironroost.turret.command.giveammo")) {
+            s.sendMessage(l.get("root-ammo.give"));
+        }
+    }
+
     private void help(CommandSender s, String label) {
         var lang = lang();
         lang.send(s, "root-help.header");
         s.sendMessage(lang.get("root-help.help", "label", label));
+        s.sendMessage(lang.get("root-help.menu", "label", label));
+        s.sendMessage(lang.get("root-help.shop", "label", label));
+        s.sendMessage(lang.get("root-help.ammo", "label", label));
         s.sendMessage(lang.get("root-help.turret", "label", label));
         s.sendMessage(lang.get("root-help.drone", "label", label));
         if (s.hasPermission(RELOAD_PERMISSION)) {
@@ -193,7 +220,8 @@ public final class IronroostCommand implements TabExecutor {
                 if (sub.equals("reload") && !s.hasPermission(RELOAD_PERMISSION)
                         || sub.equals("status") && !s.hasPermission(STATUS_PERMISSION)
                         || sub.equals("migrate-storage") && !(s instanceof ConsoleCommandSender)
-                        || sub.equals("drone") && !s.hasPermission(tw.sunlittown.ironroost.drone.DronesCore.PERM_USE)
+                        || (sub.equals("drone") || sub.equals("shop") || sub.equals("menu"))
+                        && !s.hasPermission(tw.sunlittown.ironroost.drone.DronesCore.PERM_USE)
                         && !s.hasPermission(tw.sunlittown.ironroost.drone.DroneCommand.PERM_UNLOCK)) {
                     continue;
                 }

@@ -75,6 +75,9 @@ public interface DroneShot {
     /** True if no wall stands between the drone and {@code e}. */
     boolean sees(LivingEntity e);
 
+    /** True if a vanish plugin hides this player from the drone's owner. */
+    boolean hidden(org.bukkit.entity.Player p);
+
     /** Living entities within {@code radius} of the point; never drone bodies. */
     Collection<LivingEntity> nearby(Location at, double radius);
 

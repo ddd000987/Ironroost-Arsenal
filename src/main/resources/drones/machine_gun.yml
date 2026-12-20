@@ -1,4 +1,4 @@
-# A drone type. A player gets a drone of a type unlocked (for now: /ir drone unlock <player> machine_gun), summons it
+# A drone type. A player gets a drone of a type unlocked (bought with /ir drone buy machine_gun, or unlocked by an admin), summons it
 # with /ir drone activate machine_gun, and it follows them and shoots what they allow (monsters by default).
 # Settings you leave out use their defaults; numbers you leave out come from the weapon (weapons/machine_gun.yml).
 # The numbers are those of the original machine-gun drone.
@@ -56,11 +56,40 @@ dead:
   unlocked: false
   keep-ammo: false
 
+# ---- Buying ----
+# Players buy (unlock) a drone type with /ir drone buy <type> or on the shop page of /ir drone menu. They need
+# ironroost.drone.shop.<type> (everyone has ironroost.drone.shop.all by default).
+shop:
+  # false = this type isn't sold (an admin can still unlock it with /ir drone unlock)
+  enabled: true
+  # The price. money: needs Vault and an economy plugin (see money: in config.yml); without them it can't be bought.
+  # items: material: amount (a custom ammo item is written "ammo:<code>"). Both may be used together.
+  cost:
+    money: 100
+
+# ---- Other prices ----
+# Nothing else costs anything by default. The original drones charged these (in their own coins); remove the #
+# to charge them here (the same kinds of price as shop.cost):
+# costs:
+#   park:      # parking the drone where it is (not making it follow again)
+#     money: 50
+#   pursue:    # sending it after its target with the controller
+#     money: 200
+#   swap:      # putting it away with the swap-hands key (see drones.hotkey in config.yml)
+#     money: 100
+
 # ---- Numbers per group and level ----
-# Groups are for ranks (the default group is used by everyone; more groups are given by permission from M09 on).
+# Groups are for ranks. Everyone uses the default group; a player with ironroost.drone.group.<name> uses that group
+# for the groups listed in drones.permission-groups in config.yml (an admin can also set it: /ir drone group).
+# A type without that group uses its default group.
 #   range (blocks)  scan-interval-ticks between target searches  max-ammo rounds it holds  health maximum
 #   wear-every-rounds: it loses 1 health every this many rounds fired (0 = no wear)
+#   regen-amount and regen-seconds: health it gets back while idle (instead of regen: above, from that level on)
 # Damage, cooldown-ticks and accuracy come from the weapon unless a level sets them.
+# Each level from 2 on starts from the level below and may also set:
+#   cost:        the price of upgrading to it (/ir drone upgrade, or the upgrade button of the drone's menu)
+#   permission:  a permission needed to upgrade to it ("" = none)
+#   appearance:  head-texture and name for the drone at this level
 scan-interval-ticks: 3
 wear-every-rounds: 15
 groups:
@@ -70,3 +99,19 @@ groups:
         range: 10
         max-ammo: 128
         health: 50
+      2:
+        range: 11
+        max-ammo: 256
+        health: 65
+        damage:
+          min: 1.5
+          max: 7
+          bonus-roll-chance: 0.55
+        cooldown-ticks: 2
+        wear-every-rounds: 25
+        regen-amount: 1
+        regen-seconds: 12
+        appearance:
+          head-texture: "https://textures.minecraft.net/texture/bb2abd66939f4cb7257a88cf52fbc6fdceec1433ec2a6ef16d62e34f6238781"
+        cost:
+          money: 1000

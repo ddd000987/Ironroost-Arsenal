@@ -15,12 +15,22 @@ public final class MenuSession {
     private final Turret turret;
     private int pageIndex;
     private int pages = 1;
+    private final String context;
 
-    MenuSession(Menus menus, Player viewer, Turret turret, int pageIndex) {
+    MenuSession(Menus menus, Player viewer, Turret turret, int pageIndex, String context) {
         this.menus = menus;
         this.viewer = viewer;
         this.turret = turret;
         this.pageIndex = Math.max(0, pageIndex);
+        this.context = context;
+    }
+
+    /** What else the menu is about besides a turret (for drone pages: the drone type), or null. */
+    public String context() { return context; }
+
+    /** Opens another page about something else (another drone type, for example). */
+    public void open(String page, String otherContext) {
+        menus.open(viewer, turret, page, 0, otherContext);
     }
 
     /** Which page of a list this menu shows (0 = first). */
@@ -40,12 +50,12 @@ public final class MenuSession {
     public tw.sunlittown.turrets.config.Lang lang() { return menus.lang(); }
 
     public void open(String page) {
-        menus.open(viewer, turret, page, 0);
+        menus.open(viewer, turret, page, 0, context);
     }
 
     /** Opens a menu at one page of its list. */
     public void open(String page, int index) {
-        menus.open(viewer, turret, page, index);
+        menus.open(viewer, turret, page, index, context);
     }
 
     /** Makes an icon from the button's lang texts. */

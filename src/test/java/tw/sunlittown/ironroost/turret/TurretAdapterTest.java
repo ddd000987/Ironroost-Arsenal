@@ -237,7 +237,7 @@ class TurretAdapterTest {
         IronroostCore core = new IronroostCore(platform, new SplittableRandom(1));
         core.start();
         UnitPort port = core.units().port(UnitKind.TURRET).orElseThrow();
-        assertTrue(core.units().port(UnitKind.DRONE).isEmpty(), "drones join in M07");
+        assertTrue(core.units().port(UnitKind.DRONE).isPresent(), "drones joined in M09");
         Mocks.TestPlayer p = Mocks.player(platform, "Bob");
         platform.putBlock(TestCore.pos(3, 64, 3), core.turrets().types().get("burst").block());
         Turret placed = core.turrets().service().place(p.player, core.turrets().types().get("burst"), TestCore.pos(3, 64, 3));

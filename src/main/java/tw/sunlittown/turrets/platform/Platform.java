@@ -62,6 +62,22 @@ public interface Platform {
 
     void closeMenu(Player player);
 
+    /**
+     * Calls one of Ironroost's API events for other plugins (main thread). Returns the event, so a cancellable one can
+     * be checked. A plugin's listener that throws never stops Ironroost: the server logs it.
+     */
+    /**
+     * True if {@code target} is hidden from {@code viewer} by a vanish plugin: the "vanished" metadata most vanish
+     * plugins set, or the server's own hiding ({@code viewer.canSee}). False with no vanish plugin installed.
+     */
+    default boolean hiddenFrom(Player viewer, Player target) {
+        return false;
+    }
+
+    default <E extends org.bukkit.event.Event> E callEvent(E event) {
+        return event;
+    }
+
     /** Teleports a player to stand on top of the block. */
     void teleport(Player player, tw.sunlittown.turrets.model.BlockPos pos);
 

@@ -1,5 +1,5 @@
 # A drone type: It sends jets of flame at its target and may set it alight.
-# A player gets it unlocked (for now: /ir drone unlock <player> flamethrower) and summons it with /ir drone activate flamethrower, and it follows them and burns what they allow (monsters by default).
+# A player gets it unlocked (bought with /ir drone buy flamethrower, or unlocked by an admin) and summons it with /ir drone activate flamethrower, and it follows them and burns what they allow (monsters by default).
 # Settings you leave out use their defaults; numbers you leave out come from the weapon (weapons/flamethrower.yml).
 # The numbers are those of the original flamethrower drone.
 id: flamethrower
@@ -48,6 +48,19 @@ dead:
   unlocked: false
   keep-ammo: false
 
+# ---- Buying and other prices ---- (see drones/machine_gun.yml)
+shop:
+  enabled: true
+  cost:
+    money: 100
+# costs:
+#   park:
+#     money: 50
+#   pursue:
+#     money: 200
+#   swap:
+#     money: 100
+
 # ---- Numbers per group and level ---- (see drones/machine_gun.yml)
 # A level may also set any number of its weapon's own section (for example splash-radius).
 scan-interval-ticks: 3
@@ -59,3 +72,43 @@ groups:
         range: 10
         max-ammo: 128
         health: 50
+      2:
+        range: 11
+        max-ammo: 256
+        health: 65
+        damage:
+          min: 0.5
+          max: 5
+        cooldown-ticks: 23
+        wear-every-rounds: 14
+        regen-amount: 1
+        regen-seconds: 12
+        step-ticks: 1
+        step-distance: 0.9
+        hit-radius: 1
+        ignite-chance: 0.55
+        burn-ticks: 100
+        appearance:
+          head-texture: "https://textures.minecraft.net/texture/938d67d7b85b89a89a5ad4b168ec67dbddb1e58c648acb1d2d602cde3d9fb82"
+        cost:
+          money: 1000
+      3:
+        range: 12
+        max-ammo: 384
+        health: 75
+        damage:
+          min: 0.5
+          max: 8
+        cooldown-ticks: 19
+        wear-every-rounds: 16
+        regen-amount: 1
+        regen-seconds: 10
+        step-ticks: 1
+        step-distance: 1.3
+        hit-radius: 2.1
+        ignite-chance: 0.55
+        burn-ticks: 160
+        appearance:
+          head-texture: "https://textures.minecraft.net/texture/e28f1ed1b9ca76ac714f181383a75e544dddbed6fd8e012b95492452480f7"
+        cost:
+          money: 2000

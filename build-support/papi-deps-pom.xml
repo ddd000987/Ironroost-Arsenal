@@ -1,0 +1,6 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion><groupId>x</groupId><artifactId>papideps</artifactId><version>1</version>
+<dependencies>
+<dependency><groupId>org.bstats</groupId><artifactId>bstats-bukkit</artifactId><version>3.1.0</version></dependency>
+<dependency><groupId>net.kyori</groupId><artifactId>adventure-platform-bukkit</artifactId><version>4.4.1</version></dependency>
+<dependency><groupId>org.jetbrains</groupId><artifactId>annotations</artifactId><version>23.0.0</version></dependency>
+</dependencies></project>

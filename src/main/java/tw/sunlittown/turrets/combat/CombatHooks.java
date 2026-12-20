@@ -93,6 +93,14 @@ public final class CombatHooks {
     public final List<DamageModifier> damageModifiers = new CopyOnWriteArrayList<>();
     public final List<HitListener> hitListeners = new CopyOnWriteArrayList<>();
     public final List<AfterFire> afterFire = new CopyOnWriteArrayList<>();
+
+    /** Told of each hit whose damage really reached its target, with what became of it (a kill, for the API). */
+    @FunctionalInterface
+    public interface StrikeListener {
+        void struck(FireContext ctx, org.bukkit.entity.LivingEntity target, tw.sunlittown.ironroost.combat.DamageResult result);
+    }
+
+    public final List<StrikeListener> strikeListeners = new CopyOnWriteArrayList<>();
     public final List<Charger> chargers = new CopyOnWriteArrayList<>();
     public final List<DamageModifier> healModifiers = new CopyOnWriteArrayList<>();
     public final List<HitListener> healListeners = new CopyOnWriteArrayList<>();

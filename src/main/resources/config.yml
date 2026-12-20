@@ -112,6 +112,40 @@ drones:
       clear: 1
       pursue: 5
       mode: 1
+  # How many drones may be out at once on this server, everyone together (0 = no limit). Each player has one out at a time
+  max-out: 0
+  # Groups for ranks, checked in this order: a player with ironroost.drone.group.<name> uses the first group listed here
+  # that they hold (the numbers and prices of that group in the drones/ files; a type without it uses its default
+  # group). Players without any use the group an admin set (/ir drone group) or default. Example: [mvp, vip]
+  permission-groups: []
+  # The swap-hands key (F by default) brings out the drone used last, or puts away the one that is out
+  hotkey:
+    enabled: true
+    # Only while sneaking (so F still swaps items normally)
+    sneak: true
+  # Tell the owner when their drone's health or ammo drops to these percentages (once each, until it is back above)
+  warnings:
+    low-health: [60, 30, 20, 10]
+    low-ammo: [50, 10, 0]
+  # Tell the owner (above the hotbar) when their drone kills something
+  kill-message: true
+  # New drones start in peacekeeping mode (players: only those who attacked first; see peacekeeping: below)
+  peacekeeping-default: false
+  # Paying to give a damaged drone its health back (/ir drone repair, or the repair button of its menu). Off by default.
+  # Each type can change any of these with repair: in its drones/ file.
+  repair:
+    enabled: false
+    # Price per health point (0 = free); money needs Vault and an economy plugin
+    money-per-health: 10
+    # Lowest price of one repair
+    minimum-price: 0
+    # When there's not enough money for a full repair, repair as much as the money pays for
+    allow-partial: true
+    # Seconds after the drone was hit before it can be repaired (0 = any time)
+    wait-after-damage-seconds: 10
+    sound: "minecraft:block.anvil.use"
+    volume: 1.0
+    pitch: 1.0
   # While pursuing, a drone flies between points on these rings around its target
   pursuit-rings:
     "1":
@@ -167,6 +201,13 @@ removal:
   trusted-can-remove: false
   # /ir turret remove also clears the block (no item is given back)
   admin-remove-clears-block: true
+
+# Shortcuts for /ir turret and /ir drone (only shortcuts: they take the same arguments). Off by default; read at start
+# only, so restart after changing. A name another plugin (or the server) already uses is skipped with a warning.
+command-aliases:
+  enabled: false
+  turret: [st, turret, turrets]
+  drone: [bd, drones]
 
 commands:
   # Entries per page of /ir turret list
@@ -452,12 +493,14 @@ upgrade:
 # ---------------------------------------------------------------- Money
 # Paying with money (money in upgrade costs, repairs) needs Vault and any economy plugin that works with Vault.
 # Without them, anything that costs money shows as unavailable in the menu; nothing breaks and nothing becomes free.
-# Where the money paid goes (gone, or into an account such as a server treasury) is up to the economy plugin.
 money:
   # false = everything that costs money is unavailable (levels with money in their cost can't be bought)
   enabled: true
-  # Round amounts with decimals up to whole numbers (for economy plugins that only use whole numbers)
-  whole-amounts: true
+  # Round amounts with decimals up to whole numbers (turn on for economy plugins that only use whole numbers)
+  whole-amounts: false
+  # An account the money players pay goes into (for example a server treasury the economy plugin keeps). Its name
+  # as the economy plugin knows it; "" = the money is simply taken. Not every economy plugin has such accounts.
+  income-account: ""
 
 # ---------------------------------------------------------------- Repair
 # Pay to restore a damaged turret's health. Adds a repair button to the main menu. Off by default.

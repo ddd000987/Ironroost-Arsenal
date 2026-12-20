@@ -1,0 +1,198 @@
+package tw.sunlittown.ironroost.drone;
+
+import org.bukkit.entity.Player;
+import tw.sunlittown.ironroost.core.UnitKind;
+import tw.sunlittown.ironroost.store.LeaseRepository;
+import tw.sunlittown.ironroost.store.ProfileRecord;
+import tw.sunlittown.ironroost.store.StorageService;
+import tw.sunlittown.ironroost.store.UnitRecord;
+import tw.sunlittown.ironroost.store.WriteResult;
+import tw.sunlittown.turrets.platform.Platform;
+
+import java.sql.SQLException;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/**
+ * Admin changes to a player's drone data (unlock, lock, level, group), for players online here and offline alike
+ * (plan 8.2, third row). A player online here is changed in memory like any change of theirs. Anyone else is changed
+ * in the database in one write per row, checked against the revision just read, so a write that raced with another
+ * one is refused and tried once more instead of overwriting it. In a shared database a player who is online on
+ * another server is not changed from here: their server holds their data, so the admin is told to run the command
+ * there.
+ */
+final class DroneAdmin {
+
+    /** One change. {@code type} is a drone type (null for a group change); {@code value} a level or a group. */
+    record Edit(Kind kind, String type, String value) {
+        enum Kind { UNLOCK, LOCK, SET_LEVEL, GROUP }
+    }
+
+    private final DronesCore core;
+
+    DroneAdmin(DronesCore core) {
+        this.core = core;
+    }
+
+    /**
+     * Applies the change for the named player and reports the answer to {@code done} on the main thread (at once for a
+     * player online here, after the database work otherwise).
+     */
+    void apply(String playerName, Edit edit, Consumer<DronesCore.Answer> done) {
+        Platform platform = core.platform();
+        Player online = platform.player(playerName);
+        if (online != null) {
+            done.accept(online(online, edit));
+            return;
+        }
+        Platform.KnownPlayer k = platform.knownPlayer(playerName);
+        if (k == null) {
+            done.accept(DronesCore.Answer.no("unknown-player", "player", playerName));
+            return;
+        }
+        if (edit.type() != null && core.type(edit.type()) == null) {
+            done.accept(DronesCore.Answer.no("unknown-type", "type", edit.type()));
+            return;
+        }
+        StorageService storage = core.turrets().storage();
+        if (storage == null || storage.closed()) {
+            done.accept(DronesCore.Answer.no("storage-busy"));
+            return;
+        }
+        String here = storage.serverId();
+        platform.async(() -> {
+            DronesCore.Answer a;
+            try {
+                a = offline(storage, here, k.id(), k.name(), edit);
+            } catch (SQLException | RuntimeException e) {
+                a = DronesCore.Answer.no("admin.failed", "error", String.valueOf(e.getMessage()));
+            }
+            DronesCore.Answer answer = a;
+            platform.sync(() -> done.accept(answer));
+        });
+    }
+
+    private DronesCore.Answer online(Player p, Edit edit) {
+        PlayerDrones s = core.player(p.getUniqueId());
+        return switch (edit.kind()) {
+            case UNLOCK -> core.unlock(p, edit.type());
+            case LOCK -> core.lock(p, edit.type());
+            case SET_LEVEL -> {
+                if (s == null || !s.ready()) {
+                    yield DronesCore.Answer.no("target-syncing", "player", p.getName());
+                }
+                Drone d = s.drone(edit.type());
+                if (d == null || core.type(edit.type()) == null) {
+                    yield DronesCore.Answer.no("not-unlocked", "player", p.getName(), "type", edit.type());
+                }
+                int set = core.setLevel(s, d, Integer.parseInt(edit.value()));
+                yield DronesCore.Answer.ok("admin.level-set", "player", p.getName(), "type", d.typeId(), "level", set);
+            }
+            case GROUP -> {
+                if (s == null || !s.ready()) {
+                    yield DronesCore.Answer.no("target-syncing", "player", p.getName());
+                }
+                core.setSavedGroup(s, edit.value());
+                yield DronesCore.Answer.ok("admin.group-set", "player", p.getName(), "group", edit.value(),
+                        "effective", s.group());
+            }
+        };
+    }
+
+    /** Off the main thread: the database change for a player who isn't online here. */
+    private DronesCore.Answer offline(StorageService storage, String here, UUID owner, String name, Edit edit) throws SQLException {
+        // this server's own writes of the player (they may have just left) go first
+        storage.queue().drain(true);
+        LeaseRepository leases = storage.leaseRepository();
+        if (leases != null) {
+            Optional<LeaseRepository.Lease> holder = leases.holder(owner);
+            if (holder.isPresent() && holder.get().live()) {
+                String server = holder.get().serverId();
+                return server.equals(here) ? DronesCore.Answer.no("target-syncing", "player", name)
+                        : DronesCore.Answer.no("admin.online-elsewhere", "player", name, "server", server);
+            }
+        }
+        for (int attempt = 0; attempt < 2; attempt++) {
+            WriteResult r = switch (edit.kind()) {
+                case GROUP -> writeGroup(storage, owner, edit.value());
+                default -> writeDrone(storage, here, owner, name, edit);
+            };
+            if (r == null) {
+                return DronesCore.Answer.no(edit.kind() == Edit.Kind.UNLOCK ? "already-unlocked" : "not-unlocked",
+                        "player", name, "type", String.valueOf(edit.type()));
+            }
+            if (r == WriteResult.DONE) {
+                return switch (edit.kind()) {
+                    case UNLOCK -> DronesCore.Answer.ok("admin.unlocked-offline", "player", name, "type", edit.type());
+                    case LOCK -> DronesCore.Answer.ok("admin.locked-offline", "player", name, "type", edit.type());
+                    case SET_LEVEL -> DronesCore.Answer.ok("admin.level-set", "player", name, "type", edit.type(),
+                            "level", clampLevel(edit.type(), Integer.parseInt(edit.value()), null));
+                    case GROUP -> DronesCore.Answer.ok("admin.group-set", "player", name, "group", edit.value(), "effective",
+                            edit.value());
+                };
+            }
+            // STALE: someone wrote first; read again and try once more
+        }
+        return DronesCore.Answer.no("admin.busy", "player", name);
+    }
+
+    private int clampLevel(String type, int level, String group) {
+        DroneType t = core.type(type);
+        int max = t == null ? Math.max(1, level) : t.def().maxLevel(group == null ? "default" : group);
+        return Math.max(1, Math.min(level, max));
+    }
+
+    /** The drone row changed as asked; null when there is nothing to change (already unlocked, nothing to lock). */
+    private WriteResult writeDrone(StorageService storage, String here, UUID owner, String name, Edit edit) throws SQLException {
+        String type = edit.type().toLowerCase(java.util.Locale.ROOT);
+        UnitRecord found = null;
+        for (UnitRecord r : storage.units().loadOwned(owner, UnitKind.DRONE)) {
+            if (r.typeId().equalsIgnoreCase(type)) {
+                found = r;
+            }
+        }
+        String group = storage.units().loadProfile(owner).map(ProfileRecord::groupId).orElse("default");
+        Drone d;
+        long expected;
+        if (found == null) {
+            if (edit.kind() != Edit.Kind.UNLOCK) {
+                return null;
+            }
+            d = Drone.fresh(owner, name, type);
+            if (core.settings().players().peacekeepingDefault()) {
+                d.setPeacekeeping(true);
+            }
+            expected = 0;
+        } else {
+            d = DroneRecords.fromRecord(found);
+            expected = found.revision();
+            switch (edit.kind()) {
+                case UNLOCK -> {
+                    if (d.unlocked()) {
+                        return null;
+                    }
+                    d.setUnlocked(true);
+                }
+                case LOCK -> {
+                    if (!d.unlocked()) {
+                        return null;
+                    }
+                    d.setUnlocked(false);
+                }
+                case SET_LEVEL -> d.setLevel(clampLevel(type, Integer.parseInt(edit.value()), group));
+                default -> { }
+            }
+        }
+        return storage.units().save(DroneRecords.toRecord(d, expected + 1), expected, here);
+    }
+
+    private WriteResult writeGroup(StorageService storage, UUID owner, String group) throws SQLException {
+        Optional<ProfileRecord> p = storage.units().loadProfile(owner);
+        long expected = p.map(ProfileRecord::revision).orElse(0L);
+        ProfileRecord next = p.map(old -> new ProfileRecord(owner, group, old.lastDroneType(), old.resumeRequested(), old.friends(),
+                expected + 1)).orElse(new ProfileRecord(owner, group, null, false, List.of(), 1));
+        return storage.units().saveProfile(next, expected);
+    }
+}

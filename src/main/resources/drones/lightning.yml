@@ -1,5 +1,5 @@
 # A drone type: It calls lightning down on its target and those next to it.
-# A player gets it unlocked (for now: /ir drone unlock <player> lightning) and summons it with /ir drone activate lightning, and it follows them and strikes what they allow (monsters by default).
+# A player gets it unlocked (bought with /ir drone buy lightning, or unlocked by an admin) and summons it with /ir drone activate lightning, and it follows them and strikes what they allow (monsters by default).
 # Settings you leave out use their defaults; numbers you leave out come from the weapon (weapons/lightning.yml).
 # The numbers are those of the original lightning drone.
 id: lightning
@@ -48,6 +48,19 @@ dead:
   unlocked: false
   keep-ammo: false
 
+# ---- Buying and other prices ---- (see drones/machine_gun.yml)
+shop:
+  enabled: true
+  cost:
+    money: 100
+# costs:
+#   park:
+#     money: 50
+#   pursue:
+#     money: 200
+#   swap:
+#     money: 100
+
 # ---- Numbers per group and level ---- (see drones/machine_gun.yml)
 # A level may also set any number of its weapon's own section (for example splash-radius).
 scan-interval-ticks: 5
@@ -59,3 +72,37 @@ groups:
         range: 14
         max-ammo: 128
         health: 50
+      2:
+        range: 16
+        max-ammo: 256
+        health: 50
+        damage:
+          min: 5
+          max: 8
+        cooldown-ticks: 90
+        wear-every-rounds: 1
+        splash-radius: 1.6
+        ignite-chance: 0.35
+        burn-ticks: 80
+        blast-chance: 0.3
+        appearance:
+          head-texture: "https://textures.minecraft.net/texture/b85bcf7f82d34db89a95addf8e53253e2d9554c6fd2f2e39e24362d243a0ccf7"
+        cost:
+          money: 1000
+      3:
+        range: 20
+        max-ammo: 384
+        health: 50
+        damage:
+          min: 7
+          max: 10
+        cooldown-ticks: 80
+        wear-every-rounds: 2
+        splash-radius: 2.5
+        ignite-chance: 0.45
+        burn-ticks: 100
+        blast-chance: 0.4
+        appearance:
+          head-texture: "https://textures.minecraft.net/texture/829ca3cec8401cafe27a37fe601ee0e333b0f521b65b9a731e424ff6aa1a4b44"
+        cost:
+          money: 2000

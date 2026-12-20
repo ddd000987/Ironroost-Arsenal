@@ -39,7 +39,19 @@ public final class TeleportWeapon implements DroneWeapon {
 
     @Override
     public String refusal(DroneShot shot, LivingEntity candidate) {
-        return shot.owner() != null && candidate.getUniqueId().equals(shot.owner().getUniqueId()) ? "owner" : null;
+        if (shot.owner() != null && candidate.getUniqueId().equals(shot.owner().getUniqueId())) {
+            return "owner";
+        }
+        // the server owner's decision: never to a player watching in spectator mode or hidden by a vanish plugin
+        if (candidate instanceof org.bukkit.entity.Player p) {
+            if (p.getGameMode() == org.bukkit.GameMode.SPECTATOR) {
+                return "spectator";
+            }
+            if (shot.hidden(p)) {
+                return "hidden";
+            }
+        }
+        return null;
     }
 
     @Override

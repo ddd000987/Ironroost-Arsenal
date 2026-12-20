@@ -83,6 +83,31 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     /** The level stored on turret items. */
     public final Map<ItemStack, Integer> itemLevels = new IdentityHashMap<>();
     public final List<String> sounds = new ArrayList<>();
+    /** Players a vanish plugin hides. */
+    public final Set<UUID> vanished = new HashSet<>();
+
+    @Override
+    public boolean hiddenFrom(Player viewer, Player target) {
+        return vanished.contains(target.getUniqueId());
+    }
+
+    /** API events called (newest last), and listeners a test (or a test plugin) added. */
+    public final List<org.bukkit.event.Event> events = new ArrayList<>();
+    public final List<java.util.function.Consumer<org.bukkit.event.Event>> eventListeners = new ArrayList<>();
+
+    @Override
+    public <E extends org.bukkit.event.Event> E callEvent(E event) {
+        events.add(event);
+        for (var l : List.copyOf(eventListeners)) {
+            l.accept(event);
+        }
+        return event;
+    }
+
+    /** The API events of one class called so far. */
+    public <E extends org.bukkit.event.Event> List<E> events(Class<E> kind) {
+        return events.stream().filter(kind::isInstance).map(kind::cast).toList();
+    }
     /** The floating text above each turret. */
     public static final class FakeHologram {
         public BlockPos pos;

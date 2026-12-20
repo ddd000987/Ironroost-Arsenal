@@ -26,7 +26,7 @@ public final class VaultWallet implements Wallet {
 
     private final Logger logger;
     private Class<?> economyClass;
-    private Method isEnabled, getName, getBalance, has, withdraw, deposit, format, success;
+    private Method isEnabled, getName, getBalance, has, withdraw, deposit, depositAccount, format, success;
     private java.lang.reflect.Field amountField, errorField;
     private boolean broken;
     private boolean warnedMissing;
@@ -58,6 +58,8 @@ public final class VaultWallet implements Wallet {
             w.withdraw = w.economyClass.getMethod("withdrawPlayer", OfflinePlayer.class, double.class);
             w.deposit = w.economyClass.getMethod("depositPlayer", OfflinePlayer.class, double.class);
             w.format = w.economyClass.getMethod("format", double.class);
+            // by account name: works for a player's name and for the economy plugin's own (non-player) accounts
+            w.depositAccount = w.economyClass.getMethod("depositPlayer", String.class, double.class);
             w.success = response.getMethod("transactionSuccess");
             w.amountField = response.getField("amount");
             w.errorField = response.getField("errorMessage");
@@ -153,19 +155,25 @@ public final class VaultWallet implements Wallet {
         return move(deposit, p, amount, "give");
     }
 
-    private Result move(Method m, Player p, double amount, String what) {
+    @Override
+    public Result deposit(String account, double amount) {
+        return move(depositAccount, account, amount, "deposit into account " + account + ":");
+    }
+
+    private Result move(Method m, Object p, double amount, String what) {
         Object eco = economy();
         if (eco == null) {
             return Result.failed("no economy");
         }
+        String who = p instanceof Player pl ? pl.getName() : String.valueOf(p);
         Object response;
         try {
             response = m.invoke(eco, p, amount);
         } catch (ReflectiveOperationException | RuntimeException e) {
             fail(e);
             // the economy plugin broke in the middle: we can't tell whether money moved, so leave a trace
-            logger.severe("The economy plugin failed to " + ("take".equals(what) ? "take " : "give back ") + amount + " for player "
-                    + p.getName() + "; please check this player's balance.");
+            logger.severe("The economy plugin failed to " + ("take".equals(what) ? "take " : "give back ") + amount + " for "
+                    + who + "; please check this balance.");
             return Result.failed(String.valueOf(e));
         }
         try {
@@ -179,7 +187,7 @@ public final class VaultWallet implements Wallet {
             return new Result(true, moved > 0 ? moved : amount, "");
         } catch (ReflectiveOperationException | RuntimeException e) {
             fail(e);
-            logger.severe("Unexpected answer from the economy plugin (" + what + " " + p.getName() + " " + amount + "); please check this player's balance.");
+            logger.severe("Unexpected answer from the economy plugin (" + what + " " + who + " " + amount + "); please check this balance.");
             return new Result(true, amount, "");
         }
     }

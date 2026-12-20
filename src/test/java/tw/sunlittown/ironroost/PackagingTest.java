@@ -80,6 +80,18 @@ class PackagingTest {
     }
 
     @Test
+    void onlyTheExpansionTouchesPlaceholderApi() throws Exception {
+        // PlaceholderAPI is optional: its classes may only be named where they are loaded after checking it's there
+        List<String> found = new ArrayList<>();
+        for (Path f : sources("src/main/java")) {
+            if (Files.readString(f).contains("me.clip") && !f.getFileName().toString().equals("IronroostExpansion.java")) {
+                found.add(f.getFileName().toString());
+            }
+        }
+        assertEquals(List.of(), found);
+    }
+
+    @Test
     void nothingSendsDataOutOrChecksForUpdates() throws Exception {
         List<String> found = new ArrayList<>();
         for (Path f : sources("src/main/java")) {

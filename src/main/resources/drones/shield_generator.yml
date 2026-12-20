@@ -1,5 +1,5 @@
 # A drone type: When something hurts its owner, it takes part of the hit.
-# A player gets it unlocked (for now: /ir drone unlock <player> shield_generator) and summons it with /ir drone activate shield_generator, and it follows them and softens hits on them.
+# A player gets it unlocked (bought with /ir drone buy shield_generator, or unlocked by an admin) and summons it with /ir drone activate shield_generator, and it follows them and softens hits on them.
 # Settings you leave out use their defaults; numbers you leave out come from the weapon (weapons/shield_generator.yml).
 # The numbers are those of the original shield generator drone.
 id: shield_generator
@@ -37,6 +37,19 @@ dead:
   unlocked: false
   keep-ammo: false
 
+# ---- Buying and other prices ---- (see drones/machine_gun.yml)
+shop:
+  enabled: true
+  cost:
+    money: 100
+# costs:
+#   park:
+#     money: 50
+#   pursue:
+#     money: 200
+#   swap:
+#     money: 100
+
 # ---- Numbers per group and level ---- (see drones/machine_gun.yml)
 # A level may also set any number of its weapon's own section (for example splash-radius).
 scan-interval-ticks: 60
@@ -48,3 +61,48 @@ groups:
         range: 10
         max-ammo: 128
         health: 50
+      2:
+        range: 11
+        max-ammo: 256
+        health: 65
+        damage:
+          min: 0.18
+          max: 0.35
+        cooldown-ticks: 120
+        wear-every-rounds: 18
+        regen-amount: 1
+        regen-seconds: 12
+        appearance:
+          head-texture: "https://textures.minecraft.net/texture/0d61ab0136c69d7caddd566d2e9bcb35fdc5f9e3ca351e27362abf1374c4e58"
+        cost:
+          money: 1000
+      3:
+        range: 12
+        max-ammo: 384
+        health: 75
+        damage:
+          min: 0.18
+          max: 0.4
+        cooldown-ticks: 80
+        wear-every-rounds: 20
+        regen-amount: 2
+        regen-seconds: 10
+        appearance:
+          head-texture: "https://textures.minecraft.net/texture/5175bdf47aea1a4bf1d349be6b7fa4ab37f479672f4c43aca57511b427ab4"
+        cost:
+          money: 2000
+      4:
+        range: 13
+        max-ammo: 512
+        health: 85
+        damage:
+          min: 0.25
+          max: 0.5
+        cooldown-ticks: 60
+        wear-every-rounds: 25
+        regen-amount: 2
+        regen-seconds: 8
+        appearance:
+          head-texture: "https://textures.minecraft.net/texture/dfd12f99a72bbbd19b37e1f328d9e09718066159374b6a1414b8698ce37032db"
+        cost:
+          money: 3000

@@ -1,5 +1,5 @@
 # A drone type: It lobs shells in a high arc.
-# A player gets it unlocked (for now: /ir drone unlock <player> mortar) and summons it with /ir drone activate mortar, and it follows them and shells what they allow (monsters by default).
+# A player gets it unlocked (bought with /ir drone buy mortar, or unlocked by an admin) and summons it with /ir drone activate mortar, and it follows them and shells what they allow (monsters by default).
 # Settings you leave out use their defaults; numbers you leave out come from the weapon (weapons/mortar.yml).
 # The numbers are those of the original mortar drone.
 id: mortar
@@ -48,6 +48,19 @@ dead:
   unlocked: false
   keep-ammo: false
 
+# ---- Buying and other prices ---- (see drones/machine_gun.yml)
+shop:
+  enabled: true
+  cost:
+    money: 100
+# costs:
+#   park:
+#     money: 50
+#   pursue:
+#     money: 200
+#   swap:
+#     money: 100
+
 # ---- Numbers per group and level ---- (see drones/machine_gun.yml)
 # A level may also set any number of its weapon's own section (for example splash-radius).
 scan-interval-ticks: 60
@@ -59,3 +72,60 @@ groups:
         range: 18
         max-ammo: 128
         health: 50
+      2:
+        range: 20
+        max-ammo: 256
+        health: 65
+        damage:
+          min: 4
+          max: 7
+        cooldown-ticks: 60
+        wear-every-rounds: 3
+        regen-amount: 1
+        regen-seconds: 12
+        arc-ticks: 45
+        arc-height-divisor: 1
+        flight-ticks: 600
+        splash-radius: 3
+        appearance:
+          head-texture: "https://textures.minecraft.net/texture/5b12f29354e9f72c4ad8c6fb89b9218bf24b854e3c8db6ddd45dbe0159"
+        cost:
+          money: 1000
+      3:
+        range: 22
+        max-ammo: 384
+        health: 75
+        damage:
+          min: 5
+          max: 9
+        cooldown-ticks: 55
+        wear-every-rounds: 6
+        regen-amount: 1
+        regen-seconds: 10
+        arc-ticks: 40
+        arc-height-divisor: 0.8
+        flight-ticks: 600
+        splash-radius: 5
+        appearance:
+          head-texture: "https://textures.minecraft.net/texture/49b151ec0abd62402545d01684f78e75f0e0a6233488d7f5442601308fdf9626"
+        cost:
+          money: 2000
+      4:
+        range: 24
+        max-ammo: 512
+        health: 100
+        damage:
+          min: 7
+          max: 13
+        cooldown-ticks: 48
+        wear-every-rounds: 8
+        regen-amount: 1
+        regen-seconds: 8
+        arc-ticks: 36
+        arc-height-divisor: 0.6
+        flight-ticks: 600
+        splash-radius: 6
+        appearance:
+          head-texture: "https://textures.minecraft.net/texture/1b1fda04299089b01ccee39cf88e9c71bdd394bfe473eae364f53793a6d593"
+        cost:
+          money: 3000

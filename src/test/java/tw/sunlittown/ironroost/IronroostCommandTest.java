@@ -43,9 +43,10 @@ class IronroostCommandTest {
 
     @Test
     void helpShowsTheRootCommandsAndHidesReloadFromPlayers() {
-        run(bob, "");
+        run(bob, "help");
         String all = String.join("\n", bob.messages);
         assertTrue(all.contains("/ir turret help"), all);
+        assertTrue(all.contains("/ir shop"), all);
         assertFalse(all.contains("/ir reload"), all);
         run(admin, "help");
         assertTrue(String.join("\n", admin.messages).contains("/ir reload"));
@@ -74,8 +75,9 @@ class IronroostCommandTest {
 
     @Test
     void tabCompletionOffersOnlyWhatTheSenderMayUse() {
-        assertEquals(List.of("help", "turret", "drone"), cmd.onTabComplete(bob.player, command, "ir", new String[] {""}));
-        assertEquals(List.of("help", "turret", "drone", "reload"), cmd.onTabComplete(admin.player, command, "ir", new String[] {""}));
+        assertEquals(List.of("help", "menu", "turret", "drone", "shop", "ammo"), cmd.onTabComplete(bob.player, command, "ir", new String[] {""}));
+        assertEquals(List.of("help", "menu", "turret", "drone", "shop", "ammo", "reload"),
+                cmd.onTabComplete(admin.player, command, "ir", new String[] {""}));
         assertEquals(List.of("turret"), cmd.onTabComplete(bob.player, command, "ir", new String[] {"tu"}));
         assertTrue(cmd.onTabComplete(bob.player, command, "ir", new String[] {"turret", ""}).contains("list"));
         assertFalse(cmd.onTabComplete(bob.player, command, "ir", new String[] {"turret", ""}).contains("give"));

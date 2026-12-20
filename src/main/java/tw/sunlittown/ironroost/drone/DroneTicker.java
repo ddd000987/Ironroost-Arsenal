@@ -318,6 +318,9 @@ public final class DroneTicker implements Runnable {
         } finally {
             spend.finish();
         }
+        if (spend.fired() > 0) {
+            core.fired(s, a, acting);
+        }
         return spend.fired();
     }
 }

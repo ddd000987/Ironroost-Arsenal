@@ -130,6 +130,11 @@ public record FireContext(Turret turret, TurretType type, LevelStats stats, Loca
         for (CombatHooks.HitListener l : hooks.hitListeners) {
             l.onHit(this, target, amount);
         }
+        if (result.landed()) {
+            for (CombatHooks.StrikeListener l : hooks.strikeListeners) {
+                l.struck(this, target, result);
+            }
+        }
         return result;
     }
 

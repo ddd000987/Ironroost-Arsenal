@@ -183,9 +183,10 @@ public final class HitEffects {
         }
     }
 
-    void runCommand(Turret t, TurretType type, LivingEntity target, double amount, String template) {
+    /** True if one more console command may run now (the switch is on and the server-wide rate allows it). */
+    private boolean mayRunCommand() {
         if (!global.commands()) {
-            return;
+            return false;
         }
         long now = platform.nowMillis();
         if (now - windowStart >= 1000) {
@@ -193,9 +194,53 @@ public final class HitEffects {
             commandsThisWindow = 0;
         }
         if (commandsThisWindow >= global.commandsPerSecond()) {
-            return;
+            return false;
         }
         commandsThisWindow++;
+        return true;
+    }
+
+    /**
+     * A drone type's {@code commands.on-kill} line (BattleDrones' killed-commands): run as the console under the same
+     * switch and rate as turret commands, with only safe values put in ({target}, {target_uuid}, {target_type},
+     * {owner}, {owner_uuid}, {type}, {level}, {world}, {x}, {y}, {z}, {amount}).
+     */
+    public void runDroneCommand(String template, tw.sunlittown.ironroost.drone.Drone drone, String ownerName,
+                                LivingEntity target, double amount) {
+        String t = template == null ? "" : template.trim();
+        if (t.startsWith("/")) {
+            t = t.substring(1);
+        }
+        if (t.isEmpty() || !mayRunCommand()) {
+            return;
+        }
+        Location l = target.getLocation();
+        String name = target instanceof Player p ? p.getName() : target.getType().name().toLowerCase(Locale.ROOT);
+        String world = l.getWorld() == null ? "" : l.getWorld().getName();
+        String cmd = t
+                .replace("{target}", name)
+                .replace("{target_uuid}", target.getUniqueId().toString())
+                .replace("{target_type}", target.getType().name().toLowerCase(Locale.ROOT))
+                .replace("{owner}", String.valueOf(ownerName).replaceAll("[^A-Za-z0-9_]", ""))
+                .replace("{owner_uuid}", drone.owner().toString())
+                .replace("{type}", drone.typeId())
+                .replace("{level}", String.valueOf(drone.level()))
+                .replace("{world}", world.replaceAll("[^A-Za-z0-9_\\-]", ""))
+                .replace("{x}", String.valueOf(l.getBlockX()))
+                .replace("{y}", String.valueOf(l.getBlockY()))
+                .replace("{z}", String.valueOf(l.getBlockZ()))
+                .replace("{amount}", String.format(Locale.ROOT, "%.1f", amount));
+        ranCommands.add(cmd);
+        if (ranCommands.size() > 50) {
+            ranCommands.removeFirst();
+        }
+        platform.actions().consoleCommand(cmd);
+    }
+
+    void runCommand(Turret t, TurretType type, LivingEntity target, double amount, String template) {
+        if (!mayRunCommand()) {
+            return;
+        }
         Location l = target.getLocation();
         // only safe values go in: player names (letters, digits, _), entity type names, numbers and ids
         String name = target instanceof Player p ? p.getName() : target.getType().name().toLowerCase(Locale.ROOT);

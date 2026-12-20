@@ -94,8 +94,85 @@ class UnitPortContractTest {
         public String world() { return "world"; }
     }
 
-    Fixture fixture(UnitKind kind) {
-        return kind == UnitKind.TURRET ? new TurretFixture(dir) : new DroneFixture();
+    /**
+     * Drones run twice: the fake port (the contract as first written for M03) and the real drone side of the whole
+     * plugin on a fake server (M09).
+     */
+    enum Impl {
+        TURRET(UnitKind.TURRET), FAKE_DRONE(UnitKind.DRONE), DRONE(UnitKind.DRONE);
+
+        final UnitKind kind;
+
+        Impl(UnitKind kind) {
+            this.kind = kind;
+        }
+    }
+
+    /**
+     * Real drones: a unit is a drone a player owns and has out. Drones have no siege type; the machine gun stands in
+     * for "a type that may aim at the farthest target". Disabling puts it away; removing it is its owner leaving.
+     */
+    static final class RealDroneFixture implements Fixture {
+        final tw.sunlittown.turrets.testkit.FakePlatform platform;
+        final tw.sunlittown.ironroost.IronroostCore core;
+        final Map<UUID, Mocks.TestPlayer> owners = new java.util.HashMap<>();
+        int next;
+
+        RealDroneFixture(Path dir) {
+            platform = new tw.sunlittown.turrets.testkit.FakePlatform(dir);
+            core = new tw.sunlittown.ironroost.IronroostCore(platform, new java.util.SplittableRandom(1));
+            core.start();
+        }
+
+        public UnitPort port() { return core.units().port(UnitKind.DRONE).orElseThrow(); }
+
+        public UnitRef create(UUID owner, String typeId) {
+            String type = typeId.equals("siege") ? "machine_gun" : typeId;
+            Mocks.TestPlayer p = new Mocks.TestPlayer("Owner" + next++, owner);
+            p.with(Mocks.DEFAULT_PERMS);
+            platform.players.put(owner, p.player);
+            core.playerJoined(owner);
+            owners.put(owner, p);
+            assertTrue(core.drones().unlock(p.player, type).ok());
+            assertTrue(core.drones().summon(p.player, type).ok());
+            var d = core.drones().player(owner).drone(type);
+            return port().snapshot(d.id()).orElseThrow().ref();
+        }
+
+        private Mocks.TestPlayer ownerOf(UUID unit) {
+            for (Mocks.TestPlayer p : owners.values()) {
+                var s = core.drones().player(p.id);
+                if (s != null && s.drones().stream().anyMatch(d -> d.id().equals(unit))) {
+                    return p;
+                }
+            }
+            throw new AssertionError("no owner for " + unit);
+        }
+
+        private tw.sunlittown.ironroost.drone.Drone drone(UUID unit) {
+            Mocks.TestPlayer p = ownerOf(unit);
+            return core.drones().player(p.id).drones().stream().filter(d -> d.id().equals(unit)).findFirst().orElseThrow();
+        }
+
+        public void raiseLevelOutsidePort(UUID unit) { drone(unit).setLevel(2); }
+
+        public void disable(UUID unit) { core.drones().deactivate(ownerOf(unit).player); }
+
+        public void remove(UUID unit) {
+            Mocks.TestPlayer p = ownerOf(unit);
+            core.playerLeft(p.id);
+            platform.players.remove(p.id);
+        }
+
+        public String world() { return "world"; }
+    }
+
+    Fixture fixture(Impl impl) {
+        return switch (impl) {
+            case TURRET -> new TurretFixture(dir);
+            case FAKE_DRONE -> new DroneFixture();
+            case DRONE -> new RealDroneFixture(dir);
+        };
     }
 
     UnitRef make(Fixture f) {
@@ -107,14 +184,14 @@ class UnitPortContractTest {
     }
 
     @ParameterizedTest
-    @EnumSource(UnitKind.class)
-    void aNewUnitShowsWhoItIsAndStartsHealthy(UnitKind kind) {
-        Fixture f = fixture(kind);
+    @EnumSource(Impl.class)
+    void aNewUnitShowsWhoItIsAndStartsHealthy(Impl impl) {
+        Fixture f = fixture(impl);
         UnitRef ref = make(f);
         UnitSnapshot s = snap(f, ref);
-        assertEquals(kind, f.port().kind());
+        assertEquals(impl.kind, f.port().kind());
         assertEquals(ref, s.ref());
-        assertEquals(kind, s.ref().kind());
+        assertEquals(impl.kind, s.ref().kind());
         assertEquals("healing", s.ref().typeId());
         assertTrue(s.revision() >= 1);
         assertEquals(1, s.level());
@@ -130,9 +207,9 @@ class UnitPortContractTest {
     }
 
     @ParameterizedTest
-    @EnumSource(UnitKind.class)
-    void readingTwiceWithoutAChangeGivesTheSameRevision(UnitKind kind) {
-        Fixture f = fixture(kind);
+    @EnumSource(Impl.class)
+    void readingTwiceWithoutAChangeGivesTheSameRevision(Impl impl) {
+        Fixture f = fixture(impl);
         UnitRef ref = make(f);
         UnitSnapshot a = snap(f, ref);
         UnitSnapshot b = snap(f, ref);
@@ -140,9 +217,9 @@ class UnitPortContractTest {
     }
 
     @ParameterizedTest
-    @EnumSource(UnitKind.class)
-    void anUnknownUnitHasNothingAndTakesNoChange(UnitKind kind) {
-        Fixture f = fixture(kind);
+    @EnumSource(Impl.class)
+    void anUnknownUnitHasNothingAndTakesNoChange(Impl impl) {
+        Fixture f = fixture(impl);
         UUID nobody = UUID.randomUUID();
         assertTrue(f.port().snapshot(nobody).isEmpty());
         assertTrue(f.port().origin(nobody).isEmpty());
@@ -151,9 +228,9 @@ class UnitPortContractTest {
     }
 
     @ParameterizedTest
-    @EnumSource(UnitKind.class)
-    void aChangeAtTheCurrentRevisionIsAppliedWhole(UnitKind kind) {
-        Fixture f = fixture(kind);
+    @EnumSource(Impl.class)
+    void aChangeAtTheCurrentRevisionIsAppliedWhole(Impl impl) {
+        Fixture f = fixture(impl);
         // a type that may aim at the farthest target (a healing turret only picks the weakest)
         UnitRef ref = f.create(UUID.randomUUID(), "siege");
         UnitSnapshot before = snap(f, ref);
@@ -180,9 +257,9 @@ class UnitPortContractTest {
     }
 
     @ParameterizedTest
-    @EnumSource(UnitKind.class)
-    void aChangeThatChangesNothingKeepsTheRevision(UnitKind kind) {
-        Fixture f = fixture(kind);
+    @EnumSource(Impl.class)
+    void aChangeThatChangesNothingKeepsTheRevision(Impl impl) {
+        Fixture f = fixture(impl);
         UnitRef ref = make(f);
         UnitSnapshot before = snap(f, ref);
         ChangeResult r = f.port().applyChange(ref.unitId(), before.revision(), UnitChange.builder().level(1).enabled(true).build());
@@ -191,9 +268,9 @@ class UnitPortContractTest {
     }
 
     @ParameterizedTest
-    @EnumSource(UnitKind.class)
-    void anOldRevisionIsRefusedAndChangesNothing(UnitKind kind) {
-        Fixture f = fixture(kind);
+    @EnumSource(Impl.class)
+    void anOldRevisionIsRefusedAndChangesNothing(Impl impl) {
+        Fixture f = fixture(impl);
         UnitRef ref = make(f);
         long old = snap(f, ref).revision();
         assertTrue(f.port().applyChange(ref.unitId(), old, UnitChange.builder().level(2).build()).applied());
@@ -205,9 +282,9 @@ class UnitPortContractTest {
     }
 
     @ParameterizedTest
-    @EnumSource(UnitKind.class)
-    void aChangeMadeOutsideThePortMakesTheOldRevisionStale(UnitKind kind) {
-        Fixture f = fixture(kind);
+    @EnumSource(Impl.class)
+    void aChangeMadeOutsideThePortMakesTheOldRevisionStale(Impl impl) {
+        Fixture f = fixture(impl);
         UnitRef ref = make(f);
         UnitSnapshot seen = snap(f, ref);
         f.raiseLevelOutsidePort(ref.unitId());
@@ -219,9 +296,9 @@ class UnitPortContractTest {
     }
 
     @ParameterizedTest
-    @EnumSource(UnitKind.class)
-    void snapshotsCanNotBeChangedAndDoNotFollowTheUnit(UnitKind kind) {
-        Fixture f = fixture(kind);
+    @EnumSource(Impl.class)
+    void snapshotsCanNotBeChangedAndDoNotFollowTheUnit(Impl impl) {
+        Fixture f = fixture(impl);
         UnitRef ref = make(f);
         UnitSnapshot s = snap(f, ref);
         assertThrows(UnsupportedOperationException.class, () -> s.traits().put("x", "y"));
@@ -233,9 +310,9 @@ class UnitPortContractTest {
     }
 
     @ParameterizedTest
-    @EnumSource(UnitKind.class)
-    void traitsCanNotTakeTheNameOfACoreValue(UnitKind kind) {
-        Fixture f = fixture(kind);
+    @EnumSource(Impl.class)
+    void traitsCanNotTakeTheNameOfACoreValue(Impl impl) {
+        Fixture f = fixture(impl);
         UnitRef ref = make(f);
         for (String core : new String[] {"level", "HP", "ammo", "revision", "owner"}) {
             long rev = snap(f, ref).revision();
@@ -255,9 +332,9 @@ class UnitPortContractTest {
     }
 
     @ParameterizedTest
-    @EnumSource(UnitKind.class)
-    void aChangeWithOneBadValueChangesNothingAtAll(UnitKind kind) {
-        Fixture f = fixture(kind);
+    @EnumSource(Impl.class)
+    void aChangeWithOneBadValueChangesNothingAtAll(Impl impl) {
+        Fixture f = fixture(impl);
         UnitRef ref = make(f);
         UnitSnapshot before = snap(f, ref);
         UnitChange[] bad = {
@@ -279,9 +356,9 @@ class UnitPortContractTest {
     }
 
     @ParameterizedTest
-    @EnumSource(UnitKind.class)
-    void aUnitThatCanNotActStillHasItsStateAndARemovedOneIsGone(UnitKind kind) {
-        Fixture f = fixture(kind);
+    @EnumSource(Impl.class)
+    void aUnitThatCanNotActStillHasItsStateAndARemovedOneIsGone(Impl impl) {
+        Fixture f = fixture(impl);
         UnitRef ref = make(f);
         assertTrue(f.port().isOperational(ref.unitId()));
         UnitPosition at = f.port().origin(ref.unitId()).orElseThrow();
@@ -301,9 +378,9 @@ class UnitPortContractTest {
     }
 
     @ParameterizedTest
-    @EnumSource(UnitKind.class)
-    void aUnitAtZeroHealthCanNotAct(UnitKind kind) {
-        Fixture f = fixture(kind);
+    @EnumSource(Impl.class)
+    void aUnitAtZeroHealthCanNotAct(Impl impl) {
+        Fixture f = fixture(impl);
         UnitRef ref = make(f);
         long rev = snap(f, ref).revision();
         ChangeResult r = f.port().applyChange(ref.unitId(), rev, UnitChange.builder().hp(0).build());

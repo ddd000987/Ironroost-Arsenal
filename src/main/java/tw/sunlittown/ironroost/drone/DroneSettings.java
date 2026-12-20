@@ -22,7 +22,26 @@ import java.util.Set;
  */
 public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeOnJoin, int hitCooldownTicks,
                             String controllerMaterial, double controllerReach, Map<String, Integer> controllerWear,
-                            List<Ring> pursuitRings) {
+                            List<Ring> pursuitRings, PlayerRules players) {
+
+    /**
+     * What players get on this server (M09): the permission groups (first one a player holds wins), the swap-hands
+     * key, low health and ammo warnings (percent, highest first), whether new drones start keeping the peace, the kill
+     * message, how many drones may be out at once on this server (0 = no limit), and repair (config.yml
+     * {@code drones.repair}, which each type's own {@code repair:} can change).
+     */
+    public record PlayerRules(List<String> permissionGroups, boolean hotkey, boolean hotkeySneak, List<Integer> healthWarnings,
+                         List<Integer> ammoWarnings, boolean peacekeepingDefault, boolean killMessage, int maxOut,
+                         ConfigurationSection repair) {
+        public static final PlayerRules DEFAULTS = new PlayerRules(List.of(), true, true, List.of(60, 30, 20, 10),
+                List.of(50, 10, 0), false, true, 0, new org.bukkit.configuration.MemoryConfiguration());
+
+        public PlayerRules {
+            permissionGroups = List.copyOf(permissionGroups);
+            healthWarnings = List.copyOf(healthWarnings);
+            ammoWarnings = List.copyOf(ammoWarnings);
+        }
+    }
 
     /** {@code points} points on a circle of {@code radius} around the target, {@code height} above its feet. */
     public record Ring(int points, double radius, double height) {
@@ -31,7 +50,7 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
     public static final List<Ring> DEFAULT_RINGS = List.of(new Ring(10, 4, 1.2), new Ring(16, 8, 2.9), new Ring(20, 12, 4.8));
     public static final Map<String, Integer> DEFAULT_WEAR = Map.of("select", 2, "clear", 1, "pursue", 5, "mode", 1);
     public static final DroneSettings DEFAULTS = new DroneSettings(true, Set.of(), true, 10, "GOLDEN_AXE", 32,
-            DEFAULT_WEAR, DEFAULT_RINGS);
+            DEFAULT_WEAR, DEFAULT_RINGS, PlayerRules.DEFAULTS);
 
     public DroneSettings {
         worlds = Set.copyOf(worlds);
@@ -96,7 +115,44 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
         if (rings.isEmpty()) {
             rings = DEFAULT_RINGS;
         }
+        List<String> groups = new ArrayList<>();
+        for (String g : d.getStringList("permission-groups")) {
+            String id = g == null ? "" : g.trim().toLowerCase(Locale.ROOT);
+            if (!id.matches("[a-z0-9_-]{1,32}")) {
+                problems.add(ConfigProblems.format("config.yml", "drones.permission-groups", g,
+                        "a group name uses lowercase letters, digits, _ and - (at most 32); skipped"));
+            } else if (!groups.contains(id)) {
+                groups.add(id);
+            }
+        }
+        int maxOut = d.getInt("max-out", 0);
+        if (maxOut < 0) {
+            problems.add(ConfigProblems.format("config.yml", "drones.max-out", maxOut, "can't be negative; using 0 (no limit)"));
+            maxOut = 0;
+        }
+        ConfigurationSection repair = d.getConfigurationSection("repair");
+        PlayerRules players = new PlayerRules(groups, d.getBoolean("hotkey.enabled", true), d.getBoolean("hotkey.sneak", true),
+                percents(d, "warnings.low-health", PlayerRules.DEFAULTS.healthWarnings(), problems),
+                percents(d, "warnings.low-ammo", PlayerRules.DEFAULTS.ammoWarnings(), problems),
+                d.getBoolean("peacekeeping-default", false), d.getBoolean("kill-message", true), maxOut,
+                repair == null ? new org.bukkit.configuration.MemoryConfiguration() : repair);
         return new DroneSettings(d.getBoolean("enabled", true), worlds, d.getBoolean("resume-on-join", true), cooldown,
-                d.getString("controller.material", "GOLDEN_AXE"), reach, wear, rings);
+                d.getString("controller.material", "GOLDEN_AXE"), reach, wear, rings, players);
+    }
+
+    /** A list of percentages from 0 to 100, highest first (a missing list uses {@code fallback}). */
+    private static List<Integer> percents(ConfigurationSection d, String key, List<Integer> fallback, List<String> problems) {
+        if (!d.contains(key)) {
+            return fallback;
+        }
+        java.util.TreeSet<Integer> out = new java.util.TreeSet<>(java.util.Comparator.reverseOrder());
+        for (Object o : d.getList(key, List.of())) {
+            if (o instanceof Number n && n.doubleValue() >= 0 && n.doubleValue() <= 100 && n.doubleValue() == Math.rint(n.doubleValue())) {
+                out.add(n.intValue());
+            } else {
+                problems.add(ConfigProblems.format("config.yml", "drones." + key, o, "must be whole percentages from 0 to 100; skipped"));
+            }
+        }
+        return List.copyOf(out);
     }
 }

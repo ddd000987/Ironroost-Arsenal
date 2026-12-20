@@ -119,23 +119,30 @@ public final class RepairService {
         TurretType type = types.get(t.typeId());
         RepairRules r = rules(type);
         double missing = Math.max(0, Math.min(health.damageTaken(t), cap));
+        return price(wallet(), money.get(), r, missing, p, !needsMoney(p, r));
+    }
+
+    /**
+     * What repairing {@code missing} health costs this player under these rules (shared with drones): the full price,
+     * or, with {@code allow-partial}, as many whole points as they can pay for when they can't pay it all.
+     */
+    public static Quote price(Wallet wallet, MoneyConfig mc, RepairRules r, double missing, Player p, boolean free) {
         if (missing <= 0) {
             return new Quote(0, 0, 0, true);
         }
-        if (!needsMoney(p, r)) {
+        if (free || r.moneyPerHealth() <= 0) {
             return new Quote(missing, missing, 0, true);
         }
-        MoneyConfig mc = money.get();
         double full = mc.round(Math.max(r.minimumPrice(), missing * r.moneyPerHealth()));
-        if (!mc.enabled() || !wallet().active() || wallet().has(p, full) || !r.allowPartial()) {
+        if (!mc.enabled() || !wallet.active() || wallet.has(p, full) || !r.allowPartial()) {
             return new Quote(missing, missing, full, false);
         }
         // as many whole points as the player can pay for
-        double balance = wallet().balance(p);
+        double balance = wallet.balance(p);
         long points = (long) Math.min(Math.floor(missing), Math.floor(balance / r.moneyPerHealth()));
         while (points > 0) {
             double price = mc.round(Math.max(r.minimumPrice(), points * r.moneyPerHealth()));
-            if (wallet().has(p, price)) {
+            if (wallet.has(p, price)) {
                 return new Quote(missing, points, price, false);
             }
             points--;
@@ -199,6 +206,7 @@ public final class RepairService {
                 return false;
             }
             q = new Quote(q.missing(), q.health(), paid.amount(), false);
+            tw.sunlittown.turrets.upgrade.MoneyCost.collect(platform, money.get(), paid.amount());
         }
         double now = health.current(t, type);
         double after = health.set(t, now + q.health());

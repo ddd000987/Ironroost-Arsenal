@@ -19,6 +19,8 @@ public final class Drone {
     /** Target-setting keys, the same ones turrets use (units.target_settings). */
     public static final String CATEGORY = "category.";
     public static final String PRIORITY = "priority";
+    /** The same key turrets use for their peacekeeping switch. */
+    public static final String PEACEKEEPING = "peacekeeping";
 
     private final UUID id;
     private final UUID owner;
@@ -31,6 +33,8 @@ public final class Drone {
     private final AmmoAccount ammo;
     private final Map<String, String> settings;
     private final Map<String, String> extras;
+    /** When it was last hit by a player (server millis; 0 = not since its owner joined). Never saved. */
+    private long lastHitMillis;
 
     public Drone(UUID id, UUID owner, String ownerName, String typeId, int level, boolean unlocked, double damageTaken,
                  long wear, AmmoAccount ammo, Map<String, String> settings, Map<String, String> extras) {
@@ -91,6 +95,19 @@ public final class Drone {
 
     public Priority priority() {
         return Priority.parse(settings.get(PRIORITY), Priority.CLOSEST);
+    }
+
+    public long lastHitMillis() { return lastHitMillis; }
+    public void setLastHitMillis(long t) { lastHitMillis = t; }
+
+    /** The owner's peacekeeping switch for this drone: null = never set (the server's default then). */
+    public Boolean peacekeeping() {
+        String v = settings.get(PEACEKEEPING);
+        return v == null ? null : v.equals("on");
+    }
+
+    public void setPeacekeeping(boolean on) {
+        settings.put(PEACEKEEPING, on ? "on" : "off");
     }
 
     public String shortId() {
