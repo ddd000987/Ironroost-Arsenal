@@ -15,6 +15,8 @@ import tw.sunlittown.turrets.combat.SiegeAttack;
  * target is hit once, after the rules are checked again where the jet is, and a target really hit may be set alight
  * ({@code ignite-chance}, {@code burn-ticks}). A jet is paid for once when it starts, whatever it reaches; once the
  * drone is put away the jet is gone, with no damage left to come.
+ *
+ * <p>Its behaviour is rewritten from the flamethrower drone of MathiasMC's BattleDrones (GPL-3.0); no file was copied whole.
  */
 public final class FlamethrowerWeapon implements DroneWeapon {
 

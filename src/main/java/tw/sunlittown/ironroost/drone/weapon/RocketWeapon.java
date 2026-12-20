@@ -7,6 +7,8 @@ import org.bukkit.util.Vector;
  * The rocket drone ({@code rocket}): a rocket flies in a straight line at {@code speed} blocks a tick towards where
  * its target was when it left, and explodes as {@link MissileWeapon} says. Everyone the blast may hurt takes their own
  * damage roll (as the original did). The server's own explosion never adds damage or knockback (plan R05).
+ *
+ * <p>Its behaviour is rewritten from the rocket drone of MathiasMC's BattleDrones (GPL-3.0); no file was copied whole.
  */
 public final class RocketWeapon extends MissileWeapon {
 

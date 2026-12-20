@@ -14,6 +14,8 @@ import java.util.UUID;
  * (it explodes in front of the wall, not behind it), when its {@code flight-ticks} run out, or when its target dies and
  * {@code self-destruct} is on. Where it explodes, the blast checks the rules again for everyone it reaches, the aimed-at
  * target included ({@link Hits#blast}).
+ *
+ * <p>Its behaviour is rewritten from the rocket, mortar and F&amp;F missile drones of MathiasMC's BattleDrones (GPL-3.0); no file was copied whole.
  */
 abstract class MissileWeapon implements DroneWeapon {
 

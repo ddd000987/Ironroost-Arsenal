@@ -13,6 +13,8 @@ import tw.sunlittown.ironroost.target.Aim;
  * <p>The original did all its damage with the server's own explosion; here the explosion's damage is the plugin's
  * own (min to max, within {@code splash-radius}, each victim checked by the rules), which is a balance change. With
  * {@code explosion: false} the missile does no damage at all, as the original then did.
+ *
+ * <p>Its behaviour is rewritten from the F&amp;F missile drone of MathiasMC's BattleDrones (GPL-3.0); no file was copied whole.
  */
 public final class HomingMissileWeapon extends MissileWeapon {
 

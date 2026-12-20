@@ -6,6 +6,8 @@ import org.bukkit.util.Vector;
 /**
  * The flight paths of drone projectiles (shared by the rocket, the mortar and the homing missile): a straight line
  * at a fixed speed, and the mortar's arc. Pure maths on locations; a zero-length path never divides by zero.
+ *
+ * <p>Its behaviour is rewritten from the mortar drone's arc in MathiasMC's BattleDrones (GPL-3.0); no file was copied whole.
  */
 public final class Ballistics {
 

@@ -12,6 +12,8 @@ import java.util.random.RandomGenerator;
  * twice (the original took it off the hit after armour and armour then applied again). It is paid for (and the rest
  * starts) only when the hit really happened: a hit another plugin cancelled costs nothing. The drone loop's shared
  * payment does that ({@code DronesCore#shieldHit} and {@code shieldDone}).
+ *
+ * <p>Its behaviour is rewritten from the shield generator drone of MathiasMC's BattleDrones (GPL-3.0); no file was copied whole.
  */
 public final class ShieldWeapon implements DroneWeapon {
 

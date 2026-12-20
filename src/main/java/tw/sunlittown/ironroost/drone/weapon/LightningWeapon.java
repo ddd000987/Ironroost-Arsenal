@@ -16,6 +16,8 @@ import java.util.Set;
  * owner's name; the target itself must pass the rules again too. A target really hit may be set alight and, if it is a
  * player, given the {@code on-hit} effects. With {@code blast-chance} a blast follows: its look and sound only, unless
  * {@code break-blocks} or {@code set-fire} is on. Paid for once per discharge.
+ *
+ * <p>Its behaviour is rewritten from the lightning drone of MathiasMC's BattleDrones (GPL-3.0); no file was copied whole.
  */
 public final class LightningWeapon implements DroneWeapon {
 

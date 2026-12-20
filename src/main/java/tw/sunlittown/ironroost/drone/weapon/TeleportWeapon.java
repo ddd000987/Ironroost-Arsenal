@@ -10,6 +10,8 @@ import tw.sunlittown.ironroost.target.Purpose;
  * the drone. Nothing happens, and nothing is paid, when the drone is inside a solid block or there is no room for the
  * owner above it (both told), or when another plugin cancels the teleport. A teleport that really happened is paid for
  * once ({@code rounds-per-shot}, 2 by default). Either way the target is let go.
+ *
+ * <p>Its behaviour is rewritten from the teleport drone of MathiasMC's BattleDrones (GPL-3.0); no file was copied whole.
  */
 public final class TeleportWeapon implements DroneWeapon {
 

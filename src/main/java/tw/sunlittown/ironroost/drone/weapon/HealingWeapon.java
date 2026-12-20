@@ -19,6 +19,8 @@ import java.util.List;
  * (the owner, their friends list, their pets, town mates and allies by default); a full-health friend is skipped, and
  * so is anyone the drone can't see when {@code healing.line-of-sight} is on. Each heal is {@code heal} when the level
  * sets one, else a roll of the damage numbers (min to max). Only a friend really healed is paid for.
+ *
+ * <p>Its behaviour is rewritten from the healing drone of MathiasMC's BattleDrones (GPL-3.0); no file was copied whole.
  */
 public final class HealingWeapon implements DroneWeapon {
 
