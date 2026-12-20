@@ -18,7 +18,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Plan 6.1: one table row per unit type (the 4 bundled turrets and the 10 bundled drones), each run down the same six
- * paths: normal, no ammo, infinite ammo, target gone, unit removed (with anything still in the air), and a restart.
+ * paths: normal, no ammo, infinite ammo, target gone, unit removed (with anything still in the air), and a restart
+ * (its rounds kept, and a drone that attacks attacks again).
  * Every row pays through the shared ammo path; a type that needs no ammo must still work without it.
  */
 class WeaponMatrixTest {
@@ -277,6 +278,19 @@ class WeaponMatrixTest {
             Drone back = again.drones().player(r.p.id).drone(row.type());
             assertEquals(left, back.ammo().total(), row + " keeps its rounds");
             assertTrue(back.unlocked());
+            if (row.scene() == Scene.ENEMY) {
+                // and it still works after the restart
+                again.give(back, row.ammo(), 5);
+                Zombie z = again.zombie(5, 64, 0);
+                if (again.drones().player(r.p.id).active() == null) {
+                    again.summon(r.p, row.type()); // (one that was out comes back out on its own)
+                }
+                for (int i = 0; i < TICKS; i++) {
+                    again.tick();
+                    again.landShells();
+                }
+                assertTrue(again.droneShotsAt(z) >= 1, row + " acts again after the restart");
+            }
         }
         again.core.stop();
     }

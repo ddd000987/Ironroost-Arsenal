@@ -23,7 +23,8 @@ wrong with the drone type and what happened.
    never healed; at full health no rounds are used.
 3. **Flamethrower** (`flamethrower`, `fuel`): a jet of flame particles flies to the zombie, hits it once and may set
    it alight. One round per jet. The jet stops at the wall. Put the drone away while a jet flies: the jet vanishes
-   and does nothing.
+   and does nothing. Walk the zombie sideways so the jets miss: each jet goes out about 11 blocks from the drone and
+   the drone keeps firing (it must not stop after eight misses).
 4. **Lightning** (`lightning`, `energy`): a lightning bolt on the zombie (no fire on the ground, no extra damage from
    the bolt itself). A second zombie right next to it is hurt too; Q standing next to it (trusted) is not. One round
    per bolt. The drone loses 1 health per bolt (`wear-every-rounds: 1`).
@@ -38,7 +39,8 @@ wrong with the drone type and what happened.
 8. **Shield generator** (`shield_generator`, `shield_cell`): let a zombie hit P. P is told the shield took 20 to 30 %
    of the hit (compare with a hit without the shield, ideally with and without armour: armour must not count twice).
    One round per softened hit; then about 8 seconds without the message. A hit cancelled by another plugin (for
-   example in a WorldGuard region with `pvp: deny` when Q hits P) uses no round.
+   example in a WorldGuard region with `pvp: deny` when Q hits P) uses no round. Let Q's machine-gun drone shoot P
+   (Q not trusting P, `/ir drone target players on`, in a PvP area): the shield softens those hits too.
 9. **Teleport** (`teleport`, `phase_cell`): left-click a zombie about 20 blocks away with the controller (no need to
    switch to aiming by hand). The drone flies straight at it and, at 7 blocks, P is moved just above the drone; 2
    rounds used. Try it with the drone inside a tree or under a low roof: P is told there is no room and nothing is
@@ -54,5 +56,7 @@ wrong with the drone type and what happened.
 - The shield takes its share by changing the damage before armour (Paper scales armour to the new damage); check the
   final damage with and without armour.
 - The teleport goes through Paper as a plugin teleport, so protection plugins may refuse it; then nothing is used.
+- Projectiles end quietly instead of flying into an unloaded chunk (the wall check would load it). With a low
+  `simulation-distance`, fire rockets towards the edge of the loaded area: no lag spike, no chunk loaded.
 - Explosions only break blocks or light fires when `break-blocks` or `set-fire` is turned on in the weapon file, and
   even then the explosion hurts nobody (the drone's own damage is dealt by the plugin).
