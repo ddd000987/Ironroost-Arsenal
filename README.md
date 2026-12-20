@@ -1,4 +1,4 @@
-# Ironroost 0.8.0
+# Ironroost 0.9.0
 
 English | [繁體中文](README.zh-TW.md)
 
@@ -42,8 +42,10 @@ This guide is written for server owners and needs no programming.
 11. [Peacekeeping](#peacekeeping)
 12. [Paying money for upgrades and repairs](#paying-money-for-upgrades-and-repairs)
 13. [Making your own turret types](#making-your-own-turret-types)
-14. [Coming from SunlitTurrets or BattleDrones](#coming-from-sunlitturrets-or-battledrones)
-15. [Known limits](#known-limits)
+14. [Placeholders (PlaceholderAPI)](#placeholders-placeholderapi)
+15. [For plugin developers](#for-plugin-developers)
+16. [Coming from SunlitTurrets or BattleDrones](#coming-from-sunlitturrets-or-battledrones)
+17. [Known limits](#known-limits)
 
 ---
 
@@ -99,7 +101,7 @@ This guide is written for server owners and needs no programming.
 ## Installing
 
 1. Check that the server runs **Paper 26.4** on **Java 25**.
-2. Put `Ironroost-0.8.0.jar` in the server's `plugins/` folder.
+2. Put `Ironroost-0.9.0.jar` in the server's `plugins/` folder.
 3. (Only to charge money for upgrades or repairs) install Vault and an economy plugin too. See the next section.
 4. Restart the server. The first start creates `plugins/Ironroost/` with every config file.
 5. Give yourself a turret to try: `/ir turret give <your name> burst`, place it and right-click it.
@@ -345,7 +347,9 @@ siege turret raises its head to fire. Turning this off removes the head. The hea
 Whether drones can be summoned here (`enabled`; players keep their drones on other servers either way), which worlds
 they may be out in, whether a drone that was out comes back when its owner joins (`resume-on-join`), how often hits on a
 drone count (`hit-cooldown-ticks`), the drone controller item (material, reach, durability per action) and the rings a
-pursuing drone flies around its target. See [Drones](#drones).
+pursuing drone flies around its target. Also: how many drones may be out at once (`max-out`), groups given by
+permission (`permission-groups`), the swap-hands key (`hotkey`), health and ammo warnings (`warnings`), the kill
+message, whether new drones keep the peace (`peacekeeping-default`) and drone repairs (`repair`). See [Drones](#drones).
 
 ### `menus.yml`
 For each menu page, each button's slot (`slot`, from 0, 9 per row), item (`material`), icons for
@@ -377,8 +381,33 @@ The new ammo items are marked items (`/ir turret giveammo <player> <kind>` gives
 material doesn't count. A drone pays only for what really happened: a shot fired, a rocket launched, a friend really
 healed, a hit the shield really softened, a teleport that really happened.
 
-**Getting one.** For now a drone has to be unlocked by an admin: `/ir drone unlock <player> <type>` (the player
-must be online). Buying and upgrading drones arrives in a later version.
+**Getting one.** Players buy drone types in the shop (`/ir shop`, or the shop button of the `/ir` menu) at the price
+in the type file's `shop:` section (100 by default, paid through Vault; without an economy plugin only item prices
+work). An admin can also give one with `/ir drone unlock <player> <type>`, for offline players too: the change is
+written to the database. A player who is online on another server is changed on that server.
+
+**Levels and groups.** Each type has the levels of the original BattleDrones files (2 to 4). `/ir drone upgrade
+[type]`, or the upgrade button on the drone's menu page, pays for the next level (1000, 2000 and 3000 by default).
+Every level can change any number and the drone's head, and can need a permission of its own (`permission:` under the
+level). `groups:` in a type file gives a group its own levels. A player is in the group an admin set with
+`/ir drone group <player> <group>`, or in a group listed in config.yml `drones.permission-groups` whose
+`ironroost.drone.group.<group>` permission they have; a type without that group uses its `default` group.
+
+**Menus.** `/ir` on its own opens the main menu: your turrets, your drones and the shop. On your drones' page a left
+click brings a drone out or puts it away, and a right click opens its page (ammo, upgrade, repair, targets,
+peacekeeping). Sneaking and right-clicking your own drone opens its page too.
+
+**More you can turn on or change.**
+- The swap-hands key (F) brings your last drone out or puts it away (`drones.hotkey`; with `sneak: true` only while
+  sneaking, so F keeps swapping items otherwise).
+- Warnings when a drone's health or ammo falls below set percentages (`drones.warnings`).
+- `/ir drone repair` mends a drone for a price per health point (off by default: `drones.repair`).
+- `/ir drone peacekeeping on` makes a drone shoot only players who attacked someone first.
+- `/ir drone move` brings a parked drone to you.
+- Prices for parking, sending a drone after its target and switching drones (`costs:` in a type file; free by default).
+- `drones.max-out` limits how many drones can be out on the server at once (`ironroost.drone.bypass.limit` ignores it).
+- `commands: on-kill:` in a type file runs console commands when the drone kills something (needs `commands` turned
+  on in config.yml).
 
 **Using it.**
 1. Carry the ammo kind the type takes and run `/ir drone load` to put it in. `/ir drone unload` takes whole items back
@@ -390,7 +419,7 @@ must be online). Buying and upgrading drones arrives in a later version.
 3. `/ir drone park` leaves it hovering where it is; run it again to have it follow you. `/ir drone deactivate` puts it
    away.
 
-**Drone controller** (`/ir drone controller [player]`, an admin command for now): shift + right-click switches between
+**Drone controller** (`/ir drone controller [player]`, an admin command): shift + right-click switches between
 automatic and aiming by hand; left-click picks the mob or player you look at; right-click lets go; shift + left-click
 sends the drone after its target and back. The usual target rules still apply to a target picked by hand. Each action
 uses a little durability.
@@ -468,7 +497,11 @@ The main command is `/ironroost`, shortened to `/ir`. Turret commands are under 
 | --- | --- | --- |
 | `/ir turret help` | List the commands you can use | `ironroost.turret.command.help` (everyone) |
 | `/ir turret types` | List turret types | `ironroost.turret.command.types` (everyone) |
+| `/ir` or `/ir menu` | Open the main menu (turrets, drones, shop) | everyone |
+| `/ir shop` | Open the drone shop | everyone |
+| `/ir ammo` | List the ammo kinds and what each item is worth | everyone |
 | `/ir turret list [player\|all] [page]` | List turrets | `ironroost.turret.command.list` (everyone); others' need `ironroost.turret.command.list.others` (OP) |
+| `/ir turret list network [page]` | Every turret of every server sharing the database, with its server | `ironroost.turret.command.list.others` (OP) |
 | `/ir turret info [id]` | Show a turret (no id = the one you're looking at) | `ironroost.turret.command.info` (everyone) |
 | `/ir turret trust <player> [id\|all]` | Add someone to the trusted list (`all` = all your turrets; they needn't be online but must have joined before) | `ironroost.turret.command.trust` (everyone) |
 | `/ir turret untrust <player> [id\|all]` | Remove someone from the trusted list | `ironroost.turret.command.untrust` (everyone) |
@@ -488,7 +521,17 @@ The main command is `/ironroost`, shortened to `/ir`. Turret commands are under 
 | `/ir drone info` | Your drones: level, health, ammo, whether one is out | `ironroost.drone.use` (everyone) |
 | `/ir drone trust <player>` / `untrust <player>` / `trusted` | Your drone friends list (up to 100 players) | `ironroost.drone.use` (everyone) |
 | `/ir drone target <players\|monsters\|animals\|others> <on\|off> [type]` | Choose what your drone shoots | `ironroost.drone.use`; players also need `ironroost.drone.target.players` (everyone) |
-| `/ir drone unlock <player> <type>` / `lock <player> <type>` | Unlock or lock a drone type for an online player | `ironroost.drone.command.unlock` (OP) |
+| `/ir drone menu` | Your drones' menu page | `ironroost.drone.use` (everyone) |
+| `/ir drone buy <type>` | Buy a drone type | `ironroost.drone.shop.<type>` or `ironroost.drone.shop.all` (everyone) |
+| `/ir drone upgrade [type]` | Pay for the next level | `ironroost.drone.upgrade` (everyone) |
+| `/ir drone repair [type]` | Pay to repair your drone (when turned on) | `ironroost.drone.repair` (everyone) |
+| `/ir drone move` | Bring your parked drone to you | `ironroost.drone.use` (everyone) |
+| `/ir drone peacekeeping [on\|off] [type]` | Shoot only players who attacked first | `ironroost.drone.use` (everyone) |
+| `/ir drone list [player]` | A player's drones | `ironroost.drone.use`; others' need `ironroost.drone.command.list.others` (OP) |
+| `/ir drone unlock <player> <type>` / `lock <player> <type>` | Unlock or lock a drone type for a player (offline too) | `ironroost.drone.command.unlock` (OP) |
+| `/ir drone setlevel <player> <type> <level>` | Set a player's drone level (free) | `ironroost.drone.command.setlevel` (OP) |
+| `/ir drone group <player> <group>` | Put a player in a drone group (`default` takes them out) | `ironroost.drone.command.group` (OP) |
+| `/ir drone prune` | Remove drone bodies left in the world that belong to no drone | `ironroost.drone.command.prune` (OP) |
 | `/ir drone controller [player]` | Give a drone controller | `ironroost.drone.command.controller` (OP) |
 | `/ir reload` | Reload all settings | `ironroost.turret.command.reload` (OP) |
 | `/ir status` | Version, storage, database connection, other servers sharing it, and which optional plugins were found | `ironroost.command.status` (OP) |
@@ -496,6 +539,10 @@ The main command is `/ironroost`, shortened to `/ir`. Turret commands are under 
 
 The id is each turret's code, shown by `/ir turret list` and `/ir turret info`. The first few characters are enough
 (for example `/ir turret info 3fa2`).
+
+**Shortcuts.** Turn on `command-aliases` in config.yml for shortcuts such as `/st` (for `/ir turret`) and `/bd` (for
+`/ir drone`). They are added when the server starts; a name another plugin already uses stays that plugin's and is
+skipped with a warning. If another plugin also uses `/ir`, `/ironroost` always works.
 
 ---
 
@@ -528,11 +575,18 @@ The id is each turret's code, shown by `/ir turret list` and `/ir turret info`. 
 | `ironroost.drone.type.<type>` | Use one drone type (set it to false to forbid one type) | follows `type.all` |
 | `ironroost.drone.target.players` | Let your drones shoot players where PvP is allowed | everyone |
 | `ironroost.drone.ammo.infinite.<type>` | That drone type needs no ammo (it still wears down) | nobody |
+| `ironroost.drone.shop.all` | Buy every drone type in the shop | everyone |
+| `ironroost.drone.shop.<type>` | Buy one type (set it to false to keep one type out of the shop for someone) | follows `shop.all` |
+| `ironroost.drone.upgrade` / `ironroost.drone.repair` | Upgrade / repair your drones | everyone |
+| `ironroost.drone.upgrade.free` / `ironroost.drone.repair.free` | Upgrade / repair without paying | nobody |
+| `ironroost.drone.costs.free` | Park, pursue and switch drones without paying (`costs:` in type files) | nobody |
+| `ironroost.drone.group.<group>` | Be in a group listed in `drones.permission-groups` | nobody |
+| `ironroost.drone.bypass.limit` | Summon a drone when `drones.max-out` is reached | OP |
 | `ironroost.command.status` | Use `/ir status` | OP |
 | `ironroost.admin` | Admin: open any turret's menu, change locked options, remove or repair any turret, use every command | OP |
 
 `ironroost.admin` **doesn't include** `ironroost.bypass`, `upgrade.free`, `repair.free`, `ammo.infinite`,
-`drone.ammo.infinite.*` or `limit.*`. Give those separately, so admins aren't accidentally immune or upgrading for free.
+`drone.ammo.infinite.*`, `drone.upgrade.free`, `drone.repair.free`, `drone.costs.free` or `limit.*`. Give those separately, so admins aren't accidentally immune or upgrading for free.
 
 Command permissions are in the table in the previous section.
 
@@ -697,6 +751,34 @@ Then name it in a turret type with
 
 ---
 
+## Placeholders (PlaceholderAPI)
+
+With PlaceholderAPI installed, these work in any plugin that shows placeholders (scoreboards, tab lists, chat). They
+read what the server holds in memory, so they are cheap; the drone ones are empty while the player has no drone out.
+
+| Placeholder | Shows |
+| --- | --- |
+| `%ironroost_drone%` / `%ironroost_drone_name%` | The type id / name of the drone that is out |
+| `%ironroost_drone_level%` / `%ironroost_drone_max_level%` | Its level / highest level |
+| `%ironroost_drone_health%` / `_health_max` / `_health_percent` | Its health |
+| `%ironroost_drone_ammo%` / `_ammo_max` / `_ammo_percent` | Its rounds |
+| `%ironroost_drone_mode%` | `follow`, `park` or `pursue` |
+| `%ironroost_drone_group%` | The player's drone group |
+| `%ironroost_drones_unlocked%` | How many drone types the player has |
+| `%ironroost_turrets%` | How many turrets the player has on this server |
+
+---
+
+## For plugin developers
+
+Other plugins can use Ironroost through `tw.sunlittown.ironroost.api.IronroostApi.get()` (add Ironroost to
+`softdepend`): read players' drones and turrets, add drone weapons of their own (`registerDroneWeapon`), and listen to
+events in `tw.sunlittown.ironroost.api.event`: turrets placed and removed, units firing, hitting and killing, drone
+purchases and upgrades (both can be cancelled) and a player's drone data being loaded. The API has its own version
+(`IronroostApi.VERSION`, now 1.0); a new minor version only adds things.
+
+---
+
 ## Coming from SunlitTurrets or BattleDrones
 
 - Remove `SunlitTurrets` and `BattleDrones` from the `plugins/` folder. Ironroost refuses to start while either is installed.
@@ -710,8 +792,11 @@ Then name it in a turret type with
 ## Known limits
 
 - Version 0.7.0 (turrets and the machine-gun drone) was tried on a real Paper 26.4 test server. The nine drone types
-  added in 0.8.0 were only tested automatically on a simulated server (all 720 tests pass, and 51 more against real
-  MySQL 8.0 and MariaDB 10.11 databases). Try them on a test server first.
+  added in 0.8.0, and the shop, levels, menus, placeholders and API added in 0.9.0, were only tested automatically
+  on a simulated server (all 790 tests pass). The tests against real MySQL and MariaDB databases were last run for
+  0.8.0. Try a new version on a test server first.
+- A server that already has `drones/` files from 0.7.0 or 0.8.0 keeps them as they are, so it has no drone levels,
+  head per level or shop prices. Rename the `drones/` folder (keep your own edits) and restart to get the new files.
 - How rockets, mortar shells, missiles, flame jets, lightning, the shield and the teleport look and feel in the game
   hasn't been seen yet. Projectiles in the air are shown with particles only (no flying head).
 - The Towny, WorldGuard, Lands, GriefPrevention and Vault (economy) hooks were only tested with simulated data or

@@ -10,13 +10,15 @@ You need JDK 25 and Maven.
 mvn package
 ```
 
-If `repo.papermc.io` can't be reached, run `build-support/build-deps.sh` first. It builds `paper-api 26.4` from Paper's
-public source into your local Maven repository; then run `mvn package`. The result is
+If `repo.papermc.io` or PlaceholderAPI's repository can't be reached, run `build-support/build-deps.sh` first. It builds
+`paper-api 26.4` from Paper's public source, and PlaceholderAPI 2.12.4 (as `me.clip:placeholderapi:2.12.4-local`, the
+same commit BattleDrones used) from its source, into your local Maven repository; then run `mvn package`. Both are
+`provided` dependencies, never packed in the jar. The result is
 `target/Ironroost-<version>.jar`.
 
 ## Tests
 
-`mvn test` runs only the tests (449 at the time of writing). They run on a simulated server
+`mvn test` runs only the tests (790 at the time of writing). They run on a simulated server
 (`testkit/FakePlatform`), not a real Paper server, with SQLite in a temporary folder.
 
 The tests tagged `mysql` (51 at the time of writing) need a real MySQL or MariaDB server and only run with
@@ -69,9 +71,9 @@ Source: `src/main/java/`.
 - `tw/sunlittown/ironroost/turret/TurretAdapter`: turrets as a `UnitPort`. It reads and writes the `Turret`
   objects and numbers its revisions by comparing each snapshot with the last one seen (separate from the stored
   revision, which `TurretStore` keeps).
-  Values with a feature of their own (health, ammo stock, trusted list…) are never traits. Tests still use
-  `testkit/FakeDronePort` for the drone side of `UnitPortContractTest`; drones keep their own data in
-  `drone/` (see below) and don't go through a `UnitPort` yet.
+  Values with a feature of their own (health, ammo stock, trusted list…) are never traits. Drones are a `UnitPort`
+  too since M09 (`drone/DroneAdapter`: the drones of players loaded on this server; a player leaving takes theirs
+  away). `UnitPortContractTest` runs every case against turrets, `testkit/FakeDronePort` and the real drones.
 - `tw/sunlittown/ironroost/weapon/`: weapons and unit types, shared by turrets and drones. `WeaponRegistry`
   holds the behaviors (registered once: `hitscan`, `siege`, `slowness`, `healing`) and the weapons read from
   `weapons/*.yml` by `WeaponLoader`. A behavior says which kinds of unit may carry it (`WeaponBehavior.kinds()`);
@@ -133,6 +135,33 @@ Source: `src/main/java/`.
   the listeners cancel. The shield works from `DroneListener.onOwnerHurt` (HIGH: takes its share, reserves) and
   `onOwnerHurtDone` (MONITOR: pays only if the hit wasn't cancelled). Tests: `drone/DroneWeaponsTest` (every weapon)
   and `drone/WeaponMatrixTest` (14 unit types × normal, no ammo, infinite, target gone, removed, restart).
+- Players' side of drones (M09), in `drone/`: `DronePrices` reads a type's shop price, level prices (per group, with
+  an optional permission per level) and action prices (`costs:` park, pursue, swap), all as the shared
+  `upgrade/Cost` (items or Vault money; `MoneyCost.collect` pays an optional income account). `DroneTrade` is buying,
+  upgrading, repairing and paying for actions; each refusal is checked before anything is taken, and
+  `DroneBuyEvent`/`UnitUpgradeEvent` are fired last so a cancelled event takes nothing. `DroneAdmin` makes admin edits
+  (unlock, lock, level, group) for online players in memory and for offline players in the database (with the
+  revision check, retried once on `STALE`; refused while another server holds the player's lease). `DroneMenus` adds
+  the pages `home`, `drones`, `drone`, `drone-shop`, `drone-friends` to `menus.yml` through the shared `Menus` (a page
+  can carry a context: the drone type). `PlayerDrones.group()` is the saved group, else the first
+  `drones.permission-groups` entry the player has permission for. Level numbers live in `drones/*.yml` under
+  `groups.<group>.levels.N`; any number there that isn't a known stat stays as a level extra that a weapon reads with
+  `DroneShot.number` (regen, rounds per shot, splash radius…). The levels of the original drones come from the
+  BattleDrones history (commit `e8aa3da`, the last one with levels before they were removed). Tests:
+  `drone/DronePlayerFeaturesTest`, `drone/DroneCommandsAndMenusTest`, `drone/TeleportTargetsTest`.
+- Public API (M09), `tw/sunlittown/ironroost/api/`: `IronroostApi` (a Bukkit service registered by `IronroostPlugin`,
+  implemented by `IronroostApiImpl`), `UnitView` and the events in `api/event`. Nothing outside these packages (and
+  `drone/weapon/DroneWeapon`/`DroneShot` for addon weapons) is meant for other plugins. `com.example.irtest` in the
+  tests is a stand-in addon that may only import those (`ExternalApiTest` checks its imports and delivers events to
+  its `@EventHandler` methods the way Bukkit does). Weapons registered by addons are read on the first tick after
+  every plugin is enabled.
+- PlaceholderAPI (M09), `tw/sunlittown/ironroost/papi/`: `PlaceholderValues` (no PlaceholderAPI classes, memory only)
+  and `IronroostExpansion`, the only class naming PlaceholderAPI (`PackagingTest`), created only when PlaceholderAPI
+  is enabled.
+- Ammo rates (M09), `store/AmmoRates` and schema version 2 (`ammo_rates`): what one item of each kind was worth at
+  the last start. A changed `rounds` in `ammo.yml` rescales stored balances to the same number of items (rounded
+  down) and bumps those units' revisions before anything is loaded. A withdrawal whose save is refused as `STALE`
+  hands nothing over (`TurretStore.refusals`, checked by the hand-over in `TurretsCore.saveUnitThen`).
 - `tw/sunlittown/turrets/`: the turret code taken from SunlitTurrets. It keeps its package for now so its
   tests keep working, and moves into `tw/sunlittown/ironroost/` module by module as the milestones go.
   Everything below describes this package.

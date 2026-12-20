@@ -1,4 +1,4 @@
-# Ironroost 0.8.0
+# Ironroost 0.9.0
 
 [English](README.md) | 繁體中文
 
@@ -40,8 +40,10 @@
 11. [維和模式怎麼用](#維和模式怎麼用)
 12. [用錢升級和修理](#用錢升級和修理)
 13. [怎麼自訂砲塔種類](#怎麼自訂砲塔種類)
-14. [從 SunlitTurrets 或 BattleDrones 換過來](#從-sunlitturrets-或-battledrones-換過來)
-15. [已知限制](#已知限制)
+14. [Placeholder（PlaceholderAPI）](#placeholderplaceholderapi)
+15. [給插件開發者](#給插件開發者)
+16. [從 SunlitTurrets 或 BattleDrones 換過來](#從-sunlitturrets-或-battledrones-換過來)
+17. [已知限制](#已知限制)
 
 ---
 
@@ -84,7 +86,7 @@
 ## 安裝
 
 1. 確認伺服器是 **Paper 26.4**，Java 是 **25** 版。
-2. 把 `Ironroost-0.8.0.jar` 放進伺服器的 `plugins/` 資料夾。
+2. 把 `Ironroost-0.9.0.jar` 放進伺服器的 `plugins/` 資料夾。
 3. （要用錢升級或修理的話）也裝好 Vault 和經濟插件，見下一節。
 4. 重開伺服器。第一次開服會自動產生 `plugins/Ironroost/` 資料夾和所有設定檔。
 5. 給自己一座砲塔試試看：`/ir turret give 你的名字 burst`，放下去，右鍵打開選單。
@@ -298,7 +300,9 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
 ### `drones`：這台伺服器的無人機
 這台伺服器能不能叫出無人機（`enabled`；關掉時玩家的無人機在其他伺服器照常能用）、哪些世界可以放出無人機、
 主人上線時要不要把原本放出來的無人機叫回來（`resume-on-join`）、無人機被打多久才算一次（`hit-cooldown-ticks`）、
-無人機遙控器（物品、距離、每個動作扣多少耐久），以及追擊時繞著目標飛的圈。見[無人機](#無人機)。
+無人機遙控器（物品、距離、每個動作扣多少耐久），以及追擊時繞著目標飛的圈。另外還有：全伺服器同時出動的上限
+（`max-out`）、靠權限給的群組（`permission-groups`）、副手交換鍵（`hotkey`）、血量和彈藥提醒（`warnings`）、擊殺訊息、
+新無人機要不要預設維和（`peacekeeping-default`）和無人機修理（`repair`）。見[無人機](#無人機)。
 
 ### `menus.yml`
 每個選單頁的按鈕放哪一格（`slot`，從 0 開始、一排 9 格）、用什麼物品（`material`）、
@@ -328,8 +332,28 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
 新的彈藥都是有標記的物品（用 `/ir turret giveammo <玩家> <種類>` 給）；同材質的普通物品不算。無人機只為真的發生的事付
 彈藥：射出的一發、發射出去的火箭、真的補到血的好友、護盾真的擋下的一擊、真的完成的傳送。
 
-**怎麼取得。** 目前要由管理員解鎖：`/ir drone unlock <玩家> <種類>`（玩家要在線上）。購買和升級無人機會在之後的
-版本加入。
+**怎麼取得。** 玩家在商店買（`/ir shop`，或 `/ir` 選單裡的商店按鈕），價格寫在種類檔的 `shop:`（預設 100，透過
+Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也可以用 `/ir drone unlock <玩家> <種類>` 直接給，離線玩家也可以：
+會直接寫進資料庫。玩家如果正在另一台伺服器上，要在那一台改。
+
+**等級和群組。** 每種無人機都有原版 BattleDrones 檔案裡的等級（2～4 級）。`/ir drone upgrade [種類]` 或無人機選單頁
+的升級按鈕會付錢升到下一級（預設 1000、2000、3000）。每一級都能改任何數值和頭顱外觀，也可以要求自己的權限（等級底下的
+`permission:`）。種類檔的 `groups:` 能讓某個群組有自己的等級數值。玩家屬於管理員用 `/ir drone group <玩家> <群組>` 設的
+群組，或 config.yml `drones.permission-groups` 列出、而且有 `ironroost.drone.group.<群組>` 權限的群組；種類檔沒有那個
+群組時用 `default`。
+
+**選單。** 只打 `/ir` 會打開主選單：你的砲塔、你的無人機和商店。在無人機頁左鍵叫出或收起，右鍵打開那台的頁面（彈藥、
+升級、修理、目標、維和）。蹲下右鍵自己的無人機也會打開它的頁面。
+
+**其他可以開關或調整的。**
+- 副手交換鍵（F）叫出上次用的無人機或收起來（`drones.hotkey`；設 `sneak: true` 就只有蹲下時有效，其他時候 F 照常換手）。
+- 無人機血量或彈藥低於設定的百分比時提醒（`drones.warnings`）。
+- `/ir drone repair` 依每點血量的價格修理（預設關閉：`drones.repair`）。
+- `/ir drone peacekeeping on` 讓無人機只打先攻擊別人的玩家。
+- `/ir drone move` 把停著的無人機叫到身邊。
+- 停住、追擊、換無人機可以收費（種類檔的 `costs:`，預設免費）。
+- `drones.max-out` 限制全伺服器同時出動的無人機數量（有 `ironroost.drone.bypass.limit` 不受限）。
+- 種類檔的 `commands: on-kill:` 會在無人機打死東西時用主控台執行指令（要先在 config.yml 打開 `commands`）。
 
 **怎麼用。**
 1. 身上帶著這種無人機吃的彈藥，打 `/ir drone load` 放進去。`/ir drone unload` 會把完整的物品拿回來。沒彈藥就停止
@@ -339,7 +363,7 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
    傳送無人機則等你用遙控器選目標（不用先切成手動瞄準）。
 3. `/ir drone park` 讓它停在原地，再打一次就會繼續跟著你。`/ir drone deactivate` 收起來。
 
-**無人機遙控器**（`/ir drone controller [玩家]`，目前是管理員指令）：蹲下＋右鍵切換自動和手動瞄準；左鍵選準星
+**無人機遙控器**（`/ir drone controller [玩家]`，管理員指令）：蹲下＋右鍵切換自動和手動瞄準；左鍵選準星
 對著的生物或玩家；右鍵放掉目標；蹲下＋左鍵叫無人機追著目標打，再按一次回來。手動選的目標一樣要符合目標規則。
 每個動作會扣一點耐久。
 
@@ -395,7 +419,11 @@ Ironroost 0.1～0.3 把砲塔存在 `data/turrets.yml`。這一版第一次啟�
 | --- | --- | --- |
 | `/ir turret help` | 列出你能用的指令 | `ironroost.turret.command.help`（所有人） |
 | `/ir turret types` | 列出所有砲塔種類 | `ironroost.turret.command.types`（所有人） |
+| `/ir` 或 `/ir menu` | 打開主選單（砲塔、無人機、商店） | 所有人 |
+| `/ir shop` | 打開無人機商店 | 所有人 |
+| `/ir ammo` | 列出彈藥種類和每件值幾發 | 所有人 |
 | `/ir turret list [玩家\|all] [頁]` | 列出砲塔 | `ironroost.turret.command.list`（所有人）；看別人的要 `ironroost.turret.command.list.others`（OP） |
+| `/ir turret list network [頁]` | 共用資料庫的所有伺服器上的所有砲塔，連同所在伺服器 | `ironroost.turret.command.list.others`（OP） |
 | `/ir turret info [編號]` | 看一座砲塔的資料（不打編號 = 看準星對著的那座） | `ironroost.turret.command.info`（所有人） |
 | `/ir turret trust <玩家> [編號\|all]` | 把人加進信任名單（`all` = 你所有的砲塔；對方不用在線上，但要來過伺服器） | `ironroost.turret.command.trust`（所有人） |
 | `/ir turret untrust <玩家> [編號\|all]` | 從信任名單移除 | `ironroost.turret.command.untrust`（所有人） |
@@ -415,13 +443,26 @@ Ironroost 0.1～0.3 把砲塔存在 `data/turrets.yml`。這一版第一次啟�
 | `/ir drone info` | 看你的無人機：等級、血量、彈藥、有沒有放出來 | `ironroost.drone.use`（所有人） |
 | `/ir drone trust <玩家>` / `untrust <玩家>` / `trusted` | 無人機好友名單（最多 100 人） | `ironroost.drone.use`（所有人） |
 | `/ir drone target <players\|monsters\|animals\|others> <on\|off> [種類]` | 選無人機要打什麼 | `ironroost.drone.use`；打玩家還要 `ironroost.drone.target.players`（所有人） |
-| `/ir drone unlock <玩家> <種類>` / `lock <玩家> <種類>` | 幫在線上的玩家解鎖或鎖上某種無人機 | `ironroost.drone.command.unlock`（OP） |
+| `/ir drone menu` | 自己的無人機選單頁 | `ironroost.drone.use`（所有人） |
+| `/ir drone buy <種類>` | 買一種無人機 | `ironroost.drone.shop.<種類>` 或 `ironroost.drone.shop.all`（所有人） |
+| `/ir drone upgrade [種類]` | 付錢升到下一級 | `ironroost.drone.upgrade`（所有人） |
+| `/ir drone repair [種類]` | 付錢修理（要打開修理） | `ironroost.drone.repair`（所有人） |
+| `/ir drone move` | 把停著的無人機叫到身邊 | `ironroost.drone.use`（所有人） |
+| `/ir drone peacekeeping [on\|off] [種類]` | 只打先攻擊別人的玩家 | `ironroost.drone.use`（所有人） |
+| `/ir drone list [玩家]` | 看玩家的無人機 | `ironroost.drone.use`；看別人的要 `ironroost.drone.command.list.others`（OP） |
+| `/ir drone unlock <玩家> <種類>` / `lock <玩家> <種類>` | 幫玩家解鎖或鎖上某種無人機（離線也可以） | `ironroost.drone.command.unlock`（OP） |
+| `/ir drone setlevel <玩家> <種類> <等級>` | 直接設定玩家無人機的等級（免費） | `ironroost.drone.command.setlevel`（OP） |
+| `/ir drone group <玩家> <群組>` | 把玩家放進無人機群組（`default` 是移出） | `ironroost.drone.command.group`（OP） |
+| `/ir drone prune` | 清掉世界裡沒有對應無人機的殘留身體 | `ironroost.drone.command.prune`（OP） |
 | `/ir drone controller [玩家]` | 給無人機遙控器 | `ironroost.drone.command.controller`（OP） |
 | `/ir reload` | 重新讀取所有設定 | `ironroost.turret.command.reload`（OP） |
 | `/ir status` | 版本、儲存方式、資料庫連線、共用資料庫的其他伺服器、偵測到哪些選配插件 | `ironroost.command.status`（OP） |
 | `/ir migrate-storage sqlite mysql <伺服器名稱>` | 把所有資料從 SQLite 複製到 MySQL／MariaDB（只能在後台、沒有人上線時） | 後台 |
 
 「編號」是每座砲塔的代碼，用 `/ir turret list` 或 `/ir turret info` 看得到。只打前幾碼也可以（例如 `/ir turret info 3fa2`）。
+
+**簡寫指令。** 在 config.yml 打開 `command-aliases` 就能用 `/st`（等於 `/ir turret`）和 `/bd`（等於 `/ir drone`）這類簡寫。
+簡寫在伺服器啟動時加入；別的插件已經在用的名稱還是歸那個插件，會跳過並在後台提醒。如果別的插件也用了 `/ir`，`/ironroost` 一定能用。
 
 ---
 
@@ -453,10 +494,17 @@ Ironroost 0.1～0.3 把砲塔存在 `data/turrets.yml`。這一版第一次啟�
 | `ironroost.drone.type.<種類>` | 使用某一種無人機（設成 false 就禁止那一種） | 照 `type.all` |
 | `ironroost.drone.target.players` | 讓自己的無人機在允許 PvP 的地方打玩家 | 所有人 |
 | `ironroost.drone.ammo.infinite.<種類>` | 那種無人機不用彈藥（還是會磨損） | 沒有人 |
+| `ironroost.drone.shop.all` | 在商店買所有種類 | 所有人 |
+| `ironroost.drone.shop.<種類>` | 買某一種（設成 false 可以不讓某人買那一種） | 照 `shop.all` |
+| `ironroost.drone.upgrade` / `ironroost.drone.repair` | 升級／修理自己的無人機 | 所有人 |
+| `ironroost.drone.upgrade.free` / `ironroost.drone.repair.free` | 升級／修理不用付錢 | 沒有人 |
+| `ironroost.drone.costs.free` | 停住、追擊、換無人機不用付錢（種類檔的 `costs:`） | 沒有人 |
+| `ironroost.drone.group.<群組>` | 屬於 `drones.permission-groups` 列出的群組 | 沒有人 |
+| `ironroost.drone.bypass.limit` | 到了 `drones.max-out` 還是能叫出無人機 | OP |
 | `ironroost.command.status` | 使用 `/ir status` | OP |
 | `ironroost.admin` | 管理員：開任何砲塔的選單、改鎖住的選項、拆任何砲塔、修任何砲塔、用所有指令 | OP |
 
-`ironroost.admin` **不包含** `ironroost.bypass`、`upgrade.free`、`repair.free`、`ammo.infinite`、`drone.ammo.infinite.*` 和 `limit.*`，
+`ironroost.admin` **不包含** `ironroost.bypass`、`upgrade.free`、`repair.free`、`ammo.infinite`、`drone.ammo.infinite.*`、`drone.upgrade.free`、`drone.repair.free`、`drone.costs.free` 和 `limit.*`，
 這些要另外給，免得管理員一不小心就不會被打、升級不用錢。
 
 指令的權限見上一節的表格。
@@ -604,6 +652,33 @@ levels:
 
 ---
 
+## Placeholder（PlaceholderAPI）
+
+裝了 PlaceholderAPI 之後，這些可以用在任何支援 placeholder 的插件（計分板、Tab 列表、聊天）。數值是從伺服器記憶體讀的，
+很省資源；玩家沒叫出無人機時，無人機相關的會是空的。
+
+| Placeholder | 顯示 |
+| --- | --- |
+| `%ironroost_drone%` / `%ironroost_drone_name%` | 叫出來的無人機的種類代碼／名稱 |
+| `%ironroost_drone_level%` / `%ironroost_drone_max_level%` | 它的等級／最高等級 |
+| `%ironroost_drone_health%` / `_health_max` / `_health_percent` | 它的血量 |
+| `%ironroost_drone_ammo%` / `_ammo_max` / `_ammo_percent` | 它的彈藥 |
+| `%ironroost_drone_mode%` | `follow`（跟隨）、`park`（停住）或 `pursue`（追擊） |
+| `%ironroost_drone_group%` | 玩家的無人機群組 |
+| `%ironroost_drones_unlocked%` | 玩家擁有幾種無人機 |
+| `%ironroost_turrets%` | 玩家在這台伺服器有幾座砲塔 |
+
+---
+
+## 給插件開發者
+
+其他插件可以透過 `tw.sunlittown.ironroost.api.IronroostApi.get()` 使用 Ironroost（把 Ironroost 加進 `softdepend`）：讀取
+玩家的無人機和砲塔、加入自己的無人機武器（`registerDroneWeapon`），以及監聽 `tw.sunlittown.ironroost.api.event` 裡的事件：
+放置和拆除砲塔、開火、命中、擊殺、購買和升級無人機（這兩個可以取消）、玩家的無人機資料載入完成。API 有自己的版本
+（`IronroostApi.VERSION`，目前 1.0）；小版本只會新增東西。
+
+---
+
 ## 從 SunlitTurrets 或 BattleDrones 換過來
 
 - 把 `SunlitTurrets` 和 `BattleDrones` 從 `plugins/` 資料夾移走。只要還裝著其中一個，Ironroost 就不會啟動。
@@ -616,8 +691,11 @@ levels:
 
 ## 已知限制
 
-- 0.7.0（砲塔和機槍無人機）已經在真的 Paper 26.4 測試伺服器上試過。0.8.0 新加的九種無人機只用模擬的伺服器自動
-  測試（共 720 項測試全部通過，另有 51 項連真的 MySQL 8.0 與 MariaDB 10.11 資料庫測過），請先在測試伺服器試一輪。
+- 0.7.0（砲塔和機槍無人機）已經在真的 Paper 26.4 測試伺服器上試過。0.8.0 新加的九種無人機，和 0.9.0 新加的商店、
+  等級、選單、placeholder 和 API，只用模擬的伺服器自動測試（790 項測試全部通過）。連真的 MySQL、MariaDB 資料庫的測試
+  上一次是在 0.8.0 跑的。新版本請先在測試伺服器試一輪。
+- 已經有 0.7.0 或 0.8.0 的 `drones/` 檔案的伺服器會保留舊檔，所以沒有無人機等級、每級的頭顱和商店價格。把 `drones/`
+  資料夾改名（自己改過的地方另外留著）再重新啟動，就會拿到新檔案。
 - 火箭、迫擊砲彈、飛彈、火焰、閃電、護盾和傳送在遊戲裡的樣子和手感還沒實際看過。飛行中的投射物只用粒子顯示（沒有
   飛行的頭顱）。
 - 和 Towny、WorldGuard、Lands、GriefPrevention、Vault（經濟插件）的連接只用模擬資料或它們 API 的替身測過，還沒在真的裝了這些插件的伺服器上試過。
