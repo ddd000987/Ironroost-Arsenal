@@ -48,7 +48,7 @@ own tests:
 | M05 | One ammo ledger for turrets and drones |
 | M06 | Targeting, protection hooks (WorldGuard, Towny, Lands, GriefPrevention) and hit resolution |
 | M07 | Machine gun drone, end to end |
-| M08 | The other nine drones |
+| M08 | The other nine drones (laser, healing, flamethrower, lightning, rocket, mortar, F&F missile, shield, teleport) |
 | M09 | Shop, upgrades, menus, commands, Vault costs, PlaceholderAPI, public API |
 | M10 | Integration, documentation and the 1.0 release |
 
@@ -115,6 +115,24 @@ Source: `src/main/java/`.
   saved with the chunk, tagged with unit id, generation and owner) and `BukkitDroneItems` (the controller).
   `DroneCommand` is `/ir drone`, `DroneListener` the events. Tests: `drone/DroneTest`, `drone/FirstScenarioTest` and
   `store/MysqlDroneNetworkTest` (two plugin instances on one real database).
+- `tw/sunlittown/ironroost/drone/weapon/` (M08): what each drone does, one `DroneWeapon` per behavior. A drone weapon
+  is the drone side of a behavior and is attached to the behavior's id in the shared `WeaponRegistry`
+  (`WeaponRegistry.attach`; `DroneWeapons.registerAll` is called by `TurretsCore`): `hitscan` (machine gun, shares the
+  turrets' behavior and the `Hitscan` algorithm), `laser`, `healing` (shares the healing turret's behavior),
+  `flamethrower`, `lightning`, `rocket`, `mortar`, `homing_missile`, `shield` and `teleport`. `DroneTicker` finds the
+  weapon by the drone's behavior and gives it a `DroneShot` (`drone/ShotContext`): the targets, the level's numbers
+  (`number(behavior, key, fallback)` reads a level extra, then the behavior's section), and the only ways to act
+  (`strike` in the owner's name, `heal`, `mayHit` to check a victim again where a shot lands, `launch` a projectile).
+  A weapon never pays, wears or kills: it calls `fired()` per action that really happened and `drone/DroneSpend`
+  (the one payment path, also used by the shield and the teleport) reserves rounds first, commits exactly the
+  actions that happened, gives the rest back and wears the drone by the rounds really used (`DronesCore.wear`, the
+  only wear and death). Projectiles (`DroneShot.Projectile`, flown by `drone/DroneProjectiles` once a tick) keep only
+  the unit id and generation that fired them and are dropped once that drone is put away, destroyed or moved; their
+  damage checks the generation again. Blasts (`weapon/Hits`) deal the plugin's own damage per victim and never use the
+  server's explosion for damage; `break-blocks`/`set-fire` make one inside `TurretExplosion.run`, whose entity damage
+  the listeners cancel. The shield works from `DroneListener.onOwnerHurt` (HIGH: takes its share, reserves) and
+  `onOwnerHurtDone` (MONITOR: pays only if the hit wasn't cancelled). Tests: `drone/DroneWeaponsTest` (every weapon)
+  and `drone/WeaponMatrixTest` (14 unit types × normal, no ammo, infinite, target gone, removed, restart).
 - `tw/sunlittown/turrets/`: the turret code taken from SunlitTurrets. It keeps its package for now so its
   tests keep working, and moves into `tw/sunlittown/ironroost/` module by module as the milestones go.
   Everything below describes this package.

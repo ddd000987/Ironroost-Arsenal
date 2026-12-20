@@ -1,4 +1,4 @@
-# Ironroost 0.7.0
+# Ironroost 0.8.0
 
 English | [繁體中文](README.zh-TW.md)
 
@@ -20,9 +20,8 @@ attacks players, monsters, animals or other mobs, who it attacks first, turns pe
 manages the trusted list, loads ammo, upgrades and repairs it. Drones fly beside their owner and shoot
 nearby targets with the same ammo and targeting rules.
 
-**Status: early development.** This version contains the turrets and the first drone, the machine-gun drone.
-The other BattleDrones drones, the drone menu and buying drones arrive in later versions. Don't use it on a
-live server yet.
+**Status: early development.** This version contains the turrets and all ten BattleDrones drone types. The drone
+menu, buying and upgrading drones arrive in a later version. Don't use it on a live server yet.
 
 This guide is written for server owners and needs no programming.
 
@@ -50,10 +49,11 @@ This guide is written for server owners and needs no programming.
 
 ## Features
 
-- **Machine-gun drone** (`drones/machine_gun.yml`): follows its owner, shoots monsters in range by default, can
-  be parked, aimed by hand with a drone controller, or sent after a target. See [Drones](#drones).
-- **Five bundled weapons** (`weapons/*.yml`: burst, siege, slowness, healing, machine_gun). A weapon says how a unit fires:
-  damage, shots per second, accuracy, ammo, effects. Turret types name a weapon and can change any of its values.
+- **Ten drone types** (`drones/*.yml`): machine gun, laser, healing, flamethrower, lightning, rocket, mortar,
+  F&F missile, shield generator and teleport. A drone follows its owner and, by default, attacks monsters in range;
+  it can be parked, aimed by hand with a drone controller, or sent after a target. See [Drones](#drones).
+- **Thirteen bundled weapons** (`weapons/*.yml`). A weapon says how a unit fires: damage, shots per second, accuracy,
+  ammo, effects. Turret and drone types name a weapon and can change any of its values.
 - **Five bundled turret types** (one `turrets/*.yml` file each, every value can be changed, 5 levels each):
   - **Burst turret** (`burst.yml`, block: lodestone): a basic turret that hits instantly.
   - **Siege turret** (`siege.yml`, block: chiseled polished blackstone): fires a lobbed shell that
@@ -99,7 +99,7 @@ This guide is written for server owners and needs no programming.
 ## Installing
 
 1. Check that the server runs **Paper 26.4** on **Java 25**.
-2. Put `Ironroost-0.7.0.jar` in the server's `plugins/` folder.
+2. Put `Ironroost-0.8.0.jar` in the server's `plugins/` folder.
 3. (Only to charge money for upgrades or repairs) install Vault and an economy plugin too. See the next section.
 4. Restart the server. The first start creates `plugins/Ironroost/` with every config file.
 5. Give yourself a turret to try: `/ir turret give <your name> burst`, place it and right-click it.
@@ -266,7 +266,8 @@ whether starting ammo comes only with brand-new turret items (`starting-ammo-onl
 default, so picking a turret up and placing it again doesn't give it again).
 
 The **ammo kinds** are in `ammo.yml`: arrows (1 round), spectral arrows (2), TNT (4), a special "turret
-magazine" and a special "light ammo box" (32 each, only the ones `/ir turret giveammo` hands out). Special
+magazine" and a special "light ammo box" (32 each, only the ones `/ir turret giveammo` hands out), and seven special
+drone ammo items (1 round each: `energy`, `warhead`, `guided`, `fuel`, `medical`, `shield_cell`, `phase_cell`). Special
 items are recognised by a mark stored on them and their item, never by their name; ordinary ammo and item
 costs only take ordinary items (renamed items, items with lore, a custom model or enchantments, and items
 from other plugins are left alone). You can add kinds. Which kinds a weapon takes, in the order they are
@@ -355,18 +356,37 @@ different states (for example `material-on` / `material-off`, `material-max`, `m
 
 ## Drones
 
-A drone is a small flying head that stays beside its owner and shoots nearby targets. This version has one, the
-**machine-gun drone** (`drones/machine_gun.yml`, weapon `weapons/machine_gun.yml`). Each drone type has its own file,
-like turret types, and every value can be changed there.
+A drone is a small flying head that stays beside its owner and works on nearby targets. Each drone type has its own
+file in `drones/` (looks, flight, health, numbers per level) and names a weapon in `weapons/`; every value can be
+changed there. The numbers are those of the original BattleDrones drones (level 1).
 
-**Getting one.** For now a drone has to be unlocked by an admin: `/ir drone unlock <player> machine_gun` (the player
+| Drone (`drones/`) | What it does | Ammo (`ammo.yml`) |
+|---|---|---|
+| `machine_gun` | Fast instant shots at one target | `light` (32 rounds a box) |
+| `laser` | An instant laser beam every second or so | `energy` |
+| `healing` | Heals you, your drone friends and your pets (the most hurt first); never attacks | `medical` |
+| `flamethrower` | A jet of flame that flies at the target and may set it alight | `fuel` |
+| `lightning` | A bolt on the target; the discharge also hits those standing right next to it | `energy` |
+| `rocket` | A rocket that flies straight and explodes where it hits | `warhead` |
+| `mortar` | A shell in a high arc to where the target stood; may shell-shock players | `warhead` |
+| `faf_missile` | A missile that follows its target and explodes on it | `guided` |
+| `shield_generator` | When something hurts you, it takes 20 to 30 % of the hit, then rests 8 seconds | `shield_cell` |
+| `teleport` | Flies to a target you pick with the controller and brings you there (2 rounds) | `phase_cell` |
+
+The new ammo items are marked items (`/ir turret giveammo <player> <kind>` gives them); an ordinary item of the same
+material doesn't count. A drone pays only for what really happened: a shot fired, a rocket launched, a friend really
+healed, a hit the shield really softened, a teleport that really happened.
+
+**Getting one.** For now a drone has to be unlocked by an admin: `/ir drone unlock <player> <type>` (the player
 must be online). Buying and upgrading drones arrives in a later version.
 
 **Using it.**
-1. Carry the ammo kinds the type takes (machine gun: `light`, from `ammo.yml`) and run `/ir drone load` to put them in.
-   `/ir drone unload` takes whole items back out. A drone with no ammo stops shooting.
-2. `/ir drone activate machine_gun` summons it. It follows you, shoots monsters within range (10 blocks at level 1)
-   and only shoots players if you turn that on with `/ir drone target players on` (and PvP is allowed there).
+1. Carry the ammo kind the type takes and run `/ir drone load` to put it in. `/ir drone unload` takes whole items back
+   out. A drone with no ammo stops working.
+2. `/ir drone activate <type>` summons it. It follows you, attacks monsters within range and only attacks players if
+   you turn that on with `/ir drone target players on` (and PvP is allowed there). The healing drone looks for hurt
+   friends instead, the shield generator waits for something to hurt you, and the teleport drone waits for you to pick
+   a target with the controller (no need to switch to aiming by hand).
 3. `/ir drone park` leaves it hovering where it is; run it again to have it follow you. `/ir drone deactivate` puts it
    away.
 
@@ -376,14 +396,19 @@ sends the drone after its target and back. The usual target rules still apply to
 uses a little durability.
 
 **What happens to it.**
-- Other players can hit a drone where PvP is allowed. It heals slowly, and every 15 rounds it fires wears it down by
-  one point. At zero health it is destroyed: by default it goes back to level 1, has to be unlocked again and its
+- Other players can hit a drone where PvP is allowed. It heals slowly, and every few rounds it uses wear it down by
+  one point (`wear-every-rounds`: 15 for the machine gun, 1 for lightning, 0 for teleport). At zero health it is destroyed: by default it goes back to level 1, has to be unlocked again and its
   ammo is lost (`dead:` in the type file).
 - A drone goes away when its owner leaves, dies or enters a world drones aren't allowed in. With `resume-on-join` it
   comes back when the owner joins again, also on another server that shares the database.
 - Damage a drone deals counts as the owner's attack: protection plugins treat it like the owner hitting the target,
   kills are credited to the owner, and mobs it hits turn on the owner.
-- `/ir drone trust <player>` puts someone on your drone friends list: your drones never shoot them or their pets.
+- `/ir drone trust <player>` puts someone on your drone friends list: your drones never shoot them or their pets,
+  and the healing drone heals them.
+- Rockets, mortar shells and missiles deal the plugin's own damage where they explode, to everyone the drone may hurt
+  there (checked again at the blast). The server's own explosion is only used when `break-blocks` or `set-fire` is
+  turned on in the weapon file, and then it hurts nobody. The F&F missile now deals 1 to 6 damage within 3 blocks
+  this way; the original did its damage with the server's explosion.
 
 ---
 
@@ -684,8 +709,11 @@ Then name it in a turret type with
 
 ## Known limits
 
-- This plugin **hasn't run on a real Paper 26.4 server yet**. Everything was tested automatically on a
-  simulated server (all 608 tests pass, and 51 more against real MySQL 8.0 and MariaDB 10.11 databases). Try it on a test server first.
+- Version 0.7.0 (turrets and the machine-gun drone) was tried on a real Paper 26.4 test server. The nine drone types
+  added in 0.8.0 were only tested automatically on a simulated server (all 720 tests pass, and 51 more against real
+  MySQL 8.0 and MariaDB 10.11 databases). Try them on a test server first.
+- How rockets, mortar shells, missiles, flame jets, lightning, the shield and the teleport look and feel in the game
+  hasn't been seen yet. Projectiles in the air are shown with particles only (no flying head).
 - The Towny, WorldGuard, Lands, GriefPrevention and Vault (economy) hooks were only tested with simulated data or
   stand-ins of their APIs, not on a server with those plugins installed.
 - Whether a hit was cancelled by another plugin is read from the server's damage event; this hasn't been checked on a
