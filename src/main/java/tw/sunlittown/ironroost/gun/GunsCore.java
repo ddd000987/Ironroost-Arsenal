@@ -760,8 +760,11 @@ public final class GunsCore {
         if (!cached.typeId().equals(item.typeId()) || !cached.ammoId().equals(item.ammoId())) {
             return item; // not the same loaded gun any more: memory's rounds can't be counted on it
         }
-        return cached.withMagazine(Math.min(cached.magazine(), item.magazine()))
+        GunStack lower = cached.withMagazine(Math.min(cached.magazine(), item.magazine()))
                 .withDurability(Math.min(cached.durability(), item.durability()));
+        // nor more paid-for rounds than either says (R2): what may come back as items only ever shrinks too
+        int paid = Math.min(lower.paidRounds(), Math.min(cached.paidRounds(), item.paidRounds()));
+        return lower.withFreeRounds(lower.magazine() - paid);
     }
 
     private boolean stillThere(GunIdentities.Place place, UUID id) {
@@ -996,6 +999,7 @@ public final class GunsCore {
         if (h == null) {
             return;
         }
+        List<UUID> dropped = new ArrayList<>();
         for (ItemStack item : drops) {
             port().read(item).ifPresent(r -> {
                 GunStack newest = newest(h, r.stack());
@@ -1003,10 +1007,15 @@ public final class GunsCore {
                     port().rewrite(item, newest);
                 }
                 clearStateOn(item, r.stack());
-                h.forget(r.stack().gunId());
+                if (h.unwritten(newest.gunId())) {
+                    h.remember(newest, true); // what the inventory's item gets below: the same as the dropped one
+                }
+                dropped.add(r.stack().gunId());
             });
         }
+        // the inventory too, before memory forgets the dropped guns: a grave plugin may take the items from there (R2)
         writeBack(p);
+        dropped.forEach(h::forget);
         h.unequip();
         if (h.offHandIfAny() != null) {
             h.offHandIfAny().unequip();

@@ -56,7 +56,8 @@ class GunItemsTest {
         GunItemData.Read r = GunItemData.read(store);
         assertEquals(s, r.stack());
         assertFalse(r.repaired());
-        assertEquals(Set.of("gun_format", "gun_type", "gun_id", "gun_magazine", "gun_ammo", "gun_mode", "gun_durability"),
+        assertEquals(Set.of("gun_format", "gun_type", "gun_id", "gun_magazine", "gun_ammo", "gun_mode", "gun_durability",
+                        "gun_free_rounds"),
                 store.values.keySet(), "the keys are fixed: changing one turns every gun back into its base item");
     }
 

@@ -523,7 +523,8 @@ settings they had (see [Where the files are](#where-the-files-are-and-how-to-edi
 
 Each weapon file can move these to other keys (`shoot.trigger`, `scope.trigger`, `reload.trigger`,
 `shoot.mode-trigger`, `reload.ammo-trigger` for switching between ammo kinds with sneak + F). A file that puts two
-actions on one key is refused.
+actions on one key is refused. Switching ammo kinds empties the magazine and gives back the rounds you loaded as
+items; the full magazine a new gun comes with can be fired but is not given back.
 
 **Guns and the drone key.** The drone key is sneak + F. A gun with only one fire mode leaves F alone, so the drone key
 works as before while holding it. With the assault rifle, submachine gun or marksman rifle in hand, sneak + F switches

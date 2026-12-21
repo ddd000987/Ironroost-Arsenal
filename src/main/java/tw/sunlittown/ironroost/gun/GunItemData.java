@@ -18,6 +18,8 @@ public final class GunItemData {
     public static final String AMMO = "gun_ammo";
     public static final String MODE = "gun_mode";
     public static final String DURABILITY = "gun_durability";
+    /** The magazine's rounds never paid for as items ({@link GunStack#freeRounds()}); missing = all of them. */
+    public static final String FREE = "gun_free_rounds";
     /** The layout of the values; bumped if they ever change, so old items can be read differently. */
     public static final String FORMAT = "gun_format";
     public static final int CURRENT_FORMAT = 1;
@@ -82,7 +84,11 @@ public final class GunItemData {
         } else if (durability < 0) {
             durability = 0;
         }
-        return new Read(new GunStack(type, id, magazine, ammo == null ? "" : ammo, mode, durability), repaired);
+        Integer free = store.getInt(FREE);
+        if (free == null) {
+            free = magazine; // written before free rounds were kept: none of its rounds can come back as items
+        }
+        return new Read(new GunStack(type, id, magazine, ammo == null ? "" : ammo, mode, durability, free), repaired);
     }
 
     /** Writes every value of {@code stack}. */
@@ -94,5 +100,6 @@ public final class GunItemData {
         store.setString(AMMO, stack.ammoId());
         store.setString(MODE, stack.mode().key());
         store.setInt(DURABILITY, stack.durability());
+        store.setInt(FREE, stack.freeRounds());
     }
 }

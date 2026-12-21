@@ -99,6 +99,7 @@ class WriteBackTest {
         r.ammo("pistol-round", 25);
         long start = owned(r);
         long itemStart = onItem(r);
+        long allBefore = r.memory().magazine() + loose(r);
         List<String> steps = new ArrayList<>();
         for (int i = 0; i < 150; i++) {
             long before = owned(r);
@@ -129,20 +130,26 @@ class WriteBackTest {
                 assertEquals(before, after, "only shots take rounds away: " + where);
             }
             assertTrue(after <= start, where);
+            long all = r.memory().magazine() + loose(r);
+            assertTrue(all <= allBefore, "no step adds rounds, free ones included: " + where);
+            allBefore = all;
             assertTrue(onItem(r) <= itemStart, "the item never claims more than there was: " + where);
             assertTrue(r.item().magazine() >= r.memory().magazine() || !r.item().ammoId().equals(r.memory().ammoId()),
                     "memory may only have fewer rounds than the item: " + where);
         }
     }
 
-    /** Rounds Ann owns as memory counts them: the magazine, the ammo she carries and what came back to her. */
+    /**
+     * Rounds Ann owns as memory counts them: the paid-for rounds in the magazine, the ammo she carries and what came back
+     * to her. The free magazine the gun came with is left out: shots use it first and switching ammo drops it (R2).
+     */
     static long owned(ReloadWorld r) {
-        return r.memory().magazine() + loose(r);
+        return r.memory().paidRounds() + loose(r);
     }
 
     /** The same, as the gun item says (what a crash would leave). */
     static long onItem(ReloadWorld r) {
-        return r.item().magazine() + loose(r);
+        return r.item().paidRounds() + loose(r);
     }
 
     private static long loose(ReloadWorld r) {

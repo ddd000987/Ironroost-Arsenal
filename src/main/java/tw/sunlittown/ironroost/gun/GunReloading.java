@@ -415,7 +415,8 @@ public final class GunReloading {
 
     /**
      * The switch-ammo key ({@link GunAction#SWITCH_AMMO}): the next kind of the gun's list. The magazine is emptied and
-     * written to the item first; only then are its rounds given back as whole items of their kind (rounded down).
+     * written to the item first; only then are its paid-for rounds given back as whole items of their kind (rounded
+     * down). Free rounds ({@link GunStack#freeRounds()}) are lost.
      */
     void switchAmmo(GunUse use) {
         Player p = use.player();
@@ -435,7 +436,8 @@ public final class GunReloading {
             return; // the other kinds of the list aren't in ammo.yml (the owner removed them): nothing to switch to
         }
         AmmoItem old = catalog().get(s.ammoId());
-        long back = old == null ? 0 : s.magazine() / old.rounds();
+        // only rounds paid for as items come back: the magazine a new gun came with is fired, not cashed out (R2)
+        long back = old == null ? 0 : s.paidRounds() / old.rounds();
         if (!commit(p, h, use.slot(), s.withAmmo(next).withMagazine(0))) {
             return;
         }

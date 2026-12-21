@@ -156,7 +156,8 @@ final class ReloadWorld {
     /** Sets the rounds on the gun item in slot 0 (as if fired and written back long ago). */
     void setItemMagazine(int rounds) {
         ItemStack i = w.port().itemAt(ann.player, 0);
-        w.port().data.put(i, w.port().data.get(i).withMagazine(rounds));
+        // rounds that were loaded (paid for), not the free magazine a new gun comes with (R2)
+        w.port().data.put(i, w.port().data.get(i).withMagazine(rounds).withFreeRounds(0));
         w.guns().inHand(ann.player);
     }
 

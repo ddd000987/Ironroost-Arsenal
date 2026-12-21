@@ -35,9 +35,12 @@ public record GunType(String id, String file, String displayName, GunItemSpec it
         return GunsCore.PERM_TYPE + id;
     }
 
-    /** A new gun of this type: a full magazine of the first ammo kind, in the start mode, unworn. */
+    /**
+     * A new gun of this type: a full magazine of the first ammo kind, in the start mode, unworn. The magazine came with
+     * the gun, so its rounds are free: they can be fired, never given back as ammo items.
+     */
     public GunStack newStack(java.util.UUID gunId) {
-        return new GunStack(id, gunId, reload.magazine(), reload.firstAmmo(), shoot.mode(), unworn());
+        return new GunStack(id, gunId, reload.magazine(), reload.firstAmmo(), shoot.mode(), unworn(), reload.magazine());
     }
 
     /** The wear left on a new gun: the durability, or {@link GunStack#UNWORN} for a type that doesn't wear out. */

@@ -76,10 +76,16 @@ public final class GunListener implements Listener {
         }
         boolean right = action == Action.RIGHT_CLICK_AIR || action == Action.RIGHT_CLICK_BLOCK;
         if (!guns.input(p, right ? GunTrigger.Key.RIGHT_CLICK : GunTrigger.Key.LEFT_CLICK).handled()) {
+            if (action == Action.RIGHT_CLICK_BLOCK) {
+                guns.writeBack(p); // the block may take the gun (a decorated pot, a shelf): with its magazine as it is (R2)
+            }
             return;
         }
         if (action == Action.RIGHT_CLICK_BLOCK && !type.cancel().blockInteractions()) {
             e.setUseItemInHand(Event.Result.DENY); // the block (a door, a button) still works
+            if (e.getClickedBlock() != null && takesItems(e.getClickedBlock().getType())) {
+                guns.writeBack(p); // and may take the gun (R2)
+            }
         } else {
             e.setCancelled(true);
         }
@@ -95,7 +101,24 @@ public final class GunListener implements Listener {
         }
         if (guns.input(e.getPlayer(), GunTrigger.Key.RIGHT_CLICK).handled()) {
             e.setCancelled(true);
+        } else {
+            // an item frame, an armour stand or an allay may take the gun: with its magazine as it is (R2)
+            guns.writeBack(e.getPlayer());
         }
+    }
+
+    /** Blocks that take the item a player right-clicks them with (only those that could take a gun's base item). */
+    static boolean takesItems(org.bukkit.Material m) {
+        return m != null && (m == org.bukkit.Material.DECORATED_POT || m.name().endsWith("_SHELF"));
+    }
+
+    /**
+     * A player's command: magazines are written to the items first, as another plugin's command may take the gun in
+     * hand away (an auction or a trade) without any inventory click (R2).
+     */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onCommand(org.bukkit.event.player.PlayerCommandPreprocessEvent e) {
+        guns.writeBack(e.getPlayer());
     }
 
     /**
