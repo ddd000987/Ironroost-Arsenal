@@ -66,7 +66,7 @@ public final class IronroostCommand implements TabExecutor {
                 }
             }
             case "shop" -> drone.onCommand(sender, command, label + " drone", new String[] {"shop"});
-            case "ammo" -> ammo(sender);
+            case "ammo" -> ammo(sender, label);
             case "turret", "turrets" -> turret.onCommand(sender, command, label + " turret", rest(args));
             case "drone", "drones" -> drone.onCommand(sender, command, label + " drone", rest(args));
             case "gun", "guns" -> gun.onCommand(sender, command, label + " gun", rest(args));
@@ -83,7 +83,7 @@ public final class IronroostCommand implements TabExecutor {
     }
 
     /** /ir ammo: the ammo kinds (their item and rounds per item), and for admins how to give them. */
-    private void ammo(CommandSender s) {
+    private void ammo(CommandSender s, String label) {
         Lang l = lang();
         var catalog = core.turrets().ammo().catalog();
         l.send(s, "root-ammo.header");
@@ -92,20 +92,39 @@ public final class IronroostCommand implements TabExecutor {
                     "rounds", a.rounds()));
         }
         if (s.hasPermission("ironroost.turret.command.giveammo")) {
-            s.sendMessage(l.get("root-ammo.give"));
+            s.sendMessage(l.get("root-ammo.give", "label", label));
         }
+        if (s.hasPermission(tw.sunlittown.ironroost.gun.GunCommand.PERM_GIVE_AMMO)) {
+            s.sendMessage(l.get("gun.help.ammo", "label", label + " gun"));
+        }
+    }
+
+    /**
+     * True if the menu, the shop and the drone commands are for this sender: help and tab completion show them by
+     * the same rule.
+     */
+    static boolean droneVisible(CommandSender s) {
+        return s.hasPermission(tw.sunlittown.ironroost.drone.DronesCore.PERM_USE)
+                || s.hasPermission(tw.sunlittown.ironroost.drone.DroneCommand.PERM_UNLOCK);
     }
 
     private void help(CommandSender s, String label) {
         var lang = lang();
         lang.send(s, "root-help.header");
+        boolean drones = droneVisible(s);
         s.sendMessage(lang.get("root-help.help", "label", label));
-        s.sendMessage(lang.get("root-help.menu", "label", label));
-        s.sendMessage(lang.get("root-help.shop", "label", label));
+        if (drones) {
+            s.sendMessage(lang.get("root-help.menu", "label", label));
+            s.sendMessage(lang.get("root-help.shop", "label", label));
+        }
         s.sendMessage(lang.get("root-help.ammo", "label", label));
         s.sendMessage(lang.get("root-help.turret", "label", label));
-        s.sendMessage(lang.get("root-help.drone", "label", label));
-        s.sendMessage(lang.get("root-help.gun", "label", label));
+        if (drones) {
+            s.sendMessage(lang.get("root-help.drone", "label", label));
+        }
+        if (tw.sunlittown.ironroost.gun.GunCommand.anyAllowed(s)) {
+            s.sendMessage(lang.get("root-help.gun", "label", label));
+        }
         if (s.hasPermission(RELOAD_PERMISSION)) {
             s.sendMessage(lang.get("root-help.reload", "label", label));
         }
@@ -243,12 +262,8 @@ public final class IronroostCommand implements TabExecutor {
                 if (sub.equals("reload") && !s.hasPermission(RELOAD_PERMISSION)
                         || sub.equals("status") && !s.hasPermission(STATUS_PERMISSION)
                         || sub.equals("migrate-storage") && !(s instanceof ConsoleCommandSender)
-                        || (sub.equals("drone") || sub.equals("shop") || sub.equals("menu"))
-                        && !s.hasPermission(tw.sunlittown.ironroost.drone.DronesCore.PERM_USE)
-                        && !s.hasPermission(tw.sunlittown.ironroost.drone.DroneCommand.PERM_UNLOCK)
-                        || sub.equals("gun") && !s.hasPermission(tw.sunlittown.ironroost.gun.GunsCore.PERM_USE)
-                        && !s.hasPermission(tw.sunlittown.ironroost.gun.GunsCore.PERM_LIST)
-                        && !s.hasPermission(tw.sunlittown.ironroost.gun.GunsCore.PERM_GIVE)) {
+                        || (sub.equals("drone") || sub.equals("shop") || sub.equals("menu")) && !droneVisible(s)
+                        || sub.equals("gun") && !tw.sunlittown.ironroost.gun.GunCommand.anyAllowed(s)) {
                     continue;
                 }
                 if (sub.startsWith(typed)) {

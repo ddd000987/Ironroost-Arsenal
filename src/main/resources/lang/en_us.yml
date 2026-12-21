@@ -702,7 +702,7 @@ usage:
 root-ammo:
   header: "<gold>Ammo kinds (ammo.yml):"
   line: "<yellow><id></yellow> <gray>– <item> <gray>(<material>), <white><rounds></white> round(s) each"
-  give: "<gray>Give ammo with <yellow>/ir turret giveammo <player> <ammo> [amount]</yellow>."
+  give: "<gray>Give ammo with <yellow>/<label> turret giveammo <player> <ammo> [amount]</yellow>."
 root-help:
   header: "<gold>Ironroost commands:"
   menu: "<yellow>/<label></yellow> <gray>the menu (turrets, drones, shop)"
@@ -1161,6 +1161,7 @@ drone:
       - "<gray>Right click: let go of the target"
       - "<gray>Shift + left click: pursue the target"
   help:
+    header: "<gold>Ironroost drone commands:"
     menu: "<yellow>/<label> menu</yellow> <gray>your drones in a menu"
     move: "<yellow>/<label> move</yellow> <gray>bring a parked drone to you"
     peacekeeping: "<yellow>/<label> peacekeeping [on|off] [type]</yellow> <gray>shoot only players who attacked first"

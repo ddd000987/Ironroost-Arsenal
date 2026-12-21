@@ -46,9 +46,17 @@ public final class GunCommand {
             case "shop" -> shop(sender);
             case "repair" -> repair(sender);
             case "pack" -> pack(sender, label, rest);
-            default -> help(sender, label);
+            case "help" -> help(sender, label);
+            default -> lang().send(sender, "command.unknown", "label", label);
         }
         return true;
+    }
+
+    /** True if any gun command or the shop is for this sender: {@code /ir help} and tab completion show {@code gun} by it. */
+    public static boolean anyAllowed(CommandSender s) {
+        return s.hasPermission(GunsCore.PERM_USE) || s.hasPermission(GunsCore.PERM_LIST) || s.hasPermission(GunsCore.PERM_GIVE)
+                || s.hasPermission(PERM_GIVE_AMMO) || s.hasPermission(PERM_PACK) || s.hasPermission(GunShop.PERM_SHOP)
+                || s.hasPermission(GunRepair.PERM_REPAIR);
     }
 
     private void help(CommandSender s, String label) {

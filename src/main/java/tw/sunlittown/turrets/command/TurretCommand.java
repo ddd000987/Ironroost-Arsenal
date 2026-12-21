@@ -635,7 +635,7 @@ public final class TurretCommand implements TabExecutor {
             for (int i = 1; i <= (type == null ? 1 : type.maxLevel()); i++) {
                 out.add(String.valueOf(i));
             }
-        } else if (args.length == 2 && List.of("trust", "pardon").contains(args[0].toLowerCase(Locale.ROOT))
+        } else if (args.length == 2 && List.of("trust", "untrust", "pardon").contains(args[0].toLowerCase(Locale.ROOT))
                 && s.hasPermission(P + args[0].toLowerCase(Locale.ROOT))) {
             for (Player p : core.platform().onlinePlayers()) {
                 out.add(p.getName());

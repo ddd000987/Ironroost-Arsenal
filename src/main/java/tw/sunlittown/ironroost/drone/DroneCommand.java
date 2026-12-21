@@ -51,7 +51,7 @@ public final class DroneCommand implements TabExecutor {
         String[] rest = Arrays.copyOfRange(args, Math.min(1, args.length), args.length);
         switch (sub) {
             case "unlock", "lock", "setlevel", "group" -> admin(sender, sub, rest, label);
-            case "controller", "give" -> controller(sender, rest);
+            case "controller", "give" -> controller(sender, rest, label);
             case "list" -> list(sender, rest, label);
             case "prune" -> prune(sender);
             case "help" -> help(sender, label);
@@ -71,9 +71,12 @@ public final class DroneCommand implements TabExecutor {
     }
 
     private void help(CommandSender s, String label) {
-        for (String line : List.of("menu", "activate", "deactivate", "park", "move", "load", "unload", "info", "trust", "target",
-                "peacekeeping", "shop", "upgrade", "repair")) {
-            s.sendMessage(lang().get("drone.help." + line, "label", label));
+        lang().send(s, "drone.help.header");
+        if (s.hasPermission(DronesCore.PERM_USE)) {
+            for (String line : List.of("menu", "activate", "deactivate", "park", "move", "load", "unload", "info", "trust", "target",
+                    "peacekeeping", "shop", "upgrade", "repair")) {
+                s.sendMessage(lang().get("drone.help." + line, "label", label));
+            }
         }
         if (s.hasPermission(PERM_UNLOCK)) {
             s.sendMessage(lang().get("drone.help.unlock", "label", label));
@@ -84,7 +87,7 @@ public final class DroneCommand implements TabExecutor {
         if (s.hasPermission(PERM_GROUP)) {
             s.sendMessage(lang().get("drone.help.group", "label", label));
         }
-        if (s.hasPermission(PERM_LIST_OTHERS)) {
+        if (allowed(s, "list")) {
             s.sendMessage(lang().get("drone.help.list", "label", label));
         }
         if (s.hasPermission(PERM_PRUNE)) {
@@ -217,7 +220,7 @@ public final class DroneCommand implements TabExecutor {
             return;
         }
         boolean own = sender instanceof Player p && target != null && p.getUniqueId().equals(target.getUniqueId());
-        if (!own && !sender.hasPermission(PERM_LIST_OTHERS)) {
+        if (!sender.hasPermission(PERM_LIST_OTHERS) && (!own || !sender.hasPermission(DronesCore.PERM_USE))) {
             lang().send(sender, "drone.no-permission", "type", "");
             return;
         }
@@ -294,14 +297,18 @@ public final class DroneCommand implements TabExecutor {
         drones.admin().apply(rest[0], edit, a -> lang().send(sender, "drone." + a.key(), a.placeholders()));
     }
 
-    private void controller(CommandSender sender, String[] rest) {
+    private void controller(CommandSender sender, String[] rest, String label) {
         if (!sender.hasPermission(PERM_CONTROLLER)) {
             lang().send(sender, "drone.no-permission", "type", "");
             return;
         }
-        Player target = rest.length > 0 ? drones.platform().player(rest[0]) : sender instanceof Player p ? p : null;
+        if (rest.length == 0 && !(sender instanceof Player)) {
+            lang().send(sender, "drone.usage.controller", "label", label);
+            return;
+        }
+        Player target = rest.length > 0 ? drones.platform().player(rest[0]) : (Player) sender;
         if (target == null) {
-            lang().send(sender, "drone.target-offline", "player", rest.length > 0 ? rest[0] : "?");
+            lang().send(sender, "drone.target-offline", "player", rest[0]);
             return;
         }
         var item = drones.controller(target);

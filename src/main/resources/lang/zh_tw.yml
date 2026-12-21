@@ -703,7 +703,7 @@ usage:
 root-ammo:
   header: "<gold>彈藥種類（ammo.yml）："
   line: "<yellow><id></yellow> <gray>– <item> <gray>（<material>），每個 <white><rounds></white> 發"
-  give: "<gray>用 <yellow>/ir turret giveammo <玩家> <彈藥> [數量]</yellow> 給予彈藥。"
+  give: "<gray>用 <yellow>/<label> turret giveammo <玩家> <彈藥> [數量]</yellow> 給予彈藥。"
 root-help:
   header: "<gold>Ironroost 指令："
   menu: "<yellow>/<label></yellow> <gray>主選單（砲塔、無人機、商店）"
@@ -1162,6 +1162,7 @@ drone:
       - "<gray>右鍵：放開目標"
       - "<gray>Shift + 左鍵：追擊目標"
   help:
+    header: "<gold>Ironroost 無人機指令："
     menu: "<yellow>/<label> menu</yellow> <gray>用選單管理你的無人機"
     move: "<yellow>/<label> move</yellow> <gray>把停泊的無人機叫到身邊"
     peacekeeping: "<yellow>/<label> peacekeeping [on|off] [型號]</yellow> <gray>只攻擊先動手的玩家"
