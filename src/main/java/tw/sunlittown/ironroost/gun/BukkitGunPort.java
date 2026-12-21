@@ -101,6 +101,18 @@ public final class BukkitGunPort implements GunPort {
     private final tw.sunlittown.ironroost.gun.scope.ZoomDriver walkSpeedZoom = new tw.sunlittown.ironroost.gun.scope.WalkSpeedZoom(night);
     private tw.sunlittown.ironroost.gun.scope.ZoomDriver packetZoom;
     private tw.sunlittown.ironroost.gun.scope.ZoomDriver zoom = attributeZoom;
+    /** Set during PacketEvents' disable event, when it still counts as enabled (Paper calls the event first). */
+    private boolean packetEventsLeaving;
+
+    @Override
+    public void packetEventsLeaving(boolean leaving) {
+        packetEventsLeaving = leaving;
+    }
+
+    /** Whether PacketEvents may be (or stay) hooked: there, enabled, and not in the middle of being switched off. */
+    static boolean packetEventsUsable(org.bukkit.plugin.Plugin pe, boolean leaving) {
+        return pe != null && pe.isEnabled() && !leaving;
+    }
 
     @Override
     public tw.sunlittown.ironroost.gun.scope.ZoomMethod selectZoom(tw.sunlittown.ironroost.gun.scope.ZoomMethod wanted,
@@ -128,9 +140,9 @@ public final class BukkitGunPort implements GunPort {
     /** Hooks PacketEvents if it is enabled; null when the hook is ready, else why not. */
     private String openPacketEvents() {
         org.bukkit.plugin.Plugin pe = org.bukkit.Bukkit.getPluginManager().getPlugin("packetevents");
-        if (pe == null || !pe.isEnabled()) {
-            closePacketEvents();
-            return "PacketEvents is not installed";
+        if (!packetEventsUsable(pe, packetEventsLeaving)) {
+            closePacketEvents(); // while it is leaving its API still works, so its listener is taken off cleanly
+            return pe != null && packetEventsLeaving ? "PacketEvents is being switched off" : "PacketEvents is not installed";
         }
         if (packetZoom != null) {
             return null;

@@ -215,6 +215,15 @@ public final class GunsCore {
 
     /** PacketEvents was switched on or off while the server runs (plan V15). */
     public void zoomPluginChanged() {
+        zoomPluginChanged(false);
+    }
+
+    /**
+     * PacketEvents was switched on, or is being switched off ({@code leaving}): Paper calls the disable event while the
+     * plugin still counts as enabled, so the port is told it is going and must not be chosen again.
+     */
+    public void zoomPluginChanged(boolean leaving) {
+        port().packetEventsLeaving(leaving);
         List<String> log = scoping.backendChanged();
         lastZoomLog = String.join(" ", log);
         log.forEach(platform.logger()::info);

@@ -50,6 +50,13 @@ public interface GunPort {
         return tw.sunlittown.ironroost.gun.scope.ZoomMethod.resolve(wanted, false);
     }
 
+    /**
+     * PacketEvents is being switched off ({@code true}; Paper's disable event comes while it still counts as enabled)
+     * or was switched on ({@code false}). The next {@link #selectZoom} must not pick it while it is leaving.
+     */
+    default void packetEventsLeaving(boolean leaving) {
+    }
+
     /** Gives a zoomed player the scope's night vision, or takes it away again (G04). */
     default void nightVision(Player p, boolean on) {
     }

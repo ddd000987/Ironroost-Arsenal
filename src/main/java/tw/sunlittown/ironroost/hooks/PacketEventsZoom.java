@@ -146,6 +146,7 @@ public final class PacketEventsZoom implements ZoomDriver {
                     WrapperPlayServerPlayerAbilities w = new WrapperPlayServerPlayerAbilities(event);
                     w.setFOVModifier(fov);
                     w.write();
+                    event.markForReEncode(true); // the change must be sent even where re-encoding is off by default
                 }
             } else if (night.contains(id)) {
                 if (type == PacketType.Play.Server.ENTITY_EFFECT) {

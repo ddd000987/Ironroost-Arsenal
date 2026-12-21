@@ -187,7 +187,7 @@ public final class GunListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onPluginEnable(org.bukkit.event.server.PluginEnableEvent e) {
         if (isPacketEvents(e.getPlugin())) {
-            guns.zoomPluginChanged();
+            guns.zoomPluginChanged(false);
         }
     }
 
@@ -195,7 +195,9 @@ public final class GunListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onPluginDisable(org.bukkit.event.server.PluginDisableEvent e) {
         if (isPacketEvents(e.getPlugin())) {
-            guns.zoomPluginChanged();
+            // Paper calls this before PacketEvents is switched off: its API still works, so zooms end through it,
+            // but it must not be picked again (it still says it is enabled)
+            guns.zoomPluginChanged(true);
         }
     }
 

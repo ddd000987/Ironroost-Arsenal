@@ -137,16 +137,25 @@ public final class FakeGunPort implements GunPort {
     public int kept;
     /** Whether PacketEvents counts as installed and enabled. */
     public boolean packetEvents;
+    /** Told by GunsCore that PacketEvents is in its disable event (it still counts as enabled then). */
+    public boolean packetEventsLeaving;
+
+    @Override
+    public void packetEventsLeaving(boolean leaving) {
+        packetEventsLeaving = leaving;
+    }
+
     /** The zoom method chosen last. */
     public tw.sunlittown.ironroost.gun.scope.ZoomMethod zoomMethod = tw.sunlittown.ironroost.gun.scope.ZoomMethod.ATTRIBUTE;
 
     @Override
     public tw.sunlittown.ironroost.gun.scope.ZoomMethod selectZoom(tw.sunlittown.ironroost.gun.scope.ZoomMethod wanted,
                                                                   List<String> notes) {
-        zoomMethod = tw.sunlittown.ironroost.gun.scope.ZoomMethod.resolve(wanted, packetEvents);
+        boolean usable = packetEvents && !packetEventsLeaving; // like BukkitGunPort#packetEventsUsable
+        zoomMethod = tw.sunlittown.ironroost.gun.scope.ZoomMethod.resolve(wanted, usable);
         if ((wanted == tw.sunlittown.ironroost.gun.scope.ZoomMethod.AUTO
-                || wanted == tw.sunlittown.ironroost.gun.scope.ZoomMethod.PACKETEVENTS) && !packetEvents) {
-            notes.add("PacketEvents is not installed");
+                || wanted == tw.sunlittown.ironroost.gun.scope.ZoomMethod.PACKETEVENTS) && !usable) {
+            notes.add(packetEvents ? "PacketEvents is being switched off" : "PacketEvents is not installed");
         }
         return zoomMethod;
     }
