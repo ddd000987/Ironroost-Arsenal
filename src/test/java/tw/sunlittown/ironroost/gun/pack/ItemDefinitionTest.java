@@ -93,4 +93,61 @@ class ItemDefinitionTest {
             }
         }
     }
+
+    @Test
+    void aGunWithStateModelsSelectsThemByTheSecondStringAndFallsBackToItsOwnModel() {
+        // G07b: the states a model has a file for, in ModelMode.STATES order; a gun without any stays a plain model
+        java.util.function.Function<PackModel, List<String>> states =
+                m -> m.model().equals("rifle") ? List.of("reload", "aim") : List.of();
+        for (ModelMode mode : ModelMode.values()) {
+            Map<String, String> files = ItemDefinitions.files(mode, List.of(new PackModel("rifle", "feather"),
+                    new PackModel("pistol", "feather")), states);
+            JsonObject rifle;
+            JsonObject pistol;
+            if (mode == ModelMode.ITEM_MODEL) {
+                rifle = json(files.get("assets/ironroost/items/gun/rifle.json")).getAsJsonObject("model");
+                pistol = json(files.get("assets/ironroost/items/gun/pistol.json")).getAsJsonObject("model");
+                assertFalse(json(files.get("assets/ironroost/items/gun/rifle.json")).get("hand_animation_on_swap").getAsBoolean());
+            } else {
+                JsonArray cases = json(files.get("assets/minecraft/items/feather.json")).getAsJsonObject("model").getAsJsonArray("cases");
+                pistol = cases.get(0).getAsJsonObject().getAsJsonObject("model");
+                rifle = cases.get(1).getAsJsonObject().getAsJsonObject("model");
+            }
+            assertEquals("minecraft:model", pistol.get("type").getAsString(), mode + ": no states, a plain model");
+            assertEquals("minecraft:select", rifle.get("type").getAsString(), mode.key());
+            assertEquals("minecraft:custom_model_data", rifle.get("property").getAsString());
+            assertEquals(1, rifle.get("index").getAsInt(), "the state is the second string");
+            JsonArray cases = rifle.getAsJsonArray("cases");
+            assertEquals(2, cases.size());
+            assertEquals("reload", cases.get(0).getAsJsonObject().get("when").getAsString());
+            assertEquals("ironroost:item/gun/rifle_reload", cases.get(0).getAsJsonObject().getAsJsonObject("model").get("model").getAsString());
+            assertEquals("aim", cases.get(1).getAsJsonObject().get("when").getAsString());
+            assertEquals("ironroost:item/gun/rifle", rifle.getAsJsonObject("fallback").get("model").getAsString(),
+                    "without a state string the gun's own model");
+        }
+    }
+
+    @Test
+    void thePackOffersTheStateModelsItHasFilesForTheOwnersOverridesToo() {
+        Map<String, byte[]> builtIn = PackBuilder.builtIn(ItemDefinitionTest.class.getClassLoader()::getResourceAsStream);
+        Map<String, byte[]> overrides = Map.of("assets/ironroost/models/item/gun/grenade_sprint.json",
+                "{\"parent\": \"ironroost:item/gun/grenade\"}".getBytes(StandardCharsets.UTF_8));
+        List<PackModel> models = List.of(new PackModel("knife", "iron_sword"), new PackModel("grenade", "fire_charge"),
+                new PackModel("pistol", "stone_hoe"));
+        PackBuilder.Result plain = PackBuilder.build(builtIn, Map.of(), PackSettings.defaults(), ModelMode.ITEM_MODEL, models);
+        String knife = text(plain, "assets/ironroost/items/gun/knife.json");
+        String pistol = text(plain, "assets/ironroost/items/gun/pistol.json");
+        assertTrue(knife.contains("knife_sprint") && !knife.contains("knife_aim"), "the knife has only a running pose");
+        assertFalse(text(plain, "assets/ironroost/items/gun/grenade.json").contains("\"index\": 1"), "a grenade has none");
+        for (String state : ModelMode.STATES) {
+            assertTrue(pistol.contains("ironroost:item/gun/pistol_" + state), state);
+        }
+        PackBuilder.Result owned = PackBuilder.build(builtIn, overrides, PackSettings.defaults(), ModelMode.ITEM_MODEL, models);
+        assertTrue(text(owned, "assets/ironroost/items/gun/grenade.json").contains("ironroost:item/gun/grenade_sprint"),
+                "a state model the owner adds in overrides/ is used without any change to the plugin");
+    }
+
+    private static String text(PackBuilder.Result r, String path) {
+        return new String(r.entries().get(path), StandardCharsets.UTF_8);
+    }
 }

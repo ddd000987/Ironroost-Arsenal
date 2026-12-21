@@ -31,6 +31,43 @@ drawn from a small colour palette, written by `build-support/gun-assets/generate
 | `assets/ironroost/models/item/gun/semtex.json` | Sticky grenade model |
 | `assets/ironroost/models/item/gun/revolver.json` | Revolver model |
 | `assets/ironroost/models/item/gun/marksman-rifle.json` | Marksman rifle model |
+| `assets/ironroost/models/item/gun/knife_sprint.json` | Combat knife held carried sprinting (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/lmg_aim.json` | Light machine gun held aimed (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/lmg_empty.json` | Light machine gun held empty (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/lmg_reload.json` | Light machine gun held being reloaded (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/lmg_sprint.json` | Light machine gun held carried sprinting (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/marksman-rifle_aim.json` | Marksman rifle held aimed (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/marksman-rifle_empty.json` | Marksman rifle held empty (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/marksman-rifle_reload.json` | Marksman rifle held being reloaded (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/marksman-rifle_sprint.json` | Marksman rifle held carried sprinting (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/pistol_aim.json` | Pistol held aimed (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/pistol_empty.json` | Pistol held empty (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/pistol_reload.json` | Pistol held being reloaded (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/pistol_sprint.json` | Pistol held carried sprinting (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/revolver_aim.json` | Revolver held aimed (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/revolver_empty.json` | Revolver held empty (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/revolver_reload.json` | Revolver held being reloaded (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/revolver_sprint.json` | Revolver held carried sprinting (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/rifle_aim.json` | Assault rifle held aimed (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/rifle_empty.json` | Assault rifle held empty (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/rifle_reload.json` | Assault rifle held being reloaded (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/rifle_sprint.json` | Assault rifle held carried sprinting (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/rocket-launcher_aim.json` | Rocket launcher held aimed (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/rocket-launcher_empty.json` | Rocket launcher held empty (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/rocket-launcher_reload.json` | Rocket launcher held being reloaded (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/rocket-launcher_sprint.json` | Rocket launcher held carried sprinting (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/shotgun_aim.json` | Pump shotgun held aimed (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/shotgun_empty.json` | Pump shotgun held empty (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/shotgun_reload.json` | Pump shotgun held being reloaded (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/shotgun_sprint.json` | Pump shotgun held carried sprinting (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/smg_aim.json` | Submachine gun held aimed (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/smg_empty.json` | Submachine gun held empty (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/smg_reload.json` | Submachine gun held being reloaded (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/smg_sprint.json` | Submachine gun held carried sprinting (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/sniper_aim.json` | Sniper rifle held aimed (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/sniper_empty.json` | Sniper rifle held empty (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/sniper_reload.json` | Sniper rifle held being reloaded (same model, another hand pose; G07b state model) |
+| `assets/ironroost/models/item/gun/sniper_sprint.json` | Sniper rifle held carried sprinting (same model, another hand pose; G07b state model) |
 | `assets/ironroost/textures/item/gun/rifle.png` | Assault rifle texture |
 | `assets/ironroost/textures/item/gun/pistol.png` | Pistol texture |
 | `assets/ironroost/textures/item/gun/smg.png` | Submachine gun texture |

@@ -112,6 +112,7 @@ class G04RReviewTest {
     void theBuiltInModelsAreValidBlockElementModelsWithTheirTexturesInThePack() {
         Map<String, byte[]> files = PackBuilder.builtIn(G04RReviewTest.class.getClassLoader()::getResourceAsStream);
         int models = 0;
+        int stateModels = 0;
         for (var e : files.entrySet()) {
             if (!e.getKey().startsWith("assets/ironroost/models/")) {
                 continue;
@@ -120,6 +121,11 @@ class G04RReviewTest {
             String name = e.getKey();
             JsonObject m = JsonParser.parseString(new String(e.getValue(), StandardCharsets.UTF_8)).getAsJsonObject();
             assertTrue(m.get("credit").getAsString().contains("Ironroost"), name + " says where it comes from");
+            if (m.has("parent")) {
+                stateModels++;
+                checkStateModel(files, name, m); // G07b: the gun's own model held another way
+                continue;
+            }
             JsonObject textures = m.getAsJsonObject("textures");
             for (var t : textures.entrySet()) {
                 String id = t.getValue().getAsString();
@@ -147,7 +153,8 @@ class G04RReviewTest {
                 }
             }
         }
-        assertEquals(16, models, "rifle, pistol, smg, shotgun, sniper, lmg, grenade, rocket launcher, and G07's eight weapons");
+        assertEquals(16, models - stateModels, "rifle, pistol, smg, shotgun, sniper, lmg, grenade, rocket launcher, and G07's eight weapons");
+        assertEquals(37, stateModels, "G07b: four states for each of the nine guns that stay in the hand, sprint for the knife");
     }
 
     @Test
@@ -159,5 +166,34 @@ class G04RReviewTest {
                 .getAsJsonObject().getAsJsonObject("pack");
         assertEquals(104, pack.get("min_format").getAsInt());
         assertEquals(104, pack.get("max_format").getAsInt());
+    }
+
+    /**
+     * A state model (G07b) is the gun's own model by {@code parent}, with only hand poses of its own: no elements or
+     * textures, the parent in the pack, and every pose within the game's limits (translation -80..80, scale up to 4).
+     * The icon, ground and frame poses are the parent's, so a gun looks the same in an inventory whatever its state.
+     */
+    private static void checkStateModel(Map<String, byte[]> files, String name, JsonObject m) {
+        String parent = m.get("parent").getAsString();
+        assertTrue(parent.startsWith("ironroost:item/gun/"), name + ": " + parent);
+        String parentFile = "assets/ironroost/models/" + parent.substring("ironroost:".length()) + ".json";
+        assertTrue(files.containsKey(parentFile), name + ": its parent " + parentFile + " is in the pack");
+        assertTrue(name.startsWith(parentFile.substring(0, parentFile.length() - ".json".length()) + "_"), name + " is named after its gun");
+        assertFalse(m.has("elements") || m.has("textures"), name + " changes nothing but the poses");
+        JsonObject display = m.getAsJsonObject("display");
+        JsonObject parentDisplay = JsonParser.parseString(new String(files.get(parentFile), StandardCharsets.UTF_8))
+                .getAsJsonObject().getAsJsonObject("display");
+        for (String same : new String[] {"gui", "ground", "fixed"}) {
+            assertEquals(parentDisplay.get(same), display.get(same), name + ": the " + same + " pose is the gun's own");
+        }
+        for (var pose : display.entrySet()) {
+            JsonObject o = pose.getValue().getAsJsonObject();
+            for (JsonElement t : o.getAsJsonArray("translation")) {
+                assertTrue(Math.abs(t.getAsDouble()) <= 80, name + ": " + pose.getKey() + " translation");
+            }
+            for (JsonElement sc : o.getAsJsonArray("scale")) {
+                assertTrue(sc.getAsDouble() > 0 && sc.getAsDouble() <= 4, name + ": " + pose.getKey() + " scale");
+            }
+        }
     }
 }

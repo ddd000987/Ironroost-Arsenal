@@ -30,4 +30,14 @@ public record PackModel(String model, String material) {
     public String modelId() {
         return "ironroost:item/gun/" + model;
     }
+
+    /** The file of this gun's model for a state ({@code reload}, {@code aim} …; G07b), which the pack may have. */
+    public String stateModelFile(String state) {
+        return "assets/ironroost/models/item/gun/" + model + "_" + state + ".json";
+    }
+
+    /** The id of this gun's model for a state. */
+    public String stateModelId(String state) {
+        return "ironroost:item/gun/" + model + "_" + state;
+    }
 }

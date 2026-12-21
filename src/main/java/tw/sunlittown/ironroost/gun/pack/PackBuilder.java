@@ -247,7 +247,15 @@ public final class PackBuilder {
         if (muteJson != null) {
             files.putIfAbsent(MUTE_FILE, muteJson.getBytes(StandardCharsets.UTF_8));
         }
-        ItemDefinitions.files(mode, used).forEach((path, json) ->
+        ItemDefinitions.files(mode, used, m -> {
+            List<String> states = new ArrayList<>();
+            for (String state : ModelMode.STATES) {
+                if (files.containsKey(m.stateModelFile(state))) {
+                    states.add(state); // the state models the pack has (G07b); the owner's overrides can add more
+                }
+            }
+            return states;
+        }).forEach((path, json) ->
                 files.putIfAbsent(path, json.getBytes(StandardCharsets.UTF_8)));
         files.putIfAbsent("pack.mcmeta", mcmeta(settings.packFormat()).getBytes(StandardCharsets.UTF_8));
         byte[] zip = zip(files);

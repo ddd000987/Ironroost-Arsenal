@@ -109,7 +109,19 @@ class G04ReviewTest {
                     "players without the pack see the plain " + base);
             for (JsonElement c : model.getAsJsonArray("cases")) {
                 String when = c.getAsJsonObject().get("when").getAsString();
-                String id = c.getAsJsonObject().getAsJsonObject("model").get("model").getAsString();
+                JsonObject chosen = c.getAsJsonObject().getAsJsonObject("model");
+                if (chosen.get("type").getAsString().equals("minecraft:select")) {
+                    // G07b: a gun with state models picks one by the second string, its own model without one
+                    assertEquals(1, chosen.get("index").getAsInt());
+                    assertEquals("minecraft:custom_model_data", chosen.get("property").getAsString());
+                    for (JsonElement sc : chosen.getAsJsonArray("cases")) {
+                        String stateModel = sc.getAsJsonObject().getAsJsonObject("model").get("model").getAsString();
+                        assertTrue(files.containsKey("assets/ironroost/models/" + stateModel.substring("ironroost:".length()) + ".json"),
+                                stateModel + " is in the pack");
+                    }
+                    chosen = chosen.getAsJsonObject("fallback");
+                }
+                String id = chosen.get("model").getAsString();
                 assertEquals("ironroost:item/gun/" + when.substring("ironroost:".length()), id);
                 assertTrue(guns.add(when), when + " is on one base item only");
                 JsonObject m = json(files, "assets/ironroost/models/" + id.substring("ironroost:".length()) + ".json");

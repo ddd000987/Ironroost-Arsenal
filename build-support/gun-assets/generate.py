@@ -268,6 +268,55 @@ def model(name):
     }
 
 
+# ---- state models (G07b) ---------------------------------------------------------------------------------
+# With guns.resource-pack.state-models the gun in hand shows <model>_<state> while it is reloaded, aimed, empty or
+# carried sprinting. A state model is the gun's own model (same shape and texture, by "parent") held another way: only
+# the hand poses change, so the inventory icon, a dropped gun and an item frame look the same in every state.
+# The poses are first tries and are not yet checked on a real client (see docs/real-server-test-g07b.md).
+
+def mirrored(pose):
+    """The left hand's pose for a right hand's: x moves and y/z turns flip."""
+    r, t = pose["rotation"], pose["translation"]
+    return {"rotation": [r[0], -r[1], -r[2]], "translation": [-t[0], t[1], t[2]], "scale": pose["scale"]}
+
+
+STATE_POSES = {
+    # aiming down the sights: the gun comes to the middle of the screen, a little closer
+    "aim": {"firstperson_righthand": {"rotation": [0, 0, 0], "translation": [-8.5, 5, 1.5], "scale": [0.75, 0.75, 0.75]},
+            "thirdperson_righthand": {"rotation": [-8, 0, 0], "translation": [0, 4, 1], "scale": [0.55, 0.55, 0.55]}},
+    # reloading: the gun tips up and rolls towards the player, as if the magazine well were turned to them
+    "reload": {"firstperson_righthand": {"rotation": [28, -12, -32], "translation": [-2.5, 1.5, -1], "scale": [0.7, 0.7, 0.7]},
+               "thirdperson_righthand": {"rotation": [30, 0, -20], "translation": [0, 3, 1], "scale": [0.55, 0.55, 0.55]}},
+    # empty: held a little lower and canted, the way someone looks at a gun that just clicked
+    "empty": {"firstperson_righthand": {"rotation": [-6, 0, -14], "translation": [-1, 1.5, -1], "scale": [0.7, 0.7, 0.7]},
+              "thirdperson_righthand": {"rotation": [-10, 0, -10], "translation": [0, 2.5, 1], "scale": [0.55, 0.55, 0.55]}},
+    # sprinting: the muzzle points down and across the body
+    "sprint": {"firstperson_righthand": {"rotation": [-32, 38, 12], "translation": [1, 0, 0], "scale": [0.7, 0.7, 0.7]},
+               "thirdperson_righthand": {"rotation": [-45, 0, 0], "translation": [0, 1.5, 2], "scale": [0.55, 0.55, 0.55]}},
+}
+
+# Which guns get which state models: every gun that stays in the hand (not the ones used up when thrown or used);
+# the knife only runs (it has no magazine to reload or empty and no scope).
+STATE_MODELS = {name: ["reload", "aim", "empty", "sprint"]
+                for name in ("rifle", "pistol", "smg", "shotgun", "sniper", "lmg", "rocket-launcher", "revolver",
+                             "marksman-rifle")}
+STATE_MODELS["knife"] = ["sprint"]
+
+
+def state_model(name, state):
+    pose = STATE_POSES[state]
+    display = dict(DISPLAY)
+    display["firstperson_righthand"] = pose["firstperson_righthand"]
+    display["firstperson_lefthand"] = mirrored(pose["firstperson_righthand"])
+    display["thirdperson_righthand"] = pose["thirdperson_righthand"]
+    display["thirdperson_lefthand"] = mirrored(pose["thirdperson_righthand"])
+    return {
+        "credit": "Original model made for Ironroost (GPL-3.0), see CREDITS.md",
+        "parent": "ironroost:item/gun/" + name,
+        "display": display,
+    }
+
+
 def main(out):
     out = Path(out)
     for name in SHAPES:
@@ -277,6 +326,10 @@ def main(out):
         t = out / "assets/ironroost/textures/item/gun" / (name + ".png")
         t.parent.mkdir(parents=True, exist_ok=True)
         t.write_bytes(texture(name))
+    for name, states in STATE_MODELS.items():
+        for state in states:
+            m = out / "assets/ironroost/models/item/gun" / (name + "_" + state + ".json")
+            m.write_text(json.dumps(state_model(name, state), indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

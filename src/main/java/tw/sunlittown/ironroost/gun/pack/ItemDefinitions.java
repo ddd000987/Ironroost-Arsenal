@@ -24,11 +24,21 @@ public final class ItemDefinitions {
      * {@link ModelMode#ITEM_MODEL} mode there is one file per gun model in Ironroost's own namespace.
      */
     public static Map<String, String> files(ModelMode mode, List<PackModel> models) {
+        return files(mode, models, m -> List.of());
+    }
+
+    /**
+     * As {@link #files(ModelMode, List)}, with each gun's state models (G07b): {@code states} gives the states a model
+     * has a file for, in the order of {@link ModelMode#STATES}. A gun with any becomes a second {@code select}, on the
+     * second custom model data string, with its plain model as fallback (the item carries no state string then).
+     */
+    public static Map<String, String> files(ModelMode mode, List<PackModel> models,
+                                            java.util.function.Function<PackModel, List<String>> states) {
         Map<String, String> out = new TreeMap<>();
         if (mode == ModelMode.ITEM_MODEL) {
             for (PackModel m : models) {
                 out.put("assets/ironroost/items/gun/" + m.model() + ".json",
-                        "{\n  \"model\": " + plain(m.modelId()) + ",\n  \"hand_animation_on_swap\": false\n}\n");
+                        "{\n  \"model\": " + model(m, states.apply(m), "  ") + ",\n  \"hand_animation_on_swap\": false\n}\n");
             }
             return out;
         }
@@ -44,7 +54,8 @@ public final class ItemDefinitions {
             sorted.sort(java.util.Comparator.comparing(PackModel::model));
             for (int i = 0; i < sorted.size(); i++) {
                 PackModel m = sorted.get(i);
-                sb.append("      {\"when\": ").append(json(m.customModelData())).append(", \"model\": ").append(plain(m.modelId())).append('}')
+                sb.append("      {\"when\": ").append(json(m.customModelData())).append(", \"model\": ")
+                        .append(model(m, states.apply(m), "      ")).append('}')
                         .append(i + 1 < sorted.size() ? ",\n" : "\n");
             }
             sb.append("    ],\n    \"fallback\": ").append(plain(vanillaModel(material))).append("\n  },\n")
@@ -61,6 +72,21 @@ public final class ItemDefinitions {
      */
     static String vanillaModel(String material) {
         return "minecraft:item/" + material;
+    }
+
+    /** A gun's model: plain, or with state models a select on the state string (custom model data index 1). */
+    private static String model(PackModel m, List<String> states, String indent) {
+        if (states == null || states.isEmpty()) {
+            return plain(m.modelId());
+        }
+        StringBuilder sb = new StringBuilder("{\"type\": \"minecraft:select\", \"property\": \"minecraft:custom_model_data\", ")
+                .append("\"index\": 1, \"cases\": [\n");
+        for (int i = 0; i < states.size(); i++) {
+            String state = states.get(i);
+            sb.append(indent).append("  {\"when\": ").append(json(state)).append(", \"model\": ")
+                    .append(plain(m.stateModelId(state))).append('}').append(i + 1 < states.size() ? ",\n" : "\n");
+        }
+        return sb.append(indent).append("], \"fallback\": ").append(plain(m.modelId())).append('}').toString();
     }
 
     private static String plain(String model) {
