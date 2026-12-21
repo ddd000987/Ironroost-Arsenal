@@ -18,7 +18,8 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 /**
- * G04R: each player's answer to the pack is kept; players who declined or failed fall back to vanilla sounds (and are
+ * G04R: each player's answer to the pack is kept (with {@code sounds: per-player}; G05's {@code both} is in
+ * {@code PackSoundsBothTest}); players who declined or failed fall back to vanilla sounds (and are
  * told once), players who loaded it hear the pack's sounds, and guns work the same either way.
  */
 class PackStatusTest {
@@ -29,7 +30,7 @@ class PackStatusTest {
     static final String URL = "https://files.example.com/Ironroost-pack.zip";
 
     GunWorld world() {
-        return PackWorld.start(dir, "delivery: url", "url: " + URL, "send-delay-ticks: 0");
+        return PackWorld.start(dir, "delivery: url", "url: " + URL, "send-delay-ticks: 0", "sounds: per-player");
     }
 
     @Test
@@ -106,8 +107,8 @@ class PackStatusTest {
         w.platform.visuals.sounds.clear();
         w.guns().sound(rifle, "shoot", at, rifle.part(ShotEffects.class).shoot());
         verify(ann.player).playSound(eq(at), eq("ironroost:gun.rifle.shoot"), anyFloat(), anyFloat());
-        verify(ann.player, never()).playSound(eq(at), eq("minecraft:entity.firework_rocket.blast"), anyFloat(), anyFloat());
-        verify(bob.player).playSound(eq(at), eq("minecraft:entity.firework_rocket.blast"), anyFloat(), anyFloat());
+        verify(ann.player, never()).playSound(eq(at), eq("minecraft:entity.zombie.attack_iron_door"), anyFloat(), anyFloat());
+        verify(bob.player).playSound(eq(at), eq("minecraft:entity.zombie.attack_iron_door"), anyFloat(), anyFloat());
         verify(bob.player, never()).playSound(eq(at), eq("ironroost:gun.rifle.shoot"), anyFloat(), anyFloat());
         verify(far.player, never()).playSound(any(Location.class), anyString(), anyFloat(), anyFloat());
         assertEquals(List.of(), w.platform.visuals.sounds, "no world sound on top: everyone got their own");
@@ -122,7 +123,7 @@ class PackStatusTest {
         GunType rifle = w.type("rifle");
         w.platform.visuals.sounds.clear();
         w.guns().sound(rifle, "shoot", new Location(Mocks.WORLD, 1, 64, 1), rifle.part(ShotEffects.class).shoot());
-        assertEquals(List.of("minecraft:entity.firework_rocket.blast"), w.platform.visuals.sounds);
+        assertEquals(List.of("minecraft:entity.zombie.attack_iron_door"), w.platform.visuals.sounds);
         verify(bob.player, never()).playSound(any(Location.class), anyString(), anyFloat(), anyFloat());
     }
 
@@ -140,7 +141,7 @@ class PackStatusTest {
 
     @Test
     void noneDeliveryWithAssumeLoadedPlaysPackSoundsToEveryone() {
-        GunWorld w = PackWorld.start(dir, "delivery: none", "assume-loaded: true");
+        GunWorld w = PackWorld.start(dir, "delivery: none", "assume-loaded: true", "sounds: per-player");
         Mocks.TestPlayer ann = PackWorld.join(w, "Ann", null);
         assertTrue(w.guns().pack().usesPackSounds(ann.id));
         GunType rifle = w.type("rifle");

@@ -68,12 +68,12 @@ class G04ReviewTest {
 
     /**
      * The resource pack the plugin builds with the bundled guns (the one players install themselves, D7): a 26.4 pack
-     * (format 104) whose feather definition picks one of the six gun models by the custom model data string and falls
-     * back to the vanilla feather, so players without it see a feather; every model and texture it names is inside.
+     * (format 104) whose definitions of the guns' base items pick the gun models by the custom model data string and fall
+     * back to the vanilla item, so players without it see that item; every model and texture it names is inside.
      * With {@code -Dironroost.dumpPack=<file>} the zip is also written there (to check the exported copy).
      */
     @Test
-    void theBundledPackIsAValid264PackWithTheVanillaFeatherAsFallback() throws Exception {
+    void theBundledPackIsAValid264PackWithEachGunsVanillaItemAsFallback() throws Exception {
         GunWorld w = PackWorld.start(dir, "delivery: none");
         PackBuilder.Result built = w.guns().pack().built();
         String dump = System.getProperty("ironroost.dumpPack");
@@ -87,28 +87,41 @@ class G04ReviewTest {
         assertEquals(104, pack.get("min_format").getAsInt());
         assertEquals(104, pack.get("max_format").getAsInt());
 
-        JsonObject feather = json(files, "assets/minecraft/items/feather.json");
-        assertFalse(feather.get("hand_animation_on_swap").getAsBoolean());
-        JsonObject model = feather.getAsJsonObject("model");
-        assertEquals("minecraft:select", model.get("type").getAsString());
-        assertEquals("minecraft:custom_model_data", model.get("property").getAsString());
-        JsonObject fallback = model.getAsJsonObject("fallback");
-        assertEquals("minecraft:model", fallback.get("type").getAsString());
-        assertEquals("minecraft:item/feather", fallback.get("model").getAsString(), "players without the pack see a feather");
+        // G05: each bundled gun has its own vanilla base item (so players without the pack can tell them apart); each
+        // base item's definition picks the gun model by the custom model data string and falls back to that item
         TreeSet<String> guns = new TreeSet<>();
         List<String> textures = new ArrayList<>();
-        for (JsonElement c : model.getAsJsonArray("cases")) {
-            String when = c.getAsJsonObject().get("when").getAsString();
-            String id = c.getAsJsonObject().getAsJsonObject("model").get("model").getAsString();
-            assertEquals("ironroost:item/gun/" + when.substring("ironroost:".length()), id);
-            guns.add(when);
-            JsonObject m = json(files, "assets/ironroost/models/" + id.substring("ironroost:".length()) + ".json");
-            for (Map.Entry<String, JsonElement> t : m.getAsJsonObject("textures").entrySet()) {
-                textures.add(t.getValue().getAsString());
+        int definitions = 0;
+        for (String path : files.keySet()) {
+            if (!path.startsWith("assets/minecraft/items/")) {
+                continue;
+            }
+            definitions++;
+            String base = path.substring("assets/minecraft/items/".length(), path.length() - ".json".length());
+            JsonObject def = json(files, path);
+            assertFalse(def.get("hand_animation_on_swap").getAsBoolean());
+            JsonObject model = def.getAsJsonObject("model");
+            assertEquals("minecraft:select", model.get("type").getAsString());
+            assertEquals("minecraft:custom_model_data", model.get("property").getAsString());
+            JsonObject fallback = model.getAsJsonObject("fallback");
+            assertEquals("minecraft:model", fallback.get("type").getAsString());
+            assertEquals("minecraft:item/" + base, fallback.get("model").getAsString(),
+                    "players without the pack see the plain " + base);
+            for (JsonElement c : model.getAsJsonArray("cases")) {
+                String when = c.getAsJsonObject().get("when").getAsString();
+                String id = c.getAsJsonObject().getAsJsonObject("model").get("model").getAsString();
+                assertEquals("ironroost:item/gun/" + when.substring("ironroost:".length()), id);
+                assertTrue(guns.add(when), when + " is on one base item only");
+                JsonObject m = json(files, "assets/ironroost/models/" + id.substring("ironroost:".length()) + ".json");
+                for (Map.Entry<String, JsonElement> t : m.getAsJsonObject("textures").entrySet()) {
+                    textures.add(t.getValue().getAsString());
+                }
             }
         }
+        assertEquals(8, definitions, "one definition per gun, each on its own base item");
         assertEquals(new TreeSet<>(List.of("ironroost:lmg", "ironroost:pistol", "ironroost:rifle", "ironroost:shotgun",
-                "ironroost:sniper", "ironroost:smg")), guns, "every bundled gun, sniper and lmg included");
+                "ironroost:sniper", "ironroost:smg", "ironroost:grenade", "ironroost:rocket-launcher")), guns,
+                "every bundled gun, sniper, lmg, grenade and rocket launcher included");
         for (String t : textures) {
             String path = t.contains(":") ? t.replace(":", "/textures/") : "minecraft/textures/" + t;
             assertTrue(files.containsKey("assets/" + path + ".png"), "texture " + t + " is in the pack");

@@ -1,0 +1,64 @@
+# Hand grenade (Ironroost, bundled). Numbers from WeaponMechanics' Grenade (MIT, see NOTICE). The name and the line of
+# description come from the language file (gun-types.grenade); set display-name and item.lore here to use your own.
+config-version: 1
+item:
+  material: fire_charge   # what players without the resource pack see (each gun its own, so they can be told apart)
+  model: grenade          # model id in Ironroost's resource pack; "" = no model
+  stack-size: 16          # grenades stack (only guns with shoot.consume-item can)
+shoot:
+  trigger: right-click
+  deny-when: [swimming]
+  mode: semi
+  modes: [semi]
+  delay-between-shots: 20     # ticks at least between throws
+  consume-item: true          # each throw uses up one grenade from the stack in hand
+  projectile-speed: 36        # blocks a second when thrown
+  projectile:
+    gravity: 10
+    drag: 0.99
+    range: 128
+    max-ticks: 600
+    trail: smoke
+    look: gun                 # the grenade itself flies (with its model for players with the pack)
+    entity-collisions: false  # it flies past people instead of stopping on them
+    bounce:
+      max-bounces: -1          # bounces as often as it likes
+      speed-multiplier: 0.6    # share of the speed kept on each bounce
+      roll-speed-multiplier: 0.9   # share kept each tick while rolling
+      roll-start-speed: 6      # landing slower than this (blocks a second) makes it roll
+reload:
+  trigger: none   # Q drops the grenade
+  magazine: 1
+  ammo: none
+explosion:
+  shape: parabola             # a bowl: sphere (radius), cube (width, height), parabola (depth, angle), default (yield)
+  depth: 5
+  angle: 0.15
+  exposure: default           # default = distance and cover (behind a wall takes less); optimized; distance; none
+  damage: 19                  # at full exposure; 0 = damage.base
+  fire-ticks: 60
+  knockback: 1.0
+  owner-immune: true          # the thrower isn't hurt by their own grenade
+  detonation:
+    on-spawn: true            # the fuse starts when it is thrown
+    delay-ticks: 60           # 3 seconds
+  block-damage:               # only when config.yml guns.block-damage is true, and only where the thrower may build
+    default-mode: break
+    blocks: ["BEDROCK cancel", "OBSIDIAN cancel", "CRYING_OBSIDIAN cancel", "REINFORCED_DEEPSLATE cancel"]
+    regenerate:
+      after-ticks: 300        # broken blocks come back after 15 seconds
+      blocks-per-step: 5
+      ticks-per-step: 5
+damage:
+  base: 19
+  armor-wear: 7
+  type: minecraft:player_explosion
+effects:
+  shoot:                      # the throw
+    sounds: ["entity.witch.throw 0.8 1.0"]
+    pack-sounds: ["ironroost:gun.grenade.throw 1.0 1.0"]
+  explode:
+    sounds: ["entity.dragon_fireball.explode 4.0 1.0"]
+    pack-sounds: ["ironroost:gun.grenade.explode 4.0 1.0"]
+    particles: ["explosion_emitter 1 0"]
+durability: 0

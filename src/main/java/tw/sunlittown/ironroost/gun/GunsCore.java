@@ -51,7 +51,9 @@ public final class GunsCore {
             "smg.yml",    // G02
             "shotgun.yml", // G03
             "sniper.yml",  // G04
-            "lmg.yml"      // G04
+            "lmg.yml",     // G04
+            "grenade.yml",         // G05
+            "rocket-launcher.yml"  // G05
     );
 
     /** What a pressed key comes to: left to the server and the rest of the plugin, or taken by the gun. */
@@ -82,6 +84,7 @@ public final class GunsCore {
     private final GunFiring firing;
     private final GunReloading reloading;
     private final GunScoping scoping;
+    private final GunExplosions explosions;
     private final tw.sunlittown.ironroost.gun.pack.GunPackService pack;
     private Runnable stopTick = () -> { };
     private String lastZoomLog = "";
@@ -97,6 +100,7 @@ public final class GunsCore {
         this.turrets = turrets;
         this.clock = clock;
         this.firing = new GunFiring(this, random);
+        this.explosions = new GunExplosions(this, random);
         this.reloading = new GunReloading(this, new tw.sunlittown.ironroost.gun.reload.PlatformAmmoPouch(platform,
                 turrets.ammo()));
         this.pack = new tw.sunlittown.ironroost.gun.pack.GunPackService(platform, turrets::lang, clock::now);
@@ -114,6 +118,8 @@ public final class GunsCore {
         addPart(PackSounds.PART);                                     // G04R
         addPart(tw.sunlittown.ironroost.gun.shoot.RecoilSpec.PART);   // G04
         addPart(ScopeEffects.PART);                                   // G04
+        addPart(tw.sunlittown.ironroost.gun.explode.ExplosionSpec.PART); // G05
+        addPart(tw.sunlittown.ironroost.gun.explode.ThrowSpec.PART);     // G05
     }
 
     /** Who carries out each action. Later phases replace the {@link GunActionHandler#NOT_YET}s, one per line. */
@@ -155,6 +161,8 @@ public final class GunsCore {
     /** Shooting: fire modes, bullets, hits (G02). */
     public GunFiring firing() { return firing; }
     public GunReloading reloading() { return reloading; }
+    /** Explosions, grenades and rockets (G05). */
+    public GunExplosions explosions() { return explosions; }
     /** Scopes and zoom (G04). */
     public GunScoping scoping() { return scoping; }
     /** Ironroost's resource pack for the guns (G04R). */
@@ -193,9 +201,12 @@ public final class GunsCore {
         warnAmmoTooBig(types, ammo, found);
         GunSettings next = GunSettings.read(config.getConfigurationSection("guns"), found);
         GunCombatSettings combat = GunCombatSettings.read(config.getConfigurationSection("guns"), bundledHitboxes(), found);
-        var packNext = pack.prepare(config.getConfigurationSection("guns.resource-pack"), next.modelMode(), packModels(types), found);
+        var packNext = pack.prepare(config.getConfigurationSection("guns.resource-pack"), next.modelMode(), packModels(types),
+                fallbackSounds(types), found);
         var zoom = tw.sunlittown.ironroost.gun.scope.ZoomSettings.read(config.getConfigurationSection("guns.zoom"), found);
+        boolean blockDamage = config.getBoolean("guns.block-damage", false);
         return () -> {
+            explosions.apply(blockDamage);
             apply(types, next, combat);
             pack.active(next.enabled());
             pack.apply(packNext);
@@ -227,6 +238,33 @@ public final class GunsCore {
         List<String> log = scoping.backendChanged();
         lastZoomLog = String.join(" ", log);
         log.forEach(platform.logger()::info);
+    }
+
+    /**
+     * The vanilla sounds the guns play next to pack sounds: the {@code sounds:} written in every {@code effects.<effect>}
+     * that also has {@code pack-sounds}. The pack silences them for its players ({@code guns.resource-pack.sounds: both}).
+     * Default sounds an effect plays when it names none are never silenced.
+     */
+    static java.util.Set<String> fallbackSounds(Map<String, GunType> types) {
+        java.util.Set<String> out = new java.util.TreeSet<>();
+        for (GunType t : types.values()) {
+            PackSounds ps = t.part(PackSounds.class);
+            if (ps == null) {
+                continue;
+            }
+            for (Map.Entry<String, List<ShotEffects.Sound>> e : ps.byEffect().entrySet()) {
+                if (e.getValue().isEmpty()) {
+                    continue;
+                }
+                for (Object line : t.settings().getList("effects." + e.getKey() + ".sounds", List.of())) {
+                    String[] parts = String.valueOf(line).trim().split("\\s+");
+                    if (parts.length > 0 && !parts[0].isEmpty()) {
+                        out.add(ShotEffects.soundKey(parts[0]));
+                    }
+                }
+            }
+        }
+        return out;
     }
 
     /** The looks the guns need in the resource pack: every gun with a model, on its base item. */
@@ -281,6 +319,7 @@ public final class GunsCore {
         firing.apply(combat);
         if (!next.enabled()) {
             firing.stopAll(); // bullets would otherwise hang in the air: the tick leaves guns alone while they're off
+            explosions.stopAll();
             scoping.endAll();
         }
         for (GunType t : types.values()) {
@@ -317,6 +356,7 @@ public final class GunsCore {
         stopTick.run();
         stopTick = () -> { };
         firing.stopAll();
+        explosions.stopAll(); // blocks waiting to regenerate come back now
         pack.stop();
         for (Player p : platform.onlinePlayers()) {
             writeBack(p);
@@ -341,6 +381,8 @@ public final class GunsCore {
             holders.remove(p.getUniqueId());
         }
         identities.forget(p.getUniqueId());
+        explosions.removeShooter(p.getUniqueId()); // nobody left to answer for them (plan 5.2)
+        firing.removeShooter(p.getUniqueId());
         pack.playerLeft(p.getUniqueId());
     }
 
@@ -371,6 +413,7 @@ public final class GunsCore {
             }
         }
         firing.tick(platform.onlinePlayers(), clock.now());
+        explosions.tick(clock.now());
         reloading.tick(platform.onlinePlayers(), clock.now());
         scoping.tick(platform.onlinePlayers(), clock.now());
         writeBackIdle(clock.now());
@@ -405,6 +448,17 @@ public final class GunsCore {
     public void sound(GunType type, String effect, org.bukkit.Location at, List<ShotEffects.Sound> vanilla) {
         PackSounds ps = type.part(PackSounds.class);
         List<ShotEffects.Sound> packed = ps == null ? null : ps.of(effect);
+        if (packed != null && pack.bothSounds()) {
+            // both to everyone: a game without the pack doesn't know the pack sound, and the pack silences the vanilla
+            // one, so each player hears exactly one of them (plan 6.6; guns.resource-pack.sounds: both)
+            for (ShotEffects.Sound s : vanilla) {
+                platform.visuals().sound(at, s.name(), s.volume(), s.pitch());
+            }
+            for (ShotEffects.Sound s : packed) {
+                platform.visuals().sound(at, s.name(), s.volume(), s.pitch());
+            }
+            return;
+        }
         if (packed == null || !pack.anyPackSounds()) {
             for (ShotEffects.Sound s : vanilla) {
                 platform.visuals().sound(at, s.name(), s.volume(), s.pitch());
@@ -477,6 +531,15 @@ public final class GunsCore {
         UUID id = item.gunId();
         GunStack base = newest(h, item);
         boolean write = false;
+        if (consumed(type)) {
+            // a stack of grenades: every one shares the type's id and nothing is kept per item, so copies are harmless
+            GunStack fitted = type.fit(base.gunId().equals(stackId(type)) ? base : base.withGunId(stackId(type)));
+            if (fitted != item) {
+                port.write(p, slot, fitted);
+            }
+            h.equip(fitted, slot, clock.now(), false);
+            return new Held(h, type, fitted, slot);
+        }
         if (!identities.mayKeep(id, here, place -> stillThere(place, id))) {
             base = base.withGunId(UUID.randomUUID());
             write = true;
@@ -705,6 +768,9 @@ public final class GunsCore {
             return false;
         }
         GunStack s = read.get().stack();
+        if (consumed(registry.get(s.typeId()))) {
+            return false; // grenades share one id per type and keep nothing of their own (G05)
+        }
         GunHolder h = holders.get(p.getUniqueId());
         GunStack newest = h == null ? s : newest(h, s);
         port().rewrite(item, newest.withGunId(UUID.randomUUID()));
@@ -754,7 +820,20 @@ public final class GunsCore {
 
     /** A new gun item of this type with a full magazine (an admin's give; the shop decides its own in G06). */
     public ItemStack newItem(GunType type) {
-        return port().create(type.newStack(UUID.randomUUID()), look(type));
+        return port().create(type.newStack(consumed(type) ? stackId(type) : UUID.randomUUID()), look(type));
+    }
+
+    /**
+     * True for a gun used up when thrown (a grenade; G05). Such items carry no magazine of their own and share one id
+     * per type ({@link #stackId}), so they stack; they are never written back and never get a new id when copied.
+     */
+    public static boolean consumed(GunType type) {
+        return type != null && GunExplosions.flight(type).consumeItem();
+    }
+
+    /** The one id every item of a used-up-when-thrown gun type carries (so they stack). */
+    public static UUID stackId(GunType type) {
+        return UUID.nameUUIDFromBytes(("ironroost:stacked-gun:" + type.id()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     /** The name of a gun type: its file's display-name, or this language's {@code gun-types.<id>.name}, or its id. */
@@ -777,6 +856,7 @@ public final class GunsCore {
         if (lore.isEmpty() && !type.settings().contains("item.lore") && lang().has(loreKey)) {
             lore.add(Lang.noItalic(lang().get(loreKey)));
         }
-        return new GunLook(name(type), lore, type.item().material(), type.item().model(), settings.modelMode());
+        return new GunLook(name(type), lore, type.item().material(), type.item().model(), settings.modelMode(),
+                GunExplosions.flight(type).stackSize());
     }
 }

@@ -16,5 +16,13 @@ public interface BulletWorld {
      */
     BulletHit trace(World world, Vector from, Vector direction, double distance, double size, UUID ignore);
 
+    /**
+     * The first block on the segment, ignoring entities (thrown grenades fly through them), with the face that was hit
+     * ({@link BulletHit#face}); null when no block is on it.
+     */
+    default BulletHit traceBlocks(World world, Vector from, Vector direction, double distance) {
+        return null;
+    }
+
     BulletWorld EMPTY = (w, f, d, dist, s, i) -> null;
 }

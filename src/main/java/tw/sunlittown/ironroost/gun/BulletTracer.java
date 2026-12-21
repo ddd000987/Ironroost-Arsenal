@@ -37,7 +37,27 @@ final class BulletTracer implements BulletWorld {
         if (r.getHitEntity() instanceof LivingEntity e) {
             return BulletHit.entity(point, along, e, e.getBoundingBox());
         }
-        return BulletHit.block(point, along, r.getHitBlock() == null ? "" : r.getHitBlock().getType().name());
+        return BulletHit.block(point, along, r.getHitBlock() == null ? "" : r.getHitBlock().getType().name(),
+                face(r));
+    }
+
+    @Override
+    public BulletHit traceBlocks(World world, Vector from, Vector direction, double distance) {
+        if (world == null || distance <= 0) {
+            return null;
+        }
+        RayTraceResult r = world.rayTraceBlocks(from.toLocation(world), direction, distance, FluidCollisionMode.NEVER, true);
+        if (r == null) {
+            return null;
+        }
+        Vector point = r.getHitPosition();
+        return BulletHit.block(point, point.distance(from), r.getHitBlock() == null ? "" : r.getHitBlock().getType().name(),
+                face(r));
+    }
+
+    private static Vector face(RayTraceResult r) {
+        org.bukkit.block.BlockFace f = r.getHitBlockFace();
+        return f == null ? null : f.getDirection();
     }
 
     static boolean hittable(Entity e, UUID ignore) {

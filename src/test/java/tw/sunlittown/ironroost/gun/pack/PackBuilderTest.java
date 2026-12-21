@@ -163,9 +163,11 @@ class PackBuilderTest {
     }
 
     @Test
-    void gunsOnSeveralBaseItemsAreWarnedAbout() throws Exception {
+    void gunsOnSeveralBaseItemsGetADefinitionEachWithoutAWarning() throws Exception {
+        // G05: each gun type has its own base item on purpose (players without the pack can tell them apart), so
+        // several base items are expected and no longer warned about
         PackBuilder.Result r = build(Map.of(), List.of(new PackModel("rifle", "feather"), new PackModel("pistol", "stick")));
-        assertTrue(r.warnings().stream().anyMatch(w -> w.contains("2 base items")), r.warnings().toString());
+        assertTrue(r.warnings().isEmpty(), r.warnings().toString());
         Map<String, byte[]> files = unzip(r.bytes());
         assertTrue(files.containsKey("assets/minecraft/items/feather.json"));
         assertTrue(files.containsKey("assets/minecraft/items/stick.json"));

@@ -20,6 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -36,6 +37,8 @@ import tw.sunlittown.ironroost.gun.ModelMode;
  * same SHA-1, and players don't download it again after a restart.
  */
 public final class PackBuilder {
+
+    private static final java.util.regex.Pattern SOUND_EVENT = java.util.regex.Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
 
     /** Where the built-in files are inside the jar. */
     public static final String RESOURCE_ROOT = "resourcepack/";
@@ -144,6 +147,52 @@ public final class PackBuilder {
      */
     public static Result build(Map<String, byte[]> builtIn, Map<String, byte[]> overrides, PackSettings settings,
                                ModelMode mode, List<PackModel> models) {
+        return build(builtIn, overrides, settings, mode, models, Set.of());
+    }
+
+    /**
+     * The vanilla sound events the bundled guns play for players without the pack, next to their pack sounds. They are
+     * events the game itself almost never plays (a zombie hitting an iron door, the ender dragon's fireball, a trial
+     * vault's shutter, a witch throwing a potion, the wither's skull), because players with the pack stop hearing them
+     * everywhere. A gun file that uses any other event this way gets a warning.
+     */
+    public static final Set<String> RARE_FALLBACKS = Set.of(
+            "minecraft:entity.zombie.attack_iron_door",
+            "minecraft:entity.dragon_fireball.explode",
+            "minecraft:entity.wither.shoot",
+            "minecraft:entity.witch.throw",
+            "minecraft:block.vault.insert_item_fail",
+            "minecraft:block.vault.open_shutter",
+            "minecraft:block.vault.close_shutter");
+
+    /** The file that silences vanilla sound events for players with the pack ({@link PackSettings.SoundMode#BOTH}). */
+    public static final String MUTE_FILE = "assets/minecraft/sounds.json";
+
+    /**
+     * {@code assets/minecraft/sounds.json} that silences these vanilla events (each replaced by no sound at all), or
+     * null for none.
+     */
+    static String muteFile(Set<String> muted) {
+        if (muted.isEmpty()) {
+            return null;
+        }
+        StringBuilder sb = new StringBuilder("{\n");
+        List<String> sorted = new ArrayList<>(new TreeSet<>(muted));
+        for (int i = 0; i < sorted.size(); i++) {
+            String event = sorted.get(i).startsWith("minecraft:") ? sorted.get(i).substring("minecraft:".length())
+                    : sorted.get(i);
+            sb.append("  \"").append(event).append("\": {\"replace\": true, \"sounds\": []}")
+                    .append(i + 1 < sorted.size() ? ",\n" : "\n");
+        }
+        return sb.append("}\n").toString();
+    }
+
+    /**
+     * {@link #build(Map, Map, PackSettings, ModelMode, List)}, silencing the vanilla sound events in {@code muted} for
+     * players with the pack (only {@code minecraft:} events; see {@link PackSettings.SoundMode#BOTH}).
+     */
+    public static Result build(Map<String, byte[]> builtIn, Map<String, byte[]> overrides, PackSettings settings,
+                               ModelMode mode, List<PackModel> models, Set<String> muted) {
         List<String> warnings = new ArrayList<>();
         Map<String, byte[]> files = new TreeMap<>(builtIn);
         files.putAll(overrides);
@@ -175,16 +224,24 @@ public final class PackBuilder {
                         + "plugins/Ironroost/resourcepack/overrides/); guns using it look like their plain item");
             }
         }
-        if (mode == ModelMode.CUSTOM_MODEL_DATA) {
-            Map<String, List<String>> byMaterial = new TreeMap<>();
-            for (PackModel m : used) {
-                byMaterial.computeIfAbsent(m.material(), k -> new ArrayList<>()).add(m.model());
+        // Each gun type has its own base item (G05, so players without the pack can tell them apart); in
+        // custom-model-data mode the pack replaces the look of each of those items. That is expected, so no warning.
+        Set<String> mute = new TreeSet<>();
+        for (String m : muted) {
+            String key = m == null ? "" : m.trim().toLowerCase(Locale.ROOT);
+            if (!key.startsWith("minecraft:") || !SOUND_EVENT.matcher(key).matches()) {
+                continue; // only vanilla events need silencing; the pack's own are unknown to players without it
             }
-            // the same model on two materials is fine; one material for every gun keeps the pack to one replaced item
-            if (byMaterial.size() > 1) {
-                warnings.add("Guns use " + byMaterial.size() + " base items (" + String.join(", ", byMaterial.keySet())
-                        + "): the pack replaces the look of each; another pack that also changes one of them can hide the guns");
+            mute.add(key);
+            if (!RARE_FALLBACKS.contains(key)) {
+                warnings.add("Sound " + key + " is played next to pack-sounds, so players with the pack stop hearing it "
+                        + "everywhere (also from the game itself); use a rare event (see the bundled guns) or set "
+                        + "guns.resource-pack.sounds: per-player");
             }
+        }
+        String muteJson = muteFile(mute);
+        if (muteJson != null) {
+            files.putIfAbsent(MUTE_FILE, muteJson.getBytes(StandardCharsets.UTF_8));
         }
         ItemDefinitions.files(mode, used).forEach((path, json) ->
                 files.putIfAbsent(path, json.getBytes(StandardCharsets.UTF_8)));

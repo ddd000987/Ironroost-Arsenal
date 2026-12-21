@@ -2,7 +2,7 @@
 # description come from the language file (gun-types.shotgun); set display-name and item.lore here to use your own.
 config-version: 1
 item:
-  material: feather   # what players without the resource pack see
+  material: iron_shovel   # what players without the resource pack see (each gun its own, so they can be told apart)
   model: shotgun      # model id in Ironroost's resource pack; "" = no model
 shoot:
   trigger: right-click
@@ -53,17 +53,17 @@ scope:
   deny-when: [sprinting, swimming]   # also ends the zoom when it starts
 effects:
   shoot:
-    sounds: ["entity.generic.explode 0.8 1.6"]
+    sounds: ["entity.zombie.attack_iron_door 1.2 0.8"]
     pack-sounds: ["ironroost:gun.shotgun.shoot 1.0 1.0"]
     particles: ["smoke 4 0.05"]
   empty:
-    sounds: ["block.dispenser.fail 0.6 1.6"]
+    sounds: ["block.vault.insert_item_fail 0.6 1.6"]
     pack-sounds: ["ironroost:gun.shotgun.empty 1.0 1.0"]
   reload-start:
     sounds: []
     pack-sounds: []
   reload-finish:
-    sounds: ["block.piston.extend 0.4 1.6"]
+    sounds: ["block.vault.close_shutter 0.5 1.4"]
     pack-sounds: ["ironroost:gun.shotgun.reload-finish 1.0 1.0"]
   action-open:
     sounds: ["block.note_block.hat 0.5 0.8"]

@@ -252,12 +252,26 @@ public final class GunFiring {
             return false; // no gun, or its action is being worked after the last shot (G03)
         }
         boolean infinite = p.hasPermission(GunsCore.PERM_INFINITE);
-        if (stack.magazine() <= 0 && !infinite) {
-            empty(p, h, type, now);
-            return false;
+        tw.sunlittown.ironroost.gun.explode.ThrowSpec thrown = GunExplosions.flight(type);
+        tw.sunlittown.ironroost.gun.explode.ExplosionSpec blast = GunExplosions.explosion(type);
+        FireSpec fireSpec = type.shoot().fire();
+        boolean explosive = blast.enabled() && !fireSpec.projectile().hitscan();
+        if (explosive && core.explosions().flying().size() + flights.flying() >= settings.maxProjectiles()) {
+            return false; // the server's projectile limit (plan V11): nothing is fired or used up
         }
-        if (!infinite) {
-            h.remember(stack.withMagazine(stack.magazine() - 1), true); // memory only; written back later (plan 6.5)
+        if (thrown.consumeItem()) {
+            // a grenade: the item itself is used up, first (G05); the magazine isn't used
+            if (!infinite && !core.port().takeOne(p, h.slot(), stack.gunId())) {
+                return false;
+            }
+        } else {
+            if (stack.magazine() <= 0 && !infinite) {
+                empty(p, h, type, now);
+                return false;
+            }
+            if (!infinite) {
+                h.remember(stack.withMagazine(stack.magazine() - 1), true); // memory only; written back later (plan 6.5)
+            }
         }
         h.setLastShotTick(now);
         core.reloading().afterShot(p, h, type, now); // a pump or bolt is worked, a slide locks open on the last round
@@ -284,12 +298,17 @@ public final class GunFiring {
         ProjectileSpec spec = fire.projectile();
         for (int i = 0; i < fire.projectilesPerShot(); i++) {
             Vector dir = Spread.direction(eye.getYaw(), eye.getPitch(), spread, random);
-            if (spec.hitscan()) {
+            if (explosive) {
+                core.explosions().launch(p, type, blast, shot, eye, dir, settings.maxProjectiles(), flights.flying());
+            } else if (spec.hitscan()) {
                 BulletHit hit = world().trace(eye.getWorld(), origin, dir, spec.range(), spec.size(), p.getUniqueId());
                 double distance = hit == null ? spec.range() : hit.along();
                 trail(eye.getWorld(), origin, origin.clone().add(dir.clone().multiply(distance)), spec.trail());
                 if (hit != null) {
                     land(shot, hit, distance, dir);
+                    if (blast.enabled()) {
+                        core.explosions().impact(shot, hit); // a gun whose explosive shots hit at once (G05)
+                    }
                 }
             } else {
                 flights.launch(new Bullet<>(flights.nextId(), eye.getWorld(), p.getUniqueId(), origin, dir, spec, shot),
@@ -433,6 +452,11 @@ public final class GunFiring {
     private static ShotEffects effects(GunType type) {
         ShotEffects e = type.part(ShotEffects.class);
         return e == null ? ShotEffects.NONE : e;
+    }
+
+    /** Removes the bullets a player fired (they left). */
+    void removeShooter(UUID shooter) {
+        flights.removeShooter(shooter, events);
     }
 
     /** Ends what the players' guns were doing and removes every bullet (the plugin stops). */

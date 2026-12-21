@@ -264,33 +264,193 @@ public final class FakeGunPort implements GunPort {
 
     @Override
     public tw.sunlittown.ironroost.gun.projectile.BulletWorld bulletWorld() {
-        return (world, from, dir, distance, size, ignore) -> {
-            traces++;
-            tw.sunlittown.ironroost.gun.projectile.BulletHit best = null;
-            for (org.bukkit.util.BoundingBox w : walls) {
-                org.bukkit.util.RayTraceResult r = w.rayTrace(from, dir, distance);
-                if (r != null) {
-                    double along = r.getHitPosition().distance(from);
-                    if (best == null || along < best.along()) {
-                        best = tw.sunlittown.ironroost.gun.projectile.BulletHit.block(r.getHitPosition(), along, "STONE");
+        return new tw.sunlittown.ironroost.gun.projectile.BulletWorld() {
+            public tw.sunlittown.ironroost.gun.projectile.BulletHit trace(org.bukkit.World world, org.bukkit.util.Vector from,
+                    org.bukkit.util.Vector dir, double distance, double size, UUID ignore) {
+                traces++;
+                tw.sunlittown.ironroost.gun.projectile.BulletHit best = traceBlocks(world, from, dir, distance);
+                for (org.bukkit.entity.LivingEntity e : entities) {
+                    if (e.getUniqueId().equals(ignore) || e.isDead()) {
+                        continue;
+                    }
+                    org.bukkit.util.BoundingBox b = box(e);
+                    org.bukkit.util.RayTraceResult r = b.clone().expand(size / 2).rayTrace(from, dir, distance);
+                    if (r != null) {
+                        double along = r.getHitPosition().distance(from);
+                        if (best == null || along < best.along()) {
+                            best = tw.sunlittown.ironroost.gun.projectile.BulletHit.entity(r.getHitPosition(), along, e, b);
+                        }
                     }
                 }
+                return best;
             }
-            for (org.bukkit.entity.LivingEntity e : entities) {
-                if (e.getUniqueId().equals(ignore) || e.isDead()) {
-                    continue;
-                }
-                org.bukkit.util.BoundingBox b = box(e);
-                org.bukkit.util.RayTraceResult r = b.clone().expand(size / 2).rayTrace(from, dir, distance);
-                if (r != null) {
-                    double along = r.getHitPosition().distance(from);
-                    if (best == null || along < best.along()) {
-                        best = tw.sunlittown.ironroost.gun.projectile.BulletHit.entity(r.getHitPosition(), along, e, b);
+
+            public tw.sunlittown.ironroost.gun.projectile.BulletHit traceBlocks(org.bukkit.World world,
+                    org.bukkit.util.Vector from, org.bukkit.util.Vector dir, double distance) {
+                tw.sunlittown.ironroost.gun.projectile.BulletHit best = null;
+                for (org.bukkit.util.BoundingBox w : solids()) {
+                    org.bukkit.util.RayTraceResult r = w.rayTrace(from, dir, distance);
+                    if (r != null) {
+                        double along = r.getHitPosition().distance(from);
+                        if (best == null || along < best.along()) {
+                            org.bukkit.block.BlockFace f = r.getHitBlockFace();
+                            best = tw.sunlittown.ironroost.gun.projectile.BulletHit.block(r.getHitPosition(), along, "STONE",
+                                    f == null ? null : f.getDirection());
+                        }
                     }
                 }
+                return best;
             }
-            return best;
         };
+    }
+
+    // ------------------------------------------------------------------ explosions and throwing (G05)
+
+    /** Blocks an explosion can see and break (missing = air). Solid ones also stop bullets and rays. */
+    public final Map<tw.sunlittown.ironroost.gun.explode.BlockSpot, tw.sunlittown.ironroost.gun.explode.BlockInfo> blocks =
+            new HashMap<>();
+    /** What the explode event leaves: null = all; an empty set cancels it. */
+    public java.util.Set<tw.sunlittown.ironroost.gun.explode.BlockSpot> eventKeeps;
+    public int explodeEvents;
+    public final List<tw.sunlittown.ironroost.gun.explode.BlockSpot> broken = new ArrayList<>();
+    public final List<tw.sunlittown.ironroost.gun.explode.BlockSpot> blocksRestored = new ArrayList<>();
+    public final List<String> pushes = new ArrayList<>();
+    public final Map<UUID, Integer> fire = new HashMap<>();
+    /** How many items each gun item stack holds (missing = 1). */
+    public final Map<ItemStack, Integer> amounts = new IdentityHashMap<>();
+
+    /** A solid stone block at x, y, z. */
+    public void stone(int x, int y, int z) {
+        blocks.put(new tw.sunlittown.ironroost.gun.explode.BlockSpot(x, y, z),
+                new tw.sunlittown.ironroost.gun.explode.BlockInfo("STONE", 6, false, false, true, false));
+    }
+
+    /** The walls and the solid blocks, as boxes. */
+    List<org.bukkit.util.BoundingBox> solids() {
+        List<org.bukkit.util.BoundingBox> out = new ArrayList<>(walls);
+        blocks.forEach((b, info) -> {
+            if (info.solid()) {
+                out.add(new org.bukkit.util.BoundingBox(b.x(), b.y(), b.z(), b.x() + 1, b.y() + 1, b.z() + 1));
+            }
+        });
+        return out;
+    }
+
+    @Override
+    public tw.sunlittown.ironroost.gun.explode.ExplosionWorld explosionWorld() {
+        return new tw.sunlittown.ironroost.gun.explode.ExplosionWorld() {
+            public tw.sunlittown.ironroost.gun.explode.BlockInfo block(org.bukkit.World world, int x, int y, int z) {
+                return blocks.getOrDefault(new tw.sunlittown.ironroost.gun.explode.BlockSpot(x, y, z),
+                        tw.sunlittown.ironroost.gun.explode.BlockInfo.AIR);
+            }
+
+            public boolean blocked(org.bukkit.World world, org.bukkit.util.Vector a, org.bukkit.util.Vector b) {
+                org.bukkit.util.Vector d = b.clone().subtract(a);
+                double len = d.length();
+                if (len < 1e-6) {
+                    return false;
+                }
+                d.multiply(1 / len);
+                for (org.bukkit.util.BoundingBox w : solids()) {
+                    if (w.rayTrace(a, d, Math.max(0, len - 0.05)) != null) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            public List<org.bukkit.entity.LivingEntity> nearby(org.bukkit.World world, org.bukkit.util.Vector c, double reach) {
+                List<org.bukkit.entity.LivingEntity> out = new ArrayList<>();
+                for (org.bukkit.entity.LivingEntity e : entities) {
+                    org.bukkit.Location l = e.getLocation();
+                    if (Math.abs(l.getX() - c.getX()) <= reach && Math.abs(l.getY() - c.getY()) <= reach
+                            && Math.abs(l.getZ() - c.getZ()) <= reach) {
+                        out.add(e);
+                    }
+                }
+                return out;
+            }
+
+            public org.bukkit.util.BoundingBox box(org.bukkit.entity.LivingEntity e) {
+                return FakeGunPort.this.box(e);
+            }
+        };
+    }
+
+    @Override
+    public List<tw.sunlittown.ironroost.gun.explode.BlockSpot> explodeEvent(Player cause, org.bukkit.World world,
+            org.bukkit.util.Vector origin, List<tw.sunlittown.ironroost.gun.explode.BlockSpot> list) {
+        explodeEvents++;
+        if (eventKeeps == null) {
+            return list;
+        }
+        if (eventKeeps.isEmpty()) {
+            return null;
+        }
+        return list.stream().filter(eventKeeps::contains).toList();
+    }
+
+    @Override
+    public Object breakBlock(org.bukkit.World world, tw.sunlittown.ironroost.gun.explode.BlockSpot at, boolean regenerate,
+                             boolean drop) {
+        tw.sunlittown.ironroost.gun.explode.BlockInfo info = blocks.get(at);
+        if (info == null || info.kept() || info.liquid()) {
+            return null;
+        }
+        blocks.remove(at);
+        broken.add(at);
+        return new Object[] {at, info};
+    }
+
+    @Override
+    public boolean restoreBlock(Object snapshot) {
+        Object[] s = (Object[]) snapshot;
+        tw.sunlittown.ironroost.gun.explode.BlockSpot at = (tw.sunlittown.ironroost.gun.explode.BlockSpot) s[0];
+        if (blocks.containsKey(at)) {
+            return false;
+        }
+        blocks.put(at, (tw.sunlittown.ironroost.gun.explode.BlockInfo) s[1]);
+        blocksRestored.add(at);
+        return true;
+    }
+
+    @Override
+    public void push(org.bukkit.entity.LivingEntity e, org.bukkit.util.Vector velocity) {
+        pushes.add(e.getName() + " " + Math.round(velocity.length() * 100) / 100.0);
+    }
+
+    @Override
+    public void setFire(org.bukkit.entity.LivingEntity e, int ticks) {
+        fire.merge(e.getUniqueId(), ticks, Math::max);
+    }
+
+    @Override
+    public boolean takeOne(Player p, int slot, UUID gunId) {
+        ItemStack item = inventory(p).get(slot);
+        GunStack s = item == null ? null : data.get(item);
+        if (s == null || !s.gunId().equals(gunId)) {
+            return false;
+        }
+        int n = amounts.getOrDefault(item, 1);
+        if (n <= 1) {
+            inventory(p).remove(slot);
+            amounts.remove(item);
+        } else {
+            amounts.put(item, n - 1);
+        }
+        return true;
+    }
+
+    /** How many items the stack in a slot holds (0 = empty). */
+    public int amountAt(Player p, int slot) {
+        ItemStack item = inventory(p).get(slot);
+        return item == null ? 0 : amounts.getOrDefault(item, 1);
+    }
+
+    @Override
+    public void showBulletItem(long id, org.bukkit.World world, org.bukkit.util.Vector at, ItemStack item) {
+        GunStack s = data.get(item);
+        bulletEvents.add("show " + id + " gun:" + (s == null ? "?" : s.typeId()));
     }
 
     @Override

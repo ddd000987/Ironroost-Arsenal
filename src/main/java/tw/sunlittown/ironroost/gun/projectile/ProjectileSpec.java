@@ -34,7 +34,9 @@ public record ProjectileSpec(double speed, double gravity, double drag, double s
         /** Only its trail. */
         NONE,
         /** An item display that follows the bullet. */
-        ITEM;
+        ITEM,
+        /** The gun's own item follows it, with its model from the resource pack (a thrown grenade; G05). */
+        GUN;
 
         static Look parse(String s) {
             try {
@@ -73,7 +75,7 @@ public record ProjectileSpec(double speed, double gravity, double drag, double s
         String lookText = in.string(p + "look", "none");
         Look look = Look.parse(lookText);
         if (look == null) {
-            in.warn(p + "look", lookText, "must be none or item; using none");
+            in.warn(p + "look", lookText, "must be none, item or gun; using none");
             look = Look.NONE;
         }
         String item = in.string(p + "look-item", d.lookItem).trim();

@@ -1223,3 +1223,9 @@ gun-types:
   lmg:
     name: "<gold>Light Machine Gun"
     lore: "<gray>Fully automatic, 75 rounds. Long reload."
+  grenade:
+    name: "<gold>Hand Grenade"
+    lore: "<gray>Right-click to throw. Bounces, then goes off after 3 seconds."
+  rocket-launcher:
+    name: "<gold>Rocket Launcher"
+    lore: "<gray>One rocket at a time. Explodes on impact."

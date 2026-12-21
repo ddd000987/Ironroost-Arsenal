@@ -26,6 +26,9 @@ PALETTES = {
     "shotgun": {"barrel": (44, 44, 48), "receiver": (66, 66, 72), "furniture": (122, 72, 36), "accent": (84, 52, 30), "highlight": (152, 152, 152)},
     "sniper":  {"barrel": (52, 56, 44), "receiver": (82, 90, 64), "furniture": (70, 78, 56), "accent": (38, 38, 40), "highlight": (150, 150, 150)},
     "lmg":     {"barrel": (40, 40, 44), "receiver": (64, 64, 68), "furniture": (32, 32, 34), "accent": (88, 82, 60), "highlight": (150, 150, 150)},
+    # G05: barrel = fuze and tube metal, receiver = body, furniture = grips, accent = warhead or lever, highlight = pin
+    "grenade": {"barrel": (60, 62, 58), "receiver": (78, 92, 54), "furniture": (64, 76, 44), "accent": (120, 120, 112), "highlight": (196, 172, 84)},
+    "rocket-launcher": {"barrel": (70, 84, 56), "receiver": (58, 70, 46), "furniture": (90, 60, 36), "accent": (104, 110, 98), "highlight": (170, 170, 170)},
 }
 
 
@@ -133,6 +136,28 @@ SHAPES = {
         box([7.3, 7.5, 13], [8.7, 10.5, 21], "furniture"),
         box([6.8, 5.5, -6], [7.2, 9.4, -5.5], "highlight"),
         box([8.8, 5.5, -6], [9.2, 9.4, -5.5], "highlight"),
+    ],
+    # G05: a round fragmentation grenade (stacked boxes for the body), its fuze, lever and pin ring
+    "grenade": [
+        box([6, 3, 6], [10, 9, 10], "receiver"),
+        box([5.5, 4, 6.5], [10.5, 8, 9.5], "receiver"),
+        box([6.5, 4, 5.5], [9.5, 8, 10.5], "furniture"),
+        box([6.5, 2.5, 6.5], [9.5, 3, 9.5], "furniture"),
+        box([7, 9, 7], [9, 10.5, 9], "barrel"),
+        box([9, 6.5, 7.5], [9.5, 10.25, 8.5], "accent"),
+        box([7.25, 10.5, 7.5], [9.5, 11, 8.5], "accent"),
+        box([5.75, 9.75, 7.75], [7, 11, 8.25], "highlight"),
+    ],
+    # G05: a shoulder-fired tube with its warhead at the front, two grips and a sight
+    "rocket-launcher": [
+        box([7, 9, -4], [9, 11, 22], "barrel"),
+        box([6.75, 8.75, 19], [9.25, 11.25, 22], "receiver"),
+        box([7.25, 9.25, -8], [8.75, 10.75, -4], "accent"),
+        box([7.6, 9.6, -10], [8.4, 10.4, -8], "accent"),
+        box([7.25, 5, 6], [8.75, 9, 8], "furniture"),
+        box([7.25, 6, 0], [8.75, 9, 2], "furniture"),
+        box([6.5, 11, 4], [7, 12.5, 6], "highlight"),
+        box([6.25, 12, 3.5], [7, 13, 4.5], "highlight"),
     ],
 }
 

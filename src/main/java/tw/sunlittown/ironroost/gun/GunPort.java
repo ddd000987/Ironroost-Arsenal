@@ -131,6 +131,58 @@ public interface GunPort {
     default void hideBullet(long id) {
     }
 
+    /** Shows a flying grenade or rocket as this item (the gun's own item, model included; G05). */
+    default void showBulletItem(long id, org.bukkit.World world, org.bukkit.util.Vector at, ItemStack item) {
+    }
+
+    // ------------------------------------------------------------------ explosions and throwing (G05); defaults do nothing
+
+    /** What explosions read from the world. */
+    default tw.sunlittown.ironroost.gun.explode.ExplosionWorld explosionWorld() {
+        return tw.sunlittown.ironroost.gun.explode.ExplosionWorld.EMPTY;
+    }
+
+    /**
+     * Asks the other plugins about the blocks an explosion of {@code cause} is about to break, through the server's
+     * {@code EntityExplodeEvent} (protection plugins remove the blocks they guard, or cancel it): the blocks still to
+     * break, or null when the explosion may break none.
+     */
+    default java.util.List<tw.sunlittown.ironroost.gun.explode.BlockSpot> explodeEvent(Player cause, org.bukkit.World world,
+            org.bukkit.util.Vector origin, java.util.List<tw.sunlittown.ironroost.gun.explode.BlockSpot> blocks) {
+        return blocks;
+    }
+
+    /**
+     * Breaks a block for an explosion. With {@code regenerate} the block is only replaced by air (no drops, no updates
+     * to its neighbours) and what it was is returned to be put back later; without, it breaks for good and, when
+     * {@code drop} is true, drops its items. Returns null if nothing was broken.
+     */
+    default Object breakBlock(org.bukkit.World world, tw.sunlittown.ironroost.gun.explode.BlockSpot at, boolean regenerate,
+                              boolean drop) {
+        return null;
+    }
+
+    /** Puts back a block {@link #breakBlock} broke, if its spot is still empty. False if it couldn't be put back. */
+    default boolean restoreBlock(Object broken) {
+        return false;
+    }
+
+    /** Adds to an entity's speed (an explosion's knockback). */
+    default void push(org.bukkit.entity.LivingEntity e, org.bukkit.util.Vector velocity) {
+    }
+
+    /** Sets an entity alight for at least {@code ticks}. */
+    default void setFire(org.bukkit.entity.LivingEntity e, int ticks) {
+    }
+
+    /**
+     * Takes one item away from the gun stack in {@code slot} (a thrown grenade), if it is still the gun with this id.
+     * False if there was none to take.
+     */
+    default boolean takeOne(Player p, int slot, java.util.UUID gunId) {
+        return false;
+    }
+
     /** For a platform without guns: nobody holds one and nothing is made. */
     GunPort NONE = new GunPort() {
         public Optional<GunStack> held(Player p, Hand hand) { return Optional.empty(); }

@@ -38,7 +38,7 @@ public record ShotEffects(List<Sound> shoot, List<Particle> shootParticles, List
         }
     };
 
-    static List<Sound> sounds(GunReader in, String path) {
+    public static List<Sound> sounds(GunReader in, String path) {
         List<Sound> out = new ArrayList<>();
         for (String line : in.strings(path)) {
             String[] p = line.trim().split("\\s+");
@@ -57,7 +57,7 @@ public record ShotEffects(List<Sound> shoot, List<Particle> shootParticles, List
         return out;
     }
 
-    static List<Particle> particles(GunReader in, String path) {
+    public static List<Particle> particles(GunReader in, String path) {
         List<Particle> out = new ArrayList<>();
         for (String line : in.strings(path)) {
             String[] p = line.trim().split("\\s+");

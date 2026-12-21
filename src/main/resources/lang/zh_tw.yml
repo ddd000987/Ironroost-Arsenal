@@ -1223,3 +1223,9 @@ gun-types:
   lmg:
     name: "<gold>輕機槍"
     lore: "<gray>全自動、75 發彈匣，換彈較久。"
+  grenade:
+    name: "<gold>手榴彈"
+    lore: "<gray>右鍵丟出。會彈跳，丟出 3 秒後爆炸。"
+  rocket-launcher:
+    name: "<gold>火箭筒"
+    lore: "<gray>一次一發火箭，碰到東西就爆炸。"

@@ -2,7 +2,7 @@
 # of description come from the language file (gun-types.lmg); set display-name and item.lore here to use your own.
 config-version: 1
 item:
-  material: feather   # what players without the resource pack see
+  material: netherite_hoe   # what players without the resource pack see (each gun its own, so they can be told apart)
   model: lmg          # model id in Ironroost's resource pack; "" = no model
 shoot:
   trigger: right-click
@@ -51,14 +51,16 @@ scope:
   deny-when: [sprinting, swimming]   # also ends the zoom when it starts
 effects:
   shoot:
-    sounds: ["entity.firework_rocket.blast 1.0 0.6"]
+    sounds: ["entity.zombie.attack_iron_door 1.0 1.1"]
     pack-sounds: ["ironroost:gun.lmg.shoot 1.0 1.0"]
     particles: ["smoke 2 0.02"]
   empty:
-    sounds: ["block.dispenser.fail 0.6 1.6"]
+    sounds: ["block.vault.insert_item_fail 0.6 1.6"]
     pack-sounds: ["ironroost:gun.lmg.empty 1.0 1.0"]
   reload-start:
+    sounds: ["block.vault.open_shutter 0.5 1.4"]
     pack-sounds: ["ironroost:gun.lmg.reload-start 1.0 1.0"]
   reload-finish:
+    sounds: ["block.vault.close_shutter 0.5 1.4"]
     pack-sounds: ["ironroost:gun.lmg.reload-finish 1.0 1.0"]
 durability: 0

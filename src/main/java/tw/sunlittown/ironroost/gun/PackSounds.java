@@ -14,7 +14,7 @@ public record PackSounds(Map<String, List<ShotEffects.Sound>> byEffect) {
 
     /** The effects that can have pack sounds. */
     public static final List<String> EFFECTS = List.of("shoot", "empty", "reload-start", "reload-finish", "action-open",
-            "action-close", "ammo-switch");
+            "action-close", "ammo-switch", "explode");
 
     public static final PackSounds NONE = new PackSounds(Map.of());
 

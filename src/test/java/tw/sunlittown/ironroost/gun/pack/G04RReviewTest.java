@@ -147,7 +147,7 @@ class G04RReviewTest {
                 }
             }
         }
-        assertEquals(6, models, "rifle, pistol, smg, shotgun, sniper and lmg");
+        assertEquals(8, models, "rifle, pistol, smg, shotgun, sniper, lmg, grenade and rocket launcher");
     }
 
     @Test

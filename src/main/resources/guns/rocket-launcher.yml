@@ -1,0 +1,89 @@
+# Rocket launcher (Ironroost, bundled). Numbers from WeaponMechanics' RPG-7 (MIT, see NOTICE). The name and the line of
+# description come from the language file (gun-types.rocket-launcher); set display-name and item.lore here to use your
+# own.
+config-version: 1
+item:
+  material: diamond_shovel   # what players without the resource pack see (each gun its own, so they can be told apart)
+  model: rocket-launcher     # model id in Ironroost's resource pack; "" = no model
+shoot:
+  trigger: right-click
+  deny-when: [swimming, sprinting]
+  mode: semi
+  modes: [semi]
+  delay-between-shots: 20
+  projectile-speed: 50        # under 60: the rocket flies, it doesn't hit at once
+  projectile:
+    gravity: 4
+    drag: 0.99
+    size: 0.5
+    range: 256
+    max-ticks: 600
+    trail: smoke
+    look: item
+    look-item: firework_rocket
+  spread:
+    base: 5.5
+    sneaking: 0.5
+    zooming: 0.5
+    in-midair: 1.5
+  recoil:
+    mean-x: 0.1
+    mean-y: 2.8
+    variance-x: 0.2
+    variance-y: 0.3
+    speed: 3.5
+    damping: 0.15
+    damping-recovery: 0.2
+    smoothing: 0.3
+    max-accumulation: 20.0
+reload:
+  trigger: drop
+  magazine: 1
+  ammo: [rocket]         # ammo.yml codes, bought in the shop
+  duration-ticks: 71
+damage:
+  base: 12.2             # a direct hit, before the blast
+  armor-wear: 4
+  type: minecraft:player_explosion
+explosion:
+  shape: sphere
+  radius: 5.6
+  exposure: distance     # walls don't help against a rocket
+  damage: 12.2           # at full exposure
+  fire-ticks: 40
+  knockback: 1.0
+  detonation:            # goes off when it hits a block or someone
+    on-block: true
+    on-entity: true
+    delay-ticks: 1
+  block-damage:          # only when config.yml guns.block-damage is true, and only where the shooter may build
+    default-mode: break
+    blocks: ["BEDROCK cancel", "OBSIDIAN cancel", "CRYING_OBSIDIAN cancel", "REINFORCED_DEEPSLATE cancel"]
+    regenerate:
+      after-ticks: 300
+      blocks-per-step: 3
+      ticks-per-step: 5
+scope:
+  trigger: left-click
+  zoom: [1.4]
+  shoot-delay-after-ticks: 18
+  deny-when: [sprinting, swimming]
+effects:
+  shoot:
+    sounds: ["entity.wither.shoot 1.5 1.2"]
+    pack-sounds: ["ironroost:gun.rocket-launcher.shoot 1.5 1.0"]
+    particles: ["smoke 8 0.1"]
+  empty:
+    sounds: ["block.vault.insert_item_fail 0.6 1.6"]
+    pack-sounds: ["ironroost:gun.rocket-launcher.empty 1.0 1.0"]
+  reload-start:
+    sounds: ["block.vault.open_shutter 0.5 1.2"]
+    pack-sounds: ["ironroost:gun.rocket-launcher.reload-start 1.0 1.0"]
+  reload-finish:
+    sounds: ["block.vault.close_shutter 0.5 1.2"]
+    pack-sounds: ["ironroost:gun.rocket-launcher.reload-finish 1.0 1.0"]
+  explode:
+    sounds: ["entity.dragon_fireball.explode 4.0 0.9"]
+    pack-sounds: ["ironroost:gun.rocket-launcher.explode 4.0 1.0"]
+    particles: ["explosion_emitter 1 0"]
+durability: 0

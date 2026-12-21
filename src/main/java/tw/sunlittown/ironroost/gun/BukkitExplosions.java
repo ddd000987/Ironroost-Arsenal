@@ -1,0 +1,148 @@
+package tw.sunlittown.ironroost.gun;
+
+import org.bukkit.Bukkit;
+import org.bukkit.ExplosionResult;
+import org.bukkit.FluidCollisionMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockState;
+import org.bukkit.block.TileState;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
+import tw.sunlittown.ironroost.gun.explode.BlockInfo;
+import tw.sunlittown.ironroost.gun.explode.BlockSpot;
+import tw.sunlittown.ironroost.gun.explode.ExplosionWorld;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Explosions on a real server (G05): reading blocks and entities, the explode event for other plugins, and breaking
+ * and putting back blocks. Main thread only.
+ */
+final class BukkitExplosions implements ExplosionWorld {
+
+    /** What a broken block was, to be put back. */
+    record Snapshot(BlockState state) {
+    }
+
+    /** A block players can't break in survival (its hardness is below 0) is never broken by a gun. */
+    static boolean unbreakable(Material m) {
+        return m.getHardness() < 0;
+    }
+
+    @Override
+    public BlockInfo block(World world, int x, int y, int z) {
+        if (world == null || y < world.getMinHeight() || y >= world.getMaxHeight()) {
+            return BlockInfo.AIR;
+        }
+        Block b = world.getBlockAt(x, y, z);
+        Material m = b.getType();
+        if (m.isAir()) {
+            return BlockInfo.AIR;
+        }
+        boolean kept = unbreakable(m);
+        if (!kept) {
+            BlockState s = b.getState(false);
+            kept = s instanceof InventoryHolder || s instanceof TileState; // contents or data that may not come back whole
+        }
+        return new BlockInfo(m.name(), m.getBlastResistance(), false, b.isLiquid(), m.isSolid() && m.isOccluding(), kept);
+    }
+
+    @Override
+    public boolean blocked(World world, Vector a, Vector b) {
+        if (world == null) {
+            return false;
+        }
+        Vector d = b.clone().subtract(a);
+        double len = d.length();
+        if (len < 1e-6) {
+            return false;
+        }
+        // stop just short of the target point, which lies on the entity's box and may touch the ground it stands on
+        RayTraceResult r = world.rayTraceBlocks(a.toLocation(world), d.multiply(1 / len), Math.max(0, len - 0.05),
+                FluidCollisionMode.NEVER, true);
+        return r != null && r.getHitBlock() != null;
+    }
+
+    @Override
+    public List<LivingEntity> nearby(World world, Vector center, double reach) {
+        List<LivingEntity> out = new ArrayList<>();
+        if (world == null) {
+            return out;
+        }
+        for (Entity e : world.getNearbyEntities(center.toLocation(world), reach, reach, reach)) {
+            if (e instanceof LivingEntity l && BulletTracer.hittable(e, null)) {
+                out.add(l);
+            }
+        }
+        return out;
+    }
+
+    /** The server's explode event with the player as its cause, so protection plugins can take blocks out or cancel it. */
+    static List<BlockSpot> explodeEvent(Player cause, World world, Vector origin, List<BlockSpot> blocks) {
+        List<Block> list = new ArrayList<>(blocks.size());
+        for (BlockSpot b : blocks) {
+            list.add(world.getBlockAt(b.x(), b.y(), b.z()));
+        }
+        EntityExplodeEvent e = new EntityExplodeEvent(cause, origin.toLocation(world), list, 0f, ExplosionResult.DESTROY);
+        Bukkit.getPluginManager().callEvent(e);
+        if (e.isCancelled()) {
+            return null;
+        }
+        Set<BlockSpot> wanted = new HashSet<>(blocks);
+        List<BlockSpot> out = new ArrayList<>();
+        for (Block b : e.blockList()) {
+            BlockSpot s = new BlockSpot(b.getX(), b.getY(), b.getZ());
+            if (wanted.contains(s) && b.getWorld().equals(world)) {
+                out.add(s);
+            }
+        }
+        return out;
+    }
+
+    static Object breakBlock(World world, BlockSpot at, boolean regenerate, boolean drop) {
+        Block b = world.getBlockAt(at.x(), at.y(), at.z());
+        Material m = b.getType();
+        if (m.isAir() || b.isLiquid() || unbreakable(m)) {
+            return null;
+        }
+        BlockState state = b.getState(); // a copy, kept to put the block back
+        if (state instanceof InventoryHolder || state instanceof TileState) {
+            return null; // never containers (their contents) or blocks with data
+        }
+        if (regenerate) {
+            b.setType(Material.AIR, false); // no drops, and the neighbours stay as they are so it can come back exactly
+        } else if (drop) {
+            b.breakNaturally();
+        } else {
+            b.setType(Material.AIR, true);
+        }
+        return new Snapshot(state);
+    }
+
+    /** Puts the block back only where the spot is still empty: a block a player placed there meanwhile is kept. */
+    static boolean restore(Object broken) {
+        if (!(broken instanceof Snapshot s)) {
+            return false;
+        }
+        Block b = s.state().getBlock();
+        if (!b.getType().isAir()) {
+            return false;
+        }
+        return s.state().update(true, false);
+    }
+
+    static Location loc(World w, Vector v) {
+        return v.toLocation(w);
+    }
+}

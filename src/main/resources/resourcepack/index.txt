@@ -1,15 +1,19 @@
 # Files of the built-in resource pack, one path per line (relative to this folder). AssetCreditsTest keeps it in step with the folder.
 CREDITS.md
+assets/ironroost/models/item/gun/grenade.json
 assets/ironroost/models/item/gun/lmg.json
 assets/ironroost/models/item/gun/pistol.json
 assets/ironroost/models/item/gun/rifle.json
+assets/ironroost/models/item/gun/rocket-launcher.json
 assets/ironroost/models/item/gun/shotgun.json
 assets/ironroost/models/item/gun/smg.json
 assets/ironroost/models/item/gun/sniper.json
 assets/ironroost/sounds.json
+assets/ironroost/textures/item/gun/grenade.png
 assets/ironroost/textures/item/gun/lmg.png
 assets/ironroost/textures/item/gun/pistol.png
 assets/ironroost/textures/item/gun/rifle.png
+assets/ironroost/textures/item/gun/rocket-launcher.png
 assets/ironroost/textures/item/gun/shotgun.png
 assets/ironroost/textures/item/gun/smg.png
 assets/ironroost/textures/item/gun/sniper.png

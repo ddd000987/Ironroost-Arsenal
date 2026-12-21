@@ -39,7 +39,11 @@ public final class GunPackService {
     public static final String OVERRIDES = "overrides";
 
     /** What {@link #prepare} worked out, put in use by {@link #apply}. */
-    public record Prepared(PackSettings settings, ModelMode mode, List<PackModel> models, PackBuilder.Result built) {
+    public record Prepared(PackSettings settings, ModelMode mode, List<PackModel> models, PackBuilder.Result built,
+                           java.util.Set<String> muted) {
+        public Prepared(PackSettings settings, ModelMode mode, List<PackModel> models, PackBuilder.Result built) {
+            this(settings, mode, models, built, java.util.Set.of());
+        }
     }
 
     /** {@code /ir gun pack status}. */
@@ -50,6 +54,7 @@ public final class GunPackService {
     private final Platform platform;
     private final Supplier<Lang> lang;
     private final LongSupplier now;
+    private java.util.Set<String> muted = java.util.Set.of();
     private final Map<UUID, PackState> states = new ConcurrentHashMap<>();
     private final Map<UUID, Long> due = new LinkedHashMap<>();
     private final Set<UUID> told = new HashSet<>();
@@ -84,22 +89,35 @@ public final class GunPackService {
      */
     public Prepared prepare(org.bukkit.configuration.ConfigurationSection section, ModelMode mode, List<PackModel> models,
                             List<String> found) {
-        PackSettings next = PackSettings.read(section, found);
-        if (!next.enabled()) {
-            return new Prepared(next, mode, models, null);
-        }
-        PackBuilder.Result result = build(next, mode, models, found);
-        return new Prepared(next, mode, models, result);
+        return prepare(section, mode, models, java.util.Set.of(), found);
     }
 
-    private PackBuilder.Result build(PackSettings s, ModelMode mode, List<PackModel> models, List<String> found) {
+    /**
+     * As {@link #prepare(org.bukkit.configuration.ConfigurationSection, ModelMode, List, List)}; {@code fallbacks} are
+     * the vanilla sounds the guns play next to their pack sounds, which the pack silences when
+     * {@code sounds: both} (see {@link PackSettings.SoundMode#BOTH}).
+     */
+    public Prepared prepare(org.bukkit.configuration.ConfigurationSection section, ModelMode mode, List<PackModel> models,
+                            java.util.Set<String> fallbacks, List<String> found) {
+        PackSettings next = PackSettings.read(section, found);
+        java.util.Set<String> muted = next.sounds() == PackSettings.SoundMode.BOTH ? java.util.Set.copyOf(fallbacks)
+                : java.util.Set.of();
+        if (!next.enabled()) {
+            return new Prepared(next, mode, models, null, muted);
+        }
+        PackBuilder.Result result = build(next, mode, models, muted, found);
+        return new Prepared(next, mode, models, result, muted);
+    }
+
+    private PackBuilder.Result build(PackSettings s, ModelMode mode, List<PackModel> models, java.util.Set<String> muted,
+                                     List<String> found) {
         List<String> warnings = new ArrayList<>();
         Map<String, byte[]> builtIn = PackBuilder.builtIn(platform::resource);
         if (builtIn.isEmpty()) {
             warnings.add("The built-in resource pack files are missing from the plugin jar; the pack only has your overrides");
         }
         Map<String, byte[]> overrides = PackBuilder.overrides(folder().resolve(OVERRIDES), warnings);
-        PackBuilder.Result r = PackBuilder.build(builtIn, overrides, s, mode, models);
+        PackBuilder.Result r = PackBuilder.build(builtIn, overrides, s, mode, models, muted);
         warnings.addAll(r.warnings());
         for (String w : warnings) {
             found.add("Resource pack: " + w);
@@ -117,6 +135,7 @@ public final class GunPackService {
         settings = p.settings();
         mode = p.mode();
         models = List.copyOf(p.models());
+        muted = p.muted();
         built = p.built();
         warnedNoAddress = false;
         if (built != null) {
@@ -148,13 +167,13 @@ public final class GunPackService {
             return new RebuildResult(false, false, List.of(), 0);
         }
         List<String> warnings = new ArrayList<>();
-        PackBuilder.Result r = build(settings, mode, models, warnings);
+        PackBuilder.Result r = build(settings, mode, models, muted, warnings);
         boolean changed = built == null || !built.sha1Hex().equals(r.sha1Hex());
         int resent = 0;
         if (changed) {
             List<UUID> had = states.entrySet().stream()
                     .filter(e -> e.getValue() == PackState.LOADED || e.getValue() == PackState.SENT).map(Map.Entry::getKey).toList();
-            apply(new Prepared(settings, mode, models, r));
+            apply(new Prepared(settings, mode, models, r, muted));
             if (sending()) {
                 for (UUID id : had) {
                     if (platform.player(id) != null && states.get(id) == PackState.SENT) {
@@ -376,6 +395,14 @@ public final class GunPackService {
             return settings.assumeLoaded();
         }
         return states.get(player) == PackState.LOADED;
+    }
+
+    /**
+     * True when every effect with pack sounds plays both its pack and its vanilla sounds to everyone (the pack silences
+     * the vanilla ones; {@link PackSettings.SoundMode#BOTH}).
+     */
+    public boolean bothSounds() {
+        return settings.enabled() && built != null && settings.sounds() == PackSettings.SoundMode.BOTH;
     }
 
     /** True when at least one online player hears pack sounds (otherwise sounds play the plain way, to everyone). */

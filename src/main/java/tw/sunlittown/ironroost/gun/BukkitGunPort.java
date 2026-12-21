@@ -228,7 +228,10 @@ public final class BukkitGunPort implements GunPort {
     static void decorate(ItemMeta meta, GunLook look) {
         meta.displayName(look.name());
         meta.lore(look.lore().isEmpty() ? null : look.lore());
-        meta.setMaxStackSize(1);
+        meta.setMaxStackSize(look.stackSize());
+        // a tool used as the base item (so players without the pack can tell the guns apart) would show its attack
+        // damage and speed, which mean nothing for a gun
+        meta.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ATTRIBUTES);
         if (look.model() == null || look.model().isEmpty()) {
             return;
         }
@@ -375,6 +378,81 @@ public final class BukkitGunPort implements GunPort {
         if (d != null) {
             d.remove();
         }
+    }
+
+    @Override
+    public void showBulletItem(long id, org.bukkit.World world, org.bukkit.util.Vector at, ItemStack item) {
+        if (world == null || item == null || item.isEmpty()) {
+            return;
+        }
+        ItemStack one = item.clone();
+        one.setAmount(1);
+        org.bukkit.entity.ItemDisplay d = world.spawn(at.toLocation(world), org.bukkit.entity.ItemDisplay.class, n -> {
+            n.setPersistent(false);
+            n.setItemStack(one);
+            n.setTeleportDuration(1);
+            n.setItemDisplayTransform(org.bukkit.entity.ItemDisplay.ItemDisplayTransform.GROUND);
+        });
+        bullets.put(id, d);
+    }
+
+    // ------------------------------------------------------------------ explosions and throwing (G05)
+
+    private final BukkitExplosions explosions = new BukkitExplosions();
+
+    @Override
+    public tw.sunlittown.ironroost.gun.explode.ExplosionWorld explosionWorld() {
+        return explosions;
+    }
+
+    @Override
+    public List<tw.sunlittown.ironroost.gun.explode.BlockSpot> explodeEvent(Player cause, org.bukkit.World world,
+            org.bukkit.util.Vector origin, List<tw.sunlittown.ironroost.gun.explode.BlockSpot> blocks) {
+        return BukkitExplosions.explodeEvent(cause, world, origin, blocks);
+    }
+
+    @Override
+    public Object breakBlock(org.bukkit.World world, tw.sunlittown.ironroost.gun.explode.BlockSpot at, boolean regenerate,
+                             boolean drop) {
+        return BukkitExplosions.breakBlock(world, at, regenerate, drop);
+    }
+
+    @Override
+    public boolean restoreBlock(Object broken) {
+        return BukkitExplosions.restore(broken);
+    }
+
+    @Override
+    public void push(org.bukkit.entity.LivingEntity e, org.bukkit.util.Vector velocity) {
+        if (e.isValid()) {
+            e.setVelocity(e.getVelocity().add(velocity));
+        }
+    }
+
+    @Override
+    public void setFire(org.bukkit.entity.LivingEntity e, int ticks) {
+        if (e.isValid()) {
+            e.setFireTicks(Math.max(e.getFireTicks(), ticks));
+        }
+    }
+
+    @Override
+    public boolean takeOne(Player p, int slot, java.util.UUID gunId) {
+        PlayerInventory inv = p.getInventory();
+        ItemStack item = item(inv, slot);
+        Optional<GunItemData.Read> read = read(item);
+        if (read.isEmpty() || !read.get().stack().gunId().equals(gunId) || item.getAmount() < 1) {
+            return false;
+        }
+        if (p.getGameMode() == org.bukkit.GameMode.CREATIVE) {
+            return true; // creative players keep their items, as with vanilla throwables
+        }
+        if (item.getAmount() == 1) {
+            inv.setItem(slot, null);
+        } else {
+            item.setAmount(item.getAmount() - 1);
+        }
+        return true;
     }
 
     /** {@link GunItemData}'s values in an item's persistent data (read-only when given a view). */

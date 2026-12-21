@@ -169,7 +169,10 @@ guns:
   # false = guns don't hurt players of the shooter's own town, nation, allies, team or drone friends list, nor the
   # shooter's own pets and their friends' pets
   friendly-fire: false
-  # Explosions from guns (grenades, rockets) break blocks. Off by default; when on, protection plugins must allow building
+  # Explosions from guns (grenades, rockets) break blocks. Off by default. When on, a block only breaks where every
+  # protection plugin (WorldGuard, Towny, Lands, GriefPrevention) lets the thrower build and no plugin cancels the
+  # explosion; chests and other blocks with contents never break; each gun file says whether and when the blocks
+  # come back (explosion.block-damage.regenerate). Blocks waiting to come back are put back when the server stops.
   block-damage: false
   # The most gun projectiles in the air on the whole server at once (more shots wait); keeps the server fast
   max-projectiles-in-air: 200
@@ -239,7 +242,15 @@ guns:
     model-mode: custom-model-data
     # The pack format number written in pack.mcmeta (change it if the game says the pack is incompatible)
     pack-format: 104
-    # With delivery: none Ironroost can't tell who has the pack: true = everyone hears the pack's gun sounds
+    # How gun sounds reach players with and without the pack:
+    #   both       = every gun sound that has a pack sound plays both to everyone: players without the pack only hear
+    #                the vanilla one, and the pack silences those vanilla sounds so players with it only hear the pack's.
+    #                Works with every delivery (none too). The bundled guns use vanilla sounds the game itself almost
+    #                never plays (a zombie hitting an iron door, the dragon's fireball, trial vault shutters, a witch's
+    #                throw, the wither's skull); players with the pack stop hearing those anywhere.
+    #   per-player = each player hears one or the other, by what the server knows of their pack (see assume-loaded)
+    sounds: both
+    # per-player sounds with delivery: none: Ironroost can't tell who has the pack: true = everyone hears the pack's sounds
     assume-loaded: false
 
 protection:

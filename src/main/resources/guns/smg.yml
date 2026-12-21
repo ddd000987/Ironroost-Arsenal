@@ -2,7 +2,7 @@
 # The name and the line of description come from the language file (gun-types.smg).
 config-version: 1
 item:
-  material: feather
+  material: golden_hoe   # what players without the resource pack see (each gun its own, so they can be told apart)
   model: smg
 shoot:
   trigger: right-click
@@ -55,14 +55,16 @@ scope:
   deny-when: [sprinting, swimming]   # also ends the zoom when it starts
 effects:
   shoot:
-    sounds: ["entity.firework_rocket.blast 0.8 1.6"]
+    sounds: ["entity.zombie.attack_iron_door 0.8 1.9"]
     pack-sounds: ["ironroost:gun.smg.shoot 1.0 1.0"]
     particles: ["smoke 1 0.02"]
   empty:
-    sounds: ["block.dispenser.fail 0.6 1.6"]
+    sounds: ["block.vault.insert_item_fail 0.6 1.6"]
     pack-sounds: ["ironroost:gun.smg.empty 1.0 1.0"]
   reload-start:
+    sounds: ["block.vault.open_shutter 0.5 1.4"]
     pack-sounds: ["ironroost:gun.smg.reload-start 1.0 1.0"]
   reload-finish:
+    sounds: ["block.vault.close_shutter 0.5 1.4"]
     pack-sounds: ["ironroost:gun.smg.reload-finish 1.0 1.0"]
 durability: 0
