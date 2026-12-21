@@ -282,7 +282,7 @@ public final class FakeGunPort implements GunPort {
                         continue;
                     }
                     org.bukkit.util.BoundingBox b = box(e);
-                    org.bukkit.util.RayTraceResult r = b.clone().expand(size / 2).rayTrace(from, dir, distance);
+                    org.bukkit.util.RayTraceResult r = Rays.trace(b.clone().expand(size / 2), from, dir, distance);
                     if (r != null) {
                         double along = r.getHitPosition().distance(from);
                         if (best == null || along < best.along()) {
@@ -297,7 +297,7 @@ public final class FakeGunPort implements GunPort {
                     org.bukkit.util.Vector from, org.bukkit.util.Vector dir, double distance) {
                 tw.sunlittown.ironroost.gun.projectile.BulletHit best = null;
                 for (org.bukkit.util.BoundingBox w : solids()) {
-                    org.bukkit.util.RayTraceResult r = w.rayTrace(from, dir, distance);
+                    org.bukkit.util.RayTraceResult r = Rays.trace(w, from, dir, distance);
                     if (r != null) {
                         double along = r.getHitPosition().distance(from);
                         if (best == null || along < best.along()) {
@@ -362,7 +362,7 @@ public final class FakeGunPort implements GunPort {
                 }
                 d.multiply(1 / len);
                 for (org.bukkit.util.BoundingBox w : solids()) {
-                    if (w.rayTrace(a, d, Math.max(0, len - 0.05)) != null) {
+                    if (Rays.trace(w, a, d, Math.max(0, len - 0.05)) != null) {
                         return true;
                     }
                 }

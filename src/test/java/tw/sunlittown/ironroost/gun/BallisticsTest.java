@@ -89,7 +89,7 @@ class BallisticsTest {
     void itStopsAtTheWallItMeetsMidTick() {
         BoundingBox wall = new BoundingBox(5.5, -10, -10, 6.5, 10, 10);
         BulletWorld world = (w, from, dir, dist, size, ignore) -> {
-            var r = wall.rayTrace(from, dir, dist);
+            var r = tw.sunlittown.ironroost.testkit.Rays.trace(wall, from, dir, dist);
             return r == null ? null : BulletHit.block(r.getHitPosition(), r.getHitPosition().distance(from), "STONE");
         };
         Bullet<String> b = new Bullet<>(1, Mocks.WORLD, null, new Vector(), new Vector(1, 0, 0), spec(40, 0, 1, 100, 600), "");

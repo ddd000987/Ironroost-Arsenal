@@ -187,7 +187,17 @@ class BlockDamageProtectionTest {
         b.hold("popper", 1);
         b.pull();
         assertTrue(b.untilBlast(40) > 0);
-        assertEquals("gun-breaks-no-blocks", b.blasts().getLast().blocksRefusal());
+        GunExplosions.Report blast = b.blasts().getLast();
+        // Ann stands at x = 0, on the edge between two columns of the wall: the shot must still meet the wall's face,
+        // so the blast really is next to blocks it could break (G06 review: the fake world's ray used to come out at
+        // NaN there, and the test passed without the blast being anywhere near the wall)
+        assertTrue(Double.isFinite(blast.at().getX()) && Double.isFinite(blast.at().getY())
+                && Double.isFinite(blast.at().getZ()), "the blast is somewhere: " + blast.at());
+        assertEquals(10.0, blast.at().getZ(), 0.1, "the shell bursts on the wall's face");
+        assertEquals(0.0, blast.at().getX(), 1e-6);
+        assertTrue(b.stoneAt(0, 65, 10) && b.stoneAt(-1, 65, 10), "stone within the radius on both sides of the edge");
+        assertEquals("gun-breaks-no-blocks", blast.blocksRefusal());
+        assertEquals(0, blast.blocksBroken());
         assertEquals(28, wallLeft(b));
     }
 }
