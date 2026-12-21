@@ -1,0 +1,45 @@
+# Submachine gun (Ironroost, bundled). Numbers from WeaponMechanics' Uzi (MIT, see NOTICE), with a burst mode added.
+# The name and the line of description come from the language file (gun-types.smg).
+config-version: 1
+item:
+  material: feather
+  model: smg
+shoot:
+  trigger: right-click
+  deny-when: [swimming, sprinting]
+  mode: auto
+  modes: [auto, burst]
+  shots-per-second: 11        # auto mode
+  delay-between-shots: 6      # burst mode: ticks between the end of one burst and the next
+  burst:
+    shots: 3
+    ticks-between: 2
+  projectiles-per-shot: 1
+  projectile-speed: 80
+  projectile:
+    range: 80
+    trail: crit
+  spread:
+    base: 4.9
+    sneaking: 0.5
+    zooming: 0.5
+    in-midair: 1.5
+reload:
+  trigger: drop
+  magazine: 32
+  ammo: none
+damage:
+  base: 9
+  armor-wear: 3
+  dropoff: ["10 -2.02", "25 -4.04", "50 -6.06"]
+  type: minecraft:arrow
+scope:
+  trigger: left-click
+  zoom: [1.3]
+effects:
+  shoot:
+    sounds: ["entity.firework_rocket.blast 0.8 1.6"]
+    particles: ["smoke 1 0.02"]
+  empty:
+    sounds: ["block.dispenser.fail 0.6 1.6"]
+durability: 0

@@ -82,7 +82,7 @@ class TriggerTest {
 
     @Test
     void aKeyWithNoActionIsLeftAlone() {
-        w.hold(ann, "pistol", 0);
+        w.hold(ann, "sidearm", 0);
         assertEquals(GunsCore.Input.PASS, w.guns().input(ann.player, GunTrigger.Key.LEFT_CLICK), "the pistol has no scope");
         assertEquals(GunsCore.Input.PASS, w.guns().input(ann.player, GunTrigger.Key.SWAP_HANDS), "one mode, one ammo kind");
     }
@@ -292,9 +292,9 @@ class TriggerTest {
         ItemStack first = w.hold(ann, "rifle", 0);
         GunHolder h = w.guns().holder(ann.player);
         h.remember(h.current().withMagazine(9), true);
-        w.hold(ann, "pistol", 1);
+        w.hold(ann, "sidearm", 1);
         assertEquals(9, w.port().data.get(first).magazine());
-        assertEquals("pistol", h.typeId());
+        assertEquals("sidearm", h.typeId());
     }
 
     // ------------------------------------------------------------------ only lose, never gain (G01 review)

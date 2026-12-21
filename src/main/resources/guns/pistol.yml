@@ -1,0 +1,42 @@
+# Pistol (Ironroost, bundled). Numbers from WeaponMechanics' .50 GS (MIT, see NOTICE). The name and the line of
+# description come from the language file (gun-types.pistol); set display-name and item.lore here to use your own.
+config-version: 1
+item:
+  material: feather
+  model: pistol
+shoot:
+  trigger: right-click
+  deny-when: [swimming, sprinting]
+  mode: semi
+  modes: [semi]
+  delay-between-shots: 7      # ticks at least between shots
+  projectiles-per-shot: 1
+  projectile-speed: 80
+  projectile:
+    range: 96
+    trail: crit
+  spread:
+    base: 5.75
+    sneaking: 0.5
+    zooming: 0.5
+    in-midair: 1.5
+reload:
+  trigger: drop
+  magazine: 7
+  ammo: none
+damage:
+  base: 8
+  head: 2.5
+  armor-wear: 3
+  dropoff: ["10 -1.96", "25 -3.92", "50 -5.88"]
+  type: minecraft:arrow
+scope:
+  trigger: left-click
+  zoom: [1.3]
+effects:
+  shoot:
+    sounds: ["entity.firework_rocket.blast 1.0 1.2"]
+    particles: ["smoke 2 0.02"]
+  empty:
+    sounds: ["block.dispenser.fail 0.6 1.6"]
+durability: 0

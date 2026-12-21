@@ -1,0 +1,82 @@
+package tw.sunlittown.ironroost.gun.projectile;
+
+import tw.sunlittown.ironroost.gun.GunReader;
+
+import java.util.Locale;
+
+/**
+ * How a gun's bullets fly ({@code shoot.projectile-speed} and {@code shoot.projectile:}; WeaponMechanics'
+ * {@code Projectile_Settings}, MIT, see NOTICE). Fast bullets ({@link #hitscan}) hit at once along a straight line;
+ * slower ones are simulated tick by tick with gravity and drag, as WeaponMechanics does: each tick the vertical speed
+ * drops by {@code gravity / 200} blocks, then the speed is multiplied by {@code drag}, then the bullet moves.
+ *
+ * @param speed       blocks a second when fired
+ * @param gravity     WeaponMechanics' units (9.8 is a real bullet's drop; 0 flies straight)
+ * @param drag        speed kept each tick, 0 to 1 (1 never slows)
+ * @param size        the bullet's width in blocks, for hitting entities
+ * @param range       blocks a bullet flies at most
+ * @param maxTicks    ticks a simulated bullet lives at most
+ * @param trail       particle drawn along the bullet's path ("" draws none)
+ * @param look        how a simulated bullet is shown besides its trail
+ * @param lookItem    the item shown by {@link Look#ITEM}
+ */
+public record ProjectileSpec(double speed, double gravity, double drag, double size, double range, int maxTicks,
+                             String trail, Look look, String lookItem) {
+
+    /** At this speed (blocks a second) or faster a bullet hits at once (plan 5.1, step 5). */
+    public static final double HITSCAN_SPEED = 60;
+
+    public static final ProjectileSpec DEFAULTS = new ProjectileSpec(80, 9.8, 0.99, 0.1, 128, 600, "crit", Look.NONE,
+            "iron_nugget");
+
+    /** How a simulated bullet looks in flight. */
+    public enum Look {
+        /** Only its trail. */
+        NONE,
+        /** An item display that follows the bullet. */
+        ITEM;
+
+        static Look parse(String s) {
+            try {
+                return valueOf(s.trim().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                return null;
+            }
+        }
+    }
+
+    /** True if bullets hit at once instead of flying. */
+    public boolean hitscan() {
+        return speed >= HITSCAN_SPEED;
+    }
+
+    /** Blocks a tick at the start. */
+    public double speedPerTick() {
+        return speed / 20.0;
+    }
+
+    /** Vertical blocks a tick taken away each tick. */
+    public double gravityPerTick() {
+        return gravity / 200.0;
+    }
+
+    public static ProjectileSpec read(GunReader in) {
+        ProjectileSpec d = DEFAULTS;
+        double speed = in.number("shoot.projectile-speed", d.speed, 1, 2000);
+        String p = "shoot.projectile.";
+        double gravity = in.number(p + "gravity", d.gravity, 0, 200);
+        double drag = in.number(p + "drag", d.drag, 0, 1);
+        double size = in.number(p + "size", d.size, 0, 3);
+        double range = in.number(p + "range", d.range, 1, 512);
+        int maxTicks = in.integer(p + "max-ticks", d.maxTicks, 1, 20 * 60);
+        String trail = in.string(p + "trail", d.trail).trim();
+        String lookText = in.string(p + "look", "none");
+        Look look = Look.parse(lookText);
+        if (look == null) {
+            in.warn(p + "look", lookText, "must be none or item; using none");
+            look = Look.NONE;
+        }
+        String item = in.string(p + "look-item", d.lookItem).trim();
+        return new ProjectileSpec(speed, gravity, drag, size, range, maxTicks, trail, look, item);
+    }
+}

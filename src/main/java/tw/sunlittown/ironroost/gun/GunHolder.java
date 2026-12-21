@@ -33,6 +33,10 @@ public final class GunHolder {
     private long reloadEndsAt;       // (G03)
     private boolean firing;          // the shoot key is held on an automatic gun (G02)
     private long lastShotTick = Long.MIN_VALUE;
+    private long lastShootPress = Long.MIN_VALUE; // (G02) the shoot key's last press, for "held down"
+    private int autoTick;                         // (G02) the tick of the second an automatic gun is at
+    private int burstLeft;                        // (G02) shots of the burst still to come
+    private long nextBurstShot;                   // (G02) the tick of the next shot of the burst
     /** Recoil still to be turned and built up, WeaponMechanics' RecoilController state (G04). */
     public final double[] recoil = new double[4];
 
@@ -114,6 +118,9 @@ public final class GunHolder {
         reloading = false;
         reloadEndsAt = 0;
         firing = false;
+        autoTick = 0;
+        burstLeft = 0;
+        nextBurstShot = 0;
         java.util.Arrays.fill(recoil, 0);
     }
 
@@ -193,6 +200,17 @@ public final class GunHolder {
     public void setFiring(boolean on) { this.firing = on; }
     public long lastShotTick() { return lastShotTick; }
     public void setLastShotTick(long tick) { this.lastShotTick = tick; }
+    public long lastShootPress() { return lastShootPress; }
+    public void setLastShootPress(long tick) { this.lastShootPress = tick; }
+    /** The tick of the second an automatic gun is at (0 to 19), counted from its first shot. */
+    public int autoTick() { return autoTick; }
+    public void setAutoTick(int t) { this.autoTick = t; }
+    public int burstLeft() { return burstLeft; }
+    public long nextBurstShot() { return nextBurstShot; }
+    public void setBurst(int left, long nextShot) {
+        this.burstLeft = Math.max(0, left);
+        this.nextBurstShot = nextShot;
+    }
 
     // ------------------------------------------------------------------ movement
 

@@ -156,4 +156,110 @@ public final class FakeGunPort implements GunPort {
     public Motion motion(Player p) {
         return motion.getOrDefault(p.getUniqueId(), new Motion(0, 64, 0, false, false));
     }
+
+    // ------------------------------------------------------------------ shooting (G02)
+
+    /** Solid blocks bullets stop at (boxes in world coordinates). */
+    public final List<org.bukkit.util.BoundingBox> walls = new ArrayList<>();
+    /** Entities bullets can hit; their hit box follows their location (0.6 wide, their height tall). */
+    public final List<org.bukkit.entity.LivingEntity> entities = new ArrayList<>();
+    /** Entities whose hit box is set by the test instead. */
+    public final Map<UUID, org.bukkit.util.BoundingBox> boxes = new HashMap<>();
+    /** Yaw and pitch of a player's eyes (degrees); missing = their location's. */
+    public final Map<UUID, float[]> eyes = new HashMap<>();
+    public final Map<UUID, java.util.Set<tw.sunlittown.ironroost.gun.GunSituation>> targetStates = new HashMap<>();
+    public final List<UUID> cooldownsCleared = new ArrayList<>();
+    public final List<String> armorWorn = new ArrayList<>();
+    public final List<String> bulletEvents = new ArrayList<>();
+    public int traces;
+
+    /** The hit box of an entity now. */
+    public org.bukkit.util.BoundingBox box(org.bukkit.entity.LivingEntity e) {
+        org.bukkit.util.BoundingBox set = boxes.get(e.getUniqueId());
+        if (set != null) {
+            return set.clone();
+        }
+        org.bukkit.Location l = e.getLocation();
+        double h = e.getHeight() > 0 ? e.getHeight() : 1.8;
+        return new org.bukkit.util.BoundingBox(l.getX() - 0.3, l.getY(), l.getZ() - 0.3, l.getX() + 0.3, l.getY() + h,
+                l.getZ() + 0.3);
+    }
+
+    /** The player's eye: 1.62 above their feet, looking as {@link #eyes} says (or along their location). */
+    @Override
+    public org.bukkit.Location eye(Player p) {
+        org.bukkit.Location l = p.getLocation().clone().add(0, 1.62, 0);
+        float[] look = eyes.get(p.getUniqueId());
+        if (look != null) {
+            l.setYaw(look[0]);
+            l.setPitch(look[1]);
+        }
+        return l;
+    }
+
+    /** Points a player's eyes. */
+    public void look(Player p, float yaw, float pitch) {
+        eyes.put(p.getUniqueId(), new float[] {yaw, pitch});
+    }
+
+    @Override
+    public tw.sunlittown.ironroost.gun.projectile.BulletWorld bulletWorld() {
+        return (world, from, dir, distance, size, ignore) -> {
+            traces++;
+            tw.sunlittown.ironroost.gun.projectile.BulletHit best = null;
+            for (org.bukkit.util.BoundingBox w : walls) {
+                org.bukkit.util.RayTraceResult r = w.rayTrace(from, dir, distance);
+                if (r != null) {
+                    double along = r.getHitPosition().distance(from);
+                    if (best == null || along < best.along()) {
+                        best = tw.sunlittown.ironroost.gun.projectile.BulletHit.block(r.getHitPosition(), along, "STONE");
+                    }
+                }
+            }
+            for (org.bukkit.entity.LivingEntity e : entities) {
+                if (e.getUniqueId().equals(ignore) || e.isDead()) {
+                    continue;
+                }
+                org.bukkit.util.BoundingBox b = box(e);
+                org.bukkit.util.RayTraceResult r = b.clone().expand(size / 2).rayTrace(from, dir, distance);
+                if (r != null) {
+                    double along = r.getHitPosition().distance(from);
+                    if (best == null || along < best.along()) {
+                        best = tw.sunlittown.ironroost.gun.projectile.BulletHit.entity(r.getHitPosition(), along, e, b);
+                    }
+                }
+            }
+            return best;
+        };
+    }
+
+    @Override
+    public java.util.Set<tw.sunlittown.ironroost.gun.GunSituation> targetSituations(org.bukkit.entity.LivingEntity t) {
+        return targetStates.getOrDefault(t.getUniqueId(), java.util.Set.of());
+    }
+
+    @Override
+    public void clearHurtCooldown(org.bukkit.entity.LivingEntity target) {
+        cooldownsCleared.add(target.getUniqueId());
+    }
+
+    @Override
+    public void wearArmor(org.bukkit.entity.LivingEntity target, String slot, int amount, double roll) {
+        armorWorn.add(slot + " " + amount);
+    }
+
+    @Override
+    public void showBullet(long id, org.bukkit.World world, org.bukkit.util.Vector at, String item) {
+        bulletEvents.add("show " + id + " " + item);
+    }
+
+    @Override
+    public void moveBullet(long id, org.bukkit.util.Vector to) {
+        bulletEvents.add("move " + id);
+    }
+
+    @Override
+    public void hideBullet(long id) {
+        bulletEvents.add("hide " + id);
+    }
 }

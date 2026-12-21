@@ -38,7 +38,10 @@ final class GunWorld {
               zoom: [1.5]
             """;
 
-    /** A pistol with one mode, one ammo kind and no scope: its swap-hands key is free. */
+    /**
+     * A pistol with one mode, one ammo kind and no scope: its swap-hands key is free. Named {@code sidearm} so the
+     * bundled pistol (G02) is not merged into it.
+     */
     static final String PISTOL = """
             display-name: "<yellow>Pistol"
             shoot:
@@ -52,11 +55,27 @@ final class GunWorld {
     final IronroostCore core;
 
     GunWorld(Path dir) {
-        this(dir, List.of(new String[] {"rifle.yml", RIFLE}, new String[] {"pistol.yml", PISTOL}));
+        this(dir, List.of(new String[] {"rifle.yml", RIFLE}, new String[] {"sidearm.yml", PISTOL}));
     }
 
     GunWorld(Path dir, List<String[]> files) {
+        this(dir, files, false);
+    }
+
+    /**
+     * @param bundled true to let the bundled guns (rifle, pistol, smg) be written as on a new server; false keeps the
+     *                guns folder to {@code files} (the bundled guns count as offered already)
+     */
+    GunWorld(Path dir, List<String[]> files, boolean bundled) {
         platform = new FakePlatform(dir);
+        if (!bundled) {
+            try {
+                Files.createDirectories(dir.resolve("data"));
+                Files.write(dir.resolve("data").resolve("bundled-guns.txt"), GunsCore.BUNDLED_GUNS);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
         for (String[] f : files) {
             write(dir, f[0], f[1]);
         }

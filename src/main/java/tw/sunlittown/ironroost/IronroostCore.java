@@ -40,7 +40,11 @@ public final class IronroostCore {
         this.platform = platform;
         this.turrets = new TurretsCore(platform, random, clock, false);
         this.drones = new DronesCore(platform, turrets, clock, random);
-        this.guns = new tw.sunlittown.ironroost.gun.GunsCore(platform, turrets, clock);
+        this.guns = new tw.sunlittown.ironroost.gun.GunsCore(platform, turrets, clock, random);
+        guns.friends((owner, other) -> {
+            tw.sunlittown.ironroost.drone.PlayerDrones pd = drones.player(owner);
+            return pd != null && pd.isFriend(other);
+        });
         units.register(new TurretAdapter(turrets));
         units.register(new tw.sunlittown.ironroost.drone.DroneAdapter(drones));
         apiEvents();

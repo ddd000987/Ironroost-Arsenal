@@ -161,6 +161,108 @@ public final class BukkitGunPort implements GunPort {
         return new Motion(at.getX(), at.getY(), at.getZ(), swimming, airborne);
     }
 
+    // ------------------------------------------------------------------ shooting (G02)
+
+    private final BulletTracer tracer = new BulletTracer();
+    private final java.util.Map<Long, org.bukkit.entity.ItemDisplay> bullets = new java.util.HashMap<>();
+
+    @Override
+    public tw.sunlittown.ironroost.gun.projectile.BulletWorld bulletWorld() {
+        return tracer;
+    }
+
+    @Override
+    public java.util.Set<GunSituation> targetSituations(org.bukkit.entity.LivingEntity target) {
+        java.util.Set<GunSituation> s = java.util.EnumSet.noneOf(GunSituation.class);
+        if (target instanceof Player p) {
+            if (p.isSneaking()) s.add(GunSituation.SNEAKING);
+            if (p.isSprinting()) s.add(GunSituation.SPRINTING);
+        }
+        if (target.isSwimming()) {
+            s.add(GunSituation.SWIMMING);
+        } else if (!target.isOnGround() && !target.isInsideVehicle() && !target.isInWater()) {
+            s.add(GunSituation.IN_MIDAIR);
+        } else {
+            org.bukkit.util.Vector v = target.getVelocity();
+            if (v.getX() * v.getX() + v.getZ() * v.getZ() > 1e-4 && !s.contains(GunSituation.SPRINTING)) {
+                s.add(GunSituation.WALKING);
+            }
+        }
+        return s;
+    }
+
+    @Override
+    public void clearHurtCooldown(org.bukkit.entity.LivingEntity target) {
+        if (target.isValid()) {
+            target.setNoDamageTicks(0);
+        }
+    }
+
+    @Override
+    public void wearArmor(org.bukkit.entity.LivingEntity target, String slot, int amount, double roll) {
+        org.bukkit.inventory.EntityEquipment eq = target.getEquipment();
+        if (eq == null || amount <= 0) {
+            return;
+        }
+        org.bukkit.inventory.EquipmentSlot es = org.bukkit.inventory.EquipmentSlot.valueOf(slot);
+        ItemStack armor = eq.getItem(es);
+        if (armor == null || armor.getType().isAir()) {
+            return;
+        }
+        ItemMeta meta = armor.getItemMeta();
+        if (!(meta instanceof org.bukkit.inventory.meta.Damageable d) || meta.isUnbreakable()) {
+            return;
+        }
+        int max = d.hasMaxDamage() ? d.getMaxDamage() : armor.getType().getMaxDurability();
+        if (max <= 0) {
+            return;
+        }
+        int unbreaking = meta.getEnchantLevel(org.bukkit.enchantments.Enchantment.UNBREAKING);
+        if (!tw.sunlittown.ironroost.gun.damage.GunDamage.wears(unbreaking, roll)) {
+            return;
+        }
+        int now = d.getDamage() + amount;
+        if (now >= max) {
+            eq.setItem(es, null);
+            target.getWorld().playSound(target.getLocation(), org.bukkit.Sound.ENTITY_ITEM_BREAK, 1f, 1f);
+            return;
+        }
+        d.setDamage(now);
+        armor.setItemMeta(meta);
+        eq.setItem(es, armor);
+    }
+
+    @Override
+    public void showBullet(long id, org.bukkit.World world, org.bukkit.util.Vector at, String item) {
+        Material m = Material.matchMaterial(item == null ? "" : item);
+        if (world == null || m == null || !m.isItem()) {
+            return;
+        }
+        org.bukkit.entity.ItemDisplay d = world.spawn(at.toLocation(world), org.bukkit.entity.ItemDisplay.class, n -> {
+            n.setPersistent(false);
+            n.setItemStack(new ItemStack(m));
+            n.setTeleportDuration(1);
+            n.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
+        });
+        bullets.put(id, d);
+    }
+
+    @Override
+    public void moveBullet(long id, org.bukkit.util.Vector to) {
+        org.bukkit.entity.ItemDisplay d = bullets.get(id);
+        if (d != null && d.isValid()) {
+            d.teleport(to.toLocation(d.getWorld()));
+        }
+    }
+
+    @Override
+    public void hideBullet(long id) {
+        org.bukkit.entity.ItemDisplay d = bullets.remove(id);
+        if (d != null) {
+            d.remove();
+        }
+    }
+
     /** {@link GunItemData}'s values in an item's persistent data (read-only when given a view). */
     static final class Store implements GunItemData.Store {
         private final PersistentDataContainerView view;

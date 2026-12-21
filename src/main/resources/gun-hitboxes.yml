@@ -1,0 +1,101 @@
+# Hit zones of each kind of entity, from the top of its hit box down: the share of its height that is the head,
+# the body, the legs and the feet (they add up to 1). arms: true = a body hit from the side counts as an arm.
+# horizontal: true = a four-legged animal: its head is the front of the box, not the top.
+# Values from WeaponMechanics' config.yml (MIT, see NOTICE). An entity not listed is all body.
+# Server owners change these in config.yml guns.hitboxes.<type> (same keys); this file is not copied out.
+hitboxes:
+  allay: {head: 0.5, body: 0.3, legs: 0.1, feet: 0.1, arms: true}
+  armadillo: {head: 0.0, body: 0.8, legs: 0.15, feet: 0.05, horizontal: true}
+  armor_stand: {head: 0.0, body: 0.5, legs: 0.35, feet: 0.15, arms: true}
+  axolotl: {head: 0.0, body: 0.65, legs: 0.35, feet: 0.0, horizontal: true}
+  bat: {head: 0.0, body: 1.0, legs: 0.0, feet: 0.0}
+  bee: {head: 0.0, body: 0.925, legs: 0.05, feet: 0.025, arms: true}
+  blaze: {head: 0.335, body: 0.335, legs: 0.33, feet: 0.0}
+  bogged: {head: 0.25, body: 0.375, legs: 0.25, feet: 0.125, arms: true}
+  breeze: {head: 0.1, body: 0.8, legs: 0.075, feet: 0.025}
+  camel: {head: 0.0, body: 0.5, legs: 0.45, feet: 0.05, arms: true, horizontal: true}
+  camel_husk: {head: 0.0, body: 0.5, legs: 0.45, feet: 0.05, arms: true, horizontal: true}
+  cat: {head: 0.0, body: 0.65, legs: 0.3, feet: 0.05, horizontal: true}
+  cave_spider: {head: 0.0, body: 1.0, legs: 0.0, feet: 0.0, arms: true, horizontal: true}
+  chicken: {head: 0.0, body: 0.6, legs: 0.35, feet: 0.05, arms: true, horizontal: true}
+  cod: {head: 0.0, body: 1.0, legs: 0.0, feet: 0.0, horizontal: true}
+  copper_golem: {head: 0.28, body: 0.5, legs: 0.17, feet: 0.05}
+  cow: {head: 0.0, body: 0.5, legs: 0.45, feet: 0.05, horizontal: true}
+  creaking: {head: 0.3, body: 0.35, legs: 0.25, feet: 0.1, arms: true}
+  creeper: {head: 0.3, body: 0.45, legs: 0.2, feet: 0.05}
+  dolphin: {head: 0, body: 1.0, legs: 0, feet: 0, horizontal: true}
+  donkey: {head: 0.0, body: 0.5, legs: 0.4, feet: 0.1, horizontal: true}
+  drowned: {head: 0.25, body: 0.375, legs: 0.25, feet: 0.125, arms: true}
+  elder_guardian: {head: 0.0, body: 1.0, legs: 0.0, feet: 0.0, horizontal: true}
+  enderman: {head: 0.2, body: 0.25, legs: 0.5, feet: 0.05, arms: true}
+  endermite: {head: 0.0, body: 1.0, legs: 0.0, feet: 0.0}
+  ender_dragon: {head: 0.0, body: 1.0, legs: 0.0, feet: 0.0}
+  evoker: {head: 0.25, body: 0.55, legs: 0.125, feet: 0.075, arms: true}
+  fox: {head: 0.0, body: 0.6, legs: 0.3, feet: 0.1, horizontal: true}
+  frog: {head: 0.0, body: 0.9, legs: 0.05, feet: 0.05, arms: true, horizontal: true}
+  ghast: {head: 1.0, body: 0.0, legs: 0.0, feet: 0.0}
+  giant: {head: 0.25, body: 0.375, legs: 0.25, feet: 0.125, arms: true}
+  glow_squid: {head: 0.0, body: 1.0, legs: 0.0, feet: 0.0, horizontal: true}
+  goat: {head: 0.0, body: 0.6, legs: 0.3, feet: 0.1, horizontal: true}
+  guardian: {head: 0.0, body: 1.0, legs: 0.0, feet: 0.0, horizontal: true}
+  happy_ghast: {head: 1.0, body: 0.0, legs: 0.0, feet: 0.0}
+  hoglin: {head: 0.0, body: 0.6, legs: 0.35, feet: 0.05, horizontal: true}
+  horse: {head: 0.0, body: 0.5, legs: 0.4, feet: 0.1, horizontal: true}
+  husk: {head: 0.25, body: 0.375, legs: 0.25, feet: 0.125, arms: true}
+  illusioner: {head: 0.25, body: 0.55, legs: 0.125, feet: 0.075, arms: true}
+  iron_golem: {head: 0.225, body: 0.425, legs: 0.3, feet: 0.05, arms: true}
+  llama: {head: 0.0, body: 0.55, legs: 0.35, feet: 0.1, horizontal: true}
+  magma_cube: {head: 0.0, body: 1.0, legs: 0.0, feet: 0.0}
+  mannequin: {head: 0.25, body: 0.375, legs: 0.25, feet: 0.125, arms: true}
+  mooshroom: {head: 0.0, body: 0.5, legs: 0.45, feet: 0.05, horizontal: true}
+  mule: {head: 0.0, body: 0.5, legs: 0.4, feet: 0.1, horizontal: true}
+  mushroom_cow: {head: 0.0, body: 0.5, legs: 0.45, feet: 0.05, horizontal: true}
+  nautilus: {head: 0.0, body: 1.0, legs: 0.0, feet: 0.0, horizontal: true}
+  ocelot: {head: 0.0, body: 0.65, legs: 0.3, feet: 0.05, horizontal: true}
+  panda: {head: 0.0, body: 0.6, legs: 0.3, feet: 0.1, horizontal: true}
+  parched: {head: 0.25, body: 0.375, legs: 0.25, feet: 0.125, arms: true}
+  parrot: {head: 0.4, body: 0.4, legs: 0.1, feet: 0.1, arms: true}
+  phantom: {head: 0.0, body: 1.0, legs: 0.0, feet: 0.0, arms: true, horizontal: true}
+  pig: {head: 0, body: 0.625, legs: 0.25, feet: 0.125, horizontal: true}
+  piglin: {head: 0.25, body: 0.375, legs: 0.25, feet: 0.125, arms: true}
+  piglin_brute: {head: 0.25, body: 0.375, legs: 0.25, feet: 0.125, arms: true}
+  pig_zombie: {head: 0.25, body: 0.375, legs: 0.25, feet: 0.125, arms: true}
+  pillager: {head: 0.25, body: 0.55, legs: 0.125, feet: 0.075, arms: true}
+  player: {head: 0.25, body: 0.375, legs: 0.25, feet: 0.125, arms: true}
+  polar_bear: {head: 0.0, body: 0.6, legs: 0.3, feet: 0.1, horizontal: true}
+  pufferfish: {head: 1.0, body: 0.0, legs: 0.0, feet: 0.0}
+  rabbit: {head: 0.0, body: 0.45, legs: 0.45, feet: 0.1, horizontal: true}
+  ravager: {head: 0.0, body: 0.5, legs: 0.4, feet: 0.1, arms: true, horizontal: true}
+  salmon: {head: 0.0, body: 1.0, legs: 0.0, feet: 0.0, horizontal: true}
+  sheep: {head: 0.0, body: 0.55, legs: 0.225, feet: 0.225, horizontal: true}
+  shulker: {head: 0.0, body: 1.0, legs: 0.0, feet: 0.0}
+  silverfish: {head: 0.0, body: 1.0, legs: 0.0, feet: 0.0, horizontal: true}
+  skeleton: {head: 0.25, body: 0.375, legs: 0.25, feet: 0.125, arms: true}
+  skeleton_horse: {head: 0.0, body: 0.5, legs: 0.4, feet: 0.1, horizontal: true}
+  slime: {head: 0.0, body: 1.0, legs: 0.0, feet: 0.0}
+  sniffer: {head: 0.0, body: 0.95, legs: 0.0, feet: 0.05, horizontal: true}
+  snowman: {head: 0.34, body: 0.31, legs: 0.35, feet: 0.0, arms: true}
+  snow_golem: {head: 0.34, body: 0.31, legs: 0.35, feet: 0.0, arms: true}
+  spider: {head: 0.0, body: 1.0, legs: 0.0, feet: 0.0, arms: true, horizontal: true}
+  squid: {head: 0.0, body: 1.0, legs: 0.0, feet: 0.0}
+  stray: {head: 0.25, body: 0.375, legs: 0.25, feet: 0.125, arms: true}
+  strider: {head: 0.0, body: 0.5, legs: 0.3, feet: 0.2}
+  tadpole: {head: 0.0, body: 1.0, legs: 0.0, feet: 0.0}
+  trader_llama: {head: 0.0, body: 0.55, legs: 0.35, feet: 0.1, horizontal: true}
+  tropical_fish: {head: 0.0, body: 1.0, legs: 0.0, feet: 0.0, horizontal: true}
+  turtle: {head: 0.0, body: 0.7, legs: 0.3, feet: 0.0, arms: true, horizontal: true}
+  vex: {head: 0.3, body: 0.4, legs: 0.2, feet: 0.1, arms: true}
+  villager: {head: 0.25, body: 0.55, legs: 0.125, feet: 0.075, arms: true}
+  vindicator: {head: 0.25, body: 0.475, legs: 0.2, feet: 0.075, arms: true}
+  wandering_trader: {head: 0.25, body: 0.55, legs: 0.125, feet: 0.075, arms: true}
+  warden: {head: 0.3, body: 0.45, legs: 0.15, feet: 0.1, arms: true}
+  witch: {head: 0.25, body: 0.55, legs: 0.125, feet: 0.075, arms: true}
+  wither: {head: 0.365, body: 0.335, legs: 0.15, feet: 0.15}
+  wither_skeleton: {head: 0.25, body: 0.375, legs: 0.25, feet: 0.125, arms: true}
+  wolf: {head: 0.0, body: 0.5, legs: 0.4, feet: 0.1, horizontal: true}
+  zoglin: {head: 0.0, body: 0.6, legs: 0.35, feet: 0.05, horizontal: true}
+  zombie: {head: 0.25, body: 0.375, legs: 0.25, feet: 0.125, arms: true}
+  zombie_horse: {head: 0.0, body: 0.5, legs: 0.4, feet: 0.1, horizontal: true}
+  zombie_nautilus: {head: 0.0, body: 1.0, legs: 0.0, feet: 0.0, horizontal: true}
+  zombie_villager: {head: 0.25, body: 0.55, legs: 0.125, feet: 0.075, arms: true}
+  zombified_piglin: {head: 0.25, body: 0.375, legs: 0.25, feet: 0.125, arms: true}

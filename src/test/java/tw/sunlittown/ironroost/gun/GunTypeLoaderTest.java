@@ -224,8 +224,8 @@ class GunTypeLoaderTest {
     @Test
     void startReadsTheGunsAndAFileGetsItsVersion() throws Exception {
         GunWorld w = new GunWorld(dir);
-        assertEquals(Set.of("pistol", "rifle"), w.guns().registry().all().keySet());
-        assertTrue(Files.readString(dir.resolve("guns/pistol.yml")).contains("config-version: 1"));
+        assertEquals(Set.of("rifle", "sidearm"), w.guns().registry().all().keySet());
+        assertTrue(Files.readString(dir.resolve("guns/sidearm.yml")).contains("config-version: 1"));
         assertTrue(w.platform.declaredPermissions.containsKey("ironroost.gun.type.rifle"));
         assertTrue(Files.exists(dir.resolve("data/bundled-guns.txt")));
         assertTrue(Files.readString(dir.resolve("config.yml")).contains("model-mode: custom-model-data"),

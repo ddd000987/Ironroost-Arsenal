@@ -10,14 +10,22 @@ import java.util.List;
  *
  * @param mode the mode a new gun starts in
  * @param modes the modes the mode key cycles through, in order (always contains {@code mode})
+ * @param fire the rate of fire, bullets and spread (G02)
  */
-public record ShootSpec(FireMode mode, List<FireMode> modes, Circumstances circumstances) {
+public record ShootSpec(FireMode mode, List<FireMode> modes, Circumstances circumstances,
+                        tw.sunlittown.ironroost.gun.shoot.FireSpec fire) {
 
     public ShootSpec {
         modes = List.copyOf(modes);
         if (!modes.contains(mode)) {
             throw new IllegalArgumentException(mode + " not in " + modes);
         }
+        java.util.Objects.requireNonNull(fire, "fire");
+    }
+
+    /** Fire modes with the default rate of fire and bullets. */
+    public ShootSpec(FireMode mode, List<FireMode> modes, Circumstances circumstances) {
+        this(mode, modes, circumstances, tw.sunlittown.ironroost.gun.shoot.FireSpec.DEFAULTS);
     }
 
     /** The mode after {@code current} in {@link #modes} (the first again after the last; the start mode if unknown). */
@@ -54,6 +62,6 @@ public record ShootSpec(FireMode mode, List<FireMode> modes, Circumstances circu
             in.warn("shoot.mode", mode.key(), "is not in shoot.modes; starting in " + modes.getFirst().key());
             mode = modes.getFirst();
         }
-        return new ShootSpec(mode, modes, in.circumstances("shoot"));
+        return new ShootSpec(mode, modes, in.circumstances("shoot"), tw.sunlittown.ironroost.gun.shoot.FireSpec.read(in));
     }
 }

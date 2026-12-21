@@ -134,12 +134,12 @@ class KeyConflictTest {
     void aGunThatDoesntUseTheKeyLeavesItToTheDrone() {
         GunWorld w = new GunWorld(dir);
         Mocks.TestPlayer p = pilot(w);
-        w.hold(p, "pistol", 0);
+        w.hold(p, "sidearm", 0);
         p.sneaking = true;
         PlayerSwapHandItemsEvent sneakF = pressF(w, p);
         assertTrue(sneakF.isCancelled());
         assertNotNull(w.core.drones().activeOf(p.player), "the drone hotkey had the key");
-        assertEquals("pistol", w.inSlot(p, 0).typeId(), "the pistol stayed in the main hand");
+        assertEquals("sidearm", w.inSlot(p, 0).typeId(), "the pistol stayed in the main hand");
 
         p.sneaking = false;
         w.tick();

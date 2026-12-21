@@ -1125,8 +1125,20 @@ gun:
     failed: "<red>這個伺服器做不出槍的物品。"
     given: "<green>已給 <player> <amount> 把 <gun><green>。"
     received: "<green>你拿到 <amount> 把 <gun><green>。"
+  empty: "<red>沒子彈了：<white><gun></white> 需要換彈。"
   mode:
     switched: "<yellow>射擊模式：<white><mode>"
     semi: "半自動"
     burst: "連發"
     auto: "全自動"
+# 內建槍的名稱（和一行說明）：槍檔沒設 display-name（或 lore）時使用
+gun-types:
+  rifle:
+    name: "<gold>突擊步槍"
+    lore: "<gray>全自動，往上跳得很明顯。"
+  pistol:
+    name: "<gold>手槍"
+    lore: "<gray>半自動，打頭特別痛。"
+  smg:
+    name: "<gold>衝鋒槍"
+    lore: "<gray>射速很快、散得很開。按 F 切成連發。"

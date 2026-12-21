@@ -46,6 +46,9 @@ public final class GunsCore {
      * rocket-launcher), one per line.
      */
     public static final List<String> BUNDLED_GUNS = List.of(
+            "rifle.yml",  // G02
+            "pistol.yml", // G02
+            "smg.yml"     // G02
     );
 
     /** What a pressed key comes to: left to the server and the rest of the plugin, or taken by the gun. */
@@ -73,14 +76,20 @@ public final class GunsCore {
     /** Work for the start of the next tick (a drop-key action, once the server has put the gun back in hand). */
     private final List<Runnable> nextTick = new ArrayList<>();
     private GunSettings settings = GunSettings.DEFAULTS;
+    private final GunFiring firing;
     private Runnable stopTick = () -> { };
     private boolean running;
     private long ticks;
 
     public GunsCore(Platform platform, TurretsCore turrets, GameClock clock) {
+        this(platform, turrets, clock, new java.util.SplittableRandom());
+    }
+
+    public GunsCore(Platform platform, TurretsCore turrets, GameClock clock, java.util.random.RandomGenerator random) {
         this.platform = platform;
         this.turrets = turrets;
         this.clock = clock;
+        this.firing = new GunFiring(this, random);
         registerParts();
         registerHandlers();
         turrets.extraFiles.add(this::readFiles);
@@ -88,11 +97,13 @@ public final class GunsCore {
 
     /** The sections of the gun files added by later phases ({@link GunPart}), one {@link #addPart} per line. */
     private void registerParts() {
+        addPart(tw.sunlittown.ironroost.gun.damage.DamageSpec.PART); // G02
+        addPart(ShotEffects.PART);                                    // G02
     }
 
     /** Who carries out each action. Later phases replace the {@link GunActionHandler#NOT_YET}s, one per line. */
     private void registerHandlers() {
-        handlers.put(GunAction.SHOOT, GunActionHandler.NOT_YET);       // G02
+        handlers.put(GunAction.SHOOT, firing::shoot);                  // G02
 
         handlers.put(GunAction.RELOAD, GunActionHandler.NOT_YET);      // G03
 
@@ -121,6 +132,13 @@ public final class GunsCore {
     public GunRegistry registry() { return registry; }
     public GunSettings settings() { return settings; }
     public GunPort port() { return platform.guns(); }
+    /** Who counts as a player's friend for friendly fire (the drone friends list), besides towns (plan 5.2). */
+    public void friends(java.util.function.BiPredicate<UUID, UUID> friends) {
+        firing.friends(friends);
+    }
+
+    /** Shooting: fire modes, bullets, hits (G02). */
+    public GunFiring firing() { return firing; }
     public boolean running() { return running; }
     public Lang lang() { return turrets.lang(); }
 
@@ -153,12 +171,28 @@ public final class GunsCore {
                 code -> ammo != null && ammo.items().containsKey(code), parts);
         Map<String, GunType> types = loader.load(raw, found);
         GunSettings next = GunSettings.read(config.getConfigurationSection("guns"), found);
-        return () -> apply(types, next);
+        GunCombatSettings combat = GunCombatSettings.read(config.getConfigurationSection("guns"), bundledHitboxes(), found);
+        return () -> apply(types, next, combat);
     }
 
-    private void apply(Map<String, GunType> types, GunSettings next) {
+    /** The bundled hit zone table ({@code gun-hitboxes.yml} in the jar; not copied to the plugin folder). */
+    private org.bukkit.configuration.ConfigurationSection bundledHitboxes() {
+        try (java.io.InputStream in = platform.resource("gun-hitboxes.yml")) {
+            if (in == null) {
+                return null;
+            }
+            YamlConfiguration y = YamlConfiguration.loadConfiguration(
+                    new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+            return y.getConfigurationSection("hitboxes");
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    private void apply(Map<String, GunType> types, GunSettings next, GunCombatSettings combat) {
         registry.replace(types);
         settings = next;
+        firing.apply(combat);
         for (GunType t : types.values()) {
             platform.declarePermission(t.permission(), "Use the " + t.id() + " gun");
         }
@@ -192,6 +226,7 @@ public final class GunsCore {
         running = false;
         stopTick.run();
         stopTick = () -> { };
+        firing.stopAll();
         for (Player p : platform.onlinePlayers()) {
             writeBack(p);
             port().setZoom(p, 0);
@@ -239,6 +274,7 @@ public final class GunsCore {
                 h.moved(port().motion(p));
             }
         }
+        firing.tick(platform.onlinePlayers(), clock.now());
     }
 
     // ------------------------------------------------------------------ the gun in hand
@@ -577,6 +613,10 @@ public final class GunsCore {
         List<Component> lore = new ArrayList<>();
         for (String line : type.item().lore()) {
             lore.add(Lang.noItalic(Lang.parse(line)));
+        }
+        String loreKey = "gun-types." + type.id() + ".lore";
+        if (lore.isEmpty() && !type.settings().contains("item.lore") && lang().has(loreKey)) {
+            lore.add(Lang.noItalic(lang().get(loreKey)));
         }
         return new GunLook(name(type), lore, type.item().material(), type.item().model(), settings.modelMode());
     }

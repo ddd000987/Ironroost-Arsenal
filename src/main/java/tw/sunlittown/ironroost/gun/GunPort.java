@@ -55,6 +55,53 @@ public interface GunPort {
     /** How the player moves this tick. */
     Motion motion(Player p);
 
+    // ------------------------------------------------------------------ shooting (G02); defaults do nothing
+
+    /** Where a player's shots start: their eye position, with their yaw and pitch. */
+    default org.bukkit.Location eye(Player p) {
+        return p.getEyeLocation();
+    }
+
+    /** Traces bullets through the world (blocks and living entities). */
+    default tw.sunlittown.ironroost.gun.projectile.BulletWorld bulletWorld() {
+        return tw.sunlittown.ironroost.gun.projectile.BulletWorld.EMPTY;
+    }
+
+    /**
+     * What a target is doing, for the damage rules' moving-target additions ({@code sneaking}, {@code walking},
+     * {@code swimming}, {@code sprinting}, {@code in-midair}).
+     */
+    default java.util.Set<GunSituation> targetSituations(org.bukkit.entity.LivingEntity target) {
+        return java.util.Set.of();
+    }
+
+    /**
+     * Lets the target be hurt again at once: the server ignores a hit that comes within half a second of the last one
+     * unless it is stronger, which would swallow most bullets of an automatic gun (WeaponMechanics resets it after each
+     * hit too).
+     */
+    default void clearHurtCooldown(org.bukkit.entity.LivingEntity target) {
+    }
+
+    /**
+     * Wears the target's armour piece in {@code slot} (HEAD, CHEST, LEGS, FEET) by {@code amount} durability, with the
+     * vanilla unbreaking chance; a piece that breaks is removed. {@code roll} is a random number from 0 to 1.
+     */
+    default void wearArmor(org.bukkit.entity.LivingEntity target, String slot, int amount, double roll) {
+    }
+
+    /** Shows a flying bullet as an item ({@code shoot.projectile.look: item}). */
+    default void showBullet(long id, org.bukkit.World world, org.bukkit.util.Vector at, String item) {
+    }
+
+    /** Moves the item showing a bullet. */
+    default void moveBullet(long id, org.bukkit.util.Vector to) {
+    }
+
+    /** Removes the item showing a bullet. */
+    default void hideBullet(long id) {
+    }
+
     /** For a platform without guns: nobody holds one and nothing is made. */
     GunPort NONE = new GunPort() {
         public Optional<GunStack> held(Player p, Hand hand) { return Optional.empty(); }

@@ -172,6 +172,28 @@ guns:
   block-damage: false
   # The most gun projectiles in the air on the whole server at once (more shots wait); keeps the server fast
   max-projectiles-in-air: 200
+  # How bullets hurt (every gun). A hit does (the gun's damage.base + its dropoff at the distance flown) x rate, where
+  # rate = the multiplier of the zone hit (a gun can set its own in damage.head etc.) + the target's movement
+  # additions, kept from min-rate to max-rate. Armour and protection enchantments then lower it as for any hit.
+  damage:
+    min-rate: 0.0
+    max-rate: 3.0
+    zones:
+      head: 1.5
+      body: 1.0
+      arms: 0.8
+      legs: 0.8
+      feet: 0.5
+    # A moving target isn't braced for the hit
+    moving-targets:
+      sneaking: -0.05
+      walking: 0.0
+      swimming: 0.05
+      sprinting: 0.05
+      in-midair: 0.05
+  # Where an entity's head, body, legs and feet are, as shares of its height from the top. The built-in table covers
+  # every mob; change one type here, for example:  zombie: {head: 0.25, body: 0.375, legs: 0.25, feet: 0.125, arms: true}
+  hitboxes: {}
   # Ticks after the last shot before the rounds left are written onto the gun item (also when switching slots,
   # opening an inventory, dropping, dying and leaving)
   write-back-idle-ticks: 20
