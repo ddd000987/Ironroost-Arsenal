@@ -402,8 +402,10 @@ public final class GunReloading {
             return;
         }
         GunStack s = use.stack();
-        int at = r.ammo().indexOf(s.ammoId());
-        String next = r.ammo().get((at + 1) % r.ammo().size());
+        String next = nextKnownKind(r.ammo(), s.ammoId());
+        if (next == null) {
+            return; // the other kinds of the list aren't in ammo.yml (the owner removed them): nothing to switch to
+        }
         AmmoItem old = catalog().get(s.ammoId());
         long back = old == null ? 0 : s.magazine() / old.rounds();
         if (!commit(p, h, use.slot(), s.withAmmo(next).withMagazine(0))) {
@@ -420,6 +422,18 @@ public final class GunReloading {
         } else {
             bar(p, "gun.reload.switched", "ammo", name);
         }
+    }
+
+    /** The kind after {@code current} in the gun's list that ammo.yml has, or null if no other kind is there. */
+    private String nextKnownKind(List<String> kinds, String current) {
+        int at = kinds.indexOf(current);
+        for (int i = 1; i <= kinds.size(); i++) {
+            String id = kinds.get(Math.floorMod(at + i, kinds.size()));
+            if (!id.equals(current) && catalog().get(id) != null) {
+                return id;
+            }
+        }
+        return null;
     }
 
     // ------------------------------------------------------------------ small things

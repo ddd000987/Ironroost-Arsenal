@@ -97,9 +97,13 @@ public record ReloadSpec(int magazine, List<String> ammo, double moneyPerRound, 
                 String code = s.trim().toLowerCase(Locale.ROOT);
                 if (code.equals("none") || code.equals("money")) {
                     in.warn("reload.ammo", s, "can only be used alone; skipped");
-                } else if (!ammoKnown.test(code)) {
-                    in.error("reload.ammo", s, "is not an ammo kind in ammo.yml items (add it there, or fix the name)");
                 } else if (!ammo.contains(code)) {
+                    if (!ammoKnown.test(code)) {
+                        // kept in the list all the same: the gun then has nothing to load it with until ammo.yml has
+                        // the kind, and is never read as a gun that loads for free (at start the files are used even
+                        // with errors in them)
+                        in.error("reload.ammo", s, "is not an ammo kind in ammo.yml items (add it there, or fix the name)");
+                    }
                     ammo.add(code);
                 }
             }

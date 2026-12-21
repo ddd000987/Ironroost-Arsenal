@@ -80,7 +80,7 @@ public final class GunTypeLoader {
         // a key that has nothing to switch between stays free, so the swap-hands key can still call a drone (R8)
         bindings.put(GunAction.SWITCH_MODE, shoot.modes().size() > 1
                 ? in.trigger("shoot.mode-trigger", GunKeys.DEFAULTS.get(GunAction.SWITCH_MODE)) : GunTrigger.NONE);
-        bindings.put(GunAction.SWITCH_AMMO, reload.ammo().size() > 1
+        bindings.put(GunAction.SWITCH_AMMO, reload.ammo().stream().filter(ammoKnown).count() > 1
                 ? in.trigger("reload.ammo-trigger", GunKeys.DEFAULTS.get(GunAction.SWITCH_AMMO)) : GunTrigger.NONE);
         GunKeys keys = new GunKeys(bindings);
         for (String clash : keys.conflicts()) {
