@@ -77,7 +77,7 @@ class SelfHostTest {
     @Test
     void aTakenPortSwitchesSelfHostOffWithAWarningAndNothingBreaks() throws Exception {
         try (ServerSocket taken = new ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1"))) {
-            GunWorld w = PackWorld.start(dir, true, "self-host:", "  bind: 127.0.0.1", "  port: " + taken.getLocalPort(),
+            GunWorld w = PackWorld.start(dir, true, "delivery: self-host", "self-host:", "  bind: 127.0.0.1", "  port: " + taken.getLocalPort(),
                     "send-delay-ticks: 0");
             try {
                 assertEquals(-1, w.guns().pack().servingPort());
@@ -119,7 +119,7 @@ class SelfHostTest {
 
     @Test
     void testsNeverOpenPortsUnlessTheyAsk() {
-        GunWorld w = PackWorld.start(dir, "send-delay-ticks: 0");
+        GunWorld w = PackWorld.start(dir, "delivery: self-host", "send-delay-ticks: 0");
         assertEquals(-1, w.guns().pack().servingPort());
         assertEquals("this platform may not open ports", w.guns().pack().report().serverProblem());
     }

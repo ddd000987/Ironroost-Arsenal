@@ -9,9 +9,12 @@ happened (a screenshot helps for the model angles).
 ## Setup
 
 - Paper 26.4.1, Java 25, the Ironroost 1.1 test jar in `plugins/`. Two accounts, P (operator) and Q.
-- The default is `guns.resource-pack.delivery: self-host` on port 8163. Open TCP port 8163 on the host (or pick
-  another with `self-host.port`). If players join through a domain or a proxy, set `self-host.public-address` to the
-  address they can download from, for example `http://play.example.com:8163`.
+- The shipped default is `guns.resource-pack.delivery: none` (Ironroost sends nothing and opens no port). For this
+  test set `delivery: self-host` in `config.yml` and open TCP port 8163 on the host (or pick another with
+  `self-host.port`). If players join through a proxy (Velocity) or a DDoS-protection address, set
+  `self-host.public-address` to the address they can download from, for example `http://play.example.com:8163`.
+  First check that a fresh install with the shipped `config.yml` serves nothing: nothing listens on 8163 and
+  `/ir gun pack status` says "none".
 - Optional for step 6: a server resource pack of your own in `server.properties` (`resource-pack=` and
   `resource-pack-sha1=`).
 
@@ -55,9 +58,11 @@ happened (a screenshot helps for the model angles).
 
 ## Known unknowns
 
-- The resource pack format number (`pack-format: 104`) is a guess for 26.4 (plan R10). If the client marks the pack as
-  "made for an older/newer version", it still loads; set the number the game expects.
+- The resource pack format number (`pack-format: 104`) was checked against the version data of 26.4 and 26.4.1 (both
+  104.0). If the client still marks the pack as "made for an older/newer version", note it.
 - Whether the server's Java has the `jdk.httpserver` module (plan R11). Without it, the console says so at start and
   `self-host` is off; use `url` or `none`.
-- Whether the address a player joined with is passed on behind a proxy (empty `public-address`). If players behind
-  Velocity get no pack, set `public-address`.
+- Whether the address a player joined with is passed on behind a proxy (empty `public-address`). Even when it is,
+  that host name usually points at the proxy, not this server, so behind Velocity set `public-address`.
+- The web server hands each download to one of two threads. A client that connects and sends its request very slowly
+  can hold one for a while; it only delays other pack downloads, never the game.

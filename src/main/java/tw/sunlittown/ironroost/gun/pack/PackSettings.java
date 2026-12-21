@@ -24,8 +24,13 @@ public record PackSettings(boolean enabled, Delivery delivery, String url, Strin
 
     private static final Pattern MATERIAL = Pattern.compile("[a-z0-9_]+");
 
+    /**
+     * The shipped defaults. {@code delivery} is {@code none}: Ironroost is a public plugin, and a stranger's server
+     * shouldn't open a web server on a new port just because the plugin was installed (plan 6.6, section 14). Self-hosting
+     * is one line in config.yml.
+     */
     public static PackSettings defaults() {
-        return new PackSettings(true, Delivery.SELF_HOST, "", "0.0.0.0", DEFAULT_PORT, "", false, 20,
+        return new PackSettings(true, Delivery.NONE, "", "0.0.0.0", DEFAULT_PORT, "", false, 20,
                 DEFAULT_PACK_FORMAT, false);
     }
 
@@ -42,7 +47,7 @@ public record PackSettings(boolean enabled, Delivery delivery, String url, Strin
         Delivery delivery = Delivery.of(section.getString("delivery", d.delivery().key()));
         if (delivery == null) {
             problems.add(ConfigProblems.format(file, at + "delivery", section.get("delivery"),
-                    "is not a way to send the pack (use none, url or self-host); self-host is used"));
+                    "is not a way to send the pack (use none, url or self-host); " + d.delivery().key() + " is used"));
             delivery = d.delivery();
         }
         String url = section.getString("url", "").trim();

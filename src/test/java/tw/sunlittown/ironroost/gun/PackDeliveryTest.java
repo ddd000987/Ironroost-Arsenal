@@ -98,13 +98,37 @@ class PackDeliveryTest {
     }
 
     @Test
-    void selfHostIsTheDefaultAndUsesTheAddressThePlayerJoinedWith() throws Exception {
+    void theShippedDefaultSendsNothingAndOpensNoPort() throws Exception {
+        assertEquals(Delivery.NONE, tw.sunlittown.ironroost.gun.pack.PackSettings.defaults().delivery(),
+                "a public plugin must not open a port on a stranger's server by itself (plan 6.6, 14)");
+        org.bukkit.configuration.file.YamlConfiguration shipped = new org.bukkit.configuration.file.YamlConfiguration();
+        try (var in = getClass().getClassLoader().getResourceAsStream("config.yml")) {
+            shipped.loadFromString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+        }
+        assertEquals("none", shipped.getString("guns.resource-pack.delivery"), "config.yml ships delivery: none");
+        // a real server (ports allowed) with only the shipped settings
+        GunWorld w = PackWorld.start(dir, true, "send-delay-ticks: 0");
+        try {
+            assertEquals(Delivery.NONE, w.guns().pack().settings().delivery());
+            assertEquals(-1, w.guns().pack().servingPort(), "no web server");
+            assertNull(w.guns().pack().report().serverProblem());
+            Mocks.TestPlayer ann = PackWorld.join(w, "Ann", "play.example.com");
+            w.ticks(3);
+            assertEquals(List.of(), PackWorld.sent(ann));
+            assertNotNull(w.guns().pack().built(), "the zip is still built, for the owner to merge or host");
+        } finally {
+            w.core.stop();
+        }
+    }
+
+    @Test
+    void selfHostUsesTheAddressThePlayerJoinedWith() throws Exception {
         try (var socket = new java.net.ServerSocket(0)) {
             int port = socket.getLocalPort();
             socket.close(); // free: the pack's web server takes it
-            GunWorld w = PackWorld.start(dir, true, "self-host:", "  bind: 127.0.0.1", "  port: " + port, "send-delay-ticks: 0");
+            GunWorld w = PackWorld.start(dir, true, "delivery: self-host", "self-host:", "  bind: 127.0.0.1", "  port: " + port, "send-delay-ticks: 0");
             try {
-                assertEquals(Delivery.SELF_HOST, w.guns().pack().settings().delivery(), "self-host is the default (D7 still open)");
+                assertEquals(Delivery.SELF_HOST, w.guns().pack().settings().delivery());
                 assertEquals(port, w.guns().pack().servingPort());
                 Mocks.TestPlayer ann = PackWorld.join(w, "Ann", "play.example.com");
                 w.tick();
@@ -121,7 +145,7 @@ class PackDeliveryTest {
 
     @Test
     void aPublicAddressWinsOverTheJoinedAddress() {
-        GunWorld w = PackWorld.start(dir, true, "self-host:", "  bind: 127.0.0.1", "  port: " + freePort(),
+        GunWorld w = PackWorld.start(dir, true, "delivery: self-host", "self-host:", "  bind: 127.0.0.1", "  port: " + freePort(),
                 "  public-address: http://packs.example.com:9000/", "send-delay-ticks: 0");
         try {
             Mocks.TestPlayer ann = PackWorld.join(w, "Ann", "play.example.com");
@@ -135,7 +159,7 @@ class PackDeliveryTest {
 
     @Test
     void anIpv6JoinAddressGetsBrackets() {
-        GunWorld w = PackWorld.start(dir, true, "self-host:", "  bind: 127.0.0.1", "  port: " + freePort(), "send-delay-ticks: 0");
+        GunWorld w = PackWorld.start(dir, true, "delivery: self-host", "self-host:", "  bind: 127.0.0.1", "  port: " + freePort(), "send-delay-ticks: 0");
         try {
             Mocks.TestPlayer ann = PackWorld.join(w, "Ann", "2001:db8::1");
             w.tick();
@@ -147,7 +171,7 @@ class PackDeliveryTest {
 
     @Test
     void withoutAnyAddressNothingIsSentAndTheOwnerIsTold() {
-        GunWorld w = PackWorld.start(dir, true, "self-host:", "  bind: 127.0.0.1", "  port: " + freePort(), "send-delay-ticks: 0");
+        GunWorld w = PackWorld.start(dir, true, "delivery: self-host", "self-host:", "  bind: 127.0.0.1", "  port: " + freePort(), "send-delay-ticks: 0");
         try {
             Mocks.TestPlayer ann = PackWorld.join(w, "Ann", null);
             w.tick();

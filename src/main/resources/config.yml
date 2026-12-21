@@ -210,16 +210,20 @@ guns:
     enabled: true
     # The pack is built at plugins/Ironroost/resourcepack/Ironroost-pack.zip on every start and reload. Files you put in
     # plugins/Ironroost/resourcepack/overrides/ replace the built-in ones with the same path (or add new ones).
-    # self-host = Ironroost serves the zip itself on its own port (open that port on your host);
+    # none = Ironroost sends nothing: merge the zip's files into your own server resource pack (the default, so
+    #        installing Ironroost never opens a port by itself);
     # url = you upload the zip somewhere players can download it directly (set url, upload again after every change);
-    # none = you merge the zip's files into your own server resource pack (Ironroost sends nothing)
-    delivery: self-host
+    # self-host = Ironroost serves the zip itself from a small web server on self-host.port (open that TCP port on
+    #        your host; behind a proxy such as Velocity also set public-address). Change the line below to
+    #        "delivery: self-host" to use it.
+    delivery: none
     url: ""
     self-host:
       bind: 0.0.0.0
       port: 8163
       # The address players download from, for example http://play.example.com:8163
-      # Empty = the address each player joined the server with, on the port above
+      # Empty = the host name each player joined with, on the port above. That is only right when players reach this
+      # machine directly; behind a proxy (Velocity, BungeeCord) or a DDoS-protection service, set it.
       public-address: ""
     # true = players who decline the pack are disconnected (the client does it)
     required: false
