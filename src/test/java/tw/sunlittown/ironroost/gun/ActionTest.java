@@ -91,7 +91,7 @@ class ActionTest {
     @Test
     void aRevolverOpensOnEveryReload() {
         ReloadWorld r = new ReloadWorld(dir);
-        r.hold("revolver");
+        r.hold("wheelgun");
         r.setItemMagazine(3);
         r.ammo("pistol-round", 10);
         r.reloadKey();

@@ -45,7 +45,7 @@ final class ReloadWorld {
             action: {type: lever, open-ticks: 4, close-ticks: 4}
             """;
 
-    /** A revolver: every reload opens the cylinder. */
+    /** A revolver: every reload opens the cylinder. Named {@code wheelgun} so the bundled revolver (G07) is not merged into it. */
     static final String REVOLVER = """
             shoot: {mode: semi, delay-between-shots: 0, projectile-speed: 100, projectile: {range: 10, trail: ""}}
             reload:
@@ -63,7 +63,7 @@ final class ReloadWorld {
 
     ReloadWorld(Path dir) {
         s = new ShotWorld(dir, new String[] {"duo.yml", DUO}, new String[] {"cash.yml", CASH},
-                new String[] {"lever.yml", LEVER}, new String[] {"revolver.yml", REVOLVER});
+                new String[] {"lever.yml", LEVER}, new String[] {"wheelgun.yml", REVOLVER});
         w = s.w;
         ann = s.ann;
     }

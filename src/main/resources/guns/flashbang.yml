@@ -1,0 +1,61 @@
+# Flashbang (Ironroost, bundled; G07). Thrown like a grenade; when it goes off it blinds and dazes everyone who can see
+# the blast, for longer the closer they are. It does no damage. The name and the line of description come from the
+# language file (gun-types.flashbang); set display-name and item.lore here to use your own.
+config-version: 2
+item:
+  material: quartz          # what players without the resource pack see (each weapon its own, so they can be told apart)
+  model: flashbang
+  stack-size: 16
+shoot:
+  trigger: right-click
+  deny-when: [swimming]
+  mode: semi
+  modes: [semi]
+  delay-between-shots: 20
+  consume-item: true
+  projectile-speed: 36
+  projectile:
+    gravity: 10
+    drag: 0.99
+    range: 128
+    max-ticks: 600
+    trail: ""
+    look: gun                 # the flashbang itself flies (with its model for players with the pack)
+    entity-collisions: false
+    bounce:
+      max-bounces: -1
+      speed-multiplier: 0.5
+      roll-speed-multiplier: 0.85
+      roll-start-speed: 6
+reload:
+  trigger: none
+  magazine: 1
+  ammo: none
+explosion:
+  shape: sphere
+  radius: 8
+  exposure: default           # behind a wall you see less of the flash
+  damage: 0                   # with damage.base 0 it hurts nobody: only the effects below
+  knockback: 0
+  owner-immune: false         # look away from your own flashbang
+  effects: ["blindness 5", "nausea 6", "slowness 3 1"]   # each for its time times how much of the flash reached them
+  detonation:
+    on-spawn: true
+    delay-ticks: 40           # 2 seconds after the throw
+damage:
+  base: 0
+  type: minecraft:player_explosion
+effects:
+  shoot:
+    sounds: ["entity.witch.throw 0.8 1.2"]
+    pack-sounds: ["ironroost:gun.flashbang.throw 1.0 1.0"]
+  explode:
+    sounds: ["entity.dragon_fireball.explode 3.0 1.8"]
+    pack-sounds: ["ironroost:gun.flashbang.explode 3.0 1.0"]
+    particles: ["firework 30 1.0", "end_rod 40 1.5"]
+durability: 0
+shop:
+  enabled: true
+  amount: 4
+  cost:
+    money: 40

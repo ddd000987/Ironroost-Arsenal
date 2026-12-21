@@ -1,0 +1,74 @@
+# Cluster grenade (Ironroost, bundled; G07). Thrown like a grenade; when it goes off it throws out bomblets that go
+# off one second later around it. The name and the line of description come from the language file
+# (gun-types.cluster-grenade); set display-name and item.lore here to use your own.
+config-version: 2
+item:
+  material: brick         # what players without the resource pack see (each weapon its own, so they can be told apart)
+  model: cluster-grenade
+  stack-size: 8
+shoot:
+  trigger: right-click
+  deny-when: [swimming]
+  mode: semi
+  modes: [semi]
+  delay-between-shots: 30
+  consume-item: true
+  projectile-speed: 32
+  projectile:
+    gravity: 10
+    drag: 0.99
+    range: 128
+    max-ticks: 600
+    trail: smoke
+    look: gun
+    entity-collisions: false
+    bounce:
+      max-bounces: -1
+      speed-multiplier: 0.5
+      roll-speed-multiplier: 0.85
+      roll-start-speed: 6
+reload:
+  trigger: none
+  magazine: 1
+  ammo: none
+explosion:
+  shape: sphere
+  radius: 3.5
+  exposure: default
+  damage: 10
+  knockback: 0.8
+  owner-immune: true
+  detonation:
+    on-spawn: true
+    delay-ticks: 50
+  cluster:                    # bomblets thrown out when it goes off
+    count: 5
+    speed: 7                  # blocks a second
+    delay-ticks: 20           # each bomblet's fuse
+    radius: 2.5               # each bomblet's blast
+    damage: 7                 # each bomblet's damage at full exposure
+  block-damage:               # only when config.yml guns.block-damage is true, and only where the thrower may build
+    default-mode: break
+    blocks: ["BEDROCK cancel", "OBSIDIAN cancel", "CRYING_OBSIDIAN cancel", "REINFORCED_DEEPSLATE cancel"]
+    regenerate:
+      after-ticks: 300
+      blocks-per-step: 5
+      ticks-per-step: 5
+damage:
+  base: 10
+  armor-wear: 4
+  type: minecraft:player_explosion
+effects:
+  shoot:
+    sounds: ["entity.witch.throw 0.8 0.9"]
+    pack-sounds: ["ironroost:gun.cluster-grenade.throw 1.0 1.0"]
+  explode:
+    sounds: ["entity.dragon_fireball.explode 3.0 1.2"]
+    pack-sounds: ["ironroost:gun.cluster-grenade.explode 3.0 1.0"]
+    particles: ["explosion 2 0.5"]
+durability: 0
+shop:
+  enabled: true
+  amount: 2
+  cost:
+    money: 60

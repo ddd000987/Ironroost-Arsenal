@@ -36,7 +36,7 @@ class PackDeliveryTest {
         GunPackService pack = w.guns().pack();
         assertEquals(HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-1").digest(Files.readAllBytes(zip))),
                 pack.built().sha1Hex());
-        assertEquals(8, pack.built().models().size(), "rifle, pistol, smg, shotgun, sniper, lmg, grenade and rocket launcher are the bundled guns, each with its model");
+        assertEquals(16, pack.built().models().size(), "the eight guns of G02 to G05 and the eight weapons of G07 are bundled, each with its model");
         w.core.stop();
         long written = Files.getLastModifiedTime(zip).toMillis();
         IronroostCore again = new IronroostCore(w.platform, new SplittableRandom(1));

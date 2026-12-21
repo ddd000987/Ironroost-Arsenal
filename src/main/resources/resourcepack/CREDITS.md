@@ -23,6 +23,14 @@ drawn from a small colour palette, written by `build-support/gun-assets/generate
 | `assets/ironroost/models/item/gun/lmg.json` | Light machine gun model |
 | `assets/ironroost/models/item/gun/grenade.json` | Hand grenade model |
 | `assets/ironroost/models/item/gun/rocket-launcher.json` | Rocket launcher model |
+| `assets/ironroost/models/item/gun/knife.json` | Combat knife model |
+| `assets/ironroost/models/item/gun/stim.json` | Stim injection model |
+| `assets/ironroost/models/item/gun/flashbang.json` | Flashbang model |
+| `assets/ironroost/models/item/gun/cluster-grenade.json` | Cluster grenade model |
+| `assets/ironroost/models/item/gun/airstrike.json` | Airstrike marker model |
+| `assets/ironroost/models/item/gun/semtex.json` | Sticky grenade model |
+| `assets/ironroost/models/item/gun/revolver.json` | Revolver model |
+| `assets/ironroost/models/item/gun/marksman-rifle.json` | Marksman rifle model |
 | `assets/ironroost/textures/item/gun/rifle.png` | Assault rifle texture |
 | `assets/ironroost/textures/item/gun/pistol.png` | Pistol texture |
 | `assets/ironroost/textures/item/gun/smg.png` | Submachine gun texture |
@@ -31,6 +39,14 @@ drawn from a small colour palette, written by `build-support/gun-assets/generate
 | `assets/ironroost/textures/item/gun/lmg.png` | Light machine gun texture |
 | `assets/ironroost/textures/item/gun/grenade.png` | Hand grenade texture |
 | `assets/ironroost/textures/item/gun/rocket-launcher.png` | Rocket launcher texture |
+| `assets/ironroost/textures/item/gun/knife.png` | Combat knife texture |
+| `assets/ironroost/textures/item/gun/stim.png` | Stim injection texture |
+| `assets/ironroost/textures/item/gun/flashbang.png` | Flashbang texture |
+| `assets/ironroost/textures/item/gun/cluster-grenade.png` | Cluster grenade texture |
+| `assets/ironroost/textures/item/gun/airstrike.png` | Airstrike marker texture |
+| `assets/ironroost/textures/item/gun/semtex.png` | Sticky grenade texture |
+| `assets/ironroost/textures/item/gun/revolver.png` | Revolver texture |
+| `assets/ironroost/textures/item/gun/marksman-rifle.png` | Marksman rifle texture |
 | `assets/ironroost/sounds.json` | Gun sound events. They only point to sounds already in the player's own game (by event name, with a different pitch and volume per gun); no sound files are included |
 
 ## Files Ironroost writes when it builds the pack

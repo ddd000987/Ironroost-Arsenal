@@ -147,7 +147,7 @@ class G04RReviewTest {
                 }
             }
         }
-        assertEquals(8, models, "rifle, pistol, smg, shotgun, sniper, lmg, grenade and rocket launcher");
+        assertEquals(16, models, "rifle, pistol, smg, shotgun, sniper, lmg, grenade, rocket launcher, and G07's eight weapons");
     }
 
     @Test

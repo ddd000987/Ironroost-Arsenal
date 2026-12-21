@@ -1338,3 +1338,27 @@ gun-types:
   rocket-launcher:
     name: "<gold>Rocket Launcher"
     lore: "<gray>One rocket at a time. Explodes on impact."
+  knife:
+    name: "<gold>Combat Knife"
+    lore: "<gray>Left-click to stab. Twice the damage from behind."
+  stim:
+    name: "<gold>Stim Injection"
+    lore: "<gray>Right-click to heal 4 hearts and recover faster."
+  flashbang:
+    name: "<gold>Flashbang"
+    lore: "<gray>Thrown. Blinds everyone who sees the flash."
+  cluster-grenade:
+    name: "<gold>Cluster Grenade"
+    lore: "<gray>Thrown. Goes off and scatters five bomblets."
+  airstrike:
+    name: "<gold>Airstrike Marker"
+    lore: "<gray>Throw it: two waves of bombs fall around it."
+  semtex:
+    name: "<gold>Sticky Grenade"
+    lore: "<gray>Thrown. Sticks to what it hits, then explodes."
+  revolver:
+    name: "<gold>Revolver"
+    lore: "<gray>Six heavy rounds. Shots glance off walls once."
+  marksman-rifle:
+    name: "<gold>Marksman Rifle"
+    lore: "<gray>Three-round bursts that go through two targets."

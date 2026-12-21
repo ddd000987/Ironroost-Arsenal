@@ -1,0 +1,31 @@
+# Stim injection (Ironroost, bundled; G07). Right-click to inject yourself: heals at once and helps you recover. Each use
+# takes one from the stack, like a grenade. The name and the line of description come from the language file
+# (gun-types.stim); set display-name and item.lore here to use your own.
+config-version: 2
+item:
+  material: blaze_rod    # what players without the resource pack see (each weapon its own, so they can be told apart)
+  model: stim            # model id in Ironroost's resource pack; "" = no model
+  stack-size: 8          # injections stack (only weapons with shoot.consume-item can)
+shoot:
+  trigger: right-click
+  mode: semi
+  modes: [semi]
+  delay-between-shots: 30     # ticks at least between two injections
+  consume-item: true          # each use takes one injection from the stack in hand
+injection:
+  heal: 8                     # health points at once (2 = one heart), never above your maximum
+  effects: ["regeneration 5 1", "speed 4 1"]   # "<effect> <seconds> [level]"
+  only-when-hurt: true        # at full health nothing happens and nothing is used up
+reload:
+  trigger: none   # Q drops the injection
+  magazine: 1
+  ammo: none
+effects:
+  shoot:                      # the injection (no pack sound: everyone hears the same)
+    sounds: ["item.bottle.empty 0.8 1.6"]
+durability: 0
+shop:
+  enabled: true
+  amount: 2
+  cost:
+    money: 30

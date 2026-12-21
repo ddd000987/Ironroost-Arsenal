@@ -29,6 +29,15 @@ PALETTES = {
     # G05: barrel = fuze and tube metal, receiver = body, furniture = grips, accent = warhead or lever, highlight = pin
     "grenade": {"barrel": (60, 62, 58), "receiver": (78, 92, 54), "furniture": (64, 76, 44), "accent": (120, 120, 112), "highlight": (196, 172, 84)},
     "rocket-launcher": {"barrel": (70, 84, 56), "receiver": (58, 70, 46), "furniture": (90, 60, 36), "accent": (104, 110, 98), "highlight": (170, 170, 170)},
+    # G07: melee, injection, the other throwables and two more guns
+    "knife":   {"barrel": (168, 172, 178), "receiver": (120, 124, 130), "furniture": (44, 40, 36), "accent": (86, 84, 80), "highlight": (220, 224, 228)},
+    "stim":    {"barrel": (150, 150, 156), "receiver": (196, 210, 214), "furniture": (58, 120, 160), "accent": (190, 48, 48), "highlight": (230, 230, 236)},
+    "flashbang": {"barrel": (74, 76, 80), "receiver": (150, 152, 140), "furniture": (96, 98, 92), "accent": (60, 62, 66), "highlight": (214, 196, 92)},
+    "cluster-grenade": {"barrel": (64, 66, 60), "receiver": (110, 70, 40), "furniture": (88, 56, 32), "accent": (150, 104, 52), "highlight": (196, 172, 84)},
+    "airstrike": {"barrel": (64, 64, 70), "receiver": (178, 46, 38), "furniture": (130, 34, 30), "accent": (84, 84, 90), "highlight": (226, 222, 210)},
+    "semtex":  {"barrel": (60, 60, 64), "receiver": (196, 172, 120), "furniture": (64, 64, 68), "accent": (44, 44, 48), "highlight": (200, 56, 44)},
+    "revolver": {"barrel": (58, 60, 66), "receiver": (92, 94, 100), "furniture": (104, 62, 34), "accent": (76, 78, 84), "highlight": (180, 180, 184)},
+    "marksman-rifle": {"barrel": (48, 50, 52), "receiver": (96, 88, 70), "furniture": (120, 108, 82), "accent": (40, 42, 44), "highlight": (160, 160, 160)},
 }
 
 
@@ -158,6 +167,83 @@ SHAPES = {
         box([7.25, 6, 0], [8.75, 9, 2], "furniture"),
         box([6.5, 11, 4], [7, 12.5, 6], "highlight"),
         box([6.25, 12, 3.5], [7, 13, 4.5], "highlight"),
+    ],
+    # G07: a combat knife with its blade forward, a guard, a grip and a pommel
+    "knife": [
+        box([7.75, 9, -6], [8.25, 10.5, 4], "barrel"),
+        box([7.8, 8.75, -5], [8.2, 9, 3], "highlight"),
+        box([7, 8.5, 4], [9, 11, 4.75], "accent"),
+        box([7.4, 8.9, 4.75], [8.6, 10.4, 11], "furniture"),
+        box([7.25, 8.75, 11], [8.75, 10.6, 12], "accent"),
+    ],
+    # G07: a syringe: needle, a glass barrel with the dose inside, finger flange and plunger
+    "stim": [
+        box([7.9, 9.15, -5], [8.1, 9.35, 0], "highlight"),
+        box([7.25, 8.5, 0], [8.75, 10, 10], "receiver"),
+        box([7.4, 8.65, 2], [8.6, 9.85, 8], "accent"),
+        box([6, 8.75, 9.5], [10, 9.75, 10], "furniture"),
+        box([7.75, 9, 10], [8.25, 9.5, 13], "barrel"),
+        box([7, 8.25, 13], [9, 10.25, 13.75], "furniture"),
+    ],
+    # G07: a canister grenade with two rings of holes, its fuze, lever and pin
+    "flashbang": [
+        box([6.5, 3, 6.5], [9.5, 9, 9.5], "receiver"),
+        box([6.25, 4, 6.25], [9.75, 4.75, 9.75], "accent"),
+        box([6.25, 7, 6.25], [9.75, 7.75, 9.75], "accent"),
+        box([7, 9, 7], [9, 10.5, 9], "barrel"),
+        box([9.5, 6, 7.5], [10, 10, 8.5], "highlight"),
+        box([6, 9.75, 7.75], [7, 10.75, 8.25], "highlight"),
+    ],
+    # G07: a fat grenade with four bomblets clipped round it
+    "cluster-grenade": [
+        box([5.5, 3, 5.5], [10.5, 8, 10.5], "receiver"),
+        box([4.75, 4.5, 7], [5.5, 6.5, 9], "accent"),
+        box([10.5, 4.5, 7], [11.25, 6.5, 9], "accent"),
+        box([7, 4.5, 4.75], [9, 6.5, 5.5], "accent"),
+        box([7, 4.5, 10.5], [9, 6.5, 11.25], "accent"),
+        box([7, 8, 7], [9, 9.5, 9], "barrel"),
+        box([8.75, 7, 7.5], [9.25, 10, 8.5], "highlight"),
+    ],
+    # G07: a red signal canister with a white band and a small antenna
+    "airstrike": [
+        box([6.75, 3, 6.75], [9.25, 10, 9.25], "receiver"),
+        box([6.5, 6, 6.5], [9.5, 7, 9.5], "highlight"),
+        box([7, 10, 7], [9, 11, 9], "barrel"),
+        box([7.5, 11, 7.5], [8.5, 11.5, 8.5], "accent"),
+        box([8.6, 11, 7.6], [8.9, 15, 7.9], "barrel"),
+    ],
+    # G07: a putty charge wrapped in tape, with its detonator, a red light and wires
+    "semtex": [
+        box([5.5, 4, 6], [10.5, 7.5, 10], "receiver"),
+        box([5.25, 4.5, 7.5], [10.75, 7, 8.5], "furniture"),
+        box([7, 7.5, 7], [9, 8.75, 9], "accent"),
+        box([7.6, 8.75, 7.6], [8.4, 9.25, 8.4], "highlight"),
+        box([6, 7.5, 8.75], [6.5, 8.5, 9.25], "highlight"),
+    ],
+    # G07: a revolver: barrel, cylinder, frame, a slanted grip, hammer and sight
+    "revolver": [
+        box([7.6, 9.7, -1], [8.4, 10.5, 4], "barrel"),
+        box([7.1, 9, 4], [8.9, 11, 7], "accent"),
+        box([7.4, 9, 7], [8.6, 10.8, 10], "receiver"),
+        box([7.35, 4, 9], [8.65, 9, 11.5], "furniture"),
+        box([7.35, 3, 10.5], [8.65, 5, 12], "furniture"),
+        box([7.8, 10.8, 9.5], [8.2, 11.6, 10.5], "highlight"),
+        box([7.85, 10.5, -0.5], [8.15, 11, 0.5], "highlight"),
+        box([7.8, 7.5, 7.5], [8.2, 8.25, 9.5], "barrel"),
+    ],
+    # G07: a marksman rifle: long barrel with a muzzle brake, handguard, scope, magazine and a high stock
+    "marksman-rifle": [
+        box([7.6, 9.6, -9], [8.4, 10.4, 4], "barrel"),
+        box([7.35, 9.35, -10], [8.65, 10.65, -8.5], "receiver"),
+        box([7.2, 8.6, -3], [8.8, 10.8, 4], "furniture"),
+        box([7.25, 8.5, 4], [8.75, 10.8, 13], "receiver"),
+        box([7.5, 11.2, 4], [8.5, 12.2, 11], "accent"),
+        box([7.75, 10.8, 5], [8.25, 11.2, 6], "barrel"),
+        box([7.75, 10.8, 9], [8.25, 11.2, 10], "barrel"),
+        box([7.35, 4.5, 8], [8.65, 8.5, 10.5], "accent"),
+        box([7.4, 5, 11.5], [8.6, 8.5, 13], "furniture"),
+        box([7.25, 7, 13], [8.75, 10.5, 22], "furniture"),
+        box([7.4, 10.5, 15], [8.6, 11.2, 20], "furniture"),
     ],
 }
 

@@ -1338,3 +1338,27 @@ gun-types:
   rocket-launcher:
     name: "<gold>火箭筒"
     lore: "<gray>一次一發火箭，碰到東西就爆炸。"
+  knife:
+    name: "<gold>戰鬥刀"
+    lore: "<gray>左鍵刺擊。從背後刺傷害加倍。"
+  stim:
+    name: "<gold>急救針"
+    lore: "<gray>右鍵注射：立刻回 4 顆心，並加快恢復。"
+  flashbang:
+    name: "<gold>閃光彈"
+    lore: "<gray>丟出後爆閃，看到的人都會暫時失明。"
+  cluster-grenade:
+    name: "<gold>集束手榴彈"
+    lore: "<gray>丟出後爆炸，再散出五顆子炸彈。"
+  airstrike:
+    name: "<gold>空襲標記"
+    lore: "<gray>丟出去，兩波炸彈會落在它周圍。"
+  semtex:
+    name: "<gold>黏性手榴彈"
+    lore: "<gray>黏在碰到的東西上，接著爆炸。"
+  revolver:
+    name: "<gold>左輪手槍"
+    lore: "<gray>六發重彈，子彈打到牆會反彈一次。"
+  marksman-rifle:
+    name: "<gold>精確射手步槍"
+    lore: "<gray>三連發，子彈可穿透兩個目標。"

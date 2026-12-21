@@ -43,7 +43,8 @@ public final class GunsCore {
     /**
      * The gun files bundled in the jar, written to {@code guns/} once (one the owner deleted is not written again). Each
      * phase adds its default guns here (G02 rifle, pistol, smg; G03 shotgun; G04 sniper, lmg; G05 grenade,
-     * rocket-launcher), one per line.
+     * rocket-launcher; G07 the knife, injection, flashbang, cluster grenade, airstrike, sticky grenade, revolver and
+     * marksman rifle), one per line.
      */
     public static final List<String> BUNDLED_GUNS = List.of(
             "rifle.yml",  // G02
@@ -53,7 +54,15 @@ public final class GunsCore {
             "sniper.yml",  // G04
             "lmg.yml",     // G04
             "grenade.yml",         // G05
-            "rocket-launcher.yml"  // G05
+            "rocket-launcher.yml", // G05
+            "knife.yml",           // G07
+            "stim.yml",            // G07
+            "flashbang.yml",       // G07
+            "cluster-grenade.yml", // G07
+            "airstrike.yml",       // G07
+            "semtex.yml",          // G07
+            "revolver.yml",        // G07
+            "marksman-rifle.yml"   // G07
     );
 
     /** What a pressed key comes to: left to the server and the rest of the plugin, or taken by the gun. */

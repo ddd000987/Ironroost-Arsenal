@@ -277,7 +277,8 @@ class GunShopTest {
         long shown = w.guns().shop().guns().keySet().stream().filter(id -> !id.equals("grenade")).count();
         long buttons = java.util.stream.IntStream.of(10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25)
                 .filter(s -> v.at(s) != null).count();
-        assertEquals(shown, buttons, "every gun for sale but the denied one");
+        // G07: 15 guns are for sale to her now, more than the 14 places of a page: the first page is full
+        assertEquals(Math.min(shown, 14), buttons, "every gun for sale but the denied one, a page at a time");
     }
 
     // ------------------------------------------------------------------ files

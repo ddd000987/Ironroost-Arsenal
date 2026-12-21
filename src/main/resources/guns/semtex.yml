@@ -1,0 +1,64 @@
+# Sticky grenade (Ironroost, bundled; G07). Sticks to the first block or creature it hits, and goes off 2.5 seconds
+# after the throw; stuck to someone, it moves with them. The name and the line of description come from the language
+# file (gun-types.semtex); set display-name and item.lore here to use your own.
+config-version: 2
+item:
+  material: slime_ball   # what players without the resource pack see (each weapon its own, so they can be told apart)
+  model: semtex
+  stack-size: 8
+shoot:
+  trigger: right-click
+  deny-when: [swimming]
+  mode: semi
+  modes: [semi]
+  delay-between-shots: 20
+  consume-item: true
+  projectile-speed: 30
+  projectile:
+    gravity: 10
+    drag: 0.99
+    size: 0.3
+    range: 128
+    max-ticks: 600
+    trail: ""
+    look: gun
+    entity-collisions: true   # it stops on (and sticks to) the first creature it hits
+    sticky: true              # it sticks where it hits instead of bouncing
+reload:
+  trigger: none
+  magazine: 1
+  ammo: none
+explosion:
+  shape: sphere
+  radius: 3.5
+  exposure: default
+  damage: 18
+  knockback: 1.0
+  owner-immune: true
+  detonation:
+    on-spawn: true
+    delay-ticks: 50
+  block-damage:               # only when config.yml guns.block-damage is true, and only where the thrower may build
+    default-mode: break
+    blocks: ["BEDROCK cancel", "OBSIDIAN cancel", "CRYING_OBSIDIAN cancel", "REINFORCED_DEEPSLATE cancel"]
+    regenerate:
+      after-ticks: 300
+      blocks-per-step: 5
+      ticks-per-step: 5
+damage:
+  base: 0                     # no damage for the hit itself, only the blast
+  type: minecraft:player_explosion
+effects:
+  shoot:
+    sounds: ["entity.witch.throw 0.8 1.1"]
+    pack-sounds: ["ironroost:gun.semtex.throw 1.0 1.0"]
+  explode:
+    sounds: ["entity.dragon_fireball.explode 4.0 1.1"]
+    pack-sounds: ["ironroost:gun.semtex.explode 4.0 1.0"]
+    particles: ["explosion_emitter 1 0"]
+durability: 0
+shop:
+  enabled: true
+  amount: 2
+  cost:
+    money: 50

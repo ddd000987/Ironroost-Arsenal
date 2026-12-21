@@ -1,0 +1,78 @@
+# Marksman rifle (Ironroost, bundled; G07). Three-round bursts (F for single shots); its bullets go through up to two
+# creatures, hurting each one behind less. The name and the line of description come from the language file
+# (gun-types.marksman-rifle); set display-name and item.lore here to use your own.
+config-version: 2
+item:
+  material: stone_shovel   # what players without the resource pack see (each weapon its own, so they can be told apart)
+  model: marksman-rifle
+shoot:
+  trigger: right-click
+  deny-when: [swimming, sprinting]
+  mode: burst
+  modes: [burst, semi]
+  delay-between-shots: 12     # ticks at least between two pulls (bursts or single shots)
+  burst:
+    shots: 3
+    ticks-between: 2
+  projectile-speed: 90
+  projectile:
+    range: 160
+    trail: crit
+    pierce:
+      entities: 2             # creatures a bullet goes through before it stops
+      damage-multiplier: 0.7  # share of the damage kept after each one
+  spread:
+    base: 2.5
+    sneaking: 0.5
+    zooming: 0.3
+    in-midair: 2.0
+  recoil:
+    mean-x: 0.2
+    mean-y: 1.8
+    variance-x: 0.2
+    variance-y: 0.3
+    speed: 3.0
+    damping: 0.1
+    damping-recovery: 0.15
+    smoothing: 0.4
+    max-accumulation: 12.0
+reload:
+  trigger: drop
+  magazine: 15
+  ammo: [rifle-round]
+  duration-ticks: 50
+action:
+  type: slide
+  open-ticks: 4
+  close-ticks: 4
+damage:
+  base: 9
+  head: 2.0
+  armor-wear: 3
+  dropoff: ["40 -1.5", "80 -3"]
+  type: minecraft:arrow
+scope:
+  trigger: left-click
+  zoom: [2.5]
+  shoot-delay-after-ticks: 10
+  deny-when: [sprinting, swimming]
+effects:
+  shoot:
+    sounds: ["entity.zombie.attack_iron_door 0.8 1.2"]
+    pack-sounds: ["ironroost:gun.marksman-rifle.shoot 1.0 1.0"]
+    particles: ["smoke 2 0.02"]
+  empty:
+    sounds: ["block.vault.insert_item_fail 0.6 1.5"]
+    pack-sounds: ["ironroost:gun.marksman-rifle.empty 1.0 1.0"]
+  reload-start:
+    sounds: ["block.vault.open_shutter 0.5 1.3"]
+    pack-sounds: ["ironroost:gun.marksman-rifle.reload-start 1.0 1.0"]
+  reload-finish:
+    sounds: ["block.vault.close_shutter 0.5 1.3"]
+    pack-sounds: ["ironroost:gun.marksman-rifle.reload-finish 1.0 1.0"]
+durability: 0
+shop:
+  enabled: true
+  amount: 1
+  cost:
+    money: 180
