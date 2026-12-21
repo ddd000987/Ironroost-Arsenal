@@ -242,7 +242,8 @@ public final class GunsCore {
 
     /**
      * The vanilla sounds the guns play next to pack sounds: the {@code sounds:} written in every {@code effects.<effect>}
-     * that also has {@code pack-sounds}. The pack silences them for its players ({@code guns.resource-pack.sounds: both}).
+     * that also has {@code pack-sounds}. The pack silences the rare ones ({@link tw.sunlittown.ironroost.gun.pack.PackBuilder#RARE_FALLBACKS})
+     * for its players ({@code guns.resource-pack.sounds: both}); any other is only warned about.
      * Default sounds an effect plays when it names none are never silenced.
      */
     static java.util.Set<String> fallbackSounds(Map<String, GunType> types) {

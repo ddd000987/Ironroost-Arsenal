@@ -219,6 +219,9 @@ public final class BukkitGunPort implements GunPort {
         ItemStack item = ItemStack.of(m == null || !m.isItem() || m.isAir() ? Material.FEATHER : m);
         item.editMeta(meta -> {
             decorate(meta, look);
+            if (look.stackSize() > 1 && item.getType().getMaxDurability() > 0) {
+                meta.setMaxStackSize(1); // the game refuses an item that both wears out and stacks
+            }
             GunItemData.write(new Store(meta.getPersistentDataContainer()), stack);
         });
         return item;

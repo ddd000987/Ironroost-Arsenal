@@ -247,7 +247,9 @@ guns:
     #                the vanilla one, and the pack silences those vanilla sounds so players with it only hear the pack's.
     #                Works with every delivery (none too). The bundled guns use vanilla sounds the game itself almost
     #                never plays (a zombie hitting an iron door, the dragon's fireball, trial vault shutters, a witch's
-    #                throw, the wither's skull); players with the pack stop hearing those anywhere.
+    #                throw, the wither's skull); players with the pack stop hearing those anywhere. Only these rare
+    #                sounds are silenced: a gun file using another vanilla sound is warned about, and players with the
+    #                pack hear both sounds for it.
     #   per-player = each player hears one or the other, by what the server knows of their pack (see assume-loaded)
     sounds: both
     # per-player sounds with delivery: none: Ironroost can't tell who has the pack: true = everyone hears the pack's sounds

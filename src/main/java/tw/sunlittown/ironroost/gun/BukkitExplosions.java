@@ -130,13 +130,17 @@ final class BukkitExplosions implements ExplosionWorld {
         return new Snapshot(state);
     }
 
-    /** Puts the block back only where the spot is still empty: a block a player placed there meanwhile is kept. */
+    /**
+     * Puts the block back only where the spot is still empty or holds flowing water or lava that ran into the crater
+     * (no one's block, and no item): a block a player placed there meanwhile, or a water or lava source, is kept.
+     */
     static boolean restore(Object broken) {
         if (!(broken instanceof Snapshot s)) {
             return false;
         }
         Block b = s.state().getBlock();
-        if (!b.getType().isAir()) {
+        if (!b.getType().isAir() && !(b.isLiquid() && b.getBlockData() instanceof org.bukkit.block.data.Levelled l
+                && l.getLevel() > 0)) {
             return false;
         }
         return s.state().update(true, false);

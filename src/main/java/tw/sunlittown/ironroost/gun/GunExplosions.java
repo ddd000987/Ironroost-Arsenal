@@ -48,7 +48,7 @@ public final class GunExplosions {
     public record Report(String gunType, Location at, List<Hurt> hurt, int blocksBroken, String blocksRefusal) {
     }
 
-    private record Broken(long due, long order, Object snapshot) {
+    private record Broken(long due, long order, World world, Object snapshot) {
     }
 
     private final GunsCore core;
@@ -177,7 +177,16 @@ public final class GunExplosions {
         }
         after.forEach(Runnable::run);
         while (!regenerate.isEmpty() && regenerate.peek().due() <= now) {
-            core.port().restoreBlock(regenerate.poll().snapshot());
+            restore(regenerate.poll());
+        }
+    }
+
+    /** Puts one block back; a block that can't be put back (its world is gone) never stops the others. */
+    private void restore(Broken b) {
+        try {
+            core.port().restoreBlock(b.snapshot());
+        } catch (RuntimeException e) {
+            core.platform().logger().warning("A block broken by a gun explosion could not be put back: " + e);
         }
     }
 
@@ -230,8 +239,29 @@ public final class GunExplosions {
     /** Puts every waiting block back now. */
     public void restoreAll() {
         while (!regenerate.isEmpty()) {
-            core.port().restoreBlock(regenerate.poll().snapshot());
+            restore(regenerate.poll());
         }
+    }
+
+    /**
+     * A world is unloaded: its blocks waiting to come back are put back now (while it can still be written), and the
+     * grenades and rockets in it vanish without going off.
+     */
+    public void worldUnloading(World world) {
+        if (world == null) {
+            return;
+        }
+        List<Broken> mine = new ArrayList<>();
+        regenerate.removeIf(b -> world.equals(b.world()) && mine.add(b));
+        mine.sort(Comparator.comparingLong(Broken::due).thenComparingLong(Broken::order));
+        mine.forEach(this::restore);
+        flying.removeIf(e -> {
+            if (world.equals(e.world())) {
+                core.port().hideBullet(e.id());
+                return true;
+            }
+            return false;
+        });
     }
 
     // ------------------------------------------------------------------ the explosion
@@ -374,7 +404,7 @@ public final class GunExplosions {
             return false;
         }
         if (regen) {
-            regenerate.add(new Broken(due, order++, snapshot));
+            regenerate.add(new Broken(due, order++, world, snapshot));
         }
         return true;
     }

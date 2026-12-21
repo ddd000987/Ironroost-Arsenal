@@ -154,7 +154,8 @@ public final class PackBuilder {
      * The vanilla sound events the bundled guns play for players without the pack, next to their pack sounds. They are
      * events the game itself almost never plays (a zombie hitting an iron door, the ender dragon's fireball, a trial
      * vault's shutter, a witch throwing a potion, the wither's skull), because players with the pack stop hearing them
-     * everywhere. A gun file that uses any other event this way gets a warning.
+     * everywhere. Only these are ever silenced; a gun file that uses any other event this way gets a warning (players with
+     * the pack then hear both sounds).
      */
     public static final Set<String> RARE_FALLBACKS = Set.of(
             "minecraft:entity.zombie.attack_iron_door",
@@ -232,11 +233,14 @@ public final class PackBuilder {
             if (!key.startsWith("minecraft:") || !SOUND_EVENT.matcher(key).matches()) {
                 continue; // only vanilla events need silencing; the pack's own are unknown to players without it
             }
-            mute.add(key);
-            if (!RARE_FALLBACKS.contains(key)) {
-                warnings.add("Sound " + key + " is played next to pack-sounds, so players with the pack stop hearing it "
-                        + "everywhere (also from the game itself); use a rare event (see the bundled guns) or set "
-                        + "guns.resource-pack.sounds: per-player");
+            if (RARE_FALLBACKS.contains(key)) {
+                mute.add(key);
+            } else {
+                // never silenced: a common event (an explosion, a hit) silenced everywhere would hide the game's own
+                // warnings (a creeper, TNT) from every player with the pack, so they hear both sounds instead
+                warnings.add("Sound " + key + " is played next to pack-sounds; it is not one of the rare events the pack "
+                        + "silences, so players with the pack hear both sounds. Use a rare event (see the bundled guns) "
+                        + "or set guns.resource-pack.sounds: per-player");
             }
         }
         String muteJson = muteFile(mute);

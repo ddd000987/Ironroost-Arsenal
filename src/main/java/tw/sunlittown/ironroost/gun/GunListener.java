@@ -205,6 +205,23 @@ public final class GunListener implements Listener {
         return plugin != null && "packetevents".equalsIgnoreCase(plugin.getName());
     }
 
+    /** A world is unloaded: blocks broken by gun explosions there come back first (G05). */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onWorldUnload(org.bukkit.event.world.WorldUnloadEvent e) {
+        guns.explosions().worldUnloading(e.getWorld());
+    }
+
+    /**
+     * Only players pick up guns. Since G05 the guns' base items are tools and a fire charge, so a piglin would take a
+     * dropped golden-hoe gun (it loves gold) and keep it, and other mobs that pick up loot would carry guns off.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onMobPickup(org.bukkit.event.entity.EntityPickupItemEvent e) {
+        if (!(e.getEntity() instanceof Player) && guns.isGun(e.getItem().getItemStack())) {
+            e.setCancelled(true);
+        }
+    }
+
     // ------------------------------------------------------------------ guns are no ingredient
 
     @EventHandler(priority = EventPriority.HIGH)

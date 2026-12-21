@@ -64,7 +64,7 @@ class PackSoundsBothTest {
             muted.add("minecraft:" + e.getKey());
         }
         assertEquals(new TreeSet<>(PackBuilder.RARE_FALLBACKS), muted, "every bundled fallback, and nothing else");
-        assertTrue(w.platform.warnings.stream().noneMatch(m -> m.contains("stop hearing")), w.platform.warnings.toString());
+        assertTrue(w.platform.warnings.stream().noneMatch(m -> m.contains("hear both")), w.platform.warnings.toString());
     }
 
     @Test
@@ -92,7 +92,7 @@ class PackSoundsBothTest {
                     pack-sounds: ["ironroost:gun.rifle.shoot 1 1"]
                 """);
         assertTrue(w.platform.warnings.stream().anyMatch(m -> m.contains("minecraft:entity.generic.explode")
-                && m.contains("stop hearing")), w.platform.warnings.toString());
+                && m.contains("hear both")), w.platform.warnings.toString());
     }
 
     @Test

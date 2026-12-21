@@ -314,6 +314,8 @@ public final class FakeGunPort implements GunPort {
     public int explodeEvents;
     public final List<tw.sunlittown.ironroost.gun.explode.BlockSpot> broken = new ArrayList<>();
     public final List<tw.sunlittown.ironroost.gun.explode.BlockSpot> blocksRestored = new ArrayList<>();
+    /** The next this many {@link #restoreBlock} calls throw (as for a world that was unloaded). */
+    public int restoreFailures;
     public final List<String> pushes = new ArrayList<>();
     public final Map<UUID, Integer> fire = new HashMap<>();
     /** How many items each gun item stack holds (missing = 1). */
@@ -404,6 +406,10 @@ public final class FakeGunPort implements GunPort {
 
     @Override
     public boolean restoreBlock(Object snapshot) {
+        if (restoreFailures > 0) {
+            restoreFailures--;
+            throw new IllegalStateException("world gone (test)");
+        }
         Object[] s = (Object[]) snapshot;
         tw.sunlittown.ironroost.gun.explode.BlockSpot at = (tw.sunlittown.ironroost.gun.explode.BlockSpot) s[0];
         if (blocks.containsKey(at)) {
