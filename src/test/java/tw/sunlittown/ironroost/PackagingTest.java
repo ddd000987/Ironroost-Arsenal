@@ -29,6 +29,11 @@ class PackagingTest {
         }
     }
 
+    /** The text files under {@code root}: the resource pack's textures (PNG) are binary and have no names to look for. */
+    static List<Path> textSources(String root) throws Exception {
+        return sources(root).stream().filter(f -> !f.getFileName().toString().endsWith(".png")).toList();
+    }
+
     @Test
     void thereIsOnePluginAndOneEntryPoint() throws Exception {
         YamlConfiguration y = pluginYml();
@@ -54,7 +59,7 @@ class PackagingTest {
     @Test
     void noOldNamesAreLeftInTheResources() throws Exception {
         List<String> found = new ArrayList<>();
-        for (Path f : sources("src/main/resources")) {
+        for (Path f : textSources("src/main/resources")) {
             String text = Files.readString(f);
             for (String old : List.of("sunlitturrets", "SunlitTurrets", "battledrones", "BattleDrones", "/st ")) {
                 if (text.contains(old)) {
@@ -70,7 +75,7 @@ class PackagingTest {
         // a general plugin: money goes through any Vault economy, so no one server's own plugin is named
         List<String> found = new ArrayList<>();
         for (String root : List.of("src/main/resources", "src/main/java")) {
-            for (Path f : sources(root)) {
+            for (Path f : textSources(root)) {
                 if (Files.readString(f).contains("SunlitEconomy")) {
                     found.add(f.getFileName().toString());
                 }
