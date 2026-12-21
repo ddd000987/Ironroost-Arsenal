@@ -1,4 +1,4 @@
-# Ironroost 1.0.0
+# Ironroost 1.1.0
 
 [English](README.md) | 繁體中文
 
@@ -13,14 +13,24 @@
 > - 無人機改用 Vault 的錢或物品付費，不再用 BattleDrones 自己的 coins。
 > - 不匯入 SunlitTurrets 或 BattleDrones 的資料，伺服器從頭開始。
 > - 和 BattleDrones 一樣採用 GPL-3.0 授權，詳見 [NOTICE](NOTICE)。
+>
+> **槍械（1.1.0）是從 DeeCaaD 和 CJCrafter 的 [WeaponMechanics](https://github.com/WeaponMechanics/WeaponMechanics)
+> 合併而來**（4.3.1 版，MIT 授權，詳見 [NOTICE](NOTICE)）。和 WeaponMechanics 的差異：
+> - 是 Ironroost 的一部分，不是獨立插件：槍械和砲塔、無人機共用彈藥清單、保護插件掛鉤、商店、金錢設定和語言檔，指令是
+>   `/ir gun`，權限以 `ironroost.gun.` 開頭。
+> - 為 Paper 26.4 重寫，不用伺服器內部程式（NMS）、Kotlin 或封包；超過約 1.8 倍的放大只有在你裝了 PacketEvents 時才會用它。
+> - 有自己的設定檔（`guns/*.yml`，一把武器一個檔案）；WeaponMechanics 的設定檔不能直接拿來用。
+> - 內建十六種武器，附原創模型和 Ironroost 的資源包，由玩家自己安裝。
+> - 沒有帶過來的：圖案擴散、用經驗當彈藥、WeaponMechanics 自己的指令、資料庫、統計、API 和事件（Ironroost 有自己的
+>   四個槍械事件），以及 WorldGuard 自訂旗標。
 
 給 Paper 26.4 伺服器用的砲塔與無人機插件。玩家放下砲塔方塊，砲塔會自動攻擊射程內的目標。
 右鍵砲塔打開選單，可以設定要打玩家、怪物、動物還是其他生物，優先打誰，開關維和模式，
-管理信任名單、放彈藥、升級和修理。無人機會飛在主人身邊，用同一套彈藥和目標規則打附近的目標。
+管理信任名單、放彈藥、升級和修理。無人機會飛在主人身邊，用同一套彈藥和目標規則打附近的目標。1.1.0 起，玩家還可以拿槍、
+手榴彈、刀和急救針，一樣用同一套彈藥和保護規則。
 
-**目前狀態：1.0.0，第一個完整版本。** 兩個原版插件中計畫要保留的功能都做好了，有 841 項自動測試（另有 57 項連真的
-MySQL 8.0 和 MariaDB 10.11 資料庫跑）。目前只有一部分在真的伺服器上試過（見[已知限制](#已知限制)），請先在測試伺服器
-試過再放上正式伺服器。
+**目前狀態：1.1.0，新增槍械。** 1.0.0 的功能都還在，自動測試增加到 1,380 項以上。目前只有一部分在真的伺服器上試過，
+槍械還沒有（見[已知限制](#已知限制)），請先在測試伺服器試過再放上正式伺服器。
 
 ![Paper 26.4 測試伺服器上的 /ir status 畫面](docs/images/status.png)
 
@@ -38,17 +48,18 @@ MySQL 8.0 和 MariaDB 10.11 資料庫跑）。目前只有一部分在真的伺�
 4. [設定檔在哪裡、怎麼改](#設定檔在哪裡怎麼改)
 5. [config.yml 每個區塊在做什麼](#configyml-每個區塊在做什麼)
 6. [無人機](#無人機)
-7. [資料儲存與多台伺服器](#資料儲存與多台伺服器)
-8. [指令](#指令)
-9. [權限](#權限)
-10. [語言](#語言)
-11. [維和模式怎麼用](#維和模式怎麼用)
-12. [用錢升級和修理](#用錢升級和修理)
-13. [怎麼自訂砲塔種類](#怎麼自訂砲塔種類)
-14. [Placeholder（PlaceholderAPI）](#placeholderplaceholderapi)
-15. [給插件開發者](#給插件開發者)
-16. [從 SunlitTurrets 或 BattleDrones 換過來](#從-sunlitturrets-或-battledrones-換過來)
-17. [已知限制](#已知限制)
+7. [槍械](#槍械)
+8. [資料儲存與多台伺服器](#資料儲存與多台伺服器)
+9. [指令](#指令)
+10. [權限](#權限)
+11. [語言](#語言)
+12. [維和模式怎麼用](#維和模式怎麼用)
+13. [用錢升級和修理](#用錢升級和修理)
+14. [怎麼自訂砲塔種類](#怎麼自訂砲塔種類)
+15. [Placeholder（PlaceholderAPI）](#placeholderplaceholderapi)
+16. [給插件開發者](#給插件開發者)
+17. [從 SunlitTurrets 或 BattleDrones 換過來](#從-sunlitturrets-或-battledrones-換過來)
+18. [已知限制](#已知限制)
 
 ---
 
@@ -56,6 +67,9 @@ MySQL 8.0 和 MariaDB 10.11 資料庫跑）。目前只有一部分在真的伺�
 
 - **十種無人機**（`drones/*.yml`）：機槍、雷射、治療、火焰、閃電、火箭、迫擊砲、追蹤飛彈、護盾、傳送。無人機跟著
   主人，預設對付射程內的怪物；可以停在原地、用無人機遙控器手動瞄準，或叫它追著目標打。見[無人機](#無人機)。
+- **十六種手持武器**（`guns/*.yml`，1.1.0 新增）：突擊步槍、手槍、左輪、衝鋒槍、霰彈槍、精確射手步槍、狙擊槍、機槍、
+  火箭筒、四種手榴彈、空襲標記、戰鬥刀和急救針。有射擊模式、後座力、瞄準鏡、換彈、打頭打腳、雙持手槍、槍械商店和附原創
+  模型的資源包。見[槍械](#槍械)。
 - **十三種內建武器**（`weapons/*.yml`）。武器決定怎麼開火：傷害、射速、命中率、吃什麼彈藥、特效。砲塔和無人機種類
   指定用哪一種武器，武器的任何數值都能在種類檔裡另外改。
 - **五種內建砲塔**（每種一個 `turrets/*.yml` 檔案，數值都能改，每種都有 5 級）：
@@ -91,10 +105,12 @@ MySQL 8.0 和 MariaDB 10.11 資料庫跑）。目前只有一部分在真的伺�
 ## 安裝
 
 1. 確認伺服器是 **Paper 26.4**，Java 是 **25** 版。
-2. 把 `Ironroost-1.0.0.jar` 放進伺服器的 `plugins/` 資料夾。
+2. 把 `Ironroost-1.1.0.jar` 放進伺服器的 `plugins/` 資料夾。
 3. （要用錢升級或修理的話）也裝好 Vault 和經濟插件，見下一節。
 4. 重開伺服器。第一次開服會自動產生 `plugins/Ironroost/` 資料夾和所有設定檔。
-5. 給自己一座砲塔試試看：`/ir turret give 你的名字 burst`，放下去，右鍵打開選單。
+5. 給自己一座砲塔試試看：`/ir turret give 你的名字 burst`，放下去，右鍵打開選單。試槍的話：
+   `/ir gun give 你的名字 rifle` 和 `/ir gun ammo 你的名字 rifle-round 60`。
+6. （選用）把 `Ironroost-pack-1.1.0.zip` 給玩家，就能看到槍的模型、聽到槍聲。見[資源包](#資源包槍的模型和音效)。
 
 開服時如果設定檔有寫錯的地方，後台會列出來，插件會用預設值繼續跑，不會整個壞掉。
 
@@ -112,6 +128,10 @@ MySQL 8.0 和 MariaDB 10.11 資料庫跑）。目前只有一部分在真的伺�
 | Lands | 不用 | 有裝會自動接上：照主人在領地裡的角色權限（能不能打玩家、打動物），同領地、同國家的人不打 |
 | GriefPrevention | 不用 | 有裝會自動接上：設成禁止 PvP 的領地不打玩家，主人沒有容器權限的領地裡不打動物 |
 | Triton（或其他翻譯插件） | 不用 | 想讓每位玩家看自己的語言才需要 |
+| PacketEvents | 不用 | 只有想讓瞄準鏡放大超過約 1.8 倍、又不讓玩家變慢時才需要 |
+| HuskSync（或其他背包同步插件） | 不用 | 讓槍和子彈數跟著背包在伺服器之間同步 |
+
+不要在裝了 Ironroost 1.1.0 的伺服器上同時裝 WeaponMechanics：兩邊的槍會搶同樣的按鍵。
 
 什麼都不裝也能正常使用。沒裝 Vault 或經濟插件時，要付錢的地方會在選單上顯示「無法使用」，
 不會出錯，也不會讓人免費升級。
@@ -130,6 +150,8 @@ MySQL 8.0 和 MariaDB 10.11 資料庫跑）。目前只有一部分在真的伺�
 | `ammo.yml` | 彈藥種類：用哪種物品、一個物品算幾發、是不是只認 `/ir turret giveammo` 給的特製物品 |
 | `weapons/*.yml` | 一個檔案一種武器：開火方式、傷害、射擊間隔、命中率、彈藥、特效 |
 | `drones/*.yml` | 一個檔案一種無人機：外觀、飛行、用哪種武器、永遠不打哪些生物、血量、磨損、被摧毀後怎麼處理、每級數值 |
+| `guns/*.yml` | 一個檔案一種手持武器：物品、射擊模式、擴散、後座力、彈匣和換彈、瞄準鏡、傷害、爆炸、音效、商店價格。見[槍械](#槍械) |
+| `resourcepack/` | Ironroost 產生的槍械資源包（`Ironroost-pack.zip`），以及放你自己檔案的 `overrides/` |
 | `turrets/*.yml` | 一個檔案一種砲塔：方塊、名字、用哪種武器、每級數值、升級價錢；武器的任何數值都能在這裡另外改 |
 | `data/ironroost.db` | 已經放下的砲塔和其他資料（SQLite，見[資料儲存與多台伺服器](#資料儲存與多台伺服器)）。**不要手動改** |
 
@@ -311,6 +333,11 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
 （`max-out`）、靠權限給的群組（`permission-groups`）、副手交換鍵（`hotkey`）、血量和彈藥提醒（`warnings`）、擊殺訊息、
 新無人機要不要預設維和（`peacekeeping-default`）和無人機修理（`repair`）。見[無人機](#無人機)。
 
+### `guns`：手持武器
+
+槍械開關、友軍傷害、爆炸破壞方塊、空中慢速投射物上限、打到不同部位的傷害、修理、雙持、瞄準鏡怎麼放大，以及資源包。
+見[槍械](#槍械)。
+
 ### `menus.yml`
 每個選單頁的按鈕放哪一格（`slot`，從 0 開始、一排 9 格）、用什麼物品（`material`）、
 不同狀態的圖示（例如 `material-on`／`material-off`、`material-max`、`material-denied`），
@@ -385,6 +412,132 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 - 火箭、迫擊砲彈和飛彈在爆炸的地方由插件自己算傷害，只打無人機在那裡可以打的對象（爆炸時重新檢查）。只有在武器檔
   開了 `break-blocks` 或 `set-fire` 時才會用伺服器自己的爆炸，而且那個爆炸不會傷人。追蹤飛彈因此改成在 3 格內造成
   1～6 傷害；原版是靠伺服器的爆炸造成傷害。
+
+## 槍械
+
+1.1.0 新增。玩家可以拿手持槍械、手榴彈、戰鬥刀和急救針。每一種都是一個物品，在 `guns/` 裡各有一個檔案；彈匣裡剩幾發
+記在物品本身，所以槍械不會存進資料庫。槍械和砲塔、無人機共用同一份彈藥清單（`ammo.yml`）、同一套保護規則、同一個商店
+選單和金錢設定。
+
+### 武器一覽
+
+| 武器（`guns/` 檔名） | 特色 | 彈匣 | 彈藥 |
+| --- | --- | --- | --- |
+| 突擊步槍（`rifle`） | 全自動，F 切換成單發，1.5 倍瞄準鏡 | 30 | `rifle-round` |
+| 手槍（`pistol`） | 單發，可以雙手各拿一把 | 7 | `pistol-round` |
+| 左輪手槍（`revolver`） | 六發重彈、一發一發裝；子彈打到牆可以彈開一次；可以雙手各拿一把 | 6 | `pistol-round` |
+| 衝鋒槍（`smg`） | 全自動，F 切換成點放 | 32 | `pistol-round` |
+| 泵動霰彈槍（`shotgun`） | 一槍 10 顆彈丸，一顆一顆裝（開槍會中斷換彈） | 14 | `shotgun-shell` |
+| 精確射手步槍（`marksman-rifle`） | 三發點放，F 切換成單發；子彈最多穿過兩隻生物 | 15 | `rifle-round` |
+| 狙擊槍（`sniper`） | 單發；每按一次左鍵放大一段（1.5、4、10 倍），開槍後退出瞄準 | 5 | `sniper-round` |
+| 輕機槍（`lmg`） | 全自動，大彈鏈 | 75 | `rifle-round` |
+| 火箭筒（`rocket-launcher`） | 發射火箭，落地爆炸 | 1 | `rocket` |
+| 手榴彈（`grenade`） | 丟出去，會彈跳，引信燒完爆炸 | 一個物品一顆 | 不用 |
+| 集束手榴彈（`cluster-grenade`） | 丟出去，爆炸時灑出小炸彈，一秒後再爆 | 一個物品一顆 | 不用 |
+| 黏性手榴彈（`semtex`） | 黏在第一個打到的方塊或生物上，丟出後 2.5 秒爆炸 | 一個物品一顆 | 不用 |
+| 閃光彈（`flashbang`） | 丟出去，看得到爆炸的人會被致盲、暈眩，越近越久；沒有傷害 | 一個物品一顆 | 不用 |
+| 空襲標記（`airstrike`） | 丟出去，落點周圍會落下兩波炸彈 | 一個物品一顆 | 不用 |
+| 戰鬥刀（`knife`） | 刺正前方（3 格內），從背後刺傷害兩倍 | — | 不用 |
+| 急救針（`stim`） | 立刻補血，並給短暫的回復和加速；滿血時不會用掉 | 一個物品一支 | 不用 |
+
+突擊步槍、手槍、衝鋒槍、霰彈槍、狙擊槍、機槍、火箭筒和手榴彈的數值取自 WeaponMechanics 的 AK-47、.50 GS、Uzi、R9-0、
+AX-50、MG34、RPG-7 和 Grenade。每個數值（傷害、射速、擴散、後座力、彈匣、換彈時間、瞄準鏡、音效、價格）都能在武器的
+檔案裡改；把檔案複製一份換個檔名就是一把新武器。數值寫錯時會提示並改用安全的值；檔案沒辦法照寫的用（彈藥種類不存在、
+兩個動作用同一個鍵）時，會和其他檔案一樣讓這次重新讀取不生效，槍照原本的設定繼續用（見[設定檔在哪裡、怎麼改](#設定檔在哪裡怎麼改)）。
+
+### 按鍵
+
+| 按鍵 | 拿著槍時 |
+| --- | --- |
+| 右鍵 | 開槍（全自動槍按住連射）；丟手榴彈；打急救針 |
+| 左鍵 | 開鏡瞄準（再按一次退出；狙擊槍分三段放大）；用刀刺 |
+| 丟棄鍵（Q） | 換彈。手榴彈、刀和急救針不用換彈，Q 就是照原版丟出去 |
+| 換手鍵（F） | 切換射擊模式，只有多種模式的槍才會用到（突擊步槍、衝鋒槍、精確射手步槍） |
+
+每把武器的檔案都能把這些動作換到別的鍵（`shoot.trigger`、`scope.trigger`、`reload.trigger`、`shoot.mode-trigger`，
+以及切換彈藥種類用的 `reload.ammo-trigger`，預設是蹲下＋F）。同一個鍵分給兩個動作的檔案不會被載入。
+
+**槍和無人機的按鍵。** 無人機的快捷鍵是蹲下＋F。只有一種射擊模式的槍不會用到 F，拿著它時無人機快捷鍵照常能用。手上拿
+突擊步槍、衝鋒槍或精確射手步槍時，蹲下＋F 會變成切換射擊模式；要叫無人機時先換成別的物品。
+
+**雙手各拿一把槍。** 手槍和左輪手槍可以雙持（檔案裡寫了 `dual-wield: true`，任何槍的檔案都能設）。第二把槍要從背包放到
+副手，因為 F 不會把槍換到另一隻手。雙持時右鍵開主手的槍、左鍵開副手的槍、Q 兩把一起換彈，兩把都不能開鏡。在
+`config.yml` 把 `guns.dual-wield.enabled` 設成 `false` 可以整台伺服器關掉雙持。
+
+### 彈藥和槍械商店
+
+槍裝的是 `ammo.yml` 裡的彈藥物品，和砲塔、無人機用同一份清單，所以砲塔或無人機的檔案也能列這些子彈。一個物品就是一發。
+
+| 彈藥 | 物品 | 商店 |
+| --- | --- | --- |
+| `pistol-round` | 鐵粒 | 30 發 10 元 |
+| `rifle-round` | 金粒 | 30 發 15 元 |
+| `shotgun-shell` | 紅色染料 | 8 發 10 元 |
+| `sniper-round` | 海磷晶體 | 5 發 15 元 |
+| `rocket` | 煙火火箭 | 1 發 25 元 |
+
+玩家在槍械商店買槍、子彈和修理：輸入 `/ir gun shop`，或在 `/ir` 選單點槍的按鈕。價格寫在每把槍檔案的 `shop:` 和每種彈藥
+的 `shop:`，可以收錢、收物品或兩者都收。收錢需要 Vault 和經濟插件；沒有的話用錢買的東西付不了，用物品買的照常可以。
+商店收到的錢和其他商店一樣轉到 `money.income-account`。槍的檔案也可以改成每發扣錢不用子彈（`ammo: money` 加上
+`reload.money-per-round`），或完全不用彈藥（`ammo: none`）。
+
+內建的槍都不會磨損（`durability: 0`）。檔案裡設了 `durability:` 的槍每開一槍扣一點，到 0 就不能開槍，但不會壞掉消失；
+玩家可以在商店或用 `/ir gun repair` 修理，價格照 `guns.repair` 的設定。
+
+### 資源包（槍的模型和音效）
+
+Ironroost 會產生一個資源包，裡面有每把內建武器的原創模型和槍聲（目前是挑選過的原版音效，資源包沒有自己錄的聲音）：`plugins/Ironroost/resourcepack/Ironroost-pack.zip`，
+每次開服和 `/ir reload` 都會重新產生。每次發版也會附上同一個包 `Ironroost-pack-<版本>.zip`。
+
+**由玩家自己安裝。** 預設（`delivery: none`）Ironroost 不送資源包，也不開任何連接埠。把 zip 給玩家，玩家在 Minecraft 裡打開
+**選項 → 資源包 → 開啟資源包資料夾**，把 zip 放進去，再把 *Ironroost* 移到已選取的資源包。槍械以裝了資源包的體驗為主，
+但沒裝也都能用：
+
+- 沒裝的玩家看到的是各自不同的原版物品（突擊步槍是鐵鋤、手槍是石鋤、手榴彈是火焰彈等），聽到的是原版音效。
+- 裝了的玩家看到槍的模型，聽到資源包的槍聲。預設 `sounds: both` 會兩種聲音都播，資源包把槍借用的少見原版音效靜音，所以
+  每個玩家只會聽到其中一種。裝了資源包的玩家在任何地方都聽不到那幾個原版音效（殭屍敲鐵門、終界龍的火球、寶庫的擋板、
+  女巫丟藥水、凋零的頭顱）。
+
+其他送包方式（`config.yml` 的 `guns.resource-pack`）：
+
+| `delivery` | 效果 |
+| --- | --- |
+| `none`（預設） | 什麼都不送。玩家自己裝 zip，或由你把裡面的檔案合併進伺服器自己的資源包 |
+| `url` | 你把 zip 上傳到玩家能直接下載的地方並填 `url`，玩家進服時會收到 |
+| `self-host` | Ironroost 用一個小網頁伺服器在 `self-host.port`（8163）提供 zip；要開放這個連接埠，在 Velocity 或 BungeeCord 後面要填 `public-address` |
+
+放進 `plugins/Ironroost/resourcepack/overrides/` 的檔案會取代資源包裡相同路徑的檔案，或加入新檔案。`/ir gun pack status`
+顯示 zip、它的 SHA-1，以及 Ironroost 有送包時每個玩家有沒有載入；`/ir gun pack rebuild` 重新產生（內容有變就送新的）。
+
+**依動作切換的模型**（`state-models`，預設關）。打開後，手上的槍在換彈、開鏡、沒子彈或拿著衝刺時會換成另一個模型
+（資源包裡內建武器共有 37 個）。預設關是因為每換一次都要改寫手上的物品，沒裝資源包的玩家每次都會看到手晃一下。所有玩家
+都裝了資源包時再打開。`model-mode: item-model` 讓槍直接用資源包的模型，沒裝的玩家會看到缺模型的方塊；除非強制裝資源包，
+請維持預設的 `custom-model-data`。
+
+### 瞄準鏡和放大
+
+`guns.zoom.method` 決定瞄準鏡怎麼放大。預設 `auto`：有裝 PacketEvents 就用它放大（最多 10 倍、不會變慢），沒有的話就讓
+玩家稍微變慢來放大（最多約 1.8 倍，所以狙擊槍的 4 倍和 10 倍會停在這裡）。`/ir status` 會列出目前方式到不了的瞄準鏡。
+要求夜視的瞄準鏡在開鏡時會有夜視。
+
+### 需要知道的事
+
+- **急救針和禁止回血的插件。** 會補血的急救針在用掉之前會發出伺服器的回血事件（`EntityRegainHealthEvent`），所以戰鬥中
+  禁止回血的插件攔得下來。被攔下時玩家留著急救針、不會得到任何效果，並會看到一則訊息。
+- **穿透和反彈的子彈比較耗效能。** 槍檔案裡的 `pierce.entities`（最多 32）和 `ricochet.max-bounces`（最多 16）會讓每顆子彈
+  飛得更遠、檢查更多東西。內建的精確射手步槍（穿 2 隻）和左輪（彈 1 次）沒問題；全自動槍設很高、又很多玩家同時開槍時，
+  可能讓伺服器變慢。`max-projectiles-in-air`（200）在這裡幫不上忙，因為它只算飛得夠慢、看得到的東西：火箭、手榴彈和
+  `projectile-speed` 低於 60 的槍。滿了的時候那一槍不會發射，也什麼都不扣。
+- **友軍傷害**預設關：槍不會傷到開槍者的城鎮、國家、盟友、隊伍、無人機好友名單和他們的寵物（`guns.friendly-fire`）。在
+  關掉 PvP 的地方，槍也不會打到玩家，用的是和砲塔相同的保護插件掛鉤。
+- **爆炸不會破壞方塊**，除非打開 `guns.block-damage`。打開後只有丟的人能蓋東西的地方才會破壞，有內容物的方塊（箱子等）
+  不會壞，每把槍的檔案設定方塊多久後復原。
+- **多台伺服器。** 槍跟著玩家的背包同步（HuskSync 之類的插件）。玩家停火、換物品、打開背包或離線時，Ironroost 會把剩下的
+  子彈寫回槍上，而且比 HuskSync 先啟用，確保子彈數先存好。
+- **不要在同一台伺服器裝 WeaponMechanics**：兩邊會搶同樣的按鍵。裝了的話 `/ir status` 會警告。
+- `guns.enabled: false` 可以整台伺服器關掉槍械；槍物品原封不動，打開後照常能用。
+- 從 1.0.0 升級時，新的 `config.yml` 設定、彈藥種類、語言檔文字和 `guns/` 檔案會自動補上，不會改動你設過的值。刪掉的
+  內建槍檔案不會再被放回來。
 
 ---
 
@@ -466,7 +619,13 @@ Ironroost 0.1～0.3 把砲塔存在 `data/turrets.yml`。這一版第一次啟�
 | `/ir drone group <玩家> <群組>` | 把玩家放進無人機群組（`default` 是移出） | `ironroost.drone.command.group`（OP） |
 | `/ir drone prune` | 清掉世界裡沒有對應無人機的殘留身體 | `ironroost.drone.command.prune`（OP） |
 | `/ir drone controller [玩家]` | 給無人機遙控器 | `ironroost.drone.command.controller`（OP） |
-| `/ir reload` | 重新讀取所有設定 | `ironroost.turret.command.reload`（OP） |
+| `/ir gun list` | 列出這台伺服器的槍 | `ironroost.gun.command.list`（所有人） |
+| `/ir gun shop` | 打開槍械商店（槍、子彈、修理） | `ironroost.gun.shop`（所有人） |
+| `/ir gun repair` | 修理手上磨損的槍 | `ironroost.gun.repair`（所有人） |
+| `/ir gun give <玩家> <槍> [數量]` | 給槍（彈匣裝滿） | `ironroost.gun.command.give`（OP） |
+| `/ir gun ammo <玩家> <彈藥> [數量]` | 給彈藥物品 | `ironroost.gun.command.giveammo`（OP） |
+| `/ir gun pack [status\|rebuild]` | 查看槍械資源包和誰載入了，或重新產生 | `ironroost.gun.command.pack`（OP） |
+| `/ir reload` | 重新讀取所有設定（包含槍的檔案） | `ironroost.turret.command.reload`（OP） |
 | `/ir status` | 版本、儲存方式、資料庫連線、共用資料庫的其他伺服器、偵測到哪些選配插件 | `ironroost.command.status`（OP） |
 | `/ir migrate-storage sqlite mysql <伺服器名稱>` | 把所有資料從 SQLite 複製到 MySQL／MariaDB（只能在後台、沒有人上線時） | 後台 |
 
@@ -513,10 +672,17 @@ Ironroost 0.1～0.3 把砲塔存在 `data/turrets.yml`。這一版第一次啟�
 | `ironroost.drone.costs.free` | 停住、追擊、換無人機不用付錢（種類檔的 `costs:`） | 沒有人 |
 | `ironroost.drone.group.<群組>` | 屬於 `drones.permission-groups` 列出的群組 | 沒有人 |
 | `ironroost.drone.bypass.limit` | 到了 `drones.max-out` 還是能叫出無人機 | OP |
+| `ironroost.gun.use` | 使用槍械 | 所有人 |
+| `ironroost.gun.type.all` | 使用每一種槍 | 所有人 |
+| `ironroost.gun.type.<槍>` | 使用某一種槍（設成 false 可以禁止某一種） | 跟著 `type.all` |
+| `ironroost.gun.shop.all` | 在槍械商店買每一種槍 | 所有人 |
+| `ironroost.gun.shop.<槍>` | 買某一種槍（設成 false 可以讓某人在商店看不到這種） | 跟著 `shop.all` |
+| `ironroost.gun.ammo.infinite` | 你的槍開槍不扣彈匣 | 沒有人 |
+| `ironroost.gun.repair.free` | 修槍不用付錢 | 沒有人 |
 | `ironroost.command.status` | 使用 `/ir status` | OP |
 | `ironroost.admin` | 管理員：開任何砲塔的選單、改鎖住的選項、拆任何砲塔、修任何砲塔、用所有指令 | OP |
 
-`ironroost.admin` **不包含** `ironroost.bypass`、`upgrade.free`、`repair.free`、`ammo.infinite`、`drone.ammo.infinite.*`、`drone.upgrade.free`、`drone.repair.free`、`drone.costs.free` 和 `limit.*`，
+`ironroost.admin` **不包含** `ironroost.bypass`、`upgrade.free`、`repair.free`、`ammo.infinite`、`drone.ammo.infinite.*`、`drone.upgrade.free`、`drone.repair.free`、`drone.costs.free`、`gun.ammo.infinite`、`gun.repair.free` 和 `limit.*`，
 這些要另外給，免得管理員一不小心就不會被打、升級不用錢。
 
 指令的權限見上一節的表格。
@@ -689,17 +855,24 @@ levels:
 | `%ironroost_drone_group%` | 玩家的無人機群組 |
 | `%ironroost_drones_unlocked%` | 玩家擁有幾種無人機 |
 | `%ironroost_turrets%` | 玩家在這台伺服器有幾座砲塔 |
+| `%ironroost_gun%` / `%ironroost_gun_name%` | 主手那把槍的種類代號／名稱（沒拿槍時是空的） |
+| `%ironroost_gun_ammo_left%` / `%ironroost_gun_magazine%` | 彈匣裡剩幾發／最多裝幾發（手榴彈和急救針：這疊有幾個／1） |
+| `%ironroost_gun_ammo_type%` / `%ironroost_gun_ammo_available%` | 裝的彈藥名稱／玩家身上還能再裝幾發（不用彈藥的武器是空的） |
+| `%ironroost_gun_reloading%` | 正在換彈時是 `true` |
+| `%ironroost_gun_mode%` | 射擊模式，用伺服器的語言顯示 |
+| `%ironroost_gun_durability%` / `_durability_max` / `_durability_percent` | 磨損程度（不會磨損的槍是空的） |
 
 ---
 
 ## 給插件開發者
 
 其他插件可以透過 `tw.sunlittown.ironroost.api.IronroostApi.get()` 使用 Ironroost（把 Ironroost 加進 `softdepend`）：讀取
-玩家的無人機和砲塔、加入自己的無人機武器（`registerDroneWeapon`，實作 `tw.sunlittown.ironroost.api.weapon.CustomDroneWeapon`；
+玩家的無人機、砲塔和槍、加入自己的無人機武器（`registerDroneWeapon`，實作 `tw.sunlittown.ironroost.api.weapon.CustomDroneWeapon`；
 目標由 Ironroost 挑，武器用 `shot.fired()` 回報的每一次動作由 Ironroost 扣彈，傷害透過 `shot.strike` 以主人的名義造成），
 以及監聽 `tw.sunlittown.ironroost.api.event` 裡的事件：放置和拆除砲塔、開火、命中、擊殺、購買無人機、升級無人機和砲塔
-（購買和升級可以取消，取消就不會扣任何東西）、玩家的無人機資料載入完成。外掛需要的東西都在 `tw.sunlittown.ironroost.api`
-底下；其他套件是 Ironroost 自己的，任何版本都可能變。API 有自己的版本（`IronroostApi.VERSION`，目前 1.0）；小版本只會新增東西。
+（購買和升級可以取消，取消就不會扣任何東西）、玩家的無人機資料載入完成，以及槍的開火、命中、擊殺和換彈（`GunShootEvent`、
+`GunHitEvent`、`GunKillEvent`、`GunReloadEvent`）。外掛需要的東西都在 `tw.sunlittown.ironroost.api`
+底下；其他套件是 Ironroost 自己的，任何版本都可能變。API 有自己的版本（`IronroostApi.VERSION`，目前 1.1，槍械是 1.1 加的）；小版本只會新增東西。
 目前還沒有新增砲塔武器的 API。完整說明和範例在 [docs/API.md](docs/API.md)（英文）。
 
 ---
@@ -749,6 +922,10 @@ levels:
 
 ## 已知限制
 
+- 槍械（1.1.0）只用模擬的伺服器自動測試過，還沒在真的伺服器上試：遊戲裡的樣子、聲音和手感，資源包在真的客戶端上，
+  PacketEvents 放大，HuskSync 跨伺服器，以及很多玩家同時開槍時伺服器的速度。實服測試清單在 `docs/real-server-test-g04.md`
+  到 `-g08.md`，`docs/acceptance-1.1.md` 列出每個測試涵蓋什麼。`walkspeed` 放大方式還沒在真的客戶端試過。
+- 慢速子彈和丟出去的東西（手榴彈、火箭）是分開算 `max-projectiles-in-air` 的，兩種同時在空中時最多可能到上限的兩倍。
 - 0.7.0（砲塔和機槍無人機）已經在真的 Paper 26.4 測試伺服器上試過。0.8.0 新加的九種無人機、0.9.0 新加的商店、
   等級、選單、placeholder 和 API，以及 1.0.0 的修改，只用模擬的伺服器自動測試（841 項全部通過），以及連真的
   MySQL 8.0.46 和 MariaDB 10.11.14 資料庫測試（各 898 項，含兩三個插件共用一個資料庫），還沒在真的伺服器上試過。

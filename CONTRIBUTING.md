@@ -10,15 +10,17 @@ You need JDK 25 and Maven.
 mvn package
 ```
 
-If `repo.papermc.io` or PlaceholderAPI's repository can't be reached, run `build-support/build-deps.sh` first. It builds
-`paper-api 26.4` from Paper's public source, and PlaceholderAPI 2.12.4 (as `me.clip:placeholderapi:2.12.4-local`, the
-same commit BattleDrones used) from its source, into your local Maven repository; then run `mvn package`. Both are
-`provided` dependencies, never packed in the jar. The result is
+If `repo.papermc.io`, PlaceholderAPI's or PacketEvents' repository can't be reached, run `build-support/build-deps.sh`
+first. It builds `paper-api 26.4` from Paper's public source, PlaceholderAPI 2.12.4 (as
+`me.clip:placeholderapi:2.12.4-local`, the same commit BattleDrones used) and the PacketEvents 2.15.1 API (as
+`com.github.retrooper:packetevents-api:2.15.1-local`, only for the optional scope zoom hook) from their sources, into
+your local Maven repository; then run `mvn package`. All three are `provided` dependencies, never packed in the jar.
+Some machines default to an older JDK: point `JAVA_HOME` at JDK 25 before running the script and Maven. The result is
 `target/Ironroost-<version>.jar`.
 
 ## Tests
 
-`mvn test` runs only the tests (910 at the time of writing). They run on a simulated server
+`mvn test` runs only the tests (1,385 at the time of writing). They run on a simulated server
 (`testkit/FakePlatform`), not a real Paper server, with SQLite in a temporary folder.
 
 The tests tagged `mysql` (57 at the time of writing) need a real MySQL or MariaDB server and only run with
@@ -55,6 +57,22 @@ own tests:
 | M09 | Shop, upgrades, menus, commands, Vault costs, PlaceholderAPI, public API |
 | M10 | Integration, documentation and the 1.0 release |
 
+Version 1.1 adds hand-held guns, merged from WeaponMechanics 4.3.1 (MIT), in phases with their own tests and an
+independent review after each one:
+
+| Phase | Content |
+| --- | --- |
+| G00 | Baseline and probes: the file-by-file inventory of WeaponMechanics (`docs/gun-inventory.md`), view rotation, zoom and resource pack API probes, MIT notice |
+| G01 | Gun skeleton: gun types from `guns/*.yml`, gun items and identity, keys and situations, `/ir gun give` and `list` |
+| G02 | Shooting and damage: fire modes, spread, instant and flying bullets, hit zones, dropoff, armour wear, protection |
+| G03 | Magazines and reloading, the action (slide, pump, lever, revolver), shared ammo, money ammo, write-back, dupe safety |
+| G04 | Recoil, view kick, scopes (attribute, walk speed or PacketEvents zoom), night vision |
+| G04R | The resource pack: original models, item definitions, pack sounds, three ways of delivery, pack state |
+| G05 | Explosions, throwables, block damage with regeneration, rockets |
+| G06 | Gun shop, money and item prices, durability and repair, placeholders, API 1.1 and the four gun events |
+| G07a / G07b | Knife, stim, flashbang, cluster grenade, airstrike, sticky grenade, piercing and glancing bullets, guns hitting drones; dual wielding and state models |
+| G08 | Leftovers from the reviews, the 1.1 acceptance matrix, documentation, the 1.1.0 release |
+
 ## Project structure
 
 Source: `src/main/java/`.
@@ -84,6 +102,33 @@ Source: `src/main/java/`.
   (`GunsCore#registerParts`). Gun items keep their `GunStack` in persistent data (`GunItemData`); `GunIdentities` gives a
   copied gun a new id so two guns never share a magazine. Everything from the server goes through `GunPort`
   (`BukkitGunPort`; tests use `testkit/FakeGunPort`), and `GunListener` turns server events into keys.
+  - One path for every weapon: `GunFiring` fires, throws, stabs and injects (it alone calls `GunShootEvent`, takes the
+    round and the wear, and heals), `GunReloading` runs reloads and the action, `GunScoping` zooms. A weapon has no
+    damage or ammo code of its own; `WeaponMatrixGunTest` checks this in the source.
+  - Sub-packages: `shoot/` (fire rate, spread, recoil), `reload/` (reload plan and phases, the action, `AmmoPouch` over
+    the shared ammo catalogue), `scope/` (`ZoomDriver` with the attribute, walk speed and PacketEvents methods;
+    `hooks/PacketEventsZoom` is the only class that touches PacketEvents, after checking it is installed),
+    `projectile/` (`Bullet`, `BulletFlights` with the `max-projectiles-in-air` cap, piercing and glancing), `damage/`
+    (hit zones and `GunDamage`, through the same protection filters and `DamageSource` as units), `explode/`
+    (explosion shape, exposure, throwables, sticky and bouncing things, block damage and regeneration) and `pack/`.
+  - Gun file sections: `GunType` holds the parsed specs (`ShootSpec`, `ReloadSpec`, `ScopeSpec`, `MeleeSpec`,
+    `InjectionSpec`, `DualWieldSpec`...). Bundled gun files have their own `config-version` (`GunFiles` upgrades a
+    bundled file only where the old value was unchanged) and are written once (`data/bundled-guns.txt`).
+  - State on the item: the magazine is kept in `GunHolder` while firing and written onto the item
+    (`write-back-idle-ticks`, slot change, inventory, drop, death, quit). The quit listener runs at `LOWEST` and
+    `plugin.yml` has `loadbefore: [HuskSync]`, so the rounds are written before an inventory sync plugin saves.
+  - Dual wielding (`GunsCore#dropKey`, `DualWieldSpec`) and state models (`GunsCore` picks reload > aim > empty >
+    sprint; `ModelMode`) were added in G07b.
+- `tw/sunlittown/ironroost/gun/pack/`: the gun resource pack. `PackBuilder` builds `Ironroost-pack.zip` from the
+  files under `src/main/resources/resourcepack/` (listed in its `index.txt`), then the server's `overrides/`, then the
+  generated `pack.mcmeta` and item definitions (`ItemDefinitions`, every one with `hand_animation_on_swap: false`).
+  Entries are sorted with a fixed time, so the same files always give the same SHA-1. `GunPackService` builds it on
+  start and reload, sends it (`url`, or `self-host` through `SelfHostServer`, which only answers
+  `GET /Ironroost-pack.zip`) and tracks each player's answer for `/ir gun pack status` and per-player sounds.
+  The models and textures are original and are written by `build-support/gun-assets/generate.py`
+  (`python3 build-support/gun-assets/generate.py src/main/resources/resourcepack`; running it again gives the same
+  bytes). Add a new weapon's model there, list every new file in `index.txt` and credit it in
+  `resourcepack/CREDITS.md`; `AssetCreditsTest` checks all three agree.
 - `tw/sunlittown/ironroost/weapon/`: weapons and unit types, shared by turrets and drones. `WeaponRegistry`
   holds the behaviors (registered once: `hitscan`, `siege`, `slowness`, `healing`) and the weapons read from
   `weapons/*.yml` by `WeaponLoader`. A behavior says which kinds of unit may carry it (`WeaponBehavior.kinds()`);
@@ -329,6 +374,13 @@ Source: `src/main/java/`.
 - Bundled types and list entries: `data/bundled-types.txt` and `data/bundled-list-entries.txt` remember
   which bundled type files, ammo kinds and limit tiers were already added, so later versions add new
   ones once and ones the server owner deleted don't come back.
+- Gun tests live in `src/test/java/tw/sunlittown/ironroost/gun/` (and `gun/pack/`), one class per feature
+  (`ShootModeTest`, `ReloadTest`, `ScopeTest`, `ExplosionShapeTest`, `GunShopTest`, `StateModelTest`...) plus one
+  class per review (`G05ReviewTest`, `G08aReviewTest`...) for the defects each review found. `WeaponMatrixGunTest`
+  runs every bundled weapon through the same checks. `G08bAcceptanceTest` and the older tests together cover the 1.1
+  acceptance matrix; `docs/acceptance-1.1.md` maps each case (V01 to V16) to its tests and says which can only be
+  checked on a real server (`docs/real-server-test-g04.md` to `-g08.md`). `GunInventoryDocTest` keeps
+  `docs/gun-inventory.md` adding up.
 - Release checks: `ReleaseChecksTest` checks that every command has English and Chinese help and a
   permission, every permission used in code is in `plugin.yml`, admins have every admin permission,
   denial messages exist in both languages, both language files have the same keys and every bundled
@@ -346,9 +398,12 @@ Source: `src/main/java/`.
 3. Check the jar (`target/Ironroost-<version>.jar`): one `plugin.yml` with the right version, only
    `tw/sunlittown/**` classes (no Paper API, PlaceholderAPI, database drivers, bStats, test classes or stand-ins;
    `PackagingTest` checks part of this), and the bundled files (`config.yml`, `ammo.yml`, `menus.yml`, `lang/`,
-   `weapons/`, `turrets/`, `drones/`).
+   `weapons/`, `turrets/`, `drones/`, `guns/`, `resourcepack/`). Since 1.1 also: no Kotlin, NMS or PacketEvents
+   classes in it, the MIT licence text of WeaponMechanics and MechanicsCore under `licenses/`, and every resource pack
+   file credited in `CREDITS.md`.
 4. Try the jar on a test server with the checklists in `docs/real-server-test-*.md`.
-5. Tag `v<version>` and create a GitHub release with the jar attached. Write the changes in the release notes
+5. Tag `v<version>` and create a GitHub release with the jar and the resource pack (`Ironroost-pack-<version>.zip`,
+   the zip the plugin builds with the default settings) attached. Write the changes in the release notes
    themselves, not only a link: English in the top half, Traditional Chinese in the bottom half
    (`docs/release-notes/` keeps each version's notes).
 6. `docs/release-checklist.md` is the plan's pre-release checklist (section 11.1), filled in for the last release.

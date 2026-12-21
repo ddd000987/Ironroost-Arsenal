@@ -1,4 +1,4 @@
-# Ironroost 1.0.0
+# Ironroost 1.1.0
 
 English | [繁體中文](README.zh-TW.md)
 
@@ -13,16 +13,28 @@ English | [繁體中文](README.zh-TW.md)
 > - Drones will pay with Vault money or items instead of BattleDrones' own coins.
 > - Data from SunlitTurrets or BattleDrones is not imported: servers start fresh.
 > - Licensed under GPL-3.0, like BattleDrones. See [NOTICE](NOTICE).
+>
+> **The guns (1.1.0) are merged from [WeaponMechanics](https://github.com/WeaponMechanics/WeaponMechanics)** by DeeCaaD
+> and CJCrafter (version 4.3.1, MIT; see [NOTICE](NOTICE)). Differences from WeaponMechanics:
+> - Part of Ironroost, not a separate plugin: guns share the ammo list, protection hooks, shop, money settings and
+>   language files with turrets and drones, and use `/ir gun` and `ironroost.gun.` permissions.
+> - Rewritten for Paper 26.4 without server internals (NMS), Kotlin or packets; zooming further than about 1.8x uses
+>   PacketEvents only if you install it.
+> - Its own config files (`guns/*.yml`, one file per weapon); WeaponMechanics' files can't be used as they are.
+> - Sixteen bundled weapons with original models and an Ironroost resource pack that players install themselves.
+> - Not brought over: image spread patterns, experience as ammo, WeaponMechanics' own commands, database, statistics,
+>   API and events (Ironroost has four gun events of its own), and WorldGuard custom flags.
 
 A turret and drone plugin for Paper 26.4 servers. Players place a turret block and the turret attacks
 targets in range on its own. Right-clicking a turret opens its menu, where the owner chooses whether it
 attacks players, monsters, animals or other mobs, who it attacks first, turns peacekeeping on or off,
 manages the trusted list, loads ammo, upgrades and repairs it. Drones fly beside their owner and shoot
-nearby targets with the same ammo and targeting rules.
+nearby targets with the same ammo and targeting rules. Since 1.1.0, players can also carry guns, grenades, a knife and
+stims that use the same ammo and protection rules.
 
-**Status: 1.0.0, the first complete version.** Every feature of both original plugins that was planned is in, with
-841 automated tests (plus 57 more against real MySQL 8.0 and MariaDB 10.11 databases). Only part of it has been tried
-on a real server so far (see [Known limits](#known-limits)), so try it on a test server before a live one.
+**Status: 1.1.0, adds guns.** Everything of 1.0.0 is still there, now with more than 1,380 automated tests. Only part
+of it has been tried on a real server so far, and the guns not yet (see [Known limits](#known-limits)), so try it on a
+test server before a live one.
 
 ![The /ir status page on a Paper 26.4 test server](docs/images/status.png)
 
@@ -40,17 +52,18 @@ This guide is written for server owners and needs no programming.
 4. [Where the files are and how to edit them](#where-the-files-are-and-how-to-edit-them)
 5. [What each config.yml section does](#what-each-configyml-section-does)
 6. [Drones](#drones)
-7. [Storage and several servers](#storage-and-several-servers)
-8. [Commands](#commands)
-9. [Permissions](#permissions)
-10. [Languages](#languages)
-11. [Peacekeeping](#peacekeeping)
-12. [Paying money for upgrades and repairs](#paying-money-for-upgrades-and-repairs)
-13. [Making your own turret types](#making-your-own-turret-types)
-14. [Placeholders (PlaceholderAPI)](#placeholders-placeholderapi)
-15. [For plugin developers](#for-plugin-developers)
-16. [Coming from SunlitTurrets or BattleDrones](#coming-from-sunlitturrets-or-battledrones)
-17. [Known limits](#known-limits)
+7. [Guns](#guns)
+8. [Storage and several servers](#storage-and-several-servers)
+9. [Commands](#commands)
+10. [Permissions](#permissions)
+11. [Languages](#languages)
+12. [Peacekeeping](#peacekeeping)
+13. [Paying money for upgrades and repairs](#paying-money-for-upgrades-and-repairs)
+14. [Making your own turret types](#making-your-own-turret-types)
+15. [Placeholders (PlaceholderAPI)](#placeholders-placeholderapi)
+16. [For plugin developers](#for-plugin-developers)
+17. [Coming from SunlitTurrets or BattleDrones](#coming-from-sunlitturrets-or-battledrones)
+18. [Known limits](#known-limits)
 
 ---
 
@@ -59,6 +72,10 @@ This guide is written for server owners and needs no programming.
 - **Ten drone types** (`drones/*.yml`): machine gun, laser, healing, flamethrower, lightning, rocket, mortar,
   F&F missile, shield generator and teleport. A drone follows its owner and, by default, attacks monsters in range;
   it can be parked, aimed by hand with a drone controller, or sent after a target. See [Drones](#drones).
+- **Sixteen hand-held weapons** (`guns/*.yml`, new in 1.1.0): assault rifle, pistol, revolver, submachine gun, shotgun,
+  marksman rifle, sniper rifle, machine gun, rocket launcher, four kinds of grenade, an airstrike marker, a knife and a
+  stim. Fire modes, recoil, scopes, reloading, head and leg hits, pistols in both hands, a gun shop and a resource pack
+  with original models. See [Guns](#guns).
 - **Thirteen bundled weapons** (`weapons/*.yml`). A weapon says how a unit fires: damage, shots per second, accuracy,
   ammo, effects. Turret and drone types name a weapon and can change any of its values.
 - **Five bundled turret types** (one `turrets/*.yml` file each, every value can be changed, 5 levels each):
@@ -106,10 +123,13 @@ This guide is written for server owners and needs no programming.
 ## Installing
 
 1. Check that the server runs **Paper 26.4** on **Java 25**.
-2. Put `Ironroost-1.0.0.jar` in the server's `plugins/` folder.
+2. Put `Ironroost-1.1.0.jar` in the server's `plugins/` folder.
 3. (Only to charge money for upgrades or repairs) install Vault and an economy plugin too. See the next section.
 4. Restart the server. The first start creates `plugins/Ironroost/` with every config file.
-5. Give yourself a turret to try: `/ir turret give <your name> burst`, place it and right-click it.
+5. Give yourself a turret to try: `/ir turret give <your name> burst`, place it and right-click it. For a gun:
+   `/ir gun give <your name> rifle` and `/ir gun ammo <your name> rifle-round 60`.
+6. (Optional) Give players `Ironroost-pack-1.1.0.zip` for the gun models and sounds. See
+   [The resource pack](#the-resource-pack-gun-models-and-sounds).
 
 If a config file has a mistake, the console lists it at startup and the plugin carries on with the
 default value rather than failing.
@@ -128,6 +148,10 @@ default value rather than failing.
 | Lands | No | Hooked in automatically: follows the owner's role in a land (attacking players, attacking animals) and spares land and nation members |
 | GriefPrevention | No | Hooked in automatically: spares players in claims kept free of PvP and animals in claims where the owner has no container trust |
 | Triton (or another translation plugin) | No | Only if you want each player to see their own language |
+| PacketEvents | No | Only for scopes that zoom further than about 1.8x without slowing the player down |
+| HuskSync (or another inventory sync plugin) | No | Carries guns and their rounds between servers with the inventory |
+
+Don't install WeaponMechanics on the same server as Ironroost 1.1.0: both use the same keys for guns.
 
 The plugin works with none of them. Without Vault or an economy plugin, anything that costs money shows
 as unavailable in the menu. Nothing breaks and nobody upgrades for free.
@@ -147,6 +171,8 @@ Everything is in `plugins/Ironroost/`:
 | `weapons/*.yml` | One file per weapon: how it fires, damage, cooldown, accuracy, ammo, effects |
 | `turrets/*.yml` | One file per turret type: block, the weapon it uses, stats per level, upgrade costs. It can change any value of its weapon |
 | `drones/*.yml` | One file per drone type: look, flight, the weapon it uses, targets it never shoots, health, wear, what happens when it is destroyed, stats per level |
+| `guns/*.yml` | One file per hand-held weapon: item, fire modes, spread, recoil, magazine and reload, scope, damage, explosion, sounds, shop price. See [Guns](#guns) |
+| `resourcepack/` | The gun resource pack Ironroost builds (`Ironroost-pack.zip`) and `overrides/` for your own files |
 | `data/ironroost.db` | Placed turrets and other data (SQLite; see [Storage and several servers](#storage-and-several-servers)). **Don't edit by hand** |
 
 After editing any file, run `/ir reload` in game. There is no need to restart. Turrets already placed
@@ -359,6 +385,11 @@ pursuing drone flies around its target. Also: how many drones may be out at once
 permission (`permission-groups`), the swap-hands key (`hotkey`), health and ammo warnings (`warnings`), the kill
 message, whether new drones keep the peace (`peacekeeping-default`) and drone repairs (`repair`). See [Drones](#drones).
 
+### `guns`: hand-held weapons
+
+Guns on or off, friendly fire, explosions breaking blocks, the most slow projectiles in the air, how hits hurt by
+body part, repairs, holding two guns, how scopes zoom, and the resource pack. See [Guns](#guns).
+
 ### `menus.yml`
 For each menu page, each button's slot (`slot`, from 0, 9 per row), item (`material`), icons for
 different states (for example `material-on` / `material-off`, `material-max`, `material-denied`), and
@@ -446,6 +477,153 @@ uses a little durability.
   there (checked again at the blast). The server's own explosion is only used when `break-blocks` or `set-fire` is
   turned on in the weapon file, and then it hurts nobody. The F&F missile now deals 1 to 6 damage within 3 blocks
   this way; the original did its damage with the server's explosion.
+
+## Guns
+
+New in 1.1.0. Players can carry hand-held guns, grenades, a knife and stim injections. Each one is an item with its
+own file in `guns/`, and its rounds are kept on the item itself, so nothing about guns is stored in the database. The
+guns use the same ammo list (`ammo.yml`), protection rules, shop menu and money settings as turrets and drones.
+
+### The weapons
+
+| Weapon (`guns/` file) | What it does | Rounds | Ammo |
+| --- | --- | --- | --- |
+| Assault Rifle (`rifle`) | Fully automatic, F switches to single shots, 1.5x scope | 30 | `rifle-round` |
+| Pistol (`pistol`) | Single shots, can be held in both hands | 7 | `pistol-round` |
+| Revolver (`revolver`) | Six heavy rounds loaded one at a time; a bullet can glance off a wall once; can be held in both hands | 6 | `pistol-round` |
+| Submachine Gun (`smg`) | Fully automatic, F switches to bursts | 32 | `pistol-round` |
+| Pump Shotgun (`shotgun`) | Ten pellets a shot, loaded one shell at a time (firing stops the reload) | 14 | `shotgun-shell` |
+| Marksman Rifle (`marksman-rifle`) | Three-round bursts, F for single shots; a bullet goes through up to two creatures | 15 | `rifle-round` |
+| Sniper Rifle (`sniper`) | Single shots; each left click zooms further (1.5x, 4x, 10x), and a shot zooms back out | 5 | `sniper-round` |
+| Light Machine Gun (`lmg`) | Fully automatic with a large belt | 75 | `rifle-round` |
+| Rocket Launcher (`rocket-launcher`) | A rocket that explodes where it lands | 1 | `rocket` |
+| Hand Grenade (`grenade`) | Thrown; bounces and goes off after a fuse | one per item | none |
+| Cluster Grenade (`cluster-grenade`) | Thrown; throws out small bombs that go off a second later | one per item | none |
+| Sticky Grenade (`semtex`) | Sticks to the first block or creature it hits and goes off 2.5 seconds after the throw | one per item | none |
+| Flashbang (`flashbang`) | Thrown; blinds and dazes everyone who can see the blast, for longer the closer they are. No damage | one per item | none |
+| Airstrike Marker (`airstrike`) | Thrown; calls in two waves of bombs around where it lands | one per item | none |
+| Combat Knife (`knife`) | Stabs what is right in front of you (3 blocks), twice as hard from behind | — | none |
+| Stim Injection (`stim`) | Heals you at once and gives a short regeneration and speed; nothing happens at full health | one per item | none |
+
+The numbers of the rifle, pistol, submachine gun, shotgun, sniper rifle, machine gun, rocket launcher and grenade come
+from WeaponMechanics' AK-47, .50 GS, Uzi, R9-0, AX-50, MG34, RPG-7 and grenade. Every value (damage, fire rate,
+spread, recoil, magazine, reload time, scope, sounds, price) can be changed in the weapon's file, and a copy of a file
+with a new name is a new weapon. A wrong value is reported and a safe one used instead. A file that can't be used as
+written (an unknown ammo kind, two actions on one key) stops the reload like any other file, and the guns keep the
+settings they had (see [Where the files are](#where-the-files-are-and-how-to-edit-them)).
+
+### Controls
+
+| Key | With a gun |
+| --- | --- |
+| Right click | Fire (hold it for automatic fire); throw a grenade; use a stim |
+| Left click | Aim down the scope (click again to zoom out; the sniper rifle zooms in three steps); stab with the knife |
+| Drop key (Q) | Reload. Grenades, the knife and stims have no reload, so Q drops them as usual |
+| Swap-hands key (F) | Switch fire mode, only on guns with more than one (assault rifle, submachine gun, marksman rifle) |
+
+Each weapon file can move these to other keys (`shoot.trigger`, `scope.trigger`, `reload.trigger`,
+`shoot.mode-trigger`, `reload.ammo-trigger` for switching between ammo kinds with sneak + F). A file that puts two
+actions on one key is refused.
+
+**Guns and the drone key.** The drone key is sneak + F. A gun with only one fire mode leaves F alone, so the drone key
+works as before while holding it. With the assault rifle, submachine gun or marksman rifle in hand, sneak + F switches
+the fire mode instead; switch to another item to use the drone key.
+
+**Two guns at once.** The pistol and the revolver can be held in both hands (`dual-wield: true` in their files; any
+gun file can set it). Put the second gun in your off hand from the inventory, because F doesn't move guns between
+hands. Then right click fires the main hand's gun, left click fires the off hand's gun, Q reloads both, and neither
+can aim. `guns.dual-wield.enabled: false` in `config.yml` turns this off for the server.
+
+### Ammo and the gun shop
+
+Guns load ammo items from `ammo.yml`, the same list turrets and drones use, so a turret or drone file can list the
+gun rounds too. Each item is one round.
+
+| Ammo | Item | Shop |
+| --- | --- | --- |
+| `pistol-round` | Iron nugget | 30 for 10 |
+| `rifle-round` | Gold nugget | 30 for 15 |
+| `shotgun-shell` | Red dye | 8 for 10 |
+| `sniper-round` | Prismarine crystals | 5 for 15 |
+| `rocket` | Firework rocket | 1 for 25 |
+
+Players buy guns, ammo and repairs in the gun shop: `/ir gun shop`, or the gun button in the `/ir` menu. Prices are set
+in each gun file's `shop:` and each ammo kind's `shop:` and can be money, items or both. Money needs Vault and an
+economy plugin; without them the money prices can't be paid and item prices still work. Money from the shop goes to
+`money.income-account`, like the other shops. A gun file can also take money instead of ammo items (`ammo: money` and
+`reload.money-per-round`), or need no ammo at all (`ammo: none`).
+
+None of the bundled guns wear out (`durability: 0`). A gun file with a `durability:` wears one point a shot, stops
+firing at 0 and is never destroyed; players repair it in the shop or with `/ir gun repair`, at the price in
+`guns.repair`.
+
+### The resource pack (gun models and sounds)
+
+Ironroost builds a resource pack with an original model for every bundled weapon and its own gun sound names
+(picked from vanilla sounds for now; the pack has no recordings of its own):
+`plugins/Ironroost/resourcepack/Ironroost-pack.zip`, made again on every start and `/ir reload`. The same pack is
+attached to each release as `Ironroost-pack-<version>.zip`.
+
+**Players install it themselves.** By default (`delivery: none`) Ironroost sends no pack and opens no port. Give
+players the zip; each one puts it in Minecraft: **Options → Resource Packs → Open Pack Folder**, drops the zip there,
+and moves *Ironroost* to the selected packs. The guns are built for players with the pack, but everything works
+without it:
+
+- Players without the pack see each weapon as a different vanilla item (an iron hoe for the assault rifle, a stone hoe
+  for the pistol, a fire charge for the grenade and so on) and hear vanilla sounds.
+- Players with the pack see the gun models and hear the pack's gun sounds. With `sounds: both` (the default) both
+  sounds are played and the pack silences the rare vanilla sounds the guns borrow, so each player hears one or the
+  other. Players with the pack stop hearing those few vanilla sounds anywhere (a zombie hitting an iron door, the
+  dragon's fireball, vault shutters, a witch's throw, the wither's skull).
+
+Other ways to deliver it (`guns.resource-pack` in `config.yml`):
+
+| `delivery` | What happens |
+| --- | --- |
+| `none` (default) | Nothing is sent. Players install the zip, or you merge its files into your server's own resource pack |
+| `url` | You upload the zip where players can download it directly and set `url`; it is sent to players when they join |
+| `self-host` | Ironroost serves the zip from a small web server on `self-host.port` (8163); open that port, and behind Velocity or BungeeCord set `public-address` |
+
+Files you put in `plugins/Ironroost/resourcepack/overrides/` replace the pack's files with the same path, or add new
+ones. `/ir gun pack status` shows the zip, its SHA-1 and, when Ironroost sends the pack, whether each player loaded
+it; `/ir gun pack rebuild` builds it again (and sends the new one when it changed).
+
+**Models that change with what you're doing** (`state-models`, off by default). With it on, the gun in hand shows
+another model while it is being reloaded, aimed, empty or carried sprinting (the pack has 37 of these for the bundled
+weapons). It is off because each change rewrites the item in hand, and players without the pack then see their hand
+bob every time. Turn it on if every player has the pack. `model-mode: item-model` gives guns the pack's model directly,
+so players without the pack see a missing-model cube; keep the default `custom-model-data` unless the pack is
+required.
+
+### Scopes and zooming
+
+`guns.zoom.method` sets how scopes zoom. With `auto` (the default), Ironroost zooms through
+PacketEvents if it is installed (up to 10x, no slowdown) and otherwise
+slows the player down a little to zoom (at most about 1.8x, so the sniper rifle's 4x and 10x steps stay at that).
+`/ir status` lists the scopes the current method can't reach. Scopes that ask for night vision get it while zoomed.
+
+### Things to know
+
+- **Stims and healing plugins.** A stim that heals calls the server's healing event (`EntityRegainHealthEvent`) before
+  it is used up, so a plugin that blocks healing in combat can stop it. The player then keeps the stim, gets none of
+  its effects and sees a message.
+- **Piercing and glancing bullets cost more.** `pierce.entities` (up to 32) and `ricochet.max-bounces` (up to 16) in a
+  gun file make each bullet travel further and check more. The bundled marksman rifle (2 creatures) and revolver (1
+  bounce) are fine; high values on an automatic gun, with many players firing, can slow the server.
+  `max-projectiles-in-air` (200) doesn't help here, because it only counts things that fly slowly enough to be seen:
+  rockets, grenades and guns with `projectile-speed` under 60. When it is full, a shot isn't fired and uses nothing.
+- **Friendly fire** is off: guns don't hurt the shooter's town, nation, allies, team or drone friends, nor their pets
+  (`guns.friendly-fire`). Guns never hurt players where PvP is off, through the same protection hooks as turrets.
+- **Explosions don't break blocks** unless you turn on `guns.block-damage`. Then a block only breaks where the thrower
+  may build, containers never break, and each gun file says when the blocks come back.
+- **Several servers.** Guns travel with the player's inventory (HuskSync and similar plugins). Ironroost writes the
+  rounds onto the gun when the player stops firing, switches items, opens an inventory or leaves, and starts before
+  HuskSync so the rounds are saved first.
+- **Don't install WeaponMechanics on the same server**: both would use the same keys. `/ir status` warns when it is
+  there.
+- `guns.enabled: false` switches guns off for the server; gun items stay as they are and work again when it's back on.
+- Upgrading from 1.0.0 adds the new `config.yml` settings, ammo kinds, language lines and `guns/` files by itself, and
+  changes nothing you have set. A bundled gun file you delete isn't put back.
 
 ---
 
@@ -546,7 +724,13 @@ The main command is `/ironroost`, shortened to `/ir`. Turret commands are under 
 | `/ir drone group <player> <group>` | Put a player in a drone group (`default` takes them out) | `ironroost.drone.command.group` (OP) |
 | `/ir drone prune` | Remove drone bodies left in the world that belong to no drone | `ironroost.drone.command.prune` (OP) |
 | `/ir drone controller [player]` | Give a drone controller | `ironroost.drone.command.controller` (OP) |
-| `/ir reload` | Reload all settings | `ironroost.turret.command.reload` (OP) |
+| `/ir gun list` | List the guns on this server | `ironroost.gun.command.list` (everyone) |
+| `/ir gun shop` | Open the gun shop (guns, ammo, repairs) | `ironroost.gun.shop` (everyone) |
+| `/ir gun repair` | Repair the worn gun in your hand | `ironroost.gun.repair` (everyone) |
+| `/ir gun give <player> <gun> [amount]` | Give guns (with a full magazine) | `ironroost.gun.command.give` (OP) |
+| `/ir gun ammo <player> <ammo> [amount]` | Give ammo items | `ironroost.gun.command.giveammo` (OP) |
+| `/ir gun pack [status\|rebuild]` | See the gun resource pack and who loaded it, or build it again | `ironroost.gun.command.pack` (OP) |
+| `/ir reload` | Reload all settings (gun files too) | `ironroost.turret.command.reload` (OP) |
 | `/ir status` | Version, storage, database connection, other servers sharing it, and which optional plugins were found | `ironroost.command.status` (OP) |
 | `/ir migrate-storage sqlite mysql <server-id>` | Copy all data from SQLite to MySQL/MariaDB (console only, nobody online) | console |
 
@@ -595,11 +779,19 @@ its plugin.yml even if that plugin starts after Ironroost) stays that plugin's a
 | `ironroost.drone.costs.free` | Park, pursue and switch drones without paying (`costs:` in type files) | nobody |
 | `ironroost.drone.group.<group>` | Be in a group listed in `drones.permission-groups` | nobody |
 | `ironroost.drone.bypass.limit` | Summon a drone when `drones.max-out` is reached | OP |
+| `ironroost.gun.use` | Use guns | everyone |
+| `ironroost.gun.type.all` | Use every gun type | everyone |
+| `ironroost.gun.type.<gun>` | Use one gun type (set it to false to forbid one) | follows `type.all` |
+| `ironroost.gun.shop.all` | Buy every gun in the gun shop | everyone |
+| `ironroost.gun.shop.<gun>` | Buy one gun (set it to false to keep one out of the shop for someone) | follows `shop.all` |
+| `ironroost.gun.ammo.infinite` | Your guns use no rounds from their magazine | nobody |
+| `ironroost.gun.repair.free` | Repair guns without paying | nobody |
 | `ironroost.command.status` | Use `/ir status` | OP |
 | `ironroost.admin` | Admin: open any turret's menu, change locked options, remove or repair any turret, use every command | OP |
 
 `ironroost.admin` **doesn't include** `ironroost.bypass`, `upgrade.free`, `repair.free`, `ammo.infinite`,
-`drone.ammo.infinite.*`, `drone.upgrade.free`, `drone.repair.free`, `drone.costs.free` or `limit.*`. Give those separately, so admins aren't accidentally immune or upgrading for free.
+`drone.ammo.infinite.*`, `drone.upgrade.free`, `drone.repair.free`, `drone.costs.free`, `gun.ammo.infinite`,
+`gun.repair.free` or `limit.*`. Give those separately, so admins aren't accidentally immune or upgrading for free.
 
 Command permissions are in the table in the previous section.
 
@@ -791,19 +983,26 @@ waits.
 | `%ironroost_drone_group%` | The player's drone group |
 | `%ironroost_drones_unlocked%` | How many drone types the player has |
 | `%ironroost_turrets%` | How many turrets the player has on this server |
+| `%ironroost_gun%` / `%ironroost_gun_name%` | The type id / name of the gun in the main hand (empty when none) |
+| `%ironroost_gun_ammo_left%` / `%ironroost_gun_magazine%` | Rounds in its magazine / the most it holds (for grenades and stims: how many are in the stack / 1) |
+| `%ironroost_gun_ammo_type%` / `%ironroost_gun_ammo_available%` | The name of the ammo loaded / how many more rounds the player could load (empty for weapons that need no ammo) |
+| `%ironroost_gun_reloading%` | `true` while it is being reloaded |
+| `%ironroost_gun_mode%` | Its fire mode, in the server's language |
+| `%ironroost_gun_durability%` / `_durability_max` / `_durability_percent` | Its wear (empty for guns that don't wear out) |
 
 ---
 
 ## For plugin developers
 
 Other plugins can use Ironroost through `tw.sunlittown.ironroost.api.IronroostApi.get()` (add Ironroost to
-`softdepend`): read players' drones and turrets, add drone weapons of their own (`registerDroneWeapon` with a
+`softdepend`): read players' drones, turrets and guns, add drone weapons of their own (`registerDroneWeapon` with a
 `tw.sunlittown.ironroost.api.weapon.CustomDroneWeapon`; Ironroost picks the targets, pays for each action the weapon
 reports with `shot.fired()` and deals damage in the owner's name through `shot.strike`), and listen to events in
 `tw.sunlittown.ironroost.api.event`: turrets placed and removed, units firing, hitting and killing, drone purchases and
-upgrades of drones and turrets (both can be cancelled; nothing is paid then) and a player's drone data being loaded.
+upgrades of drones and turrets (both can be cancelled; nothing is paid then), a player's drone data being loaded, and
+guns firing, hitting, killing and reloading (`GunShootEvent`, `GunHitEvent`, `GunKillEvent`, `GunReloadEvent`).
 Everything an addon needs is in the `tw.sunlittown.ironroost.api` packages; other packages are Ironroost's own and can
-change in any version. The API has its own version (`IronroostApi.VERSION`, now 1.0); a new minor version only adds
+change in any version. The API has its own version (`IronroostApi.VERSION`, now 1.1; the guns were added in 1.1); a new minor version only adds
 things. There is no API for adding turret weapons yet. The full reference, with examples, is in
 [docs/API.md](docs/API.md).
 
@@ -858,6 +1057,12 @@ things. There is no API for adding turret weapons yet. The full reference, with 
 
 ## Known limits
 
+- The guns (1.1.0) were only tested automatically on a simulated server, not yet on a real one: how they look, sound
+  and feel in the game, the resource pack on real clients, PacketEvents zooming, HuskSync between servers and the
+  server's speed with many players firing. The checklists are in `docs/real-server-test-g04.md` to `-g08.md`, and
+  `docs/acceptance-1.1.md` lists what each test covers. The `walkspeed` zoom method hasn't been tried on a real client.
+- Slow bullets and thrown things (grenades, rockets) are counted against `max-projectiles-in-air` separately, so with
+  both in the air at once there can be up to twice that many.
 - Version 0.7.0 (turrets and the machine-gun drone) was tried on a real Paper 26.4 test server. The nine drone types
   added in 0.8.0, the shop, levels, menus, placeholders and API added in 0.9.0, and the changes of 1.0.0 were only
   tested automatically on a simulated server (all 841 tests pass) and against real MySQL 8.0.46 and MariaDB 10.11.14
