@@ -216,6 +216,11 @@ guns:
     sound: "minecraft:block.anvil.use"
     volume: 1.0
     pitch: 1.0
+  # Holding a gun in each hand (only guns whose file says dual-wield: true; the bundled pistol and revolver do). The
+  # right click then works the main hand's gun as usual, the left click fires the off hand's gun, the drop key reloads
+  # both, and neither can be aimed. false = a gun in the off hand never does anything
+  dual-wield:
+    enabled: true
   zoom:
     # How scopes zoom (no plugin is needed for any of them except packetevents):
     #   auto         = through PacketEvents if it is installed (no slowdown, up to 10x), otherwise attribute
@@ -255,6 +260,11 @@ guns:
     # custom-model-data = the base item plus a model id: players without the pack see the base item;
     # item-model = the item's own model: players without the pack see a missing-model cube (for servers requiring it)
     model-mode: custom-model-data
+    # true = the gun in hand shows another model of the pack while it is reloaded, aimed, empty or carried sprinting
+    # (the pack has these models for the bundled guns; add your own as models/item/gun/<model>_<state>.json in
+    # overrides/). Off by default: each change rewrites the item in hand, and players without the pack then see their
+    # hand bob every time (players with it don't)
+    state-models: false
     # The pack format number written in pack.mcmeta (change it if the game says the pack is incompatible)
     pack-format: 104
     # How gun sounds reach players with and without the pack:

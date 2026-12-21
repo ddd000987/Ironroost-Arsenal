@@ -53,6 +53,8 @@ public final class Mocks {
         public Location location = new Location(WORLD, 0, 64, 0);
         public GameMode gameMode = GameMode.SURVIVAL;
         public boolean sneaking;
+        /** (G07b) Whether the player is sprinting (state models). */
+        public boolean sprinting;
         public boolean inventoryFull;
         public Block lookingAt;
         public double health = 20;
@@ -74,6 +76,7 @@ public final class Mocks {
             when(player.getLocation()).thenAnswer(i -> location.clone());
             when(player.getGameMode()).thenAnswer(i -> gameMode);
             when(player.isSneaking()).thenAnswer(i -> sneaking);
+            when(player.isSprinting()).thenAnswer(i -> sprinting);
             when(player.getHealth()).thenAnswer(i -> health);
             when(player.locale()).thenAnswer(i -> locale);
             when(player.hasPermission(anyString())).thenAnswer(i -> {

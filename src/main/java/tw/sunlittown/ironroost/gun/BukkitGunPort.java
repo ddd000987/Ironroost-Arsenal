@@ -306,6 +306,34 @@ public final class BukkitGunPort implements GunPort {
     }
 
     @Override
+    public boolean modelStrings(Player p, int slot, java.util.UUID gunId, List<String> strings) {
+        ItemStack item = item(p.getInventory(), slot);
+        Optional<GunItemData.Read> read = read(item);
+        if (read.isEmpty() || !read.get().stack().gunId().equals(gunId)) {
+            return false;
+        }
+        return modelStrings(item, strings);
+    }
+
+    @Override
+    public boolean modelStrings(ItemStack item, List<String> strings) {
+        if (item == null || item.isEmpty() || read(item).isEmpty()) {
+            return false;
+        }
+        ItemMeta now = item.getItemMeta();
+        List<String> had = now.hasCustomModelDataComponent() ? now.getCustomModelDataComponent().getStrings() : List.of();
+        if (had.equals(strings)) {
+            return false; // unchanged: the item isn't touched (no update sent to the client)
+        }
+        item.editMeta(meta -> {
+            CustomModelDataComponent cmd = meta.getCustomModelDataComponent();
+            cmd.setStrings(strings);
+            meta.setCustomModelDataComponent(cmd);
+        });
+        return true;
+    }
+
+    @Override
     public Optional<GunItemData.Read> read(ItemStack item) {
         if (item == null || item.isEmpty()) {
             return Optional.empty();

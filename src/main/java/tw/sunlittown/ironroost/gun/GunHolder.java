@@ -20,6 +20,10 @@ import java.util.UUID;
 public final class GunHolder {
 
     private final UUID player;
+    /** The main hand's holder for the off hand's twin (dual wielding, G07b); null for the main hand itself. */
+    private final GunHolder main;
+    /** The off hand's twin, made when the player first dual wields (G07b). */
+    private GunHolder off;
 
     // the gun in hand
     private UUID gunId;
@@ -36,8 +40,11 @@ public final class GunHolder {
     private long reloadEndsAt;       // (G03)
     private tw.sunlittown.ironroost.gun.reload.ReloadJob job; // (G03) the reload or action work under way
     private int actionShots;         // (G03) shots since the pump or lever was last worked
-    /** (G03) Guns whose action is open (a slide locked back, a reload stopped half way); memory only. */
-    private final Set<UUID> actionOpen = new java.util.HashSet<>();
+    /** (G03) Guns whose action is open (a slide locked back, a reload stopped half way); memory only. Shared by both hands. */
+    private final Set<UUID> actionOpen;
+    /** (G07b) The tick each gun last fired, in either hand: shared, so moving a gun to the other hand can't skip its delay. */
+    private final Map<UUID, Long> lastShotOf;
+    private String shownState;       // (G07b) the state model shown on the gun in hand, "" = none, null = not known
     private boolean firing;          // the shoot key is held on an automatic gun (G02)
     private long lastShotTick = Long.MIN_VALUE;
     private long lastShootPress = Long.MIN_VALUE; // (G02) the shoot key's last press, for "held down"
@@ -62,16 +69,62 @@ public final class GunHolder {
     private long lastGunDrop = Long.MIN_VALUE;
     private long lastDeniedMessage = Long.MIN_VALUE;
 
-    // magazines in memory, by gun id, and the ones that differ from their item
-    private final Map<UUID, GunStack> cache = new LinkedHashMap<>();
-    private final Set<UUID> dirty = new java.util.LinkedHashSet<>();
+    // magazines in memory, by gun id, and the ones that differ from their item; one memory for both hands (G07b)
+    private final Map<UUID, GunStack> cache;
+    private final Set<UUID> dirty;
 
     public GunHolder(UUID player) {
         this.player = player;
+        this.main = null;
+        this.cache = new LinkedHashMap<>();
+        this.dirty = new java.util.LinkedHashSet<>();
+        this.actionOpen = new java.util.HashSet<>();
+        this.lastShotOf = new java.util.HashMap<>();
+    }
+
+    /**
+     * The off hand's twin (G07b): what the gun in that hand is doing is its own, but the magazines in memory, the guns
+     * not yet written back and the open actions are the main hand's very same collections. Each gun has one memory
+     * whichever hand holds it, so the "memory may only have fewer rounds than the item" rule ({@link GunsCore}'s
+     * newest) holds for both hands at once.
+     */
+    private GunHolder(GunHolder main) {
+        this.player = main.player;
+        this.main = main;
+        this.cache = main.cache;
+        this.dirty = main.dirty;
+        this.actionOpen = main.actionOpen;
+        this.lastShotOf = main.lastShotOf;
     }
 
     public UUID player() {
         return player;
+    }
+
+    /** The hand this holder is for. */
+    public Hand hand() {
+        return main == null ? Hand.MAIN : Hand.OFF;
+    }
+
+    /** The off hand's twin, made on first use (G07b). Only on the main hand's holder. */
+    public GunHolder offHand() {
+        if (main != null) {
+            throw new IllegalStateException("the off hand has no off hand");
+        }
+        if (off == null) {
+            off = new GunHolder(this);
+        }
+        return off;
+    }
+
+    /** The off hand's twin if it was made, else null (null on the twin itself). */
+    public GunHolder offHandIfAny() {
+        return off;
+    }
+
+    /** This holder, then the off hand's twin if it holds a gun: every hand with a gun in it to tick. */
+    public List<GunHolder> hands() {
+        return off != null && off.holding() ? List.of(this, off) : List.of(this);
     }
 
     // ------------------------------------------------------------------ the gun in hand
@@ -109,6 +162,11 @@ public final class GunHolder {
         this.slot = slot;
         this.equippedAt = tick;
         resetActivity();
+        Long fired = lastShotOf.get(stack.gunId());
+        if (fired != null && (lastShotTick == Long.MIN_VALUE || fired > lastShotTick)) {
+            lastShotTick = fired; // the gun fired in the other hand a moment ago: its delay still counts (G07b)
+        }
+        shownState = null;    // not known: the item may carry a state model from before
         remember(stack, unwritten);
     }
 
@@ -118,6 +176,7 @@ public final class GunHolder {
         typeId = null;
         slot = -1;
         resetActivity();
+        shownState = null;
     }
 
     private void resetActivity() {
@@ -190,7 +249,9 @@ public final class GunHolder {
 
     /** Forgets every gun kept in memory except the one in hand (after they were written back). */
     void trim() {
-        cache.keySet().removeIf(id -> !id.equals(gunId) && !dirty.contains(id));
+        GunHolder mainHand = main == null ? this : main;
+        UUID other = mainHand.off == null ? null : mainHand.off.gunId;
+        cache.keySet().removeIf(id -> !id.equals(mainHand.gunId) && !id.equals(other) && !dirty.contains(id));
     }
 
     // ------------------------------------------------------------------ activity
@@ -235,7 +296,15 @@ public final class GunHolder {
     public boolean firing() { return firing; }
     public void setFiring(boolean on) { this.firing = on; }
     public long lastShotTick() { return lastShotTick; }
-    public void setLastShotTick(long tick) { this.lastShotTick = tick; }
+    public void setLastShotTick(long tick) {
+        this.lastShotTick = tick;
+        if (gunId != null) {
+            lastShotOf.put(gunId, tick);
+            if (lastShotOf.size() > 32) {
+                lastShotOf.values().removeIf(t -> t < tick - 1200); // no delay lasts a minute
+            }
+        }
+    }
     public long lastShootPress() { return lastShootPress; }
     public void setLastShootPress(long tick) { this.lastShootPress = tick; }
     /** The tick of the second an automatic gun is at (0 to 19), counted from its first shot. */
@@ -247,6 +316,12 @@ public final class GunHolder {
         this.burstLeft = Math.max(0, left);
         this.nextBurstShot = nextShot;
     }
+
+    // ------------------------------------------------------------------ state models (G07b)
+
+    /** The state model shown on the gun in hand ("" = none), or null when not known yet. */
+    String shownState() { return shownState; }
+    void shownState(String state) { this.shownState = state; }
 
     // ------------------------------------------------------------------ movement
 

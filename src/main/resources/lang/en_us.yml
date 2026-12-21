@@ -1235,6 +1235,8 @@ gun:
     failed: "<red>The gun item could not be made on this server."
     given: "<green>Gave <amount> × <gun><green> to <player>."
     received: "<green>You got <amount> × <gun><green>."
+  dual:
+    started: "<gray>Two guns: <white>right click</white> fires <main><gray>, <white>left click</white> fires <off><gray>; no aiming."
   empty: "<red>Empty: <white><gun></white> needs reloading."
   mode:
     switched: "<yellow>Fire mode: <white><mode>"

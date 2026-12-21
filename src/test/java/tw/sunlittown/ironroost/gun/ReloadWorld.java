@@ -62,8 +62,18 @@ final class ReloadWorld {
     private int receivedSeen;
 
     ReloadWorld(Path dir) {
-        s = new ShotWorld(dir, new String[] {"duo.yml", DUO}, new String[] {"cash.yml", CASH},
-                new String[] {"lever.yml", LEVER}, new String[] {"wheelgun.yml", REVOLVER});
+        this(dir, new String[0][]);
+    }
+
+    /** With more gun files ({@code name.yml}, text) next to the test guns above. */
+    ReloadWorld(Path dir, String[]... extra) {
+        String[][] files = new String[4 + extra.length][];
+        files[0] = new String[] {"duo.yml", DUO};
+        files[1] = new String[] {"cash.yml", CASH};
+        files[2] = new String[] {"lever.yml", LEVER};
+        files[3] = new String[] {"wheelgun.yml", REVOLVER};
+        System.arraycopy(extra, 0, files, 4, extra.length);
+        s = new ShotWorld(dir, files);
         w = s.w;
         ann = s.ann;
     }

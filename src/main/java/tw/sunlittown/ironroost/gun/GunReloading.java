@@ -162,16 +162,21 @@ public final class GunReloading {
     /** Moves every reload and action under way on by one tick; a reload of a gun no longer in hand ends. */
     void tick(Iterable<? extends Player> online, long now) {
         for (Player p : online) {
-            GunHolder h = core.holderIfAny(p.getUniqueId());
-            if (h == null || h.job() == null) {
+            GunHolder mainHand = core.holderIfAny(p.getUniqueId());
+            if (mainHand == null) {
                 continue;
             }
-            GunType type = h.holding() && h.job().gunId().equals(h.gunId()) ? core.registry().get(h.typeId()) : null;
-            if (type == null) {
-                end(h);
-                continue;
+            for (GunHolder h : mainHand.hands()) { // each hand reloads its own gun while dual wielding (G07b)
+                if (h.job() == null) {
+                    continue;
+                }
+                GunType type = h.holding() && h.job().gunId().equals(h.gunId()) ? core.registry().get(h.typeId()) : null;
+                if (type == null) {
+                    end(h);
+                    continue;
+                }
+                advance(p, h, type, now);
             }
-            advance(p, h, type, now);
         }
     }
 
@@ -260,7 +265,7 @@ public final class GunReloading {
      * Returns the rounds put in, 0 if there was nothing to put in, -1 if the gun is gone (nothing was kept).
      */
     private int loadStep(Player p, GunHolder h, ReloadJob job) {
-        GunsCore.Held held = core.inHand(p);
+        GunsCore.Held held = core.inHandOf(p, h);
         if (held == null || !held.stack().gunId().equals(job.gunId())) {
             return -1;
         }

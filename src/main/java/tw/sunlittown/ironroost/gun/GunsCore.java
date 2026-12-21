@@ -135,6 +135,7 @@ public final class GunsCore {
         addPart(MeleeSpec.PART);                                      // G07
         addPart(InjectionSpec.PART);                                  // G07
         addPart(AirstrikeEffects.PART);                               // G07
+        addPart(DualWieldSpec.PART);                                  // G07b
     }
 
     /** Who carries out each action. Later phases replace the {@link GunActionHandler#NOT_YET}s, one per line. */
@@ -383,6 +384,11 @@ public final class GunsCore {
     private void apply(Map<String, GunType> types, GunSettings next, GunCombatSettings combat) {
         registry.replace(types);
         settings = next;
+        if (!next.enabled() || !next.stateModels()) {
+            for (Player p : platform.onlinePlayers()) {
+                clearStates(p); // the tick leaves guns alone while they're off; the models must not stay behind
+            }
+        }
         firing.apply(combat);
         if (!next.enabled()) {
             firing.stopAll(); // bullets would otherwise hang in the air: the tick leaves guns alone while they're off
@@ -436,6 +442,7 @@ public final class GunsCore {
         explosions.stopAll(); // blocks waiting to regenerate come back now
         pack.stop();
         for (Player p : platform.onlinePlayers()) {
+            clearStates(p);
             writeBack(p);
         }
         scoping.endAll();
@@ -453,6 +460,7 @@ public final class GunsCore {
     public void playerLeft(Player p) {
         GunHolder h = holders.get(p.getUniqueId());
         if (h != null) {
+            clearStates(p);
             writeBack(p);
             scoping.end(p, h); // before the player's data is saved: the walk speed way must be undone by then
             holders.remove(p.getUniqueId());
@@ -486,7 +494,10 @@ public final class GunsCore {
                 h = holders.get(p.getUniqueId());
             }
             if (h != null && h.holding()) {
-                h.moved(port().motion(p));
+                Motion m = port().motion(p);
+                for (GunHolder hand : h.hands()) {
+                    hand.moved(m);
+                }
             }
         }
         firing.tick(platform.onlinePlayers(), clock.now());
@@ -494,6 +505,14 @@ public final class GunsCore {
         reloading.tick(platform.onlinePlayers(), clock.now());
         scoping.tick(platform.onlinePlayers(), clock.now());
         writeBackIdle(clock.now());
+        for (Player p : platform.onlinePlayers()) {
+            GunHolder h = holders.get(p.getUniqueId());
+            if (h != null) {
+                for (GunHolder hand : h.hands()) {
+                    showState(p, hand);
+                }
+            }
+        }
     }
 
     /**
@@ -505,10 +524,19 @@ public final class GunsCore {
         int idle = settings.writeBackIdleTicks();
         for (Player p : platform.onlinePlayers()) {
             GunHolder h = holders.get(p.getUniqueId());
-            if (h == null || !h.hasUnwritten() || h.firing() || h.burstLeft() > 0) {
+            if (h == null || !h.hasUnwritten()) {
                 continue;
             }
-            long since = h.lastShotTick() == Long.MIN_VALUE ? idle : now - h.lastShotTick();
+            long last = Long.MIN_VALUE;
+            boolean busy = false;
+            for (GunHolder hand : h.hands()) { // both hands while dual wielding (G07b)
+                busy |= hand.firing() || hand.burstLeft() > 0;
+                last = Math.max(last, hand.lastShotTick());
+            }
+            if (busy) {
+                continue;
+            }
+            long since = last == Long.MIN_VALUE ? idle : now - last;
             if (since >= idle && (since - idle) % idle == 0) {
                 writeBack(p);
             }
@@ -569,20 +597,71 @@ public final class GunsCore {
         return inHandAt(p, port().slot(p, Hand.MAIN));
     }
 
-    /** {@link #take}, then the view follows (a zoom ends with the gun leaving the hand). */
+    /**
+     * {@link #take}, then the off hand ({@link #syncOffHand}), then the view follows (a zoom ends with the gun leaving the
+     * hand, and when the player starts dual wielding).
+     */
     private Held inHandAt(Player p, int slot) {
-        Held held = take(p, slot);
-        scoping.sync(p, holder(p));
+        Held held = take(p, Hand.MAIN, slot);
+        GunHolder h = holder(p);
+        if (syncOffHand(p, held) != null && h.zooming()) {
+            scoping.zoomOut(p, h); // two guns can't be aimed (G07b)
+        }
+        scoping.sync(p, h);
         return held;
     }
 
-    private Held take(Player p, int slot) {
+    /**
+     * The gun in the off hand while the player dual wields (G07b), taken in hand like the main hand's: both hands hold
+     * guns whose files allow it ({@code dual-wield: true}) and {@code guns.dual-wield.enabled} is on. Otherwise the off
+     * hand's gun is let go (written back) and null is returned: a gun alone in the off hand does nothing.
+     */
+    private Held syncOffHand(Player p, Held main) {
+        GunHolder mainHand = holder(p);
+        boolean dual = main != null && settings.dualWield() && DualWieldSpec.allows(main.type())
+                && DualWieldSpec.allows(port().held(p, Hand.OFF).map(s -> registry.get(s.typeId())).orElse(null));
+        if (!dual) {
+            GunHolder off = mainHand.offHandIfAny();
+            if (off != null && off.holding()) {
+                clearState(p, off);
+                writeBack(p);
+                off.unequip();
+            }
+            return null;
+        }
+        boolean was = mainHand.offHandIfAny() != null && mainHand.offHandIfAny().holding();
+        Held off = take(p, Hand.OFF, GunPort.OFF_HAND_SLOT);
+        if (off != null && !was) {
+            p.sendActionBar(lang().get("gun.dual.started", "main", name(main.type()), "off", name(off.type())));
+        }
+        return off;
+    }
+
+    /** True if the player holds a gun in each hand and both count (G07b), as last looked at. */
+    public boolean dualWielding(Player p) {
+        GunHolder h = holders.get(p.getUniqueId());
+        GunHolder off = h == null ? null : h.offHandIfAny();
+        return off != null && off.holding() && h.holding();
+    }
+
+    /** The gun in the hand {@code h} is for, as {@link #inHand} finds it (the off hand's only while dual wielding). */
+    public Held inHandOf(Player p, GunHolder h) {
+        Held main = inHand(p);
+        if (h.hand() == Hand.MAIN) {
+            return main;
+        }
+        GunHolder off = holder(p).offHandIfAny();
+        return main != null && off != null && off.holding() ? take(p, Hand.OFF, GunPort.OFF_HAND_SLOT) : null;
+    }
+
+    private Held take(Player p, Hand hand, int slot) {
         GunPort port = port();
         Optional<GunStack> raw = port.at(p, slot);
-        GunHolder h = holder(p);
+        GunHolder h = hand == Hand.MAIN ? holder(p) : holder(p).offHand();
         GunType type = raw.map(s -> registry.get(s.typeId())).orElse(null);
         if (raw.isEmpty() || type == null) {
             if (h.holding()) {
+                clearState(p, h);
                 writeBack(p);
                 h.unequip();
             }
@@ -601,10 +680,11 @@ public final class GunsCore {
             return new Held(h, type, fitted, slot);
         }
         if (h.holding()) {
+            clearState(p, h);
             writeBack(p);
             h.unequip();
-            // the write-back may have written this very gun (memory held its rounds unwritten while it was off the
-            // slots): read it again, or the item's count from before would win over memory's lower one
+            // the write-back may have written this very gun (it was in the other hand, or memory held it unwritten):
+            // read it again, or the item's count from before would win over memory's lower one (G07b)
             item = port.at(p, slot).orElse(item);
         }
         GunIdentities.Place here = new GunIdentities.Place(p.getUniqueId(), slot);
@@ -705,20 +785,47 @@ public final class GunsCore {
         if (key == GunTrigger.Key.LEFT_CLICK && h.justDroppedGun(tick)) {
             return Input.HANDLED; // the client swings the arm after a drop; that is no left click
         }
+        Held off = dualPartner(p, held);
+        if (off != null) {
+            // dual wielding (G07b): the left click fires the off hand's gun, the drop key reloads both, nothing aims
+            if (key == GunTrigger.Key.LEFT_CLICK) {
+                use(p, off, GunAction.SHOOT, key, tick);
+                return Input.HANDLED;
+            }
+            if (key == GunTrigger.Key.DROP) {
+                off.type().keys().actionFor(key, p.isSneaking()).filter(a -> a == GunAction.RELOAD)
+                        .ifPresent(a -> use(p, off, a, key, tick));
+            }
+        }
         Optional<GunAction> action = held.type().keys().actionFor(key, p.isSneaking());
         if (action.isEmpty()) {
-            return Input.PASS;
+            return off != null && key == GunTrigger.Key.DROP ? Input.HANDLED : Input.PASS;
         }
+        if (off != null && action.get() == GunAction.SCOPE) {
+            return Input.HANDLED; // two guns can't be aimed
+        }
+        return use(p, held, action.get(), key, tick);
+    }
+
+    /** The off hand's gun while the player dual wields with {@code main} in the main hand, else null (G07b). */
+    private Held dualPartner(Player p, Held main) {
+        GunHolder off = main.holder().offHandIfAny();
+        return off == null || !off.holding() ? null : take(p, Hand.OFF, GunPort.OFF_HAND_SLOT);
+    }
+
+    /** Runs an action of the gun in one hand, if the player may use it there now. */
+    private Input use(Player p, Held held, GunAction action, GunTrigger.Key key, long tick) {
+        GunHolder h = held.holder();
         if (!mayUse(p, held.type())) {
             if (h.mayTellDenied(tick)) {
                 lang().send(p, "gun.no-permission", "gun", name(held.type()));
             }
             return Input.HANDLED;
         }
-        if (circumstances(held.type(), action.get()).blockedBy(h.situations(p, held.stack())) != null) {
+        if (circumstances(held.type(), action).blockedBy(h.situations(p, held.stack())) != null) {
             return Input.HANDLED;
         }
-        handlers.get(action.get()).handle(new GunUse(p, h, held.type(), held.stack(), held.slot(), action.get(), key, tick));
+        handlers.get(action).handle(new GunUse(p, h, held.type(), held.stack(), held.slot(), action, key, tick));
         return Input.HANDLED;
     }
 
@@ -772,9 +879,14 @@ public final class GunsCore {
         if (!newest.equals(onItem)) {
             port().rewrite(item, newest);
         }
+        clearStateOn(item, onItem);
         if (onItem.gunId().equals(h.gunId())) {
             h.unequip();
             scoping.sync(p, h);
+        }
+        GunHolder off = h.offHandIfAny();
+        if (off != null && onItem.gunId().equals(off.gunId())) {
+            off.unequip();
         }
         h.forget(onItem.gunId());
     }
@@ -786,6 +898,17 @@ public final class GunsCore {
     public boolean keepsGunInHand(Player p) {
         GunType type = typeInHand(p);
         return type != null && settings.enabled() && type.cancel().swapHands();
+    }
+
+    /** The hands' items were swapped: both hands are looked at again next tick, once the server has moved them (G07b). */
+    public void handsSwapped(Player p) {
+        if (running) {
+            nextTick.add(() -> {
+                if (platform.player(p.getUniqueId()) != null) {
+                    inHand(p);
+                }
+            });
+        }
     }
 
     /** True if the gun in the main hand may not break blocks ({@code cancel.break-blocks}). */
@@ -829,11 +952,15 @@ public final class GunsCore {
                 if (!newest.equals(r.stack())) {
                     port().rewrite(item, newest);
                 }
+                clearStateOn(item, r.stack());
                 h.forget(r.stack().gunId());
             });
         }
         writeBack(p);
         h.unequip();
+        if (h.offHandIfAny() != null) {
+            h.offHandIfAny().unequip();
+        }
         scoping.end(p, h);
     }
 
@@ -875,11 +1002,116 @@ public final class GunsCore {
 
     /** Writes a gun onto its item: the slot it is held in first (a copy elsewhere with the same id must not get it). */
     private boolean writeOnto(Player p, GunHolder h, GunStack s) {
-        if (s.gunId().equals(h.gunId()) && h.slot() >= 0
-                && port().at(p, h.slot()).map(onItem -> onItem.gunId().equals(s.gunId())).orElse(false)) {
-            return port().write(p, h.slot(), s);
+        for (GunHolder hand : h.hands()) { // the hand holding it first, the off hand's too (G07b)
+            if (s.gunId().equals(hand.gunId()) && hand.slot() >= 0
+                    && port().at(p, hand.slot()).map(onItem -> onItem.gunId().equals(s.gunId())).orElse(false)) {
+                return port().write(p, hand.slot(), s);
+            }
         }
         return port().writeBack(p, s);
+    }
+
+    // ------------------------------------------------------------------ state models (G07b, plan 6.6)
+
+    /** The states a gun in hand can show, best first; each is the second custom model data string. */
+    public static final List<String> STATES = ModelMode.STATES;
+
+    /**
+     * What the gun in a hand is doing, as its model shows it ({@code guns.resource-pack.state-models}): reloading or
+     * working its action, else aimed, else empty, else carried sprinting; "" for none.
+     */
+    String stateOf(Player p, GunHolder h, GunType type) {
+        if (h.job() != null) {
+            return "reload";
+        }
+        if (h.zooming()) {
+            return "aim";
+        }
+        GunStack s = h.current();
+        if (s != null && s.magazine() <= 0 && !MeleeSpec.of(type).enabled()) {
+            return "empty";
+        }
+        return p.isSprinting() ? "sprint" : "";
+    }
+
+    /** The custom model data strings of a gun item of this type showing {@code state} ("" = none), or null for no model. */
+    List<String> modelStrings(GunType type, String state) {
+        if (type == null || !type.item().hasModel()) {
+            return null;
+        }
+        String cmd = ModelMode.customModelData(type.item().model());
+        if (state.isEmpty()) {
+            return settings.modelMode() == ModelMode.ITEM_MODEL ? List.of() : List.of(cmd);
+        }
+        return List.of(cmd, state);
+    }
+
+    /**
+     * Shows the state of the gun in one hand on its item when it changed (G07b). Only the custom model data strings
+     * change, never the gun's data. With the setting off nothing is touched, except the items this server marked.
+     */
+    private void showState(Player p, GunHolder h) {
+        if (!h.holding()) {
+            return;
+        }
+        GunType type = registry.get(h.typeId());
+        boolean on = settings.stateModels() && type != null && !consumed(type) && type.item().hasModel();
+        String want = on ? stateOf(p, h, type) : "";
+        String shown = h.shownState();
+        if (want.equals(shown) || (shown == null && !on)) {
+            h.shownState(shown == null ? "" : shown);
+            return;
+        }
+        List<String> strings = modelStrings(type, want);
+        if (strings != null) {
+            port().modelStrings(p, h.slot(), h.gunId(), strings);
+        }
+        h.shownState(want);
+    }
+
+    /** Takes the state models off the guns in both of a player's hands. */
+    private void clearStates(Player p) {
+        GunHolder h = holders.get(p.getUniqueId());
+        if (h != null) {
+            for (GunHolder hand : h.hands()) {
+                clearState(p, hand);
+            }
+        }
+    }
+
+    /** The gun in a hand leaves it: a state it shows is taken off its item (still in that slot). */
+    private void clearState(Player p, GunHolder h) {
+        String shown = h.shownState();
+        if (shown == null || shown.isEmpty() || !h.holding()) {
+            return;
+        }
+        List<String> strings = modelStrings(registry.get(h.typeId()), "");
+        if (strings != null) {
+            port().modelStrings(p, h.slot(), h.gunId(), strings);
+        }
+        h.shownState("");
+    }
+
+    /** A gun item leaves the player (dropped, dying): no state model goes with it. */
+    private void clearStateOn(ItemStack item, GunStack onItem) {
+        if (!settings.stateModels() && !anyStateShown()) {
+            return;
+        }
+        List<String> strings = modelStrings(registry.get(onItem.typeId()), "");
+        if (strings != null) {
+            port().modelStrings(item, strings);
+        }
+    }
+
+    private boolean anyStateShown() {
+        for (GunHolder h : holders.values()) {
+            for (GunHolder hand : h.hands()) {
+                if (hand.shownState() != null && !hand.shownState().isEmpty()) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------ G01's own action

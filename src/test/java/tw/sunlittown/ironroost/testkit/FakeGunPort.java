@@ -184,6 +184,47 @@ public final class FakeGunPort implements GunPort {
         return zoom.getOrDefault(p.getUniqueId(), 0.0);
     }
 
+    // ------------------------------------------------------------------ state models (G07b)
+
+    /** The custom model data strings each item carries, once something set them (absent = as made). */
+    public final Map<ItemStack, List<String>> modelStrings = new IdentityHashMap<>();
+    /** Every change of an item's custom model data strings, in order: "slot:strings" ("item:strings" off the slots). */
+    public final List<String> modelChanges = new ArrayList<>();
+
+    @Override
+    public boolean modelStrings(Player p, int slot, UUID gunId, List<String> strings) {
+        ItemStack i = itemAt(p, slot);
+        GunStack s = i == null ? null : data.get(i);
+        if (s == null || !s.gunId().equals(gunId) || strings.equals(stringsOf(i))) {
+            return false;
+        }
+        modelStrings.put(i, List.copyOf(strings));
+        modelChanges.add(slot + ":" + strings);
+        return true;
+    }
+
+    @Override
+    public boolean modelStrings(ItemStack item, List<String> strings) {
+        if (item == null || !data.containsKey(item) || strings.equals(stringsOf(item))) {
+            return false;
+        }
+        modelStrings.put(item, List.copyOf(strings));
+        modelChanges.add("item:" + strings);
+        return true;
+    }
+
+    /** The custom model data strings an item carries now (as made: the look's model string, if any). */
+    public List<String> stringsOf(ItemStack item) {
+        List<String> set = modelStrings.get(item);
+        if (set != null) {
+            return set;
+        }
+        GunLook look = looks.get(item);
+        return look == null || look.model() == null || look.model().isEmpty()
+                || look.modelMode() == tw.sunlittown.ironroost.gun.ModelMode.ITEM_MODEL
+                ? List.of() : List.of(tw.sunlittown.ironroost.gun.ModelMode.customModelData(look.model()));
+    }
+
     public ItemStack create(GunStack stack, GunLook look) {
         ItemStack item = item(stack);
         looks.put(item, look);

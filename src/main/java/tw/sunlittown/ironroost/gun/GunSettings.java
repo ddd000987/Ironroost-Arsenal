@@ -14,10 +14,16 @@ import java.util.List;
  * @param enabled false switches every gun off: their keys do their vanilla thing and none can be given
  * @param writeBackIdleTicks ticks after the last shot before the magazine is written to the item (plan 6.5, used from G03)
  * @param modelMode how gun items point at their model (plan 6.6)
+ * @param dualWield {@code guns.dual-wield.enabled}: guns whose files allow it may be held in both hands (G07b)
+ * @param stateModels {@code guns.resource-pack.state-models}: the gun in hand shows another model while it is reloaded,
+ *                    aimed, empty or carried sprinting (G07b; off by default, as players without the pack see the hand
+ *                    bob at every change)
  */
-public record GunSettings(boolean enabled, int writeBackIdleTicks, ModelMode modelMode, ConfigurationSection section) {
+public record GunSettings(boolean enabled, int writeBackIdleTicks, ModelMode modelMode, boolean dualWield,
+                          boolean stateModels, ConfigurationSection section) {
 
-    public static final GunSettings DEFAULTS = new GunSettings(true, 20, ModelMode.CUSTOM_MODEL_DATA, new YamlConfiguration());
+    public static final GunSettings DEFAULTS = new GunSettings(true, 20, ModelMode.CUSTOM_MODEL_DATA, true, false,
+            new YamlConfiguration());
 
     public static GunSettings read(ConfigurationSection s, List<String> problems) {
         if (s == null) {
@@ -37,6 +43,8 @@ public record GunSettings(boolean enabled, int writeBackIdleTicks, ModelMode mod
                     "must be custom-model-data or item-model; using custom-model-data"));
             mode = ModelMode.CUSTOM_MODEL_DATA;
         }
-        return new GunSettings(enabled, idle, mode, s);
+        boolean dual = s.getBoolean("dual-wield.enabled", true);
+        boolean states = s.getBoolean("resource-pack.enabled", true) && s.getBoolean("resource-pack.state-models", false);
+        return new GunSettings(enabled, idle, mode, dual, states, s);
     }
 }

@@ -1235,6 +1235,8 @@ gun:
     failed: "<red>這個伺服器做不出槍的物品。"
     given: "<green>已給 <player> <amount> 把 <gun><green>。"
     received: "<green>你拿到 <amount> 把 <gun><green>。"
+  dual:
+    started: "<gray>雙持：<white>右鍵</white>開 <main><gray>，<white>左鍵</white>開 <off><gray>；雙持時不能瞄準。"
   empty: "<red>沒子彈了：<white><gun></white> 需要換彈。"
   mode:
     switched: "<yellow>射擊模式：<white><mode>"

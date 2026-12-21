@@ -242,6 +242,22 @@ public interface GunPort {
         return false;
     }
 
+    // ------------------------------------------------------------------ state models (G07b); defaults do nothing
+
+    /**
+     * Sets the {@code custom_model_data} strings of the gun item in {@code slot} to {@code strings}, if that item is the
+     * gun with this id and its strings differ (plan 6.6: the first string picks the gun's model, the second its state).
+     * Touches nothing else on the item: not the gun's data, its name or its wear. Returns true if the item changed.
+     */
+    default boolean modelStrings(Player p, int slot, java.util.UUID gunId, java.util.List<String> strings) {
+        return false;
+    }
+
+    /** The same for an item not in an inventory slot (a dropped gun). */
+    default boolean modelStrings(ItemStack item, java.util.List<String> strings) {
+        return false;
+    }
+
     /** For a platform without guns: nobody holds one and nothing is made. */
     GunPort NONE = new GunPort() {
         public Optional<GunStack> held(Player p, Hand hand) { return Optional.empty(); }

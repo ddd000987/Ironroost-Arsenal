@@ -180,10 +180,11 @@ public final class GunFiring {
     /** One tick: held automatic guns and bursts fire, and the bullets in the air move. */
     void tick(Iterable<? extends Player> online, long now) {
         for (Player p : online) {
-            GunHolder h = core.holderIfAny(p.getUniqueId());
-            if (h == null) {
+            GunHolder mainHand = core.holderIfAny(p.getUniqueId());
+            if (mainHand == null) {
                 continue;
             }
+            for (GunHolder h : mainHand.hands()) { // both hands while dual wielding (G07b)
             if (h.firing() || h.burstLeft() > 0) {
                 GunType type = h.holding() ? core.registry().get(h.typeId()) : null;
                 if (type == null || h.reloading()) {
@@ -207,6 +208,7 @@ public final class GunFiring {
                     }
                 }
             }
+            }
         }
         recoil(online, now);
         flights.tick(world(), events);
@@ -219,14 +221,23 @@ public final class GunFiring {
     private void recoil(Iterable<? extends Player> online, long now) {
         int steps = tw.sunlittown.ironroost.gun.shoot.RecoilController.stepsInTick(now);
         for (Player p : online) {
-            GunHolder h = core.holderIfAny(p.getUniqueId());
-            if (h == null || h.recoil.settled() || p.isDead()) {
+            GunHolder mainHand = core.holderIfAny(p.getUniqueId());
+            if (mainHand == null || p.isDead()) {
                 continue;
             }
-            float[] turn = h.recoil.advance(steps);
-            if (Math.abs(turn[0]) >= tw.sunlittown.ironroost.gun.shoot.RecoilController.EPSILON
-                    || Math.abs(turn[1]) >= tw.sunlittown.ironroost.gun.shoot.RecoilController.EPSILON) {
-                core.port().rotateView(p, turn[0], turn[1]);
+            float yaw = 0;
+            float pitch = 0;
+            for (GunHolder h : mainHand.hands()) { // both guns kick while dual wielding (G07b): one turn a tick
+                if (h.recoil.settled()) {
+                    continue;
+                }
+                float[] turn = h.recoil.advance(steps);
+                yaw += turn[0];
+                pitch += turn[1];
+            }
+            if (Math.abs(yaw) >= tw.sunlittown.ironroost.gun.shoot.RecoilController.EPSILON
+                    || Math.abs(pitch) >= tw.sunlittown.ironroost.gun.shoot.RecoilController.EPSILON) {
+                core.port().rotateView(p, yaw, pitch);
             }
         }
     }
