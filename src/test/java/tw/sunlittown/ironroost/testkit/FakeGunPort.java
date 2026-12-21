@@ -472,6 +472,14 @@ public final class FakeGunPort implements GunPort {
         return new Object[] {at, info};
     }
 
+    /** Spots whose chunk counts as not loaded (R5): blocks broken there wait to come back. */
+    public final java.util.Set<tw.sunlittown.ironroost.gun.explode.BlockSpot> unloaded = new java.util.HashSet<>();
+
+    @Override
+    public boolean blockLoaded(Object snapshot) {
+        return !unloaded.contains(((Object[]) snapshot)[0]);
+    }
+
     @Override
     public boolean restoreBlock(Object snapshot) {
         if (restoreFailures > 0) {

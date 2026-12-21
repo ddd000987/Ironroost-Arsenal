@@ -283,7 +283,7 @@ public final class GunFiring {
         tw.sunlittown.ironroost.gun.explode.ExplosionSpec blast = GunExplosions.explosion(type);
         FireSpec fireSpec = type.shoot().fire();
         boolean explosive = blast.enabled() && !fireSpec.projectile().hitscan();
-        if (explosive && core.explosions().flying().size() + flights.flying() >= settings.maxProjectiles()) {
+        if (explosive && core.explosions().flyingCount() + flights.flying() >= settings.maxProjectiles()) {
             return false; // the server's projectile limit (plan V11): nothing is fired or used up
         }
         boolean wears = type.durability() > 0 && !thrown.consumeItem();
@@ -717,6 +717,11 @@ public final class GunFiring {
     }
 
     /** Removes the bullets a player fired (they left). */
+    /** A world is unloaded: its bullets vanish (R5). */
+    void worldUnloading(org.bukkit.World world) {
+        flights.removeWorld(world, events);
+    }
+
     void removeShooter(UUID shooter) {
         flights.removeShooter(shooter, events);
     }

@@ -176,6 +176,9 @@ public sealed interface ExplosionShape {
             }
             int bound = rays - 1;
             Set<BlockSpot> set = new LinkedHashSet<>();
+            // rays cross the same blocks again and again (and each ray steps about three times through every block it
+            // passes): each block is read from the world once (R5)
+            java.util.Map<BlockSpot, BlockInfo> read = new java.util.HashMap<>();
             for (int k = 0; k < rays; k++) {
                 for (int i = 0; i < rays; i++) {
                     for (int j = 0; j < rays; j++) {
@@ -188,7 +191,7 @@ public sealed interface ExplosionShape {
                         float intensity = (float) (yield * (0.7F + random.nextFloat() * 0.6F));
                         while (intensity > 0) {
                             BlockSpot b = new BlockSpot(floor(x), floor(y), floor(z));
-                            BlockInfo info = in.block(world, b.x(), b.y(), b.z());
+                            BlockInfo info = read.computeIfAbsent(b, s -> in.block(world, s.x(), s.y(), s.z()));
                             if (!info.empty()) {
                                 intensity -= (float) ((info.resistance() + 0.3F) * ABSORB);
                             }

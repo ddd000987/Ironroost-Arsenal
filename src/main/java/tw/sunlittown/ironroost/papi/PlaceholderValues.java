@@ -52,9 +52,23 @@ public final class PlaceholderValues {
     private record Total(long at, int count) {
     }
 
+    /**
+     * How long a formatted name ({@code gun_name}, {@code gun_mode}, {@code gun_ammo_type}, {@code drone_name}) is kept
+     * before it is made again (R5): turning the language file's text into plain text is the expensive part, and a
+     * scoreboard asks for it every few ticks for every player.
+     */
+    static final long TEXT_MILLIS = 5_000;
+
+    /** How long {@code gun_ammo_available} (which looks through the inventory or asks the economy) is kept (R5). */
+    static final long AVAILABLE_MILLIS = 500;
+
+    private record Cached(long at, String value) {
+    }
+
     private final IronroostCore core;
     private final Map<UUID, Total> totals = new ConcurrentHashMap<>();
     private final Set<UUID> counting = ConcurrentHashMap.newKeySet();
+    private final Map<String, Cached> cache = new ConcurrentHashMap<>();
 
     public PlaceholderValues(IronroostCore core) {
         this.core = core;
@@ -101,7 +115,8 @@ public final class PlaceholderValues {
         long ammo = d.ammo().total();
         return switch (key) {
             case "drone" -> d.typeId();
-            case "drone_name" -> type == null ? d.typeId() : Lang.plain(core.drones().typeName(type));
+            case "drone_name" -> type == null ? d.typeId()
+                    : cached("drone_name|" + d.typeId(), TEXT_MILLIS, () -> Lang.plain(core.drones().typeName(type)));
             case "drone_level" -> String.valueOf(d.level());
             case "drone_max_level" -> type == null ? String.valueOf(d.level()) : String.valueOf(type.def().maxLevel(s.group()));
             case "drone_health" -> number(health);
@@ -135,17 +150,19 @@ public final class PlaceholderValues {
         org.bukkit.entity.Player online = core.platform().player(player);
         return switch (key) {
             case "gun" -> type.id();
-            case "gun_name" -> Lang.plain(guns.name(type));
+            case "gun_name" -> cached("gun_name|" + type.id(), TEXT_MILLIS, () -> Lang.plain(guns.name(type)));
             case "gun_ammo_left" -> String.valueOf(thrown ? (online == null ? 0 : guns.port().amountAt(online, held.slot()))
                     : stack.magazine());
             case "gun_magazine" -> String.valueOf(thrown ? 1 : type.reload().magazine());
-            case "gun_ammo_type" -> {
-                var kind = stack.ammoId().isEmpty() ? null : core.turrets().ammo().catalog().get(stack.ammoId());
-                yield kind == null ? "" : Lang.plain(guns.shop().ammoName(kind));
-            }
-            case "gun_ammo_available" -> available(guns, type, stack, online);
+            case "gun_ammo_type" -> stack.ammoId().isEmpty() ? "" : cached("gun_ammo_type|" + stack.ammoId(), TEXT_MILLIS, () -> {
+                var kind = core.turrets().ammo().catalog().get(stack.ammoId());
+                return kind == null ? "" : Lang.plain(guns.shop().ammoName(kind));
+            });
+            case "gun_ammo_available" -> cached("gun_ammo_available|" + player + "|" + type.id() + "|" + stack.ammoId() + "|"
+                    + (stack.magazine() > 0), AVAILABLE_MILLIS, () -> available(guns, type, stack, online));
             case "gun_reloading" -> String.valueOf(held.holder().reloading());
-            case "gun_mode" -> Lang.plain(core.turrets().lang().get("gun.mode." + stack.mode().key()));
+            case "gun_mode" -> cached("gun_mode|" + stack.mode().key(), TEXT_MILLIS,
+                    () -> Lang.plain(core.turrets().lang().get("gun.mode." + stack.mode().key())));
             case "gun_durability" -> type.durability() > 0 ? String.valueOf(Math.min(type.durability(), stack.durability())) : "";
             case "gun_durability_max" -> type.durability() > 0 ? String.valueOf(type.durability()) : "";
             case "gun_durability_percent" -> type.durability() > 0 ? String.valueOf(percent(Math.min(type.durability(), stack.durability()), type.durability())) : "";
@@ -200,7 +217,11 @@ public final class PlaceholderValues {
         if ((known == null || platform.nowMillis() - known.at() >= TOTAL_REFRESH_MILLIS) && counting.add(player)) {
             platform.async(() -> {
                 try {
-                    totals.put(player, new Total(platform.nowMillis(), storage.units().countOwned(player, UnitKind.TURRET)));
+                    long at = platform.nowMillis();
+                    if (totals.size() > 1024) {
+                        totals.values().removeIf(t -> at - t.at() >= TOTAL_REFRESH_MILLIS); // players long gone (R5)
+                    }
+                    totals.put(player, new Total(at, storage.units().countOwned(player, UnitKind.TURRET)));
                 } catch (java.sql.SQLException | RuntimeException e) {
                     // keep the last count; asked again next time
                 } finally {
@@ -210,6 +231,21 @@ public final class PlaceholderValues {
             known = totals.get(player);
         }
         return known == null ? local : known.count();
+    }
+
+    /** A value made at most once per {@code millis} for the same key (R5). */
+    private String cached(String key, long millis, java.util.function.Supplier<String> make) {
+        long now = core.platform().nowMillis();
+        Cached c = cache.get(key);
+        if (c != null && now - c.at() < millis && now >= c.at()) {
+            return c.value();
+        }
+        String value = make.get();
+        if (cache.size() > 1024) {
+            cache.clear(); // players who left and guns that are gone never pile up
+        }
+        cache.put(key, new Cached(now, value));
+        return value;
     }
 
     /** Whole numbers without a decimal point; others with one decimal (health can be 12.5). */

@@ -167,6 +167,14 @@ public interface GunPort {
         return false;
     }
 
+    /**
+     * True if the spot of a block {@link #breakBlock} broke is loaded now, so putting it back doesn't make the server load
+     * its chunk from disk (R5). False defers it until the chunk is loaded again.
+     */
+    default boolean blockLoaded(Object broken) {
+        return true;
+    }
+
     /** Adds to an entity's speed (an explosion's knockback). */
     default void push(org.bukkit.entity.LivingEntity e, org.bukkit.util.Vector velocity) {
     }

@@ -193,10 +193,20 @@ final class BukkitVisuals implements EntityActions, Visuals {
 
     // ------------------------------------------------------------------ Visuals
 
+    /** Particle names already looked up (R5): a gun's trail asks for the same name for every point of every shot. */
+    private final java.util.Map<String, java.util.Optional<Particle>> particles = new java.util.concurrent.ConcurrentHashMap<>();
+
     private Particle particle(String name) {
         if (name == null || name.isBlank() || name.equalsIgnoreCase("none")) {
             return null;
         }
+        if (particles.size() > 512) {
+            particles.clear();
+        }
+        return particles.computeIfAbsent(name, n -> java.util.Optional.ofNullable(lookUpParticle(n))).orElse(null);
+    }
+
+    private Particle lookUpParticle(String name) {
         try {
             Particle p = Particle.valueOf(name.trim().toUpperCase(Locale.ROOT));
             if (p.getDataType() != Void.class) {

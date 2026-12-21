@@ -608,6 +608,11 @@ public final class BukkitGunPort implements GunPort {
     }
 
     @Override
+    public boolean blockLoaded(Object broken) {
+        return BukkitExplosions.loaded(broken);
+    }
+
+    @Override
     public void push(org.bukkit.entity.LivingEntity e, org.bukkit.util.Vector velocity) {
         if (e.isValid()) {
             e.setVelocity(e.getVelocity().add(velocity));

@@ -138,6 +138,18 @@ public final class BulletFlights<S> {
         waiting.clear();
     }
 
+    /** Removes the bullets in a world that is being unloaded (R5); each is reported gone. */
+    public void removeWorld(org.bukkit.World world, Events<S> events) {
+        flying.removeIf(b -> {
+            if (world.equals(b.world())) {
+                events.gone(b);
+                return true;
+            }
+            return false;
+        });
+        waiting.removeIf(b -> world.equals(b.world()));
+    }
+
     /** Removes the bullets a shooter fired (they left). */
     public void removeShooter(java.util.UUID shooter, Events<S> events) {
         flying.removeIf(b -> {

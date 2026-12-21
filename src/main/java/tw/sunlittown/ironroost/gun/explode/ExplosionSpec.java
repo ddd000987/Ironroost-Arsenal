@@ -164,15 +164,16 @@ public record ExplosionSpec(boolean enabled, ExplosionShape shape, Exposure expo
         String p = "explosion.";
         String shapeName = in.string(p + "shape", "sphere").trim().toLowerCase(Locale.ROOT);
         ExplosionShape shape = switch (shapeName) {
-            case "sphere" -> new ExplosionShape.Sphere(in.number(p + "radius", 4, 0.5, 32));
-            case "cube" -> new ExplosionShape.Cube(in.number(p + "width", 6, 1, 64), in.number(p + "height", 6, 1, 64));
-            case "parabola" -> new ExplosionShape.Parabola(in.number(p + "depth", 5, 0.5, 32),
-                    in.number(p + "angle", 0.15, 0.01, 10));
-            case "default" -> new ExplosionShape.Vanilla(in.number(p + "yield", 4, 0.1, 16),
-                    in.integer(p + "rays", 16, 2, 32));
+            // the limits keep one explosion to some 20,000 blocks at most (R5)
+            case "sphere" -> new ExplosionShape.Sphere(in.number(p + "radius", 4, 0.5, 16));
+            case "cube" -> new ExplosionShape.Cube(in.number(p + "width", 6, 1, 32), in.number(p + "height", 6, 1, 32));
+            case "parabola" -> new ExplosionShape.Parabola(in.number(p + "depth", 5, 0.5, 16),
+                    in.number(p + "angle", 0.15, 0.05, 10));
+            case "default" -> new ExplosionShape.Vanilla(in.number(p + "yield", 4, 0.1, 10),
+                    in.integer(p + "rays", 16, 2, 16));
             default -> {
                 in.warn(p + "shape", shapeName, "must be one of " + ExplosionShape.NAMES + "; using sphere");
-                yield new ExplosionShape.Sphere(in.number(p + "radius", 4, 0.5, 32));
+                yield new ExplosionShape.Sphere(in.number(p + "radius", 4, 0.5, 16));
             }
         };
         String exposureName = in.string(p + "exposure", "default");

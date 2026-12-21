@@ -51,6 +51,25 @@ public final class GunExplosions {
     private record Broken(long due, long order, World world, Object snapshot) {
     }
 
+    /** An explosive whose fuse ran out, waiting for its turn when more than {@link #BLASTS_PER_TICK} go off at once (R5). */
+    private record Blast(Explosive<Throw> explosive, Vector at) {
+    }
+
+    /**
+     * At most this many explosions in one tick (R5): an airstrike wave or a burst of explosive pellets would otherwise
+     * do all their entity searches, exposure rays and block breaking in the same tick; the rest go off in the next ticks.
+     */
+    static final int BLASTS_PER_TICK = 8;
+
+    /** A broken block whose chunk isn't loaded when it is due is tried again this many ticks later (R5). */
+    static final long REGENERATE_RETRY_TICKS = 100;
+
+    /**
+     * At most this many blocks of one explosion's shape are looked at (R5), the ones nearest its centre; a shape the
+     * gun file makes bigger than that loses its outer edge.
+     */
+    static final int MAX_BLOCKS = 20_000;
+
     /** A wave of airstrike bombs still to drop (G07). */
     private record Wave(long due, GunFiring.Shot shot, ExplosionSpec marker, World world, Vector center) {
     }
@@ -62,6 +81,7 @@ public final class GunExplosions {
             Comparator.comparingLong(Broken::due).thenComparingLong(Broken::order));
     private final List<Report> recent = new ArrayList<>();
     private final List<Wave> waves = new ArrayList<>();
+    private final java.util.ArrayDeque<Blast> blasts = new java.util.ArrayDeque<>();
     private boolean blockDamage;
     private long order;
     private long now;
@@ -83,6 +103,16 @@ public final class GunExplosions {
     /** Grenades and rockets in the air or lying about. */
     public List<Explosive<?>> flying() {
         return List.copyOf(flying);
+    }
+
+    /** How many grenades and rockets are in the air or lying about (without copying them; checked on every shot). */
+    public int flyingCount() {
+        return flying.size();
+    }
+
+    /** Explosions whose fuse ran out, waiting for their turn (R5). */
+    int blastsWaiting() {
+        return blasts.size();
     }
 
     /** Broken blocks waiting to come back. */
@@ -152,7 +182,6 @@ public final class GunExplosions {
     void tick(long now) {
         this.now = now;
         Iterator<Explosive<Throw>> it = flying.iterator();
-        List<Runnable> after = new ArrayList<>();
         while (it.hasNext()) {
             Explosive<Throw> e = it.next();
             Explosive.Event event;
@@ -185,8 +214,7 @@ public final class GunExplosions {
                 case BLAST -> {
                     it.remove();
                     core.port().hideBullet(e.id());
-                    Vector at = e.position();
-                    after.add(() -> goOff(e, at));
+                    blasts.add(new Blast(e, e.position()));
                     continue;
                 }
                 case GONE -> {
@@ -197,10 +225,27 @@ public final class GunExplosions {
             }
             core.port().moveBullet(e.id(), e.position());
         }
-        after.forEach(Runnable::run);
+        for (int n = 0; n < BLASTS_PER_TICK && !blasts.isEmpty(); n++) {
+            Blast b = blasts.poll();
+            goOff(b.explosive(), b.at());
+        }
         dropWaves(now);
         while (!regenerate.isEmpty() && regenerate.peek().due() <= now) {
-            restore(regenerate.poll());
+            Broken b = regenerate.poll();
+            if (!loaded(b)) {
+                // its chunk was unloaded meanwhile: putting it back now would load the chunk from disk (R5)
+                regenerate.add(new Broken(now + REGENERATE_RETRY_TICKS, b.order(), b.world(), b.snapshot()));
+                continue;
+            }
+            restore(b);
+        }
+    }
+
+    private boolean loaded(Broken b) {
+        try {
+            return core.port().blockLoaded(b.snapshot());
+        } catch (RuntimeException e) {
+            return true; // putting it back says what is wrong
         }
     }
 
@@ -326,6 +371,9 @@ public final class GunExplosions {
         if (!ex.detonation().on(t)) {
             return;
         }
+        if (flying.size() + core.firing().flights().flying() >= core.firing().settings().maxProjectiles()) {
+            return; // the server's projectile limit holds for explosive shots that hit at once too (R5)
+        }
         // waits in place like a stopped projectile, so the delay is counted on the same clock
         Explosive<Throw> e = new Explosive<>(core.firing().flights().nextId(), shot.world(), shot.shooter(),
                 hit.point(), new Vector(0, 1, 0), type.shoot().fire().projectile(), ThrowSpec.NONE, new Throw(shot, ex));
@@ -337,6 +385,7 @@ public final class GunExplosions {
     /** Removes the explosives a player sent off (they left): they vanish without going off. */
     void removeShooter(UUID shooter) {
         waves.removeIf(w -> w.shot().shooter().equals(shooter));
+        blasts.removeIf(b -> b.explosive().shooter().equals(shooter));
         flying.removeIf(e -> {
             if (e.shooter().equals(shooter)) {
                 core.port().hideBullet(e.id());
@@ -356,6 +405,7 @@ public final class GunExplosions {
         }
         flying.clear();
         waves.clear();
+        blasts.clear();
         restoreAll();
         recent.clear();
     }
@@ -380,6 +430,7 @@ public final class GunExplosions {
         mine.sort(Comparator.comparingLong(Broken::due).thenComparingLong(Broken::order));
         mine.forEach(this::restore);
         waves.removeIf(w -> world.equals(w.world()));
+        blasts.removeIf(b -> world.equals(b.explosive().world()));
         flying.removeIf(e -> {
             if (world.equals(e.world())) {
                 core.port().hideBullet(e.id());
@@ -520,7 +571,7 @@ public final class GunExplosions {
         ProtectionHooks protection = core.turrets().protection();
         List<BlockSpot> wanted = new ArrayList<>();
         Map<BlockSpot, BlockInfo> infos = new java.util.HashMap<>();
-        for (BlockSpot b : ex.shape().blocks(world, at, in, random)) {
+        for (BlockSpot b : nearest(ex.shape().blocks(world, at, in, random), at, MAX_BLOCKS)) {
             BlockInfo info = in.block(world, b.x(), b.y(), b.z());
             if (info.empty() || info.liquid() || info.kept() || !rules.breaks(info.material())) {
                 continue;
@@ -578,6 +629,18 @@ public final class GunExplosions {
             regenerate.add(new Broken(due, order++, world, snapshot));
         }
         return true;
+    }
+
+    /** The {@code max} blocks nearest {@code at}, or all of them when there are no more than that (R5). */
+    static List<BlockSpot> nearest(List<BlockSpot> blocks, Vector at, int max) {
+        if (blocks.size() <= max) {
+            return blocks;
+        }
+        double ox = at.getX() - 0.5, oy = at.getY() - 0.5, oz = at.getZ() - 0.5;
+        List<BlockSpot> sorted = new ArrayList<>(blocks);
+        sorted.sort(Comparator.comparingDouble((BlockSpot b) ->
+                (b.x() - ox) * (b.x() - ox) + (b.y() - oy) * (b.y() - oy) + (b.z() - oz) * (b.z() - oz)));
+        return sorted.subList(0, max);
     }
 
     private static int sq(int a) {

@@ -52,6 +52,9 @@ final class BukkitExplosions implements ExplosionWorld {
         if (world == null || y < world.getMinHeight() || y >= world.getMaxHeight()) {
             return BlockInfo.AIR;
         }
+        if (!world.isChunkLoaded(x >> 4, z >> 4)) {
+            return BlockInfo.UNLOADED; // never load a chunk from disk for an explosion (R5)
+        }
         Block b = world.getBlockAt(x, y, z);
         Material m = b.getType();
         if (m.isAir()) {
@@ -118,6 +121,9 @@ final class BukkitExplosions implements ExplosionWorld {
     }
 
     static Object breakBlock(World world, BlockSpot at, boolean regenerate, boolean drop) {
+        if (!world.isChunkLoaded(at.x() >> 4, at.z() >> 4)) {
+            return null;
+        }
         Block b = world.getBlockAt(at.x(), at.y(), at.z());
         Material m = b.getType();
         if (m.isAir() || b.isLiquid() || unbreakable(m)) {
@@ -151,6 +157,18 @@ final class BukkitExplosions implements ExplosionWorld {
             return false;
         }
         return s.state().update(true, false);
+    }
+
+    /**
+     * True if the chunk of a broken block is loaded, so putting it back won't load it from disk on the main thread (R5).
+     * Anything that isn't a snapshot of ours counts as ready (putting it back does nothing then).
+     */
+    static boolean loaded(Object broken) {
+        if (!(broken instanceof Snapshot s)) {
+            return true;
+        }
+        BlockState st = s.state();
+        return st.getWorld().isChunkLoaded(st.getX() >> 4, st.getZ() >> 4);
     }
 
     static Location loc(World w, Vector v) {

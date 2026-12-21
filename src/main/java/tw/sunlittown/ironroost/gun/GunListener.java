@@ -273,6 +273,7 @@ public final class GunListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onWorldUnload(org.bukkit.event.world.WorldUnloadEvent e) {
         guns.explosions().worldUnloading(e.getWorld());
+        guns.firing().worldUnloading(e.getWorld());
     }
 
     /**

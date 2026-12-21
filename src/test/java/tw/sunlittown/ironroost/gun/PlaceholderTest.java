@@ -50,6 +50,8 @@ class PlaceholderTest {
         r.pull();
         assertEquals("29", v.value(ann, "gun_ammo_left"), "a shot not yet written onto the item still counts");
         r.ammo("rifle-round", 12);
+        assertEquals("0", v.value(ann, "gun_ammo_available"), "kept for half a second (R5)");
+        r.w.platform.now += 500;
         assertEquals("12", v.value(ann, "gun_ammo_available"));
         r.reloadKey();
         assertEquals("true", v.value(ann, "gun_reloading"));
@@ -64,6 +66,7 @@ class PlaceholderTest {
         r.w.platform.wallet.set(r.ann.player, 23);
         assertEquals("4", v.value(r.ann.id, "gun_ammo_available"), "5 a round");
         r.w.platform.wallet.active = false;
+        r.w.platform.now += 500;
         assertEquals("0", v.value(r.ann.id, "gun_ammo_available"), "no economy, no rounds");
         assertEquals("", v.value(r.ann.id, "gun_ammo_type"));
     }
