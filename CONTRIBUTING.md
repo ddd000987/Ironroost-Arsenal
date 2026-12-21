@@ -18,7 +18,7 @@ same commit BattleDrones used) from its source, into your local Maven repository
 
 ## Tests
 
-`mvn test` runs only the tests (841 at the time of writing). They run on a simulated server
+`mvn test` runs only the tests (851 at the time of writing). They run on a simulated server
 (`testkit/FakePlatform`), not a real Paper server, with SQLite in a temporary folder.
 
 The tests tagged `mysql` (57 at the time of writing) need a real MySQL or MariaDB server and only run with
