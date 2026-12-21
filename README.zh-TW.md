@@ -559,7 +559,7 @@ Ironroost 會產生一個資源包，裡面有每把內建武器的原創模型�
 
 1. 在 MySQL 或 MariaDB 上建立一個資料庫和使用者。
 2. 在**每一台**伺服器的 `config.yml` 的 `storage:` 底下，把 `type` 改成 `mysql`，填好 `mysql:` 的連線設定，並給每台伺服器自己的 `server-id`（例如 `lobby`、`survival`）。
-3. 把同一份 `ammo.yml`、`weapons/`、`turrets/`、`drones/` 複製到每台伺服器。設定檔和其他伺服器不一樣時，後台和 `/ir status` 都會提醒。
+3. 把同一份 `ammo.yml`、`weapons/`、`turrets/`、`drones/`、`guns/` 複製到每台伺服器。設定檔和其他伺服器不一樣時，後台和 `/ir status` 都會提醒。
 4. 重新啟動伺服器。
 
 共用的規則：

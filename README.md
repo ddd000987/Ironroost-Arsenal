@@ -653,7 +653,7 @@ MySQL or MariaDB database instead. Nothing is installed on the proxy.
 1. Create a database and a user for it on your MySQL or MariaDB server.
 2. On **every** server, in `config.yml` under `storage:`, set `type: mysql`, fill in the `mysql:` connection
    settings, and give each server its own `server-id` (for example `lobby`, `survival`).
-3. Copy the same `ammo.yml`, `weapons/`, `turrets/` and `drones/` to every server. A server whose files
+3. Copy the same `ammo.yml`, `weapons/`, `turrets/`, `drones/` and `guns/` to every server. A server whose files
    differ from the others says so in the console and in `/ir status`.
 4. Restart the servers.
 
