@@ -926,7 +926,7 @@ public final class DronesCore {
         d.setUnlocked(dead.unlocked());
         if (!dead.keepAmmo() && !d.ammo().busy()) {
             d.ammo().load(List.of());
-        }
+        } // while rounds are set aside (a volley in flight), the ammo goes once the volley is paid (ammoAfterDeath, R2)
         d.setDamageTaken(0);
         d.setWear(0);
         s.setResumeRequested(false);
@@ -934,6 +934,23 @@ public final class DronesCore {
         Player owner = platform.player(s.player());
         if (owner != null) {
             lang().send(owner, "drone." + messageKey, "type", type == null ? Component.text(d.typeId()) : typeName(type));
+        }
+    }
+
+    /**
+     * After a volley is paid ({@link DroneSpend#finish}): a drone destroyed while the volley's rounds were set aside loses
+     * its ammo now, as its type's {@code dead.keep-ammo: false} says (R2: it kept all of it before).
+     */
+    void ammoAfterDeath(PlayerDrones s, ActiveDrone a) {
+        if (!a.dying()) {
+            return;
+        }
+        Drone d = a.drone();
+        DroneType type = type(d.typeId());
+        DroneType.Dead dead = type == null ? DroneType.Dead.DEFAULTS : type.dead();
+        if (!dead.keepAmmo() && !d.ammo().busy() && !d.ammo().entries().isEmpty()) {
+            d.ammo().load(List.of());
+            capture(s);
         }
     }
 
@@ -1172,6 +1189,12 @@ public final class DronesCore {
         AmmoRules r = ammoRules(d);
         if (!r.required() && r.order().isEmpty() && !r.acceptAll()) {
             return Answer.no("no-ammo-needed");
+        }
+        StorageService storage = turrets.storage();
+        if (storage == null || storage.closed() || storage.queue().failing()
+                || storage.queue().heldBack(DroneStore.DRONE_PREFIX + d.id())) {
+            // as for unload: a write the database may refuse would bring the drone back without the items (R2)
+            return Answer.no("storage-busy");
         }
         long cap = capacity(s, d);
         long items = 0;

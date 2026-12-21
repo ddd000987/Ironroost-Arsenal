@@ -91,6 +91,7 @@ final class DroneSpend {
             used = AmmoLedger.commit(drone.drone().ammo(), reservation, used).used();
         }
         core.wear(owner, drone, stats, used);
+        core.ammoAfterDeath(owner, drone);
 
     }
 }

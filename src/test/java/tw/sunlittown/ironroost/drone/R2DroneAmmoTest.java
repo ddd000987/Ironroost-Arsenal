@@ -1,0 +1,63 @@
+package tw.sunlittown.ironroost.drone;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import tw.sunlittown.ironroost.ammo.AmmoAccount;
+import tw.sunlittown.turrets.testkit.Mocks;
+
+import java.nio.file.Path;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Overall review R2 (item and ammo duplication): the two drone ammo gaps it found. */
+class R2DroneAmmoTest {
+
+    @TempDir
+    Path dir;
+
+    @Test
+    void aDroneDestroyedWhileAVolleyIsInFlightLosesItsAmmoOnceTheVolleyIsPaid() {
+        DroneWorld w = new DroneWorld(dir);
+        Mocks.TestPlayer p = w.join("Pilot");
+        Drone d = w.unlock(p);
+        d.ammo().load(List.of(new AmmoAccount.Entry("light", 64, true)));
+        ActiveDrone a = w.summon(p);
+        PlayerDrones s = w.drones().player(p.id);
+        DroneSpend spend = DroneSpend.begin(w.drones(), s, a, w.drones().stats(s, d), p.player, 3);
+        assertNotNull(spend);
+        assertTrue(d.ammo().busy(), "the volley's rounds are set aside");
+        w.drones().destroy(s, a, "destroyed-hit");
+        assertEquals(64, d.ammo().total(), "rounds set aside can't go yet");
+        spend.act();
+        spend.finish();
+        assertFalse(d.ammo().busy());
+        assertEquals(0, d.ammo().total(), "dead.keep-ammo: false, once the volley is paid (it kept 63 before)");
+    }
+
+    @Test
+    void aVolleyOfALiveDroneKeepsTheRestOfItsAmmo() {
+        DroneWorld w = new DroneWorld(dir);
+        Mocks.TestPlayer p = w.join("Pilot");
+        Drone d = w.unlock(p);
+        d.ammo().load(List.of(new AmmoAccount.Entry("light", 64, true)));
+        ActiveDrone a = w.summon(p);
+        PlayerDrones s = w.drones().player(p.id);
+        DroneSpend spend = DroneSpend.begin(w.drones(), s, a, w.drones().stats(s, d), p.player, 3);
+        spend.act();
+        spend.finish();
+        assertEquals(63, d.ammo().total());
+    }
+
+    @Test
+    void loadingIsRefusedWhileTheDatabaseCanNotSaveTheDrone() {
+        DroneWorld w = new DroneWorld(dir);
+        Mocks.TestPlayer p = w.join("Pilot");
+        Drone d = w.unlock(p);
+        w.giveLight(p, 0, 2);
+        w.core.storage().close();
+        assertEquals("storage-busy", w.drones().load(p.player, null).key());
+        assertEquals(0, d.ammo().total(), "nothing taken: a refused write would have lost the items");
+        assertEquals(2, w.platform.carried(p.player, "IRON_NUGGET", "light"));
+    }
+}
