@@ -7,8 +7,8 @@ in the history of this file (`git log docs/release-checklist.md`).
 - [x] **Version.** `pom.xml` is `1.1.0`; `plugin.yml` takes it from `${project.version}`;
   `ReleaseChecksTest#theVersionIsFilledIn` accepts only `x.y.z` again (the `-SNAPSHOT` allowance of the gun work is
   gone). Both READMEs say 1.1.0 in the title and the install step.
-- [x] **Clean build.** `mvn -B clean verify` with JDK 25: exit 0, 1,419 tests, 0 failures, 0 errors, 0 skipped. With
-  `-Pmysql` against MariaDB 10.11.14: 1,476 tests, all passing. MySQL 8 was not run for this release (it was for 1.0.0;
+- [x] **Clean build.** `mvn -B clean verify` with JDK 25: exit 0, 1,426 tests, 0 failures, 0 errors, 0 skipped. With
+  `-Pmysql` against MariaDB 10.11.14: 1,483 tests, all passing. MySQL 8 was not run for this release (it was for 1.0.0;
   guns keep nothing in the database).
 - [x] **The jar.** `Ironroost-1.1.0.jar` (1,652,510 bytes, 898 entries) has one `plugin.yml` (version `1.1.0`, main
   `tw.sunlittown.ironroost.IronroostPlugin`, softdepend Vault, Towny, WorldGuard, Lands, GriefPrevention,
