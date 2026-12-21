@@ -979,6 +979,14 @@ public final class TurretsCore {
      */
     static final Map<String, List<String>> OWN_LISTS = Map.of("config.yml", List.of("limits.tiers"), "ammo.yml", List.of("items"));
 
+    /**
+     * Settings a newer version added under the bundled entries of one of {@link #OWN_LISTS} (file, then list, then the
+     * setting under each entry). An entry the owner already has gets such a setting once, when it is missing (for
+     * example the gun ammo kinds' {@code shop:} prices, added in 1.1 to kinds a 1.1 test build had already written);
+     * a setting the owner deleted afterwards stays deleted, and a value the owner wrote is never touched.
+     */
+    static final Map<String, Map<String, List<String>>> OWN_LIST_SETTINGS = Map.of("ammo.yml", Map.of("items", List.of("shop")));
+
     private List<String> ownLists(Path file) {
         String name = platform.dataFolder().relativize(file).toString().replace('\\', '/');
         return OWN_LISTS.getOrDefault(name, List.of());
@@ -1022,6 +1030,31 @@ public final class TurretsCore {
                 }
                 markerChanged = true;
                 if (y.isConfigurationSection(list) && !y.contains(key, true)) {
+                    if (defaults.isConfigurationSection(key)) {
+                        for (String leaf : defaults.getConfigurationSection(key).getKeys(true)) {
+                            String full = key + "." + leaf;
+                            if (!defaults.isConfigurationSection(full)) {
+                                y.set(full, defaults.get(full));
+                            }
+                        }
+                    } else {
+                        y.set(key, defaults.get(key));
+                    }
+                    y.setComments(key, defaults.getComments(key));
+                    changed = true;
+                }
+            }
+            // settings a newer version added to entries the owner already has (remembered as "list.entry.setting")
+            for (String setting : OWN_LIST_SETTINGS.getOrDefault(name, Map.of()).getOrDefault(list, List.of())) {
+                for (String entry : d.getKeys(false)) {
+                    String key = list + "." + entry + "." + setting;
+                    if (!defaults.contains(key, true) || !offered.add(prefix + key)) {
+                        continue;
+                    }
+                    markerChanged = true;
+                    if (!y.isConfigurationSection(list + "." + entry) || y.contains(key, true)) {
+                        continue; // the owner deleted the entry, or already has the setting: theirs either way
+                    }
                     if (defaults.isConfigurationSection(key)) {
                         for (String leaf : defaults.getConfigurationSection(key).getKeys(true)) {
                             String full = key + "." + leaf;
