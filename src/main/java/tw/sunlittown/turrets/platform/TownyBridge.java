@@ -33,7 +33,8 @@ public final class TownyBridge implements TownBridge {
     private final RetryGate gate = new RetryGate(System::currentTimeMillis, RETRY_MILLIS);
     private Object api;
     private Method getTownAt, getResident, getTownBlock, residentTown, residentUuid, plotResident, townUuid,
-            sameNation, ally, isPvp;
+            sameNation, ally, isPvp, cachePermission;
+    private Object destroy;
 
     private TownyBridge(Logger logger) {
         this.logger = logger;
@@ -72,6 +73,23 @@ public final class TownyBridge implements TownBridge {
                 b.isPvp = apiClass.getMethod("isPVP", Location.class);
             } catch (NoSuchMethodException e) {
                 logger.info("This Towny has no TownyAPI.isPVP; town PvP settings aren't checked.");
+            }
+            try {
+                Class<?> cache = Class.forName("com.palmergames.bukkit.towny.utils.PlayerCacheUtil", true, cl);
+                Class<?> action = Class.forName("com.palmergames.bukkit.towny.object.TownyPermission$ActionType", true, cl);
+                b.cachePermission = cache.getMethod("getCachePermission", org.bukkit.entity.Player.class, Location.class,
+                        org.bukkit.Material.class, action);
+                for (Object c : action.getEnumConstants()) {
+                    if (((Enum<?>) c).name().equals("DESTROY")) {
+                        b.destroy = c;
+                    }
+                }
+                if (b.destroy == null) {
+                    throw new NoSuchFieldException("TownyPermission.ActionType.DESTROY");
+                }
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                b.cachePermission = null;
+                logger.info("This Towny has no PlayerCacheUtil.getCachePermission; gun explosions won't break blocks: " + e);
             }
             logger.info("Found Towny; town rules are on.");
             return b;
@@ -119,6 +137,28 @@ public final class TownyBridge implements TownBridge {
     private Object town(UUID player) {
         Object res = call(getResident, api, player);
         return res == null ? null : call(residentTown, res);
+    }
+
+    /** Towny's own build-permission check ({@code PlayerCacheUtil.getCachePermission(…, DESTROY)}) for the online player. */
+    @Override
+    public Boolean canDestroy(UUID player, Location at) {
+        if (at == null || at.getWorld() == null) {
+            return true;
+        }
+        if (cachePermission == null || gate.closed()) {
+            return null;
+        }
+        org.bukkit.entity.Player p;
+        try {
+            p = Bukkit.getPlayer(player);
+        } catch (RuntimeException e) {
+            p = null;
+        }
+        if (p == null) {
+            return null;
+        }
+        Object ok = call(cachePermission, null, p, at, at.getBlock().getType(), destroy);
+        return ok == null ? null : Boolean.TRUE.equals(ok);
     }
 
     @Override

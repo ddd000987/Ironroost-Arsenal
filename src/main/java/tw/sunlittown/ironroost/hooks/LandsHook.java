@@ -21,7 +21,7 @@ import java.util.logging.Logger;
  * <p>Uses: {@code LandsIntegration.of(Plugin)}, {@code getArea(Location)}, {@code getLandPlayer(UUID)};
  * {@code Area.hasRoleFlag(UUID, RoleFlag)}; {@code OfflinePlayer.getLands()}; {@code MemberHolder.isTrusted(UUID)};
  * {@code Land.getNation()}; {@code Nation.getLands()}; the fields {@code Flags.ATTACK_PLAYER} and
- * {@code Flags.ATTACK_ANIMAL} (package {@code me.angeschossen.lands.api}, checked against LandsAPI 67ec144,
+ * {@code Flags.ATTACK_ANIMAL}, {@code Flags.BLOCK_BREAK} (package {@code me.angeschossen.lands.api}, checked against LandsAPI 67ec144,
  * May 2026). Not yet tried on a server with Lands.
  */
 public final class LandsHook implements ProtectionHook {
@@ -146,6 +146,17 @@ public final class LandsHook implements ProtectionHook {
     @Override
     public Answer harmAnimal(UUID owner, LivingEntity animal) {
         return roleFlag(owner, animal.getLocation(), "ATTACK_ANIMAL");
+    }
+
+    /** A gun explosion of this player may break the block if they may break blocks there ({@code Flags.BLOCK_BREAK}). */
+    @Override
+    public Answer build(UUID player, Location at) {
+        try {
+            flags.getField("BLOCK_BREAK");
+        } catch (NoSuchFieldException | RuntimeException e) {
+            return Answer.UNKNOWN; // an older Lands: nothing is broken in its lands
+        }
+        return roleFlag(player, at, "BLOCK_BREAK");
     }
 
     @Override

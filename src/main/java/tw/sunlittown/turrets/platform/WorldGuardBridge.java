@@ -32,8 +32,9 @@ public final class WorldGuardBridge implements RegionBridge {
 
     private final Logger logger;
     private final RetryGate gate;
-    private Object container, pvpFlags;
-    private Method createQuery, testState, applicableRegions, regionId, adapt;
+    private java.util.function.Function<java.util.UUID, org.bukkit.entity.Player> players = org.bukkit.Bukkit::getPlayer;
+    private Object container, pvpFlags, buildFlags, wgPlugin;
+    private Method createQuery, testState, applicableRegions, regionId, adapt, testBuild, wrapPlayer;
 
     private WorldGuardBridge(Logger logger, LongSupplier clock) {
         this.logger = logger;
@@ -56,7 +57,16 @@ public final class WorldGuardBridge implements RegionBridge {
 
     /** Builds the bridge from WorldGuard's classes in {@code cl}; {@link RegionBridge#NONE} (logged) if they don't fit. */
     public static RegionBridge create(ClassLoader cl, Logger logger, LongSupplier clock) {
+        return create(cl, logger, clock, null);
+    }
+
+    /** As {@link #create(ClassLoader, Logger, LongSupplier)}, finding online players with {@code players} (tests). */
+    public static RegionBridge create(ClassLoader cl, Logger logger, LongSupplier clock,
+                                      java.util.function.Function<java.util.UUID, org.bukkit.entity.Player> players) {
         WorldGuardBridge b = new WorldGuardBridge(logger, clock);
+        if (players != null) {
+            b.players = players;
+        }
         try {
             Class<?> wgClass = Class.forName("com.sk89q.worldguard.WorldGuard", true, cl);
             Class<?> platformClass = Class.forName("com.sk89q.worldguard.internal.platform.WorldGuardPlatform", true, cl);
@@ -84,11 +94,70 @@ public final class WorldGuardBridge implements RegionBridge {
             if (b.container == null) {
                 throw new IllegalStateException("WorldGuard has no region container yet");
             }
+            b.findBuildCheck(cl, queryClass, stateFlag, flags);
             logger.info("Found WorldGuard; regions with pvp denied are respected.");
             return b;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             logger.warning("Found WorldGuard, but its version doesn't match; its regions aren't checked: " + e);
             return NONE;
+        }
+    }
+
+    /**
+     * The build check for gun explosions (G05): {@code WorldGuardPlugin.inst().wrapPlayer(Player)} and
+     * {@code RegionQuery.testBuild(Location, RegionAssociable, StateFlag...)} with the flag {@code Flags.OTHER_EXPLOSION}.
+     * Missing in an older WorldGuard: then gun explosions break no blocks (pvp checks still work).
+     */
+    private void findBuildCheck(ClassLoader cl, Class<?> queryClass, Class<?> stateFlag, Class<?> flags) {
+        try {
+            Class<?> pluginClass = Class.forName("com.sk89q.worldguard.bukkit.WorldGuardPlugin", true, cl);
+            wgPlugin = pluginClass.getMethod("inst").invoke(null);
+            wrapPlayer = pluginClass.getMethod("wrapPlayer", org.bukkit.entity.Player.class);
+            for (Method m : queryClass.getMethods()) {
+                Class<?>[] p = m.getParameterTypes();
+                if (m.getName().equals("testBuild") && p.length == 3 && p[2] == stateFlag.arrayType()
+                        && p[1].isAssignableFrom(wrapPlayer.getReturnType())) {
+                    testBuild = m;
+                }
+            }
+            if (testBuild == null) {
+                throw new NoSuchMethodException("RegionQuery.testBuild(Location, RegionAssociable, StateFlag...)");
+            }
+            Object array = Array.newInstance(stateFlag, 1);
+            Array.set(array, 0, flags.getField("OTHER_EXPLOSION").get(null));
+            buildFlags = array;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            testBuild = null;
+            logger.warning("WorldGuard's build check isn't there in this version; gun explosions won't break blocks: " + e);
+        }
+    }
+
+    @Override
+    public Boolean canBuild(java.util.UUID player, Location at) {
+        if (at == null || at.getWorld() == null) {
+            return true;
+        }
+        if (testBuild == null || gate.closed()) {
+            return null;
+        }
+        org.bukkit.entity.Player p;
+        try {
+            p = players.apply(player);
+        } catch (RuntimeException e) {
+            p = null;
+        }
+        if (p == null) {
+            return null; // WorldGuard judges a member by the online player
+        }
+        try {
+            Object local = wrapPlayer.invoke(wgPlugin, p);
+            Object query = createQuery.invoke(container);
+            Object allowed = testBuild.invoke(query, adapt.invoke(null, at), local, buildFlags);
+            worked();
+            return Boolean.TRUE.equals(allowed);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            failed(e);
+            return null;
         }
     }
 

@@ -382,6 +382,92 @@ class ProtectionHookTest {
         com.sk89q.worldguard.protection.regions.RegionQuery.NO_PVP.clear();
     }
 
+    // ------------------------------------------------------------------ G05: build checks for gun explosions
+
+    @Test
+    void theWorldGuardBridgeChecksBuildingAndExplosionsForTheOnlinePlayer() {
+        com.sk89q.worldguard.protection.regions.RegionQuery.NO_BUILD.clear();
+        com.sk89q.worldguard.protection.regions.RegionQuery.failure = null;
+        Logs logs = new Logs();
+        UUID builder = UUID.randomUUID(), stranger = UUID.randomUUID(), offline = UUID.randomUUID();
+        org.bukkit.entity.Player b = org.mockito.Mockito.mock(org.bukkit.entity.Player.class);
+        org.mockito.Mockito.when(b.getUniqueId()).thenReturn(builder);
+        org.bukkit.entity.Player s = org.mockito.Mockito.mock(org.bukkit.entity.Player.class);
+        org.mockito.Mockito.when(s.getUniqueId()).thenReturn(stranger);
+        Map<UUID, org.bukkit.entity.Player> online = Map.of(builder, b, stranger, s);
+        long[] now = {0};
+        var bridge = tw.sunlittown.turrets.platform.WorldGuardBridge.create(getClass().getClassLoader(), logger(logs),
+                () -> now[0], online::get);
+        assertTrue(logs.lines.stream().noneMatch(l -> l.startsWith("WARNING")), logs.lines.toString());
+        Location spot = new Location(Mocks.WORLD, 5, 64, 0);
+        com.sk89q.worldguard.protection.regions.RegionQuery.NO_BUILD.add("5|" + stranger);
+        assertEquals(Boolean.TRUE, bridge.canBuild(builder, spot));
+        assertEquals(Boolean.FALSE, bridge.canBuild(stranger, spot), "not a member of the region");
+        assertNull(bridge.canBuild(offline, spot), "WorldGuard judges the online player: unknown, nothing breaks");
+        assertEquals(1, com.sk89q.worldguard.protection.regions.RegionQuery.lastBuildFlags.length);
+        assertSame(com.sk89q.worldguard.protection.flags.Flags.OTHER_EXPLOSION,
+                com.sk89q.worldguard.protection.regions.RegionQuery.lastBuildFlags[0],
+                "the region's other-explosion flag counts too");
+        ProtectionHook hook = tw.sunlittown.turrets.platform.BridgeHooks.worldGuard(() -> bridge);
+        assertEquals(ProtectionHook.Answer.DENY, hook.build(stranger, spot));
+        assertEquals(ProtectionHook.Answer.UNKNOWN, hook.build(offline, spot));
+        com.sk89q.worldguard.protection.regions.RegionQuery.failure = new IllegalStateException("broken");
+        assertNull(bridge.canBuild(builder, spot));
+        assertEquals(ProtectionHook.Answer.UNKNOWN, hook.build(builder, spot), "failing: nothing breaks");
+        com.sk89q.worldguard.protection.regions.RegionQuery.failure = null;
+        com.sk89q.worldguard.protection.regions.RegionQuery.NO_BUILD.clear();
+    }
+
+    @Test
+    void theLandsAndGriefPreventionHooksCheckBuilding() {
+        RoleFlag breakFlag = new RoleFlag() { };
+        Flags.BLOCK_BREAK = breakFlag;
+        UUID member = UUID.randomUUID(), stranger = UUID.randomUUID();
+        Area area = (player, flag) -> flag != breakFlag || player.equals(member);
+        StubState.current = new me.angeschossen.lands.api.LandsIntegration() {
+            public Area getArea(Location location) { return location.getBlockX() == 5 ? area : null; }
+            public LandPlayer getLandPlayer(UUID id) { return null; }
+        };
+        Logs logs = new Logs();
+        LandsHook lands = LandsHook.create(getClass().getClassLoader(), null, logger(logs), () -> 0);
+        assertNotNull(lands, logs.lines.toString());
+        Location inside = new Location(Mocks.WORLD, 5, 64, 0), wild = new Location(Mocks.WORLD, 9, 64, 0);
+        assertEquals(ProtectionHook.Answer.ALLOW, lands.build(member, inside));
+        assertEquals(ProtectionHook.Answer.DENY, lands.build(stranger, inside), "no block-break flag in the land");
+        assertEquals(ProtectionHook.Answer.ALLOW, lands.build(stranger, wild), "the wilderness is not Lands' business");
+
+        GriefPrevention gp = new GriefPrevention();
+        GriefPrevention.instance = gp;
+        Claim claim = new Claim();
+        gp.dataStore.claims.put("5,0", claim);
+        claim.buildTrusted.add(member);
+        GriefPreventionHook hook = GriefPreventionHook.create(getClass().getClassLoader(), logger(logs), () -> 0);
+        assertNotNull(hook, logs.lines.toString());
+        assertEquals(ProtectionHook.Answer.ALLOW, hook.build(member, inside));
+        assertEquals(ProtectionHook.Answer.DENY, hook.build(stranger, inside), "no build trust in the claim");
+        assertEquals(ProtectionHook.Answer.ALLOW, hook.build(stranger, wild), "outside every claim");
+    }
+
+    @Test
+    void buildRefusalIsAnyPluginsNoAndFailingOrMissingPluginsRefuse() {
+        FakeHook wg = new FakeHook("WorldGuard"), towny = new FakeHook("Towny");
+        UUID p = UUID.randomUUID();
+        ProtectionHooks hooks = new ProtectionHooks(List.of(wg, towny), ProtectionHooks.Settings.DEFAULTS, w -> true,
+                logger(new Logs()), () -> 0);
+        Location at = new Location(Mocks.WORLD, 3, 64, 4);
+        assertNull(hooks.buildRefusal(p, at));
+        towny.noBuild.add("3,4");
+        assertEquals("towny", hooks.buildRefusal(p, at));
+        towny.noBuild.clear();
+        wg.failing = true;
+        assertEquals("worldguard-failing", hooks.buildRefusal(p, at), "a plugin that can't answer: nothing breaks");
+        wg.failing = false;
+        var required = new ProtectionHooks.Settings(true, true, Set.of(), Set.of("lands"), Map.of(), Set.of(), Set.of());
+        ProtectionHooks needsLands = new ProtectionHooks(List.of(wg), required, w -> true, logger(new Logs()), () -> 0);
+        assertEquals("protection-required", needsLands.buildRefusal(p, at));
+        assertNull(ProtectionHooks.none(logger(new Logs())).buildRefusal(p, at), "no protection plugin at all");
+    }
+
     @Test
     void hooksForPluginsWhoseApiDoesntFitAreLeftOut() {
         ClassLoader empty = new ClassLoader(null) { };

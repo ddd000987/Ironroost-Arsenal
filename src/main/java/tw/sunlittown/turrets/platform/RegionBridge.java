@@ -27,6 +27,14 @@ public interface RegionBridge {
         return java.util.Set.of();
     }
 
+    /**
+     * May this player build (and explosions go off) at the spot (G05: a gun explosion breaking blocks)? Null while the
+     * region plugin's calls fail or it can't answer for this player (then nothing is broken).
+     */
+    default Boolean canBuild(java.util.UUID player, Location at) {
+        return true;
+    }
+
     RegionBridge NONE = new RegionBridge() {
         public boolean active() { return false; }
         public boolean pvpOff(Location at) { return false; }

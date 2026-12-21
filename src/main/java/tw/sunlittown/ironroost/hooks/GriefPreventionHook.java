@@ -21,7 +21,7 @@ import java.util.logging.Logger;
  *
  * <p>Uses: the fields {@code GriefPrevention.instance} and {@code dataStore}; {@code DataStore.getClaimAt(Location,
  * boolean, Claim)}; {@code GriefPrevention.pvpRulesApply(World)} and {@code claimIsPvPSafeZone(Claim)};
- * {@code Claim.checkPermission(UUID, ClaimPermission, Event)}; {@code ClaimPermission.Container} (package
+ * {@code Claim.checkPermission(UUID, ClaimPermission, Event)}; {@code ClaimPermission.Container} and {@code Build} (package
  * {@code me.ryanhamshire.GriefPrevention}, checked against GriefPrevention dfb0003, November 2026). Not yet tried on
  * a server with GriefPrevention.
  */
@@ -34,6 +34,7 @@ public final class GriefPreventionHook implements ProtectionHook {
     private Field instance, dataStore;
     private Method getClaimAt, pvpRulesApply, claimIsPvPSafeZone, checkPermission;
     private Object container;
+    private Object build;
 
     private GriefPreventionHook(Logger logger, LongSupplier clock) {
         this.logger = logger;
@@ -80,6 +81,11 @@ public final class GriefPreventionHook implements ProtectionHook {
                 throw new NoSuchFieldException("ClaimPermission.Container");
             }
             h.container = c;
+            for (Object constant : permission.getEnumConstants()) {
+                if (((Enum<?>) constant).name().equals("Build")) {
+                    h.build = constant; // gun explosions (G05); without it they break nothing in claims
+                }
+            }
             logger.info("Found GriefPrevention; PvP-safe claims and claimed animals are respected.");
             return h;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
@@ -164,6 +170,28 @@ public final class GriefPreventionHook implements ProtectionHook {
             }
             // null means allowed; anything else is the reason it isn't
             return Reflect.call(checkPermission, claim, owner, container, null) == null ? Answer.ALLOW : Answer.DENY;
+        });
+    }
+
+    /** A gun explosion of this player may break a block in a claim only where they have build trust (G05). */
+    @Override
+    public Answer build(UUID player, Location at) {
+        if (at == null || at.getWorld() == null) {
+            return Answer.ALLOW;
+        }
+        if (build == null) {
+            return Answer.UNKNOWN;
+        }
+        return ask(() -> {
+            Object gp = instance.get(null);
+            if (gp == null) {
+                throw new IllegalStateException("GriefPrevention isn't started");
+            }
+            Object claim = claimAt(gp, at);
+            if (claim == null) {
+                return Answer.ALLOW;
+            }
+            return Reflect.call(checkPermission, claim, player, build, null) == null ? Answer.ALLOW : Answer.DENY;
         });
     }
 }

@@ -255,6 +255,33 @@ public final class ProtectionHooks implements Friends.Relations {
         return out;
     }
 
+    /**
+     * Why a gun explosion of {@code player} may not break the block at {@code at}, or null if every installed protection
+     * plugin lets them build there (G05, plan 5.3). A plugin whose calls fail, or a required plugin that is missing,
+     * refuses: nothing is broken until it works.
+     */
+    public String buildRefusal(UUID player, Location at) {
+        if (!settings.required().isEmpty() && !missingRequired().isEmpty()) {
+            return "protection-required";
+        }
+        for (ProtectionHook h : hooks) {
+            if (!installed(h)) {
+                continue;
+            }
+            if (h.failing()) {
+                return key(h) + "-failing";
+            }
+            ProtectionHook.Answer a = answer(h, () -> h.build(player, at));
+            if (a == ProtectionHook.Answer.DENY) {
+                return key(h);
+            }
+            if (a == ProtectionHook.Answer.UNKNOWN) {
+                return key(h) + "-failing";
+            }
+        }
+        return null;
+    }
+
     /** The first relation any plugin knows between the two players ({@link Relation#NONE} if none). */
     @Override
     public Relation relation(UUID owner, UUID other) {

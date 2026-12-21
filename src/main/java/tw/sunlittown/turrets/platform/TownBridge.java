@@ -40,6 +40,14 @@ public interface TownBridge {
     /** How two players' towns stand with each other. */
     Relation relation(UUID a, UUID b);
 
+    /**
+     * May this player break the block at the spot (G05: a gun explosion breaking blocks)? Null while the town plugin's
+     * calls fail or it can't answer (then nothing is broken).
+     */
+    default Boolean canDestroy(UUID player, org.bukkit.Location at) {
+        return true;
+    }
+
     TownBridge NONE = new TownBridge() {
         public boolean active() { return false; }
         public String townAt(BlockPos pos) { return null; }

@@ -18,6 +18,20 @@ public class RegionQuery {
     public static final Map<Integer, List<String>> REGIONS = new HashMap<>();
     public static final Set<Integer> NO_PVP = new HashSet<>();
     public static RuntimeException failure;
+    /** Test state: "x|player uuid" pairs where that player may not build (any player when the uuid is "*"). */
+    public static final Set<String> NO_BUILD = new HashSet<>();
+    /** Test state: the flags the last build check was asked about. */
+    public static StateFlag[] lastBuildFlags;
+
+    public boolean testBuild(Location location, com.sk89q.worldguard.protection.association.RegionAssociable who,
+                             StateFlag... flags) {
+        if (failure != null) {
+            throw failure;
+        }
+        lastBuildFlags = flags;
+        String id = who instanceof LocalPlayer lp ? lp.id().toString() : "?";
+        return !NO_BUILD.contains(location.x() + "|" + id) && !NO_BUILD.contains(location.x() + "|*");
+    }
 
     public boolean testState(Location location, LocalPlayer player, StateFlag... flags) {
         if (failure != null) {

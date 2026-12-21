@@ -42,6 +42,10 @@ public final class BridgeHooks {
                 }
                 return off ? Answer.DENY : Answer.ALLOW;
             }
+            public Answer build(UUID player, Location at) {
+                Boolean ok = regions().canBuild(player, at);
+                return ok == null ? Answer.UNKNOWN : ok ? Answer.ALLOW : Answer.DENY;
+            }
             public Set<String> regionIds(Location at) { return regions().regionIds(at); }
             public boolean failing() { return regions().failing(); }
         };
@@ -62,6 +66,10 @@ public final class BridgeHooks {
                     return Answer.UNKNOWN;
                 }
                 return off ? Answer.DENY : Answer.ALLOW;
+            }
+            public Answer build(UUID player, Location at) {
+                Boolean ok = towns().canDestroy(player, at);
+                return ok == null ? Answer.UNKNOWN : ok ? Answer.ALLOW : Answer.DENY;
             }
             public Relation relation(UUID owner, UUID other) {
                 return switch (towns().relation(owner, other)) {

@@ -25,6 +25,9 @@ public final class FakeHook implements ProtectionHook {
     /** "owner|other" → relation. */
     public final Map<String, Relation> relations = new HashMap<>();
     public int pvpCalls;
+    /** Block columns "x,z" where nobody may build (G05: gun explosions break nothing there). */
+    public final Set<String> noBuild = new HashSet<>();
+    public int buildCalls;
 
     public FakeHook(String name) {
         this.name = name;
@@ -47,6 +50,12 @@ public final class FakeHook implements ProtectionHook {
         pvpCalls++;
         if (failing) return Answer.UNKNOWN;
         return noPvp.contains(at.getBlockX() + "," + at.getBlockZ()) ? Answer.DENY : Answer.ALLOW;
+    }
+
+    public Answer build(UUID player, Location at) {
+        buildCalls++;
+        if (failing) return Answer.UNKNOWN;
+        return noBuild.contains(at.getBlockX() + "," + at.getBlockZ()) ? Answer.DENY : Answer.ALLOW;
     }
 
     public Answer harmAnimal(UUID owner, LivingEntity animal) {

@@ -40,6 +40,14 @@ public interface ProtectionHook {
         return Answer.ALLOW;
     }
 
+    /**
+     * May this player build at the spot, so that their gun explosion may break the block there (G05, plan 5.3)? Most
+     * plugins answer with their own build check for the player.
+     */
+    default Answer build(UUID player, Location at) {
+        return Answer.ALLOW;
+    }
+
     /** The plugin's region ids at the spot (lower case), or null while that can't be told. */
     default Set<String> regionIds(Location at) {
         return Set.of();
