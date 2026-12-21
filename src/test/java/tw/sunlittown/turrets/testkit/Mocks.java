@@ -33,8 +33,8 @@ public final class Mocks {
     private Mocks() {
     }
 
-    /** The one world every test location is in. */
-    public static final World WORLD = mock(World.class);
+    /** The one world every test location is in. Stub-only: all tests share it, so it must not record each call. */
+    public static final World WORLD = mock(World.class, org.mockito.Mockito.withSettings().stubOnly());
 
     static {
         when(WORLD.getName()).thenReturn("world");

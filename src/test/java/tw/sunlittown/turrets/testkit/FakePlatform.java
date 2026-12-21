@@ -47,7 +47,18 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     public record Icon(String material, String name, List<String> lore, boolean glow) { }
     public record Drop(BlockPos pos, ItemStack item) { }
 
-    public final Logger logger = Logger.getLogger("FakePlatform");
+    /** The named logger every fake platform's logger passes its records to (a test can listen there). */
+    private static final Logger SHARED_LOGGER = Logger.getLogger("FakePlatform");
+
+    static {
+        SHARED_LOGGER.setUseParentHandlers(false);
+    }
+
+    /**
+     * This platform's own logger, a child of the shared one. Not the named logger itself: named loggers live for the
+     * whole run, and the handler added below would then keep every fake platform ever made in memory.
+     */
+    public final Logger logger = Logger.getAnonymousLogger();
     public final List<String> warnings = new ArrayList<>();
     public final Path dataFolder;
     public final Map<BlockPos, String> blocks = new HashMap<>();
@@ -190,7 +201,8 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
 
     public FakePlatform(Path dataFolder) {
         this.dataFolder = dataFolder;
-        logger.setUseParentHandlers(false);
+        logger.setParent(SHARED_LOGGER);
+        logger.setUseParentHandlers(true);
         logger.addHandler(new java.util.logging.Handler() {
             public void publish(java.util.logging.LogRecord r) {
                 if (r.getLevel().intValue() >= java.util.logging.Level.WARNING.intValue()) {
