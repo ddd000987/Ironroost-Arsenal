@@ -301,10 +301,11 @@ public final class GunFiring {
         if (injection.enabled() && injection.onlyWhenHurt() && core.port().fullHealth(p)) {
             return false; // nothing to heal: nothing is used up (G07)
         }
-        if (!explosive && !melee.enabled() && !injection.enabled() && !thrown.consumeItem()
-                && !fireSpec.projectile().hitscan() && !flights.hasRoom()) {
+        if (!explosive && !melee.enabled() && !injection.enabled() && !fireSpec.projectile().hitscan()
+                && !flights.hasRoom()) {
             // G08b (V11): the flying bullets are at the server's limit and as many wait; the shot would send nothing,
-            // so nothing is fired, used up or worn
+            // so nothing is fired, used up or worn. This covers a thrown item that doesn't explode (G08b review): it
+            // flies as a bullet too, and would otherwise be used up for nothing
             return false;
         }
         if (core.platform().callEvent(new tw.sunlittown.ironroost.api.event.GunShootEvent(p,

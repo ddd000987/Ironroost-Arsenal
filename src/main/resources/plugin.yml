@@ -7,6 +7,9 @@ website: https://github.com/SunlitTown/Ironroost
 api-version: "26.4"
 folia-supported: false
 softdepend: [ Vault, Towny, WorldGuard, Lands, GriefPrevention, PlaceholderAPI, packetevents ]
+# enabled before HuskSync, so the gun quit listener (LOWEST, as is HuskSync's by default) writes magazines back before
+# HuskSync saves the inventory for the next server
+loadbefore: [ HuskSync ]
 
 commands:
   ironroost:
