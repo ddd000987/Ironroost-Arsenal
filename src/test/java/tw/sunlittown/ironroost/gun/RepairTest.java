@@ -3,6 +3,7 @@ package tw.sunlittown.ironroost.gun;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tw.sunlittown.ironroost.api.event.GunShootEvent;
 import tw.sunlittown.turrets.menu.Button;
 import tw.sunlittown.turrets.menu.MenuClick;
 import tw.sunlittown.turrets.menu.MenuView;
@@ -90,6 +91,7 @@ class RepairTest {
         fire(2);
         assertEquals(47, memory().magazine(), "a worn-out gun fires nothing and uses no round");
         assertTrue(ann.bars.stream().anyMatch(b -> b.contains("worn out: repair")), ann.bars.toString());
+        assertEquals(3, w.platform.events(GunShootEvent.class).size(), "nothing about to fire after it wore out");
         w.ticks(40);
         assertEquals(0, item().durability(), "the wear is written onto the item like the rounds");
         assertEquals(0, w.guns().holder(ann.player).current().durability());

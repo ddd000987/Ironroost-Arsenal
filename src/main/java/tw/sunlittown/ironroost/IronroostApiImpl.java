@@ -122,6 +122,34 @@ public final class IronroostApiImpl implements IronroostApi {
     }
 
     @Override
+    public Optional<tw.sunlittown.ironroost.api.GunView> gun(org.bukkit.inventory.ItemStack item) {
+        var guns = core.guns();
+        if (item == null) {
+            return Optional.empty();
+        }
+        return guns.port().read(item).flatMap(read -> {
+            var type = guns.registry().get(read.stack().typeId());
+            return type == null ? Optional.empty() : Optional.of(guns.view(type, read.stack(), false));
+        });
+    }
+
+    @Override
+    public Optional<tw.sunlittown.ironroost.api.GunView> heldGun(Player player) {
+        var guns = core.guns();
+        if (player == null || !guns.settings().enabled()) {
+            return Optional.empty();
+        }
+        var held = guns.inHand(player);
+        return held == null ? Optional.empty()
+                : Optional.of(guns.view(held.type(), held.stack(), held.holder().reloading()));
+    }
+
+    @Override
+    public List<String> gunTypes() {
+        return List.copyOf(core.guns().registry().all().keySet());
+    }
+
+    @Override
     public boolean ready(Player player) {
         PlayerDrones s = core.drones().player(player.getUniqueId());
         return s != null && s.ready();

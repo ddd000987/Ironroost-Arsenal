@@ -5,6 +5,9 @@ import tw.sunlittown.ironroost.drone.ActiveDrone;
 import tw.sunlittown.ironroost.drone.Drone;
 import tw.sunlittown.ironroost.drone.DroneType;
 import tw.sunlittown.ironroost.drone.PlayerDrones;
+import tw.sunlittown.ironroost.gun.GunStack;
+import tw.sunlittown.ironroost.gun.GunType;
+import tw.sunlittown.ironroost.gun.GunsCore;
 import tw.sunlittown.turrets.config.Lang;
 
 import tw.sunlittown.ironroost.core.UnitKind;
@@ -24,7 +27,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * every tick. {@code turrets_total} (the player's turrets on every server sharing the database) is counted in the
  * background at most every {@link #TOTAL_REFRESH_MILLIS} and answered from that count. A drone value is empty while the
  * player has no drone out, and every value is empty for a player whose data isn't loaded. The plan's names (plan 7.3:
- * active, group, health …, parked, stationary, turrets, turrets_total) and the longer drone_ names both work.
+ * active, group, health …, parked, stationary, turrets, turrets_total) and the longer drone_ names both work. The gun_
+ * values (G06) are about the gun in the player's main hand, empty while they hold none.
  */
 public final class PlaceholderValues {
 
@@ -33,7 +37,9 @@ public final class PlaceholderValues {
             "ammo_max", "ammo_percent", "parked", "stationary", "turrets", "turrets_total",
             "drone", "drone_name", "drone_level", "drone_max_level", "drone_group",
             "drone_health", "drone_health_max", "drone_health_percent", "drone_ammo", "drone_ammo_max", "drone_ammo_percent",
-            "drone_mode", "drones_unlocked");
+            "drone_mode", "drones_unlocked",
+            "gun", "gun_name", "gun_ammo_left", "gun_magazine", "gun_ammo_type", "gun_ammo_available", "gun_reloading",
+            "gun_mode", "gun_durability", "gun_durability_max", "gun_durability_percent");
 
     /** The plan's short names and the long names they stand for. */
     private static final Map<String, String> SHORT = Map.of("active", "drone", "group", "drone_group", "health", "drone_health",
@@ -69,6 +75,9 @@ public final class PlaceholderValues {
         }
         if (key.equals("turrets_total")) {
             return String.valueOf(total(player));
+        }
+        if (key.startsWith("gun")) {
+            return gun(player, key);
         }
         PlayerDrones s = core.drones().player(player);
         if (s == null || !s.ready()) {
@@ -106,6 +115,74 @@ public final class PlaceholderValues {
             case "stationary" -> String.valueOf(type != null && type.stationary());
             default -> null;
         };
+    }
+
+    /**
+     * A value about the gun in the player's main hand (G06; WeaponMechanics' weapon placeholders), empty while they hold
+     * none. Read from what the plugin holds in memory, never by looking through the inventory, except
+     * {@code gun_ammo_available} (the ammo items the gun can load, which the player carries) and {@code gun_ammo_left} of
+     * a gun used up when thrown (the items in the stack in hand).
+     */
+    private String gun(UUID player, String key) {
+        GunsCore guns = core.guns();
+        var held = guns.lastHeld(player).orElse(null);
+        if (held == null || !guns.settings().enabled()) {
+            return "";
+        }
+        GunType type = held.type();
+        GunStack stack = held.stack();
+        boolean thrown = GunsCore.consumed(type);
+        org.bukkit.entity.Player online = core.platform().player(player);
+        return switch (key) {
+            case "gun" -> type.id();
+            case "gun_name" -> Lang.plain(guns.name(type));
+            case "gun_ammo_left" -> String.valueOf(thrown ? (online == null ? 0 : guns.port().amountAt(online, held.slot()))
+                    : stack.magazine());
+            case "gun_magazine" -> String.valueOf(thrown ? 1 : type.reload().magazine());
+            case "gun_ammo_type" -> {
+                var kind = stack.ammoId().isEmpty() ? null : core.turrets().ammo().catalog().get(stack.ammoId());
+                yield kind == null ? "" : Lang.plain(guns.shop().ammoName(kind));
+            }
+            case "gun_ammo_available" -> available(guns, type, stack, online);
+            case "gun_reloading" -> String.valueOf(held.holder().reloading());
+            case "gun_mode" -> Lang.plain(core.turrets().lang().get("gun.mode." + stack.mode().key()));
+            case "gun_durability" -> type.durability() > 0 ? String.valueOf(stack.durability()) : "";
+            case "gun_durability_max" -> type.durability() > 0 ? String.valueOf(type.durability()) : "";
+            case "gun_durability_percent" -> type.durability() > 0 ? String.valueOf(percent(stack.durability(), type.durability())) : "";
+            default -> null;
+        };
+    }
+
+    /**
+     * The rounds the player could still load into the gun in hand: the items of the loaded kind (or, with an empty
+     * magazine, of every kind the gun takes) times their rounds; a gun loading with money, the rounds their money pays
+     * for; a gun that needs no ammo, empty.
+     */
+    private String available(GunsCore guns, GunType type, GunStack stack, org.bukkit.entity.Player p) {
+        if (p == null) {
+            return "";
+        }
+        var reload = type.reload();
+        var pouch = guns.reloading().pouch();
+        if (reload.needsAmmo()) {
+            var catalog = core.turrets().ammo().catalog();
+            long rounds = 0;
+            for (String id : reload.ammo()) {
+                if (!stack.ammoId().isEmpty() && stack.magazine() > 0 && !id.equals(stack.ammoId())) {
+                    continue; // kinds can't be mixed: only the loaded one counts while it holds rounds
+                }
+                var kind = catalog.get(id);
+                if (kind != null) {
+                    rounds += pouch.count(p, kind) * kind.rounds();
+                }
+            }
+            return String.valueOf(rounds);
+        }
+        if (reload.money()) {
+            return !pouch.economy() || reload.moneyPerRound() <= 0 ? "0"
+                    : String.valueOf((long) Math.floor(pouch.balance(p) / reload.moneyPerRound() + 1e-9));
+        }
+        return "";
     }
 
     /**

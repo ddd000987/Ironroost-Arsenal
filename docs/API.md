@@ -1,9 +1,10 @@
 # Ironroost API
 
-This is the reference for plugins that use Ironroost: reading turrets and drones, listening to what they do, and
-adding drone weapons of their own. Server owners don't need it; see [README.md](../README.md).
+This is the reference for plugins that use Ironroost: reading turrets, drones and guns, listening to what they do,
+and adding drone weapons of their own. Server owners don't need it; see [README.md](../README.md).
 
-- API version: **1.0** (`IronroostApi.VERSION`), shipped with Ironroost 1.0.0.
+- API version: **1.1** (`IronroostApi.VERSION`), shipped with Ironroost 1.1.0. Version 1.0 (Ironroost 1.0.0) had
+  everything below except [the guns](#guns-api-11).
 - Everything an addon needs is in the packages `tw.sunlittown.ironroost.api`, `tw.sunlittown.ironroost.api.event`
   and `tw.sunlittown.ironroost.api.weapon`. Every other package is Ironroost's own and can change in any version.
 - A new minor version (1.1, 1.2...) only adds things, so code written for 1.0 keeps working with every 1.x. Check
@@ -16,15 +17,15 @@ Ironroost isn't published to a Maven repository. Install the jar into your local
 `provided` (it must never be shaded into your plugin):
 
 ```
-mvn install:install-file -Dfile=Ironroost-1.0.0.jar -DgroupId=tw.sunlittown -DartifactId=Ironroost \
-    -Dversion=1.0.0 -Dpackaging=jar
+mvn install:install-file -Dfile=Ironroost-1.1.0.jar -DgroupId=tw.sunlittown -DartifactId=Ironroost \
+    -Dversion=1.1.0 -Dpackaging=jar
 ```
 
 ```xml
 <dependency>
     <groupId>tw.sunlittown</groupId>
     <artifactId>Ironroost</artifactId>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
     <scope>provided</scope>
 </dependency>
 ```
@@ -118,6 +119,75 @@ public final class IronroostListener implements Listener {
     }
 }
 ```
+
+## Guns (API 1.1)
+
+Guns are items in a player's hand, not units: they have no owner record, no level and nothing in the database. Their
+state (type, magazine, ammo kind, fire mode, wear) is stored on the item. Check `api.version()` is at least `1.1`
+before using these on a server that may still run Ironroost 1.0.
+
+| Method | Returns |
+| --- | --- |
+| `Optional<GunView> gun(ItemStack item)` | The gun an item is, as the item says; empty for anything that isn't a gun of a type this server knows |
+| `Optional<GunView> heldGun(Player player)` | The gun in an online player's main hand as Ironroost has it now (rounds fired since the item was last written count), with whether it is being reloaded |
+| `List<String> gunTypes()` | The gun type ids in use (file names in `guns/`) |
+
+A gun that is being fired keeps its magazine in memory and writes it onto the item a moment after the player stops
+firing, so `gun(item)` can show a few rounds more than `heldGun(player)` for the gun in hand.
+
+`GunView` is a read-only record taken at the moment you asked:
+
+| Field | Meaning |
+| --- | --- |
+| `type` | Its gun type id, for example `rifle` |
+| `gunId` | The gun's own id (a stack of grenades shares one id per type) |
+| `magazine`, `magazineSize` | The rounds in its magazine and the most it holds |
+| `ammo` | The ammo kind loaded (a code from `ammo.yml`), `""` for a gun that needs none |
+| `mode` | `semi`, `burst` or `auto` |
+| `durability`, `maxDurability` | The wear left and its wear when new; `maxDurability` 0 = it never wears out |
+| `reloading` | True while its holder is reloading it (always false for `gun(item)`) |
+| `wears()`, `broken()` | It wears out with use / it is worn out and can't fire until repaired |
+
+### Gun events
+
+| Event | When | Cancellable | Values |
+| --- | --- | --- | --- |
+| `GunShootEvent` | A player is about to fire a gun: it has a round (or the grenade to throw) and may fire | **yes**: nothing is fired or used up (no round, no wear, no grenade) | `shooter()`, `gun()` |
+| `GunHitEvent` | A bullet or explosion is about to hurt a creature or player, after Ironroost's protection rules let it (no-PvP areas, friendly fire and claims never get this far) | **yes**: no damage; `setDamage(double)` changes it | `shooter()`, `gunType()`, `target()`, `damage()`, `zone()` (`head`, `body`, `arms`, `legs`, `feet` or `explosion`), `explosion()` |
+| `GunKillEvent` | A bullet or explosion killed something, decided once at the hit that killed it | no | `shooter()`, `gunType()`, `victim()`, `explosion()` |
+| `GunReloadEvent` | A player is about to start reloading: the magazine has room and they have ammo (or money) for it | **yes**: the reload doesn't start, nothing is taken | `player()`, `gun()`, `ammo()` (the kind it loads, `""` for money or none) |
+
+An automatic gun calls `GunShootEvent` for every shot and stops firing at the first cancelled one, until the key is
+pressed again. `GunHitEvent` comes before the server's own damage event, where armour and other plugins still have
+their say; `gunType()` is the gun that fired, which may no longer be the one in hand when a slow bullet or a grenade
+lands.
+
+```java
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import tw.sunlittown.ironroost.api.event.GunHitEvent;
+import tw.sunlittown.ironroost.api.event.GunShootEvent;
+
+public final class ArenaGuns implements Listener {
+
+    @EventHandler(ignoreCancelled = true)
+    public void onShoot(GunShootEvent e) {
+        if (!inArena(e.shooter())) {
+            e.setCancelled(true); // no round is used, nothing is fired
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onHit(GunHitEvent e) {
+        if (e.zone().equals("head")) {
+            e.setDamage(e.damage() * 1.2); // headshots hurt a little more in the arena
+        }
+    }
+}
+```
+
+The gun shop, prices, repairs and placeholders are set up in Ironroost's files (see the README); the API doesn't
+change them.
 
 ## Adding a drone weapon
 
@@ -218,6 +288,8 @@ Rules for a weapon:
 
 - There is no API for adding **turret** weapons or turret behaviors; turrets use the bundled behaviors (`hitscan`,
   `siege`, `slowness`, `healing`) and anything a weapon file can set.
+- There is no API for making or changing guns (giving a gun, refilling a magazine, repairing). Use `/ir gun give`,
+  `/ir gun ammo` and the gun shop.
 - There is no API for changing units (giving ammo, setting levels, unlocking drones). Use the commands from the console
   (`/ir drone unlock`, `/ir turret setlevel` and so on), which handle offline players and other servers safely.
 - Queries only see this server. In a shared database, a player's drones are only listed by the server they are on.

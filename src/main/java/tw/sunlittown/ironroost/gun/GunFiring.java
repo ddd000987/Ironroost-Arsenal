@@ -268,6 +268,10 @@ public final class GunFiring {
             empty(p, h, type, now);
             return false;
         }
+        if (core.platform().callEvent(new tw.sunlittown.ironroost.api.event.GunShootEvent(p,
+                core.view(type, stack, h.reloading()))).isCancelled()) {
+            return false; // another plugin said no (G06): nothing is fired, used up or worn
+        }
         if (thrown.consumeItem()) {
             // a grenade: the item itself is used up, first (G05); the magazine isn't used
             if (!infinite && !core.port().takeOne(p, h.slot(), stack.gunId())) {
@@ -381,6 +385,13 @@ public final class GunFiring {
         }
         double amount = GunDamage.of(shot.damage(), settings.damage(), zone, distance,
                 core.port().targetSituations(target));
+        var event = core.platform().callEvent(new tw.sunlittown.ironroost.api.event.GunHitEvent(shooter, shot.gunType(), target,
+                amount, zone.configName(), false));
+        if (event.isCancelled()) {
+            report(new HitReport(target, zone, 0, distance, "cancelled", DamageResult.CANCELLED));
+            return; // another plugin said no (G06)
+        }
+        amount = event.damage();
         GunPort port = core.port();
         port.clearHurtCooldown(target);
         DamageResult result = core.platform().damager().damageBy(target, amount, shooter, from, shot.damage().type());
@@ -389,6 +400,9 @@ public final class GunFiring {
             if (shot.damage().armorWear() > 0) {
                 port.wearArmor(target, GunDamage.armorSlot(zone), shot.damage().armorWear(), random.nextDouble());
             }
+        }
+        if (result.outcome() == tw.sunlittown.ironroost.combat.DamageOutcome.KILLED) {
+            core.platform().callEvent(new tw.sunlittown.ironroost.api.event.GunKillEvent(shooter, shot.gunType(), target, false));
         }
         report(new HitReport(target, zone, amount, distance, null, result));
     }

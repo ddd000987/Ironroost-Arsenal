@@ -35,7 +35,7 @@ import java.util.List;
 public final class GunReloading {
 
     /** What pressing the reload key did. */
-    public enum Start { STARTED, BUSY, FULL, NO_AMMO, NO_MONEY, NO_ECONOMY, NO_ROOM }
+    public enum Start { STARTED, BUSY, FULL, NO_AMMO, NO_MONEY, NO_ECONOMY, NO_ROOM, CANCELLED }
 
     /** Below this, two amounts of money count as the same (economies round to cents). */
     private static final double PRICE_SLACK = 1e-6;
@@ -108,6 +108,10 @@ public final class GunReloading {
                 bar(p, "gun.reload.no-money", "price", pouch.format(r.moneyPerRound()));
                 return Start.NO_MONEY;
             }
+        }
+        if (core.platform().callEvent(new tw.sunlittown.ironroost.api.event.GunReloadEvent(p, core.view(type, stack, false),
+                ammoId)).isCancelled()) {
+            return Start.CANCELLED; // another plugin said no (G06): nothing is taken or loaded
         }
         ReloadJob job = new ReloadJob(stack.gunId(), ReloadJob.Kind.RELOAD,
                 ReloadPlan.phases(r.action().type(), h.actionOpen(stack.gunId()), stack.magazine() == 0), ammoId,

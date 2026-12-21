@@ -294,7 +294,7 @@ public final class GunExplosions {
         double base = ex.damage() > 0 ? ex.damage() : shot.damage().base();
         List<Hurt> hurt = new ArrayList<>();
         for (Map.Entry<LivingEntity, Double> en : exposures.entrySet()) {
-            hurt.add(hurt(shooter, ex, where, en.getKey(), en.getValue(), base));
+            hurt.add(hurt(shooter, shot.gunType(), ex, where, en.getKey(), en.getValue(), base));
         }
         int broken = 0;
         String refusal = null;
@@ -308,7 +308,8 @@ public final class GunExplosions {
         return report(new Report(shot.gunType(), where, List.copyOf(hurt), broken, refusal));
     }
 
-    private Hurt hurt(Player shooter, ExplosionSpec ex, Location where, LivingEntity target, double exposure, double base) {
+    private Hurt hurt(Player shooter, String gunType, ExplosionSpec ex, Location where, LivingEntity target, double exposure,
+                      double base) {
         boolean self = target.getUniqueId().equals(shooter.getUniqueId());
         if (self && ex.ownerImmune()) {
             return new Hurt(target, exposure, 0, "owner-immune", DamageResult.NONE);
@@ -320,9 +321,20 @@ public final class GunExplosions {
             return new Hurt(target, exposure, 0, refusal, DamageResult.NONE);
         }
         double amount = base * exposure;
+        if (amount > 0) {
+            var event = core.platform().callEvent(new tw.sunlittown.ironroost.api.event.GunHitEvent(shooter, gunType, target,
+                    amount, "explosion", true));
+            if (event.isCancelled()) {
+                return new Hurt(target, exposure, 0, "cancelled", DamageResult.CANCELLED); // another plugin said no (G06)
+            }
+            amount = event.damage();
+        }
         GunPort port = core.port();
         port.clearHurtCooldown(target);
         DamageResult r = core.platform().damager().damageBy(target, amount, shooter, where, ex.damageType());
+        if (r.outcome() == tw.sunlittown.ironroost.combat.DamageOutcome.KILLED) {
+            core.platform().callEvent(new tw.sunlittown.ironroost.api.event.GunKillEvent(shooter, gunType, target, true));
+        }
         if (r.landed()) {
             port.clearHurtCooldown(target);
             if (ex.knockback() > 0) {

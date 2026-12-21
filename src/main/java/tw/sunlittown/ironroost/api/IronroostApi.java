@@ -2,6 +2,7 @@ package tw.sunlittown.ironroost.api;
 
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import tw.sunlittown.ironroost.api.weapon.CustomDroneWeapon;
 
 import java.util.List;
@@ -19,8 +20,8 @@ import java.util.UUID;
  */
 public interface IronroostApi {
 
-    /** The API version, MAJOR.MINOR. */
-    String VERSION = "1.0";
+    /** The API version, MAJOR.MINOR. 1.1 added the guns: {@link #gun}, {@link #heldGun}, {@link #gunTypes} and the gun events. */
+    String VERSION = "1.1";
 
     /** The API, or empty when Ironroost isn't enabled. */
     static Optional<IronroostApi> get() {
@@ -71,4 +72,19 @@ public interface IronroostApi {
 
     /** True if the player's drone data is loaded here (they can summon, buy and upgrade). */
     boolean ready(Player player);
+
+    /**
+     * The gun an item is, as the item says (API 1.1): empty for anything that isn't a gun of a type this server knows.
+     * The gun a player is firing may have used rounds not yet written onto its item; {@link #heldGun} has those.
+     */
+    Optional<GunView> gun(ItemStack item);
+
+    /**
+     * The gun in an online player's main hand as Ironroost has it now, with rounds fired since its item was last
+     * written and whether it is being reloaded (API 1.1). Empty when they hold no gun.
+     */
+    Optional<GunView> heldGun(Player player);
+
+    /** The gun types in use (the file names in guns/), API 1.1. */
+    List<String> gunTypes();
 }

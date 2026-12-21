@@ -173,8 +173,8 @@ class M09ReviewTest {
         try (Stream<Path> files = Stream.concat(Files.walk(Path.of("src/main/java/tw/sunlittown/ironroost/api")),
                 Files.walk(Path.of("src/test/java/com/example/irtest")))) {
             for (Path f : files.filter(x -> x.toString().endsWith(".java")).toList()) {
-                if (f.getFileName().toString().equals("ExternalApiTest.java")) {
-                    continue; // the test that starts the server around the addon
+                if (List.of("ExternalApiTest.java", "ApiGunTest.java").contains(f.getFileName().toString())) {
+                    continue; // the tests that start the server around the addons
                 }
                 for (String line : Files.readAllLines(f)) {
                     if (line.startsWith("import ") && !Arrays.asList("java.", "org.bukkit.", "net.kyori.", "org.jetbrains.",

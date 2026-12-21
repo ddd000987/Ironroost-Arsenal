@@ -880,6 +880,28 @@ public final class GunsCore {
         return Lang.noItalic(l.get(key));
     }
 
+    /** A read-only picture of a gun for the API and the placeholders (G06). */
+    public tw.sunlittown.ironroost.api.GunView view(GunType type, GunStack stack, boolean reloading) {
+        int size = type == null ? 0 : type.reload().magazine();
+        int max = type == null ? 0 : type.durability();
+        return new tw.sunlittown.ironroost.api.GunView(stack.typeId(), stack.gunId(), stack.magazine(), size, stack.ammoId(),
+                stack.mode().key(), max > 0 ? stack.durability() : 0, max, reloading);
+    }
+
+    /**
+     * The gun a player held in their main hand when it was last looked at (every slot change, and every 10 ticks), as
+     * memory has it (newer than its item between shots). Reads only: safe for placeholders asked between ticks.
+     */
+    public Optional<Held> lastHeld(UUID player) {
+        GunHolder h = holders.get(player);
+        if (h == null || !h.holding()) {
+            return Optional.empty();
+        }
+        GunStack s = h.current();
+        GunType t = s == null ? null : registry.get(s.typeId());
+        return t == null ? Optional.empty() : Optional.of(new Held(h, t, s, h.slot()));
+    }
+
     /** How a gun item of this type looks (plan 6.6: the model as config.yml's model-mode says). */
     public GunLook look(GunType type) {
         List<Component> lore = new ArrayList<>();
