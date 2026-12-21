@@ -15,17 +15,27 @@ Line counts are `wc -l` of each file, comments included.
 
 ## MechanicsCore (commit `efc4857`, MIT)
 
-WeaponMechanics needs MechanicsCore as a separate plugin; 120 of its 189 files import it. Ironroost takes only:
+WeaponMechanics needs MechanicsCore as a separate plugin; 120 of its 189 files import it. `mechanicscore-core` is
+189 files, 23,385 lines; every package is listed below (lines are `wc -l`, Java and Kotlin together). Its NMS
+platform modules (`mechanicscore-platforms`, 6,503 lines) and hooks (`mechanicscore-hooks`) are skipped.
 
-| MechanicsCore part | Decision | Phase | Note |
-|---|---|---|---|
-| `utils/ray` (ray tracing, hit boxes) | Port | G02 | body-part hit detection (head, body, legs) |
-| `file`, `serializers` (config framework) | Skip | — | Ironroost's `ConfigProblems` and config versions |
-| `mechanics` (sounds, particles, conditions, targeters; the `Sound{...} @Target{}` syntax) | Skip | — | plain `sounds:` / `particles:` lists played with Ironroost's effects |
-| NMS platforms (fake entities, NBT, block access) | Skip | — | Display entities or particles; PDC for item data |
-| `placeholder`, `commands`, `listeners` | Skip | — | Ironroost's own |
-| `compatibility/vault`, `compatibility/worldguard` | Skip | — | Ironroost's `Cost`/`MoneyCost` and `ProtectionHooks` |
-| `database`, `tick`, `emitter`, `transition` | Skip | — | Ironroost's storage and its one `GameClock` |
+| MechanicsCore part | Files | Lines | Decision | Phase | Note |
+|---|---:|---:|---|---|---|
+| `compatibility/HitBox.java` | 1 | 482 | Port | G02, G05 | entity hit boxes with head, body and leg parts; used by WM's `HitHandler` (G02) and explosion exposure (G05) |
+| `compatibility` (the rest: `CompatibilityAPI`, `ICompatibility`, `CompatibilitySetup`) | 3 | 183 | Skip | — | NMS bridge; Ironroost uses the Paper API only |
+| `compatibility/entity` (fake entities) | 4 | 902 | Skip | — | bullets and grenades shown with Display entities or particles (R4) |
+| `compatibility/block` (block crack packets) | 1 | 60 | Rewrite | G05 | block crack animation with Paper's `Player#sendBlockDamage` |
+| `compatibility/nbt` | 3 | 560 | Skip | — | item data in PDC. **`StringPersistentType.java` is Apache-2.0 (Alexander Majka / JEFF Media GbR), not MIT: never copy from it** |
+| `compatibility/vault`, `compatibility/worldguard` | 3 | 211 | Skip | — | Ironroost's `Cost`/`MoneyCost` and `ProtectionHooks` |
+| `events`, `events/triggers` (`EntityEquipmentEvent`, `EquipListener`) | 3 | 410 | Rewrite | G01 | equip and unequip detection on Ironroost's own listener (write-back points, plan 6.5) |
+| `utils/ray` (ray tracing) | 4 | 536 | Port | G02 | block and entity ray traces for hitscan and bullets |
+| `utils` (Java and Kotlin helpers) | 28 | 5,825 | Port (a few) | G02, G05 | only the small helpers WM uses: `RandomUtil` (variance for recoil, spread, damage, explosions), parts of `NumberUtil`, `VectorUtil` (explosion rays); the rest (registries, tables, adventure, file and serializer helpers) skipped |
+| `utils/shape` | 8 | 346 | Skip | — | not used by WM |
+| `file`, `file/serializers`, `file/simple` (config framework) | 36 | 5,033 | Skip | — | Ironroost's `ConfigProblems` and config versions |
+| `mechanics`, `mechanics/conditions`, `mechanics/defaultmechanics`, `mechanics/targeters` (the `Sound{...} @Target{}` syntax) | 50 | 3,983 | Skip | — | plain `sounds:` / `particles:` lists played with Ironroost's effects |
+| `placeholder`, `commands`, `listeners` | 15 | 1,297 | Skip | — | Ironroost's own |
+| `database`, `tick`, `emitter`, `transition`, `extensions` | 26 | 2,345 | Skip | — | Ironroost's storage and its one `GameClock` |
+| plugin classes (`MechanicsCore`, `MechanicsCoreCommand`, `MechanicsLogger`, `MechanicsPlugin`) | 4 | 1,212 | Skip | — | Ironroost's own bootstrap and logger |
 
 ## WeaponMechanics files
 
@@ -106,7 +116,7 @@ WeaponMechanics needs MechanicsCore as a separate plugin; 120 of its 189 files i
 | `weapon/firearm/FirearmType.java` | 43 | Port | G03 |  |
 | `weapon/info/DualWield.java` | 98 | Defer | G07 |  |
 | `weapon/info/InfoHandler.java` | 347 | Port | G01 |  |
-| `weapon/info/WeaponConverter.java` | 134 | Skip | — | converts other plugins' items into WM weapons |
+| `weapon/info/WeaponConverter.java` | 134 | Skip | — | turns plain items that look like a weapon (same type, name, lore, enchantments or model data) into that weapon |
 | `weapon/info/WeaponInfoDisplay.java` | 353 | Port | G01 |  |
 | `weapon/info/WeaponItemSerializer.java` | 96 | Port | G01 |  |
 | `weapon/melee/MeleeHandler.java` | 211 | Defer | G07 |  |
@@ -158,7 +168,7 @@ WeaponMechanics needs MechanicsCore as a separate plugin; 120 of its 189 files i
 | `weapon/shoot/spread/ChangingSpread.java` | 135 | Port | G02 |  |
 | `weapon/shoot/spread/ModifySpreadWhen.java` | 77 | Port | G02 |  |
 | `weapon/shoot/spread/Point.java` | 31 | Defer | G07 |  |
-| `weapon/shoot/spread/Spread.java` | 139 | Port | G02 |  |
+| `weapon/shoot/spread/Spread.java` | 139 | Port | G02 | random spread only; its image-pattern branch (`SpreadImage`, `Point`, `Sprite`) comes with G07 |
 | `weapon/shoot/spread/SpreadImage.java` | 151 | Defer | G07 | image-based spread patterns |
 | `weapon/shoot/spread/Sprite.java` | 44 | Defer | G07 |  |
 | `weapon/skin/BaseSkin.java` | 103 | Rewrite | G04R, G07 | model per gun in G04R; models per state (aiming, reloading, sprinting) in G07 |
