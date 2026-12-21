@@ -170,15 +170,17 @@ class GunTypeLoaderTest {
     void aGunFitsItsTypeAfterTheFileChanged() {
         GunType t = loader().read("rifle.yml", yaml(GunWorld.RIFLE), new ArrayList<>());
         UUID id = UUID.randomUUID();
-        GunStack fine = new GunStack("rifle", id, 12, "energy", FireMode.SEMI, 0);
+        GunStack fine = new GunStack("rifle", id, 12, "energy", FireMode.SEMI, GunStack.UNWORN);
         assertSame(fine, t.fit(fine));
+        assertEquals(GunStack.UNWORN, t.fit(fine.withDurability(0)).durability(),
+                "a type that doesn't wear out carries no wear (G06 review)");
         assertEquals(30, t.fit(fine.withMagazine(99)).magazine(), "a smaller magazine cuts the rounds, never adds");
         GunStack gone = t.fit(fine.withAmmo("tnt"));
         assertEquals("light", gone.ammoId());
         assertEquals(0, gone.magazine(), "rounds of a kind the gun no longer takes are not counted as another kind");
         assertEquals(FireMode.AUTO, t.fit(fine.withMode(FireMode.BURST)).mode());
         GunStack fresh = t.newStack(id);
-        assertEquals(new GunStack("rifle", id, 30, "light", FireMode.AUTO, 0), fresh);
+        assertEquals(new GunStack("rifle", id, 30, "light", FireMode.AUTO, GunStack.UNWORN), fresh);
     }
 
     // ------------------------------------------------------------------ file versions

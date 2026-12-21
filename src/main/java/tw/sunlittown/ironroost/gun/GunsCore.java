@@ -885,7 +885,7 @@ public final class GunsCore {
         int size = type == null ? 0 : type.reload().magazine();
         int max = type == null ? 0 : type.durability();
         return new tw.sunlittown.ironroost.api.GunView(stack.typeId(), stack.gunId(), stack.magazine(), size, stack.ammoId(),
-                stack.mode().key(), max > 0 ? stack.durability() : 0, max, reloading);
+                stack.mode().key(), max > 0 ? Math.min(max, stack.durability()) : 0, max, reloading);
     }
 
     /**

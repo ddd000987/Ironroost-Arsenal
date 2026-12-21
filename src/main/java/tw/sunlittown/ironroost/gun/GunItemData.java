@@ -77,7 +77,9 @@ public final class GunItemData {
             repaired = true;
         }
         Integer durability = store.getInt(DURABILITY);
-        if (durability == null || durability < 0) {
+        if (durability == null) {
+            durability = GunStack.UNWORN; // no wear written: taking it in hand cuts it to its type's durability
+        } else if (durability < 0) {
             durability = 0;
         }
         return new Read(new GunStack(type, id, magazine, ammo == null ? "" : ammo, mode, durability), repaired);

@@ -37,13 +37,20 @@ public record GunType(String id, String file, String displayName, GunItemSpec it
 
     /** A new gun of this type: a full magazine of the first ammo kind, in the start mode, unworn. */
     public GunStack newStack(java.util.UUID gunId) {
-        return new GunStack(id, gunId, reload.magazine(), reload.firstAmmo(), shoot.mode(), durability);
+        return new GunStack(id, gunId, reload.magazine(), reload.firstAmmo(), shoot.mode(), unworn());
+    }
+
+    /** The wear left on a new gun: the durability, or {@link GunStack#UNWORN} for a type that doesn't wear out. */
+    private int unworn() {
+        return durability > 0 ? durability : GunStack.UNWORN;
     }
 
     /**
      * {@code stack} made to fit this type as it is now (after a reload changed the file): the magazine is cut to the
      * magazine size (never raised), an unknown ammo kind becomes the first one (or none), a mode the gun no longer has
-     * becomes the start mode, wear is cut to the durability. Returns the same object when nothing needed changing.
+     * becomes the start mode, wear is cut to the durability (a gun that was never worn, {@link GunStack#UNWORN}, starts
+     * full when its type gets a durability; while the type doesn't wear out, its guns carry no wear). Returns the same
+     * object when nothing needed changing.
      */
     public GunStack fit(GunStack stack) {
         GunStack out = stack;
@@ -57,8 +64,8 @@ public record GunType(String id, String file, String displayName, GunItemSpec it
         if (!shoot.modes().contains(out.mode())) {
             out = out.withMode(shoot.mode());
         }
-        if (out.durability() > durability) {
-            out = out.withDurability(durability);
+        if (durability > 0 ? out.durability() > durability : out.durability() != GunStack.UNWORN) {
+            out = out.withDurability(unworn());
         }
         return out;
     }

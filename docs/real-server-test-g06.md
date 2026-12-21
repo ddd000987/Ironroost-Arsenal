@@ -12,8 +12,8 @@ to look for; write down anything that feels wrong and what happened.
 - Put `Ironroost-pack-1.1.0-SNAPSHOT.zip` in P's `resourcepacks` folder; leave Q without it.
 - Give Q some money (`/eco give Q 2000` or your economy's command).
 - A server that ran an earlier 1.1 test build gets the gun prices added to its gun files on start (`shop:` at the end
-  of each bundled gun file). The ammo prices are only added to ammo kinds the server didn't have yet: if `ammo.yml`
-  already lists `rifle-round` without `shop:`, copy the `shop:` lines from the bundled `ammo.yml` to test step 3.
+  of each bundled gun file), and the ammo prices to the gun ammo kinds in `ammo.yml` that have no `shop:` yet (once:
+  a `shop:` you delete afterwards isn't added back).
 
 ## Steps
 
@@ -34,7 +34,8 @@ to look for; write down anything that feels wrong and what happened.
    clicking takes nothing and gives nothing. Change one gun's price to items only, for example
    `shop: {cost: {items: {IRON_INGOT: 3}}}` in `guns/pistol.yml`, `/ir reload`: Q can buy the pistol with 3 iron
    ingots. Put the economy back afterwards.
-6. **Wear and repair.** In `guns/pistol.yml` set `durability: 5`, `/ir reload`. Q holds a new pistol: no bar yet (the
+6. **Wear and repair.** In `guns/pistol.yml` set `durability: 5`, `/ir reload`. A pistol Q had from before is unworn
+   (it fires; it didn't wear out while the pistol didn't wear). Q holds a new pistol: no bar yet (the
    game shows none on an unworn item). Fire 5 shots: a durability bar appears and goes down each shot; after the fifth the action bar says it wore out.
    Right-click again: it clicks and fires nothing, no round is used. `/ir gun repair` (or the anvil button in the shop):
    5 coins taken (1 a point), the bar is gone again, the magazine is still what it was. Hit a mob with the hoe/shovel

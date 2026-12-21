@@ -10,8 +10,14 @@ import java.util.UUID;
  * {@code gunId} is written once when the item is made and never changes, except when the same id turns up on two items
  * (a creative-mode copy, a duplication bug): the copy is then given a new id ({@link GunIdentities}), so two guns never
  * share one magazine. {@code ammoId} is an ammo.yml code, or "" for a gun that needs no ammo.
+ * <p>
+ * {@code durability} is the wear left. A gun of a type that doesn't wear out ({@code durability: 0}) carries
+ * {@link #UNWORN}: if the owner later gives the type a durability, those guns start full instead of worn out.
  */
 public record GunStack(String typeId, UUID gunId, int magazine, String ammoId, FireMode mode, int durability) {
+
+    /** The wear left on a gun whose type doesn't wear out (no wear counted yet): full, whatever the durability. */
+    public static final int UNWORN = Integer.MAX_VALUE;
 
     public GunStack {
         Objects.requireNonNull(typeId, "typeId");

@@ -114,7 +114,7 @@ class RepairTest {
         w.hold(ann, "rifle", 1);
         GunStack rifle = memory();
         assertEquals(0, w.type("rifle").durability());
-        assertEquals(0, rifle.durability());
+        assertEquals(GunStack.UNWORN, rifle.durability(), "no wear counted on a gun that doesn't wear out (G06 review)");
         assertEquals("never-wears", w.guns().repair().repairInHand(ann.player).key());
     }
 

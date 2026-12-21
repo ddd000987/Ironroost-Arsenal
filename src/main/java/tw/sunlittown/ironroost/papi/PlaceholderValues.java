@@ -146,9 +146,9 @@ public final class PlaceholderValues {
             case "gun_ammo_available" -> available(guns, type, stack, online);
             case "gun_reloading" -> String.valueOf(held.holder().reloading());
             case "gun_mode" -> Lang.plain(core.turrets().lang().get("gun.mode." + stack.mode().key()));
-            case "gun_durability" -> type.durability() > 0 ? String.valueOf(stack.durability()) : "";
+            case "gun_durability" -> type.durability() > 0 ? String.valueOf(Math.min(type.durability(), stack.durability())) : "";
             case "gun_durability_max" -> type.durability() > 0 ? String.valueOf(type.durability()) : "";
-            case "gun_durability_percent" -> type.durability() > 0 ? String.valueOf(percent(stack.durability(), type.durability())) : "";
+            case "gun_durability_percent" -> type.durability() > 0 ? String.valueOf(percent(Math.min(type.durability(), stack.durability()), type.durability())) : "";
             default -> null;
         };
     }

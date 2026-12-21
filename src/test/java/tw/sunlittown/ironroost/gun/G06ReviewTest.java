@@ -3,6 +3,7 @@ package tw.sunlittown.ironroost.gun;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tw.sunlittown.turrets.testkit.Mocks;
 import tw.sunlittown.turrets.upgrade.MoneyCost;
 
 import java.io.IOException;
@@ -21,6 +22,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *   <li>A server that already has the gun ammo kinds in ammo.yml (written by a 1.1 test build before G06) gets their
  *   bundled {@code shop:} prices once on update, by the same step that adds new ammo kinds once. A price the owner wrote
  *   is never touched, and a price the owner deleted afterwards stays deleted.</li>
+ *   <li>A gun made while its type didn't wear out starts full, not worn out, when the owner later gives the type a
+ *   durability.</li>
  * </ul>
  */
 class G06ReviewTest {
@@ -135,5 +138,51 @@ class G06ReviewTest {
             assertTrue(onDisk().isConfigurationSection("items." + kind + ".shop"), kind);
             assertTrue(w.guns().shop().ammo().containsKey(kind), kind);
         }
+    }
+
+    // ------------------------------------------------------------------ wear switched on later
+
+    static final String PLAIN = """
+            display-name: "<gray>Plain Gun"
+            shoot:
+              mode: semi
+              delay-between-shots: 1
+              projectile-speed: 100
+              projectile: {range: 100, trail: ""}
+            reload: {magazine: 50, ammo: none}
+            durability: 0
+            """;
+
+    @Test
+    void gunsMadeBeforeTheTypeWoreOutStartFullWhenItDoes() throws IOException {
+        GunWorld w = new GunWorld(dir, List.<String[]>of(new String[] {"plain.yml", PLAIN}), true);
+        Mocks.TestPlayer ann = w.join("Ann");
+        w.hold(ann, "plain", 1); // a second one, not in hand
+        w.hold(ann, "plain", 0);
+        GunStack before = w.guns().holder(ann.player).current();
+        assertEquals(GunStack.UNWORN, before.durability(), "no wear counted while the type doesn't wear out");
+
+        GunShopTest.edit(dir, "guns/plain.yml", "durability: 0", "durability: 5");
+        w.core.turrets().reload();
+        assertEquals(List.of(), w.core.turrets().reloadErrors());
+        assertEquals(5, w.guns().holder(ann.player).current().durability(), "the gun in hand starts full");
+        w.guns().input(ann.player, GunTrigger.Key.RIGHT_CLICK);
+        w.ticks(2);
+        GunStack fired = w.guns().holder(ann.player).current();
+        assertEquals(49, fired.magazine(), "it fires: it isn't worn out");
+        assertEquals(4, fired.durability());
+        assertEquals(4, w.core.guns().view(w.type("plain"), fired, false).durability());
+
+        w.port().select(ann.player, 1);
+        w.guns().slotChanged(ann.player, 1);
+        assertEquals(5, w.guns().holder(ann.player).current().durability(), "the other one starts full too");
+        assertEquals(5, w.inSlot(ann, 1).durability(), "and its item says so");
+
+        // switched off again: no wear is kept, and a later durability starts full once more
+        GunShopTest.edit(dir, "guns/plain.yml", "durability: 5", "durability: 0");
+        w.core.turrets().reload();
+        assertEquals(GunStack.UNWORN, w.guns().holder(ann.player).current().durability());
+        assertEquals(0, w.core.guns().view(w.type("plain"), w.guns().holder(ann.player).current(), false).durability());
+        assertEquals("never-wears", w.guns().repair().repairInHand(ann.player).key());
     }
 }
