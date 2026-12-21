@@ -18,16 +18,22 @@ who have them.
 
 1. **V01, feel.** Hold right click with the rifle: it keeps firing about 10 a second, the view climbs and comes back
    after you let go. Sneak and aim: the shots group tighter; jump: they spread. Q reloads; the sniper's left click
-   zooms in two steps. Nothing here should stutter or jump.
+   zooms in three steps (1.5, 4, 10) and the next press zooms out. Nothing here should stutter or jump.
 2. **V07, creative copy.** In creative mode, middle-click a rifle to copy it. Empty one; the other is still full.
    Reload one; only it is filled.
-3. **V11, TPS.** Set `guns.max-projectiles-in-air: 100` in `config.yml` and `/ir reload`. Check TPS with `/tps` (or
-   `/spark tps` with spark). With two or three players, fire the rocket launcher as fast as it goes for half a minute.
-   TPS should stay close to 20; note the lowest you see. Rockets that don't fit under the limit simply don't fire,
-   and nothing is used up for them.
+3. **V11, TPS.** Every bundled gun's bullets hit at once, so they never fill the limit. To get 100 bullets in the air,
+   copy `plugins/Ironroost/guns/rifle.yml` to `guns/slow-rifle.yml` and set its `shoot.projectile-speed: 20` (under 60
+   makes bullets fly). Set `guns.max-projectiles-in-air: 100` in `config.yml` and `/ir reload`; give
+   `/ir gun give P slow-rifle` (and Q). Check TPS with `/tps` (or `/spark tps` with spark). With two or three players,
+   hold right click into the sky for half a minute. TPS should stay close to 20; note the lowest you see. Once 100 fly
+   and 100 wait, further shots simply don't fire and use no rounds (the magazine stops going down). Delete
+   `slow-rifle.yml` afterwards.
 4. **V12, HuskSync (several servers only).** With HuskSync syncing inventories between two servers, fire part of a
    rifle's magazine on server A, then switch to server B at once (while still holding the key, if you can). On B the
-   rifle has the same rounds as when you left A, never more.
+   rifle has the same rounds as when you left A, never more. Ironroost loads before HuskSync (`loadbefore` in
+   `plugin.yml`), so its quit listener writes the magazine onto the item before HuskSync, whose quit listener is also
+   at the earliest priority by default, saves the inventory. If the rifle comes back with more rounds, check in the
+   startup log that Ironroost was enabled before HuskSync.
 5. **V13, with and without the pack.** P (with the pack) sees each gun's model and hears the pack's gun sounds; Q
    (without it) sees a different plain vanilla item for each gun and hears vanilla sounds. Both can shoot, reload and
    aim the same way.

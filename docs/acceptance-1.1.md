@@ -9,11 +9,12 @@ and fixed random numbers, in every `mvn -B clean verify`. Test classes are under
 it are in [`real-server-test-g08.md`](real-server-test-g08.md). The 1.0.0 matrix (turrets and drones) is
 [`acceptance-report.md`](acceptance-report.md).
 
-## Test run for G08b
+## Test runs
 
 | Run | Result |
 | --- | --- |
-| `mvn -B clean verify` (JDK 25, Paper API 26.4 built from Paper `b714792`) | exit 0, 1383 tests, 0 failures, 0 errors, 0 skipped |
+| G08b: `mvn -B clean verify` (JDK 25, Paper API 26.4 built from Paper `b714792`) | exit 0, 1383 tests, 0 failures, 0 errors, 0 skipped |
+| G08b review: the same | exit 0, 1385 tests, 0 failures, 0 errors, 0 skipped |
 
 ## Cases
 
@@ -29,11 +30,11 @@ it are in [`real-server-test-g08.md`](real-server-test-g08.md). The 1.0.0 matrix
 | V08 | The gun shop with and without Vault | `GunShopTest` (money price with an economy, a money price refused and never free without one, item prices without Vault, mixed prices, a failed payment gives back the items, a player who can't pay gets nothing, the menus) | With a real economy plugin: not verified |
 | V09 | `/ir reload` changes a gun's file: the old gun in hand follows the new values and still works | `G08bAcceptanceTest.v09TheReloadCommandGivesAGunInHandTheNewValuesAndItKeepsWorking` (new, through the command); `GunTypeLoaderTest.aGunInHandFollowsTheNewFileAfterReload`, `aBrokenFileOnReloadKeepsTheGunsInUse`, `aGunFitsItsTypeAfterTheFileChanged`; `G06ReviewTest.gunsMadeBeforeTheTypeWoreOutStartFullWhenItDoes` | |
 | V10 | F switches the fire mode while holding a gun; with the gun put away F is the drone hotkey again | `KeyConflictTest.aGunThatUsesTheKeyHasIt`, `aGunThatDoesntUseTheKeyLeavesItToTheDrone`, `withoutAGunTheKeyIsTheDroneHotkeyAgain`; `ShootModeTest` | |
-| V11 | 100 bullets in the air at once: the limit holds and TPS does not drop noticeably | `G08bAcceptanceTest.v11TheProjectileLimitInConfigHoldsAndShotsThatCantFlyUseNothing` (new: `max-projectiles-in-air: 100`, 30 players firing slow bullets every tick); `BallisticsTest.atMostTheLimitFliesMoreWaitAndTheRestAreNotFired`, `theLimitInConfigIsUsed`; `ThrowableTest.theProjectileLimitHoldsAndUsesNothingUp`; `G07WeaponsTest.bombletsTheProjectileLimitHasNoRoomForAreNeverThrown` | **TPS: not verified** (real-server step 3). Every bundled gun's bullets hit at once and don't count toward the limit; only slower bullets, the rocket launcher and the thrown weapons do |
-| V12 | Several servers with HuskSync: the magazine stays after switching servers | `G08bAcceptanceTest.v12TheMagazineIsWrittenBackBeforeASyncPluginSavesTheInventory` (new: the quit listener runs first); `TriggerTest.leavingAndDyingWriteTheMagazineBack`, `switchingSlotsWritesTheGunBefore`, `anInventoryClickWritesTheMagazinesFirst`; `DualWieldTest.leavingTheOffHandWritesItsRoundsBack` | **Not verified**: needs two servers with HuskSync (real-server step 4) |
+| V11 | 100 bullets in the air at once: the limit holds and TPS does not drop noticeably | `G08bAcceptanceTest.v11TheProjectileLimitInConfigHoldsAndShotsThatCantFlyUseNothing` (new: `max-projectiles-in-air: 100`, 30 players firing slow bullets every tick); `BallisticsTest.atMostTheLimitFliesMoreWaitAndTheRestAreNotFired`, `theLimitInConfigIsUsed`; `ThrowableTest.theProjectileLimitHoldsAndUsesNothingUp`; `G08bReviewTest.v11AThrownItemThatDoesntExplodeIsNotUsedUpWhenNoBulletCanFlyOrWait`; `G07WeaponsTest.bombletsTheProjectileLimitHasNoRoomForAreNeverThrown` | **TPS: not verified** (real-server step 3). Every bundled gun's bullets hit at once and don't count toward the limit; only slower bullets, the rocket launcher and the thrown weapons do |
+| V12 | Several servers with HuskSync: the magazine stays after switching servers | `G08bAcceptanceTest.v12TheMagazineIsWrittenBackBeforeASyncPluginSavesTheInventory` (new: the quit listener is at the earliest priority); `G08bReviewTest.v12IronroostIsEnabledBeforeHuskSyncSoItsQuitListenerRunsFirst` (`loadbefore: [HuskSync]`: HuskSync's own quit listener is also at the earliest priority by default, and of two such listeners the plugin enabled first runs first); `TriggerTest.leavingAndDyingWriteTheMagazineBack`, `switchingSlotsWritesTheGunBefore`, `anInventoryClickWritesTheMagazinesFirst`; `DualWieldTest.leavingTheOffHandWritesItsRoundsBack` | **Not verified**: needs two servers with HuskSync (real-server step 4) |
 | V13 | Resource pack: a player with it sees the models and hears the pack's sounds; one without it sees vanilla items and hears vanilla sounds; guns work the same | `PackStatusTest.eachPlayerHearsTheSoundsOfTheirOwnPackState`, `aGunShootsTheSameWithOrWithoutThePack`, `decliningTellsThePlayerOnceThatGunsLookPlain`, `noneDeliveryWithAssumeLoadedPlaysPackSoundsToEveryone`; `PackSoundsBothTest` (both sounds play by default with `delivery: none`, each bundled gun has its own vanilla item); `WeaponMatrixGunTest.everyWeaponLooksLikeADifferentVanillaItemWithoutThePack`; `pack/ItemDefinitionTest`; `G04ReviewTest.theBundledPackIsAValid264PackWithEachGunsVanillaItemAsFallback` | What a real client shows and plays: real-server step 5 (earlier G04R and G07 scripts already ask for it) |
 | V14 | The gun pack next to the server.properties pack; `/ir gun pack rebuild` sends the new pack to players who loaded it | `G08bAcceptanceTest.v14TheRebuildCommandSendsTheNewPackNextToOtherPacksToThoseWhoHadIt`, `v14WithDeliveryNoneTheRebuildCommandOnlyRewritesTheZip` (new, through the command); `PackDeliveryTest.urlDeliverySendsTheOwnersAddressAfterTheDelay` (never replaces other packs), `rebuildingAfterAChangeSendsTheNewPackToThoseWhoHadIt`, `aReloadThatChangesThePackResendsItToo`, `noneDeliverySendsNothing`, `theStatusCommandShowsTheSha1TheWayAndEachPlayer`; `PackStatusTest.answersAboutOtherPacksAreIgnored`; `GunApiProbeTest.aPackCanBeSentNextToOtherPacksAndItsAnswerRead` | Two packs stacked in a real client: real-server step 6. On SunlitTown the players install the pack themselves (`delivery: none`), so there `rebuild` only writes a new zip |
-| V15 | Aiming: without PacketEvents a slowing zoom; with it a zoom that doesn't slow; PacketEvents stopping midway falls back and no view stays zoomed | `ScopeTest.withPacketEventsScopesUseItAndNothingIsCapped`, `packetEventsGoingAwayEndsTheZoomAndFallsBackAndComingBackSwitchesAgain`, `thePacketEventsMethodFallsBackWithoutItAndTheWalkSpeedMethodCanBeChosen`; `G04ReviewTest.packetEventsInItsDisableEventEndsTheZoomsAndIsNotPickedAgain`, `theBukkitPortDoesNotKeepPacketEventsWhileItIsLeaving`; `ZoomDriversTest`; `PacketEventsIsolationTest` | With the real PacketEvents plugin: not verified (real-server step 7, and `real-server-test-g04.md`) |
+| V15 | Aiming: without PacketEvents a slowing zoom; with it a zoom that doesn't slow; PacketEvents stopping midway falls back and no view stays zoomed | `ScopeTest.withPacketEventsScopesUseItAndNothingIsCapped`, `packetEventsGoingAwayEndsTheZoomAndFallsBackAndComingBackSwitchesAgain`, `thePacketEventsMethodFallsBackWithoutItAndTheWalkSpeedMethodCanBeChosen`; `G04ReviewTest.packetEventsInItsDisableEventEndsTheZoomsAndIsNotPickedAgain`, `theBukkitPortDoesNotKeepPacketEventsWhileItIsLeaving`; `ZoomDriversTest`; `PacketEventsIsolationTest`. The tests see which method zooms (the fake port's calls); the PacketEvents method only sends the field-of-view packet and never touches the speed attribute or walk speed | With the real PacketEvents plugin: not verified (real-server step 7, and `real-server-test-g04.md`) |
 | V16 | Switching backend servers behind Velocity doesn't download the pack again | `G08bAcceptanceTest.v16TwoBackendServersOfferTheSamePackIdAndHash` (new: two plugin folders give the same pack id and SHA-1); `PackDeliveryTest.thePackIsBuiltInThePluginFolderOnStart` (a restart gives the same SHA-1); `pack/PackBuilderTest.theSameFilesGiveTheSameZipAndSha1` | **Not verified**: needs Velocity with two backends (real-server step 8). With `delivery: none` nothing is sent, so nothing can be downloaded twice |
 
 ## Defects found and fixed in G08b
@@ -42,6 +43,17 @@ it are in [`real-server-test-g08.md`](real-server-test-g08.md). The 1.0.0 matrix
   limit in all), a gun still took a round, wore and played its sound, and the bullet was thrown away. In the new
   test, 300 pulls took 300 rounds for 200 bullets. Now such a shot is refused before anything is used, as rockets and
   grenades already were (`GunFiring#fireShot`, `BulletFlights#hasRoom`).
+
+## Defects found and fixed in the G08b review
+
+- **V11: a thrown item that doesn't explode was used up with no room.** The G08b check left out guns with
+  `shoot.consume-item: true`, but such an item without an explosion flies as a slow bullet too. With the bullets full,
+  a throw took the item and the bullet was thrown away. No bundled weapon is like that (all bundled thrown ones
+  explode); a server's own throwing item could be. Now refused before anything is used (`GunFiring#fireShot`).
+- **V12: the magazine could reach HuskSync after the inventory was saved.** HuskSync's quit listener is at the earliest
+  priority by default, like Ironroost's, so which ran first depended on the order the plugins were enabled. If HuskSync
+  went first, it saved the item with the magazine from before the last shots, and the next server got more rounds.
+  `plugin.yml` now has `loadbefore: [HuskSync]`.
 
 ## Known limits (not changed)
 
