@@ -37,6 +37,9 @@ public final class GunReloading {
     /** What pressing the reload key did. */
     public enum Start { STARTED, BUSY, FULL, NO_AMMO, NO_MONEY, NO_ECONOMY, NO_ROOM }
 
+    /** Below this, two amounts of money count as the same (economies round to cents). */
+    private static final double PRICE_SLACK = 1e-6;
+
     private final GunsCore core;
     private AmmoPouch pouch;
 
@@ -290,9 +293,24 @@ public final class GunReloading {
             if (n <= 0) {
                 return 0;
             }
-            double paid = pouch.takeMoney(p, n * r.moneyPerRound());
+            double asked = n * r.moneyPerRound();
+            double paid = pouch.takeMoney(p, asked);
             if (paid < 0) {
                 return 0;
+            }
+            if (paid < asked - PRICE_SLACK) {
+                // the economy took less than asked (it rounds amounts, or the balance fell meanwhile): load only the
+                // rounds really paid for, and give back what is left over
+                n = (int) Math.min(n, Math.floor((paid + PRICE_SLACK) / r.moneyPerRound()));
+                double over = paid - n * r.moneyPerRound();
+                if (n <= 0) {
+                    pouch.giveMoney(p, paid);
+                    return 0;
+                }
+                if (over > PRICE_SLACK) {
+                    pouch.giveMoney(p, over);
+                    paid -= over;
+                }
             }
             if (!commit(p, h, held.slot(), s.withMagazine(s.magazine() + n))) {
                 pouch.giveMoney(p, paid);

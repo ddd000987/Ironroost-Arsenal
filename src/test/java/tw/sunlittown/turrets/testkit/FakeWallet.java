@@ -21,6 +21,8 @@ public final class FakeWallet implements Wallet {
     /** Takes and gives fail (as if the economy refused) while these are true. */
     public boolean failTakes, failGives;
     public boolean integerOnly = true;
+    /** With {@link #integerOnly}, fractions are taken rounded down instead of up (an economy that rounds in the payer's favour). */
+    public boolean roundsDown;
     public final Map<UUID, Double> balances = new HashMap<>();
     public double treasury = 1_000_000;
     public final List<String> log = new ArrayList<>();
@@ -49,7 +51,7 @@ public final class FakeWallet implements Wallet {
         if (!active || failTakes) {
             return Result.failed("refused");
         }
-        double a = integerOnly ? Math.ceil(amount) : amount;
+        double a = integerOnly ? (roundsDown ? Math.floor(amount) : Math.ceil(amount)) : amount;
         if (balance(p) < a) {
             return Result.failed("insufficient");
         }
