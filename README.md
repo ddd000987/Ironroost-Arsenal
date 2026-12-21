@@ -717,7 +717,7 @@ The main command is `/ironroost`, shortened to `/ir`. Turret commands are under 
 | `/ir drone trust <player>` / `untrust <player>` / `trusted` | Your drone friends list (up to 100 players) | `ironroost.drone.use` (everyone) |
 | `/ir drone target <players\|monsters\|animals\|others> <on\|off> [type]` | Choose what your drone shoots | `ironroost.drone.use`; players also need `ironroost.drone.target.players` (everyone) |
 | `/ir drone menu` | Your drones' menu page | `ironroost.drone.use` (everyone) |
-| `/ir drone buy <type>` | Buy a drone type | `ironroost.drone.shop.<type>` or `ironroost.drone.shop.all` (everyone) |
+| `/ir drone buy <type>` | Buy a drone type | `ironroost.drone.use` and `ironroost.drone.shop.<type>` or `ironroost.drone.shop.all` (everyone) |
 | `/ir drone upgrade [type]` | Pay for the next level | `ironroost.drone.upgrade` (everyone) |
 | `/ir drone repair [type]` | Pay to repair your drone (when turned on) | `ironroost.drone.repair` (everyone) |
 | `/ir drone move` | Bring your parked drone to you | `ironroost.drone.use` (everyone) |
@@ -786,9 +786,11 @@ its plugin.yml even if that plugin starts after Ironroost) stays that plugin's a
 | `ironroost.gun.use` | Use guns | everyone |
 | `ironroost.gun.type.all` | Use every gun type | everyone |
 | `ironroost.gun.type.<gun>` | Use one gun type (set it to false to forbid one) | follows `type.all` |
+| `ironroost.gun.shop` | Open the gun shop (`/ir gun shop` and the menu button) | everyone |
 | `ironroost.gun.shop.all` | Buy every gun in the gun shop | everyone |
 | `ironroost.gun.shop.<gun>` | Buy one gun (set it to false to keep one out of the shop for someone) | follows `shop.all` |
 | `ironroost.gun.ammo.infinite` | Your guns use no rounds from their magazine | nobody |
+| `ironroost.gun.repair` | Pay to repair worn guns | everyone |
 | `ironroost.gun.repair.free` | Repair guns without paying | nobody |
 | `ironroost.command.status` | Use `/ir status` | OP |
 | `ironroost.admin` | Admin: open any turret's menu, change locked options, remove or repair any turret, use every command | OP |

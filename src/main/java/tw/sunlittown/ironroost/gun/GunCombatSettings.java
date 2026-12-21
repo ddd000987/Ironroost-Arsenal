@@ -11,8 +11,8 @@ import java.util.List;
  * What config.yml {@code guns:} says about shooting (G02): friendly fire, the projectile limit, the damage rules and
  * the hit zones (the bundled {@code gun-hitboxes.yml} with config.yml's {@code guns.hitboxes} on top).
  *
- * @param friendlyFire   false = no damage to players of the shooter's own town, nation or allies, or on their friends
- *                       list (plan 5.2)
+ * @param friendlyFire   false = no damage to players of the shooter's own town, nation, allies or land, or on their
+ *                       drone friends list, nor to the shooter's or their friends' pets (plan 5.2)
  * @param maxProjectiles bullets in the air on the whole server at once (plan V11)
  */
 public record GunCombatSettings(boolean friendlyFire, int maxProjectiles, DamageRules damage, HitZones hitZones) {

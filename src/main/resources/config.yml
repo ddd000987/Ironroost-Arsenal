@@ -166,8 +166,8 @@ drones:
 guns:
   # false = guns can't be used or given on this server (gun items stay as they are and work again when switched back on)
   enabled: true
-  # false = guns don't hurt players of the shooter's own town, nation, allies, team or drone friends list, nor the
-  # shooter's own pets and their friends' pets
+  # false = guns don't hurt players of the shooter's own town, nation, allies, land or drone friends list, nor the
+  # shooter's own pets and their friends' pets (scoreboard teams aren't checked)
   friendly-fire: false
   # Explosions from guns (grenades, rockets) break blocks. Off by default. When on, a block only breaks where every
   # protection plugin (WorldGuard, Towny, Lands, GriefPrevention) lets the thrower build and no plugin cancels the

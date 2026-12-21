@@ -610,7 +610,7 @@ Ironroost 0.1～0.3 把砲塔存在 `data/turrets.yml`。這一版第一次啟�
 | `/ir drone trust <玩家>` / `untrust <玩家>` / `trusted` | 無人機好友名單（最多 100 人） | `ironroost.drone.use`（所有人） |
 | `/ir drone target <players\|monsters\|animals\|others> <on\|off> [種類]` | 選無人機要打什麼 | `ironroost.drone.use`；打玩家還要 `ironroost.drone.target.players`（所有人） |
 | `/ir drone menu` | 自己的無人機選單頁 | `ironroost.drone.use`（所有人） |
-| `/ir drone buy <種類>` | 買一種無人機 | `ironroost.drone.shop.<種類>` 或 `ironroost.drone.shop.all`（所有人） |
+| `/ir drone buy <種類>` | 買一種無人機 | `ironroost.drone.use`，加上 `ironroost.drone.shop.<種類>` 或 `ironroost.drone.shop.all`（所有人） |
 | `/ir drone upgrade [種類]` | 付錢升到下一級 | `ironroost.drone.upgrade`（所有人） |
 | `/ir drone repair [種類]` | 付錢修理（要打開修理） | `ironroost.drone.repair`（所有人） |
 | `/ir drone move` | 把停著的無人機叫到身邊 | `ironroost.drone.use`（所有人） |
@@ -677,9 +677,11 @@ Ironroost 0.1～0.3 把砲塔存在 `data/turrets.yml`。這一版第一次啟�
 | `ironroost.gun.use` | 使用槍械 | 所有人 |
 | `ironroost.gun.type.all` | 使用每一種槍 | 所有人 |
 | `ironroost.gun.type.<槍>` | 使用某一種槍（設成 false 可以禁止某一種） | 跟著 `type.all` |
+| `ironroost.gun.shop` | 打開槍械商店（`/ir gun shop` 和選單按鈕） | 所有人 |
 | `ironroost.gun.shop.all` | 在槍械商店買每一種槍 | 所有人 |
 | `ironroost.gun.shop.<槍>` | 買某一種槍（設成 false 可以讓某人在商店看不到這種） | 跟著 `shop.all` |
 | `ironroost.gun.ammo.infinite` | 你的槍開槍不扣彈匣 | 沒有人 |
+| `ironroost.gun.repair` | 付錢修理磨損的槍 | 所有人 |
 | `ironroost.gun.repair.free` | 修槍不用付錢 | 沒有人 |
 | `ironroost.command.status` | 使用 `/ir status` | OP |
 | `ironroost.admin` | 管理員：開任何砲塔的選單、改鎖住的選項、拆任何砲塔、修任何砲塔、用所有指令 | OP |

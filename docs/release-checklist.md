@@ -7,10 +7,10 @@ in the history of this file (`git log docs/release-checklist.md`).
 - [x] **Version.** `pom.xml` is `1.1.0`; `plugin.yml` takes it from `${project.version}`;
   `ReleaseChecksTest#theVersionIsFilledIn` accepts only `x.y.z` again (the `-SNAPSHOT` allowance of the gun work is
   gone). Both READMEs say 1.1.0 in the title and the install step.
-- [x] **Clean build.** `mvn -B clean verify` with JDK 25: exit 0, 1,385 tests, 0 failures, 0 errors, 0 skipped. With
-  `-Pmysql` against MariaDB 10.11.14: 1,442 tests, all passing. MySQL 8 was not run for this release (it was for 1.0.0;
+- [x] **Clean build.** `mvn -B clean verify` with JDK 25: exit 0, 1,392 tests, 0 failures, 0 errors, 0 skipped. With
+  `-Pmysql` against MariaDB 10.11.14: 1,449 tests, all passing. MySQL 8 was not run for this release (it was for 1.0.0;
   guns keep nothing in the database).
-- [x] **The jar.** `Ironroost-1.1.0.jar` (1,646,425 bytes, 897 entries) has one `plugin.yml` (version `1.1.0`, main
+- [x] **The jar.** `Ironroost-1.1.0.jar` (1,646,810 bytes, 897 entries) has one `plugin.yml` (version `1.1.0`, main
   `tw.sunlittown.ironroost.IronroostPlugin`, softdepend Vault, Towny, WorldGuard, Lands, GriefPrevention,
   PlaceholderAPI, packetevents; loadbefore HuskSync), only `tw/sunlittown/**` classes, and the bundled files
   (`config.yml`, `ammo.yml`, `menus.yml`, `gun-hitboxes.yml`, `lang/`, `weapons/`, `turrets/`, `drones/`, 17 entries

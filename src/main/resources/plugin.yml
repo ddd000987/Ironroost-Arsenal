@@ -209,7 +209,7 @@ permissions:
     description: See and rebuild the guns' resource pack (/ir gun pack)
     default: op
   ironroost.admin:
-    description: "Admin: manage every turret and drone, use every command"
+    description: "Admin: manage every turret and drone, use every command (turrets, drones and guns)"
     default: op
     children:
       ironroost.turret.use: true
