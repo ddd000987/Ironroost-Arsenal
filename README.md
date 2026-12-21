@@ -151,7 +151,7 @@ default value rather than failing.
 | PacketEvents | No | Only for scopes that zoom further than about 1.8x without slowing the player down |
 | HuskSync (or another inventory sync plugin) | No | Carries guns and their rounds between servers with the inventory |
 
-Don't install WeaponMechanics on the same server as Ironroost 1.1.0: both use the same keys for guns.
+Don't install WeaponMechanics on the same server as Ironroost 1.1.0: both would react to the same clicks and keys.
 
 The plugin works with none of them. Without Vault or an economy plugin, anything that costs money shows
 as unavailable in the menu. Nothing breaks and nobody upgrades for free.
@@ -574,7 +574,7 @@ without it:
 - Players with the pack see the gun models and hear the pack's gun sounds. With `sounds: both` (the default) both
   sounds are played and the pack silences the rare vanilla sounds the guns borrow, so each player hears one or the
   other. Players with the pack stop hearing those few vanilla sounds anywhere (a zombie hitting an iron door, the
-  dragon's fireball, vault shutters, a witch's throw, the wither's skull).
+  dragon's fireball, vault shutters, a witch's throw, the wither firing a skull).
 
 Other ways to deliver it (`guns.resource-pack` in `config.yml`):
 
@@ -600,7 +600,8 @@ required.
 `guns.zoom.method` sets how scopes zoom. With `auto` (the default), Ironroost zooms through
 PacketEvents if it is installed (up to 10x, no slowdown) and otherwise
 slows the player down a little to zoom (at most about 1.8x, so the sniper rifle's 4x and 10x steps stay at that).
-`/ir status` lists the scopes the current method can't reach. Scopes that ask for night vision get it while zoomed.
+`/ir status` lists the scopes the current method can't reach. Scopes that ask for night vision get it while zoomed
+(`guns.zoom.night-vision: false` turns that off).
 
 ### Things to know
 
@@ -611,15 +612,18 @@ slows the player down a little to zoom (at most about 1.8x, so the sniper rifle'
   gun file make each bullet travel further and check more. The bundled marksman rifle (2 creatures) and revolver (1
   bounce) are fine; high values on an automatic gun, with many players firing, can slow the server.
   `max-projectiles-in-air` (200) doesn't help here, because it only counts things that fly slowly enough to be seen:
-  rockets, grenades and guns with `projectile-speed` under 60. When it is full, a shot isn't fired and uses nothing.
-- **Friendly fire** is off: guns don't hurt the shooter's town, nation, allies, team or drone friends, nor their pets
-  (`guns.friendly-fire`). Guns never hurt players where PvP is off, through the same protection hooks as turrets.
+  rockets, grenades and guns with `projectile-speed` under 60. When that many are in the air, a rocket or grenade
+  isn't fired; slow bullets wait their turn instead, and only once as many wait as fly is a shot not fired. A shot that
+  isn't fired uses nothing.
+- **Friendly fire** is off: guns don't hurt the shooter's town, nation or allies (Towny) or land members (Lands),
+  players on the shooter's drone friends list, or the pets of the shooter and those friends (`guns.friendly-fire`).
+  Scoreboard teams aren't checked by Ironroost. Guns never hurt players where PvP is off, through the same protection hooks as turrets.
 - **Explosions don't break blocks** unless you turn on `guns.block-damage`. Then a block only breaks where the thrower
   may build, containers never break, and each gun file says when the blocks come back.
 - **Several servers.** Guns travel with the player's inventory (HuskSync and similar plugins). Ironroost writes the
   rounds onto the gun when the player stops firing, switches items, opens an inventory or leaves, and starts before
   HuskSync so the rounds are saved first.
-- **Don't install WeaponMechanics on the same server**: both would use the same keys. `/ir status` warns when it is
+- **Don't install WeaponMechanics on the same server**: both would react to the same clicks and keys. `/ir status` warns when it is
   there.
 - `guns.enabled: false` switches guns off for the server; gun items stay as they are and work again when it's back on.
 - Upgrading from 1.0.0 adds the new `config.yml` settings, ammo kinds, language lines and `guns/` files by itself, and
@@ -1061,8 +1065,8 @@ things. There is no API for adding turret weapons yet. The full reference, with 
   and feel in the game, the resource pack on real clients, PacketEvents zooming, HuskSync between servers and the
   server's speed with many players firing. The checklists are in `docs/real-server-test-g04.md` to `-g08.md`, and
   `docs/acceptance-1.1.md` lists what each test covers. The `walkspeed` zoom method hasn't been tried on a real client.
-- Slow bullets and thrown things (grenades, rockets) are counted against `max-projectiles-in-air` separately, so with
-  both in the air at once there can be up to twice that many.
+- Slow bullets don't count the grenades and rockets in the air against `max-projectiles-in-air`, so with both in the
+  air at once there can be up to twice that many.
 - Version 0.7.0 (turrets and the machine-gun drone) was tried on a real Paper 26.4 test server. The nine drone types
   added in 0.8.0, the shop, levels, menus, placeholders and API added in 0.9.0, and the changes of 1.0.0 were only
   tested automatically on a simulated server (all 841 tests pass) and against real MySQL 8.0.46 and MariaDB 10.11.14

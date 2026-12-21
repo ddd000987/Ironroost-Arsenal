@@ -206,7 +206,7 @@ permissions:
     description: Give gun ammo (/ir gun ammo)
     default: op
   ironroost.gun.command.pack:
-    description: See, rebuild and send the guns' resource pack (/ir gun pack)
+    description: See and rebuild the guns' resource pack (/ir gun pack)
     default: op
   ironroost.admin:
     description: "Admin: manage every turret and drone, use every command"

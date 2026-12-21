@@ -232,8 +232,8 @@ guns:
     method: auto
     # Scopes that ask for night vision (scope.night-vision in a gun file) get it while zoomed; false switches it off
     night-vision: true
-  # Ironroost's resource pack with the gun models and sounds. Players without it see the base item (a feather by
-  # default) and hear vanilla sounds; guns work the same.
+  # Ironroost's resource pack with the gun models and sounds. Players without it see each gun's own
+  # vanilla item (`item.material` in its file) and hear vanilla sounds; guns work the same.
   resource-pack:
     enabled: true
     # The pack is built at plugins/Ironroost/resourcepack/Ironroost-pack.zip on every start and reload. Files you put in
