@@ -216,6 +216,14 @@ public interface GunPort {
     }
 
     /**
+     * Lets a shooter's bullets pass through these entities (the shooter's own drone bodies, which fly beside them and
+     * would otherwise take their own bullets; G07 review): {@code passes} gets the entity and the shooter. Set when the
+     * guns start.
+     */
+    default void passThrough(java.util.function.BiPredicate<org.bukkit.entity.Entity, java.util.UUID> passes) {
+    }
+
+    /**
      * Gives a potion effect (an injection's, a flashbang's): {@code effect} is its key ({@code minecraft:blindness} or
      * {@code blindness}), {@code amplifier} 0 = level I. A stronger or longer effect already there is kept. False if the
      * effect is unknown or the entity can't get it.

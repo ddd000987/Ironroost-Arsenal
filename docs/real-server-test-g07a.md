@@ -49,7 +49,8 @@ anything that feels wrong and what happened.
    first two (each hurt less) and stops in the third.
 10. **Guns against drones.** Q summons a drone (`/ir drone`), P shoots it with the rifle: Q is told the drone was hit
     and its health goes down by one hit (the drone's `hit-damage`); another shot within half a second doesn't count.
-    A grenade next to it counts too. Q shooting their own drone does nothing. Add P to Q's drone friends
+    A grenade next to it counts too; a flashbang next to it doesn't. Q's own shots fly through Q's drone to whatever is
+    behind it. Add P to Q's drone friends
     (`/ir drone trust P`): P's shots no longer count. In a PvP-off region: no hits count.
 11. **Sounds.** P (with the pack) hears the pack's own sounds for the throwables, revolver and marksman rifle, and no
     vanilla dragon fireball, witch or iron door sound with them; Q hears the vanilla ones. The knife, the stim and the

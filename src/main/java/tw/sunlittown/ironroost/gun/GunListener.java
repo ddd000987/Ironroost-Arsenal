@@ -58,6 +58,12 @@ public final class GunListener implements Listener {
             return;
         }
         Player p = e.getPlayer();
+        if (e.getHand() == EquipmentSlot.OFF_HAND && offHandGun(p)) {
+            // a gun in the off hand does nothing yet: its base item must not do its own thing either (a fire charge
+            // lighting a fire, a dye dyeing a sheep or a sign, each using the item up; G07 review)
+            e.setCancelled(true);
+            return;
+        }
         GunType type = guns.typeInHand(p);
         if (type == null) {
             return;
@@ -81,14 +87,22 @@ public final class GunListener implements Listener {
     @EventHandler(priority = EventPriority.LOW)
     public void onInteractEntity(PlayerInteractEntityEvent e) {
         if (e.getHand() != EquipmentSlot.HAND) {
-            if (guns.typeInHand(e.getPlayer()) != null) {
-                e.setCancelled(true);
+            if (guns.typeInHand(e.getPlayer()) != null || offHandGun(e.getPlayer())) {
+                e.setCancelled(true); // nor is a gun in the off hand used on an entity (a dye on a sheep; G07 review)
             }
             return;
         }
         if (guns.input(e.getPlayer(), GunTrigger.Key.RIGHT_CLICK).handled()) {
             e.setCancelled(true);
         }
+    }
+
+    /**
+     * True if the player has a gun item in the off hand. Whether guns are switched on or not: a gun item must not be used
+     * up as its base item either way, as it must not wear out ({@link #onItemDamage}).
+     */
+    private boolean offHandGun(Player p) {
+        return guns.port().held(p, Hand.OFF).isPresent();
     }
 
     /** Right-clicking an armour stand comes as this event; the same press is read once ({@link GunHolder}). */

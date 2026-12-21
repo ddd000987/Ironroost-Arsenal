@@ -29,6 +29,13 @@ final class BulletTracer implements BulletWorld {
         this.alsoHit = alsoHit == null ? e -> false : alsoHit;
     }
 
+    /** Entities a shooter's bullets pass through: the shooter's own drone bodies (G07 review). */
+    private java.util.function.BiPredicate<Entity, UUID> passes = (e, shooter) -> false;
+
+    void passThrough(java.util.function.BiPredicate<Entity, UUID> passes) {
+        this.passes = passes == null ? (e, shooter) -> false : passes;
+    }
+
     @Override
     public BulletHit trace(World world, Vector from, Vector direction, double distance, double size, UUID ignore) {
         return trace(world, from, direction, distance, size, ignore, java.util.Set.of());
@@ -41,7 +48,7 @@ final class BulletTracer implements BulletWorld {
             return null;
         }
         RayTraceResult r = world.rayTrace(from.toLocation(world), direction, distance, FluidCollisionMode.NEVER, true,
-                size / 2, e -> !passed.contains(e.getUniqueId()) && hittable(e, ignore, alsoHit));
+                size / 2, e -> !passed.contains(e.getUniqueId()) && !passes.test(e, ignore) && hittable(e, ignore, alsoHit));
         if (r == null) {
             return null;
         }

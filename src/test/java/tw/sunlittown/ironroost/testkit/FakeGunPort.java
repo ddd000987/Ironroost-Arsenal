@@ -283,7 +283,8 @@ public final class FakeGunPort implements GunPort {
                 traces++;
                 tw.sunlittown.ironroost.gun.projectile.BulletHit best = traceBlocks(world, from, dir, distance);
                 for (org.bukkit.entity.LivingEntity e : entities) {
-                    if (e.getUniqueId().equals(ignore) || e.isDead() || passed.contains(e.getUniqueId())) {
+                    if (e.getUniqueId().equals(ignore) || e.isDead() || passed.contains(e.getUniqueId())
+                            || passThrough.test(e, ignore)) {
                         continue;
                     }
                     org.bukkit.util.BoundingBox b = box(e);
@@ -514,6 +515,14 @@ public final class FakeGunPort implements GunPort {
     @Override
     public void alsoHit(java.util.function.Predicate<org.bukkit.entity.Entity> alsoHit) {
         this.alsoHit = alsoHit;
+    }
+
+    /** What a shooter's bullets fly through (set by the guns: their own drone bodies), as the real tracer does. */
+    public java.util.function.BiPredicate<org.bukkit.entity.Entity, UUID> passThrough = (e, shooter) -> false;
+
+    @Override
+    public void passThrough(java.util.function.BiPredicate<org.bukkit.entity.Entity, UUID> passes) {
+        this.passThrough = passes;
     }
 
     @Override

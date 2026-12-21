@@ -473,6 +473,11 @@ public final class BukkitGunPort implements GunPort {
     }
 
     @Override
+    public void passThrough(java.util.function.BiPredicate<org.bukkit.entity.Entity, java.util.UUID> passes) {
+        tracer.passThrough(passes);
+    }
+
+    @Override
     public boolean addEffect(org.bukkit.entity.LivingEntity e, String effect, int ticks, int amplifier) {
         if (e == null || !e.isValid() || ticks <= 0) {
             return false;

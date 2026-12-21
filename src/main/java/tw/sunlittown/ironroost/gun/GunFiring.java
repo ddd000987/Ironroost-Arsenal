@@ -575,7 +575,8 @@ public final class GunFiring {
      * where the shooter may hurt the drone's owner it counts as one hit on the drone, through the drones' own hit
      * counting (the drone type's hit damage, its hit cooldown, the world's and protection plugins' PvP rules where the
      * drone is). Not the shooter's own drone; with friendly fire off, not a drone of a friend, a town mate or an ally.
-     * Other plugins can cancel it with {@code GunHitEvent} (zone {@code drone}). Returns why it didn't count, or null.
+     * A bullet or blast that does no damage (a flashbang) doesn't count. Other plugins can cancel it with
+     * {@code GunHitEvent} (zone {@code drone}). Returns why it didn't count, or null.
      */
     String droneHit(Player shooter, String gunType, double amount, tw.sunlittown.ironroost.drone.DroneBodies.Tag drone,
                     LivingEntity body, Location from, Location at, boolean explosion) {
@@ -583,6 +584,9 @@ public final class GunFiring {
         UUID owner = drone.owner();
         if (owner == null || owner.equals(me)) {
             return "own-drone";
+        }
+        if (!(amount > 0)) {
+            return "no-damage"; // a blast that hurts nobody (a flashbang) knocks no drone down either
         }
         ProtectionHooks protection = core.turrets().protection();
         if (protection != null) {

@@ -157,8 +157,8 @@ firing, so `gun(item)` can show a few rounds more than `heldGun(player)` for the
 | `GunKillEvent` | A bullet or explosion killed something, decided once at the hit that killed it | no | `shooter()`, `gunType()`, `victim()`, `explosion()` |
 | `GunReloadEvent` | A player is about to start reloading: the magazine has room and they have ammo (or money) for it | **yes**: the reload doesn't start, nothing is taken | `player()`, `gun()`, `ammo()` (the kind it loads, `""` for money or none) |
 
-A flashbang's blast deals no damage, so it calls no `GunHitEvent`; its effects are given only where the protection rules
-let the thrower hurt that target. An automatic gun calls `GunShootEvent` for every shot and stops firing at the first cancelled one, until the key is
+A flashbang's blast deals no damage, so it calls no `GunHitEvent` and counts as no hit on a drone; its effects are given
+only where the protection rules let the thrower hurt that target. A shooter's bullets fly through their own drone. An automatic gun calls `GunShootEvent` for every shot and stops firing at the first cancelled one, until the key is
 pressed again. `GunHitEvent` comes before the server's own damage event, where armour and other plugins still have
 their say; `gunType()` is the gun that fired, which may no longer be the one in hand when a slow bullet or a grenade
 lands.

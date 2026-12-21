@@ -108,10 +108,13 @@ public final class Explosive<S> {
         }
         if (resting) {
             if (stuckTo != null) {
-                if (stuckTo.isDead() || !stuckTo.isValid()) {
-                    stuckTo = null; // what it stuck to is gone: it stays where it was last
+                org.bukkit.Location there = stuckTo.isDead() || !stuckTo.isValid() ? null : stuckTo.getLocation();
+                if (there == null || there.getWorld() != null && !there.getWorld().equals(world)) {
+                    // what it stuck to is gone, or went to another world (a portal): it stays where it was last, and
+                    // never goes off at their new place in this world (G07 review)
+                    stuckTo = null;
                 } else {
-                    position = stuckTo.getLocation().toVector().add(stuckOffset);
+                    position = there.toVector().add(stuckOffset);
                 }
             }
             return fuse < 0 && ticks >= spec.maxTicks() ? Event.GONE : Event.NONE;

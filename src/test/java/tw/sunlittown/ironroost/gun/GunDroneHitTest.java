@@ -92,18 +92,54 @@ class GunDroneHitTest {
     }
 
     @Test
-    void theOwnersOwnBulletsDontCount() {
+    void theOwnersOwnBulletsFlyThroughTheirDrone() {
+        // review: the drone flies beside its owner, so it must not take the owner's bullets meant for what is behind it
         s.w.hold(bob, "aim", 0);
         Location at = body.location();
         s.w.port().boxes.put(body.id, new BoundingBox(at.getX() - 0.3, at.getY(), at.getZ() - 0.3, at.getX() + 0.3,
                 at.getY() + 0.6, at.getZ() + 0.3));
         Vector eye = bob.player.getLocation().toVector().add(new Vector(0, 1.62, 0));
         Vector to = at.toVector().add(new Vector(0, 0.3, 0)).subtract(eye);
+        Vector behind = eye.clone().add(to.clone().multiply(3));
+        LivingEntity zombie = s.zombie(behind.getX(), behind.getY() - 0.9, behind.getZ());
         s.w.port().look(bob.player, (float) Math.toDegrees(Math.atan2(-to.getX(), to.getZ())),
                 (float) Math.toDegrees(-Math.asin(to.getY() / to.length())));
         s.w.guns().input(bob.player, GunTrigger.Key.RIGHT_CLICK);
-        assertEquals("own-drone", lastHitOnDrone().refusal());
+        assertTrue(s.w.guns().firing().recentHits().stream().noneMatch(h -> h.target() == stand),
+                "the owner's bullet doesn't stop at their own drone");
+        assertTrue(s.w.guns().firing().recentHits().stream().anyMatch(h -> h.target() == zombie),
+                "it goes on to what the owner aimed at");
         assertEquals(0, drone.damageTaken());
+        assertTrue(s.w.port().passThrough.test(stand, bob.id), "on a real server too");
+        assertFalse(s.w.port().passThrough.test(stand, s.ann.id), "other players' bullets still reach it");
+    }
+
+    @Test
+    void theOwnersOwnBlastDoesntCount() {
+        Location at = body.location();
+        GunType rocket = s.w.type("rocket-launcher");
+        GunExplosions.Report r = s.w.guns().explosions().explode(new GunFiring.Shot(bob.id, "rocket-launcher",
+                        rocket.part(tw.sunlittown.ironroost.gun.damage.DamageSpec.class), at.getWorld(), at.toVector()),
+                rocket.part(tw.sunlittown.ironroost.gun.explode.ExplosionSpec.class), at.getWorld(),
+                at.toVector().add(new Vector(1, 0, 0)));
+        GunExplosions.Hurt h = r.hurt().stream().filter(x -> x.target() == stand).findFirst().orElseThrow();
+        assertEquals("own-drone", h.refusal());
+        assertEquals(0, drone.damageTaken());
+    }
+
+    @Test
+    void aFlashbangKnocksNoDroneDown() {
+        // review: a blast with no damage (only effects) counted as one hit on every drone it reached
+        Location at = body.location();
+        GunType flash = s.w.type("flashbang");
+        GunExplosions.Report r = s.w.guns().explosions().explode(new GunFiring.Shot(s.ann.id, "flashbang",
+                        flash.part(tw.sunlittown.ironroost.gun.damage.DamageSpec.class), at.getWorld(), at.toVector()),
+                flash.part(tw.sunlittown.ironroost.gun.explode.ExplosionSpec.class), at.getWorld(),
+                at.toVector().add(new Vector(1, 0, 0)));
+        GunExplosions.Hurt h = r.hurt().stream().filter(x -> x.target() == stand).findFirst().orElseThrow();
+        assertEquals("no-damage", h.refusal());
+        assertEquals(0, drone.damageTaken());
+        assertTrue(s.w.platform.events(GunHitEvent.class).isEmpty(), "and no hit event for it");
     }
 
     @Test
