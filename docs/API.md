@@ -152,12 +152,13 @@ firing, so `gun(item)` can show a few rounds more than `heldGun(player)` for the
 
 | Event | When | Cancellable | Values |
 | --- | --- | --- | --- |
-| `GunShootEvent` | A player is about to fire a gun: it has a round (or the grenade to throw) and may fire | **yes**: nothing is fired or used up (no round, no wear, no grenade) | `shooter()`, `gun()` |
-| `GunHitEvent` | A bullet or explosion is about to hurt a creature or player, after Ironroost's protection rules let it (no-PvP areas, friendly fire and claims never get this far) | **yes**: no damage; `setDamage(double)` changes it | `shooter()`, `gunType()`, `target()`, `damage()`, `zone()` (`head`, `body`, `arms`, `legs`, `feet` or `explosion`), `explosion()` |
+| `GunShootEvent` | A player is about to use a weapon: fire a gun (it has a round), throw a grenade, stab with a knife or use an injection | **yes**: nothing is fired or used up (no round, no wear, no grenade or injection) | `shooter()`, `gun()` |
+| `GunHitEvent` | A bullet, stab or explosion is about to hurt a creature or player, after Ironroost's protection rules let it (no-PvP areas, friendly fire and claims never get this far); or a bullet or explosion reached someone's drone and is about to count as a hit on it | **yes**: no damage (or no hit on the drone); `setDamage(double)` changes the damage (not a drone's hit, which is always the drone type's `hit-damage`) | `shooter()`, `gunType()`, `target()` (the drone's armour stand for a drone), `damage()`, `zone()` (`head`, `body`, `arms`, `legs`, `feet`, `explosion` or `drone`), `explosion()` |
 | `GunKillEvent` | A bullet or explosion killed something, decided once at the hit that killed it | no | `shooter()`, `gunType()`, `victim()`, `explosion()` |
 | `GunReloadEvent` | A player is about to start reloading: the magazine has room and they have ammo (or money) for it | **yes**: the reload doesn't start, nothing is taken | `player()`, `gun()`, `ammo()` (the kind it loads, `""` for money or none) |
 
-An automatic gun calls `GunShootEvent` for every shot and stops firing at the first cancelled one, until the key is
+A flashbang's blast deals no damage, so it calls no `GunHitEvent`; its effects are given only where the protection rules
+let the thrower hurt that target. An automatic gun calls `GunShootEvent` for every shot and stops firing at the first cancelled one, until the key is
 pressed again. `GunHitEvent` comes before the server's own damage event, where armour and other plugins still have
 their say; `gunType()` is the gun that fired, which may no longer be the one in hand when a slow bullet or a grenade
 lands.
