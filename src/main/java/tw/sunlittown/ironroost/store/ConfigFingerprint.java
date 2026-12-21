@@ -17,13 +17,13 @@ import java.util.stream.Stream;
 
 /**
  * A short code for the files that must be the same on every server sharing a database (ammo.yml, weapons/,
- * drones/, turrets/), and one per file, so servers can tell each other apart and say which files differ. Line
+ * drones/, turrets/, guns/), and one per file, so servers can tell each other apart and say which files differ. Line
  * endings don't count (a file copied between Windows and Linux is the same file). config.yml, languages and
  * menus are each server's own and don't count either.
  */
 public record ConfigFingerprint(String hash, Map<String, String> files) {
 
-    public static final List<String> FOLDERS = List.of("weapons", "drones", "turrets");
+    public static final List<String> FOLDERS = List.of("weapons", "drones", "turrets", "guns");
     public static final List<String> FILES = List.of("ammo.yml");
 
     public ConfigFingerprint {

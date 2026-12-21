@@ -31,6 +31,7 @@ public final class IronroostCore {
     private final GameClock clock = new GameClock();
     private final TurretsCore turrets;
     private final DronesCore drones;
+    private final tw.sunlittown.ironroost.gun.GunsCore guns;
     private final UnitPorts units = new UnitPorts();
     private Runnable clockTask;
     private boolean running;
@@ -39,6 +40,7 @@ public final class IronroostCore {
         this.platform = platform;
         this.turrets = new TurretsCore(platform, random, clock, false);
         this.drones = new DronesCore(platform, turrets, clock, random);
+        this.guns = new tw.sunlittown.ironroost.gun.GunsCore(platform, turrets, clock);
         units.register(new TurretAdapter(turrets));
         units.register(new tw.sunlittown.ironroost.drone.DroneAdapter(drones));
         apiEvents();
@@ -87,6 +89,7 @@ public final class IronroostCore {
             throw e;
         }
         drones.start();
+        guns.start();
         running = true;
         StorageService storage = turrets.storage();
         storage.leases().addListener(new PlayerLeases.Listener() {
@@ -168,6 +171,7 @@ public final class IronroostCore {
             return;
         }
         running = false;
+        guns.stop(); // magazines onto the items while the players are still here
         drones.stop();
         turrets.stop();
         drones.finishHandOvers(); // after the drones' last writes reached the database or data/pending-writes.dat
@@ -192,6 +196,11 @@ public final class IronroostCore {
     /** The drone part. */
     public DronesCore drones() {
         return drones;
+    }
+
+    /** The hand-held guns (Ironroost 1.1). */
+    public tw.sunlittown.ironroost.gun.GunsCore guns() {
+        return guns;
     }
 
     /** Every kind of unit through one contract (turrets; drones reach the shared services directly). */

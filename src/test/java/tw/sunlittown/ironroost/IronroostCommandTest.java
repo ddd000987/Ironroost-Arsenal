@@ -75,10 +75,15 @@ class IronroostCommandTest {
 
     @Test
     void tabCompletionOffersOnlyWhatTheSenderMayUse() {
-        assertEquals(List.of("help", "menu", "turret", "drone", "shop", "ammo"), cmd.onTabComplete(bob.player, command, "ir", new String[] {""}));
-        assertEquals(List.of("help", "menu", "turret", "drone", "shop", "ammo", "reload"),
+        assertEquals(List.of("help", "menu", "turret", "drone", "gun", "shop", "ammo"), cmd.onTabComplete(bob.player, command, "ir", new String[] {""}));
+        assertEquals(List.of("help", "menu", "turret", "drone", "gun", "shop", "ammo", "reload"),
                 cmd.onTabComplete(admin.player, command, "ir", new String[] {""}));
         assertEquals(List.of("turret"), cmd.onTabComplete(bob.player, command, "ir", new String[] {"tu"}));
+        bob.denied.addAll(List.of("ironroost.gun.use", "ironroost.gun.command.list"));
+        assertFalse(cmd.onTabComplete(bob.player, command, "ir", new String[] {""}).contains("gun"), "no gun permission, no gun command");
+        bob.denied.clear();
+        assertEquals(List.of("help", "list"), cmd.onTabComplete(bob.player, command, "ir", new String[] {"gun", ""}), "give is for admins");
+        assertEquals(List.of("help", "give", "list"), cmd.onTabComplete(admin.player, command, "ir", new String[] {"gun", ""}));
         assertTrue(cmd.onTabComplete(bob.player, command, "ir", new String[] {"turret", ""}).contains("list"));
         assertFalse(cmd.onTabComplete(bob.player, command, "ir", new String[] {"turret", ""}).contains("give"));
     }

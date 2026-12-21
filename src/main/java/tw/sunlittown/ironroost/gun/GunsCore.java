@@ -1,0 +1,544 @@
+package tw.sunlittown.ironroost.gun;
+
+import net.kyori.adventure.text.Component;
+import org.bukkit.GameMode;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import tw.sunlittown.ironroost.ammo.AmmoCatalog;
+import tw.sunlittown.ironroost.config.ConfigProblems;
+import tw.sunlittown.ironroost.core.GameClock;
+import tw.sunlittown.turrets.TurretsCore;
+import tw.sunlittown.turrets.config.Lang;
+import tw.sunlittown.turrets.platform.Platform;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * The guns without the server (plan 3.1): the gun types ({@link GunRegistry}) read from {@code guns/} with every other
+ * file, each online player's {@link GunHolder}, the key routing ({@link #input}), the gun items' identity and the
+ * write-back points. The actions themselves are {@link GunActionHandler}s ({@link #registerHandlers}); G01 carries out
+ * only {@link GunAction#SWITCH_MODE}, the others take their key and do nothing until their phase.
+ * <p>
+ * Server events reach it through {@code GunListener}; everything it needs from the server goes through the
+ * {@link Platform#guns()} port. Its tick runs on the plugin's one clock ({@link tw.sunlittown.ironroost.IronroostCore}), like the turrets' and
+ * drones' loops.
+ */
+public final class GunsCore {
+
+    public static final String PERM_USE = "ironroost.gun.use";
+    public static final String PERM_TYPE = "ironroost.gun.type.";
+    public static final String PERM_TYPE_ALL = "ironroost.gun.type.all";
+    public static final String PERM_GIVE = "ironroost.gun.command.give";
+    public static final String PERM_LIST = "ironroost.gun.command.list";
+    public static final String PERM_INFINITE = "ironroost.gun.ammo.infinite";
+
+    /**
+     * The gun files bundled in the jar, written to {@code guns/} once (one the owner deleted is not written again). Each
+     * phase adds its default guns here (G02 rifle, pistol, smg; G03 shotgun; G04 sniper, lmg; G05 grenade,
+     * rocket-launcher), one per line.
+     */
+    public static final List<String> BUNDLED_GUNS = List.of(
+    );
+
+    /** What a pressed key comes to: left to the server and the rest of the plugin, or taken by the gun. */
+    public enum Input {
+        PASS,
+        HANDLED;
+
+        public boolean handled() {
+            return this == HANDLED;
+        }
+    }
+
+    /** The gun a player has in hand, as {@link #inHand} found it. */
+    public record Held(GunHolder holder, GunType type, GunStack stack, int slot) {
+    }
+
+    private final Platform platform;
+    private final TurretsCore turrets;
+    private final GameClock clock;
+    private final GunRegistry registry = new GunRegistry();
+    private final GunIdentities identities = new GunIdentities();
+    private final Map<UUID, GunHolder> holders = new HashMap<>();
+    private final Map<GunAction, GunActionHandler> handlers = new EnumMap<>(GunAction.class);
+    private final List<GunPart<?>> parts = new ArrayList<>();
+    /** Work for the start of the next tick (a drop-key action, once the server has put the gun back in hand). */
+    private final List<Runnable> nextTick = new ArrayList<>();
+    private GunSettings settings = GunSettings.DEFAULTS;
+    private Runnable stopTick = () -> { };
+    private boolean running;
+    private long ticks;
+
+    public GunsCore(Platform platform, TurretsCore turrets, GameClock clock) {
+        this.platform = platform;
+        this.turrets = turrets;
+        this.clock = clock;
+        registerParts();
+        registerHandlers();
+        turrets.extraFiles.add(this::readFiles);
+    }
+
+    /** The sections of the gun files added by later phases ({@link GunPart}), one {@link #addPart} per line. */
+    private void registerParts() {
+    }
+
+    /** Who carries out each action. Later phases replace the {@link GunActionHandler#NOT_YET}s, one per line. */
+    private void registerHandlers() {
+        handlers.put(GunAction.SHOOT, GunActionHandler.NOT_YET);       // G02
+
+        handlers.put(GunAction.RELOAD, GunActionHandler.NOT_YET);      // G03
+
+        handlers.put(GunAction.SWITCH_AMMO, GunActionHandler.NOT_YET); // G03
+
+        handlers.put(GunAction.SCOPE, GunActionHandler.NOT_YET);       // G04
+
+        handlers.put(GunAction.SWITCH_MODE, this::switchMode);
+    }
+
+    /** Adds a section of the gun files; read from the next start or reload on. */
+    public void addPart(GunPart<?> part) {
+        parts.add(part);
+    }
+
+    /** Sets who carries out an action. */
+    public void handle(GunAction action, GunActionHandler handler) {
+        handlers.put(action, java.util.Objects.requireNonNull(handler));
+    }
+
+    // ------------------------------------------------------------------ getters
+
+    public Platform platform() { return platform; }
+    public TurretsCore turrets() { return turrets; }
+    public GameClock clock() { return clock; }
+    public GunRegistry registry() { return registry; }
+    public GunSettings settings() { return settings; }
+    public GunPort port() { return platform.guns(); }
+    public boolean running() { return running; }
+    public Lang lang() { return turrets.lang(); }
+
+    /** A player's gun state, made on first use; null for a null player. */
+    public GunHolder holder(Player p) {
+        return p == null ? null : holders.computeIfAbsent(p.getUniqueId(), GunHolder::new);
+    }
+
+    /** A player's gun state if they have one yet. */
+    public GunHolder holderIfAny(UUID player) {
+        return holders.get(player);
+    }
+
+    // ------------------------------------------------------------------ files
+
+    /**
+     * Reads {@code guns/} and config.yml {@code guns:} with every other file (see {@link TurretsCore.ExtraFiles}).
+     * Errors refuse the start or reload; the returned task puts the guns in use when it is accepted.
+     */
+    private Runnable readFiles(TurretsCore.FileAccess files, YamlConfiguration config, AmmoCatalog ammo, ConfigProblems found)
+            throws IOException {
+        files.offerBundled("guns", BUNDLED_GUNS, "bundled-guns.txt", found);
+        Map<String, YamlConfiguration> raw = files.folder("guns", found);
+        for (Map.Entry<String, YamlConfiguration> e : raw.entrySet()) {
+            if (GunFiles.upgrade(e.getKey(), e.getValue(), files.bundled("guns/" + e.getKey()), found)) {
+                GunFiles.save(files.dataFolder(), e.getKey(), e.getValue(), found);
+            }
+        }
+        GunTypeLoader loader = new GunTypeLoader(platform.inventories()::isItem,
+                code -> ammo != null && ammo.items().containsKey(code), parts);
+        Map<String, GunType> types = loader.load(raw, found);
+        GunSettings next = GunSettings.read(config.getConfigurationSection("guns"), found);
+        return () -> apply(types, next);
+    }
+
+    private void apply(Map<String, GunType> types, GunSettings next) {
+        registry.replace(types);
+        settings = next;
+        for (GunType t : types.values()) {
+            platform.declarePermission(t.permission(), "Use the " + t.id() + " gun");
+        }
+        // guns in hand follow the new numbers at once (plan V09): magazines cut to size, removed modes changed
+        for (GunHolder h : holders.values()) {
+            Player p = platform.player(h.player());
+            if (p != null && h.holding()) {
+                inHandAt(p, h.slot());
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ life cycle
+
+    public void start() {
+        if (running) {
+            return;
+        }
+        stopTick = platform.repeat(this::tick, 1);
+        running = true;
+        for (Player p : platform.onlinePlayers()) {
+            playerJoined(p);
+        }
+    }
+
+    /** Writes every magazine kept in memory back to its item (plan 6.5: the plugin stopping). */
+    public void stop() {
+        if (!running) {
+            return;
+        }
+        running = false;
+        stopTick.run();
+        stopTick = () -> { };
+        for (Player p : platform.onlinePlayers()) {
+            writeBack(p);
+            port().setZoom(p, 0);
+        }
+        holders.clear();
+        nextTick.clear();
+    }
+
+    public void playerJoined(Player p) {
+        holder(p);
+    }
+
+    /** The player leaves (or moves to another server): their magazines are written to the items first (plan 8). */
+    public void playerLeft(Player p) {
+        GunHolder h = holders.get(p.getUniqueId());
+        if (h != null) {
+            writeBack(p);
+            holders.remove(p.getUniqueId());
+        }
+        identities.forget(p.getUniqueId());
+    }
+
+    /**
+     * One tick: the drop-key actions waiting from the last tick, then the movement of everyone holding a gun; every 10
+     * ticks, what each online player holds is checked (a gun picked up into the selected slot).
+     */
+    void tick() {
+        ticks++;
+        if (!nextTick.isEmpty()) {
+            List<Runnable> now = new ArrayList<>(nextTick);
+            nextTick.clear();
+            now.forEach(Runnable::run);
+        }
+        if (!settings.enabled()) {
+            return;
+        }
+        boolean look = ticks % 10 == 0;
+        for (Player p : platform.onlinePlayers()) {
+            GunHolder h = holders.get(p.getUniqueId());
+            if (look) {
+                inHand(p);
+                h = holders.get(p.getUniqueId());
+            }
+            if (h != null && h.holding()) {
+                h.moved(port().motion(p));
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ the gun in hand
+
+    /**
+     * The gun in the player's main hand, as kept in memory (newer than its item between shots), or null if they hold no
+     * gun of a known type. Taking a gun in hand is noticed here: the gun before is written back, a copied id is replaced
+     * (plan 3.2) and the item is made to fit its type as it is now.
+     */
+    public Held inHand(Player p) {
+        return inHandAt(p, port().slot(p, Hand.MAIN));
+    }
+
+    private Held inHandAt(Player p, int slot) {
+        GunPort port = port();
+        Optional<GunStack> raw = port.at(p, slot);
+        GunHolder h = holder(p);
+        GunType type = raw.map(s -> registry.get(s.typeId())).orElse(null);
+        if (raw.isEmpty() || type == null) {
+            if (h.holding()) {
+                writeBack(p);
+                h.unequip();
+            }
+            return null;
+        }
+        GunStack item = raw.get();
+        if (h.holding() && item.gunId().equals(h.gunId()) && h.slot() == slot) {
+            GunStack now = h.current();
+            GunStack fitted = type.fit(now);
+            if (fitted != now) {
+                h.remember(fitted, false);
+                port.write(p, slot, fitted);
+            }
+            return new Held(h, type, fitted, slot);
+        }
+        if (h.holding()) {
+            writeBack(p);
+            h.unequip();
+        }
+        GunIdentities.Place here = new GunIdentities.Place(p.getUniqueId(), slot);
+        UUID id = item.gunId();
+        GunStack base = h.cached(id) != null ? h.cached(id) : item; // memory is newer than the item between write-backs
+        boolean write = false;
+        if (!identities.mayKeep(id, here, place -> stillThere(place, id))) {
+            base = base.withGunId(UUID.randomUUID());
+            write = true;
+        }
+        GunStack fitted = type.fit(base);
+        if (write || fitted != base) {
+            port.write(p, slot, fitted);
+        }
+        identities.claim(fitted.gunId(), here);
+        h.equip(fitted, slot, clock.now());
+        return new Held(h, type, fitted, slot);
+    }
+
+    private boolean stillThere(GunIdentities.Place place, UUID id) {
+        Player q = platform.player(place.player());
+        return q != null && port().at(q, place.slot()).map(s -> s.gunId().equals(id)).orElse(false);
+    }
+
+    /** The type of the gun in the main hand, or null. Cheap: doesn't take the gun in hand. */
+    public GunType typeInHand(Player p) {
+        return port().held(p, Hand.MAIN).map(s -> registry.get(s.typeId())).orElse(null);
+    }
+
+    /** True if the item is a gun (of any type, known or not). */
+    public boolean isGun(ItemStack item) {
+        return item != null && port().read(item).isPresent();
+    }
+
+    /** True if {@code p} may use guns of this type (ironroost.gun.use, and the type's own or .all, not set false). */
+    public boolean mayUse(Player p, GunType type) {
+        String own = type.permission();
+        return p.hasPermission(PERM_USE) && (p.hasPermission(own) || p.hasPermission(PERM_TYPE_ALL))
+                && !(p.isPermissionSet(own) && !p.hasPermission(own));
+    }
+
+    // ------------------------------------------------------------------ keys
+
+    /**
+     * A key pressed with a gun in the main hand (plan 6.3). Returns {@link Input#HANDLED} when the gun takes the key: the
+     * listener then cancels the event, so the base item does nothing and other plugins' and Ironroost's own handlers of
+     * that event (the drone hotkey) leave it alone. A key no action of the gun uses is {@link Input#PASS}.
+     */
+    public Input input(Player p, GunTrigger.Key key) {
+        if (!running || !settings.enabled() || p.getGameMode() == GameMode.SPECTATOR) {
+            return Input.PASS;
+        }
+        Held held = inHand(p);
+        if (held == null) {
+            return Input.PASS;
+        }
+        long tick = clock.now();
+        GunHolder h = held.holder();
+        Boolean earlier = h.answeredThisTick(key, tick);
+        if (earlier != null) {
+            return earlier ? Input.HANDLED : Input.PASS; // one press the server reported twice
+        }
+        Input answer = decide(p, key, held, tick);
+        h.answered(key, tick, answer.handled());
+        return answer;
+    }
+
+    private Input decide(Player p, GunTrigger.Key key, Held held, long tick) {
+        GunHolder h = held.holder();
+        if (key == GunTrigger.Key.LEFT_CLICK && h.justDroppedGun(tick)) {
+            return Input.HANDLED; // the client swings the arm after a drop; that is no left click
+        }
+        Optional<GunAction> action = held.type().keys().actionFor(key, p.isSneaking());
+        if (action.isEmpty()) {
+            return Input.PASS;
+        }
+        if (!mayUse(p, held.type())) {
+            if (h.mayTellDenied(tick)) {
+                lang().send(p, "gun.no-permission", "gun", name(held.type()));
+            }
+            return Input.HANDLED;
+        }
+        if (circumstances(held.type(), action.get()).blockedBy(h.situations(p, held.stack())) != null) {
+            return Input.HANDLED;
+        }
+        handlers.get(action.get()).handle(new GunUse(p, h, held.type(), held.stack(), held.slot(), action.get(), key, tick));
+        return Input.HANDLED;
+    }
+
+    /** The deny-when/only-when of an action ({@code shoot:} for shooting, {@code scope:} for scoping; none for the rest). */
+    static Circumstances circumstances(GunType type, GunAction action) {
+        return switch (action) {
+            case SHOOT -> type.shoot().circumstances();
+            case SCOPE -> type.scope().circumstances();
+            default -> Circumstances.NONE;
+        };
+    }
+
+    /**
+     * The drop key was used and the server is about to drop {@code dropped}. Returns true to cancel the drop: the gun
+     * stays and its drop-key action (reload) runs next tick, once the gun is back in hand. A drop from an inventory screen
+     * (an inventory click came just before), a dead player's drop and a gun with nothing on the drop key really drop,
+     * with the magazine kept in memory written onto the dropped item first.
+     */
+    public boolean dropKey(Player p, ItemStack dropped) {
+        Optional<GunItemData.Read> read = port().read(dropped);
+        if (read.isEmpty()) {
+            return false;
+        }
+        GunStack stack = read.get().stack();
+        GunHolder h = holder(p);
+        long tick = clock.now();
+        GunType type = registry.get(stack.typeId());
+        boolean keyUsed = type != null && running && settings.enabled() && p.getGameMode() != GameMode.SPECTATOR
+                && !p.isDead() && !h.clickedInventoryRecently(tick)
+                && type.keys().actionFor(GunTrigger.Key.DROP, p.isSneaking()).isPresent();
+        if (!keyUsed) {
+            released(p, dropped, stack);
+            return false;
+        }
+        h.droppedGun(tick);
+        nextTick.add(() -> {
+            if (platform.player(p.getUniqueId()) != null) {
+                input(p, GunTrigger.Key.DROP);
+            }
+        });
+        return true;
+    }
+
+    /** A gun item leaves the player (dropped, put in a chest): the newest magazine goes onto it, and memory forgets it. */
+    public void released(Player p, ItemStack item, GunStack onItem) {
+        GunHolder h = holders.get(p.getUniqueId());
+        if (h == null) {
+            return;
+        }
+        GunStack cached = h.cached(onItem.gunId());
+        if (cached != null && !cached.equals(onItem)) {
+            port().rewrite(item, cached);
+        }
+        if (onItem.gunId().equals(h.gunId())) {
+            h.unequip();
+        }
+        h.forget(onItem.gunId());
+    }
+
+    /**
+     * The swap-hands key with a gun in the main hand, after the gun and the drone hotkey had their turn
+     * ({@code cancel.swap-hands}): true if the gun must still not move to the off hand.
+     */
+    public boolean keepsGunInHand(Player p) {
+        GunType type = typeInHand(p);
+        return type != null && settings.enabled() && type.cancel().swapHands();
+    }
+
+    /** True if the gun in the main hand may not break blocks ({@code cancel.break-blocks}). */
+    public boolean blocksBreaking(Player p) {
+        GunType type = typeInHand(p);
+        return type != null && settings.enabled() && type.cancel().breakBlocks();
+    }
+
+    /** The player selects another hotbar slot: the gun before is written back, the new one (if any) taken in hand. */
+    public void slotChanged(Player p, int newSlot) {
+        if (!running) {
+            return;
+        }
+        inHandAt(p, newSlot);
+    }
+
+    /** An inventory click: a drop right after it comes from the inventory screen, not the drop key. */
+    public void inventoryClicked(Player p) {
+        holder(p).inventoryClicked(clock.now());
+    }
+
+    /** An inventory screen opens (plan 6.5): magazines are written to the items, which the player may now move. */
+    public void inventoryOpened(Player p) {
+        writeBack(p);
+    }
+
+    /** The player died (plan 6.5): magazines are written to the items about to drop, then to the ones kept. */
+    public void died(Player p, List<ItemStack> drops) {
+        GunHolder h = holders.get(p.getUniqueId());
+        if (h == null) {
+            return;
+        }
+        for (ItemStack item : drops) {
+            port().read(item).ifPresent(r -> {
+                GunStack cached = h.cached(r.stack().gunId());
+                if (cached != null && !cached.equals(r.stack())) {
+                    port().rewrite(item, cached);
+                }
+                h.forget(r.stack().gunId());
+            });
+        }
+        writeBack(p);
+        h.unequip();
+    }
+
+    /**
+     * A creative-mode inventory action put {@code item} on the cursor or in a slot. In creative mode the middle click
+     * copies an item whole, id included, so a gun coming this way gets a new id (plan 3.2, V07). Returns true if the item
+     * was changed.
+     */
+    public boolean creativeItem(Player p, ItemStack item) {
+        Optional<GunItemData.Read> read = port().read(item);
+        if (read.isEmpty()) {
+            return false;
+        }
+        GunStack s = read.get().stack();
+        GunHolder h = holders.get(p.getUniqueId());
+        GunStack newest = h == null || h.cached(s.gunId()) == null ? s : h.cached(s.gunId());
+        port().rewrite(item, newest.withGunId(UUID.randomUUID()));
+        return true;
+    }
+
+    /** Writes every magazine of the player kept in memory that differs from its item back onto the item (plan 6.5). */
+    public void writeBack(Player p) {
+        GunHolder h = holders.get(p.getUniqueId());
+        if (h == null || !h.hasUnwritten()) {
+            return;
+        }
+        for (GunStack s : h.takeUnwritten()) {
+            port().writeBack(p, s);
+        }
+        h.trim();
+    }
+
+    // ------------------------------------------------------------------ G01's own action
+
+    /** The mode key: the next fire mode of the gun's {@code shoot.modes}, written to the item at once. */
+    private void switchMode(GunUse use) {
+        FireMode next = use.type().shoot().next(use.stack().mode());
+        if (next == use.stack().mode()) {
+            return;
+        }
+        GunStack changed = use.stack().withMode(next);
+        use.holder().remember(changed, false);
+        port().write(use.player(), use.slot(), changed);
+        lang().send(use.player(), "gun.mode.switched", "mode", lang().get("gun.mode." + next.key()), "gun", name(use.type()));
+    }
+
+    // ------------------------------------------------------------------ items
+
+    /** A new gun item of this type with a full magazine (an admin's give; the shop decides its own in G06). */
+    public ItemStack newItem(GunType type) {
+        return port().create(type.newStack(UUID.randomUUID()), look(type));
+    }
+
+    /** The name of a gun type: its file's display-name, or this language's {@code gun-types.<id>.name}, or its id. */
+    public Component name(GunType type) {
+        Lang l = lang();
+        String key = "gun-types." + type.id() + ".name";
+        if (type.settings().contains("display-name") || !l.has(key)) {
+            return Lang.noItalic(Lang.parse(type.displayName()));
+        }
+        return Lang.noItalic(l.get(key));
+    }
+
+    /** How a gun item of this type looks (plan 6.6: the model as config.yml's model-mode says). */
+    public GunLook look(GunType type) {
+        List<Component> lore = new ArrayList<>();
+        for (String line : type.item().lore()) {
+            lore.add(Lang.noItalic(Lang.parse(line)));
+        }
+        return new GunLook(name(type), lore, type.item().material(), type.item().model(), settings.modelMode());
+    }
+}

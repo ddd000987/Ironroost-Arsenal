@@ -161,6 +161,51 @@ drones:
       radius: 12
       height: 4.8
 
+# ---------------------------------------------------------------- Guns
+# Hand-held guns (guns/ has one file per gun). Every setting here may differ from server to server.
+guns:
+  # false = guns can't be used or given on this server (gun items stay as they are and work again when switched back on)
+  enabled: true
+  # Guns don't hurt players of the shooter's own town, team or trusted list
+  friendly-fire: false
+  # Explosions from guns (grenades, rockets) break blocks. Off by default; when on, protection plugins must allow building
+  block-damage: false
+  # The most gun projectiles in the air on the whole server at once (more shots wait); keeps the server fast
+  max-projectiles-in-air: 200
+  # Ticks after the last shot before the rounds left are written onto the gun item (also when switching slots,
+  # opening an inventory, dropping, dying and leaving)
+  write-back-idle-ticks: 20
+  zoom:
+    # How scopes zoom: auto = with PacketEvents if it is installed (no slowdown, up to 10x), otherwise by slowing the
+    # player down (at most about 1.8x); attribute = always the slowdown way; packetevents = only with PacketEvents
+    method: auto
+    # Scopes that ask for night vision get it while zoomed
+    night-vision: true
+  # Ironroost's resource pack with the gun models and sounds. Players without it see the base item (a feather by
+  # default) and hear vanilla sounds; guns work the same.
+  resource-pack:
+    enabled: true
+    # none = you merge plugins/Ironroost/resourcepack/Ironroost-pack.zip into your own server pack;
+    # url = you upload the zip somewhere players can download it (set url); self-host = Ironroost serves it (set self-host)
+    delivery: none
+    url: ""
+    self-host:
+      bind: 0.0.0.0
+      port: 8163
+      # The address players reach, for example http://play.example.com:8163
+      public-address: ""
+    # true = players who decline the pack are disconnected (the client does it)
+    required: false
+    # Ticks after joining before the pack is sent
+    send-delay-ticks: 20
+    # custom-model-data = the base item plus a model id: players without the pack see the base item;
+    # item-model = the item's own model: players without the pack see a missing-model cube (for servers requiring it)
+    model-mode: custom-model-data
+    # The pack format number written in pack.mcmeta (change it if the game says the pack is incompatible)
+    pack-format: 104
+    # With delivery: none Ironroost can't tell who has the pack: true = everyone hears the pack's gun sounds
+    assume-loaded: false
+
 protection:
   # Who can break a turret block directly:
   #   MENU_ONLY = only with the menu's remove button

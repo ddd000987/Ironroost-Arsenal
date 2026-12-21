@@ -633,6 +633,7 @@ root-help:
   help: "<yellow>/<label> help</yellow> <gray>this list"
   turret: "<yellow>/<label> turret help</yellow> <gray>turret commands"
   drone: "<yellow>/<label> drone help</yellow> <gray>drone commands"
+  gun: "<yellow>/<label> gun help</yellow> <gray>gun commands"
   reload: "<yellow>/<label> reload</yellow> <gray>reload the settings and language files"
   status: "<yellow>/<label> status</yellow> <gray>version, storage, other servers and optional plugins"
   migrate: "<yellow>/<label> migrate-storage sqlite mysql <server-id></yellow> <gray>copy all data from SQLite to MySQL (console)"
@@ -725,6 +726,10 @@ status:
   drones: "<gray>Drones: <white><out></white><gray> out on this server (<state><gray>)"
   drones-on: "<green>on"
   drones-off: "<red>off"
+  guns: "<gray>Guns: <white><count></white><gray> types (<state><gray>)"
+  guns-on: "<green>on"
+  guns-off: "<red>off"
+  gun-plugin-clash: "<red><name> is installed too: it and Ironroost's guns both use the same keys. Use one of them."
   plugins: "<gray>Optional plugins: <white><plugins>"
   plugin-found: "<green><name>"
   plugin-missing: "<gray><name> (not found)"
@@ -1096,3 +1101,32 @@ drone:
     unlock: "<gray>Use <yellow>/<label> unlock <player> <type></yellow>."
     lock: "<gray>Use <yellow>/<label> lock <player> <type></yellow>."
     controller: "<gray>Use <yellow>/<label> controller [player]</yellow>."
+
+# Hand-held guns (/ir gun). Each gun's name and description are in its guns/ file; gun-types.<id>.name is used for a
+# gun whose file sets no display-name.
+gun:
+  disabled: "<red>Guns are switched off on this server."
+  no-permission: "<red>You may not use <gun><red>."
+  player-offline: "<red><player> is not online."
+  unknown: "<red>There is no gun '<gun>'. Guns: <guns>"
+  help:
+    header: "<gold>Ironroost gun commands:"
+    list: "<yellow>/<label> list</yellow> <gray>the guns on this server"
+    give: "<yellow>/<label> give <player> <gun> [amount]</yellow> <gray>give guns (full magazine)"
+  list:
+    none: "<gray>No guns are set up yet (add files to guns/)."
+    header: "<gold>Guns (<count>):"
+    line: "<gray>- <white><id></white>: <name> <gray>(magazine <magazine>, ammo <ammo>) <state>"
+    open: ""
+    locked: "<red>(not for you)"
+  give:
+    usage: "<red>Use: /<label> give <player> <gun> [amount]"
+    bad-amount: "<red>'<amount>' is not an amount from 1 to <max>."
+    failed: "<red>The gun item could not be made on this server."
+    given: "<green>Gave <amount> × <gun><green> to <player>."
+    received: "<green>You got <amount> × <gun><green>."
+  mode:
+    switched: "<yellow>Fire mode: <white><mode>"
+    semi: "semi-automatic"
+    burst: "burst"
+    auto: "automatic"

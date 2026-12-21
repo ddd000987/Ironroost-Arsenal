@@ -418,6 +418,9 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     }
 
     public final FakeBodies bodies = new FakeBodies();
+    /** Gun items and players' hands for the guns. */
+    public final tw.sunlittown.ironroost.testkit.FakeGunPort guns = new tw.sunlittown.ironroost.testkit.FakeGunPort();
+    public tw.sunlittown.ironroost.gun.GunPort guns() { return guns; }
     public tw.sunlittown.ironroost.drone.DroneBodies droneBodies() { return bodies; }
     public tw.sunlittown.ironroost.drone.DroneItems droneItems() { return this; }
 

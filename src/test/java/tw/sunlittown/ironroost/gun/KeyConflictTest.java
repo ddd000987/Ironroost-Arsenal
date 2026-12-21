@@ -1,0 +1,182 @@
+package tw.sunlittown.ironroost.gun;
+
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.inventory.ItemStack;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import tw.sunlittown.ironroost.config.ConfigProblems;
+import tw.sunlittown.ironroost.drone.DroneListener;
+import tw.sunlittown.turrets.testkit.Mocks;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * G01: one key per action on each gun, and the swap-hands key shared with the drone hotkey (plan risk R8, V10): with a
+ * gun that uses the key, the gun has it; with a gun that doesn't, or no gun, the drone hotkey has it.
+ */
+class KeyConflictTest {
+
+    @TempDir
+    Path dir;
+
+    private static GunKeys keys(Object... pairs) {
+        Map<GunAction, GunTrigger> m = new EnumMap<>(GunAction.class);
+        for (int i = 0; i < pairs.length; i += 2) {
+            m.put((GunAction) pairs[i], (GunTrigger) pairs[i + 1]);
+        }
+        return new GunKeys(m);
+    }
+
+    @Test
+    void aSneakingKeyWinsOverThePlainOneWhileSneaking() {
+        GunKeys k = new GunKeys(GunKeys.DEFAULTS);
+        assertEquals(Optional.of(GunAction.SWITCH_MODE), k.actionFor(GunTrigger.Key.SWAP_HANDS, false));
+        assertEquals(Optional.of(GunAction.SWITCH_AMMO), k.actionFor(GunTrigger.Key.SWAP_HANDS, true));
+        assertEquals(Optional.of(GunAction.SHOOT), k.actionFor(GunTrigger.Key.RIGHT_CLICK, true), "shooting while crouched works");
+        GunKeys sneakOnly = keys(GunAction.RELOAD, GunTrigger.SNEAK_DROP);
+        assertEquals(Optional.empty(), sneakOnly.actionFor(GunTrigger.Key.DROP, false));
+        assertEquals(Optional.of(GunAction.RELOAD), sneakOnly.actionFor(GunTrigger.Key.DROP, true));
+        assertFalse(sneakOnly.uses(GunTrigger.Key.SWAP_HANDS));
+        assertTrue(sneakOnly.uses(GunTrigger.Key.DROP));
+        assertEquals(List.of(), k.conflicts());
+    }
+
+    @Test
+    void twoActionsOnOneKeyAreListed() {
+        GunKeys k = keys(GunAction.SHOOT, GunTrigger.RIGHT_CLICK, GunAction.SCOPE, GunTrigger.RIGHT_CLICK,
+                GunAction.RELOAD, GunTrigger.NONE);
+        assertEquals(List.of("right-click: shoot, scope"), k.conflicts());
+        assertEquals(Optional.of(GunAction.SHOOT), k.actionFor(GunTrigger.Key.RIGHT_CLICK, false), "the first keeps it");
+        assertEquals(GunTrigger.NONE, k.trigger(GunAction.RELOAD));
+    }
+
+    @Test
+    void aFileWithTwoActionsOnOneKeyIsRefused() throws Exception {
+        YamlConfiguration y = new YamlConfiguration();
+        y.loadFromString("scope:\n  trigger: right-click\n  zoom: [2]\n");
+        ConfigProblems problems = new ConfigProblems();
+        new GunTypeLoader(m -> true, c -> false, List.of()).read("bad.yml", y, problems);
+        assertEquals(1, problems.errors().size(), problems.toString());
+        assertTrue(problems.errors().getFirst().startsWith("guns/bad.yml: two actions use the same key (right-click: shoot, scope)"),
+                problems.errors().getFirst());
+    }
+
+    @Test
+    void triggerNamesAreRead() {
+        assertEquals(GunTrigger.SNEAK_SWAP_HANDS, GunTrigger.parse("sneak-swap-hands"));
+        assertEquals(GunTrigger.DROP, GunTrigger.parse("DROP_ITEM"));
+        assertEquals(GunTrigger.SWAP_HANDS, GunTrigger.parse("f"));
+        assertEquals(GunTrigger.NONE, GunTrigger.parse("none"));
+        assertNull(GunTrigger.parse("sneak-none"));
+        assertNull(GunTrigger.parse("jump"));
+        for (GunTrigger t : GunTrigger.values()) {
+            assertEquals(t, GunTrigger.parse(t.configName()));
+        }
+    }
+
+    // ------------------------------------------------------------------ the swap-hands key and the drone hotkey
+
+    /** One press of F as the server delivers it: gun (LOW), drone hotkey (HIGH, skips if cancelled), gun again (HIGHEST). */
+    private PlayerSwapHandItemsEvent pressF(GunWorld w, Mocks.TestPlayer p) {
+        ItemStack inHand = w.port().itemAt(p.player, w.port().slot(p.player, Hand.MAIN));
+        PlayerSwapHandItemsEvent e = new PlayerSwapHandItemsEvent(p.player, null, inHand);
+        GunListener guns = new GunListener(w.guns());
+        guns.onSwapHands(e);
+        if (!e.isCancelled()) {
+            new DroneListener(w.core.drones(), null).onSwapHands(e);
+        }
+        if (!e.isCancelled()) {
+            guns.onSwapHandsLast(e);
+        }
+        return e;
+    }
+
+    private Mocks.TestPlayer pilot(GunWorld w) {
+        Mocks.TestPlayer p = w.join("Pilot");
+        assertTrue(w.core.drones().unlock(p.player, "machine_gun").ok());
+        return p;
+    }
+
+    @Test
+    void aGunThatUsesTheKeyHasIt() {
+        GunWorld w = new GunWorld(dir);
+        List<GunUse> ammoSwitches = new ArrayList<>();
+        w.guns().handle(GunAction.SWITCH_AMMO, ammoSwitches::add);
+        Mocks.TestPlayer p = pilot(w);
+        w.hold(p, "rifle", 0);
+
+        PlayerSwapHandItemsEvent f = pressF(w, p);
+        assertTrue(f.isCancelled());
+        assertEquals(FireMode.SEMI, w.inSlot(p, 0).mode(), "F switched the fire mode and wrote it on the item");
+        assertTrue(p.lastMessage().contains("Fire mode: semi-automatic"), p.lastMessage());
+        w.tick();
+        pressF(w, p);
+        assertEquals(FireMode.AUTO, w.inSlot(p, 0).mode(), "and back");
+
+        p.sneaking = true;
+        w.tick();
+        PlayerSwapHandItemsEvent sneakF = pressF(w, p);
+        assertTrue(sneakF.isCancelled());
+        assertEquals(1, ammoSwitches.size(), "sneak + F switches the ammo kind on a gun with two");
+        assertNull(w.core.drones().activeOf(p.player), "and doesn't call the drone");
+    }
+
+    @Test
+    void aGunThatDoesntUseTheKeyLeavesItToTheDrone() {
+        GunWorld w = new GunWorld(dir);
+        Mocks.TestPlayer p = pilot(w);
+        w.hold(p, "pistol", 0);
+        p.sneaking = true;
+        PlayerSwapHandItemsEvent sneakF = pressF(w, p);
+        assertTrue(sneakF.isCancelled());
+        assertNotNull(w.core.drones().activeOf(p.player), "the drone hotkey had the key");
+        assertEquals("pistol", w.inSlot(p, 0).typeId(), "the pistol stayed in the main hand");
+
+        p.sneaking = false;
+        w.tick();
+        PlayerSwapHandItemsEvent plainF = pressF(w, p);
+        assertTrue(plainF.isCancelled(), "cancel.swap-hands: the gun never goes to the off hand");
+        assertNotNull(w.core.drones().activeOf(p.player), "plain F is not the drone hotkey (it needs sneaking)");
+    }
+
+    @Test
+    void withoutAGunTheKeyIsTheDroneHotkeyAgain() {
+        GunWorld w = new GunWorld(dir);
+        Mocks.TestPlayer p = pilot(w);
+        w.hold(p, "rifle", 0);
+        p.sneaking = true;
+        pressF(w, p);
+        assertNull(w.core.drones().activeOf(p.player));
+        // the gun is put away: an empty slot is selected
+        w.port().select(p.player, 4);
+        w.guns().slotChanged(p.player, 4);
+        w.tick();
+        PlayerSwapHandItemsEvent e = pressF(w, p);
+        assertTrue(e.isCancelled());
+        assertNotNull(w.core.drones().activeOf(p.player), "V10: after putting the gun away, F calls the drone");
+
+        // and nothing of the gun's keeps a plain item from swapping
+        w.core.drones().hotkey(p.player);
+        p.sneaking = false;
+        w.port().put(p.player, 4, w.port().plainItem("torch"));
+        w.tick();
+        assertFalse(pressF(w, p).isCancelled());
+    }
+
+    @Test
+    void theDefaultKeysMatchThePlan() {
+        assertEquals(Map.of(GunAction.SHOOT, GunTrigger.RIGHT_CLICK, GunAction.SCOPE, GunTrigger.LEFT_CLICK,
+                GunAction.RELOAD, GunTrigger.DROP, GunAction.SWITCH_MODE, GunTrigger.SWAP_HANDS,
+                GunAction.SWITCH_AMMO, GunTrigger.SNEAK_SWAP_HANDS), GunKeys.DEFAULTS);
+        assertEquals(Set.of(), Set.copyOf(new GunKeys(GunKeys.DEFAULTS).conflicts()));
+    }
+}

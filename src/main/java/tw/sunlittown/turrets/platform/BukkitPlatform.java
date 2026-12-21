@@ -386,6 +386,12 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
 
     private BukkitDroneBodies droneBodies;
     private BukkitDroneItems droneItems;
+    private final tw.sunlittown.ironroost.gun.BukkitGunPort guns = new tw.sunlittown.ironroost.gun.BukkitGunPort();
+
+    @Override
+    public tw.sunlittown.ironroost.gun.GunPort guns() {
+        return guns;
+    }
 
     @Override
     public tw.sunlittown.ironroost.drone.DroneBodies droneBodies() {

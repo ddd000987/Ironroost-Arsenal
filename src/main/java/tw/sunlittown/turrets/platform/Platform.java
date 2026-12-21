@@ -160,6 +160,11 @@ public interface Platform {
         return tw.sunlittown.ironroost.drone.DroneItems.NONE;
     }
 
+    /** Gun items and what guns need from players (plan 3.2); {@link tw.sunlittown.ironroost.gun.GunPort#NONE} where guns can't be used. */
+    default tw.sunlittown.ironroost.gun.GunPort guns() {
+        return tw.sunlittown.ironroost.gun.GunPort.NONE;
+    }
+
     /** Asks the server whether a player (online or not) has a permission; null if it can't tell now. */
     default Boolean offlinePermission(UUID player, String permission) {
         Player p = player(player);

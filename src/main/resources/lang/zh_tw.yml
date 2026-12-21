@@ -634,6 +634,7 @@ root-help:
   help: "<yellow>/<label> help</yellow> <gray>這份清單"
   turret: "<yellow>/<label> turret help</yellow> <gray>砲塔指令"
   drone: "<yellow>/<label> drone help</yellow> <gray>無人機指令"
+  gun: "<yellow>/<label> gun help</yellow> <gray>槍械指令"
   reload: "<yellow>/<label> reload</yellow> <gray>重新載入設定與語言檔"
   status: "<yellow>/<label> status</yellow> <gray>版本、儲存方式、其他伺服器與選配插件"
   migrate: "<yellow>/<label> migrate-storage sqlite mysql <伺服器名稱></yellow> <gray>把所有資料從 SQLite 複製到 MySQL（後台）"
@@ -730,6 +731,10 @@ status:
   drones: "<gray>無人機：這台伺服器出動中 <white><out></white><gray> 台（<state><gray>）"
   drones-on: "<green>開啟"
   drones-off: "<red>關閉"
+  guns: "<gray>槍械：<white><count></white><gray> 種（<state><gray>）"
+  guns-on: "<green>開啟"
+  guns-off: "<red>關閉"
+  gun-plugin-clash: "<red>同時裝了 <name>：它和 Ironroost 的槍械會搶同樣的按鍵，請只留一個。"
   plugins: "<gray>選配插件：<white><plugins>"
   plugin-found: "<green><name>"
   plugin-missing: "<gray><name>（未偵測到）"
@@ -1097,3 +1102,31 @@ drone:
     unlock: "<gray>請用 <yellow>/<label> unlock <玩家> <種類></yellow>。"
     lock: "<gray>請用 <yellow>/<label> lock <玩家> <種類></yellow>。"
     controller: "<gray>請用 <yellow>/<label> controller [玩家]</yellow>。"
+
+# 手持槍械（/ir gun）。每把槍的名稱與說明寫在它的 guns/ 檔案裡；檔案沒設 display-name 時才用 gun-types.<id>.name。
+gun:
+  disabled: "<red>這個伺服器關閉了槍械。"
+  no-permission: "<red>你不能使用 <gun><red>。"
+  player-offline: "<red><player> 不在線上。"
+  unknown: "<red>沒有「<gun>」這把槍。現有的槍：<guns>"
+  help:
+    header: "<gold>Ironroost 槍械指令："
+    list: "<yellow>/<label> list</yellow> <gray>這個伺服器的槍"
+    give: "<yellow>/<label> give <玩家> <槍> [數量]</yellow> <gray>給槍（彈匣是滿的）"
+  list:
+    none: "<gray>還沒有設定任何槍（在 guns/ 加檔案）。"
+    header: "<gold>槍械（<count> 種）："
+    line: "<gray>- <white><id></white>：<name> <gray>（彈匣 <magazine>、子彈 <ammo>）<state>"
+    open: ""
+    locked: "<red>（你不能用）"
+  give:
+    usage: "<red>用法：/<label> give <玩家> <槍> [數量]"
+    bad-amount: "<red>「<amount>」不是 1 到 <max> 之間的數量。"
+    failed: "<red>這個伺服器做不出槍的物品。"
+    given: "<green>已給 <player> <amount> 把 <gun><green>。"
+    received: "<green>你拿到 <amount> 把 <gun><green>。"
+  mode:
+    switched: "<yellow>射擊模式：<white><mode>"
+    semi: "半自動"
+    burst: "連發"
+    auto: "全自動"

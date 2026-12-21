@@ -1,7 +1,7 @@
 name: Ironroost
 version: ${project.version}
 main: tw.sunlittown.ironroost.IronroostPlugin
-description: "Turrets and drones: place turrets that defend an area and have drones follow you, sharing one ammo and targeting system."
+description: "Turrets, drones and guns: place turrets that defend an area, have drones follow you and carry guns, sharing one ammo and targeting system."
 authors: [ SunlitTown contributors, MathiasMC ]
 website: https://github.com/SunlitTown/Ironroost
 api-version: "26.4"
@@ -172,6 +172,39 @@ permissions:
   ironroost.drone.command.controller:
     description: Give drone controllers
     default: op
+  ironroost.gun.use:
+    description: Use guns (each type also needs ironroost.gun.type.<gun> or ironroost.gun.type.all)
+    default: true
+  ironroost.gun.type.all:
+    description: Use every gun type (ironroost.gun.type.<gun> sets one type on its own)
+    default: true
+  ironroost.gun.shop.all:
+    description: Buy every gun sold in the shop (ironroost.gun.shop.<gun> sets one type on its own)
+    default: true
+  ironroost.gun.shop:
+    description: Open the gun shop (/ir gun shop)
+    default: true
+  ironroost.gun.ammo.infinite:
+    description: Your guns use no rounds from their magazine
+    default: false
+  ironroost.gun.repair:
+    description: Pay to repair worn guns
+    default: true
+  ironroost.gun.repair.free:
+    description: Repair guns for free
+    default: false
+  ironroost.gun.command.list:
+    description: List the guns (/ir gun list)
+    default: true
+  ironroost.gun.command.give:
+    description: Give guns (/ir gun give)
+    default: op
+  ironroost.gun.command.giveammo:
+    description: Give gun ammo (/ir gun ammo)
+    default: op
+  ironroost.gun.command.pack:
+    description: See, rebuild and send the guns' resource pack (/ir gun pack)
+    default: op
   ironroost.admin:
     description: "Admin: manage every turret and drone, use every command"
     default: op
@@ -218,3 +251,12 @@ permissions:
       ironroost.drone.command.list.others: true
       ironroost.drone.command.prune: true
       ironroost.drone.command.controller: true
+      ironroost.gun.use: true
+      ironroost.gun.type.all: true
+      ironroost.gun.shop: true
+      ironroost.gun.shop.all: true
+      ironroost.gun.repair: true
+      ironroost.gun.command.list: true
+      ironroost.gun.command.give: true
+      ironroost.gun.command.giveammo: true
+      ironroost.gun.command.pack: true

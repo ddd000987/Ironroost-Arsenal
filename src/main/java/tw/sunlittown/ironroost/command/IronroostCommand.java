@@ -28,16 +28,19 @@ import java.util.Locale;
  */
 public final class IronroostCommand implements TabExecutor {
 
-    public static final List<String> SUBCOMMANDS = List.of("help", "menu", "turret", "drone", "shop", "ammo", "reload", "status",
+    public static final List<String> SUBCOMMANDS = List.of("help", "menu", "turret", "drone", "gun", "shop", "ammo", "reload", "status",
             "migrate-storage");
     static final String RELOAD_PERMISSION = "ironroost.turret.command.reload";
     static final String STATUS_PERMISSION = "ironroost.command.status";
     /** The optional plugins /ir status reports. */
     public static final List<String> OPTIONAL_PLUGINS = List.of("Vault", "WorldGuard", "Towny", "Lands", "GriefPrevention", "PlaceholderAPI");
+    /** Plugins that fight Ironroost's guns for the same keys (plan 7.4): /ir status warns when one is installed. */
+    public static final List<String> CLASHING_GUN_PLUGINS = List.of("WeaponMechanics");
 
     private final IronroostCore core;
     private final TurretCommand turret;
     private final tw.sunlittown.ironroost.drone.DroneCommand drone;
+    private final tw.sunlittown.ironroost.gun.GunCommand gun;
 
     public IronroostCommand(IronroostCore core, TurretCommand turret) {
         this(core, turret, new tw.sunlittown.ironroost.drone.DroneCommand(core.drones()));
@@ -45,6 +48,7 @@ public final class IronroostCommand implements TabExecutor {
 
     public IronroostCommand(IronroostCore core, TurretCommand turret, tw.sunlittown.ironroost.drone.DroneCommand drone) {
         this.drone = drone;
+        this.gun = new tw.sunlittown.ironroost.gun.GunCommand(core.guns());
         this.core = core;
         this.turret = turret;
     }
@@ -65,6 +69,7 @@ public final class IronroostCommand implements TabExecutor {
             case "ammo" -> ammo(sender);
             case "turret", "turrets" -> turret.onCommand(sender, command, label + " turret", rest(args));
             case "drone", "drones" -> drone.onCommand(sender, command, label + " drone", rest(args));
+            case "gun", "guns" -> gun.onCommand(sender, command, label + " gun", rest(args));
             case "reload" -> turret.onCommand(sender, command, label + " turret", new String[] {"reload"});
             case "status" -> status(sender);
             case "migrate-storage" -> migrate(sender, label, rest(args));
@@ -100,6 +105,7 @@ public final class IronroostCommand implements TabExecutor {
         s.sendMessage(lang.get("root-help.ammo", "label", label));
         s.sendMessage(lang.get("root-help.turret", "label", label));
         s.sendMessage(lang.get("root-help.drone", "label", label));
+        s.sendMessage(lang.get("root-help.gun", "label", label));
         if (s.hasPermission(RELOAD_PERMISSION)) {
             s.sendMessage(lang.get("root-help.reload", "label", label));
         }
@@ -147,7 +153,14 @@ public final class IronroostCommand implements TabExecutor {
             first = false;
             plugins = plugins.append(l.get(platform.hasPlugin(name) ? "status.plugin-found" : "status.plugin-missing", "name", name));
         }
+        s.sendMessage(l.get("status.guns", "count", core.guns().registry().types().size(),
+                "state", l.get(core.guns().settings().enabled() ? "status.guns-on" : "status.guns-off")));
         s.sendMessage(l.get("status.plugins", "plugins", plugins));
+        for (String clash : CLASHING_GUN_PLUGINS) {
+            if (platform.hasPlugin(clash)) {
+                s.sendMessage(l.get("status.gun-plugin-clash", "name", clash));
+            }
+        }
         java.util.List<String> missing = core.turrets().protection().missingRequired();
         if (!missing.isEmpty()) {
             s.sendMessage(l.get("status.protection-required", "plugins", String.join(", ", missing)));
@@ -222,7 +235,10 @@ public final class IronroostCommand implements TabExecutor {
                         || sub.equals("migrate-storage") && !(s instanceof ConsoleCommandSender)
                         || (sub.equals("drone") || sub.equals("shop") || sub.equals("menu"))
                         && !s.hasPermission(tw.sunlittown.ironroost.drone.DronesCore.PERM_USE)
-                        && !s.hasPermission(tw.sunlittown.ironroost.drone.DroneCommand.PERM_UNLOCK)) {
+                        && !s.hasPermission(tw.sunlittown.ironroost.drone.DroneCommand.PERM_UNLOCK)
+                        || sub.equals("gun") && !s.hasPermission(tw.sunlittown.ironroost.gun.GunsCore.PERM_USE)
+                        && !s.hasPermission(tw.sunlittown.ironroost.gun.GunsCore.PERM_LIST)
+                        && !s.hasPermission(tw.sunlittown.ironroost.gun.GunsCore.PERM_GIVE)) {
                     continue;
                 }
                 if (sub.startsWith(typed)) {
@@ -236,6 +252,9 @@ public final class IronroostCommand implements TabExecutor {
         }
         if (args[0].equalsIgnoreCase("drone") || args[0].equalsIgnoreCase("drones")) {
             return drone.onTabComplete(s, command, label + " drone", rest(args));
+        }
+        if (args[0].equalsIgnoreCase("gun") || args[0].equalsIgnoreCase("guns")) {
+            return gun.onTabComplete(s, rest(args));
         }
         if (args[0].equalsIgnoreCase("migrate-storage") && s instanceof ConsoleCommandSender) {
             return switch (args.length) {

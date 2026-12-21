@@ -18,7 +18,7 @@ same commit BattleDrones used) from its source, into your local Maven repository
 
 ## Tests
 
-`mvn test` runs only the tests (858 at the time of writing). They run on a simulated server
+`mvn test` runs only the tests (910 at the time of writing). They run on a simulated server
 (`testkit/FakePlatform`), not a real Paper server, with SQLite in a temporary folder.
 
 The tests tagged `mysql` (57 at the time of writing) need a real MySQL or MariaDB server and only run with
@@ -75,6 +75,15 @@ Source: `src/main/java/`.
   Values with a feature of their own (health, ammo stock, trusted list…) are never traits. Drones are a `UnitPort`
   too since M09 (`drone/DroneAdapter`: the drones of players loaded on this server; a player leaving takes theirs
   away). `UnitPortContractTest` runs every case against turrets, `testkit/FakeDronePort` and the real drones.
+- `tw/sunlittown/ironroost/gun/`: hand-held guns (1.1, rewritten from WeaponMechanics, see NOTICE and the gun plan's
+  phases G01 to G08). A gun is an item, not a unit. `GunsCore` owns the gun types (`GunRegistry`, read from `guns/*.yml`
+  by `GunTypeLoader` together with every other file through `TurretsCore.extraFiles`, so a broken gun file refuses the
+  reload like any other), each player's `GunHolder`, the key routing (`GunKeys`: one key per action, a sneaking key wins
+  while sneaking, a key no action uses stays free for the drone hotkey) and the write-back points. Each action is a
+  `GunActionHandler` set in `GunsCore#registerHandlers`; sections of the gun files added by later phases are `GunPart`s
+  (`GunsCore#registerParts`). Gun items keep their `GunStack` in persistent data (`GunItemData`); `GunIdentities` gives a
+  copied gun a new id so two guns never share a magazine. Everything from the server goes through `GunPort`
+  (`BukkitGunPort`; tests use `testkit/FakeGunPort`), and `GunListener` turns server events into keys.
 - `tw/sunlittown/ironroost/weapon/`: weapons and unit types, shared by turrets and drones. `WeaponRegistry`
   holds the behaviors (registered once: `hitscan`, `siege`, `slowness`, `healing`) and the weapons read from
   `weapons/*.yml` by `WeaponLoader`. A behavior says which kinds of unit may carry it (`WeaponBehavior.kinds()`);

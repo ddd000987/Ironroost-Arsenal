@@ -153,6 +153,46 @@ public final class TurretsCore {
     public final List<java.util.function.BiConsumer<YamlConfiguration, List<String>>> loadListeners =
             new java.util.concurrent.CopyOnWriteArrayList<>();
 
+    /**
+     * A part of the plugin with files of its own (the guns' {@code guns/} folder). It reads and checks them together
+     * with every other file; what it read is put in use only when the whole start or reload is accepted, so a broken
+     * file leaves the part's settings in use as they were, like any other file.
+     */
+    public interface ExtraFiles {
+        /**
+         * Reads and checks the part's files (problems and errors go to {@code found}) without changing anything in use.
+         * Returns what puts the result in use; it runs only if the reload is accepted.
+         */
+        Runnable read(FileAccess files, YamlConfiguration config, AmmoCatalog ammo, ConfigProblems found) throws IOException;
+    }
+
+    /** What an {@link ExtraFiles} may use to read its files. */
+    public interface FileAccess {
+        /** The data folder. */
+        Path dataFolder();
+
+        /** The .yml files of a folder of the data folder, by file name, in name order. */
+        Map<String, YamlConfiguration> folder(String folder, List<String> found) throws IOException;
+
+        /** Writes each bundled file of a folder once (one the owner deleted is not written again; data/&lt;marker&gt; remembers). */
+        void offerBundled(String folder, List<String> bundledFiles, String markerName, List<String> found) throws IOException;
+
+        /** A file packed in the jar, or null. */
+        YamlConfiguration bundled(String path);
+    }
+
+    /** Parts with files of their own, in the order they were added. */
+    public final List<ExtraFiles> extraFiles = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    private final FileAccess fileAccess = new FileAccess() {
+        public Path dataFolder() { return platform.dataFolder(); }
+        public Map<String, YamlConfiguration> folder(String folder, List<String> found) throws IOException { return readFolder(folder, found); }
+        public void offerBundled(String folder, List<String> files, String marker, List<String> found) throws IOException {
+            TurretsCore.this.offerBundled(folder, files, marker, found);
+        }
+        public YamlConfiguration bundled(String path) { return TurretsCore.this.bundled(path); }
+    };
+
     public TurretsCore(Platform platform, RandomGenerator random) {
         this(platform, random, new GameClock(), true);
     }
@@ -632,7 +672,7 @@ public final class TurretsCore {
                           Map<String, WeaponDef> weapons, Map<String, TurretType> types, Map<String, UnitTypeDef> drones,
                           ConfigProblems problems, StorageSettings storage, ConfigProblems storageProblems,
                           AmmoConfig ammoConfig, AmmoCatalog ammoCatalog, Map<String, AmmoRules> turretAmmo,
-                          Map<String, AmmoRules> droneAmmo) {
+                          Map<String, AmmoRules> droneAmmo, List<Runnable> extras) {
     }
 
     /**
@@ -682,6 +722,7 @@ public final class TurretsCore {
         AmmoCatalog readCatalog = null;
         Map<String, AmmoRules> readTurretAmmo = Map.of();
         Map<String, AmmoRules> readDroneAmmo = Map.of();
+        List<Runnable> readExtras = new ArrayList<>();
         try {
             Files.createDirectories(dir);
             config = loadMerged("config.yml", found);
@@ -717,6 +758,9 @@ public final class TurretsCore {
                 droneAmmo.put(d.id(), readCatalog.rules(d.settings().getConfigurationSection("ammo"), d.file(), found));
             }
             readDroneAmmo = droneAmmo;
+            for (ExtraFiles extra : extraFiles) {
+                readExtras.add(extra.read(fileAccess, config, readCatalog, found));
+            }
         } catch (IOException e) {
             ConfigProblems.error(found, "Reading the settings failed: " + e.getMessage());
         }
@@ -733,7 +777,7 @@ public final class TurretsCore {
             readCatalog = ammo.catalog();
         }
         return new Loaded(config, readSettings, readLanguages, menuYaml, readWeapons, readTypes, readDrones, found, readStorage,
-                storageFound, readAmmoConfig, readCatalog, readTurretAmmo, readDroneAmmo);
+                storageFound, readAmmoConfig, readCatalog, readTurretAmmo, readDroneAmmo, readExtras);
     }
 
     /** Puts what {@link #readFiles} read in use. */
@@ -757,6 +801,9 @@ public final class TurretsCore {
         ammo.load(l.ammoConfig(), l.ammoCatalog(), l.turretAmmo());
         droneAmmo = l.droneAmmo();
         loadFeatures(l.config(), found);
+        for (Runnable extra : l.extras()) {
+            extra.run();
+        }
         problems = List.copyOf(found);
     }
 
