@@ -603,6 +603,9 @@ public final class GunsCore {
         if (h.holding()) {
             writeBack(p);
             h.unequip();
+            // the write-back may have written this very gun (memory held its rounds unwritten while it was off the
+            // slots): read it again, or the item's count from before would win over memory's lower one
+            item = port.at(p, slot).orElse(item);
         }
         GunIdentities.Place here = new GunIdentities.Place(p.getUniqueId(), slot);
         UUID id = item.gunId();

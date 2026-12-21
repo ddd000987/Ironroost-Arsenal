@@ -1,5 +1,6 @@
 package tw.sunlittown.ironroost.gun;
 
+import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -57,6 +58,31 @@ class WriteBackTest {
         assertEquals(7, r.memory().magazine());
         assertEquals(7, r.item().magazine());
         assertEquals(start - 3, r.carried("pistol-round") + r.item().magazine(), "only the 3 shots are gone");
+    }
+
+    @Test
+    void aGunWrittenBackWhileAnotherIsLetGoKeepsItsLowerCount() {
+        // G07b found: a gun whose rounds memory still held (it was off the slots at the last write-back, on the cursor)
+        // comes back into the selected slot while another gun is in hand. Letting the other gun go writes this one too;
+        // taking it in hand must then read its item again, or the count read before the write wins and rounds appear.
+        ReloadWorld r = new ReloadWorld(dir);
+        r.hold("pistol");
+        ItemStack pistol = r.w.port().itemAt(r.ann.player, 0);
+        for (int i = 0; i < 3; i++) {
+            r.pull();
+            r.ticks(8);
+        }
+        assertEquals(4, r.memory().magazine());
+        r.w.port().put(r.ann.player, 0, null); // picked up onto the cursor: no write-back can find it now
+        r.w.hold(r.ann, "rifle", 2);
+        assertTrue(r.holder().unwritten(r.w.port().data.get(pistol).gunId()), "memory still owes the pistol its 3 shots");
+        r.w.port().put(r.ann.player, 3, pistol); // put down in the hotbar and selected
+        r.w.port().select(r.ann.player, 3);
+        r.w.guns().slotChanged(r.ann.player, 3);
+        assertEquals(4, r.w.inSlot(r.ann, 3).magazine(), "the item got memory's count");
+        assertEquals(4, r.holder().current().magazine(), "and memory didn't take the old count back");
+        r.ticks(30);
+        assertEquals(4, r.w.inSlot(r.ann, 3).magazine());
     }
 
     static LongStream seeds() {
