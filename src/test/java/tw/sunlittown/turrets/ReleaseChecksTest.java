@@ -190,8 +190,7 @@ class ReleaseChecksTest {
         String version = bundled("plugin.yml").getString("version");
         assertNotNull(version);
         assertFalse(version.contains("$"), version);
-        // feature/guns builds 1.1.0-SNAPSHOT until the 1.1.0 release (gun plan G08 makes it a plain version again)
-        assertTrue(version.matches("\\d+\\.\\d+\\.\\d+(-SNAPSHOT)?"), version);
+        assertTrue(version.matches("\\d+\\.\\d+\\.\\d+"), version);
     }
 
     @Test

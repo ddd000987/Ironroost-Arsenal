@@ -1,30 +1,40 @@
-# Release checklist (1.0.0)
+# Release checklist (1.1.0)
 
-The merge plan's checklist before a release (plan section 11.1), filled in for Ironroost 1.0.0 on 2026-12-20.
+The checklist before a release, filled in for Ironroost 1.1.0 on 2026-12-21 (gun plan G08d). The 1.0.0 checklist is
+in the history of this file (`git log docs/release-checklist.md`).
 `[x]` is done and checked, `[~]` is done in part (what is missing is written next to it), `[ ]` is not done.
 
-- [x] **Clean build.** `mvn -B clean verify`: exit 0, 841 tests, 0 failures, 0 errors, 0 skipped. With `-Pmysql`:
-  898 tests, all passing, against MariaDB 10.11.14 and against MySQL 8.0.46. No case could not be run. No original
-  test was lost: the 296 SunlitTurrets tests and 22 BattleDrones tests of the baseline are kept or mapped one by one
-  (`docs/merge-inventory.md`).
-- [x] **The jar.** `Ironroost-1.0.0.jar` (1,143,830 bytes, 593 entries) has one `plugin.yml` (version `1.0.0`, main
-  `tw.sunlittown.ironroost.IronroostPlugin`, the only class extending `JavaPlugin`), softdepend Vault, Towny,
-  WorldGuard, Lands, GriefPrevention, PlaceholderAPI (every plugin the code looks for), and only `tw/sunlittown/**`
-  classes plus the bundled files (`config.yml`, `ammo.yml`, `menus.yml`, `lang/en_us.yml`, `lang/zh_tw.yml`,
-  13 `weapons/`, 6 `turrets/`, 10 `drones/`), `LICENSE` and `NOTICE`. No Paper API, PlaceholderAPI, database drivers,
-  compile stand-ins, test classes, credentials or bStats.
-- [~] **Every unit has a result.** All 4 turret attacks and 10 drone types have automated tests (`docs/acceptance-report.md`).
-  The first playable scenario was started on a clean real server with 0.7.0 only; it has not been run with two MySQL
-  servers on real Paper servers, and X01 to X10 ran with plugin copies on simulated servers sharing real databases.
-- [~] **Optional plugins missing and present.** Every one was tested missing; present only against stand-ins of their
-  APIs. The README's known limits mark each hook as unverified on a real server.
-- [x] **Protection, aiming by hand, friends, thorns, cancelled side effects, ammo and wear** cases pass on the simulated
-  server (T02, T03, T06, H01 to H04, A01 to A06). Thorns and real cancellation on a real server: still to see (H02).
-- [x] **README.** Supported versions, single-server and multi-server setup, permissions (with a BattleDrones permission
-  table), commands, optional plugins, license and original authors, in English and Traditional Chinese.
-- [x] **Visible differences for owners coming from BattleDrones** are in the README ("Coming from SunlitTurrets or
-  BattleDrones"): the seven abilities really use ammo, wear works as written, range and protection are checked for
-  every shot, coins are replaced by Vault, old items and permissions no longer work.
+- [x] **Version.** `pom.xml` is `1.1.0`; `plugin.yml` takes it from `${project.version}`;
+  `ReleaseChecksTest#theVersionIsFilledIn` accepts only `x.y.z` again (the `-SNAPSHOT` allowance of the gun work is
+  gone). Both READMEs say 1.1.0 in the title and the install step.
+- [x] **Clean build.** `mvn -B clean verify` with JDK 25: exit 0, 1,385 tests, 0 failures, 0 errors, 0 skipped. With
+  `-Pmysql` against MariaDB 10.11.14: 1,442 tests, all passing. MySQL 8 was not run for this release (it was for 1.0.0;
+  guns keep nothing in the database).
+- [x] **The jar.** `Ironroost-1.1.0.jar` (1,646,425 bytes, 897 entries) has one `plugin.yml` (version `1.1.0`, main
+  `tw.sunlittown.ironroost.IronroostPlugin`, softdepend Vault, Towny, WorldGuard, Lands, GriefPrevention,
+  PlaceholderAPI, packetevents; loadbefore HuskSync), only `tw/sunlittown/**` classes, and the bundled files
+  (`config.yml`, `ammo.yml`, `menus.yml`, `gun-hitboxes.yml`, `lang/`, `weapons/`, `turrets/`, `drones/`, 17 entries
+  under `guns/`, 81 under `resourcepack/`), `LICENSE`, `NOTICE`, `licenses/WeaponMechanics-MIT.txt` and
+  `licenses/MechanicsCore-MIT.txt`. No Kotlin, no server internals (`net/minecraft`, `craftbukkit`), no PacketEvents
+  classes (only Ironroost's own `hooks/PacketEventsZoom`, used after checking the plugin is there), no Paper API,
+  PlaceholderAPI, database drivers, test classes or stand-ins.
+- [x] **Resource pack credits.** Every file of the pack is listed in `resourcepack/CREDITS.md` (`AssetCreditsTest`).
+- [x] **The resource pack.** `Ironroost-pack-1.1.0.zip` is the zip the plugin builds with the default settings
+  (written by `G04ReviewTest` with `-Dironroost.dumpPack`): 89 files, 37 state models (`*_aim`, `*_empty`,
+  `*_reload`, `*_sprint`), SHA-1 `0e595227e4ea68dccd59f05b6869ac68e6ccbb56`, the same bytes as the last pack the gun
+  work exported.
+- [~] **Every acceptance case has a result.** `docs/acceptance-1.1.md` maps V01 to V16 to tests. Not verified (they
+  need a real server): TPS with many bullets in the air (V11), magazines across servers with HuskSync (V12), Velocity
+  with two backends (V16), and the real WorldGuard, Towny, economy and PacketEvents plugins (stand-ins only). Steps:
+  `docs/real-server-test-g08.md`.
+- [x] **README.** Both READMEs have the gun chapter (weapons, controls, dual wielding, ammo and shop, the resource pack
+  that players install themselves, `state-models` and why it is off, scopes, things to know), the WeaponMechanics link
+  and differences, commands, permissions, placeholders and the `guns` section of `config.yml`. Developer content is in
+  `CONTRIBUTING.md`.
+- [x] **Release notes.** `docs/release-notes/1.1.0.md`: the changes written out, English on top, Traditional Chinese
+  below.
+- [~] **Tag and GitHub release.** `main` is fast-forwarded to the release commit. The tag `v1.1.0` and the GitHub
+  release with the jar and the pack are left to the repository owner if this environment can't create them.
 
-Before putting 1.0.0 on the live servers (plan 11.2, which the server owner decides on): run
-`docs/real-server-test-m07.md`, `-m08.md` and `-m09.md` on a test server, then one test server pair sharing MySQL.
+Before putting 1.1.0 on the live servers (which the server owner decides on): run `docs/real-server-test-g08.md` on a
+test server. Going back is replacing the jar with 1.0.0; gun items then become plain items and work again with 1.1.0.
