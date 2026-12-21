@@ -8,7 +8,8 @@ MechanicsCore sources are read only; nothing is copied in as is.
   scheduler and test platform. The class's Javadoc names the WeaponMechanics class it comes from.
 - **Rewrite**: the same job is done a different way (Paper API instead of NMS or packets, Ironroost's shared systems
   instead of WeaponMechanics' own).
-- **Defer**: planned for G07, after the core weapons work on a real server.
+- **Defer**: planned for G07, after the core weapons work on a real server. (G07 settled them all; the rows now show
+  what was done.)
 - **Skip**: not in 1.1.0 (plan sections 1.2 and 1.3).
 
 Line counts are `wc -l` of each file, comments included.
@@ -86,13 +87,13 @@ platform modules (`mechanicscore-platforms`, 6,503 lines) and hooks (`mechanicsc
 | `weapon/damage/DamageModifier.java` | 450 | Port | G02 |  |
 | `weapon/damage/DamagePoint.java` | 52 | Port | G02 |  |
 | `weapon/damage/DamageUtil.java` | 439 | Port | G02 |  |
-| `weapon/explode/AirStrike.java` | 239 | Defer | G07 |  |
+| `weapon/explode/AirStrike.java` | 239 | Rewrite | G07 | thrown marker whose explosion calls in waves of bombs (`AirstrikeEffects`, `GunExplosions`); bundled `airstrike` |
 | `weapon/explode/BlockDamage.java` | 384 | Port | G05 |  |
-| `weapon/explode/ClusterBomb.java` | 108 | Defer | G07 |  |
+| `weapon/explode/ClusterBomb.java` | 108 | Port | G07 | bomblets in `GunExplosions`; bundled `cluster-grenade` |
 | `weapon/explode/Detonation.java` | 71 | Port | G05 |  |
 | `weapon/explode/Explosion.java` | 489 | Port | G05 |  |
 | `weapon/explode/ExplosionTrigger.java` | 18 | Port | G05 |  |
-| `weapon/explode/Flashbang.java` | 107 | Defer | G07 |  |
+| `weapon/explode/Flashbang.java` | 107 | Rewrite | G07 | a blast with no damage that gives `explosion.effects` (`EffectSpec`) to whoever sees it, through the shared exposure maths; bundled `flashbang` |
 | `weapon/explode/exposures/DefaultExposure.java` | 173 | Port | G05 |  |
 | `weapon/explode/exposures/DistanceExposure.java` | 55 | Port | G05 |  |
 | `weapon/explode/exposures/ExplosionExposure.java` | 119 | Port | G05 |  |
@@ -114,12 +115,12 @@ platform modules (`mechanicscore-platforms`, 6,503 lines) and hooks (`mechanicsc
 | `weapon/firearm/FirearmAction.java` | 115 | Port | G03 |  |
 | `weapon/firearm/FirearmState.java` | 17 | Port | G03 |  |
 | `weapon/firearm/FirearmType.java` | 43 | Port | G03 |  |
-| `weapon/info/DualWield.java` | 98 | Defer | G07 |  |
+| `weapon/info/DualWield.java` | 98 | Rewrite | G07 | `DualWieldSpec`, `GunsCore` (G07b); `dual-wield: true` in the gun file, bundled `pistol` and `revolver` |
 | `weapon/info/InfoHandler.java` | 347 | Port | G01 |  |
 | `weapon/info/WeaponConverter.java` | 134 | Skip | — | turns plain items that look like a weapon (same type, name, lore, enchantments or model data) into that weapon |
 | `weapon/info/WeaponInfoDisplay.java` | 353 | Port | G01 |  |
 | `weapon/info/WeaponItemSerializer.java` | 96 | Port | G01 |  |
-| `weapon/melee/MeleeHandler.java` | 211 | Defer | G07 |  |
+| `weapon/melee/MeleeHandler.java` | 211 | Rewrite | G07 | `MeleeSpec`, `GunFiring`; uses the shared damage and protection path; bundled `knife` |
 | `weapon/placeholders/PAmmoAvailable.java` | 33 | Rewrite | G06 | into `IronroostExpansion` |
 | `weapon/placeholders/PAmmoLeft.java` | 29 | Rewrite | G06 | into `IronroostExpansion` |
 | `weapon/placeholders/PAmmoType.java` | 34 | Rewrite | G06 | into `IronroostExpansion` |
@@ -139,20 +140,20 @@ platform modules (`mechanicscore-platforms`, 6,503 lines) and hooks (`mechanicsc
 | `weapon/projectile/ProjectileSpawner.java` | 73 | Port | G02 | bullet visuals use Display entities or particles instead of NMS fake entities |
 | `weapon/projectile/RemoveOnBlockCollisionProjectile.java` | 45 | Port | G02 | bullet visuals use Display entities or particles instead of NMS fake entities |
 | `weapon/projectile/SpigotProjectileSpawner.java` | 87 | Port | G02 | bullet visuals use Display entities or particles instead of NMS fake entities |
-| `weapon/projectile/weaponprojectile/Bouncy.java` | 188 | Defer | G07 |  |
+| `weapon/projectile/weaponprojectile/Bouncy.java` | 188 | Port | G05, G07 | thrown things bounce and roll (`Explosive`, G05); bullets glance off blocks (`ProjectileSpec`, G07) |
 | `weapon/projectile/weaponprojectile/ListHolder.java` | 107 | Port | G02 | bullet visuals use Display entities or particles instead of NMS fake entities |
 | `weapon/projectile/weaponprojectile/Projectile.java` | 182 | Port | G02 | bullet visuals use Display entities or particles instead of NMS fake entities |
 | `weapon/projectile/weaponprojectile/ProjectileSettings.java` | 341 | Port | G02 | bullet visuals use Display entities or particles instead of NMS fake entities |
-| `weapon/projectile/weaponprojectile/StickedData.java` | 61 | Defer | G07 |  |
-| `weapon/projectile/weaponprojectile/Sticky.java` | 75 | Defer | G07 |  |
-| `weapon/projectile/weaponprojectile/Through.java` | 100 | Defer | G07 | pierce; G05 may need it for rockets |
+| `weapon/projectile/weaponprojectile/StickedData.java` | 61 | Rewrite | G07 | folded into `Explosive`'s stuck state |
+| `weapon/projectile/weaponprojectile/Sticky.java` | 75 | Port | G07 | `ThrowSpec` sticky throws; bundled `semtex` |
+| `weapon/projectile/weaponprojectile/Through.java` | 100 | Port | G07 | bullets go through creatures (`ProjectileSpec`); bundled `marksman-rifle` |
 | `weapon/projectile/weaponprojectile/WeaponProjectile.java` | 527 | Port | G02 | bullet visuals use Display entities or particles instead of NMS fake entities |
 | `weapon/reload/ChainTask.java` | 64 | Port | G03 |  |
 | `weapon/reload/ReloadHandler.java` | 633 | Port | G03 |  |
 | `weapon/reload/ammo/Ammo.java` | 137 | Port | G03 |  |
 | `weapon/reload/ammo/AmmoConfig.java` | 168 | Port | G03 |  |
 | `weapon/reload/ammo/AmmoConverter.java` | 43 | Skip | — |  |
-| `weapon/reload/ammo/ExperienceAmmo.java` | 60 | Defer | G07 |  |
+| `weapon/reload/ammo/ExperienceAmmo.java` | 60 | Skip | — | not in 1.1.0: ammo is shop items or Vault money |
 | `weapon/reload/ammo/IAmmoType.java` | 14 | Port | G03 |  |
 | `weapon/reload/ammo/ItemAmmo.java` | 268 | Rewrite | G03 | uses Ironroost's `AmmoCatalog` |
 | `weapon/reload/ammo/MoneyAmmo.java` | 68 | Rewrite | G03 | through Vault (`MoneyCost`) |
@@ -167,10 +168,10 @@ platform modules (`mechanicscore-platforms`, 6,503 lines) and hooks (`mechanicsc
 | `weapon/shoot/recoil/RecoilProfile.java` | 137 | Port | G04 | view turned with `ViewRotation` (G00 probe) |
 | `weapon/shoot/spread/ChangingSpread.java` | 135 | Port | G02 |  |
 | `weapon/shoot/spread/ModifySpreadWhen.java` | 77 | Port | G02 |  |
-| `weapon/shoot/spread/Point.java` | 31 | Defer | G07 |  |
-| `weapon/shoot/spread/Spread.java` | 139 | Port | G02 | random spread only; its image-pattern branch (`SpreadImage`, `Point`, `Sprite`) comes with G07 |
-| `weapon/shoot/spread/SpreadImage.java` | 151 | Defer | G07 | image-based spread patterns |
-| `weapon/shoot/spread/Sprite.java` | 44 | Defer | G07 |  |
+| `weapon/shoot/spread/Point.java` | 31 | Skip | — | image spread patterns are not in 1.1.0 |
+| `weapon/shoot/spread/Spread.java` | 139 | Port | G02 | random spread only; its image-pattern branch (`SpreadImage`, `Point`, `Sprite`) is not in 1.1.0 |
+| `weapon/shoot/spread/SpreadImage.java` | 151 | Skip | — | image-based spread patterns are not in 1.1.0; the shotgun uses random spread |
+| `weapon/shoot/spread/Sprite.java` | 44 | Skip | — | image spread patterns are not in 1.1.0 |
 | `weapon/skin/BaseSkin.java` | 103 | Rewrite | G04R, G07 | model per gun in G04R; models per state (aiming, reloading, sprinting) in G07 |
 | `weapon/skin/BaseSkinSelector.java` | 168 | Rewrite | G04R, G07 | model per gun in G04R; models per state (aiming, reloading, sprinting) in G07 |
 | `weapon/skin/RelativeSkin.java` | 128 | Rewrite | G04R, G07 | model per gun in G04R; models per state (aiming, reloading, sprinting) in G07 |
@@ -231,4 +232,4 @@ platform modules (`mechanicscore-platforms`, 6,503 lines) and hooks (`mechanicsc
 | `weapon/damage/WeaponDamageSource.kt` | 56 | Rewrite | G02 | damage source types become a Paper `DamageSource` (R6) |
 | `weapon/damage/WeaponDamageType.kt` | 10 | Rewrite | G02 | damage source types become a Paper `DamageSource` (R6) |
 
-Totals: Defer 1473 lines, Port 12603 lines, Rewrite 7571 lines, Skip 3654 lines (all 25301 lines, 189 files).
+Totals: Port 13074 lines, Rewrite 8287 lines, Skip 3940 lines (all 25301 lines, 189 files). Nothing is deferred any more: G07 settled every file that G00 left for it.
