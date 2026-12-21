@@ -1,0 +1,15 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion>
+<groupId>local</groupId><artifactId>packetevents-api-deps</artifactId><version>1</version>
+<dependencies>
+<dependency><groupId>net.kyori</groupId><artifactId>adventure-api</artifactId><version>4.26.1</version></dependency>
+<dependency><groupId>net.kyori</groupId><artifactId>adventure-nbt</artifactId><version>4.26.1</version></dependency>
+<dependency><groupId>net.kyori</groupId><artifactId>adventure-text-serializer-gson</artifactId><version>4.26.1</version></dependency>
+<dependency><groupId>net.kyori</groupId><artifactId>adventure-text-serializer-legacy</artifactId><version>4.26.1</version></dependency>
+<dependency><groupId>net.kyori</groupId><artifactId>adventure-text-serializer-json-legacy-impl</artifactId><version>4.26.1</version></dependency>
+<dependency><groupId>net.kyori</groupId><artifactId>adventure-text-logger-slf4j</artifactId><version>4.26.1</version></dependency>
+<dependency><groupId>com.google.code.gson</groupId><artifactId>gson</artifactId><version>2.11.0</version></dependency>
+<dependency><groupId>org.checkerframework</groupId><artifactId>checker-qual</artifactId><version>3.53.1</version></dependency>
+<dependency><groupId>org.jetbrains</groupId><artifactId>annotations</artifactId><version>26.0.2</version></dependency>
+<dependency><groupId>org.jspecify</groupId><artifactId>jspecify</artifactId><version>1.0.0</version></dependency>
+<dependency><groupId>org.slf4j</groupId><artifactId>slf4j-api</artifactId><version>2.0.17</version></dependency>
+</dependencies></project>

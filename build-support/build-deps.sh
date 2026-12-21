@@ -2,7 +2,8 @@
 # Builds Paper API 26.4 (and brigadier, which it needs) and PlaceholderAPI from their public source and installs
 # them into the local Maven repository (~/.m2), as io.papermc.paper:paper-api:26.4.local-SNAPSHOT and
 # me.clip:placeholderapi:2.12.4-local. Only needed when repo.papermc.io and PlaceholderAPI's repository can't be
-# reached. Requires JDK 25, git and Maven.
+# reached, and the PacketEvents API (com.github.retrooper:packetevents-api:2.15.1-local) because repo.codemc.io can't
+# be reached. Requires JDK 25, git and Maven.
 # Nothing built here goes inside the plugin jar; it's only used to compile against.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -40,3 +41,35 @@ javac -nowarn --release 21 -proc:none -cp "$PAPER:$(cat "$WORK/paper-cp.txt"):$(
 jar cf papi.jar -C papi-out .
 mvn -q -B install:install-file -Dfile=papi.jar -DgroupId=me.clip -DartifactId=placeholderapi -Dversion=2.12.4-local -Dpackaging=jar
 echo "placeholderapi 2.12.4-local installed"
+
+# 4. PacketEvents API 2.15.1 (retrooper/packetevents @ 51e4399, tag v2.15.1, GPL-3.0), only for the optional scope
+#    zoom hook (src/main/java/tw/sunlittown/ironroost/hooks/PacketEventsZoom.java). Compiled from the api module and
+#    its two patched Adventure serializers against the library versions PacketEvents itself uses
+#    (packetevents-deps-pom.xml); only the com/github/retrooper classes go into the jar. Gradle isn't needed: the one
+#    generated class (PEVersions) is written here.
+clone retrooper/packetevents packetevents 51e4399739cdb7b91246b988ed71dcd7da76843d
+mkdir -p pedeps && cp "$HERE/packetevents-deps-pom.xml" pedeps/pom.xml
+(cd pedeps && mvn -q -B dependency:build-classpath -Dmdep.outputFile="$WORK/pe-cp.txt")
+rm -rf pe-gen pe-out && mkdir -p pe-gen/com/github/retrooper/packetevents/util pe-out
+cat > pe-gen/com/github/retrooper/packetevents/util/PEVersions.java <<'JAVA'
+package com.github.retrooper.packetevents.util;
+
+import java.time.Instant;
+
+public final class PEVersions {
+    public static final String RAW = "2.15.1";
+    public static final Instant BUILD_TIMESTAMP = Instant.ofEpochMilli(0L);
+    public static final PEVersion CURRENT = new PEVersion(2, 15, 1);
+    public static final PEVersion UNKNOWN = new PEVersion(0, 0, 0);
+
+    private PEVersions() {
+        throw new IllegalStateException();
+    }
+}
+JAVA
+javac -nowarn --release 17 -proc:none -cp "$(cat "$WORK/pe-cp.txt")" -d pe-out \
+  $(find packetevents/api/src/main/java packetevents/patch/*/src/main/java pe-gen -name '*.java')
+(cd pe-out && jar cf ../packetevents-api.jar com/github/retrooper)
+mvn -q -B install:install-file -Dfile=packetevents-api.jar -DgroupId=com.github.retrooper -DartifactId=packetevents-api \
+  -Dversion=2.15.1-local -Dpackaging=jar
+echo "packetevents-api 2.15.1-local installed"
