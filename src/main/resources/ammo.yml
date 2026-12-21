@@ -10,6 +10,9 @@
 #   lore          its description. Unset = ammo-items.<code>.lore in the language files
 #   item-model    its model (for resource packs); empty = the item's own look
 #   glow          make it glow
+#   shop          sold in the ammo shop (/ir gun shop, then Ammo): amount = items one purchase gives, cost = its price,
+#                 written like drone prices (money needs Vault and an economy plugin; items: {IRON_INGOT: 4} works
+#                 without). No shop: = not sold. Example:  shop: {amount: 32, cost: {money: 10}}
 # An ordinary item can be only one kind (two kinds with the same material need custom: true on one of them).
 # A reload refuses to change the material, custom or rounds of a kind that already exists: the rounds already in
 # turrets would come out as other items. Add a new kind with its own code instead.
@@ -96,27 +99,47 @@ items:
     rounds: 1
     item-model: ""
     glow: false
+    shop:
+      amount: 30
+      cost:
+        money: 10
   rifle-round:
     material: GOLD_NUGGET
     custom: true
     rounds: 1
     item-model: ""
     glow: false
+    shop:
+      amount: 30
+      cost:
+        money: 15
   shotgun-shell:
     material: RED_DYE
     custom: true
     rounds: 1
     item-model: ""
     glow: false
+    shop:
+      amount: 8
+      cost:
+        money: 10
   sniper-round:
     material: PRISMARINE_CRYSTALS
     custom: true
     rounds: 1
     item-model: ""
     glow: false
+    shop:
+      amount: 5
+      cost:
+        money: 15
   rocket:
     material: FIREWORK_ROCKET
     custom: true
     rounds: 1
     item-model: ""
     glow: false
+    shop:
+      amount: 1
+      cost:
+        money: 25

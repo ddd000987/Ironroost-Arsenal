@@ -183,6 +183,29 @@ public interface GunPort {
         return false;
     }
 
+    // ------------------------------------------------------------------ shop and wear (G06); defaults do nothing
+
+    /**
+     * How much durability each gun type has when new (0 = it never wears out), so items can show their wear left as
+     * the game's own durability bar. Set again after every start and reload.
+     */
+    default void wearLimits(java.util.function.ToIntFunction<String> maxDurability) {
+    }
+
+    /**
+     * A menu icon that looks like a gun of this look (its base item and model) with this name and description, carrying
+     * no gun data (it is not a gun). Null when the platform can't make one: the menu then uses the base item alone.
+     */
+    default ItemStack icon(GunLook look, net.kyori.adventure.text.Component name,
+                           java.util.List<net.kyori.adventure.text.Component> lore, boolean glow) {
+        return null;
+    }
+
+    /** How many items the stack in {@code slot} holds (a stack of grenades); 0 for an empty slot. */
+    default int amountAt(Player p, int slot) {
+        return at(p, slot).isPresent() ? 1 : 0;
+    }
+
     /** For a platform without guns: nobody holds one and nothing is made. */
     GunPort NONE = new GunPort() {
         public Optional<GunStack> held(Player p, Hand hand) { return Optional.empty(); }

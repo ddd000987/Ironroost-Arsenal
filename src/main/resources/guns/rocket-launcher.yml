@@ -86,4 +86,15 @@ effects:
     sounds: ["entity.dragon_fireball.explode 4.0 0.9"]
     pack-sounds: ["ironroost:gun.rocket-launcher.explode 4.0 1.0"]
     particles: ["explosion_emitter 1 0"]
+# Wear: each shot uses one point; at 0 the gun can't fire until it is repaired (/ir gun repair, or the repair button of
+# the gun shop; prices in config.yml guns.repair). 0 = it never wears out
 durability: 0
+# The gun shop (/ir gun shop): what one purchase gives and costs. Prices are written like drone and turret prices:
+# money (needs Vault and an economy plugin; without them a price with money can't be paid) and/or items, for example
+#   items: {IRON_INGOT: 8, "ammo:rifle-round": 30}
+# Set enabled: false to not sell it. Once cost: is in this file, Ironroost never adds anything to it.
+shop:
+  enabled: true
+  amount: 1           # guns per purchase (each one is its own gun with a full magazine)
+  cost:
+    money: 300

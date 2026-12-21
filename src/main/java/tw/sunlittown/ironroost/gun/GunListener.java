@@ -127,6 +127,26 @@ public final class GunListener implements Listener {
         }
     }
 
+    /**
+     * The game never wears a gun item (G06): its base item may be a tool, which would otherwise lose durability on a
+     * hit or a mined block and vanish. A gun's own wear is Ironroost's ({@code durability:}), shown on the same bar.
+     * Not limited to guns that are enabled: a gun item must not break while guns are switched off either.
+     */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onItemDamage(org.bukkit.event.player.PlayerItemDamageEvent e) {
+        if (guns.isGun(e.getItem())) {
+            e.setCancelled(true);
+        }
+    }
+
+    /** Mending would only fill the base item's bar, not the gun's own wear (G06): guns aren't mended. */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onMend(org.bukkit.event.player.PlayerItemMendEvent e) {
+        if (guns.isGun(e.getItem())) {
+            e.setCancelled(true);
+        }
+    }
+
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent e) {
         if (guns.blocksBreaking(e.getPlayer())) {

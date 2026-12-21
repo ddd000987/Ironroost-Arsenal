@@ -14,12 +14,15 @@ import java.util.Locale;
 
 /**
  * {@code /ir gun ...} (plan 7.1), replacing WeaponMechanics' {@code /wm}: {@code give <player> <gun> [amount]} and
- * {@code list} in G01; later phases add {@code ammo}, {@code shop} and {@code pack}.
+ * {@code list} in G01, {@code pack} in G04R; {@code shop}, {@code repair} and {@code ammo <player> <ammo> [amount]} in G06.
  */
 public final class GunCommand {
 
-    public static final List<String> SUBCOMMANDS = List.of("help", "give", "list", "pack");
+    public static final List<String> SUBCOMMANDS = List.of("help", "give", "ammo", "list", "shop", "repair", "pack");
     public static final String PERM_PACK = "ironroost.gun.command.pack";
+    public static final String PERM_GIVE_AMMO = "ironroost.gun.command.giveammo";
+    /** The most ammo items one {@code /ir gun ammo} gives. */
+    public static final int MAX_GIVE_AMMO = 6400;
     public static final int MAX_GIVE = 64;
 
     private final GunsCore guns;
@@ -38,7 +41,10 @@ public final class GunCommand {
         String[] rest = args.length <= 1 ? new String[0] : Arrays.copyOfRange(args, 1, args.length);
         switch (sub) {
             case "give" -> give(sender, label, rest);
+            case "ammo" -> giveAmmo(sender, label, rest);
             case "list" -> list(sender);
+            case "shop" -> shop(sender);
+            case "repair" -> repair(sender);
             case "pack" -> pack(sender, label, rest);
             default -> help(sender, label);
         }
@@ -50,8 +56,17 @@ public final class GunCommand {
         if (s.hasPermission(GunsCore.PERM_LIST)) {
             s.sendMessage(lang().get("gun.help.list", "label", label));
         }
+        if (s.hasPermission(GunShop.PERM_SHOP)) {
+            s.sendMessage(lang().get("gun.help.shop", "label", label));
+        }
+        if (s.hasPermission(GunRepair.PERM_REPAIR)) {
+            s.sendMessage(lang().get("gun.help.repair", "label", label));
+        }
         if (s.hasPermission(GunsCore.PERM_GIVE)) {
             s.sendMessage(lang().get("gun.help.give", "label", label));
+        }
+        if (s.hasPermission(PERM_GIVE_AMMO)) {
+            s.sendMessage(lang().get("gun.help.ammo", "label", label));
         }
         if (s.hasPermission(PERM_PACK)) {
             s.sendMessage(lang().get("gun.help.pack", "label", label));
@@ -121,6 +136,73 @@ public final class GunCommand {
                 }
             }
             default -> lang().send(s, "gun.pack.usage", "label", label);
+        }
+    }
+
+    /** {@code /ir gun shop}: the gun shop menu (G06). */
+    private void shop(CommandSender s) {
+        if (!(s instanceof Player p)) {
+            lang().send(s, "command.players-only");
+            return;
+        }
+        if (!s.hasPermission(GunShop.PERM_SHOP)) {
+            lang().send(s, "command.no-permission");
+            return;
+        }
+        if (!guns.settings().enabled()) {
+            lang().send(s, "gun.disabled");
+            return;
+        }
+        guns.menus().openShop(p);
+    }
+
+    /** {@code /ir gun repair}: repairs the gun in hand (G06). */
+    private void repair(CommandSender s) {
+        if (!(s instanceof Player p)) {
+            lang().send(s, "command.players-only");
+            return;
+        }
+        guns.repair().tell(p, guns.repair().repairInHand(p));
+    }
+
+    /** {@code /ir gun ammo <player> <ammo> [amount]}: gives ammo items (G06; the same items turrets and drones take). */
+    private void giveAmmo(CommandSender s, String label, String[] args) {
+        if (!s.hasPermission(PERM_GIVE_AMMO)) {
+            lang().send(s, "command.no-permission");
+            return;
+        }
+        if (args.length < 2 || args.length > 3) {
+            lang().send(s, "gun.ammo.usage", "label", label);
+            return;
+        }
+        Player target = guns.platform().player(args[0]);
+        if (target == null) {
+            lang().send(s, "gun.player-offline", "player", args[0]);
+            return;
+        }
+        var kind = guns.turrets().ammo().catalog().get(args[1].toLowerCase(Locale.ROOT));
+        if (kind == null) {
+            lang().send(s, "gun.ammo.unknown", "ammo", args[1],
+                    "kinds", String.join(", ", guns.turrets().ammo().catalog().items().keySet()));
+            return;
+        }
+        int amount = 1;
+        if (args.length == 3) {
+            try {
+                amount = Integer.parseInt(args[2]);
+            } catch (NumberFormatException e) {
+                amount = -1;
+            }
+            if (amount < 1 || amount > MAX_GIVE_AMMO) {
+                lang().send(s, "gun.give.bad-amount", "amount", args[2], "max", MAX_GIVE_AMMO);
+                return;
+            }
+        }
+        guns.reloading().pouch().give(target, kind, amount);
+        Component name = guns.shop().ammoName(kind);
+        lang().send(s, "gun.ammo.given", "amount", amount, "ammo", name, "player", target.getName());
+        if (target != s) {
+            lang().send(target, "gun.ammo.received", "amount", amount, "ammo", name);
         }
     }
 
@@ -198,7 +280,9 @@ public final class GunCommand {
             List<String> out = new ArrayList<>();
             for (String sub : SUBCOMMANDS) {
                 if (sub.equals("give") && !s.hasPermission(GunsCore.PERM_GIVE) || sub.equals("list") && !s.hasPermission(GunsCore.PERM_LIST)
-                        || sub.equals("pack") && !s.hasPermission(PERM_PACK)) {
+                        || sub.equals("pack") && !s.hasPermission(PERM_PACK) || sub.equals("ammo") && !s.hasPermission(PERM_GIVE_AMMO)
+                        || sub.equals("shop") && !s.hasPermission(GunShop.PERM_SHOP)
+                        || sub.equals("repair") && !s.hasPermission(GunRepair.PERM_REPAIR)) {
                     continue;
                 }
                 if (sub.startsWith(typed)) {
@@ -210,6 +294,16 @@ public final class GunCommand {
         if (args[0].equalsIgnoreCase("pack") && s.hasPermission(PERM_PACK)) {
             String typed = args[1].toLowerCase(Locale.ROOT);
             return args.length == 2 ? List.of("status", "rebuild").stream().filter(x -> x.startsWith(typed)).toList() : List.of();
+        }
+        if (args[0].equalsIgnoreCase("ammo") && s.hasPermission(PERM_GIVE_AMMO)) {
+            String last = args[args.length - 1].toLowerCase(Locale.ROOT);
+            return switch (args.length) {
+                case 2 -> guns.platform().onlinePlayers().stream().map(Player::getName)
+                        .filter(n -> n.toLowerCase(Locale.ROOT).startsWith(last)).toList();
+                case 3 -> guns.turrets().ammo().catalog().items().keySet().stream().filter(id -> id.startsWith(last)).toList();
+                case 4 -> List.of("1", "32", "64").stream().filter(n -> n.startsWith(last)).toList();
+                default -> List.of();
+            };
         }
         if (!args[0].equalsIgnoreCase("give") || !s.hasPermission(GunsCore.PERM_GIVE)) {
             return List.of();

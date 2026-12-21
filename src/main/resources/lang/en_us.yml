@@ -331,6 +331,10 @@ menu:
       name: "<green>Drone shop"
       lore:
         - "<gray>Buy drones."
+    guns:
+      name: "<gold>Gun shop"
+      lore:
+        - "<gray>Buy guns and ammo, repair your gun."
     close:
       name: "<red>Close"
   drones:
@@ -490,6 +494,80 @@ menu:
         lore: []
     back:
       name: "<yellow>Back"
+    prev:
+      name: "<yellow>Previous page"
+      lore:
+        - "<gray>Page <page>/<pages>"
+    next:
+      name: "<yellow>Next page"
+      lore:
+        - "<gray>Page <page>/<pages>"
+  gun-shop:
+    title: "<dark_gray>Gun shop"
+    entries:
+      name: "<gun>"
+      lore:
+        - ""
+        - "<yellow>Click to buy <white><amount></white>. <gray>Price:"
+      denied:
+        name: "<gun>"
+        lore:
+          - ""
+          - "<gray>Price:"
+      none:
+        name: "<gray>Nothing for sale"
+        lore: []
+    ammo:
+      name: "<gold>Ammo"
+      lore:
+        - "<gray>Buy ammo for guns (turrets and drones take some too)."
+    repair:
+      name: "<yellow>Repair <gun>"
+      lore:
+        - "<gray>Wear left: <white><durability></white>/<max>"
+        - "<yellow>Click to repair. <gray>Price: <white><price>"
+      full:
+        name: "<green><gun> is not worn"
+        lore:
+          - "<gray>Wear left: <white><durability></white>/<max>"
+      denied:
+        name: "<gray>Repair <gun>"
+        lore:
+          - "<gray>Wear left: <white><durability></white>/<max>"
+          - "<gray>Price: <white><price>"
+      none:
+        name: "<gray>Repair"
+        lore:
+          - "<gray>Hold a gun that wears out to repair it here."
+    back:
+      name: "<yellow>Back"
+    prev:
+      name: "<yellow>Previous page"
+      lore:
+        - "<gray>Page <page>/<pages>"
+    next:
+      name: "<yellow>Next page"
+      lore:
+        - "<gray>Page <page>/<pages>"
+  ammo-shop:
+    title: "<dark_gray>Ammo shop"
+    entries:
+      name: "<amount> × <ammo>"
+      lore:
+        - "<gray>Rounds: <white><rounds>"
+        - "<gray>Guns: <white><guns>"
+        - "<yellow>Click to buy. <gray>Price:"
+      denied:
+        name: "<amount> × <ammo>"
+        lore:
+          - "<gray>Rounds: <white><rounds>"
+          - "<gray>Guns: <white><guns>"
+          - "<gray>Price:"
+      none:
+        name: "<gray>No ammo for sale"
+        lore: []
+    back:
+      name: "<yellow>Back to the guns"
     prev:
       name: "<yellow>Previous page"
       lore:
@@ -1141,6 +1219,9 @@ gun:
     header: "<gold>Ironroost gun commands:"
     list: "<yellow>/<label> list</yellow> <gray>the guns on this server"
     give: "<yellow>/<label> give <player> <gun> [amount]</yellow> <gray>give guns (full magazine)"
+    shop: "<yellow>/<label> shop</yellow> <gray>buy guns and ammo"
+    repair: "<yellow>/<label> repair</yellow> <gray>repair the gun in your hand"
+    ammo: "<yellow>/<label> ammo <player> <ammo> [amount]</yellow> <gray>give ammo items"
     pack: "<yellow>/<label> pack [status|rebuild]</yellow> <gray>the guns' resource pack: who has it, or build it again"
   list:
     none: "<gray>No guns are set up yet (add files to guns/)."
@@ -1172,6 +1253,34 @@ gun:
     no-economy: "<red>This gun loads with money, but the server has no economy plugin."
     switched: "<yellow>Ammo: <white><ammo>"
     switched-back: "<yellow>Ammo: <white><ammo></white> <gray>(<amount> × <old><gray> back in your inventory)"
+  broken: "<red><gun><red> is worn out: repair it with <white>/ir gun repair</white>."
+  broke: "<red><gun><red> just wore out. Repair it to fire again."
+  ammo:
+    usage: "<red>Use: /<label> ammo <player> <ammo> [amount]"
+    unknown: "<red>There is no ammo kind '<ammo>'. Kinds: <kinds>"
+    given: "<green>Gave <amount> × <ammo><green> to <player>."
+    received: "<green>You got <amount> × <ammo><green>."
+  shop:
+    free: "<green>free"
+    disabled: "<red>Guns are switched off on this server."
+    unknown: "<red>There is nothing called '<item>' in the shop."
+    not-sold: "<red><item><red> is not for sale."
+    no-permission: "<red>You may not buy <item><red>."
+    payment-unavailable: "<red><item><red> can't be bought now: its price needs money and this server can't take money (no economy plugin)."
+    cant-afford: "<red>You can't afford <item><red>. Price: <price>"
+    failed: "<red><item><red> could not be made on this server; nothing was paid."
+    bought: "<green>Bought <amount> × <item><green>."
+  repair:
+    disabled: "<red>Guns are switched off on this server."
+    no-gun: "<red>Hold the gun to repair in your main hand."
+    never-wears: "<gray><gun><gray> never wears out."
+    switched-off: "<red>Repairing <gun><red> is switched off on this server."
+    full: "<gray><gun><gray> is not worn."
+    no-permission: "<red>You may not repair guns."
+    payment-unavailable: "<red>Repairs cost money and this server can't take money now (no economy plugin)."
+    cant-afford: "<red>You can't afford to repair <gun><red> (<price>)."
+    done: "<green>Repaired <gun><green>: <white><durability></white>/<max> <gray>(<price>)"
+    done-partial: "<yellow>Repaired <gun><yellow> as far as your money went: <white><durability></white>/<max> <gray>(<price>)"
   pack:
     prompt: "<gold>This server's guns have their own models and sounds.</gold> <gray>Without the pack they look like plain items and work the same."
     fallback: "<gray>You're playing without the guns' resource pack: guns look like plain items and use vanilla sounds. Everything else works the same."

@@ -55,7 +55,7 @@ class DroneCommandsAndMenusTest {
         Mocks.TestPlayer p = w.join("Pilot");
         run(cmd, command, p, "");
         assertEquals("home", open(w, p).page());
-        click(w, p, 13, false);
+        click(w, p, 12, false); // G06 moved the home buttons one slot left to make room for the gun shop at 16
         assertEquals("drones", open(w, p).page());
         click(w, p, 30, false);
         assertEquals("drone-shop", open(w, p).page());

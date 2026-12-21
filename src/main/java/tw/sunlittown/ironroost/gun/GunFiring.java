@@ -259,18 +259,32 @@ public final class GunFiring {
         if (explosive && core.explosions().flying().size() + flights.flying() >= settings.maxProjectiles()) {
             return false; // the server's projectile limit (plan V11): nothing is fired or used up
         }
+        boolean wears = type.durability() > 0 && !thrown.consumeItem();
+        if (wears && stack.durability() <= 0) {
+            broken(p, h, type, now); // worn out: it can't fire until it is repaired (G06)
+            return false;
+        }
+        if (!thrown.consumeItem() && stack.magazine() <= 0 && !infinite) {
+            empty(p, h, type, now);
+            return false;
+        }
         if (thrown.consumeItem()) {
             // a grenade: the item itself is used up, first (G05); the magazine isn't used
             if (!infinite && !core.port().takeOne(p, h.slot(), stack.gunId())) {
                 return false;
             }
         } else {
-            if (stack.magazine() <= 0 && !infinite) {
-                empty(p, h, type, now);
-                return false;
+            GunStack after = infinite ? stack : stack.withMagazine(stack.magazine() - 1);
+            if (wears) {
+                // every shot wears the gun by one point (G06), with infinite ammo too, as drones wear by the rounds they
+                // would have used
+                after = after.withDurability(stack.durability() - 1);
             }
-            if (!infinite) {
-                h.remember(stack.withMagazine(stack.magazine() - 1), true); // memory only; written back later (plan 6.5)
+            if (after != stack) {
+                h.remember(after, true); // memory only; written back later (plan 6.5)
+            }
+            if (wears && after.durability() <= 0) {
+                p.sendActionBar(core.lang().get("gun.broke", "gun", core.name(type)));
             }
         }
         h.setLastShotTick(now);
@@ -317,6 +331,17 @@ public final class GunFiring {
         }
         core.scoping().afterShot(p, h, type); // scope.unscope-after-shot, after the scoped spread was used (G04)
         return true;
+    }
+
+    /** A worn-out gun's shoot key: one click and a line per press, as for an empty magazine (G06). */
+    private void broken(Player p, GunHolder h, GunType type, long now) {
+        stop(h);
+        if (h.lastShotTick() != Long.MIN_VALUE && now - h.lastShotTick() < HOLD_TICKS) {
+            return;
+        }
+        h.setLastShotTick(now);
+        core.sound(type, "empty", p.getLocation(), effects(type).empty());
+        p.sendActionBar(core.lang().get("gun.broken", "gun", core.name(type)));
     }
 
     private void empty(Player p, GunHolder h, GunType type, long now) {

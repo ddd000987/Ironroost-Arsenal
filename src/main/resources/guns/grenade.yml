@@ -61,4 +61,14 @@ effects:
     sounds: ["entity.dragon_fireball.explode 4.0 1.0"]
     pack-sounds: ["ironroost:gun.grenade.explode 4.0 1.0"]
     particles: ["explosion_emitter 1 0"]
+# Grenades are used up when thrown, so they never wear out (durability only counts for guns that fire)
 durability: 0
+# The gun shop (/ir gun shop): what one purchase gives and costs. Prices are written like drone and turret prices:
+# money (needs Vault and an economy plugin; without them a price with money can't be paid) and/or items, for example
+#   items: {IRON_INGOT: 8, "ammo:rifle-round": 30}
+# Set enabled: false to not sell it. Once cost: is in this file, Ironroost never adds anything to it.
+shop:
+  enabled: true
+  amount: 4          # grenades come as a stack
+  cost:
+    money: 40

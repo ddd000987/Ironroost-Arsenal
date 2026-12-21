@@ -201,6 +201,21 @@ guns:
   # Ticks after the last shot before the rounds left are written onto the gun item (also when switching slots,
   # opening an inventory, dropping, dying and leaving)
   write-back-idle-ticks: 20
+  # Paying to repair a worn gun (/ir gun repair, or the repair button of the gun shop). Only guns with a durability: in
+  # their file wear out (one point a shot; at 0 they can't fire until repaired, and are never destroyed). Each gun file
+  # can change any of these with repair: of its own. ironroost.gun.repair.free repairs for nothing.
+  repair:
+    enabled: true
+    # Price per durability point (0 = free); money needs Vault and an economy plugin, and without them a repair that
+    # costs money can't be paid (it never becomes free)
+    money-per-health: 1
+    # Lowest price of one repair
+    minimum-price: 0
+    # When there's not enough money for a full repair, repair as many points as the money pays for
+    allow-partial: true
+    sound: "minecraft:block.anvil.use"
+    volume: 1.0
+    pitch: 1.0
   zoom:
     # How scopes zoom (no plugin is needed for any of them except packetevents):
     #   auto         = through PacketEvents if it is installed (no slowdown, up to 10x), otherwise attribute

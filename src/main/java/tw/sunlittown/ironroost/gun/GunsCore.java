@@ -86,6 +86,9 @@ public final class GunsCore {
     private final GunScoping scoping;
     private final GunExplosions explosions;
     private final tw.sunlittown.ironroost.gun.pack.GunPackService pack;
+    private final GunShop shop = new GunShop(this);
+    private final GunRepair repair = new GunRepair(this);
+    private final GunMenus menus = new GunMenus(this);
     private Runnable stopTick = () -> { };
     private String lastZoomLog = "";
     private boolean running;
@@ -167,6 +170,9 @@ public final class GunsCore {
     public GunScoping scoping() { return scoping; }
     /** Ironroost's resource pack for the guns (G04R). */
     public tw.sunlittown.ironroost.gun.pack.GunPackService pack() { return pack; }
+    public GunShop shop() { return shop; }
+    public GunRepair repair() { return repair; }
+    public GunMenus menus() { return menus; }
     public boolean running() { return running; }
     public Lang lang() { return turrets.lang(); }
 
@@ -205,13 +211,35 @@ public final class GunsCore {
                 fallbackSounds(types), found);
         var zoom = tw.sunlittown.ironroost.gun.scope.ZoomSettings.read(config.getConfigurationSection("guns.zoom"), found);
         boolean blockDamage = config.getBoolean("guns.block-damage", false);
+        org.bukkit.configuration.ConfigurationSection repairSection = config.getConfigurationSection("guns.repair");
+        var repairRules = GunRepair.read(repairSection, types, found);
+        java.nio.file.Path ammoPath = files.dataFolder().resolve(AmmoCatalog.FILE);
+        GunShop.Raw shopRaw = GunShop.raw(types, java.nio.file.Files.isRegularFile(ammoPath)
+                ? YamlConfiguration.loadConfiguration(ammoPath.toFile()) : null);
         return () -> {
             explosions.apply(blockDamage);
             apply(types, next, combat);
             pack.active(next.enabled());
             pack.apply(packNext);
             applyZoom(zoom);
+            // prices are read once the reload is accepted: an "ammo:" part needs the ammo kinds now in use (G06)
+            repair.apply(repairSection, repairRules, found);
+            shop.load(shopRaw, turrets.upgrades().costKinds(), turrets.ammo().catalog().items(), found);
+            checkMoney(found);
         };
+    }
+
+    /** Warns when some gun price or repair needs money and money can't be paid on this server (G06). */
+    private void checkMoney(List<String> problems) {
+        if (!shop.usesMoney() && !repair.usesMoney(registry.types())) {
+            return;
+        }
+        if (!turrets.money().enabled()) {
+            problems.add("config.yml money.enabled is false: gun and ammo prices in money (shop, repair) can't be paid");
+        } else if (!platform.wallet().active()) {
+            problems.add("No economy plugin found (needs Vault plus an economy plugin that works with Vault): gun and ammo"
+                    + " prices in money (shop, repair) can't be paid for now; prices in items still work");
+        }
     }
 
     /** Puts the zoom settings in use (every zoom ends) and says once on the console how scopes zoom, when that changed. */
@@ -326,6 +354,10 @@ public final class GunsCore {
         for (GunType t : types.values()) {
             platform.declarePermission(t.permission(), "Use the " + t.id() + " gun");
         }
+        port().wearLimits(id -> {
+            GunType t = registry.get(id);
+            return t == null ? 0 : t.durability();
+        });
         // guns in hand follow the new numbers at once (plan V09): magazines cut to size, removed modes changed
         for (GunHolder h : holders.values()) {
             Player p = platform.player(h.player());
@@ -343,6 +375,7 @@ public final class GunsCore {
         }
         stopTick = platform.repeat(this::tick, 1);
         running = true;
+        menus.register();
         for (Player p : platform.onlinePlayers()) {
             playerJoined(p);
         }

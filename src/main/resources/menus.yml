@@ -202,14 +202,18 @@ home:
   filler: GRAY_STAINED_GLASS_PANE
   buttons:
     turrets:
-      slot: 11
+      slot: 10
       material: DISPENSER
     drones:
-      slot: 13
+      slot: 12
       material: PLAYER_HEAD
     shop:
-      slot: 15
+      slot: 14
       material: EMERALD
+    # The gun shop (hidden while guns are switched off)
+    guns:
+      slot: 16
+      material: IRON_HOE
     close:
       slot: 22
       material: OAK_DOOR
@@ -304,6 +308,54 @@ drone-shop:
       slots: "10-16,19-25"
       material: PLAYER_HEAD
       glow-owned: true
+    prev:
+      slot: 27
+      material: ARROW
+    back:
+      slot: 31
+      material: OAK_DOOR
+    next:
+      slot: 35
+      material: ARROW
+
+# The gun shop (/ir gun shop; a click buys). "<item>" shows each gun as the gun itself: its model for players with
+# Ironroost's resource pack, its base item for players without it. The repair button repairs the gun in your hand.
+gun-shop:
+  rows: 4
+  filler: GRAY_STAINED_GLASS_PANE
+  buttons:
+    entries:
+      slots: "10-16,19-25"
+      material: "<item>"
+      material-none: BARRIER
+    prev:
+      slot: 27
+      material: ARROW
+    ammo:
+      slot: 30
+      material: GOLD_NUGGET
+    back:
+      slot: 31
+      material: OAK_DOOR
+    repair:
+      slot: 32
+      material: ANVIL
+      material-full: ANVIL
+      material-denied: DAMAGED_ANVIL
+      material-none: CHIPPED_ANVIL
+    next:
+      slot: 35
+      material: ARROW
+
+# The ammo shop (a click buys one lot). "<item>" shows each kind as its own item
+ammo-shop:
+  rows: 4
+  filler: GRAY_STAINED_GLASS_PANE
+  buttons:
+    entries:
+      slots: "10-16,19-25"
+      material: "<item>"
+      material-none: BARRIER
     prev:
       slot: 27
       material: ARROW

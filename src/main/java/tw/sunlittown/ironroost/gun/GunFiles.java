@@ -97,6 +97,9 @@ public final class GunFiles {
                 if (key.equals(KEY) || bundled.isConfigurationSection(key) || y.contains(key, true)) {
                     continue;
                 }
+                if (ownSection(y, key)) {
+                    continue; // a price the owner wrote: adding the bundled money to it would make it dearer (G06)
+                }
                 if (parentReplaced(y, key)) {
                     continue; // the owner wrote a plain value where the bundled file has a section: leave theirs
                 }
@@ -106,6 +109,21 @@ public final class GunFiles {
             }
         }
         return changed;
+    }
+
+    /**
+     * Sections the owner fills in themselves: once a gun file has one, the bundled file's keys under it are never added
+     * (a price written as items only must not get the bundled money added to it; G06).
+     */
+    static final List<String> OWN_SECTIONS = List.of("shop.cost", "repair");
+
+    static boolean ownSection(YamlConfiguration y, String key) {
+        for (String own : OWN_SECTIONS) {
+            if (key.startsWith(own + ".") && y.contains(own, true)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

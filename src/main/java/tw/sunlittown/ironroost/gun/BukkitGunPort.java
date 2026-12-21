@@ -215,16 +215,74 @@ public final class BukkitGunPort implements GunPort {
 
     @Override
     public ItemStack create(GunStack stack, GunLook look) {
-        Material m = Material.matchMaterial(look.material() == null ? "" : look.material().toUpperCase(Locale.ROOT));
-        ItemStack item = ItemStack.of(m == null || !m.isItem() || m.isAir() ? Material.FEATHER : m);
+        ItemStack item = ItemStack.of(baseItem(look));
         item.editMeta(meta -> {
             decorate(meta, look);
             if (look.stackSize() > 1 && item.getType().getMaxDurability() > 0) {
                 meta.setMaxStackSize(1); // the game refuses an item that both wears out and stacks
             }
             GunItemData.write(new Store(meta.getPersistentDataContainer()), stack);
+            showWear(meta, stack);
         });
         return item;
+    }
+
+    private static Material baseItem(GunLook look) {
+        Material m = Material.matchMaterial(look.material() == null ? "" : look.material().toUpperCase(Locale.ROOT));
+        return m == null || !m.isItem() || m.isAir() ? Material.FEATHER : m;
+    }
+
+    // ------------------------------------------------------------------ wear and shop icons (G06)
+
+    private java.util.function.ToIntFunction<String> maxDurability = id -> 0;
+
+    @Override
+    public void wearLimits(java.util.function.ToIntFunction<String> max) {
+        this.maxDurability = max == null ? id -> 0 : max;
+    }
+
+    /**
+     * Shows a gun's wear left as the game's durability bar (G06): the bar's maximum is the gun type's durability and
+     * its damage what was used. The game never wears a gun item itself ({@code GunListener} cancels it), so the bar only
+     * changes when Ironroost writes the gun. A gun that never wears out (or a stack of grenades) gets the base item's
+     * own bar back. The worn-out end stays one point short of full damage, so the game never treats it as broken.
+     */
+    private void showWear(ItemMeta meta, GunStack stack) {
+        if (!(meta instanceof org.bukkit.inventory.meta.Damageable d)) {
+            return;
+        }
+        int max = Math.max(0, maxDurability.applyAsInt(stack.typeId()));
+        boolean stacks = meta.hasMaxStackSize() && meta.getMaxStackSize() > 1;
+        if (max <= 0 || stacks) {
+            if (d.hasMaxDamage()) {
+                d.setMaxDamage(null); // back to the base item's own (or none)
+            }
+            if (d.hasDamage()) {
+                d.setDamage(0);
+            }
+            return;
+        }
+        d.setMaxDamage(max);
+        d.setDamage(Math.max(0, Math.min(max - 1, max - Math.min(max, stack.durability()))));
+    }
+
+    @Override
+    public ItemStack icon(GunLook look, net.kyori.adventure.text.Component name,
+                          List<net.kyori.adventure.text.Component> lore, boolean glow) {
+        ItemStack item = ItemStack.of(baseItem(look));
+        item.editMeta(meta -> {
+            decorate(meta, new GunLook(name, lore, look.material(), look.model(), look.modelMode(), 1));
+            if (glow) {
+                meta.setEnchantmentGlintOverride(true);
+            }
+        });
+        return item; // no gun data: a menu icon is never a gun
+    }
+
+    @Override
+    public int amountAt(Player p, int slot) {
+        ItemStack item = item(p.getInventory(), slot);
+        return item == null || item.isEmpty() || read(item).isEmpty() ? 0 : item.getAmount();
     }
 
     /** Puts a gun's look on an item's meta: name, description, one per stack, and its model (plan 6.6). */
@@ -257,7 +315,10 @@ public final class BukkitGunPort implements GunPort {
 
     @Override
     public void rewrite(ItemStack item, GunStack stack) {
-        item.editMeta(meta -> GunItemData.write(new Store(meta.getPersistentDataContainer()), stack));
+        item.editMeta(meta -> {
+            GunItemData.write(new Store(meta.getPersistentDataContainer()), stack);
+            showWear(meta, stack);
+        });
     }
 
     @Override

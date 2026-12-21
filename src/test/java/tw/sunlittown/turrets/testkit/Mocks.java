@@ -140,7 +140,8 @@ public final class Mocks {
             "ironroost.turret.command.trusted", "ironroost.turret.upgrade", "ironroost.turret.repair",
             "ironroost.drone.use", "ironroost.drone.type.all", "ironroost.drone.target.players", "ironroost.drone.shop.all",
             "ironroost.drone.upgrade", "ironroost.drone.repair",
-            "ironroost.gun.use", "ironroost.gun.type.all", "ironroost.gun.command.list"};
+            "ironroost.gun.use", "ironroost.gun.type.all", "ironroost.gun.command.list",
+            "ironroost.gun.shop", "ironroost.gun.shop.all", "ironroost.gun.repair"};
 
     public static TestPlayer player(FakePlatform platform, String name) {
         TestPlayer t = new TestPlayer(name);

@@ -202,6 +202,14 @@ public final class FakeGunPort implements GunPort {
         }
     }
 
+    /** The durability of each gun type, as {@link GunPort#wearLimits} last told it (G06). */
+    public java.util.function.ToIntFunction<String> wearLimits = id -> 0;
+
+    @Override
+    public void wearLimits(java.util.function.ToIntFunction<String> max) {
+        wearLimits = max;
+    }
+
     public void give(Player p, ItemStack item) {
         given.computeIfAbsent(p.getUniqueId(), k -> new ArrayList<>()).add(item);
         Map<Integer, ItemStack> inv = inventory(p);

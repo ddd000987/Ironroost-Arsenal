@@ -332,6 +332,10 @@ menu:
       name: "<green>無人機商店"
       lore:
         - "<gray>購買無人機。"
+    guns:
+      name: "<gold>槍械商店"
+      lore:
+        - "<gray>購買槍械與子彈、修理手上的槍。"
     close:
       name: "<red>關閉"
   drones:
@@ -491,6 +495,80 @@ menu:
         lore: []
     back:
       name: "<yellow>返回"
+    prev:
+      name: "<yellow>上一頁"
+      lore:
+        - "<gray>第 <page>/<pages> 頁"
+    next:
+      name: "<yellow>下一頁"
+      lore:
+        - "<gray>第 <page>/<pages> 頁"
+  gun-shop:
+    title: "<dark_gray>槍械商店"
+    entries:
+      name: "<gun>"
+      lore:
+        - ""
+        - "<yellow>點擊購買 <white><amount></white> 個。<gray>價格："
+      denied:
+        name: "<gun>"
+        lore:
+          - ""
+          - "<gray>價格："
+      none:
+        name: "<gray>沒有販售的槍械"
+        lore: []
+    ammo:
+      name: "<gold>子彈"
+      lore:
+        - "<gray>購買槍用子彈（砲塔和無人機也吃其中幾種）。"
+    repair:
+      name: "<yellow>修理 <gun>"
+      lore:
+        - "<gray>剩餘耐久：<white><durability></white>/<max>"
+        - "<yellow>點擊修理。<gray>價格：<white><price>"
+      full:
+        name: "<green><gun> 沒有磨損"
+        lore:
+          - "<gray>剩餘耐久：<white><durability></white>/<max>"
+      denied:
+        name: "<gray>修理 <gun>"
+        lore:
+          - "<gray>剩餘耐久：<white><durability></white>/<max>"
+          - "<gray>價格：<white><price>"
+      none:
+        name: "<gray>修理"
+        lore:
+          - "<gray>手上拿著會磨損的槍，就能在這裡修理。"
+    back:
+      name: "<yellow>返回"
+    prev:
+      name: "<yellow>上一頁"
+      lore:
+        - "<gray>第 <page>/<pages> 頁"
+    next:
+      name: "<yellow>下一頁"
+      lore:
+        - "<gray>第 <page>/<pages> 頁"
+  ammo-shop:
+    title: "<dark_gray>子彈商店"
+    entries:
+      name: "<amount> × <ammo>"
+      lore:
+        - "<gray>發數：<white><rounds>"
+        - "<gray>適用槍械：<white><guns>"
+        - "<yellow>點擊購買。<gray>價格："
+      denied:
+        name: "<amount> × <ammo>"
+        lore:
+          - "<gray>發數：<white><rounds>"
+          - "<gray>適用槍械：<white><guns>"
+          - "<gray>價格："
+      none:
+        name: "<gray>沒有販售的子彈"
+        lore: []
+    back:
+      name: "<yellow>返回槍械"
     prev:
       name: "<yellow>上一頁"
       lore:
@@ -1141,6 +1219,9 @@ gun:
     header: "<gold>Ironroost 槍械指令："
     list: "<yellow>/<label> list</yellow> <gray>這個伺服器的槍"
     give: "<yellow>/<label> give <玩家> <槍> [數量]</yellow> <gray>給槍（彈匣是滿的）"
+    shop: "<yellow>/<label> shop</yellow> <gray>購買槍械與子彈"
+    repair: "<yellow>/<label> repair</yellow> <gray>修理手上的槍"
+    ammo: "<yellow>/<label> ammo <玩家> <子彈> [數量]</yellow> <gray>給予子彈物品"
     pack: "<yellow>/<label> pack [status|rebuild]</yellow> <gray>槍械資源包：誰有載入，或重新產生"
   list:
     none: "<gray>還沒有設定任何槍（在 guns/ 加檔案）。"
@@ -1172,6 +1253,34 @@ gun:
     no-economy: "<red>這把槍用金錢裝彈，但伺服器沒有經濟插件。"
     switched: "<yellow>子彈：<white><ammo>"
     switched-back: "<yellow>子彈：<white><ammo></white> <gray>（<amount> 個 <old><gray> 已放回背包）"
+  broken: "<red><gun><red> 已經磨損到不能用：用 <white>/ir gun repair</white> 修理。"
+  broke: "<red><gun><red> 剛剛磨損到不能用，修理後才能再開火。"
+  ammo:
+    usage: "<red>用法：/<label> ammo <玩家> <子彈> [數量]"
+    unknown: "<red>沒有叫做「<ammo>」的子彈。子彈種類：<kinds>"
+    given: "<green>已給 <player> <amount> × <ammo><green>。"
+    received: "<green>你收到 <amount> × <ammo><green>。"
+  shop:
+    free: "<green>免費"
+    disabled: "<red>這個伺服器關閉了槍械。"
+    unknown: "<red>商店裡沒有「<item>」。"
+    not-sold: "<red><item><red> 沒有販售。"
+    no-permission: "<red>你不能購買 <item><red>。"
+    payment-unavailable: "<red><item><red> 現在不能購買：它的價格需要金錢，但這個伺服器現在不能收錢（沒有經濟插件）。"
+    cant-afford: "<red>你買不起 <item><red>。價格：<price>"
+    failed: "<red>這個伺服器做不出 <item><red>，沒有扣任何東西。"
+    bought: "<green>已購買 <amount> × <item><green>。"
+  repair:
+    disabled: "<red>這個伺服器關閉了槍械。"
+    no-gun: "<red>請把要修理的槍拿在主手。"
+    never-wears: "<gray><gun><gray> 不會磨損。"
+    switched-off: "<red>這個伺服器沒有開放修理 <gun><red>。"
+    full: "<gray><gun><gray> 沒有磨損。"
+    no-permission: "<red>你不能修理槍械。"
+    payment-unavailable: "<red>修理要花錢，但這個伺服器現在不能收錢（沒有經濟插件）。"
+    cant-afford: "<red>你付不起修理 <gun><red> 的費用（<price>）。"
+    done: "<green>已修理 <gun><green>：<white><durability></white>/<max> <gray>（<price>）"
+    done-partial: "<yellow>錢只夠修一部分，已修理 <gun><yellow>：<white><durability></white>/<max> <gray>（<price>）"
   pack:
     prompt: "<gold>這個伺服器的槍有自己的模型和音效。</gold> <gray>不載入的話槍會顯示成普通物品，功能一樣。"
     fallback: "<gray>你沒有載入槍械資源包：槍會顯示成普通物品、聽到原版音效，其他功能都一樣。"
