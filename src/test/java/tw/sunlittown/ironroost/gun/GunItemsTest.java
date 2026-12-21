@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-/** G01: what a gun item carries, how it looks, and that every gun has its own id. */
+/** G01: what a gun item carries, how it looks, that every gun has its own id, and that guns are no ingredient. */
 class GunItemsTest {
 
     @TempDir
@@ -227,5 +227,89 @@ class GunItemsTest {
         assertNotEquals(s.gunId(), w.port().data.get(cursor).gunId());
         assertEquals(s.gunId(), w.port().data.get(held).gunId());
         assertFalse(w.guns().creativeItem(ann.player, w.port().plainItem("dirt")));
+    }
+
+    // ------------------------------------------------------------------ no ingredient (plan 9.2, G01)
+
+    private GunListener listener(GunWorld w) {
+        return new GunListener(w.guns());
+    }
+
+    @Test
+    void aGunIsNoCraftingIngredient() {
+        GunWorld w = new GunWorld(dir);
+        ItemStack gun = w.guns().newItem(w.type("rifle"));
+        CraftingInventory inv = mock(CraftingInventory.class);
+        when(inv.getMatrix()).thenReturn(new ItemStack[] {w.port().plainItem("flint"), w.port().plainItem("stick"), gun});
+        PrepareItemCraftEvent e = new PrepareItemCraftEvent(inv, mock(InventoryView.class), false);
+        listener(w).onCraft(e);
+        verify(inv).setResult(null);
+
+        CraftingInventory clean = mock(CraftingInventory.class);
+        when(clean.getMatrix()).thenReturn(new ItemStack[] {w.port().plainItem("flint"), w.port().plainItem("stick"),
+                w.port().plainItem("feather")});
+        listener(w).onCraft(new PrepareItemCraftEvent(clean, mock(InventoryView.class), false));
+        verify(clean, never()).setResult(any());
+    }
+
+    private PrepareInventoryResultEvent prepare(boolean anvil, ItemStack... slots) {
+        Inventory inv = anvil ? mock(org.bukkit.inventory.AnvilInventory.class) : mock(Inventory.class);
+        when(inv.getSize()).thenReturn(slots.length);
+        for (int i = 0; i < slots.length; i++) {
+            when(inv.getItem(i)).thenReturn(slots[i]);
+        }
+        InventoryView view = mock(InventoryView.class);
+        when(view.getTopInventory()).thenReturn(inv);
+        return new PrepareInventoryResultEvent(view, mock(ItemStack.class));
+    }
+
+    @Test
+    void smithingGrindstoneAndAnvilSacrificeGiveNoResult() {
+        GunWorld w = new GunWorld(dir);
+        ItemStack gun = w.guns().newItem(w.type("rifle"));
+        PrepareInventoryResultEvent smithing = prepare(false, w.port().plainItem("template"), gun, w.port().plainItem("ingot"), null);
+        listener(w).onPrepareResult(smithing);
+        assertNull(smithing.getResult());
+        PrepareInventoryResultEvent grind = prepare(false, gun, null, null);
+        listener(w).onPrepareResult(grind);
+        assertNull(grind.getResult());
+        PrepareInventoryResultEvent sacrifice = prepare(true, w.port().plainItem("sword"), gun, null);
+        listener(w).onPrepareResult(sacrifice);
+        assertNull(sacrifice.getResult(), "a gun is never eaten by an anvil");
+        PrepareInventoryResultEvent rename = prepare(true, gun, null, null);
+        listener(w).onPrepareResult(rename);
+        assertNotNull(rename.getResult(), "renaming a gun keeps the same gun");
+    }
+
+    @Test
+    void crafterFurnaceAndVillagersDontTakeGuns() {
+        GunWorld w = new GunWorld(dir);
+        ItemStack gun = w.guns().newItem(w.type("rifle"));
+        GunListener l = listener(w);
+
+        Block block = mock(Block.class);
+        Crafter crafter = mock(Crafter.class);
+        Inventory crafterInv = mock(Inventory.class);
+        when(block.getState(false)).thenReturn(crafter);
+        when(crafter.getInventory()).thenReturn(crafterInv);
+        when(crafterInv.getContents()).thenReturn(new ItemStack[] {gun, null});
+        CrafterCraftEvent cc = new CrafterCraftEvent(block, null, mock(ItemStack.class));
+        l.onCrafter(cc);
+        assertTrue(cc.isCancelled());
+
+        FurnaceBurnEvent burn = new FurnaceBurnEvent(mock(Block.class), gun, 100);
+        l.onFuel(burn);
+        assertTrue(burn.isCancelled());
+
+        var ann = w.join("Ann");
+        MerchantInventory merchant = mock(MerchantInventory.class);
+        when(merchant.getItem(0)).thenReturn(gun);
+        InventoryView view = mock(InventoryView.class);
+        when(view.getTopInventory()).thenReturn(merchant);
+        when(ann.player.getOpenInventory()).thenReturn(view);
+        var trade = new io.papermc.paper.event.player.PlayerPurchaseEvent(ann.player, mock(org.bukkit.inventory.Merchant.class),
+                mock(org.bukkit.inventory.MerchantRecipe.class), false, false);
+        l.onTrade(trade);
+        assertTrue(trade.isCancelled());
     }
 }

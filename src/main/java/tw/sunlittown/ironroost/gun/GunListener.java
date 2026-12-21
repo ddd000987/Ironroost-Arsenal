@@ -1,6 +1,8 @@
 package tw.sunlittown.ironroost.gun;
 
+import io.papermc.paper.event.player.PlayerPurchaseEvent;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
+import org.bukkit.block.Container;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
@@ -8,10 +10,15 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockCookEvent;
+import org.bukkit.event.block.CrafterCraftEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.FurnaceBurnEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCreativeEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
+import org.bukkit.event.inventory.PrepareInventoryResultEvent;
+import org.bukkit.event.inventory.PrepareItemCraftEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
@@ -21,7 +28,9 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.MerchantInventory;
 
 /**
  * Server events for guns (WeaponMechanics' trigger and weapon listeners and MechanicsCore's equip listener, MIT, see
@@ -166,5 +175,57 @@ public final class GunListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onQuit(PlayerQuitEvent e) {
         guns.playerLeft(e.getPlayer());
+    }
+
+    // ------------------------------------------------------------------ guns are no ingredient
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onCraft(PrepareItemCraftEvent e) {
+        if (GunIngredients.anyGun(guns::isGun, e.getInventory().getMatrix())) {
+            e.getInventory().setResult(null);
+        }
+    }
+
+    /** Anvils, grindstones, smithing tables, stonecutters, looms, cartography tables. */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onPrepareResult(PrepareInventoryResultEvent e) {
+        Inventory inv = e.getInventory();
+        ItemStack[] slots = new ItemStack[inv.getSize()];
+        for (int i = 0; i < slots.length; i++) {
+            slots[i] = inv.getItem(i);
+        }
+        if (GunIngredients.blocksResult(inv instanceof org.bukkit.inventory.AnvilInventory, slots, guns::isGun)) {
+            e.setResult(null);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onCrafter(CrafterCraftEvent e) {
+        if (e.getBlock().getState(false) instanceof Container c && GunIngredients.anyGun(guns::isGun, c.getInventory().getContents())) {
+            e.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onTrade(PlayerPurchaseEvent e) {
+        if (e.getPlayer().getOpenInventory().getTopInventory() instanceof MerchantInventory m
+                && GunIngredients.anyGun(guns::isGun, m.getItem(0), m.getItem(1))) {
+            e.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onFuel(FurnaceBurnEvent e) {
+        if (guns.isGun(e.getFuel())) {
+            e.setCancelled(true);
+        }
+    }
+
+    /** Furnaces, smokers, blast furnaces and campfires. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onCook(BlockCookEvent e) {
+        if (guns.isGun(e.getSource())) {
+            e.setCancelled(true);
+        }
     }
 }
