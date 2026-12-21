@@ -163,4 +163,28 @@ public final class ConfigUpgrader {
         }
         return m.replaceFirst("weapon:" + Matcher.quoteReplacement(m.group(1) + m.group(2)));
     }
+
+    /**
+     * menus.yml of 1.0.0 (R4): its home menu has the turrets, drones and shop buttons in slots 11, 13 and 15, and 1.1
+     * adds the gun shop button in slot 16, right next to the shop. When the file has no gun shop button yet and those
+     * three buttons are still in 1.0.0's slots, they move to 10, 12 and 14, as in 1.1's own menus.yml. Buttons the owner
+     * moved, and a file that already has a gun shop button, are left alone. Returns true when it moved them.
+     */
+    public static boolean spaceHomeButtonsForGuns(YamlConfiguration menus) {
+        if (menus.contains("home.buttons.guns", true)) {
+            return false;
+        }
+        String[] buttons = {"turrets", "drones", "shop"};
+        int[] old = {11, 13, 15};
+        for (int i = 0; i < buttons.length; i++) {
+            String key = "home.buttons." + buttons[i] + ".slot";
+            if (!menus.isInt(key) || menus.getInt(key) != old[i]) {
+                return false;
+            }
+        }
+        for (int i = 0; i < buttons.length; i++) {
+            menus.set("home.buttons." + buttons[i] + ".slot", old[i] - 1);
+        }
+        return true;
+    }
 }

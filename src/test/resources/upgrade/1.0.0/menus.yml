@@ -1,0 +1,336 @@
+# Layout of the menus (turrets, drones and the first page of /ir). Each button can change its slot (counted from 0, 9 per row) and material (icon).
+# material-on / material-off are a switch's icons when on and off. glow: true makes an icon glow.
+# "<turret>" means the turret's own block is the icon.
+# Add hidden: true to drop a button. The button texts are under menu: in the lang/ language files.
+# Some buttons only show when they're useful (a turret that needs no ammo has no ammo button); the slot is then empty.
+# A button can have other icons in other states, for example material-max (top level) and material-denied (can't upgrade now).
+
+main:
+  rows: 3
+  filler: GRAY_STAINED_GLASS_PANE
+  buttons:
+    info:
+      slot: 4
+      material: "<turret>"
+    options:
+      slot: 11
+      material: COMPARATOR
+    upgrade:
+      slot: 13
+      material: EXPERIENCE_BOTTLE
+      material-max: NETHER_STAR
+    remove:
+      slot: 15
+      material: BARRIER
+    # Repair (shown only with repair.enabled: true in config.yml)
+    repair:
+      slot: 20
+      material: ANVIL
+      material-full: ANVIL
+      material-denied: DAMAGED_ANVIL
+    close:
+      slot: 22
+      material: OAK_DOOR
+
+options:
+  rows: 4
+  filler: GRAY_STAINED_GLASS_PANE
+  buttons:
+    status:
+      slot: 10
+      material-on: LIME_DYE
+      material-off: GRAY_DYE
+    target-players:
+      slot: 12
+      material-on: PLAYER_HEAD
+      material-off: SKELETON_SKULL
+    target-monsters:
+      slot: 13
+      material-on: ZOMBIE_HEAD
+      material-off: SKELETON_SKULL
+    target-animals:
+      slot: 14
+      material-on: LEATHER
+      material-off: SKELETON_SKULL
+    target-others:
+      slot: 15
+      material-on: EMERALD
+      material-off: SKELETON_SKULL
+    priority:
+      slot: 16
+      material: COMPASS
+    peacekeeping:
+      slot: 19
+      material-on: SHIELD
+      material-off: SHIELD
+      glow-on: true
+    trusted:
+      slot: 21
+      material: NAME_TAG
+    ammo:
+      slot: 23
+      material: ARROW
+    back:
+      slot: 31
+      material: ARROW
+
+confirm-remove:
+  rows: 3
+  filler: GRAY_STAINED_GLASS_PANE
+  buttons:
+    confirm:
+      slot: 11
+      material: LIME_CONCRETE
+    cancel:
+      slot: 15
+      material: RED_CONCRETE
+
+# Trusted list. entries is the list area; slots says which slots it uses ("0-44" = slots 0 to 44); "<head>" = the player's head as the icon.
+trusted:
+  rows: 6
+  filler: GRAY_STAINED_GLASS_PANE
+  buttons:
+    entries:
+      slots: "0-44"
+      material: "<head>"
+    prev:
+      slot: 45
+      material: ARROW
+    back:
+      slot: 48
+      material: OAK_DOOR
+    add:
+      slot: 49
+      material: EMERALD
+    info:
+      slot: 50
+      material: BOOK
+    next:
+      slot: 53
+      material: ARROW
+
+# Pick online players to add to the trusted list
+trusted-add:
+  rows: 6
+  filler: GRAY_STAINED_GLASS_PANE
+  buttons:
+    entries:
+      slots: "0-44"
+      material: "<head>"
+    prev:
+      slot: 45
+      material: ARROW
+    back:
+      slot: 49
+      material: OAK_DOOR
+    next:
+      slot: 53
+      material: ARROW
+
+# Ammo page (opened from the ammo button on the settings page). entries lists the ammo kinds; "<item>" = the ammo's own look as the icon.
+# Clicking ammo in your own inventory on this page puts it in too.
+ammo:
+  rows: 6
+  filler: GRAY_STAINED_GLASS_PANE
+  buttons:
+    info:
+      slot: 4
+      material: CHEST
+      material-infinite: NETHER_STAR
+    infinite:
+      slot: 8
+      material-on: NETHER_STAR
+      material-off: FIREWORK_STAR
+      glow-on: true
+    entries:
+      slots: "9-44"
+      material: "<item>"
+    prev:
+      slot: 45
+      material: ARROW
+    deposit-all:
+      slot: 47
+      material: HOPPER
+    back:
+      slot: 49
+      material: OAK_DOOR
+    withdraw-all:
+      slot: 51
+      material: DROPPER
+    next:
+      slot: 53
+      material: ARROW
+
+# Upgrade page (opened from the upgrade button in the main menu)
+upgrade:
+  rows: 3
+  filler: GRAY_STAINED_GLASS_PANE
+  buttons:
+    current:
+      slot: 11
+      material: BOOK
+    buy:
+      slot: 13
+      material: EXPERIENCE_BOTTLE
+      material-max: NETHER_STAR
+      material-denied: BARRIER
+    next:
+      slot: 15
+      material: ENCHANTED_BOOK
+      material-max: BOOK
+    back:
+      slot: 22
+      material: OAK_DOOR
+
+upgrade-confirm:
+  rows: 3
+  filler: GRAY_STAINED_GLASS_PANE
+  buttons:
+    confirm:
+      slot: 11
+      material: LIME_CONCRETE
+    cancel:
+      slot: 15
+      material: RED_CONCRETE
+
+# ---------------------------------------------------------------- Drones and the first page of /ir
+# "<drone>" is not a material: drone icons are the drone's own head (its appearance: in drones/).
+
+# /ir without a subcommand
+home:
+  rows: 3
+  filler: GRAY_STAINED_GLASS_PANE
+  buttons:
+    turrets:
+      slot: 11
+      material: DISPENSER
+    drones:
+      slot: 13
+      material: PLAYER_HEAD
+    shop:
+      slot: 15
+      material: EMERALD
+    close:
+      slot: 22
+      material: OAK_DOOR
+
+# /ir drone menu: the player's drones (left click: bring out or put away; right click: the drone's page)
+drones:
+  rows: 4
+  filler: GRAY_STAINED_GLASS_PANE
+  buttons:
+    entries:
+      slots: "10-16,19-25"
+      material: PLAYER_HEAD
+      glow-out: true
+    prev:
+      slot: 27
+      material: ARROW
+    shop:
+      slot: 30
+      material: EMERALD
+    close:
+      slot: 31
+      material: OAK_DOOR
+    friends:
+      slot: 32
+      material: PLAYER_HEAD
+    next:
+      slot: 35
+      material: ARROW
+
+# One drone
+drone:
+  rows: 4
+  filler: GRAY_STAINED_GLASS_PANE
+  buttons:
+    info:
+      slot: 4
+      material: PLAYER_HEAD
+    activate:
+      slot: 10
+      material-on: LIME_DYE
+      material-off: GRAY_DYE
+    park:
+      slot: 11
+      material-on: MINECART
+      material-off: CHEST_MINECART
+    load:
+      slot: 12
+      material: HOPPER
+    unload:
+      slot: 13
+      material: CHEST
+    upgrade:
+      slot: 15
+      material: EXPERIENCE_BOTTLE
+      material-max: NETHER_STAR
+      material-denied: BARRIER
+    repair:
+      slot: 16
+      material: ANVIL
+      material-full: ANVIL
+      material-denied: DAMAGED_ANVIL
+    target-players:
+      slot: 19
+      material-on: PLAYER_HEAD
+      material-off: SKELETON_SKULL
+    target-monsters:
+      slot: 20
+      material-on: ZOMBIE_HEAD
+      material-off: SKELETON_SKULL
+    target-animals:
+      slot: 21
+      material-on: LEATHER
+      material-off: SKELETON_SKULL
+    target-others:
+      slot: 22
+      material-on: EMERALD
+      material-off: SKELETON_SKULL
+    peacekeeping:
+      slot: 24
+      material-on: WHITE_BANNER
+      material-off: RED_BANNER
+    back:
+      slot: 31
+      material: OAK_DOOR
+
+# The drone shop (a click buys)
+drone-shop:
+  rows: 4
+  filler: GRAY_STAINED_GLASS_PANE
+  buttons:
+    entries:
+      slots: "10-16,19-25"
+      material: PLAYER_HEAD
+      glow-owned: true
+    prev:
+      slot: 27
+      material: ARROW
+    back:
+      slot: 31
+      material: OAK_DOOR
+    next:
+      slot: 35
+      material: ARROW
+
+# The player's friends list for drones (a click removes; add with /ir drone trust <player>)
+drone-friends:
+  rows: 4
+  filler: GRAY_STAINED_GLASS_PANE
+  buttons:
+    entries:
+      slots: "10-16,19-25"
+      material: "<head>"
+    prev:
+      slot: 27
+      material: ARROW
+    info:
+      slot: 30
+      material: BOOK
+    back:
+      slot: 31
+      material: OAK_DOOR
+    next:
+      slot: 35
+      material: ARROW

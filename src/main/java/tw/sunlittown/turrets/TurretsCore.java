@@ -943,6 +943,10 @@ public final class TurretsCore {
                 found.add("config.yml could not be saved after updating its layout: " + e.getMessage());
             }
         }
+        if (name.equals("menus.yml") && ConfigUpgrader.spaceHomeButtonsForGuns(y)) {
+            platform.logger().info("menus.yml: moved the home menu's turrets, drones and shop buttons one slot left to make"
+                    + " room for the new gun shop button (slot 16).");
+        }
         addMissing(y, defaults, file, found);
         return y;
     }
@@ -954,12 +958,31 @@ public final class TurretsCore {
         List<String> fileLists = ownLists(file);
         boolean changed = offerNewListEntries(y, defaults, file, fileLists);
         List<String> ownLists = fileLists.stream().filter(y::isConfigurationSection).toList();
+        // sections this file doesn't have yet (a new block such as guns:): they get their explanation too, not only
+        // the settings under them
+        List<String> newSections = new ArrayList<>();
+        for (String key : defaults.getKeys(true)) {
+            if (defaults.isConfigurationSection(key) && !y.contains(key, true)
+                    && ownLists.stream().noneMatch(list -> key.startsWith(list + "."))) {
+                newSections.add(key);
+            }
+        }
         for (String key : defaults.getKeys(true)) {
             if (ownLists.stream().anyMatch(list -> key.startsWith(list + "."))) {
                 continue;
             }
             if (!defaults.isConfigurationSection(key) && !y.contains(key, true)) {
                 y.set(key, defaults.get(key));
+                y.setComments(key, defaults.getComments(key));
+                changed = true;
+            }
+        }
+        for (String key : newSections) {
+            if (!y.contains(key, true) && defaults.getConfigurationSection(key).getKeys(false).isEmpty()) {
+                y.createSection(key); // an empty one, such as guns.hitboxes: {}, filled in by the owner
+                changed = true;
+            }
+            if (y.isConfigurationSection(key) && !defaults.getComments(key).isEmpty()) {
                 y.setComments(key, defaults.getComments(key));
                 changed = true;
             }
