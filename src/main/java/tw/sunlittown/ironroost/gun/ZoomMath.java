@@ -14,7 +14,17 @@ package tw.sunlittown.ironroost.gun;
  *   <li><b>Movement speed attribute</b> (Paper API only): add a {@code MULTIPLY_SCALAR_1} modifier {@code m}. The
  *       multiplier becomes {@code 1 + m/2}, and the player moves {@code 1 + m} times as fast. So the view can never get
  *       more than 2x narrower, and getting close to that nearly stops the player. {@link #attributeModifier(double)}
- *       caps {@code m} at {@link #MIN_ATTRIBUTE_MODIFIER}, which allows at most {@link #maxAttributeZoom()} (about 1.8x).</li>
+ *       caps {@code m} at {@link #MIN_ATTRIBUTE_MODIFIER}, which allows at most {@link #maxAttributeZoom()} (about 1.8x).
+ *       The 2x limit holds because the attribute can't go below 0, so it only applies while the abilities walk speed
+ *       stays at its normal 0.1.</li>
+ *   <li><b>Walk speed plus attribute</b> (Paper API only, found in the G00 review, <em>not tested on a client</em>):
+ *       {@code Player#setWalkSpeed} sets the abilities walk speed and the attribute's base value together, and accepts
+ *       -1 to 1 (abilities -0.5 to 0.5). Setting it to {@link #walkSpeedForLevel(double)}, which is the packet walk
+ *       speed in Bukkit's scale, and adding an {@code ADD_NUMBER} attribute modifier
+ *       {@link #walkSpeedAttributeOffset(double)} to put the real speed back to normal gives the same view as the
+ *       packet, with no slowdown. Bukkit's range only reaches levels 1 to 5/3 and 2.5 to 10
+ *       ({@link #reachableWithWalkSpeed(double)}). The walk speed is saved with the player, so a crash while
+ *       zoomed would leave it changed until the plugin resets it; G04 decides whether to offer this.</li>
  * </ul>
  */
 public final class ZoomMath {
@@ -69,5 +79,33 @@ public final class ZoomMath {
     /** The strongest zoom the attribute way can give: {@code 2 / (2 + MIN_ATTRIBUTE_MODIFIER)}. */
     public static double maxAttributeZoom() {
         return 2.0 / (2.0 + MIN_ATTRIBUTE_MODIFIER);
+    }
+
+    /** The largest abilities walk speed Bukkit's {@code setWalkSpeed} allows (it takes -1 to 1 and halves it). */
+    public static final double MAX_ABILITIES_WALK_SPEED = 0.5;
+
+    /**
+     * Whether zoom level {@code level} can be reached with {@code Player#setWalkSpeed} (walk speed plus attribute
+     * way): the packet walk speed must be finite and within -0.5 to 0.5.
+     */
+    public static boolean reachableWithWalkSpeed(double level) {
+        double w = packetWalkSpeed(level);
+        return Double.isFinite(w) && Math.abs(w) <= MAX_ABILITIES_WALK_SPEED + 1e-9;
+    }
+
+    /** The value to pass to {@code Player#setWalkSpeed} for zoom level {@code level} (Bukkit's scale, twice the packet's). */
+    public static float walkSpeedForLevel(double level) {
+        if (!reachableWithWalkSpeed(level)) {
+            throw new IllegalArgumentException("zoom level " + level + " can't be reached with setWalkSpeed");
+        }
+        return (float) (2.0 * packetWalkSpeed(level));
+    }
+
+    /**
+     * The {@code ADD_NUMBER} movement speed modifier that puts the real speed back to normal (0.1) after
+     * {@code setWalkSpeed(walkSpeedForLevel(level))} moved the attribute's base value to the abilities walk speed.
+     */
+    public static double walkSpeedAttributeOffset(double level) {
+        return BASE_WALK_SPEED - walkSpeedForLevel(level) / 2.0;
     }
 }

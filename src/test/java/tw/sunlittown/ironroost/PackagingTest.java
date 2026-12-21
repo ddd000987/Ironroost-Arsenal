@@ -91,6 +91,29 @@ class PackagingTest {
         assertEquals(List.of(), found);
     }
 
+    /**
+     * PacketEvents is optional (gun plan decision D3): only the hook that is loaded after checking it's there may name
+     * its classes, and plugin.yml may never make it a hard dependency or a library to download.
+     */
+    @Test
+    void packetEventsStaysOptional() throws Exception {
+        List<String> found = new ArrayList<>();
+        for (Path f : sources("src/main/java")) {
+            String text = Files.readString(f);
+            if ((text.contains("com.github.retrooper") || text.contains("io.github.retrooper"))
+                    && !f.getFileName().toString().equals("PacketEventsZoom.java")) {
+                found.add(f.getFileName().toString());
+            }
+        }
+        assertEquals(List.of(), found);
+        YamlConfiguration y = pluginYml();
+        for (String key : List.of("depend", "libraries")) {
+            for (String entry : y.getStringList(key)) {
+                assertFalse(entry.toLowerCase(java.util.Locale.ROOT).contains("packetevents"), key + ": " + entry);
+            }
+        }
+    }
+
     @Test
     void nothingSendsDataOutOrChecksForUpdates() throws Exception {
         List<String> found = new ArrayList<>();

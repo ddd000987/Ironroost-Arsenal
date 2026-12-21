@@ -81,6 +81,36 @@ class GunApiProbeTest {
     }
 
     @Test
+    void theAttributeWayTopsOutBelowTwoTimesEvenWithNoCap() {
+        // the movement speed attribute can't go below 0, so with the normal abilities walk speed even standing still
+        // only reaches 2x; -0.9 is a choice, not the limit
+        assertEquals(0.5, ZoomMath.clientMultiplier(0.0, ZoomMath.BASE_WALK_SPEED), 1e-9);
+        assertEquals(2.0 / 1.1, ZoomMath.attributeZoom(10), 1e-9, "about 1.82x with the -0.9 cap");
+    }
+
+    @Test
+    void theWalkSpeedWayGivesThePacketZoomWithoutSlowingDown() {
+        for (double level : new double[]{1, 1.25, 1.5, 5.0 / 3.0, 2.5, 3, 4, 6, 8, 10}) {
+            assertTrue(ZoomMath.reachableWithWalkSpeed(level), "level " + level);
+            float bukkit = ZoomMath.walkSpeedForLevel(level);
+            assertTrue(bukkit >= -1f && bukkit <= 1f, "Player#setWalkSpeed takes -1 to 1, level " + level);
+            double abilities = bukkit / 2.0;                       // what setWalkSpeed puts in the abilities
+            double speed = abilities + ZoomMath.walkSpeedAttributeOffset(level); // base value (= abilities) + ADD_NUMBER
+            assertEquals(ZoomMath.BASE_WALK_SPEED, speed, 1e-6, "the player keeps the normal speed, level " + level);
+            assertEquals(1.0 / level, ZoomMath.clientMultiplier(speed, abilities), 1e-6, "level " + level);
+        }
+        assertEquals(0.2f, ZoomMath.walkSpeedForLevel(1), 1e-6, "level 1 is Bukkit's default walk speed");
+    }
+
+    @Test
+    void theWalkSpeedWayCantReachTheMiddleLevels() {
+        for (double level : new double[]{1.7, 2.0, 2.2, 2.49}) {
+            assertFalse(ZoomMath.reachableWithWalkSpeed(level), "level " + level);
+            assertThrows(IllegalArgumentException.class, () -> ZoomMath.walkSpeedForLevel(level));
+        }
+    }
+
+    @Test
     void zoomLevelsOutsideOneToTenAreRefused() {
         assertThrows(IllegalArgumentException.class, () -> ZoomMath.packetWalkSpeed(0.5));
         assertThrows(IllegalArgumentException.class, () -> ZoomMath.attributeModifier(11));

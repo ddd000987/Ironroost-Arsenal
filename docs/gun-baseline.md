@@ -28,6 +28,9 @@ JDK 25 (OpenJDK 25, Ubuntu package), Maven 3.9.11, `paper-api 26.4.local-SNAPSHO
 
 After G00: 851 tests (841 + 9 in `gun/GunApiProbeTest` + 1 in `PackagingTest`), all passing.
 
+After the G00 review: 858 tests (851 + 3 in `GunApiProbeTest`, 3 in `gun/GunInventoryDocTest`, 1 in `PackagingTest`),
+all passing; with `-Pmysql` against MariaDB 10.11.14, 915 (858 + 57), all passing.
+
 ## API probes
 
 | Risk | Question | Answer | Proof | Still open |
@@ -39,3 +42,33 @@ After G00: 851 tests (841 + 9 in `gun/GunApiProbeTest` + 1 in `PackagingTest`), 
 
 These probes only show the API is there and the maths is right; how it feels can only be judged on a real server
 (Paper server jars cannot be downloaded in this environment).
+
+## G00 review (2026-12-21)
+
+Done by a separate session that did not write G00, from a fresh clone of `feature/guns` (`634da68`).
+
+- **Baseline re-run.** `5f6aa1b`: `mvn -B clean verify` 841/0/0/0. `634da68`: 851/0/0/0, and `-Pmysql` against
+  MariaDB 10.11.14: 908/0/0/0. Apart from `NOTICE`, the two license files and the three new `gun/` classes (used by
+  nothing yet), the jar built from `634da68` has the same class files, byte for byte, as the one from `5f6aa1b`:
+  1.0.0 behaviour is unchanged.
+- **MIT notice.** Both `licenses/*-MIT.txt` files are identical to the upstream `LICENSE` files at the pinned commits,
+  `NOTICE` names both copyright holders, and both texts are in the jar. Complete for what G00 adds.
+- **Inventory.** The 189 WeaponMechanics rows match the upstream file list and line counts exactly. The MechanicsCore
+  table left out several packages, among them `compatibility/HitBox` (482 lines, needed for head and body hits) and the
+  equip events; it now lists every package (189 files, 23,385 lines). MechanicsCore's `StringPersistentType.java` is
+  Apache-2.0, not MIT, and is flagged as never to be copied. `gun/GunInventoryDocTest` keeps the document adding up.
+- **R1.** Paper's `CraftEntity#setRotation(Angle, Angle)` calls `forceSetRotation(yaw, relative, pitch, relative)` after
+  `Location.normalizeYaw/normalizePitch` (harmless for small recoil steps). WeaponMechanics' NMS code negates pitch;
+  `ViewRotation` does the same. Signs agree.
+- **R2.** The 1.8x figure is right for the planned attribute-only zoom: with the abilities walk speed at its normal 0.1,
+  the multiplier is `1 + m/2` and the attribute can't go below 0, so 2x is the hard limit (standing still) and the -0.9
+  cap gives 1.82x. It is not a limit of the Paper API, though: `Player#setWalkSpeed` changes the abilities walk speed
+  (and the attribute base) and accepts negative values, so setting it to twice WeaponMechanics' packet value and adding
+  an `ADD_NUMBER` modifier back to normal speed gives the packet zoom with no slowdown for levels 1 to 5/3 and 2.5 to
+  10 (`ZoomMath#walkSpeedForLevel`, `GunApiProbeTest#theWalkSpeedWayGivesThePacketZoomWithoutSlowingDown`). This is
+  worked out from the client's formula and **not tested on a client**. The walk speed is saved with the player and
+  other plugins (speed commands) change it too, so G04 has to test it on a real server and decide whether to offer it.
+- **PacketEvents.** Nothing in G00 names PacketEvents and `plugin.yml` doesn't list it, so the plugin loads without it.
+  `PackagingTest#packetEventsStaysOptional` now enforces that only `hooks/PacketEventsZoom.java` may name its classes and
+  that `plugin.yml` never makes it a hard dependency or a library.
+
