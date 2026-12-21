@@ -193,6 +193,9 @@ public final class GunsCore {
         registry.replace(types);
         settings = next;
         firing.apply(combat);
+        if (!next.enabled()) {
+            firing.stopAll(); // bullets would otherwise hang in the air: the tick leaves guns alone while they're off
+        }
         for (GunType t : types.values()) {
             platform.declarePermission(t.permission(), "Use the " + t.id() + " gun");
         }

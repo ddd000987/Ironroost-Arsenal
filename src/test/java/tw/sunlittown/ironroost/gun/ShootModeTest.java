@@ -48,6 +48,7 @@ class ShootModeTest {
         assertEquals(10, rifle.shoot().fire().shotsPerSecond());
         assertEquals(3.9, rifle.shoot().fire().spread().base(), 1e-9);
         assertEquals(30, rifle.reload().magazine());
+        assertEquals(2, rifle.shoot().fire().delayTicks(), "semi mode is never faster than auto's 10 a second");
         assertEquals(FireMode.SEMI, pistol.shoot().mode());
         assertEquals(7, pistol.shoot().fire().delayTicks());
         assertEquals(java.util.List.of(FireMode.AUTO, FireMode.BURST), smg.shoot().modes());

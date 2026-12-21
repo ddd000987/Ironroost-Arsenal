@@ -10,7 +10,7 @@ shoot:
   mode: auto          # semi | burst | auto ; the mode key (F) switches between modes
   modes: [auto, semi]
   shots-per-second: 10        # auto mode
-  delay-between-shots: 0      # semi mode: ticks at least between shots
+  delay-between-shots: 2      # semi mode: ticks at least between shots (2 = never faster than auto's 10 a second)
   projectiles-per-shot: 1
   projectile-speed: 80        # blocks a second; 60 or more hits at once
   projectile:

@@ -199,4 +199,28 @@ class BallisticsTest {
         assertEquals(0, s.w.guns().firing().flights().flying());
         assertTrue(s.w.port().bulletEvents.getLast().startsWith("hide "));
     }
+
+    @Test
+    void switchingGunsOffRemovesTheBulletsInTheAir() throws Exception {
+        ShotWorld s = new ShotWorld(dir, new String[] {"slow.yml", """
+                shoot:
+                  mode: semi
+                  projectile-speed: 10
+                  projectile: {look: item}
+                reload:
+                  ammo: none
+                """});
+        s.hold("slow");
+        s.pull();
+        assertEquals(1, s.w.guns().firing().flights().flying());
+        java.nio.file.Path config = dir.resolve("config.yml");
+        String text = java.nio.file.Files.readString(config);
+        String on = "switched back on)\n  enabled: true";
+        assertTrue(text.contains(on), "the guns: section's switch");
+        java.nio.file.Files.writeString(config, text.replace(on, "switched back on)\n  enabled: false"));
+        s.w.core.turrets().reload();
+        assertFalse(s.w.guns().settings().enabled());
+        assertEquals(0, s.w.guns().firing().flights().flying(), "no bullet hangs in the air while guns are off");
+        assertTrue(s.w.port().bulletEvents.getLast().startsWith("hide "));
+    }
 }

@@ -1,8 +1,10 @@
 package tw.sunlittown.ironroost.gun;
 
+import org.bukkit.entity.Bat;
 import org.bukkit.entity.Cow;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Wolf;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -15,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.when;
 
 /**
  * G02: guns and the protection rules (plan 5.2) with no protection plugin at all and with each one alone (WorldGuard,
@@ -187,5 +190,79 @@ class ProtectionGunTest {
         assertTrue(s.w.port().armorWorn.isEmpty());
         assertFalse(s.w.guns().firing().recentHits().isEmpty());
         assertNotSame(behind, s.w.guns().firing().recentHits().getLast().target());
+    }
+
+    @Test
+    void claimedBatsAndWaterMobsAreSparedLikeAnimals() {
+        FakeHook gp = new FakeHook("GriefPrevention");
+        s.w.platform.extraHooks.add(gp);
+        reload();
+        s.w.port().entities.clear();
+        LivingEntity bat = Mocks.mob(Bat.class, EntityType.BAT, 0, 64.5, 10, 6);
+        s.w.port().entities.add(bat);
+        gp.protectedAnimals.add(bat.getUniqueId());
+        s.pull();
+        assertTrue(s.hits().isEmpty(), "a bat in a claim is spared, as drones spare it");
+        assertEquals("griefprevention", s.w.guns().firing().recentHits().getLast().refusal());
+    }
+
+    @Test
+    void friendlyFireOffSparesTheShootersPetsAndTheirFriendsPets() throws Exception {
+        s.w.port().entities.clear();
+        Wolf wolf = Mocks.mob(Wolf.class, EntityType.WOLF, 0, 64.5, 10, 8);
+        s.w.port().entities.add(wolf);
+        when(wolf.getOwnerUniqueId()).thenReturn(s.ann.id);
+        s.pull();
+        assertTrue(s.hits().isEmpty(), "Ann's own wolf");
+        assertEquals("own-pet", s.w.guns().firing().recentHits().getLast().refusal());
+
+        when(wolf.getOwnerUniqueId()).thenReturn(bob.id);
+        s.tick();
+        s.pull();
+        assertEquals(1, s.hits().size(), "a stranger's wolf is hit, as in vanilla");
+
+        s.w.core.drones().player(s.ann.id).friends().put(bob.id, "Bob");
+        s.w.platform.droneHits.clear();
+        s.tick();
+        s.pull();
+        assertTrue(s.hits().isEmpty(), "the wolf of someone on Ann's friends list");
+
+        Path config = dir.resolve("config.yml");
+        Files.writeString(config, Files.readString(config).replace("friendly-fire: false", "friendly-fire: true"));
+        reload();
+        when(wolf.getOwnerUniqueId()).thenReturn(s.ann.id);
+        s.tick();
+        s.pull();
+        assertEquals(1, s.hits().size(), "friendly fire on: even her own wolf");
+    }
+
+    @Test
+    void aShooterWhoDiedOrLeftDealsNothingWithBulletsStillInTheAir() {
+        ShotWorld slow = new ShotWorld(dir.resolve("slow"), new String[] {"slow.yml", """
+                shoot:
+                  mode: semi
+                  projectile-speed: 20
+                  projectile: {range: 100, gravity: 0, drag: 1, trail: ""}
+                reload:
+                  magazine: 50
+                  ammo: none
+                damage:
+                  base: 10
+                """});
+        slow.hold("slow");
+        LivingEntity zombie = slow.zombie(0, 64.5, 10);
+        slow.pull();
+        assertTrue(slow.hits().isEmpty(), "the bullet is still flying");
+        when(slow.ann.player.isValid()).thenReturn(false); // Ann died
+        slow.ticks(20);
+        assertTrue(slow.hits().isEmpty(), "no hit without a living shooter to deal it in the name of");
+
+        when(slow.ann.player.isValid()).thenReturn(true);
+        slow.ticks(10);
+        slow.pull();
+        slow.ticks(20);
+        assertEquals(1, slow.hits().size());
+        assertSame(zombie, slow.hits().getFirst().target());
+        assertSame(slow.ann.player, slow.hits().getFirst().attacker());
     }
 }

@@ -2,9 +2,12 @@ package tw.sunlittown.ironroost.gun;
 
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.entity.Ambient;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Tameable;
+import org.bukkit.entity.WaterMob;
 import org.bukkit.util.Vector;
 import tw.sunlittown.ironroost.combat.DamageResult;
 import tw.sunlittown.ironroost.gun.damage.DamageSpec;
@@ -292,7 +295,9 @@ public final class GunFiring {
         }
         LivingEntity target = hit.entity();
         Player shooter = core.platform().player(shot.shooter());
-        if (shooter == null || target.isDead() || target.getUniqueId().equals(shot.shooter())) {
+        // A shooter who left or died deals nothing: without a living shooter the server would deal the hit with no
+        // attacker, which the protection plugins and the server's own PvP and team rules never get to see.
+        if (shooter == null || !shooter.isValid() || target.isDead() || target.getUniqueId().equals(shot.shooter())) {
             return;
         }
         Location from = shot.origin().toLocation(shot.world());
@@ -329,8 +334,8 @@ public final class GunFiring {
     /**
      * Why the shooter's bullet may not hurt this target here, or null (plan 5.2): the protection plugins' no-PvP areas
      * and the world's pvp setting for players (where the shooter stands, where the bullet lands, where the target
-     * stands); with friendly fire off, players of the shooter's own town, nation or allies and their friends list;
-     * claimed animals. The damage then still goes through the server's damage event, which other plugins may cancel.
+     * stands); with friendly fire off, players of the shooter's own town, nation or allies and their friends list, and
+     * pets of the shooter or of their friends; claimed animals, water mobs and bats (as for drones). The damage then still goes through the server's damage event, which other plugins may cancel.
      */
     String refusal(Player shooter, LivingEntity target, Location from, Location at) {
         ProtectionHooks protection = core.turrets().protection();
@@ -355,10 +360,19 @@ public final class GunFiring {
             }
             return null;
         }
-        if (target instanceof Animals && protection != null) {
+        if (!settings.friendlyFire() && target instanceof Tameable pet && pet.getOwnerUniqueId() != null
+                && (pet.getOwnerUniqueId().equals(owner) || friends.test(owner, pet.getOwnerUniqueId()))) {
+            return "own-pet"; // the shooter's pets and their friends' pets, as drones spare their owner's pets
+        }
+        if (claimable(target) && protection != null) {
             return protection.animalRefusal(owner, target);
         }
         return null;
+    }
+
+    /** The animals the protection plugins' claims protect: the drones' animal group (animals, water mobs, bats). */
+    static boolean claimable(LivingEntity target) {
+        return target instanceof Animals || target instanceof WaterMob || target instanceof Ambient;
     }
 
     // ------------------------------------------------------------------ helpers
