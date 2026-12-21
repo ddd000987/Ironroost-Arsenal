@@ -1238,6 +1238,7 @@ gun:
   dual:
     started: "<gray>雙持：<white>右鍵</white>開 <main><gray>，<white>左鍵</white>開 <off><gray>；雙持時不能瞄準。"
   empty: "<red>沒子彈了：<white><gun></white> 需要換彈。"
+  heal-blocked: "<red>現在不能回血：<white><gun></white> 沒有用掉。"
   mode:
     switched: "<yellow>射擊模式：<white><mode>"
     semi: "半自動"

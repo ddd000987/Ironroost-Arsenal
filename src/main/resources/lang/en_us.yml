@@ -1238,6 +1238,7 @@ gun:
   dual:
     started: "<gray>Two guns: <white>right click</white> fires <main><gray>, <white>left click</white> fires <off><gray>; no aiming."
   empty: "<red>Empty: <white><gun></white> needs reloading."
+  heal-blocked: "<red>You can't heal right now: <white><gun></white> wasn't used."
   mode:
     switched: "<yellow>Fire mode: <white><mode>"
     semi: "semi-automatic"

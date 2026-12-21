@@ -167,6 +167,10 @@ A player holding two guns (dual wielding, `dual-wield: true` in both gun files) 
 `GunShootEvent` and `GunReloadEvent` come for the off hand's gun too, with that gun in `gun()`. `heldGun(Player)` and
 the `%ironroost_gun_…%` placeholders stay about the main hand's gun.
 
+An injection that heals (`injection.heal`) also calls the server's own `EntityRegainHealthEvent` (reason `CUSTOM`),
+after `GunShootEvent` and before the injection is used up. A plugin that blocks healing (in combat, for example) can
+cancel it: the player keeps the injection and gets none of its effects. `setAmount(double)` changes how much it heals.
+
 ```java
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;

@@ -244,6 +244,7 @@ public final class GunsCore {
                 code -> ammo != null && ammo.items().containsKey(code), parts);
         Map<String, GunType> types = loader.load(raw, found);
         warnAmmoTooBig(types, ammo, found);
+        warnUnknownEffects(types, port()::knownEffect, found);
         GunSettings next = GunSettings.read(config.getConfigurationSection("guns"), found);
         GunCombatSettings combat = GunCombatSettings.read(config.getConfigurationSection("guns"), bundledHitboxes(), found);
         var packNext = pack.prepare(config.getConfigurationSection("guns.resource-pack"), next.modelMode(), packModels(types),
@@ -345,6 +346,34 @@ public final class GunsCore {
             }
         }
         return out;
+    }
+
+    /**
+     * An effect the server doesn't know (a misspelt name) would only fail quietly when the weapon is used (G08a): it is
+     * warned about when the files are read. The weapon still loads; the effect is skipped when used.
+     */
+    static void warnUnknownEffects(Map<String, GunType> types, java.util.function.Predicate<String> known,
+                                   List<String> found) {
+        for (GunType t : types.values()) {
+            InjectionSpec injection = InjectionSpec.of(t);
+            if (injection.enabled()) {
+                warnEffects(t, "injection.effects", injection.effects(), known, found);
+            }
+            tw.sunlittown.ironroost.gun.explode.ExplosionSpec blast = GunExplosions.explosion(t);
+            if (blast.enabled()) {
+                warnEffects(t, "explosion.effects", blast.effects(), known, found); // bomblets share these
+            }
+        }
+    }
+
+    private static void warnEffects(GunType t, String path, List<EffectSpec> effects,
+                                    java.util.function.Predicate<String> known, List<String> found) {
+        for (EffectSpec fx : effects) {
+            if (!known.test(fx.effect())) {
+                found.add(tw.sunlittown.ironroost.config.ConfigProblems.format(t.file(), path, fx.effect(),
+                        "is not an effect this server knows (misspelt?); it will be skipped when the weapon is used"));
+            }
+        }
     }
 
     /** An ammo kind worth more rounds than a gun's magazine (or one load step) holds can never be loaded into it. */
@@ -858,7 +887,8 @@ public final class GunsCore {
         GunType type = registry.get(stack.typeId());
         boolean keyUsed = type != null && running && settings.enabled() && p.getGameMode() != GameMode.SPECTATOR
                 && !p.isDead() && !h.clickedInventoryRecently(tick) && mayUse(p, type)
-                && type.keys().actionFor(GunTrigger.Key.DROP, p.isSneaking()).isPresent();
+                && (type.keys().actionFor(GunTrigger.Key.DROP, p.isSneaking()).isPresent()
+                        || h.current() != null && h.current().gunId().equals(stack.gunId()) && offHandUsesDropKey(p, h));
         if (!keyUsed) {
             released(p, dropped, stack);
             return false;
@@ -870,6 +900,20 @@ public final class GunsCore {
             }
         });
         return true;
+    }
+
+    /**
+     * True while the player dual wields and the off hand's gun has an action on the drop key (G08a): the drop key is then
+     * the off hand's reload, so a main-hand gun with nothing on that key stays in hand instead of being thrown away.
+     */
+    private boolean offHandUsesDropKey(Player p, GunHolder main) {
+        GunHolder off = main.offHandIfAny();
+        if (off == null || !off.holding() || !main.holding() || off.current() == null) {
+            return false;
+        }
+        GunType offType = registry.get(off.current().typeId());
+        return offType != null && mayUse(p, offType)
+                && offType.keys().actionFor(GunTrigger.Key.DROP, p.isSneaking()).isPresent();
     }
 
     /** A gun item leaves the player (dropped, put in a chest): the newest magazine goes onto it, and memory forgets it. */

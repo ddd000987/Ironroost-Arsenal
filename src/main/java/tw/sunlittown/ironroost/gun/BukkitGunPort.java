@@ -516,15 +516,27 @@ public final class BukkitGunPort implements GunPort {
         tracer.passThrough(passes);
     }
 
+    private static org.bukkit.potion.PotionEffectType effectType(String effect) {
+        NamespacedKey key = NamespacedKey.fromString(effect.trim().toLowerCase(Locale.ROOT));
+        return key == null ? null : io.papermc.paper.registry.RegistryAccess.registryAccess()
+                .getRegistry(io.papermc.paper.registry.RegistryKey.MOB_EFFECT).get(key);
+    }
+
+    @Override
+    public boolean knownEffect(String effect) {
+        try {
+            return effect != null && effectType(effect) != null;
+        } catch (RuntimeException e) {
+            return true; // the registry can't be read: don't warn about what can't be checked
+        }
+    }
+
     @Override
     public boolean addEffect(org.bukkit.entity.LivingEntity e, String effect, int ticks, int amplifier) {
         if (e == null || !e.isValid() || ticks <= 0) {
             return false;
         }
-        NamespacedKey key = NamespacedKey.fromString(effect.trim().toLowerCase(Locale.ROOT));
-        org.bukkit.potion.PotionEffectType type = key == null ? null
-                : io.papermc.paper.registry.RegistryAccess.registryAccess()
-                .getRegistry(io.papermc.paper.registry.RegistryKey.MOB_EFFECT).get(key);
+        org.bukkit.potion.PotionEffectType type = effectType(effect);
         if (type == null) {
             return false;
         }

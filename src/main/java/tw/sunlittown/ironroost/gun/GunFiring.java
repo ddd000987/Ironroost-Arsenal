@@ -305,6 +305,19 @@ public final class GunFiring {
                 core.view(type, stack, h.reloading()))).isCancelled()) {
             return false; // another plugin said no (G06): nothing is fired, used up or worn
         }
+        double healBy = injection.enabled() ? injection.heal() : 0;
+        if (healBy > 0) {
+            // G08a: asked before the item is used up, so a plugin that blocks healing (in combat) can say no and the
+            // player keeps it; the amount it sets is the amount healed
+            org.bukkit.event.entity.EntityRegainHealthEvent regain = core.platform().callEvent(
+                    new org.bukkit.event.entity.EntityRegainHealthEvent(p, healBy,
+                            org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.CUSTOM));
+            if (regain.isCancelled()) {
+                p.sendActionBar(core.lang().get("gun.heal-blocked", "gun", core.name(type)));
+                return false; // nothing is used up, no effect is given
+            }
+            healBy = Math.max(0, regain.getAmount());
+        }
         if (thrown.consumeItem()) {
             // a grenade: the item itself is used up, first (G05); the magazine isn't used
             if (!infinite && !core.port().takeOne(p, h.slot(), stack.gunId())) {
@@ -341,7 +354,7 @@ public final class GunFiring {
                     s.spread());
         }
         if (injection.enabled()) {
-            inject(p, injection); // the item was used up above; nothing is fired (G07)
+            inject(p, injection, healBy); // the item was used up above; nothing is fired (G07)
             return true;
         }
         FireSpec fire = type.shoot().fire();
@@ -447,10 +460,13 @@ public final class GunFiring {
         land(blow, hit, hit.along(), dir);
     }
 
-    /** An injection (G07): heals the player and gives its effects (the item is already used up). */
-    private void inject(Player p, InjectionSpec injection) {
-        if (injection.heal() > 0) {
-            core.port().heal(p, injection.heal());
+    /**
+     * An injection (G07): heals the player by {@code healBy} (the amount the {@code EntityRegainHealthEvent} left, G08a)
+     * and gives its effects (the item is already used up).
+     */
+    private void inject(Player p, InjectionSpec injection, double healBy) {
+        if (healBy > 0) {
+            core.port().heal(p, healBy);
         }
         for (EffectSpec fx : injection.effects()) {
             fx.give(core.port(), p);

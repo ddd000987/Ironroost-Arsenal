@@ -232,6 +232,14 @@ public interface GunPort {
         return false;
     }
 
+    /**
+     * True if the server knows an effect key ({@code minecraft:blindness}); used to warn about a misspelt effect when the
+     * files are read (G08a). True when it can't be told.
+     */
+    default boolean knownEffect(String effect) {
+        return true;
+    }
+
     /** Heals a player by up to {@code amount} health points, never above their maximum. Returns what was healed. */
     default double heal(Player p, double amount) {
         return 0;
