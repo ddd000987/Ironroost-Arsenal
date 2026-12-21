@@ -104,8 +104,8 @@ public final class GunReloading {
                 bar(p, "gun.reload.no-economy");
                 return Start.NO_ECONOMY;
             }
-            if (pouch.balance(p) < r.moneyPerRound()) {
-                bar(p, "gun.reload.no-money", "price", pouch.format(r.moneyPerRound()));
+            if (pouch.balance(p) < pouch.price(r.moneyPerRound())) {
+                bar(p, "gun.reload.no-money", "price", pouch.format(pouch.price(r.moneyPerRound())));
                 return Start.NO_MONEY;
             }
         }
@@ -225,7 +225,7 @@ public final class GunReloading {
                         if (kind != null) {
                             bar(p, "gun.reload.no-ammo", "ammo", ammoName(kind)); // it was taken out meanwhile
                         } else if (r.money()) {
-                            bar(p, "gun.reload.no-money", "price", pouch.format(r.moneyPerRound()));
+                            bar(p, "gun.reload.no-money", "price", pouch.format(pouch.price(r.moneyPerRound())));
                         }
                     }
                     job.stopLoading();
@@ -245,7 +245,7 @@ public final class GunReloading {
             AmmoItem kind = catalog().get(job.ammoId());
             return kind != null && pouch.count(p, kind) > 0;
         }
-        return !r.money() || pouch.balance(p) >= r.moneyPerRound();
+        return !r.money() || pouch.balance(p) >= pouch.price(r.moneyPerRound());
     }
 
     private void finish(Player p, GunHolder h, GunType type, ReloadJob job) {
@@ -303,7 +303,11 @@ public final class GunReloading {
             if (n <= 0) {
                 return 0;
             }
-            double asked = n * r.moneyPerRound();
+            double asked = pouch.price(n * r.moneyPerRound());
+            if (asked > pouch.balance(p) && n > 1) {
+                n--; // rounding up made the price more than they have: one round less
+                asked = pouch.price(n * r.moneyPerRound());
+            }
             double paid = pouch.takeMoney(p, asked);
             if (paid < 0) {
                 return 0;
@@ -312,7 +316,7 @@ public final class GunReloading {
                 // the economy took less than asked (it rounds amounts, or the balance fell meanwhile): load only the
                 // rounds really paid for, and give back what is left over
                 n = (int) Math.min(n, Math.floor((paid + PRICE_SLACK) / r.moneyPerRound()));
-                double over = paid - n * r.moneyPerRound();
+                double over = paid - pouch.price(n * r.moneyPerRound());
                 if (n <= 0) {
                     pouch.giveMoney(p, paid);
                     return 0;
@@ -326,6 +330,7 @@ public final class GunReloading {
                 pouch.giveMoney(p, paid);
                 return -1;
             }
+            pouch.collected(paid); // into money.income-account, like the shops' money (R3)
             return n;
         }
         return commit(p, h, held.slot(), s.withMagazine(s.magazine() + want)) ? want : -1;

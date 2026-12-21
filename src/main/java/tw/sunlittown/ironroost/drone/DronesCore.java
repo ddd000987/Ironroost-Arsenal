@@ -870,6 +870,29 @@ public final class DronesCore {
      * {@code hit-cooldown-ticks} of the last hit that counted. Returns true if it counted.
      */
     public boolean bodyHit(DroneBodies.Tag tag, Player attacker) {
+        if (!bodyHitWouldCount(tag, attacker)) {
+            return false;
+        }
+        ActiveDrone a = active(tag.unitId());
+        PlayerDrones s = ownerOfActive(tag.unitId());
+        DroneType type = type(a.drone().typeId());
+        int damage = type == null ? 1 : type.hitDamage();
+        long now = clock.now();
+        a.setLastHitTick(now);
+        Drone d = a.drone();
+        d.setLastHitMillis(platform.nowMillis());
+        d.setDamageTaken(d.damageTaken() + damage);
+        Player owner = platform.player(s.player());
+        if (d.health(maxHealth(s, d)) <= 0) {
+            destroy(s, a, "destroyed-hit");
+        } else if (owner != null) {
+            lang().send(owner, "drone.hit", "health", fmt(d.health(maxHealth(s, d))), "max", fmt(maxHealth(s, d)));
+        }
+        return true;
+    }
+
+    /** True if a hit by this player on this body would count now ({@link #bodyHit}'s checks, changing nothing). */
+    public boolean bodyHitWouldCount(DroneBodies.Tag tag, Player attacker) {
         ActiveDrone a = active(tag.unitId());
         PlayerDrones s = ownerOfActive(tag.unitId());
         if (a == null || s == null || a.generation() != tag.generation() || a.dying() || attacker == null
@@ -884,21 +907,7 @@ public final class DronesCore {
             return false;
         }
         DroneType type = type(a.drone().typeId());
-        int damage = type == null ? 1 : type.hitDamage();
-        if (damage <= 0) {
-            return false;
-        }
-        a.setLastHitTick(now);
-        Drone d = a.drone();
-        d.setLastHitMillis(platform.nowMillis());
-        d.setDamageTaken(d.damageTaken() + damage);
-        Player owner = platform.player(s.player());
-        if (d.health(maxHealth(s, d)) <= 0) {
-            destroy(s, a, "destroyed-hit");
-        } else if (owner != null) {
-            lang().send(owner, "drone.hit", "health", fmt(d.health(maxHealth(s, d))), "max", fmt(maxHealth(s, d)));
-        }
-        return true;
+        return (type == null ? 1 : type.hitDamage()) > 0;
     }
 
     static String fmt(double v) {

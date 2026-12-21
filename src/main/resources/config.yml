@@ -167,7 +167,8 @@ guns:
   # false = guns can't be used or given on this server (gun items stay as they are and work again when switched back on)
   enabled: true
   # false = guns don't hurt players of the shooter's own town, nation, allies, land or drone friends list, nor the
-  # shooter's own pets and their friends' pets (scoreboard teams aren't checked)
+  # shooter's own pets and their friends' pets (scoreboard teams aren't checked). Which town and land relations count
+  # is set by towny.protect-* and lands.protect-* below, as for turrets and drones
   friendly-fire: false
   # Explosions from guns (grenades, rockets) break blocks. Off by default. When on, a block only breaks where every
   # protection plugin (WorldGuard, Towny, Lands, GriefPrevention) lets the thrower build and no plugin cancels the
@@ -352,7 +353,7 @@ targeting:
   never-target-owner: true
   # Don't shoot pets the owner tamed
   ignore-owner-pets: true
-  # Players with ironroost.bypass are never shot
+  # Players with ironroost.bypass are never shot by turrets or drones (guns aren't affected)
   bypass-permission: true
   # Don't shoot creatures named with a name tag
   ignore-named-mobs: false
@@ -467,8 +468,9 @@ towny:
 
 # ---------------------------------------------------------------- No-PvP areas
 # Ironroost works without any protection plugin. When one is installed, units also follow its rules (checked before
-# firing, so no ammo is spent on a shot it would stop); damage always goes through the server's damage events, so
-# other protection plugins can cancel it too.
+# firing, so no ammo is spent on a shot it would stop). Drone and gun damage goes through the server's damage events
+# in the owner's or shooter's name, so other protection plugins can cancel it too; turret damage carries no player
+# (turrets work while their owner is offline), so for turrets only the checks here apply.
 no-pvp-areas:
   # Where players can't fight each other, turrets never target players (splash damage spares them too).
   # Checked at the turret, where a shell lands and where the player stands. Mobs are shot as usual
@@ -484,8 +486,9 @@ no-pvp-areas:
   lands: true
   # claims GriefPrevention keeps free of PvP (needs GriefPrevention)
   griefprevention: true
-  # Plugins that must be installed and working before units hurt players at all, for example [WorldGuard].
-  # While one is missing, or calling it fails, units leave players alone (mobs are still shot) and the console is warned.
+  # Plugins that must be installed and working before units and guns hurt players at all, for example [WorldGuard].
+  # While one is missing, or calling it fails, units and guns leave players alone (mobs are still shot), gun explosions
+  # break no blocks and the console is warned.
   required-plugins: []
 
 # ---------------------------------------------------------------- Lands (optional)
@@ -692,7 +695,7 @@ health:
   enabled: true
   # Health when a turrets/ file sets none
   default-max-health: 40
-  # Players hitting the turret block by hand or with a weapon
+  # Players hitting the turret block by hand or with a weapon (a gun's knife too)
   from-players:
     enabled: true
     # Damage multiplier (damage = the player's attack damage x this)
@@ -701,7 +704,7 @@ health:
     cooldown-ticks: 10
     # Players in creative can damage it too
     creative-can-damage: false
-  # Arrows, tridents, snowballs and other projectiles hitting the turret block
+  # Arrows, tridents, snowballs and other projectiles hitting the turret block (gun bullets too)
   from-projectiles:
     enabled: true
     multiplier: 1.0
@@ -711,7 +714,7 @@ health:
     other-damage: 2.0
     # Arrows shot by mobs (skeletons) count too
     from-mobs: true
-  # Explosions (TNT, creepers, end crystals...)
+  # Explosions (TNT, creepers, end crystals, gun grenades and rockets...)
   from-explosions:
     enabled: true
     multiplier: 1.0

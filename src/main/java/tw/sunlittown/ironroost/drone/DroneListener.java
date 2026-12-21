@@ -37,10 +37,21 @@ public final class DroneListener implements Listener {
 
     private final DronesCore drones;
     private final Plugin plugin;
+    private final java.util.function.BooleanSupplier pluginHitOpen;
 
     public DroneListener(DronesCore drones, Plugin plugin) {
+        this(drones, plugin, () -> false);
+    }
+
+    /**
+     * @param pluginHitOpen true while Ironroost itself is dealing a hit (a gun's bullet or blast, a turret's or drone's
+     *                      shot), so a hit that lands while the shooter happens to hold the controller is never taken
+     *                      for a left click with it
+     */
+    public DroneListener(DronesCore drones, Plugin plugin, java.util.function.BooleanSupplier pluginHitOpen) {
         this.drones = drones;
         this.plugin = plugin;
+        this.pluginHitOpen = pluginHitOpen == null ? () -> false : pluginHitOpen;
     }
 
     private DroneBodies bodies() {
@@ -123,13 +134,27 @@ public final class DroneListener implements Listener {
             }
             return;
         }
-        if (e.getDamager() instanceof Player p && DroneDamage.current() == null
+        if (e.getDamager() instanceof Player p && controllerSwing(e)
                 && drones.platform().droneItems().isController(drones.platform().droneItems().held(p, false))
                 && e.getEntity() instanceof LivingEntity target) {
             // a left click on a mob with the controller picks it instead of hitting it
             e.setCancelled(true);
             answer(p, drones.controllerClick(p, false, DronesCore.Click.LEFT, p.isSneaking(), p.isSneaking() ? null : target));
         }
+    }
+
+    /**
+     * True if this damage is the player's own swing (a vanilla melee hit), not a hit Ironroost deals in their name: a
+     * grenade or rocket thrown before the player switched to the controller lands later with the player as attacker,
+     * and must hurt its victims rather than count as a controller click on each of them (R3).
+     */
+    private boolean controllerSwing(EntityDamageByEntityEvent e) {
+        if (DroneDamage.current() != null || pluginHitOpen.getAsBoolean()) {
+            return false;
+        }
+        var cause = e.getCause();
+        return cause == org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_ATTACK
+                || cause == org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK;
     }
 
     /** A player swings at a drone body (fired before the server's own checks, so also for an invulnerable body). */

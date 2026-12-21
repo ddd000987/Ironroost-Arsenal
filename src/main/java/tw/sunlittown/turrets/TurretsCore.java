@@ -1155,4 +1155,58 @@ public final class TurretsCore {
             }
         }
     }
+
+    // ------------------------------------------------------------------ hits from other features (R3)
+
+    /**
+     * An explosion went off at {@code x, y, z} in {@code world}: turrets with health nearby lose health, more the closer
+     * they are ({@link TurretHealth#exploded}). {@code cause} is the player it is counted against (who-can-damage, the
+     * peacekeeping record, the destroyed notice), or null when nobody is known.
+     */
+    public void blast(String world, double x, double y, double z, org.bukkit.entity.Player cause) {
+        if (world == null) {
+            return;
+        }
+        double radius = health.global().explosionRadius();
+        for (TurretType type : types.all()) {
+            radius = Math.max(radius, health.rules(type).explosionRadius());
+        }
+        tw.sunlittown.turrets.model.BlockPos at = new tw.sunlittown.turrets.model.BlockPos(world, (int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
+        for (Turret t : turrets.near(at, radius)) {
+            TurretType type = types.get(t.typeId());
+            if (health.enabled(type)) {
+                double dx = t.pos().x() + 0.5 - x;
+                double dy = t.pos().y() + 0.5 - y;
+                double dz = t.pos().z() + 0.5 - z;
+                health.exploded(t, Math.sqrt(dx * dx + dy * dy + dz * dz), cause);
+            }
+        }
+    }
+
+    /**
+     * Another feature's shot (a gun's bullet) hit this block: if a turret stands there it counts as a projectile hit by
+     * {@code shooter} (its own damage when {@code health.from-projectiles.arrows-use-own-damage} is on), and peacekeeping
+     * turrets remember the attack, as for an arrow. Returns the damage dealt.
+     */
+    public double shotAt(tw.sunlittown.turrets.model.BlockPos block, org.bukkit.entity.Player shooter, double damage) {
+        Turret t = block == null ? null : turrets.at(block);
+        if (t == null || shooter == null) {
+            return 0;
+        }
+        rules.recordTurretAttack(shooter, t);
+        return health.shot(shooter, false, t, Math.max(0, damage));
+    }
+
+    /**
+     * Another feature's melee blow (a gun's knife) hit this block: if a turret stands there it counts as the player
+     * hitting it ({@link TurretHealth#punched}, with its cooldown), and peacekeeping turrets remember the attack.
+     */
+    public double struckAt(tw.sunlittown.turrets.model.BlockPos block, org.bukkit.entity.Player p) {
+        Turret t = block == null ? null : turrets.at(block);
+        if (t == null || p == null) {
+            return 0;
+        }
+        rules.recordTurretAttack(p, t);
+        return health.punched(p, t);
+    }
 }

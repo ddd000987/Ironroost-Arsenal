@@ -18,7 +18,7 @@ public interface AmmoPouch {
     /** Gives items of this kind back; what doesn't fit is dropped at the player's feet. */
     void give(Player p, AmmoItem kind, long items);
 
-    /** True if an economy plugin is answering. */
+    /** True if money can be paid ({@code money.enabled} and an economy plugin that answers). */
     boolean economy();
 
     /** The player's money (0 without an economy). */
@@ -32,4 +32,13 @@ public interface AmmoPouch {
 
     /** The amount written the economy plugin's way. */
     String format(double amount);
+
+    /** The amount really asked for a price ({@code money.whole-amounts} rounds it up, as for every other price). */
+    default double price(double amount) {
+        return amount;
+    }
+
+    /** Money a finished load step kept: it goes into {@code money.income-account}, as every other payment does. */
+    default void collected(double amount) {
+    }
 }

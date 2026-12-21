@@ -438,6 +438,7 @@ public final class GunFiring {
                 core.explosions().impact(now, hit);
                 return;
             }
+            land(now, hit, flown, dir); // a turret block takes the hit (R3)
             if (hit.face() == null || ricochets >= spec.ricochet()) {
                 return;
             }
@@ -455,8 +456,13 @@ public final class GunFiring {
     private void stab(Player p, Shot shot, Location eye, MeleeSpec melee) {
         Vector dir = eye.getDirection();
         BulletHit hit = world().trace(eye.getWorld(), shot.origin(), dir, melee.range(), 0.2, p.getUniqueId());
-        if (hit == null || !hit.isEntity()) {
-            return; // a swing at the air or a wall
+        if (hit == null) {
+            return; // a swing at the air
+        }
+        if (!hit.isEntity()) {
+            // a wall: a turret block there takes the blow as from the player's own hand (with its cooldown; R3)
+            core.turrets().struckAt(GunsCore.blockHit(eye.getWorld(), hit.point(), hit.face(), dir), p);
+            return;
         }
         Shot blow = shot;
         Vector facing = hit.entity().getLocation().getDirection();
@@ -511,6 +517,7 @@ public final class GunFiring {
     /** A bullet of {@code shot} reached {@code hit} after flying {@code distance} blocks along {@code direction}. */
     void land(Shot shot, BulletHit hit, double distance, Vector direction) {
         if (!hit.isEntity()) {
+            hitBlock(shot, hit, direction);
             return;
         }
         LivingEntity target = hit.entity();
@@ -609,6 +616,21 @@ public final class GunFiring {
     }
 
     /**
+     * A bullet hit a block (R3): a turret there takes it as a projectile hit in the shooter's name (turret health's
+     * projectile rules, who-can-damage, the peacekeeping record), as an arrow would. A shooter who left deals nothing.
+     */
+    private void hitBlock(Shot shot, BulletHit hit, Vector direction) {
+        Player shooter = core.platform().player(shot.shooter());
+        if (shooter == null || !shooter.isValid()) {
+            return;
+        }
+        double amount = shot.damage().base() * shot.scale();
+        if (amount > 0) {
+            core.turrets().shotAt(GunsCore.blockHit(shot.world(), hit.point(), hit.face(), direction), shooter, amount);
+        }
+    }
+
+    /**
      * A gun's bullet or blast reached one of Ironroost's drone bodies (G07, the hit the G02 review left for later):
      * where the shooter may hurt the drone's owner it counts as one hit on the drone, through the drones' own hit
      * counting (the drone type's hit damage, its hit cooldown, the world's and protection plugins' PvP rules where the
@@ -643,6 +665,9 @@ public final class GunFiring {
                     return rel;
                 }
             }
+        }
+        if (!core.droneHits().wouldCount(drone, shooter)) {
+            return "not-counted"; // in the drone's hit cooldown, or it is going away: no GunHitEvent for it (R3)
         }
         if (core.platform().callEvent(new tw.sunlittown.ironroost.api.event.GunHitEvent(shooter, gunType, body,
                 amount, "drone", explosion)).isCancelled()) {

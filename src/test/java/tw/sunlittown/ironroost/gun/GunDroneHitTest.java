@@ -86,9 +86,12 @@ class GunDroneHitTest {
         GunHitEvent e = s.w.platform.events(GunHitEvent.class).getLast();
         assertEquals("drone", e.zone());
         s.ticks(2);
+        int events = s.w.platform.events(GunHitEvent.class).size();
         shootAtDrone();
         assertEquals("not-counted", lastHitOnDrone().refusal(), "the drone's hit cooldown");
         assertEquals(1, drone.damageTaken());
+        assertEquals(events, s.w.platform.events(GunHitEvent.class).size(),
+                "no GunHitEvent for a hit the drone doesn't count (R3)");
     }
 
     @Test

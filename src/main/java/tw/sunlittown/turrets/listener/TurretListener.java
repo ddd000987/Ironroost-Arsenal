@@ -182,6 +182,13 @@ public final class TurretListener implements Listener {
             explode(e.blockList(), null, null); // wind charges only push buttons and doors
             return;
         }
+        if (e.getEntity() instanceof Player shooter) {
+            // a gun's explosion (only guns explode with a player as the exploding entity): the gun already took health
+            // off the turrets nearby in the shooter's name, whether or not it breaks blocks (R3); here the turret
+            // blocks only stay out of the block list
+            explode(e.blockList(), e.getLocation(), shooter, false);
+            return;
+        }
         Player cause = null;
         if (e.getEntity() instanceof org.bukkit.entity.TNTPrimed tnt && tnt.getSource() instanceof Player p) {
             cause = p;
@@ -205,6 +212,11 @@ public final class TurretListener implements Listener {
      * they are); without health, protection.explosion-proof: false removes them as before.
      */
     void explode(List<Block> blocks, org.bukkit.Location centre, Player cause) {
+        explode(blocks, centre, cause, true);
+    }
+
+    /** {@code hurtHealth} false: the turrets' health was already dealt with by whoever set the explosion off. */
+    void explode(List<Block> blocks, org.bukkit.Location centre, Player cause, boolean hurtHealth) {
         boolean ours = tw.sunlittown.turrets.combat.TurretExplosion.active();
         boolean hurtTurrets = centre != null && (!ours || tw.sunlittown.turrets.combat.TurretExplosion.damagesTurrets());
         java.util.Set<Turret> inBlast = new java.util.LinkedHashSet<>();
@@ -220,19 +232,8 @@ public final class TurretListener implements Listener {
             return;
         }
         var health = core.health();
-        double radius = health.global().explosionRadius();
-        for (TurretType type : core.types().all()) {
-            radius = Math.max(radius, health.rules(type).explosionRadius());
-        }
-        BlockPos at = new BlockPos(centre.getWorld().getName(), centre.getBlockX(), centre.getBlockY(), centre.getBlockZ());
-        for (Turret t : core.turrets().near(at, radius)) {
-            TurretType type = core.types().get(t.typeId());
-            if (health.enabled(type)) {
-                double dx = t.pos().x() + 0.5 - centre.getX();
-                double dy = t.pos().y() + 0.5 - centre.getY();
-                double dz = t.pos().z() + 0.5 - centre.getZ();
-                health.exploded(t, Math.sqrt(dx * dx + dy * dy + dz * dz), cause);
-            }
+        if (hurtHealth) {
+            core.blast(centre.getWorld().getName(), centre.getX(), centre.getY(), centre.getZ(), cause);
         }
         for (Turret t : inBlast) {
             TurretType type = core.types().get(t.typeId());

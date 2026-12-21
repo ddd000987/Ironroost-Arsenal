@@ -114,7 +114,7 @@ public final class GunsCore {
         this.firing = new GunFiring(this, random);
         this.explosions = new GunExplosions(this, random);
         this.reloading = new GunReloading(this, new tw.sunlittown.ironroost.gun.reload.PlatformAmmoPouch(platform,
-                turrets.ammo()));
+                turrets.ammo(), turrets::money));
         this.pack = new tw.sunlittown.ironroost.gun.pack.GunPackService(platform, turrets::lang, clock::now);
         this.scoping = new GunScoping(this);
         registerParts();
@@ -182,6 +182,14 @@ public final class GunsCore {
     @FunctionalInterface
     public interface DroneHits {
         boolean hit(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, Player shooter);
+
+        /**
+         * True if a hit by this shooter would count now (asked before {@code GunHitEvent} is called, so the event comes
+         * only for hits that count, not for every pellet in the drone's hit cooldown; R3).
+         */
+        default boolean wouldCount(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, Player shooter) {
+            return true;
+        }
     }
 
     private DroneHits droneHits = (body, shooter) -> false;
@@ -193,6 +201,29 @@ public final class GunsCore {
 
     DroneHits droneHits() {
         return droneHits;
+    }
+
+    /** A gun's blast at {@code at}: turrets nearby lose health as in any explosion, in the shooter's name (R3). */
+    void turretBlast(Player shooter, org.bukkit.Location at) {
+        if (at != null && at.getWorld() != null) {
+            turrets.blast(at.getWorld().getName(), at.getX(), at.getY(), at.getZ(), shooter);
+        }
+    }
+
+    /** The block a bullet hit at {@code point} (just inside the face it struck, or a step back along its flight). */
+    static tw.sunlittown.turrets.model.BlockPos blockHit(org.bukkit.World world, org.bukkit.util.Vector point,
+                                                         org.bukkit.util.Vector face, org.bukkit.util.Vector direction) {
+        if (world == null || point == null) {
+            return null;
+        }
+        org.bukkit.util.Vector in = point.clone();
+        if (face != null && face.lengthSquared() > 1e-9) {
+            in.subtract(face.clone().normalize().multiply(0.01));
+        } else if (direction != null && direction.lengthSquared() > 1e-9) {
+            in.add(direction.clone().normalize().multiply(0.01));
+        }
+        return new tw.sunlittown.turrets.model.BlockPos(world.getName(), (int) Math.floor(in.getX()),
+                (int) Math.floor(in.getY()), (int) Math.floor(in.getZ()));
     }
 
     /** The drone mark of an entity, or null if it is no drone body (G07). */

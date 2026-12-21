@@ -807,7 +807,7 @@ status:
   guns: "<gray>Guns: <white><count></white><gray> types (<state><gray>)"
   guns-on: "<green>on"
   guns-off: "<red>off"
-  guns-money: "<red>No economy plugin: these guns load with money and can't be reloaded: <white><guns>"
+  guns-money: "<red>Money can't be paid (no economy plugin, or money.enabled is false): these guns load with money and can't be reloaded: <white><guns>"
   guns-zoom: "<gray>Scopes zoom: <method>"
   guns-zoom-capped: "<yellow>These scopes zoom less than set with this zoom method (level→what it gives): <white><guns>"
   zoom-method:
@@ -1254,7 +1254,7 @@ gun:
     no-ammo-any: "<red>You have no ammo this gun takes."
     no-room: "<yellow>One <ammo><yellow> is worth more rounds than fit in the magazine now."
     no-money: "<red>A round costs <price>, and you can't afford one."
-    no-economy: "<red>This gun loads with money, but the server has no economy plugin."
+    no-economy: "<red>This gun loads with money, but money can't be paid on this server right now."
     switched: "<yellow>Ammo: <white><ammo>"
     switched-back: "<yellow>Ammo: <white><ammo></white> <gray>(<amount> × <old><gray> back in your inventory)"
   broken: "<red><gun><red> is worn out: repair it with <white>/ir gun repair</white>."

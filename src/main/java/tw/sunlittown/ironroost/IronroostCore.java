@@ -45,7 +45,15 @@ public final class IronroostCore {
             tw.sunlittown.ironroost.drone.PlayerDrones pd = drones.player(owner);
             return pd != null && pd.isFriend(other);
         });
-        guns.droneHits(drones::bodyHit); // guns can shoot drones down, counted as the drones count any hit (G07)
+        guns.droneHits(new tw.sunlittown.ironroost.gun.GunsCore.DroneHits() {
+            public boolean hit(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, org.bukkit.entity.Player shooter) {
+                return drones.bodyHit(body, shooter);
+            }
+
+            public boolean wouldCount(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, org.bukkit.entity.Player shooter) {
+                return drones.bodyHitWouldCount(body, shooter);
+            }
+        }); // guns can shoot drones down, counted as the drones count any hit (G07)
         units.register(new TurretAdapter(turrets));
         units.register(new tw.sunlittown.ironroost.drone.DroneAdapter(drones));
         apiEvents();

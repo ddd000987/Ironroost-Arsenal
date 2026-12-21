@@ -16,10 +16,18 @@ public final class PlatformAmmoPouch implements AmmoPouch {
 
     private final Platform platform;
     private final AmmoService ammo;
+    private final java.util.function.Supplier<tw.sunlittown.turrets.money.MoneyConfig> money;
 
     public PlatformAmmoPouch(Platform platform, AmmoService ammo) {
+        this(platform, ammo, () -> null);
+    }
+
+    /** {@code money}: config.yml's {@code money} section now (switch, whole amounts, income account; R3). */
+    public PlatformAmmoPouch(Platform platform, AmmoService ammo,
+                             java.util.function.Supplier<tw.sunlittown.turrets.money.MoneyConfig> money) {
         this.platform = platform;
         this.ammo = ammo;
+        this.money = money == null ? () -> null : money;
     }
 
     public long count(Player p, AmmoItem kind) {
@@ -40,6 +48,10 @@ public final class PlatformAmmoPouch implements AmmoPouch {
     }
 
     public boolean economy() {
+        var m = money.get();
+        if (m != null && !m.enabled()) {
+            return false; // money.enabled: false turns off every money price, a reload's too
+        }
         try {
             return platform.wallet().active();
         } catch (RuntimeException e) {
@@ -63,6 +75,17 @@ public final class PlatformAmmoPouch implements AmmoPouch {
         if (amount > 0 && economy()) {
             platform.wallet().give(p, amount);
         }
+    }
+
+    @Override
+    public double price(double amount) {
+        var m = money.get();
+        return m == null ? amount : m.round(amount);
+    }
+
+    @Override
+    public void collected(double amount) {
+        tw.sunlittown.turrets.upgrade.MoneyCost.collect(platform, money.get(), amount);
     }
 
     public String format(double amount) {

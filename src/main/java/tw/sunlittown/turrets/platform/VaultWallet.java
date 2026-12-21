@@ -157,7 +157,7 @@ public final class VaultWallet implements Wallet {
 
     @Override
     public Result deposit(String account, double amount) {
-        return move(depositAccount, account, amount, "deposit into account " + account + ":");
+        return move(depositAccount, account, amount, "deposit");
     }
 
     private Result move(Method m, Object p, double amount, String what) {
@@ -172,8 +172,9 @@ public final class VaultWallet implements Wallet {
         } catch (ReflectiveOperationException | RuntimeException e) {
             fail(e);
             // the economy plugin broke in the middle: we can't tell whether money moved, so leave a trace
-            logger.severe("The economy plugin failed to " + ("take".equals(what) ? "take " : "give back ") + amount + " for "
-                    + who + "; please check this balance.");
+            logger.severe("The economy plugin failed to " + ("take".equals(what) ? "take " + amount + " from " + who
+                    : "give".equals(what) ? "give back " + amount + " to " + who
+                    : "put " + amount + " into the account " + who) + "; please check this balance.");
             return Result.failed(String.valueOf(e));
         }
         try {

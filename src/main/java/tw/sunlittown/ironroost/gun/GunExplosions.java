@@ -418,8 +418,14 @@ public final class GunExplosions {
         Map<LivingEntity, Double> exposures = ex.exposure().map(world, at, ex.shape(), reached, in);
         double base = ex.damage() > 0 ? ex.damage() : shot.damage().base();
         List<Hurt> hurt = new ArrayList<>();
+        // where it was fired from counts for the no-PvP areas too, as for a bullet: a grenade thrown out of a safe area
+        // hurts nobody, wherever it lands (R3)
+        Location from = shot.origin() == null ? where : shot.origin().toLocation(world);
         for (Map.Entry<LivingEntity, Double> en : exposures.entrySet()) {
-            hurt.add(hurt(shooter, shot.gunType(), ex, where, en.getKey(), en.getValue(), base));
+            hurt.add(hurt(shooter, shot.gunType(), ex, from, where, en.getKey(), en.getValue(), base));
+        }
+        if (base > 0) {
+            core.turretBlast(shooter, where); // turrets nearby lose health as in any explosion, in the shooter's name (R3)
         }
         int broken = 0;
         String refusal = null;
@@ -433,8 +439,8 @@ public final class GunExplosions {
         return report(new Report(shot.gunType(), where, List.copyOf(hurt), broken, refusal));
     }
 
-    private Hurt hurt(Player shooter, String gunType, ExplosionSpec ex, Location where, LivingEntity target, double exposure,
-                      double base) {
+    private Hurt hurt(Player shooter, String gunType, ExplosionSpec ex, Location from, Location where, LivingEntity target,
+                      double exposure, double base) {
         tw.sunlittown.ironroost.gun.GunFiring firing = core.firing();
         tw.sunlittown.ironroost.drone.DroneBodies.Tag drone = core.droneTag(target);
         if (drone != null) {
@@ -442,7 +448,7 @@ public final class GunExplosions {
             if (exposure <= 0) {
                 return new Hurt(target, exposure, 0, "not-exposed", DamageResult.NONE);
             }
-            String no = firing.droneHit(shooter, gunType, base * exposure, drone, target, where, where, true);
+            String no = firing.droneHit(shooter, gunType, base * exposure, drone, target, from, where, true);
             return new Hurt(target, exposure, no == null ? base * exposure : 0, no, DamageResult.NONE);
         }
         boolean self = target.getUniqueId().equals(shooter.getUniqueId());
@@ -451,7 +457,7 @@ public final class GunExplosions {
         }
         // the shooter's own blast may hurt them (unless owner-immune); everyone else goes through the protection rules:
         // no-PvP areas where the blast is and where they stand, friendly fire, claimed animals (plan 5.2)
-        String refusal = self ? null : core.firing().refusal(shooter, target, where, where);
+        String refusal = self ? null : core.firing().refusal(shooter, target, from, where);
         if (refusal != null) {
             return new Hurt(target, exposure, 0, refusal, DamageResult.NONE);
         }

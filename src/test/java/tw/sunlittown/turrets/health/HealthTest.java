@@ -208,6 +208,21 @@ class HealthTest {
     }
 
     @Test
+    void aGunsExplodeEventOnlyKeepsTheTurretBlockOutOfTheBlockList() {
+        // R3: a gun's blast takes the turrets' health itself (in the shooter's name, block damage on or off); the explode
+        // event it sends to break blocks has the shooter as the exploding entity and must not hurt them a second time
+        List<Block> blocks = new ArrayList<>(List.of(Mocks.block(at, Material.LODESTONE)));
+        EntityExplodeEvent e = new EntityExplodeEvent(raider.player, new Location(Mocks.WORLD, 3.5, 64.5, 0.5), blocks, 0f,
+                org.bukkit.ExplosionResult.DESTROY);
+        double before = now();
+        t.listener.onEntityExplode(e);
+        assertTrue(blocks.isEmpty(), "the block itself never breaks");
+        assertEquals(before, now(), 1e-9, "no second damage from the event");
+        t.core.blast("world", 3.5, 64.5, 0.5, raider.player);
+        assertEquals(before - 15, now(), 1e-9, "the gun's own call: 3 blocks away from a 6 block blast, half of 30");
+    }
+
+    @Test
     void switchedOffHealthMeansNoDamage() {
         t.edit("config.yml", "  # Switches health as a whole. When off, turrets can't be destroyed (explosions follow protection.explosion-proof above)\n  enabled: true",
                 "  enabled: false");

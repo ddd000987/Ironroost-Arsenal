@@ -812,7 +812,7 @@ status:
   guns: "<gray>槍械：<white><count></white><gray> 種（<state><gray>）"
   guns-on: "<green>開啟"
   guns-off: "<red>關閉"
-  guns-money: "<red>沒有經濟插件：這些槍用金錢裝彈，現在無法換彈：<white><guns>"
+  guns-money: "<red>無法用金錢付款（沒有經濟插件，或 money.enabled 是 false）：這些槍用金錢裝彈，現在無法換彈：<white><guns>"
   guns-zoom: "<gray>瞄準縮放：<method>"
   guns-zoom-capped: "<yellow>用目前的縮放方式，這些槍的瞄準倍率會比設定的小（設定→實際）：<white><guns>"
   zoom-method:
@@ -1254,7 +1254,7 @@ gun:
     no-ammo-any: "<red>你身上沒有這把槍能用的子彈。"
     no-room: "<yellow>一個 <ammo><yellow> 的發數比彈匣現在的空位還多。"
     no-money: "<red>一發要 <price>，你的錢不夠。"
-    no-economy: "<red>這把槍用金錢裝彈，但伺服器沒有經濟插件。"
+    no-economy: "<red>這把槍用金錢裝彈，但伺服器現在無法用金錢付款。"
     switched: "<yellow>子彈：<white><ammo>"
     switched-back: "<yellow>子彈：<white><ammo></white> <gray>（<amount> 個 <old><gray> 已放回背包）"
   broken: "<red><gun><red> 已經磨損到不能用：用 <white>/ir gun repair</white> 修理。"

@@ -86,4 +86,44 @@ class DroneHitEventsTest {
         assertEquals(2, d.damageTaken());
         w.core.stop();
     }
+
+    /**
+     * R3: a hit Ironroost deals in a player's name (a grenade that lands after they switched to the controller) is not
+     * a left click with the controller; only the player's own melee swing is.
+     */
+    @Test
+    void aGunHitThatLandsWhileTheShooterHoldsTheControllerIsNotAControllerClick() {
+        DroneWorld w = new DroneWorld(dir);
+        Mocks.TestPlayer p = w.join("Pilot");
+        w.unlock(p);
+        w.summon(p);
+        w.platform.giveController(p.player, false);
+        boolean[] pluginHit = {true};
+        DroneListener listener = new DroneListener(w.drones(), null, () -> pluginHit[0]);
+        org.bukkit.entity.Zombie victim = mock(org.bukkit.entity.Zombie.class);
+        when(victim.getUniqueId()).thenReturn(UUID.randomUUID());
+        org.bukkit.damage.DamageSource source = mock(org.bukkit.damage.DamageSource.class);
+
+        var blast = new org.bukkit.event.entity.EntityDamageByEntityEvent(p.player, victim,
+                org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_EXPLOSION, source, 8);
+        listener.onDamage(blast);
+        assertFalse(blast.isCancelled(), "the grenade's damage lands");
+
+        var stab = new org.bukkit.event.entity.EntityDamageByEntityEvent(p.player, victim,
+                org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_ATTACK, source, 8);
+        listener.onDamage(stab);
+        assertFalse(stab.isCancelled(), "a plugin hit with player_attack (a knife) is not a click either");
+
+        pluginHit[0] = false;
+        var swing = new org.bukkit.event.entity.EntityDamageByEntityEvent(p.player, victim,
+                org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_ATTACK, source, 1);
+        listener.onDamage(swing);
+        assertTrue(swing.isCancelled(), "the player's own swing with the controller picks the mob");
+
+        var late = new org.bukkit.event.entity.EntityDamageByEntityEvent(p.player, victim,
+                org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_EXPLOSION, source, 8);
+        listener.onDamage(late);
+        assertFalse(late.isCancelled(), "an explosion is never a swing");
+        w.core.stop();
+    }
 }
