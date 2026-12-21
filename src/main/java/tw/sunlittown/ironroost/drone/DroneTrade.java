@@ -11,6 +11,7 @@ import tw.sunlittown.turrets.money.RepairService;
 import tw.sunlittown.turrets.platform.Wallet;
 import tw.sunlittown.turrets.upgrade.Cost;
 import tw.sunlittown.turrets.upgrade.MoneyCost;
+import tw.sunlittown.turrets.upgrade.Payments;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,46 +43,22 @@ final class DroneTrade {
 
     /** Why a price can't be paid now (a language key under {@code drone.}), or null if it can. */
     static String denial(Player p, List<Cost> parts) {
-        for (Cost c : parts) {
-            if (!c.available()) {
-                return "payment-unavailable";
-            }
-        }
-        for (Cost c : parts) {
-            if (!c.canPay(p)) {
-                return "cant-afford";
-            }
-        }
-        return null;
+        return Payments.denial(p, parts);
     }
 
     /** Takes every part (money last); gives back what was taken if one part fails. */
     static boolean pay(Player p, List<Cost> parts) {
-        List<Cost> paid = new ArrayList<>();
-        for (Cost c : parts) {
-            if (!c.pay(p)) {
-                for (Cost done : paid) {
-                    done.refund(p);
-                }
-                return false;
-            }
-            paid.add(c);
-        }
-        return true;
+        return Payments.pay(p, parts);
     }
 
     /** Settles paid parts once the thing paid for really happened (money goes to the income account). */
     static void settle(Player p, List<Cost> parts) {
-        for (Cost c : parts) {
-            c.settled(p);
-        }
+        Payments.settle(p, parts);
     }
 
     /** Gives back paid parts when the thing paid for didn't happen after all. */
     static void refund(Player p, List<Cost> parts) {
-        for (Cost c : parts) {
-            c.refund(p);
-        }
+        Payments.refund(p, parts);
     }
 
     /** The lines of a price for a menu or a message (each part says whether the player has enough). */

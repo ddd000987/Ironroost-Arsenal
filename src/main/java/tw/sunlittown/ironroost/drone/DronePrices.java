@@ -8,7 +8,6 @@ import tw.sunlittown.turrets.upgrade.Cost;
 import tw.sunlittown.turrets.upgrade.CostKind;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -113,33 +112,8 @@ public record DronePrices(boolean shopEnabled, List<Cost> shop, Map<String, List
         return g;
     }
 
-    /** The parts of one price, money last. Kinds nobody knows are reported and skipped. */
+    /** The parts of one price, money last. Kinds nobody knows are reported and make the price unpayable. */
     static List<Cost> costs(ConfigurationSection cost, Map<String, CostKind> kinds, List<String> problems, String where) {
-        if (cost == null) {
-            return List.of();
-        }
-        List<Cost> parts = new ArrayList<>();
-        boolean broken = false;
-        for (String key : cost.getKeys(false)) {
-            CostKind kind = kinds.get(key);
-            if (kind == null) {
-                problems.add(where + "." + key + ": this kind of price isn't supported (supported: " + String.join(", ", kinds.keySet())
-                        + "); it can't be paid until it is fixed");
-                broken = true;
-                continue;
-            }
-            int before = problems.size();
-            Cost c = kind.read(cost, problems, where);
-            if (c != null) {
-                parts.add(c);
-            }
-            broken |= c == null || problems.size() > before;
-        }
-        if (broken) {
-            // a price with a part that couldn't be read is never free (or cheaper than written): it can't be paid
-            parts.add(tw.sunlittown.turrets.upgrade.UnreadableCost.INSTANCE);
-        }
-        parts.sort(Comparator.comparingInt(Cost::order));
-        return List.copyOf(parts);
+        return tw.sunlittown.turrets.upgrade.Payments.read(cost, kinds, problems, where);
     }
 }
