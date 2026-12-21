@@ -213,6 +213,13 @@ public final class FakeGunPort implements GunPort {
         return true;
     }
 
+    @Override
+    public List<String> modelStrings(Player p, int slot, UUID gunId) {
+        ItemStack i = itemAt(p, slot);
+        GunStack s = i == null ? null : data.get(i);
+        return s == null || !s.gunId().equals(gunId) ? null : stringsOf(i);
+    }
+
     /** The custom model data strings an item carries now (as made: the look's model string, if any). */
     public List<String> stringsOf(ItemStack item) {
         List<String> set = modelStrings.get(item);

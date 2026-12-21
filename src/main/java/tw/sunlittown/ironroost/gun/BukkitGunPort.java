@@ -316,6 +316,17 @@ public final class BukkitGunPort implements GunPort {
     }
 
     @Override
+    public List<String> modelStrings(Player p, int slot, java.util.UUID gunId) {
+        ItemStack item = item(p.getInventory(), slot);
+        Optional<GunItemData.Read> read = read(item);
+        if (read.isEmpty() || !read.get().stack().gunId().equals(gunId)) {
+            return null;
+        }
+        ItemMeta meta = item.getItemMeta();
+        return meta.hasCustomModelDataComponent() ? List.copyOf(meta.getCustomModelDataComponent().getStrings()) : List.of();
+    }
+
+    @Override
     public boolean modelStrings(ItemStack item, List<String> strings) {
         if (item == null || item.isEmpty() || read(item).isEmpty()) {
             return false;

@@ -258,6 +258,14 @@ public interface GunPort {
         return false;
     }
 
+    /**
+     * The {@code custom_model_data} strings of the gun item in {@code slot} if that item is the gun with this id (an empty
+     * list when it has none), else null. Only read, to find a state model left on an item (G07b review).
+     */
+    default java.util.List<String> modelStrings(Player p, int slot, java.util.UUID gunId) {
+        return null;
+    }
+
     /** For a platform without guns: nobody holds one and nothing is made. */
     GunPort NONE = new GunPort() {
         public Optional<GunStack> held(Player p, Hand hand) { return Optional.empty(); }

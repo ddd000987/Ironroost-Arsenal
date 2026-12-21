@@ -618,8 +618,11 @@ public final class GunsCore {
      */
     private Held syncOffHand(Player p, Held main) {
         GunHolder mainHand = holder(p);
+        GunType offType = port().held(p, Hand.OFF).map(s -> registry.get(s.typeId())).orElse(null);
+        // both guns must allow it and the player may use both (design note): otherwise the main hand's gun keeps all
+        // its keys, its scope included, instead of losing the left click to a gun that can't fire
         boolean dual = main != null && settings.dualWield() && DualWieldSpec.allows(main.type())
-                && DualWieldSpec.allows(port().held(p, Hand.OFF).map(s -> registry.get(s.typeId())).orElse(null));
+                && DualWieldSpec.allows(offType) && mayUse(p, main.type()) && mayUse(p, offType);
         if (!dual) {
             GunHolder off = mainHand.offHandIfAny();
             if (off != null && off.holding()) {
@@ -1058,8 +1061,12 @@ public final class GunsCore {
         boolean on = settings.stateModels() && type != null && !consumed(type) && type.item().hasModel();
         String want = on ? stateOf(p, h, type) : "";
         String shown = h.shownState();
-        if (want.equals(shown) || (shown == null && !on)) {
-            h.shownState(shown == null ? "" : shown);
+        if (shown == null && !on) {
+            takeLeftoverStateOff(p, h, type); // a gun that left a hand while showing a state, before the setting went off
+            h.shownState("");
+            return;
+        }
+        if (want.equals(shown)) {
             return;
         }
         List<String> strings = modelStrings(type, want);
@@ -1067,6 +1074,20 @@ public final class GunsCore {
             port().modelStrings(p, h.slot(), h.gunId(), strings);
         }
         h.shownState(want);
+    }
+
+    /**
+     * With state models off, a gun just taken in hand may still carry one: it left a hand some way the server doesn't
+     * report (moved in the player's own inventory) while the setting was on. Only such an item is touched; one without a
+     * state string never is, so with the setting off from the start nothing is ever rewritten.
+     */
+    private void takeLeftoverStateOff(Player p, GunHolder h, GunType type) {
+        List<String> now = port().modelStrings(p, h.slot(), h.gunId());
+        if (now == null || now.size() < 2 || !STATES.contains(now.get(1))) {
+            return;
+        }
+        List<String> plain = modelStrings(type, "");
+        port().modelStrings(p, h.slot(), h.gunId(), plain != null ? plain : List.of(now.get(0)));
     }
 
     /** Takes the state models off the guns in both of a player's hands. */
