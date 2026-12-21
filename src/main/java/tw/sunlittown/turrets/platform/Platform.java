@@ -88,6 +88,14 @@ public interface Platform {
     /** Teleports a player to stand on top of the block. */
     void teleport(Player player, tw.sunlittown.turrets.model.BlockPos pos);
 
+    /**
+     * True when Ironroost may open a port of its own (the gun resource pack's web server, {@code delivery: self-host}).
+     * A real server may; the test platform doesn't unless a test asks, so tests never bind ports by accident.
+     */
+    default boolean mayOpenPorts() {
+        return true;
+    }
+
     /** True if a plugin of this name is installed and enabled (for /ir status). */
     default boolean hasPlugin(String name) {
         return false;

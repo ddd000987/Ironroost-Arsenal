@@ -18,7 +18,8 @@ import java.util.Locale;
  */
 public final class GunCommand {
 
-    public static final List<String> SUBCOMMANDS = List.of("help", "give", "list");
+    public static final List<String> SUBCOMMANDS = List.of("help", "give", "list", "pack");
+    public static final String PERM_PACK = "ironroost.gun.command.pack";
     public static final int MAX_GIVE = 64;
 
     private final GunsCore guns;
@@ -38,6 +39,7 @@ public final class GunCommand {
         switch (sub) {
             case "give" -> give(sender, label, rest);
             case "list" -> list(sender);
+            case "pack" -> pack(sender, label, rest);
             default -> help(sender, label);
         }
         return true;
@@ -50,6 +52,75 @@ public final class GunCommand {
         }
         if (s.hasPermission(GunsCore.PERM_GIVE)) {
             s.sendMessage(lang().get("gun.help.give", "label", label));
+        }
+        if (s.hasPermission(PERM_PACK)) {
+            s.sendMessage(lang().get("gun.help.pack", "label", label));
+        }
+    }
+
+    /** {@code /ir gun pack [status|rebuild]} (plan 6.6). */
+    private void pack(CommandSender s, String label, String[] args) {
+        if (!s.hasPermission(PERM_PACK)) {
+            lang().send(s, "command.no-permission");
+            return;
+        }
+        String sub = args.length == 0 ? "status" : args[0].toLowerCase(Locale.ROOT);
+        var pack = guns.pack();
+        switch (sub) {
+            case "status" -> {
+                var r = pack.report();
+                if (!r.enabled()) {
+                    lang().send(s, "gun.pack.switched-off");
+                    return;
+                }
+                lang().send(s, "gun.pack.status.header");
+                s.sendMessage(lang().get("gun.pack.status.file", "file", "plugins/Ironroost/" + tw.sunlittown.ironroost.gun.pack.GunPackService.FOLDER
+                        + "/" + tw.sunlittown.ironroost.gun.pack.PackBuilder.ZIP_NAME, "size", r.bytes() / 1024 + 1,
+                        "models", r.models()));
+                s.sendMessage(lang().get("gun.pack.status.sha1", "sha1", r.sha1() == null ? "-" : r.sha1()));
+                s.sendMessage(lang().get("gun.pack.status.delivery", "delivery", lang().get("gun.pack.delivery." + r.delivery().key())));
+                switch (r.delivery()) {
+                    case NONE -> s.sendMessage(lang().get("gun.pack.status.none-hint"));
+                    case URL -> s.sendMessage(lang().get("gun.pack.status.url", "url", r.address() == null || r.address().isEmpty() ? "-" : r.address()));
+                    case SELF_HOST -> {
+                        if (r.serving()) {
+                            s.sendMessage(lang().get("gun.pack.status.serving", "port", pack.servingPort(),
+                                    "address", r.address() == null ? lang().get("gun.pack.status.joined-address") : Component.text(r.address())));
+                        } else {
+                            s.sendMessage(lang().get("gun.pack.status.not-serving", "problem", r.serverProblem() == null ? "-" : r.serverProblem()));
+                        }
+                    }
+                }
+                if (r.players().isEmpty()) {
+                    s.sendMessage(lang().get("gun.pack.status.no-players"));
+                }
+                int failed = 0;
+                for (var e : r.players().entrySet()) {
+                    s.sendMessage(lang().get("gun.pack.status.player", "player", e.getKey(), "state", lang().get(e.getValue().langKey())));
+                    if (e.getValue() == tw.sunlittown.ironroost.gun.pack.PackState.FAILED) {
+                        failed++;
+                    }
+                }
+                if (failed > 0 && r.delivery() == tw.sunlittown.ironroost.gun.pack.Delivery.URL) {
+                    s.sendMessage(lang().get("gun.pack.status.url-mismatch"));
+                }
+            }
+            case "rebuild" -> {
+                var r = pack.rebuild();
+                if (!r.enabled()) {
+                    lang().send(s, "gun.pack.switched-off");
+                    return;
+                }
+                for (String w : r.warnings()) {
+                    s.sendMessage(Component.text(w));
+                }
+                if (r.changed()) {
+                    lang().send(s, "gun.pack.rebuilt", "sha1", pack.built().sha1Hex(), "count", r.resent());
+                } else {
+                    lang().send(s, "gun.pack.unchanged");
+                }
+            }
+            default -> lang().send(s, "gun.pack.usage", "label", label);
         }
     }
 
@@ -126,7 +197,8 @@ public final class GunCommand {
             String typed = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
             List<String> out = new ArrayList<>();
             for (String sub : SUBCOMMANDS) {
-                if (sub.equals("give") && !s.hasPermission(GunsCore.PERM_GIVE) || sub.equals("list") && !s.hasPermission(GunsCore.PERM_LIST)) {
+                if (sub.equals("give") && !s.hasPermission(GunsCore.PERM_GIVE) || sub.equals("list") && !s.hasPermission(GunsCore.PERM_LIST)
+                        || sub.equals("pack") && !s.hasPermission(PERM_PACK)) {
                     continue;
                 }
                 if (sub.startsWith(typed)) {
@@ -134,6 +206,10 @@ public final class GunCommand {
                 }
             }
             return out;
+        }
+        if (args[0].equalsIgnoreCase("pack") && s.hasPermission(PERM_PACK)) {
+            String typed = args[1].toLowerCase(Locale.ROOT);
+            return args.length == 2 ? List.of("status", "rebuild").stream().filter(x -> x.startsWith(typed)).toList() : List.of();
         }
         if (!args[0].equalsIgnoreCase("give") || !s.hasPermission(GunsCore.PERM_GIVE)) {
             return List.of();

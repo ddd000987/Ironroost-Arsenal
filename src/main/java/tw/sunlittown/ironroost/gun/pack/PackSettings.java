@@ -1,0 +1,93 @@
+package tw.sunlittown.ironroost.gun.pack;
+
+import org.bukkit.configuration.ConfigurationSection;
+import tw.sunlittown.ironroost.config.ConfigProblems;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
+
+/**
+ * config.yml {@code guns.resource-pack} (plan 6.6): whether Ironroost builds its resource pack and how players get
+ * it ({@code model-mode} is read by {@link tw.sunlittown.ironroost.gun.GunSettings}). Wrong values are reported and replaced by the default.
+ */
+public record PackSettings(boolean enabled, Delivery delivery, String url, String bind, int port, String publicAddress,
+                           boolean required, int sendDelayTicks, int packFormat, boolean assumeLoaded) {
+
+    public static final String PATH = "guns.resource-pack";
+    /**
+     * The resource pack format written to pack.mcmeta when none is set. Unverified for 26.4 (plan R10): a wrong
+     * number only makes the client show the pack as "made for another version"; it still loads.
+     */
+    public static final int DEFAULT_PACK_FORMAT = 104;
+    public static final int DEFAULT_PORT = 8163;
+
+    private static final Pattern MATERIAL = Pattern.compile("[a-z0-9_]+");
+
+    public static PackSettings defaults() {
+        return new PackSettings(true, Delivery.SELF_HOST, "", "0.0.0.0", DEFAULT_PORT, "", false, 20,
+                DEFAULT_PACK_FORMAT, false);
+    }
+
+    /** Reads {@code section} (the {@code guns.resource-pack} section; null = all defaults). */
+    public static PackSettings read(ConfigurationSection section, List<String> problems) {
+        PackSettings d = defaults();
+        if (section == null) {
+            return d;
+        }
+        String file = "config.yml";
+        String at = PATH + ".";
+        boolean enabled = section.getBoolean("enabled", d.enabled());
+
+        Delivery delivery = Delivery.of(section.getString("delivery", d.delivery().key()));
+        if (delivery == null) {
+            problems.add(ConfigProblems.format(file, at + "delivery", section.get("delivery"),
+                    "is not a way to send the pack (use none, url or self-host); self-host is used"));
+            delivery = d.delivery();
+        }
+        String url = section.getString("url", "").trim();
+        if (delivery == Delivery.URL && enabled && !url.toLowerCase(Locale.ROOT).matches("https?://.+")) {
+            problems.add(ConfigProblems.format(file, at + "url", url,
+                    "must be the http:// or https:// address where you uploaded Ironroost-pack.zip; nothing is sent until it is set"));
+        }
+        String bind = section.getString("self-host.bind", d.bind()).trim();
+        if (bind.isEmpty()) {
+            bind = d.bind();
+        }
+        int port = section.getInt("self-host.port", d.port());
+        if (port < 1 || port > 65535) {
+            problems.add(ConfigProblems.format(file, at + "self-host.port", section.getString("self-host.port"),
+                    "must be a port from 1 to 65535; " + d.port() + " is used"));
+            port = d.port();
+        }
+        String publicAddress = section.getString("self-host.public-address", "").trim();
+        while (publicAddress.endsWith("/")) {
+            publicAddress = publicAddress.substring(0, publicAddress.length() - 1);
+        }
+        if (!publicAddress.isEmpty() && !publicAddress.toLowerCase(Locale.ROOT).matches("https?://[^/\\s]+(/\\S*)?")) {
+            problems.add(ConfigProblems.format(file, at + "self-host.public-address", publicAddress,
+                    "must look like http://play.example.com:" + port + "; left empty, so the address each player joined with is used"));
+            publicAddress = "";
+        }
+        int delay = section.getInt("send-delay-ticks", d.sendDelayTicks());
+        if (delay < 0 || delay > 1200) {
+            problems.add(ConfigProblems.format(file, at + "send-delay-ticks", section.get("send-delay-ticks"),
+                    "must be from 0 to 1200; " + d.sendDelayTicks() + " is used"));
+            delay = d.sendDelayTicks();
+        }
+        // model-mode is read (and checked) with the other gun settings (GunSettings)
+        int format = section.getInt("pack-format", d.packFormat());
+        if (format < 1) {
+            problems.add(ConfigProblems.format(file, at + "pack-format", section.get("pack-format"),
+                    "must be a whole number above 0; " + d.packFormat() + " is used"));
+            format = d.packFormat();
+        }
+        return new PackSettings(enabled, delivery, url, bind, port, publicAddress, section.getBoolean("required", d.required()),
+                delay, format, section.getBoolean("assume-loaded", d.assumeLoaded()));
+    }
+
+    /** True for a base item id Ironroost can name a definition file after ({@code feather}, {@code iron_hoe} …). */
+    public static boolean validMaterial(String material) {
+        return material != null && MATERIAL.matcher(material).matches();
+    }
+}

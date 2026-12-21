@@ -42,13 +42,17 @@ scope:
 effects:
   shoot:
     sounds: ["entity.generic.explode 0.8 1.6"]
+    pack-sounds: ["ironroost:gun.shotgun.shoot 1.0 1.0"]
     particles: ["smoke 4 0.05"]
   empty:
     sounds: ["block.dispenser.fail 0.6 1.6"]
+    pack-sounds: ["ironroost:gun.shotgun.empty 1.0 1.0"]
   reload-start:
     sounds: []
+    pack-sounds: []
   reload-finish:
     sounds: ["block.piston.extend 0.4 1.6"]
+    pack-sounds: ["ironroost:gun.shotgun.reload-finish 1.0 1.0"]
   action-open:
     sounds: ["block.note_block.hat 0.5 0.8"]
   action-close:

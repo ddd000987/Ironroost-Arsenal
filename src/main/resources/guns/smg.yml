@@ -44,7 +44,13 @@ scope:
 effects:
   shoot:
     sounds: ["entity.firework_rocket.blast 0.8 1.6"]
+    pack-sounds: ["ironroost:gun.smg.shoot 1.0 1.0"]
     particles: ["smoke 1 0.02"]
   empty:
     sounds: ["block.dispenser.fail 0.6 1.6"]
+    pack-sounds: ["ironroost:gun.smg.empty 1.0 1.0"]
+  reload-start:
+    pack-sounds: ["ironroost:gun.smg.reload-start 1.0 1.0"]
+  reload-finish:
+    pack-sounds: ["ironroost:gun.smg.reload-finish 1.0 1.0"]
 durability: 0

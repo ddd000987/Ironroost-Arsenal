@@ -208,14 +208,18 @@ guns:
   # default) and hear vanilla sounds; guns work the same.
   resource-pack:
     enabled: true
-    # none = you merge plugins/Ironroost/resourcepack/Ironroost-pack.zip into your own server pack;
-    # url = you upload the zip somewhere players can download it (set url); self-host = Ironroost serves it (set self-host)
-    delivery: none
+    # The pack is built at plugins/Ironroost/resourcepack/Ironroost-pack.zip on every start and reload. Files you put in
+    # plugins/Ironroost/resourcepack/overrides/ replace the built-in ones with the same path (or add new ones).
+    # self-host = Ironroost serves the zip itself on its own port (open that port on your host);
+    # url = you upload the zip somewhere players can download it directly (set url, upload again after every change);
+    # none = you merge the zip's files into your own server resource pack (Ironroost sends nothing)
+    delivery: self-host
     url: ""
     self-host:
       bind: 0.0.0.0
       port: 8163
-      # The address players reach, for example http://play.example.com:8163
+      # The address players download from, for example http://play.example.com:8163
+      # Empty = the address each player joined the server with, on the port above
       public-address: ""
     # true = players who decline the pack are disconnected (the client does it)
     required: false

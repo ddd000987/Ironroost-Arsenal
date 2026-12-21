@@ -1134,6 +1134,7 @@ gun:
     header: "<gold>Ironroost 槍械指令："
     list: "<yellow>/<label> list</yellow> <gray>這個伺服器的槍"
     give: "<yellow>/<label> give <玩家> <槍> [數量]</yellow> <gray>給槍（彈匣是滿的）"
+    pack: "<yellow>/<label> pack [status|rebuild]</yellow> <gray>槍械資源包：誰有載入，或重新產生"
   list:
     none: "<gray>還沒有設定任何槍（在 guns/ 加檔案）。"
     header: "<gold>槍械（<count> 種）："
@@ -1164,6 +1165,37 @@ gun:
     no-economy: "<red>這把槍用金錢裝彈，但伺服器沒有經濟插件。"
     switched: "<yellow>子彈：<white><ammo>"
     switched-back: "<yellow>子彈：<white><ammo></white> <gray>（<amount> 個 <old><gray> 已放回背包）"
+  pack:
+    prompt: "<gold>這個伺服器的槍有自己的模型和音效。</gold> <gray>不載入的話槍會顯示成普通物品，功能一樣。"
+    fallback: "<gray>你沒有載入槍械資源包：槍會顯示成普通物品、聽到原版音效，其他功能都一樣。"
+    switched-off: "<gray>槍械資源包已關閉（config.yml 的 guns.resource-pack.enabled）。"
+    usage: "<red>用法：/<label> pack [status|rebuild]"
+    rebuilt: "<green>資源包已重新產生（SHA-1 <sha1>），已重新送給 <count> 位玩家。"
+    unchanged: "<gray>資源包內容沒變，沒有重新送出。"
+    delivery:
+      none: "none（把 zip 合併進你自己的伺服器資源包）"
+      url: "url（玩家從你設定的網址下載）"
+      self-host: "self-host（由 Ironroost 自己提供下載）"
+    status:
+      header: "<gold>槍械資源包："
+      file: "<gray>檔案：<white><file></white>（<size> KB，<models> 個槍模型）"
+      sha1: "<gray>SHA-1：<white><sha1>"
+      delivery: "<gray>送包方式：<white><delivery>"
+      none-hint: "<gray>Ironroost 不送包。請把 zip 裡的檔案放進你的伺服器資源包；確定每位玩家都有的話，設定 assume-loaded: true。"
+      url: "<gray>網址：<white><url></white> <gray>（每次更新後都要重新上傳，SHA-1 必須一致）"
+      url-mismatch: "<yellow>有玩家載入失敗。請確認網址上的檔案是目前這一版（SHA-1 相同）。"
+      serving: "<gray>正在提供下載：連接埠 <white><port></white>，網址 <white><address>"
+      joined-address: "每位玩家連線時用的位址"
+      not-serving: "<red>沒有提供下載：<problem>。玩家會看到槍顯示成普通物品。"
+      no-players: "<gray>沒有玩家在線上。"
+      player: "<gray>- <white><player></white>：<state>"
+    state:
+      not-sent: "<gray>還沒送出"
+      sent: "<yellow>已送出，等待客戶端回應"
+      loaded: "<green>已載入"
+      declined: "<red>拒絕（普通物品、原版音效）"
+      failed: "<red>載入失敗（普通物品、原版音效）"
+      discarded: "<gray>客戶端已移除"
 # 內建槍的名稱（和一行說明）：槍檔沒設 display-name（或 lore）時使用
 gun-types:
   rifle:

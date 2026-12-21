@@ -79,6 +79,7 @@ public final class GunsCore {
     private GunSettings settings = GunSettings.DEFAULTS;
     private final GunFiring firing;
     private final GunReloading reloading;
+    private final tw.sunlittown.ironroost.gun.pack.GunPackService pack;
     private Runnable stopTick = () -> { };
     private boolean running;
     private long ticks;
@@ -94,6 +95,7 @@ public final class GunsCore {
         this.firing = new GunFiring(this, random);
         this.reloading = new GunReloading(this, new tw.sunlittown.ironroost.gun.reload.PlatformAmmoPouch(platform,
                 turrets.ammo()));
+        this.pack = new tw.sunlittown.ironroost.gun.pack.GunPackService(platform, turrets::lang, clock::now);
         registerParts();
         registerHandlers();
         turrets.extraFiles.add(this::readFiles);
@@ -104,6 +106,7 @@ public final class GunsCore {
         addPart(tw.sunlittown.ironroost.gun.damage.DamageSpec.PART); // G02
         addPart(ShotEffects.PART);                                    // G02
         addPart(ReloadEffects.PART);                                  // G03
+        addPart(PackSounds.PART);                                     // G04R
     }
 
     /** Who carries out each action. Later phases replace the {@link GunActionHandler#NOT_YET}s, one per line. */
@@ -145,6 +148,8 @@ public final class GunsCore {
     /** Shooting: fire modes, bullets, hits (G02). */
     public GunFiring firing() { return firing; }
     public GunReloading reloading() { return reloading; }
+    /** Ironroost's resource pack for the guns (G04R). */
+    public tw.sunlittown.ironroost.gun.pack.GunPackService pack() { return pack; }
     public boolean running() { return running; }
     public Lang lang() { return turrets.lang(); }
 
@@ -179,7 +184,24 @@ public final class GunsCore {
         warnAmmoTooBig(types, ammo, found);
         GunSettings next = GunSettings.read(config.getConfigurationSection("guns"), found);
         GunCombatSettings combat = GunCombatSettings.read(config.getConfigurationSection("guns"), bundledHitboxes(), found);
-        return () -> apply(types, next, combat);
+        var packNext = pack.prepare(config.getConfigurationSection("guns.resource-pack"), next.modelMode(), packModels(types), found);
+        return () -> {
+            apply(types, next, combat);
+            pack.active(next.enabled());
+            pack.apply(packNext);
+        };
+    }
+
+    /** The looks the guns need in the resource pack: every gun with a model, on its base item. */
+    static List<tw.sunlittown.ironroost.gun.pack.PackModel> packModels(Map<String, GunType> types) {
+        List<tw.sunlittown.ironroost.gun.pack.PackModel> out = new ArrayList<>();
+        for (GunType t : types.values()) {
+            if (t.item().hasModel()) {
+                out.add(new tw.sunlittown.ironroost.gun.pack.PackModel(t.item().model(),
+                        t.item().material().toLowerCase(java.util.Locale.ROOT)));
+            }
+        }
+        return out;
     }
 
     /** An ammo kind worth more rounds than a gun's magazine (or one load step) holds can never be loaded into it. */
@@ -257,6 +279,7 @@ public final class GunsCore {
         stopTick.run();
         stopTick = () -> { };
         firing.stopAll();
+        pack.stop();
         for (Player p : platform.onlinePlayers()) {
             writeBack(p);
             port().setZoom(p, 0);
@@ -267,6 +290,7 @@ public final class GunsCore {
 
     public void playerJoined(Player p) {
         holder(p);
+        pack.playerJoined(p);
     }
 
     /** The player leaves (or moves to another server): their magazines are written to the items first (plan 8). */
@@ -277,6 +301,7 @@ public final class GunsCore {
             holders.remove(p.getUniqueId());
         }
         identities.forget(p.getUniqueId());
+        pack.playerLeft(p.getUniqueId());
     }
 
     /**
@@ -285,6 +310,7 @@ public final class GunsCore {
      */
     void tick() {
         ticks++;
+        pack.tick();
         if (!nextTick.isEmpty()) {
             List<Runnable> now = new ArrayList<>(nextTick);
             nextTick.clear();
@@ -324,6 +350,38 @@ public final class GunsCore {
             long since = h.lastShotTick() == Long.MIN_VALUE ? idle : now - h.lastShotTick();
             if (since >= idle && (since - idle) % idle == 0) {
                 writeBack(p);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ sounds
+
+    /**
+     * Plays a gun's {@code effect} sounds at {@code at} (plan 6.6): players who loaded Ironroost's resource pack hear the
+     * effect's {@code pack-sounds}, everyone else its vanilla {@code sounds}. While nobody has the pack (or the effect
+     * has no pack sounds) the vanilla sounds play the usual way, as one sound in the world.
+     */
+    public void sound(GunType type, String effect, org.bukkit.Location at, List<ShotEffects.Sound> vanilla) {
+        PackSounds ps = type.part(PackSounds.class);
+        List<ShotEffects.Sound> packed = ps == null ? null : ps.of(effect);
+        if (packed == null || !pack.anyPackSounds()) {
+            for (ShotEffects.Sound s : vanilla) {
+                platform.visuals().sound(at, s.name(), s.volume(), s.pitch());
+            }
+            return;
+        }
+        for (Player p : platform.onlinePlayers()) {
+            org.bukkit.Location where = p.getLocation();
+            if (where == null || where.getWorld() != at.getWorld()) {
+                continue;
+            }
+            List<ShotEffects.Sound> chosen = pack.usesPackSounds(p.getUniqueId()) ? packed : vanilla;
+            double d2 = where.distanceSquared(at);
+            for (ShotEffects.Sound s : chosen) {
+                double range = 16 * Math.max(1.0, s.volume()); // how far the client hears a sound of this volume
+                if (d2 <= range * range) {
+                    p.playSound(at, s.name(), s.volume(), s.pitch());
+                }
             }
         }
     }

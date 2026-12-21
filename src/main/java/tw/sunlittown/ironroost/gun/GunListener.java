@@ -167,6 +167,12 @@ public final class GunListener implements Listener {
         guns.died(e.getPlayer(), e.getDrops());
     }
 
+    /** A client's answer about a resource pack: Ironroost's own pack decides which gun sounds the player hears. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPackStatus(org.bukkit.event.player.PlayerResourcePackStatusEvent e) {
+        guns.pack().statusChanged(e.getPlayer(), e.getID(), e.getStatus());
+    }
+
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent e) {
         guns.playerJoined(e.getPlayer());

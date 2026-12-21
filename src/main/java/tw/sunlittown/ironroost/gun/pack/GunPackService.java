@@ -1,0 +1,400 @@
+package tw.sunlittown.ironroost.gun.pack;
+
+import net.kyori.adventure.resource.ResourcePackInfo;
+import net.kyori.adventure.resource.ResourcePackRequest;
+import net.kyori.adventure.text.Component;
+import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerResourcePackStatusEvent;
+import tw.sunlittown.ironroost.gun.ModelMode;
+import tw.sunlittown.turrets.config.Lang;
+import tw.sunlittown.turrets.platform.Platform;
+
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.LongSupplier;
+import java.util.function.Supplier;
+
+/**
+ * Ironroost's gun resource pack at run time (plan 6.6): builds {@code plugins/Ironroost/resourcepack/Ironroost-pack.zip}
+ * on start and reload, serves it ({@code self-host}) or points players at it ({@code url}), sends it a little after
+ * they join, keeps each player's answer, and says per player whether the guns' pack sounds or vanilla sounds play.
+ * The pack is added next to any other server pack (it has its own fixed id and never replaces the others).
+ */
+public final class GunPackService {
+
+    /** Ironroost's pack id: the same on every server, so a client keeps one copy and a resend replaces it. */
+    public static final UUID PACK_ID = UUID.nameUUIDFromBytes("ironroost:guns-resource-pack".getBytes(StandardCharsets.UTF_8));
+    public static final String FOLDER = "resourcepack";
+    public static final String OVERRIDES = "overrides";
+
+    /** What {@link #prepare} worked out, put in use by {@link #apply}. */
+    public record Prepared(PackSettings settings, ModelMode mode, List<PackModel> models, PackBuilder.Result built) {
+    }
+
+    /** {@code /ir gun pack status}. */
+    public record Report(boolean enabled, Delivery delivery, String sha1, int bytes, int models, String address,
+                         boolean serving, String serverProblem, Map<String, PackState> players) {
+    }
+
+    private final Platform platform;
+    private final Supplier<Lang> lang;
+    private final LongSupplier now;
+    private final Map<UUID, PackState> states = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> due = new LinkedHashMap<>();
+    private final Set<UUID> told = new HashSet<>();
+    private volatile PackSettings settings = PackSettings.defaults();
+    private ModelMode mode = ModelMode.CUSTOM_MODEL_DATA;
+    private List<PackModel> models = List.of();
+    private volatile PackBuilder.Result built;
+    private SelfHostServer server;
+    private String serverProblem;
+    private boolean warnedNoAddress;
+    private boolean active = true;
+
+    public GunPackService(Platform platform, Supplier<Lang> lang, LongSupplier now) {
+        this.platform = platform;
+        this.lang = lang;
+        this.now = now;
+    }
+
+    public Path folder() {
+        return platform.dataFolder().resolve(FOLDER);
+    }
+
+    public Path zipFile() {
+        return folder().resolve(PackBuilder.ZIP_NAME);
+    }
+
+    // ------------------------------------------------------------------ building
+
+    /**
+     * Reads the settings and builds the pack in memory, with the other files of a start or reload: problems and the
+     * build's warnings go to {@code found}. Nothing is written or sent until {@link #apply}.
+     */
+    public Prepared prepare(org.bukkit.configuration.ConfigurationSection section, ModelMode mode, List<PackModel> models,
+                            List<String> found) {
+        PackSettings next = PackSettings.read(section, found);
+        if (!next.enabled()) {
+            return new Prepared(next, mode, models, null);
+        }
+        PackBuilder.Result result = build(next, mode, models, found);
+        return new Prepared(next, mode, models, result);
+    }
+
+    private PackBuilder.Result build(PackSettings s, ModelMode mode, List<PackModel> models, List<String> found) {
+        List<String> warnings = new ArrayList<>();
+        Map<String, byte[]> builtIn = PackBuilder.builtIn(platform::resource);
+        if (builtIn.isEmpty()) {
+            warnings.add("The built-in resource pack files are missing from the plugin jar; the pack only has your overrides");
+        }
+        Map<String, byte[]> overrides = PackBuilder.overrides(folder().resolve(OVERRIDES), warnings);
+        PackBuilder.Result r = PackBuilder.build(builtIn, overrides, s, mode, models);
+        warnings.addAll(r.warnings());
+        for (String w : warnings) {
+            found.add("Resource pack: " + w);
+        }
+        return r;
+    }
+
+    /**
+     * Puts a prepared pack in use: writes the zip (only when it changed), starts, moves or stops the web server, and
+     * sends the new pack to everyone who had the old one when its SHA-1 changed.
+     */
+    public void apply(Prepared p) {
+        String before = built == null ? null : built.sha1Hex();
+        Delivery beforeDelivery = settings.delivery();
+        settings = p.settings();
+        mode = p.mode();
+        models = List.copyOf(p.models());
+        built = p.built();
+        warnedNoAddress = false;
+        if (built != null) {
+            try {
+                PackBuilder.write(zipFile(), built.bytes());
+            } catch (IOException e) {
+                platform.logger().warning("Could not write " + zipFile() + " (" + e.getMessage() + "); the pack is still served from memory");
+            }
+        }
+        server();
+        if (!sending()) {
+            due.clear();
+            return;
+        }
+        boolean changed = before != null && built != null && !before.equals(built.sha1Hex());
+        for (Player pl : platform.onlinePlayers()) {
+            PackState st = states.getOrDefault(pl.getUniqueId(), PackState.NOT_SENT);
+            if (st == PackState.NOT_SENT || beforeDelivery == Delivery.NONE) {
+                due.putIfAbsent(pl.getUniqueId(), now.getAsLong() + settings.sendDelayTicks());
+            } else if (changed && (st == PackState.LOADED || st == PackState.SENT)) {
+                send(pl);
+            }
+        }
+    }
+
+    /** {@code /ir gun pack rebuild}: builds again from the files (the overrides may have changed). Returns the warnings. */
+    public RebuildResult rebuild() {
+        if (!settings.enabled()) {
+            return new RebuildResult(false, false, List.of(), 0);
+        }
+        List<String> warnings = new ArrayList<>();
+        PackBuilder.Result r = build(settings, mode, models, warnings);
+        boolean changed = built == null || !built.sha1Hex().equals(r.sha1Hex());
+        int resent = 0;
+        if (changed) {
+            List<UUID> had = states.entrySet().stream()
+                    .filter(e -> e.getValue() == PackState.LOADED || e.getValue() == PackState.SENT).map(Map.Entry::getKey).toList();
+            apply(new Prepared(settings, mode, models, r));
+            if (sending()) {
+                for (UUID id : had) {
+                    if (platform.player(id) != null && states.get(id) == PackState.SENT) {
+                        resent++;
+                    }
+                }
+            }
+        }
+        return new RebuildResult(true, changed, warnings, resent);
+    }
+
+    public record RebuildResult(boolean enabled, boolean changed, List<String> warnings, int resent) {
+    }
+
+    private void server() {
+        boolean want = active && settings.enabled() && settings.delivery() == Delivery.SELF_HOST && built != null;
+        if (server != null && (!want || !server.listensOn(settings.bind(), settings.port()))) {
+            server.stop();
+            server = null;
+        }
+        if (!want) {
+            serverProblem = null;
+            return;
+        }
+        if (server == null && !platform.mayOpenPorts()) {
+            serverProblem = "this platform may not open ports";
+            return;
+        }
+        if (server == null) {
+            try {
+                server = SelfHostServer.start(settings.bind(), settings.port(), () -> {
+                    PackBuilder.Result b = built;
+                    return b == null ? null : b.bytes();
+                });
+                serverProblem = null;
+                platform.logger().info("Serving the gun resource pack on " + settings.bind() + ":" + settings.port());
+            } catch (IOException | RuntimeException | LinkageError e) {
+                serverProblem = e instanceof LinkageError ? "this Java has no jdk.httpserver module"
+                        : e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                platform.logger().warning("config.yml guns.resource-pack.self-host: could not listen on " + settings.bind() + ":"
+                        + settings.port() + " (" + serverProblem + "). The pack is not sent; players see the guns as plain items."
+                        + " Free the port or pick another, use delivery: url, or merge the zip into your own pack (delivery: none)");
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ players
+
+    /** True when Ironroost sends the pack itself (url, or self-host with the server running). */
+    public boolean sending() {
+        if (!active || !settings.enabled() || built == null) {
+            return false;
+        }
+        return switch (settings.delivery()) {
+            case NONE -> false;
+            case URL -> settings.url().toLowerCase(java.util.Locale.ROOT).matches("https?://.+");
+            case SELF_HOST -> server != null;
+        };
+    }
+
+    /** Guns switched on or off (config.yml {@code guns.enabled}): off sends nothing and serves nothing. */
+    public void active(boolean on) {
+        if (active != on) {
+            active = on;
+            server();
+            if (!on) {
+                due.clear();
+            }
+        }
+    }
+
+    public void playerJoined(Player p) {
+        states.put(p.getUniqueId(), PackState.NOT_SENT);
+        told.remove(p.getUniqueId());
+        if (sending()) {
+            due.put(p.getUniqueId(), now.getAsLong() + settings.sendDelayTicks());
+        }
+    }
+
+    public void playerLeft(UUID player) {
+        states.remove(player);
+        due.remove(player);
+        told.remove(player);
+    }
+
+    /** Sends the pack to players whose delay ran out. Called every tick by the guns' tick. */
+    public void tick() {
+        if (due.isEmpty()) {
+            return;
+        }
+        long t = now.getAsLong();
+        List<UUID> ready = new ArrayList<>();
+        due.forEach((id, at) -> {
+            if (at <= t) {
+                ready.add(id);
+            }
+        });
+        for (UUID id : ready) {
+            due.remove(id);
+            Player p = platform.player(id);
+            if (p != null && sending()) {
+                send(p);
+            }
+        }
+    }
+
+    /** The address this player's client downloads from, or null when there is none to give. */
+    public String address(Player p) {
+        PackBuilder.Result b = built;
+        if (b == null) {
+            return null;
+        }
+        return switch (settings.delivery()) {
+            case NONE -> null;
+            case URL -> settings.url();
+            case SELF_HOST -> {
+                String base = settings.publicAddress();
+                if (base.isEmpty()) {
+                    InetSocketAddress joined = p == null ? null : p.getVirtualHost();
+                    String host = joined == null ? null : joined.getHostString();
+                    if (host == null || host.isBlank()) {
+                        yield null;
+                    }
+                    if (host.contains(":") && !host.startsWith("[")) {
+                        host = "[" + host + "]"; // an IPv6 address
+                    }
+                    base = "http://" + host + ":" + settings.port();
+                }
+                // the query only makes the address change with the content; the server ignores it
+                yield base + SelfHostServer.PATH + "?v=" + b.sha1Hex().substring(0, 12);
+            }
+        };
+    }
+
+    private void send(Player p) {
+        String address = address(p);
+        if (address == null) {
+            if (!warnedNoAddress) {
+                warnedNoAddress = true;
+                platform.logger().warning("config.yml guns.resource-pack.self-host.public-address is empty and " + p.getName()
+                        + "'s client didn't say which address it joined with, so the pack can't be sent to them. Set public-address");
+            }
+            return;
+        }
+        URI uri;
+        try {
+            uri = URI.create(address);
+        } catch (IllegalArgumentException e) {
+            platform.logger().warning("Resource pack address '" + address + "' is not a valid address; the pack is not sent");
+            return;
+        }
+        Component prompt = lang.get().get("gun.pack.prompt");
+        p.sendResourcePacks(ResourcePackRequest.resourcePackRequest()
+                .packs(ResourcePackInfo.resourcePackInfo(PACK_ID, uri, built.sha1Hex()))
+                .prompt(prompt)
+                .required(settings.required())
+                .replace(false)
+                .build());
+        states.put(p.getUniqueId(), PackState.SENT);
+    }
+
+    /** A client's answer about a pack; answers about other packs are ignored. */
+    public void statusChanged(Player p, UUID pack, PlayerResourcePackStatusEvent.Status status) {
+        if (!PACK_ID.equals(pack)) {
+            return;
+        }
+        PackState st = PackState.of(status);
+        if (st == null) {
+            return;
+        }
+        states.put(p.getUniqueId(), st);
+        if (st.fellBack() && told.add(p.getUniqueId())) {
+            lang.get().send(p, "gun.pack.fallback");
+        }
+    }
+
+    public PackState state(UUID player) {
+        return states.getOrDefault(player, PackState.NOT_SENT);
+    }
+
+    /**
+     * Whether this player hears the pack's sounds ({@code pack-sounds}) instead of the vanilla ones. With
+     * {@code delivery: none} Ironroost can't know, so it goes by {@code assume-loaded}.
+     */
+    public boolean usesPackSounds(UUID player) {
+        if (!settings.enabled() || built == null) {
+            return false;
+        }
+        if (settings.delivery() == Delivery.NONE) {
+            return settings.assumeLoaded();
+        }
+        return states.get(player) == PackState.LOADED;
+    }
+
+    /** True when at least one online player hears pack sounds (otherwise sounds play the plain way, to everyone). */
+    public boolean anyPackSounds() {
+        if (!settings.enabled() || built == null) {
+            return false;
+        }
+        if (settings.delivery() == Delivery.NONE) {
+            return settings.assumeLoaded();
+        }
+        return states.containsValue(PackState.LOADED);
+    }
+
+    public Report report() {
+        Map<String, PackState> players = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        for (Player p : platform.onlinePlayers()) {
+            players.put(p.getName(), state(p.getUniqueId()));
+        }
+        PackBuilder.Result b = built;
+        String address = switch (settings.delivery()) {
+            case NONE -> null;
+            case URL -> settings.url();
+            case SELF_HOST -> settings.publicAddress().isEmpty() ? null : settings.publicAddress() + SelfHostServer.PATH;
+        };
+        return new Report(settings.enabled(), settings.delivery(), b == null ? null : b.sha1Hex(), b == null ? 0 : b.bytes().length,
+                b == null ? 0 : b.models().size(), address, server != null, serverProblem, players);
+    }
+
+    public PackSettings settings() {
+        return settings;
+    }
+
+    /** The pack in use (null when switched off). */
+    public PackBuilder.Result built() {
+        return built;
+    }
+
+    /** The port the web server really listens on (-1 when it isn't running). */
+    public int servingPort() {
+        return server == null ? -1 : server.port();
+    }
+
+    /** Stops the web server (the plugin stopping). */
+    public void stop() {
+        if (server != null) {
+            server.stop();
+            server = null;
+        }
+        due.clear();
+    }
+}

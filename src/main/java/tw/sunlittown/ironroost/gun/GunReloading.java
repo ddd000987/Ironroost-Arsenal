@@ -116,7 +116,7 @@ public final class GunReloading {
         h.setFiring(false);
         h.setBurst(0, 0);
         h.setReloading(true, now + estimate(r, room));
-        play(p, effects(type).start());
+        play(p, type, "reload-start", effects(type).start());
         bar(p, "gun.reload.started", "gun", core.name(type));
         begin(p, h, type, job, now);
         return Start.STARTED;
@@ -184,9 +184,9 @@ public final class GunReloading {
     private void startPhase(Player p, GunHolder h, GunType type, ReloadJob job, ReloadPhase phase) {
         if (phase == ReloadPhase.OPEN) {
             h.setActionOpen(job.gunId(), true);
-            play(p, effects(type).open());
+            play(p, type, "action-open", effects(type).open());
         } else if (phase == ReloadPhase.CLOSE) {
-            play(p, effects(type).close());
+            play(p, type, "action-close", effects(type).close());
         }
     }
 
@@ -243,7 +243,7 @@ public final class GunReloading {
         if (job.kind() == ReloadJob.Kind.RELOAD) {
             GunStack s = h.current();
             if (job.loaded() > 0 && s != null) {
-                play(p, effects(type).finish());
+                play(p, type, "reload-finish", effects(type).finish());
                 bar(p, "gun.reload.done", "gun", core.name(type), "rounds", s.magazine(), "magazine",
                         type.reload().magazine());
             }
@@ -432,7 +432,7 @@ public final class GunReloading {
         if (back > 0) {
             pouch.give(p, old, back);
         }
-        play(p, effects(type).ammoSwitch());
+        play(p, type, "ammo-switch", effects(type).ammoSwitch());
         AmmoItem kind = catalog().get(next);
         Component name = kind == null ? Component.text(next) : ammoName(kind);
         if (back > 0) {
@@ -461,17 +461,12 @@ public final class GunReloading {
         return e == null ? ReloadEffects.NONE : e;
     }
 
-    private void play(Player p, List<ShotEffects.Sound> sounds) {
-        if (sounds.isEmpty()) {
-            return;
-        }
+    private void play(Player p, GunType type, String effect, List<ShotEffects.Sound> sounds) {
         Location at = p.getLocation();
         if (at == null) {
             return;
         }
-        for (ShotEffects.Sound s : sounds) {
-            core.platform().visuals().sound(at, s.name(), s.volume(), s.pitch());
-        }
+        core.sound(type, effect, at, sounds);
     }
 
     private void bar(Player p, String key, Object... placeholders) {

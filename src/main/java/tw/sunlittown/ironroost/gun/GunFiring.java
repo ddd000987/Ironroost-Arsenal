@@ -243,9 +243,7 @@ public final class GunFiring {
             return true;
         }
         ShotEffects fx = effects(type);
-        for (ShotEffects.Sound s : fx.shoot()) {
-            core.platform().visuals().sound(eye, s.name(), s.volume(), s.pitch());
-        }
+        core.sound(type, "shoot", eye, fx.shoot());
         for (ShotEffects.Particle s : fx.shootParticles()) {
             core.platform().visuals().particle(eye.clone().add(eye.getDirection().multiply(0.6)), s.name(), s.count(),
                     s.spread());
@@ -281,9 +279,7 @@ public final class GunFiring {
         }
         h.setLastShotTick(now);
         Location at = p.getLocation();
-        for (ShotEffects.Sound s : effects(type).empty()) {
-            core.platform().visuals().sound(at, s.name(), s.volume(), s.pitch());
-        }
+        core.sound(type, "empty", at, effects(type).empty());
         p.sendActionBar(core.lang().get("gun.empty", "gun", core.name(type)));
     }
 

@@ -68,6 +68,7 @@ final class GunWorld {
      */
     GunWorld(Path dir, List<String[]> files, boolean bundled) {
         platform = new FakePlatform(dir);
+        platform.opensPorts = Boolean.TRUE.equals(PackWorld.OPEN_PORTS.get());
         if (!bundled) {
             try {
                 Files.createDirectories(dir.resolve("data"));

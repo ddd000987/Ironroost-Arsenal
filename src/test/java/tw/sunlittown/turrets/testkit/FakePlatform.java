@@ -60,6 +60,11 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
      */
     public final Logger logger = Logger.getAnonymousLogger();
     public final List<String> warnings = new ArrayList<>();
+    /** Whether the gun resource pack's web server may listen (off: tests never bind ports unless they ask). */
+    public boolean opensPorts;
+
+    @Override
+    public boolean mayOpenPorts() { return opensPorts; }
     public final Path dataFolder;
     public final Map<BlockPos, String> blocks = new HashMap<>();
     public final Set<String> unloadedChunks = new HashSet<>();

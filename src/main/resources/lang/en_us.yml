@@ -1134,6 +1134,7 @@ gun:
     header: "<gold>Ironroost gun commands:"
     list: "<yellow>/<label> list</yellow> <gray>the guns on this server"
     give: "<yellow>/<label> give <player> <gun> [amount]</yellow> <gray>give guns (full magazine)"
+    pack: "<yellow>/<label> pack [status|rebuild]</yellow> <gray>the guns' resource pack: who has it, or build it again"
   list:
     none: "<gray>No guns are set up yet (add files to guns/)."
     header: "<gold>Guns (<count>):"
@@ -1164,6 +1165,37 @@ gun:
     no-economy: "<red>This gun loads with money, but the server has no economy plugin."
     switched: "<yellow>Ammo: <white><ammo>"
     switched-back: "<yellow>Ammo: <white><ammo></white> <gray>(<amount> × <old><gray> back in your inventory)"
+  pack:
+    prompt: "<gold>This server's guns have their own models and sounds.</gold> <gray>Without the pack they look like plain items and work the same."
+    fallback: "<gray>You're playing without the guns' resource pack: guns look like plain items and use vanilla sounds. Everything else works the same."
+    switched-off: "<gray>The guns' resource pack is switched off (config.yml guns.resource-pack.enabled)."
+    usage: "<red>Use: /<label> pack [status|rebuild]"
+    rebuilt: "<green>Resource pack rebuilt (SHA-1 <sha1>). Sent again to <count> player(s)."
+    unchanged: "<gray>The resource pack is unchanged; nothing was sent again."
+    delivery:
+      none: "none (merge the zip into your own server pack)"
+      url: "url (players download it from your address)"
+      self-host: "self-host (Ironroost serves it)"
+    status:
+      header: "<gold>Guns' resource pack:"
+      file: "<gray>File: <white><file></white> (<size> KB, <models> gun model(s))"
+      sha1: "<gray>SHA-1: <white><sha1>"
+      delivery: "<gray>Sent by: <white><delivery>"
+      none-hint: "<gray>Ironroost sends nothing. Put the zip's files into your server pack; set assume-loaded: true if every player has them."
+      url: "<gray>Address: <white><url></white> <gray>(upload the file again after every change: the SHA-1 must match)"
+      url-mismatch: "<yellow>Some players failed to load the pack. Check that the file at the address is the current one (same SHA-1)."
+      serving: "<gray>Serving on port <white><port></white> at <white><address>"
+      joined-address: "the address each player joined with"
+      not-serving: "<red>Not serving: <problem>. Players see the guns as plain items."
+      no-players: "<gray>No players online."
+      player: "<gray>- <white><player></white>: <state>"
+    state:
+      not-sent: "<gray>not sent yet"
+      sent: "<yellow>sent, waiting for the client"
+      loaded: "<green>loaded"
+      declined: "<red>declined (plain items, vanilla sounds)"
+      failed: "<red>failed to load (plain items, vanilla sounds)"
+      discarded: "<gray>dropped by the client"
 # Names (and a line of description) of the bundled guns, used when the gun's file sets no display-name (or lore)
 gun-types:
   rifle:
