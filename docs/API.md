@@ -163,6 +163,10 @@ pressed again. `GunHitEvent` comes before the server's own damage event, where a
 their say; `gunType()` is the gun that fired, which may no longer be the one in hand when a slow bullet or a grenade
 lands.
 
+A player holding two guns (dual wielding, `dual-wield: true` in both gun files) fires each through the same path:
+`GunShootEvent` and `GunReloadEvent` come for the off hand's gun too, with that gun in `gun()`. `heldGun(Player)` and
+the `%ironroost_gun_…%` placeholders stay about the main hand's gun.
+
 ```java
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
