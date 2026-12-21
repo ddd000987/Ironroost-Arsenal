@@ -28,11 +28,86 @@ import java.util.Set;
  * @param blocks       what it does to blocks (only when config.yml {@code guns.block-damage} is true)
  * @param explodeSounds vanilla sounds of the blast ({@code effects.explode.sounds})
  * @param particles     particles of the blast ({@code effects.explode.particles})
+ * @param effects       effects given to whoever the blast reaches, for a share of their time equal to their exposure
+ *                      (a flashbang; G07)
+ * @param cluster       bomblets thrown out when it goes off (a cluster grenade; G07)
+ * @param airstrike     it marks a spot instead of exploding: bombs of this explosion fall there (G07)
  */
 public record ExplosionSpec(boolean enabled, ExplosionShape shape, Exposure exposure, double damage, String damageType,
                             double knockback, int fireTicks, boolean ownerImmune, Detonation detonation,
                             BlockDamage blocks, List<ShotEffects.Sound> explodeSounds,
-                            List<ShotEffects.Particle> particles) {
+                            List<ShotEffects.Particle> particles, List<tw.sunlittown.ironroost.gun.EffectSpec> effects,
+                            Cluster cluster, Airstrike airstrike) {
+
+    /** An explosion without effects, bomblets or airstrike (G05's fields). */
+    public ExplosionSpec(boolean enabled, ExplosionShape shape, Exposure exposure, double damage, String damageType,
+                         double knockback, int fireTicks, boolean ownerImmune, Detonation detonation,
+                         BlockDamage blocks, List<ShotEffects.Sound> explodeSounds, List<ShotEffects.Particle> particles) {
+        this(enabled, shape, exposure, damage, damageType, knockback, fireTicks, ownerImmune, detonation, blocks,
+                explodeSounds, particles, List.of(), Cluster.NONE, Airstrike.NONE);
+    }
+
+    /**
+     * Bomblets a cluster grenade throws out when it goes off (G07; WeaponMechanics' {@code Cluster_Bomb}, MIT): each
+     * flies off in a random direction upwards, bounces like its parent and goes off after its own fuse, as a smaller
+     * explosion of the same kind (same exposure, damage type, protection and block rules; no bomblets of its own).
+     *
+     * @param count      bomblets thrown out (0 = none)
+     * @param speed      blocks a second they are thrown at
+     * @param delayTicks each bomblet's fuse, from when it is thrown out
+     * @param radius     each bomblet's blast (a sphere)
+     * @param damage     each bomblet's damage at full exposure (0 = the parent's)
+     */
+    public record Cluster(int count, double speed, int delayTicks, double radius, double damage) {
+        public static final Cluster NONE = new Cluster(0, 0, 0, 0, 0);
+
+        public boolean enabled() {
+            return count > 0;
+        }
+    }
+
+    /**
+     * An airstrike (G07; WeaponMechanics' {@code Airstrike}, MIT): when the marker goes off, it doesn't explode; after
+     * {@code delayTicks}, {@code bombs} bombs drop from {@code height} blocks above it, spread up to {@code radius}
+     * blocks around it, in {@code layers} waves {@code ticksBetweenLayers} apart. Each bomb goes off where it lands as
+     * this section's explosion (with the shooter's name and protection rules, like any blast).
+     *
+     * @param bombs              bombs a wave
+     * @param layers             waves
+     * @param ticksBetweenLayers ticks between two waves
+     * @param delayTicks         ticks from the marker going off to the first wave
+     * @param height             blocks above the marker the bombs start from
+     * @param radius             blocks from the marker the bombs land at most (horizontally)
+     * @param fallSpeed          blocks a second the bombs start falling at
+     * @param particles          particles at the marker while the planes are on their way
+     */
+    public record Airstrike(int bombs, int layers, int ticksBetweenLayers, int delayTicks, double height, double radius,
+                            double fallSpeed, List<ShotEffects.Particle> particles) {
+        public static final Airstrike NONE = new Airstrike(0, 0, 0, 0, 0, 0, 0, List.of());
+
+        public Airstrike {
+            particles = List.copyOf(particles);
+        }
+
+        public boolean enabled() {
+            return bombs > 0 && layers > 0;
+        }
+    }
+
+    /** The explosion each bomblet of {@link #cluster} makes: a sphere, with its own fuse, and no bomblets of its own. */
+    public ExplosionSpec bomblet() {
+        return new ExplosionSpec(true, new ExplosionShape.Sphere(cluster.radius()), exposure,
+                cluster.damage() > 0 ? cluster.damage() : damage, damageType, knockback, fireTicks, ownerImmune,
+                new Detonation(Set.of(Trigger.SPAWN), Math.max(1, cluster.delayTicks())), blocks, explodeSounds,
+                particles, effects, Cluster.NONE, Airstrike.NONE);
+    }
+
+    /** The explosion each airstrike bomb makes where it lands: this one, going off on impact, without the airstrike. */
+    public ExplosionSpec bomb() {
+        return new ExplosionSpec(true, shape, exposure, damage, damageType, knockback, fireTicks, ownerImmune,
+                new Detonation(Set.of(Trigger.BLOCK, Trigger.ENTITY), 1), blocks, explodeSounds, particles, effects,
+                cluster, Airstrike.NONE);
+    }
 
     public static final String DEFAULT_DAMAGE_TYPE = "minecraft:player_explosion";
 
@@ -67,6 +142,9 @@ public record ExplosionSpec(boolean enabled, ExplosionShape shape, Exposure expo
     public ExplosionSpec {
         explodeSounds = List.copyOf(explodeSounds);
         particles = List.copyOf(particles);
+        effects = List.copyOf(effects);
+        java.util.Objects.requireNonNull(cluster, "cluster");
+        java.util.Objects.requireNonNull(airstrike, "airstrike");
     }
 
     public static final GunPart<ExplosionSpec> PART = new GunPart<>() {
@@ -123,9 +201,28 @@ public record ExplosionSpec(boolean enabled, ExplosionShape shape, Exposure expo
         }
         int delay = in.integer(p + "detonation.delay-ticks", 1, 1, 20 * 60);
         BlockDamage blocks = BlockDamage.read(in, p + "block-damage");
+        List<tw.sunlittown.ironroost.gun.EffectSpec> effects = tw.sunlittown.ironroost.gun.EffectSpec.read(in, p + "effects");
+        Cluster cluster = Cluster.NONE;
+        if (in.has(p + "cluster")) {
+            String c = p + "cluster.";
+            cluster = new Cluster(in.integer(c + "count", 5, 0, 32), in.number(c + "speed", 8, 0.5, 60),
+                    in.integer(c + "delay-ticks", 20, 1, 20 * 60), in.number(c + "radius", 2.5, 0.5, 16),
+                    in.number(c + "damage", 0, 0, 10_000));
+        }
+        Airstrike airstrike = Airstrike.NONE;
+        if (in.has(p + "airstrike")) {
+            String a = p + "airstrike.";
+            airstrike = new Airstrike(in.integer(a + "bombs", 6, 0, 32), in.integer(a + "layers", 1, 0, 10),
+                    in.integer(a + "ticks-between-layers", 10, 1, 20 * 60), in.integer(a + "delay-ticks", 40, 1, 20 * 60),
+                    in.number(a + "height", 40, 5, 200), in.number(a + "radius", 6, 0, 32),
+                    in.number(a + "fall-speed", 20, 1, 100), ShotEffects.particles(in, a + "particles"));
+            if (cluster.enabled() && airstrike.enabled()) {
+                in.warn(p + "cluster", "with an airstrike", "each airstrike bomb throws out the bomblets when it lands");
+            }
+        }
         return new ExplosionSpec(true, shape, exposure, damage, type, knockback, fire, ownerImmune,
                 new Detonation(triggers, delay), blocks, sounds(in, "effects.explode.sounds"),
-                ShotEffects.particles(in, "effects.explode.particles"));
+                ShotEffects.particles(in, "effects.explode.particles"), effects, cluster, airstrike);
     }
 
     private static List<ShotEffects.Sound> sounds(GunReader in, String path) {

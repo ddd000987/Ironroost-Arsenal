@@ -206,6 +206,34 @@ public interface GunPort {
         return at(p, slot).isPresent() ? 1 : 0;
     }
 
+    // ------------------------------------------------------------------ the other weapons (G07); defaults do nothing
+
+    /**
+     * Lets bullets and explosions reach these entities too, although they'd be passed through otherwise: Ironroost's
+     * own drone bodies (invisible armour stands), so guns can shoot drones down. Set when the guns start.
+     */
+    default void alsoHit(java.util.function.Predicate<org.bukkit.entity.Entity> alsoHit) {
+    }
+
+    /**
+     * Gives a potion effect (an injection's, a flashbang's): {@code effect} is its key ({@code minecraft:blindness} or
+     * {@code blindness}), {@code amplifier} 0 = level I. A stronger or longer effect already there is kept. False if the
+     * effect is unknown or the entity can't get it.
+     */
+    default boolean addEffect(org.bukkit.entity.LivingEntity e, String effect, int ticks, int amplifier) {
+        return false;
+    }
+
+    /** Heals a player by up to {@code amount} health points, never above their maximum. Returns what was healed. */
+    default double heal(Player p, double amount) {
+        return 0;
+    }
+
+    /** True if a player's health is at their maximum (an injection that only heals is then not used). */
+    default boolean fullHealth(Player p) {
+        return false;
+    }
+
     /** For a platform without guns: nobody holds one and nothing is made. */
     GunPort NONE = new GunPort() {
         public Optional<GunStack> held(Player p, Hand hand) { return Optional.empty(); }

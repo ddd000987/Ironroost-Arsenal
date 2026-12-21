@@ -13,8 +13,15 @@ import tw.sunlittown.ironroost.gun.GunReader;
  * @param stackSize        how many such items stack in one slot (1 for guns that aren't used up)
  * @param entityCollisions false = the projectile flies through living entities (a grenade doesn't stop on someone)
  * @param bounce           how it bounces off blocks and rolls; {@link Bounce#NONE} = it stops where it hits
+ * @param sticky           true = it sticks where it hits: to a block, or to a living entity it then moves with
+ *                         (WeaponMechanics' {@code Sticky}, MIT; a sticky grenade; G07)
  */
-public record ThrowSpec(boolean consumeItem, int stackSize, boolean entityCollisions, Bounce bounce) {
+public record ThrowSpec(boolean consumeItem, int stackSize, boolean entityCollisions, Bounce bounce, boolean sticky) {
+
+    /** A throw that doesn't stick (G05's fields). */
+    public ThrowSpec(boolean consumeItem, int stackSize, boolean entityCollisions, Bounce bounce) {
+        this(consumeItem, stackSize, entityCollisions, bounce, false);
+    }
 
     /**
      * @param maxBounces       bounces before it stops (-1 = as many as it likes)
@@ -56,10 +63,16 @@ public record ThrowSpec(boolean consumeItem, int stackSize, boolean entityCollis
                         in.number(b + "speed-multiplier", 0.6, 0, 1), in.number(b + "roll-speed-multiplier", 0.9, 0, 1),
                         in.number(b + "roll-start-speed", 6, 0, 100) / 20.0);
             }
-            if (!consume && !collide && !bounce.enabled() && stack == 1 && !in.has("shoot.projectile.entity-collisions")) {
+            boolean sticky = in.bool("shoot.projectile.sticky", false);
+            if (sticky && bounce.enabled()) {
+                in.warn("shoot.projectile.sticky", true, "a sticky projectile doesn't bounce; bounce is ignored");
+                bounce = Bounce.NONE;
+            }
+            if (!consume && !collide && !bounce.enabled() && !sticky && stack == 1
+                    && !in.has("shoot.projectile.entity-collisions")) {
                 return NONE;
             }
-            return new ThrowSpec(consume, stack, collide, bounce);
+            return new ThrowSpec(consume, stack, collide, bounce, sticky);
         }
     };
 }

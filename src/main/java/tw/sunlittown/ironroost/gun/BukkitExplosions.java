@@ -31,6 +31,13 @@ import java.util.Set;
  */
 final class BukkitExplosions implements ExplosionWorld {
 
+    /** Entities reached although they'd be passed through otherwise: Ironroost's drone bodies (G07). */
+    private java.util.function.Predicate<Entity> alsoHit = e -> false;
+
+    void alsoHit(java.util.function.Predicate<Entity> alsoHit) {
+        this.alsoHit = alsoHit == null ? e -> false : alsoHit;
+    }
+
     /** What a broken block was, to be put back. */
     record Snapshot(BlockState state) {
     }
@@ -81,7 +88,7 @@ final class BukkitExplosions implements ExplosionWorld {
             return out;
         }
         for (Entity e : world.getNearbyEntities(center.toLocation(world), reach, reach, reach)) {
-            if (e instanceof LivingEntity l && BulletTracer.hittable(e, null)) {
+            if (e instanceof LivingEntity l && BulletTracer.hittable(e, null, alsoHit)) {
                 out.add(l);
             }
         }

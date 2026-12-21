@@ -123,6 +123,9 @@ public final class GunsCore {
         addPart(ScopeEffects.PART);                                   // G04
         addPart(tw.sunlittown.ironroost.gun.explode.ExplosionSpec.PART); // G05
         addPart(tw.sunlittown.ironroost.gun.explode.ThrowSpec.PART);     // G05
+        addPart(MeleeSpec.PART);                                      // G07
+        addPart(InjectionSpec.PART);                                  // G07
+        addPart(AirstrikeEffects.PART);                               // G07
     }
 
     /** Who carries out each action. Later phases replace the {@link GunActionHandler#NOT_YET}s, one per line. */
@@ -159,6 +162,32 @@ public final class GunsCore {
     /** Who counts as a player's friend for friendly fire (the drone friends list), besides towns (plan 5.2). */
     public void friends(java.util.function.BiPredicate<UUID, UUID> friends) {
         firing.friends(friends);
+    }
+
+    /**
+     * Counts a gun's hit on one of Ironroost's drone bodies (G07): set by {@code IronroostCore} to the drones' own hit
+     * counting ({@code DronesCore#bodyHit}), which applies the drone's hit damage, its cooldown and where players may
+     * fight. Returns true if the hit counted.
+     */
+    @FunctionalInterface
+    public interface DroneHits {
+        boolean hit(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, Player shooter);
+    }
+
+    private DroneHits droneHits = (body, shooter) -> false;
+
+    /** Who counts gun hits on drone bodies (G07). */
+    public void droneHits(DroneHits hits) {
+        this.droneHits = hits == null ? (body, shooter) -> false : hits;
+    }
+
+    DroneHits droneHits() {
+        return droneHits;
+    }
+
+    /** The drone mark of an entity, or null if it is no drone body (G07). */
+    tw.sunlittown.ironroost.drone.DroneBodies.Tag droneTag(org.bukkit.entity.Entity e) {
+        return e == null ? null : platform.droneBodies().tagOf(e);
     }
 
     /** Shooting: fire modes, bullets, hits (G02). */
@@ -375,6 +404,7 @@ public final class GunsCore {
         }
         stopTick = platform.repeat(this::tick, 1);
         running = true;
+        port().alsoHit(e -> droneTag(e) != null); // bullets and blasts reach drone bodies (G07)
         menus.register();
         for (Player p : platform.onlinePlayers()) {
             playerJoined(p);

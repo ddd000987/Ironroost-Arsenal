@@ -17,18 +17,31 @@ import java.util.UUID;
 /**
  * Bullet paths on a real server, with the server's own ray trace (blocks with their real shapes, passable blocks and
  * fluids ignored; living entities by their hit boxes grown by the bullet's size). Spectators, marker and invisible
- * armour stands (other plugins' holograms and Ironroost's own drone bodies) and dead entities are passed through, as
- * WeaponMechanics' {@code Ignore_Armor_Stand} defaults do.
+ * armour stands (other plugins' holograms) and dead entities are passed through, as WeaponMechanics'
+ * {@code Ignore_Armor_Stand} defaults do; Ironroost's own drone bodies are hit (G07: guns can shoot drones down).
  */
 final class BulletTracer implements BulletWorld {
 
+    /** Entities hit although {@link #hittable} would pass through them: Ironroost's own drone bodies (G07). */
+    private java.util.function.Predicate<Entity> alsoHit = e -> false;
+
+    void alsoHit(java.util.function.Predicate<Entity> alsoHit) {
+        this.alsoHit = alsoHit == null ? e -> false : alsoHit;
+    }
+
     @Override
     public BulletHit trace(World world, Vector from, Vector direction, double distance, double size, UUID ignore) {
+        return trace(world, from, direction, distance, size, ignore, java.util.Set.of());
+    }
+
+    @Override
+    public BulletHit trace(World world, Vector from, Vector direction, double distance, double size, UUID ignore,
+                           java.util.Set<UUID> passed) {
         if (world == null || distance <= 0) {
             return null;
         }
         RayTraceResult r = world.rayTrace(from.toLocation(world), direction, distance, FluidCollisionMode.NEVER, true,
-                size / 2, e -> hittable(e, ignore));
+                size / 2, e -> !passed.contains(e.getUniqueId()) && hittable(e, ignore, alsoHit));
         if (r == null) {
             return null;
         }
@@ -60,9 +73,12 @@ final class BulletTracer implements BulletWorld {
         return f == null ? null : f.getDirection();
     }
 
-    static boolean hittable(Entity e, UUID ignore) {
+    static boolean hittable(Entity e, UUID ignore, java.util.function.Predicate<Entity> alsoHit) {
         if (!(e instanceof LivingEntity l) || l.isDead() || e.getUniqueId().equals(ignore)) {
             return false;
+        }
+        if (alsoHit.test(e)) {
+            return true; // a drone body: an invisible armour stand that guns may still shoot down (G07)
         }
         if (e instanceof Player p && p.getGameMode() == GameMode.SPECTATOR) {
             return false;

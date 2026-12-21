@@ -45,6 +45,7 @@ public final class IronroostCore {
             tw.sunlittown.ironroost.drone.PlayerDrones pd = drones.player(owner);
             return pd != null && pd.isFriend(other);
         });
+        guns.droneHits(drones::bodyHit); // guns can shoot drones down, counted as the drones count any hit (G07)
         units.register(new TurretAdapter(turrets));
         units.register(new tw.sunlittown.ironroost.drone.DroneAdapter(drones));
         apiEvents();

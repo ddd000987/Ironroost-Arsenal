@@ -464,6 +464,56 @@ public final class BukkitGunPort implements GunPort {
 
     private final BukkitExplosions explosions = new BukkitExplosions();
 
+    // ------------------------------------------------------------------ the other weapons (G07)
+
+    @Override
+    public void alsoHit(java.util.function.Predicate<org.bukkit.entity.Entity> alsoHit) {
+        tracer.alsoHit(alsoHit);
+        explosions.alsoHit(alsoHit);
+    }
+
+    @Override
+    public boolean addEffect(org.bukkit.entity.LivingEntity e, String effect, int ticks, int amplifier) {
+        if (e == null || !e.isValid() || ticks <= 0) {
+            return false;
+        }
+        NamespacedKey key = NamespacedKey.fromString(effect.trim().toLowerCase(Locale.ROOT));
+        org.bukkit.potion.PotionEffectType type = key == null ? null
+                : io.papermc.paper.registry.RegistryAccess.registryAccess()
+                .getRegistry(io.papermc.paper.registry.RegistryKey.MOB_EFFECT).get(key);
+        if (type == null) {
+            return false;
+        }
+        org.bukkit.potion.PotionEffect now = e.getPotionEffect(type);
+        if (now != null && (now.getAmplifier() > amplifier
+                || now.getAmplifier() == amplifier && (now.isInfinite() || now.getDuration() >= ticks))) {
+            return true; // something stronger or longer is there already: keep it
+        }
+        return e.addPotionEffect(new org.bukkit.potion.PotionEffect(type, ticks, Math.max(0, amplifier)));
+    }
+
+    @Override
+    public boolean fullHealth(Player p) {
+        org.bukkit.attribute.AttributeInstance max = p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
+        return p.getHealth() >= (max == null ? 20 : max.getValue());
+    }
+
+    @Override
+    public double heal(Player p, double amount) {
+        if (p == null || p.isDead() || amount <= 0) {
+            return 0;
+        }
+        org.bukkit.attribute.AttributeInstance max = p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
+        double top = max == null ? 20 : max.getValue();
+        double before = p.getHealth();
+        double after = Math.min(top, before + amount);
+        if (after <= before) {
+            return 0;
+        }
+        p.setHealth(after);
+        return after - before;
+    }
+
     @Override
     public tw.sunlittown.ironroost.gun.explode.ExplosionWorld explosionWorld() {
         return explosions;

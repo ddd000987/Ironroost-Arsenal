@@ -28,6 +28,14 @@ public final class BulletFlights<S> {
         /** A bullet hit something; {@code distance} is the blocks it flew in all. */
         void hit(Bullet<S> bullet, BulletHit hit, double distance);
 
+        /**
+         * A bullet hit something with only {@code damageScale} of its damage left (it went through other entities
+         * first; G07). The same as {@link #hit(Bullet, BulletHit, double)} unless overridden.
+         */
+        default void hit(Bullet<S> bullet, BulletHit hit, double distance, double damageScale) {
+            hit(bullet, hit, distance);
+        }
+
         /** A bullet is gone, hit or not (remove what shows it). */
         default void gone(Bullet<S> bullet) {
         }
@@ -95,11 +103,14 @@ public final class BulletFlights<S> {
                 continue;
             }
             events.moved(b, step);
+            for (Bullet.Passed passed : step.passed()) {
+                events.hit(b, passed.hit(), passed.distance(), passed.damageScale()); // went through it (G07)
+            }
             if (step.over()) {
                 it.remove();
                 done.add(b);
                 if (step.hit() != null) {
-                    events.hit(b, step.hit(), b.travelled());
+                    events.hit(b, step.hit(), b.travelled(), b.damageScale());
                 }
             }
         }

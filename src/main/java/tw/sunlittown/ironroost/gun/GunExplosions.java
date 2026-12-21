@@ -51,12 +51,17 @@ public final class GunExplosions {
     private record Broken(long due, long order, World world, Object snapshot) {
     }
 
+    /** A wave of airstrike bombs still to drop (G07). */
+    private record Wave(long due, GunFiring.Shot shot, ExplosionSpec marker, World world, Vector center) {
+    }
+
     private final GunsCore core;
     private final RandomGenerator random;
     private final List<Explosive<Throw>> flying = new ArrayList<>();
     private final PriorityQueue<Broken> regenerate = new PriorityQueue<>(
             Comparator.comparingLong(Broken::due).thenComparingLong(Broken::order));
     private final List<Report> recent = new ArrayList<>();
+    private final List<Wave> waves = new ArrayList<>();
     private boolean blockDamage;
     private long order;
     private long now;
@@ -108,13 +113,27 @@ public final class GunExplosions {
         if (explosion.detonation().on(ExplosionSpec.Trigger.SPAWN)) {
             e.light(explosion.detonation().delayTicks());
         }
+        add(e, spec, type);
+        return true;
+    }
+
+    /** Puts an explosive in the air and shows it as its projectile says. */
+    private void add(Explosive<Throw> e, ProjectileSpec spec, GunType type) {
         flying.add(e);
         switch (spec.look()) {
-            case GUN -> core.port().showBulletItem(e.id(), e.world(), e.position(), core.newItem(type));
+            case GUN -> {
+                if (type != null) {
+                    core.port().showBulletItem(e.id(), e.world(), e.position(), core.newItem(type));
+                }
+            }
             case ITEM -> core.port().showBullet(e.id(), e.world(), e.position(), spec.lookItem());
             case NONE -> { }
         }
-        return true;
+    }
+
+    /** Airstrike waves still to come (G07). */
+    public int wavesWaiting() {
+        return waves.size();
     }
 
     static ThrowSpec flight(GunType type) {
@@ -153,9 +172,12 @@ public final class GunExplosions {
                 }
                 case ENTITY -> {
                     BulletHit hit = e.lastHit();
-                    // a direct hit hurts as a bullet would (the rocket's damage.base), then the fuse is lit
-                    core.firing().land(e.shot().shot(), hit, e.travelled(), e.motion().lengthSquared() > 0
-                            ? e.motion() : hit.point().clone().subtract(e.shot().shot().origin()));
+                    // a direct hit hurts as a bullet would (the rocket's damage.base), then the fuse is lit; a gun with
+                    // no direct damage (a sticky grenade sticks to them; G07) hurts only with its blast
+                    if (e.shot().shot().damage().base() > 0) {
+                        core.firing().land(e.shot().shot(), hit, e.travelled(), e.motion().lengthSquared() > 0
+                                ? e.motion() : hit.point().clone().subtract(e.shot().shot().origin()));
+                    }
                     if (d.on(ExplosionSpec.Trigger.ENTITY)) {
                         e.light(d.delayTicks());
                     }
@@ -164,7 +186,7 @@ public final class GunExplosions {
                     it.remove();
                     core.port().hideBullet(e.id());
                     Vector at = e.position();
-                    after.add(() -> explode(e.shot().shot(), e.shot().explosion(), e.world(), at));
+                    after.add(() -> goOff(e, at));
                     continue;
                 }
                 case GONE -> {
@@ -176,8 +198,108 @@ public final class GunExplosions {
             core.port().moveBullet(e.id(), e.position());
         }
         after.forEach(Runnable::run);
+        dropWaves(now);
         while (!regenerate.isEmpty() && regenerate.peek().due() <= now) {
             restore(regenerate.poll());
+        }
+    }
+
+    // ------------------------------------------------------------------ bomblets and airstrikes (G07)
+
+    /**
+     * An explosive's fuse ran out: an airstrike marker calls in its bombs instead of exploding; anything else explodes,
+     * and a cluster grenade then throws out its bomblets.
+     */
+    private void goOff(Explosive<Throw> e, Vector at) {
+        GunFiring.Shot shot = e.shot().shot();
+        ExplosionSpec ex = e.shot().explosion();
+        if (ex.airstrike().enabled()) {
+            callAirstrike(shot, ex, e.world(), at);
+            return;
+        }
+        Report r = explode(shot, ex, e.world(), at);
+        if (ex.cluster().enabled() && !"no-shooter".equals(r.blocksRefusal())) {
+            throwBomblets(shot, ex, e.world(), at);
+        }
+    }
+
+    /**
+     * The bomblets of a cluster grenade (WeaponMechanics' {@code ClusterBomb}): each flies off upwards in a random
+     * direction with its own fuse. They count against the server's projectile limit like anything else in the air: the
+     * ones there's no room for are never thrown (fewer, never more).
+     */
+    private void throwBomblets(GunFiring.Shot shot, ExplosionSpec ex, World world, Vector at) {
+        GunType type = core.registry().get(shot.gunType());
+        if (type == null) {
+            return;
+        }
+        ExplosionSpec.Cluster c = ex.cluster();
+        ExplosionSpec child = ex.bomblet();
+        ProjectileSpec spec = type.shoot().fire().projectile().withSpeed(c.speed());
+        ThrowSpec flight = flight(type);
+        ThrowSpec childFlight = new ThrowSpec(false, 1, false, flight.bounce(), false);
+        int limit = core.firing().settings().maxProjectiles();
+        Vector start = at.clone().add(new Vector(0, 0.2, 0));
+        for (int i = 0; i < c.count(); i++) {
+            if (flying.size() + core.firing().flights().flying() >= limit) {
+                return;
+            }
+            double angle = random.nextDouble() * Math.PI * 2;
+            double up = 0.4 + random.nextDouble() * 0.6;
+            double side = Math.sqrt(1 - up * up);
+            Vector dir = new Vector(Math.cos(angle) * side, up, Math.sin(angle) * side);
+            Explosive<Throw> b = new Explosive<>(core.firing().flights().nextId(), world, shot.shooter(), start, dir, spec,
+                    childFlight, new Throw(shot, child));
+            b.light(child.detonation().delayTicks());
+            add(b, spec, type);
+        }
+    }
+
+    /** An airstrike marker went off: the planes are called in, their waves drop later ({@link #dropWaves}). */
+    private void callAirstrike(GunFiring.Shot shot, ExplosionSpec ex, World world, Vector at) {
+        ExplosionSpec.Airstrike a = ex.airstrike();
+        Location where = at.toLocation(world);
+        for (ShotEffects.Particle p : a.particles()) {
+            core.platform().visuals().particle(where, p.name(), p.count(), p.spread());
+        }
+        GunType type = core.registry().get(shot.gunType());
+        if (type != null) {
+            AirstrikeEffects fx = type.part(AirstrikeEffects.class);
+            core.sound(type, "airstrike", where, fx == null ? List.of() : fx.sounds());
+        }
+        for (int layer = 0; layer < a.layers(); layer++) {
+            waves.add(new Wave(now + a.delayTicks() + (long) layer * a.ticksBetweenLayers(), shot, ex, world, at.clone()));
+        }
+    }
+
+    /**
+     * Drops the airstrike waves whose time has come: bombs start {@code height} blocks above the marker, spread around
+     * it, fall straight down and go off where they land. A shooter who left by then has no airstrike any more (their
+     * waves are dropped in {@link #removeShooter}). The server's projectile limit holds here too.
+     */
+    private void dropWaves(long now) {
+        if (waves.isEmpty()) {
+            return;
+        }
+        List<Wave> due = new ArrayList<>();
+        waves.removeIf(w -> w.due() <= now && due.add(w));
+        int limit = core.firing().settings().maxProjectiles();
+        for (Wave w : due) {
+            ExplosionSpec.Airstrike a = w.marker().airstrike();
+            ExplosionSpec bomb = w.marker().bomb();
+            ProjectileSpec spec = new ProjectileSpec(a.fallSpeed(), 9.8, 1.0, 0.3, a.height() + 64, 20 * 30, "",
+                    ProjectileSpec.Look.ITEM, "tnt");
+            for (int i = 0; i < a.bombs(); i++) {
+                if (flying.size() + core.firing().flights().flying() >= limit) {
+                    break;
+                }
+                double angle = random.nextDouble() * Math.PI * 2;
+                double r = a.radius() * Math.sqrt(random.nextDouble());
+                Vector start = w.center().clone().add(new Vector(Math.cos(angle) * r, a.height(), Math.sin(angle) * r));
+                Explosive<Throw> b = new Explosive<>(core.firing().flights().nextId(), w.world(), w.shot().shooter(), start,
+                        new Vector(0, -1, 0), spec, ThrowSpec.NONE, new Throw(w.shot(), bomb));
+                add(b, spec, null);
+            }
         }
     }
 
@@ -214,6 +336,7 @@ public final class GunExplosions {
 
     /** Removes the explosives a player sent off (they left): they vanish without going off. */
     void removeShooter(UUID shooter) {
+        waves.removeIf(w -> w.shot().shooter().equals(shooter));
         flying.removeIf(e -> {
             if (e.shooter().equals(shooter)) {
                 core.port().hideBullet(e.id());
@@ -232,6 +355,7 @@ public final class GunExplosions {
             core.port().hideBullet(e.id());
         }
         flying.clear();
+        waves.clear();
         restoreAll();
         recent.clear();
     }
@@ -255,6 +379,7 @@ public final class GunExplosions {
         regenerate.removeIf(b -> world.equals(b.world()) && mine.add(b));
         mine.sort(Comparator.comparingLong(Broken::due).thenComparingLong(Broken::order));
         mine.forEach(this::restore);
+        waves.removeIf(w -> world.equals(w.world()));
         flying.removeIf(e -> {
             if (world.equals(e.world())) {
                 core.port().hideBullet(e.id());
@@ -310,6 +435,16 @@ public final class GunExplosions {
 
     private Hurt hurt(Player shooter, String gunType, ExplosionSpec ex, Location where, LivingEntity target, double exposure,
                       double base) {
+        tw.sunlittown.ironroost.gun.GunFiring firing = core.firing();
+        tw.sunlittown.ironroost.drone.DroneBodies.Tag drone = core.droneTag(target);
+        if (drone != null) {
+            // a drone body in the blast (G07): one hit on the drone if the blast reaches it at all
+            if (exposure <= 0) {
+                return new Hurt(target, exposure, 0, "not-exposed", DamageResult.NONE);
+            }
+            String no = firing.droneHit(shooter, gunType, base * exposure, drone, target, where, where, true);
+            return new Hurt(target, exposure, no == null ? base * exposure : 0, no, DamageResult.NONE);
+        }
         boolean self = target.getUniqueId().equals(shooter.getUniqueId());
         if (self && ex.ownerImmune()) {
             return new Hurt(target, exposure, 0, "owner-immune", DamageResult.NONE);
@@ -319,6 +454,14 @@ public final class GunExplosions {
         String refusal = self ? null : core.firing().refusal(shooter, target, where, where);
         if (refusal != null) {
             return new Hurt(target, exposure, 0, refusal, DamageResult.NONE);
+        }
+        if (base <= 0) {
+            // a blast that does no damage at all (a flashbang; G07): only its effects, where the protection rules let
+            // this player hurt this target, by how much of the blast reached them
+            if (exposure > 0) {
+                giveEffects(ex, target, exposure);
+            }
+            return new Hurt(target, exposure, 0, null, DamageResult.NONE);
         }
         double amount = base * exposure;
         if (amount > 0) {
@@ -346,8 +489,18 @@ public final class GunExplosions {
             if (ex.fireTicks() > 0) {
                 port.setFire(target, ex.fireTicks());
             }
+            if (exposure > 0) {
+                giveEffects(ex, target, exposure);
+            }
         }
         return new Hurt(target, exposure, amount, null, r);
+    }
+
+    /** The blast's effects (G07), each for the share of its time that the target's exposure is. */
+    private void giveEffects(ExplosionSpec ex, LivingEntity target, double exposure) {
+        for (tw.sunlittown.ironroost.gun.EffectSpec fx : ex.effects()) {
+            fx.scaled(exposure).give(core.port(), target);
+        }
     }
 
     /**

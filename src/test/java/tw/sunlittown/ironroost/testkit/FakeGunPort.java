@@ -275,10 +275,15 @@ public final class FakeGunPort implements GunPort {
         return new tw.sunlittown.ironroost.gun.projectile.BulletWorld() {
             public tw.sunlittown.ironroost.gun.projectile.BulletHit trace(org.bukkit.World world, org.bukkit.util.Vector from,
                     org.bukkit.util.Vector dir, double distance, double size, UUID ignore) {
+                return trace(world, from, dir, distance, size, ignore, java.util.Set.of());
+            }
+
+            public tw.sunlittown.ironroost.gun.projectile.BulletHit trace(org.bukkit.World world, org.bukkit.util.Vector from,
+                    org.bukkit.util.Vector dir, double distance, double size, UUID ignore, java.util.Set<UUID> passed) {
                 traces++;
                 tw.sunlittown.ironroost.gun.projectile.BulletHit best = traceBlocks(world, from, dir, distance);
                 for (org.bukkit.entity.LivingEntity e : entities) {
-                    if (e.getUniqueId().equals(ignore) || e.isDead()) {
+                    if (e.getUniqueId().equals(ignore) || e.isDead() || passed.contains(e.getUniqueId())) {
                         continue;
                     }
                     org.bukkit.util.BoundingBox b = box(e);
@@ -495,5 +500,38 @@ public final class FakeGunPort implements GunPort {
     @Override
     public void hideBullet(long id) {
         bulletEvents.add("hide " + id);
+    }
+
+    // ------------------------------------------------------------------ the other weapons (G07)
+
+    /** What bullets and blasts reach besides {@link #entities} (set by the guns: drone bodies). */
+    public java.util.function.Predicate<org.bukkit.entity.Entity> alsoHit = e -> false;
+    /** Effects given: "name effect ticks amplifier". */
+    public final List<String> effects = new ArrayList<>();
+    /** Health healed per player. */
+    public final Map<UUID, Double> healed = new HashMap<>();
+
+    @Override
+    public void alsoHit(java.util.function.Predicate<org.bukkit.entity.Entity> alsoHit) {
+        this.alsoHit = alsoHit;
+    }
+
+    @Override
+    public boolean addEffect(org.bukkit.entity.LivingEntity e, String effect, int ticks, int amplifier) {
+        effects.add((e.getName() != null ? e.getName() : String.valueOf(e.getType())) + " " + effect + " " + ticks + " " + amplifier);
+        return true;
+    }
+
+    @Override
+    public double heal(Player p, double amount) {
+        double room = Math.max(0, 20 - p.getHealth());
+        double done = Math.min(room, amount);
+        healed.merge(p.getUniqueId(), done, Double::sum);
+        return done;
+    }
+
+    @Override
+    public boolean fullHealth(Player p) {
+        return p.getHealth() >= 20;
     }
 }

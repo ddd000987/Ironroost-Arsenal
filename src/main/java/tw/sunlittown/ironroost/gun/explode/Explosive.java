@@ -52,6 +52,9 @@ public final class Explosive<S> {
     private boolean rolling;
     private int bounces;
     private BulletHit lastHit;
+    /** The entity a sticky projectile stuck to, and where on it (G07). */
+    private org.bukkit.entity.LivingEntity stuckTo;
+    private Vector stuckOffset;
 
     public Explosive(long id, World world, UUID shooter, Vector start, Vector direction, ProjectileSpec spec,
                      ThrowSpec flight, S shot) {
@@ -80,6 +83,8 @@ public final class Explosive<S> {
     public int fuse() { return fuse; }
     /** What the last {@link Event#ENTITY} or {@link Event#BLOCK} hit. */
     public BulletHit lastHit() { return lastHit; }
+    /** The living entity a sticky projectile is stuck to and moves with, or null (G07). */
+    public org.bukkit.entity.LivingEntity stuckTo() { return stuckTo; }
 
     /** Lights the fuse: it explodes {@code ticks} ticks from now (a fuse already running is kept). */
     public void light(int ticks) {
@@ -102,6 +107,13 @@ public final class Explosive<S> {
             return Event.BLAST;
         }
         if (resting) {
+            if (stuckTo != null) {
+                if (stuckTo.isDead() || !stuckTo.isValid()) {
+                    stuckTo = null; // what it stuck to is gone: it stays where it was last
+                } else {
+                    position = stuckTo.getLocation().toVector().add(stuckOffset);
+                }
+            }
             return fuse < 0 && ticks >= spec.maxTicks() ? Event.GONE : Event.NONE;
         }
         if (rolling) {
@@ -149,10 +161,18 @@ public final class Explosive<S> {
         if (hit.isEntity()) {
             position = position.clone().add(dir.clone().multiply(along));
             stop();
+            if (flight.sticky()) {
+                stuckTo = hit.entity(); // it moves with them from now on (G07)
+                stuckOffset = position.clone().subtract(stuckTo.getLocation().toVector());
+            }
             return Event.ENTITY;
         }
         position = position.clone().add(dir.clone().multiply(Math.max(0, along - BACK_OFF)));
-        bounce(hit.face());
+        if (flight.sticky()) {
+            stop(); // stuck to the block it hit (G07)
+        } else {
+            bounce(hit.face());
+        }
         return Event.BLOCK;
     }
 

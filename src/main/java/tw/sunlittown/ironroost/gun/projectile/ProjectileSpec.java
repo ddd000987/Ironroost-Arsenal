@@ -19,9 +19,20 @@ import java.util.Locale;
  * @param trail       particle drawn along the bullet's path ("" draws none)
  * @param look        how a simulated bullet is shown besides its trail
  * @param lookItem    the item shown by {@link Look#ITEM}
+ * @param pierce      living entities a bullet goes through before it stops (G07; 0 = it stops at the first)
+ * @param pierceDamage share of the damage kept after each entity it went through (G07)
+ * @param ricochet    times a bullet glances off a block before it stops (G07; 0 = it stops at the first block)
+ * @param ricochetSpeed share of the speed (and, for bullets that hit at once, of the range left) kept on each ricochet
  */
 public record ProjectileSpec(double speed, double gravity, double drag, double size, double range, int maxTicks,
-                             String trail, Look look, String lookItem) {
+                             String trail, Look look, String lookItem, int pierce, double pierceDamage, int ricochet,
+                             double ricochetSpeed) {
+
+    /** A projectile that stops at the first thing it hits (no piercing, no ricochets). */
+    public ProjectileSpec(double speed, double gravity, double drag, double size, double range, int maxTicks,
+                          String trail, Look look, String lookItem) {
+        this(speed, gravity, drag, size, range, maxTicks, trail, look, lookItem, 0, 1, 0, 1);
+    }
 
     /** At this speed (blocks a second) or faster a bullet hits at once (plan 5.1, step 5). */
     public static final double HITSCAN_SPEED = 60;
@@ -57,6 +68,12 @@ public record ProjectileSpec(double speed, double gravity, double drag, double s
         return speed / 20.0;
     }
 
+    /** This projectile with another speed (an airstrike's bombs fall at their own speed; G07). */
+    public ProjectileSpec withSpeed(double newSpeed) {
+        return new ProjectileSpec(newSpeed, gravity, drag, size, range, maxTicks, trail, look, lookItem, pierce,
+                pierceDamage, ricochet, ricochetSpeed);
+    }
+
     /** Vertical blocks a tick taken away each tick. */
     public double gravityPerTick() {
         return gravity / 200.0;
@@ -79,6 +96,12 @@ public record ProjectileSpec(double speed, double gravity, double drag, double s
             look = Look.NONE;
         }
         String item = in.string(p + "look-item", d.lookItem).trim();
-        return new ProjectileSpec(speed, gravity, drag, size, range, maxTicks, trail, look, item);
+        // G07: bullets that go through entities and glance off blocks (WeaponMechanics' Through and Bouncy, MIT)
+        int pierce = in.integer(p + "pierce.entities", 0, 0, 32);
+        double pierceDamage = in.number(p + "pierce.damage-multiplier", 0.75, 0, 1);
+        int ricochet = in.integer(p + "ricochet.max-bounces", 0, 0, 16);
+        double ricochetSpeed = in.number(p + "ricochet.speed-multiplier", 0.6, 0.05, 1);
+        return new ProjectileSpec(speed, gravity, drag, size, range, maxTicks, trail, look, item, pierce, pierceDamage,
+                ricochet, ricochetSpeed);
     }
 }
