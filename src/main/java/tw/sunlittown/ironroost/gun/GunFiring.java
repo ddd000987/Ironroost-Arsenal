@@ -316,7 +316,8 @@ public final class GunFiring {
                 p.sendActionBar(core.lang().get("gun.heal-blocked", "gun", core.name(type)));
                 return false; // nothing is used up, no effect is given
             }
-            healBy = Math.max(0, regain.getAmount());
+            double left = regain.getAmount();
+            healBy = left > 0 && !Double.isNaN(left) ? left : 0; // a NaN from another plugin heals nothing
         }
         if (thrown.consumeItem()) {
             // a grenade: the item itself is used up, first (G05); the magazine isn't used
@@ -345,6 +346,9 @@ public final class GunFiring {
         }
         Location eye = core.port().eye(p);
         if (eye == null || eye.getWorld() == null) {
+            if (injection.enabled()) {
+                inject(p, injection, healBy); // the item is already used up: it still heals, only without sound
+            }
             return true;
         }
         ShotEffects fx = effects(type);

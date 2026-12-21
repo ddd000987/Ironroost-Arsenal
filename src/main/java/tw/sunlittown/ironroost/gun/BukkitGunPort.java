@@ -516,16 +516,31 @@ public final class BukkitGunPort implements GunPort {
         tracer.passThrough(passes);
     }
 
+    /** The key of an effect name, or null if the name can't be a key (blank, or characters a key can't have). */
+    private static NamespacedKey effectKey(String effect) {
+        if (effect == null || effect.isBlank()) {
+            return null;
+        }
+        try {
+            return NamespacedKey.fromString(effect.trim().toLowerCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
     private static org.bukkit.potion.PotionEffectType effectType(String effect) {
-        NamespacedKey key = NamespacedKey.fromString(effect.trim().toLowerCase(Locale.ROOT));
+        NamespacedKey key = effectKey(effect);
         return key == null ? null : io.papermc.paper.registry.RegistryAccess.registryAccess()
                 .getRegistry(io.papermc.paper.registry.RegistryKey.MOB_EFFECT).get(key);
     }
 
     @Override
     public boolean knownEffect(String effect) {
+        if (effectKey(effect) == null) {
+            return false; // a name that can't be a key is surely misspelt
+        }
         try {
-            return effect != null && effectType(effect) != null;
+            return effectType(effect) != null;
         } catch (RuntimeException e) {
             return true; // the registry can't be read: don't warn about what can't be checked
         }
@@ -556,7 +571,7 @@ public final class BukkitGunPort implements GunPort {
 
     @Override
     public double heal(Player p, double amount) {
-        if (p == null || p.isDead() || amount <= 0) {
+        if (p == null || p.isDead() || !(amount > 0)) { // NaN too
             return 0;
         }
         org.bukkit.attribute.AttributeInstance max = p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);

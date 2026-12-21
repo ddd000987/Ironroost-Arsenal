@@ -903,8 +903,10 @@ public final class GunsCore {
     }
 
     /**
-     * True while the player dual wields and the off hand's gun has an action on the drop key (G08a): the drop key is then
-     * the off hand's reload, so a main-hand gun with nothing on that key stays in hand instead of being thrown away.
+     * True while the player dual wields and the off hand's gun reloads with the drop key (G08a): the drop key is then the
+     * off hand's reload, so a main-hand gun with nothing on that key stays in hand instead of being thrown away. Only a
+     * reload counts, the one off-hand action {@code decide} runs on Q; any other action there would keep the gun from
+     * being dropped while doing nothing.
      */
     private boolean offHandUsesDropKey(Player p, GunHolder main) {
         GunHolder off = main.offHandIfAny();
@@ -913,7 +915,8 @@ public final class GunsCore {
         }
         GunType offType = registry.get(off.current().typeId());
         return offType != null && mayUse(p, offType)
-                && offType.keys().actionFor(GunTrigger.Key.DROP, p.isSneaking()).isPresent();
+                && offType.keys().actionFor(GunTrigger.Key.DROP, p.isSneaking()).filter(a -> a == GunAction.RELOAD)
+                        .isPresent();
     }
 
     /** A gun item leaves the player (dropped, put in a chest): the newest magazine goes onto it, and memory forgets it. */

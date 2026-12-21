@@ -301,9 +301,15 @@ public final class FakeGunPort implements GunPort {
                 l.getZ() + 0.3);
     }
 
+    /** True to give no eye at all, as for a player whose world is gone (G08a review). */
+    public boolean noEye;
+
     /** The player's eye: 1.62 above their feet, looking as {@link #eyes} says (or along their location). */
     @Override
     public org.bukkit.Location eye(Player p) {
+        if (noEye) {
+            return null;
+        }
         org.bukkit.Location l = p.getLocation().clone().add(0, 1.62, 0);
         float[] look = eyes.get(p.getUniqueId());
         if (look != null) {
