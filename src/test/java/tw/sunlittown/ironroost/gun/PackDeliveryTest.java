@@ -170,6 +170,22 @@ class PackDeliveryTest {
     }
 
     @Test
+    void aJoinAddressWithAModMarkerOrJunkIsCleanedOrRefused() {
+        GunWorld w = PackWorld.start(dir, true, "delivery: self-host", "self-host:", "  bind: 127.0.0.1", "  port: " + freePort(), "send-delay-ticks: 0");
+        try {
+            Mocks.TestPlayer ann = PackWorld.join(w, "Ann", "play.example.com\0FML3\0");
+            Mocks.TestPlayer bob = PackWorld.join(w, "Bob", "evil.example/steal?x=");
+            w.tick();
+            assertTrue(PackWorld.sent(ann).get(0).packs().get(0).uri().toString().startsWith("http://play.example.com:"),
+                    PackWorld.sent(ann).toString());
+            assertEquals(List.of(), PackWorld.sent(bob), "a join address that isn't a host name gives no download address");
+            assertTrue(w.platform.warnings.stream().anyMatch(m -> m.contains("public-address")), w.platform.warnings.toString());
+        } finally {
+            w.core.stop();
+        }
+    }
+
+    @Test
     void withoutAnyAddressNothingIsSentAndTheOwnerIsTold() {
         GunWorld w = PackWorld.start(dir, true, "delivery: self-host", "self-host:", "  bind: 127.0.0.1", "  port: " + freePort(), "send-delay-ticks: 0");
         try {

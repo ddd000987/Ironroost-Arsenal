@@ -190,7 +190,9 @@ public final class GunPackService {
                     return b == null ? null : b.bytes();
                 });
                 serverProblem = null;
-                platform.logger().info("Serving the gun resource pack on " + settings.bind() + ":" + settings.port());
+                platform.logger().info("Serving the gun resource pack on " + settings.bind() + ":" + settings.port()
+                        + (settings.publicAddress().isEmpty() ? ". Players download it from the host name they joined with, on"
+                        + " that port; behind a proxy (Velocity, BungeeCord) set guns.resource-pack.self-host.public-address" : ""));
             } catch (IOException | RuntimeException | LinkageError e) {
                 serverProblem = e instanceof LinkageError ? "this Java has no jdk.httpserver module"
                         : e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
@@ -274,12 +276,9 @@ public final class GunPackService {
                 String base = settings.publicAddress();
                 if (base.isEmpty()) {
                     InetSocketAddress joined = p == null ? null : p.getVirtualHost();
-                    String host = joined == null ? null : joined.getHostString();
-                    if (host == null || host.isBlank()) {
+                    String host = joinedHost(joined == null ? null : joined.getHostString());
+                    if (host == null) {
                         yield null;
-                    }
-                    if (host.contains(":") && !host.startsWith("[")) {
-                        host = "[" + host + "]"; // an IPv6 address
                     }
                     base = "http://" + host + ":" + settings.port();
                 }
@@ -289,13 +288,43 @@ public final class GunPackService {
         };
     }
 
+    private static final java.util.regex.Pattern HOST_NAME = java.util.regex.Pattern.compile("[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?");
+    private static final java.util.regex.Pattern IPV6 = java.util.regex.Pattern.compile("[0-9A-Fa-f:.]{2,45}");
+
+    /**
+     * The host part of the address a client says it joined with, made safe to put in a download address: the client
+     * writes it, so it may carry a mod's marker after a NUL ({@code play.example.com\0FML3\0}), a trailing dot from a
+     * DNS record, or anything at all. Null when what is left is not a plain host name or IP address.
+     */
+    static String joinedHost(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String host = raw;
+        int nul = host.indexOf('\0');
+        if (nul >= 0) {
+            host = host.substring(0, nul);
+        }
+        host = host.trim();
+        while (host.endsWith(".")) {
+            host = host.substring(0, host.length() - 1);
+        }
+        if (host.startsWith("[") && host.endsWith("]")) {
+            host = host.substring(1, host.length() - 1);
+        }
+        if (host.contains(":")) {
+            return IPV6.matcher(host).matches() ? "[" + host + "]" : null;
+        }
+        return HOST_NAME.matcher(host).matches() && !host.contains("..") ? host : null;
+    }
+
     private void send(Player p) {
         String address = address(p);
         if (address == null) {
             if (!warnedNoAddress) {
                 warnedNoAddress = true;
                 platform.logger().warning("config.yml guns.resource-pack.self-host.public-address is empty and " + p.getName()
-                        + "'s client didn't say which address it joined with, so the pack can't be sent to them. Set public-address");
+                        + "'s client didn't give a usable address it joined with, so the pack can't be sent to them. Set public-address");
             }
             return;
         }

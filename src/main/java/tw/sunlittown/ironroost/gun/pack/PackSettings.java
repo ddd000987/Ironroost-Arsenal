@@ -16,8 +16,9 @@ public record PackSettings(boolean enabled, Delivery delivery, String url, Strin
 
     public static final String PATH = "guns.resource-pack";
     /**
-     * The resource pack format written to pack.mcmeta when none is set. Unverified for 26.4 (plan R10): a wrong
-     * number only makes the client show the pack as "made for another version"; it still loads.
+     * The resource pack format written to pack.mcmeta when none is set: 104, the resource pack version of 26.4 and
+     * 26.4.1 (checked in the G04R review, plan R10). A wrong number only makes the client show the pack as "made for
+     * another version"; it still loads.
      */
     public static final int DEFAULT_PACK_FORMAT = 104;
     public static final int DEFAULT_PORT = 8163;

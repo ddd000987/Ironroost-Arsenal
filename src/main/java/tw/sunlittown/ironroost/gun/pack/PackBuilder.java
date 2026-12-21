@@ -6,6 +6,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
@@ -91,9 +92,28 @@ public final class PackBuilder {
         if (overrides == null || !Files.isDirectory(overrides)) {
             return out;
         }
-        try (Stream<Path> walk = Files.walk(overrides)) {
-            for (Path f : walk.filter(Files::isRegularFile).sorted().toList()) {
-                String path = overrides.relativize(f).toString().replace('\\', '/');
+        Path root;
+        try {
+            root = overrides.toRealPath(); // the folder itself may be a link the owner made on purpose
+        } catch (IOException e) {
+            warnings.add("resourcepack/overrides could not be read (" + e.getMessage() + "); only the built-in files are used");
+            return out;
+        }
+        try (Stream<Path> walk = Files.walk(root)) {
+            // Files.walk doesn't enter linked folders; a linked file is skipped too, so nothing outside overrides/
+            // (a config file, a database) can end up in a pack that anyone may download
+            for (Path f : walk.filter(f -> !f.equals(root)).sorted().toList()) {
+                String path = root.relativize(f).toString().replace('\\', '/');
+                if (Files.isSymbolicLink(f)) {
+                    warnings.add("resourcepack/overrides/" + path + ": skipped, links are not followed (copy the file in instead)");
+                    continue;
+                }
+                if (!Files.isRegularFile(f, LinkOption.NOFOLLOW_LINKS)) {
+                    continue;
+                }
+                if (hidden(path)) {
+                    continue; // .DS_Store, .git/… : never part of a pack
+                }
                 if (!PACK_PATH.matcher(path).matches()) {
                     warnings.add("resourcepack/overrides/" + path + ": skipped, a pack path may only use letters, digits, _ - . and /");
                     continue;
@@ -105,6 +125,16 @@ public final class PackBuilder {
             return new TreeMap<>();
         }
         return out;
+    }
+
+    /** True when a part of the path starts with a dot (system and tool files, never pack files). */
+    static boolean hidden(String path) {
+        for (String part : path.split("/")) {
+            if (part.startsWith(".")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -165,7 +195,7 @@ public final class PackBuilder {
 
     /**
      * pack.mcmeta. 26.x packs name the range of formats they work with ({@code min_format}/{@code max_format});
-     * {@code pack_format} is kept for older clients. The number is unverified for 26.4 (plan R10).
+     * {@code pack_format} is kept for older clients. 26.4 and 26.4.1 use 104 (plan R10).
      */
     static String mcmeta(int format) {
         return "{\n  \"pack\": {\n    \"description\": \"Ironroost guns\",\n    \"pack_format\": " + format
