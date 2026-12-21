@@ -100,8 +100,8 @@ This guide is written for server owners and needs no programming.
   drones share (`ammo.yml`). A turret with no ammo stops firing. Only shots really fired are paid for (a miss
   still is), only whole items of the kind put in come back out, and the rounds a turret starts with never do.
 - **Upgrades**: pay items, money or both to raise the level (range, damage, health, ammo capacity and so on).
-- **Turret health**: players, arrows and explosions can damage turrets; they heal slowly after a while
-  without being hit.
+- **Turret health**: players, arrows and explosions can damage turrets (gun bullets, knives and gun blasts too, in
+  the shooter's name); they heal slowly after a while without being hit.
 - **Repair** (off by default): pay money to restore a damaged turret's health.
 - **Critical hits, armor, on-hit effects, kill drops, damage numbers, turning heads, holograms**: each
   can be turned on or off and tuned.
@@ -111,8 +111,10 @@ This guide is written for server owners and needs no programming.
   Towny towns, WorldGuard regions, Lands, GriefPrevention claims).
 - **Protection plugins are optional**: Ironroost runs with none. WorldGuard, Towny, Lands and GriefPrevention are
   hooked in automatically when installed, and units check their rules before firing, so no ammo is spent on a shot
-  they would stop. Damage still goes through the server's normal damage events, so other protection plugins can
-  cancel it too; a cancelled hit has no side effects (no slowness, knockback, commands or damage numbers).
+  they would stop. Drone and gun damage still goes through the server's normal damage events in the owner's or
+  shooter's name, so other protection plugins can cancel it too; a cancelled hit has no side effects (no slowness,
+  knockback, commands or damage numbers). Turret damage carries no player (turrets keep working while their owner is
+  offline), so for turrets only Ironroost's own checks apply.
 - **Language files**: all text (menus, messages, holograms, damage numbers, item names) is in a language
   file you can edit. The whole server uses one language, chosen in `config.yml` (English and Traditional
   Chinese are bundled). To show each player their own language, use a translation plugin such as Triton.
@@ -268,9 +270,10 @@ too). Checked at the turret, where a shell lands and where the player stands. On
 switched off: the world's own pvp setting, Towny towns with PvP off, WorldGuard regions with the `pvp` flag denied,
 Lands land where the owner's role may not attack players, and GriefPrevention claims kept free of PvP.
 
-`required-plugins` lists protection plugins that must be installed and working before units hurt players at all
-(for example `[WorldGuard]`). While one is missing, or calling any protection plugin fails, units leave players alone,
-keep shooting mobs, and the console is warned now and then; `/ir status` shows a missing one.
+`required-plugins` lists protection plugins that must be installed and working before units and guns hurt players at
+all (for example `[WorldGuard]`). While one is missing, or calling any protection plugin fails, units and guns leave
+players alone, keep shooting mobs, gun explosions break no blocks, and the console is warned now and then;
+`/ir status` shows a missing one.
 
 ### `lands` (only with Lands installed)
 Whether players trusted in a land the owner is trusted in, and players of the owner's nation, are spared, and whether
@@ -552,7 +555,8 @@ Players buy guns, ammo and repairs in the gun shop: `/ir gun shop`, or the gun b
 in each gun file's `shop:` and each ammo kind's `shop:` and can be money, items or both. Money needs Vault and an
 economy plugin; without them the money prices can't be paid and item prices still work. Money from the shop goes to
 `money.income-account`, like the other shops. A gun file can also take money instead of ammo items (`ammo: money` and
-`reload.money-per-round`), or need no ammo at all (`ammo: none`).
+`reload.money-per-round`), or need no ammo at all (`ammo: none`); that money follows the same `money` settings
+(`enabled`, `whole-amounts`, `income-account`).
 
 None of the bundled guns wear out (`durability: 0`). A gun file with a `durability:` wears one point a shot, stops
 firing at 0 and is never destroyed; players repair it in the shop or with `/ir gun repair`, at the price in
@@ -618,7 +622,13 @@ slows the player down a little to zoom (at most about 1.8x, so the sniper rifle'
   isn't fired uses nothing.
 - **Friendly fire** is off: guns don't hurt the shooter's town, nation or allies (Towny) or land members (Lands),
   players on the shooter's drone friends list, or the pets of the shooter and those friends (`guns.friendly-fire`).
-  Scoreboard teams aren't checked by Ironroost. Guns never hurt players where PvP is off, through the same protection hooks as turrets.
+  Which town and land relations count is set by `towny.protect-*` and `lands.protect-*`, the same switches turrets
+  and drones use. Scoreboard teams aren't checked by Ironroost. Guns never hurt players where PvP is off, through the
+  same protection hooks as turrets; a grenade or rocket fired from a no-PvP area hurts no player wherever it lands.
+- **Guns against turrets**: a bullet that hits a turret block counts as a projectile (`health.from-projectiles`, with
+  the gun's own damage while `arrows-use-own-damage` is on), a knife as a hit by hand (`health.from-players`), and a
+  blast that does damage as an explosion (`health.from-explosions`), whether or not it breaks blocks. All count in the
+  shooter's name, so `health.who-can-damage` spares the owner's own turrets and peacekeeping turrets remember the attack.
 - **Explosions don't break blocks** unless you turn on `guns.block-damage`. Then a block only breaks where the thrower
   may build, containers never break, and each gun file says when the blocks come back.
 - **Several servers.** Guns travel with the player's inventory (HuskSync and similar plugins). Ironroost writes the
@@ -766,7 +776,7 @@ its plugin.yml even if that plugin starts after Ironroost) stays that plugin's a
 | `ironroost.turret.ammo.infinite` | Your turrets need no ammo | nobody |
 | `ironroost.turret.ammo.infinite.toggle` | Toggle infinite ammo for one turret on its ammo page | OP |
 | `ironroost.turret.limit.<tier>` | Use the limit in `limits.tiers.<tier>` (bundled: vip, mvp, unlimited) | nobody |
-| `ironroost.bypass` | Turrets never attack this player | nobody |
+| `ironroost.bypass` | Turrets and drones never attack this player (guns aren't affected) | nobody |
 | `ironroost.turret.bypass.world` | Place turrets in disallowed worlds | OP |
 | `ironroost.turret.bypass.limit` | Ignore turret limits | OP |
 | `ironroost.turret.bypass.spacing` | Ignore turret spacing | OP |
