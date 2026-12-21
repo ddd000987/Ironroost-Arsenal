@@ -159,6 +159,8 @@ class GunItemsTest {
         assertEquals(3, ids.size(), "each gun its own id, so its own magazine");
         assertTrue(admin.lastMessage().contains("Gave 3"), admin.lastMessage());
         assertTrue(ann.lastMessage().contains("You got 3"), ann.lastMessage());
+        new GunCommand(w.guns()).onCommand(admin.player, null, "ir gun", new String[] {"give", "Ann", "RIFLE"});
+        assertEquals(4, got.size(), "gun ids are lower case; RIFLE is the rifle");
     }
 
     @Test

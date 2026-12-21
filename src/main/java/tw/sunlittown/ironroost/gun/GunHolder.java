@@ -88,14 +88,17 @@ public final class GunHolder {
         return gunId != null;
     }
 
-    /** The player took this gun in hand (in {@code slot}, at {@code tick}): what the last gun was doing ends. */
-    void equip(GunStack stack, int slot, long tick) {
+    /**
+     * The player took this gun in hand (in {@code slot}, at {@code tick}): what the last gun was doing ends. With
+     * {@code unwritten}, {@code stack} still differs from its item (memory had fewer rounds).
+     */
+    void equip(GunStack stack, int slot, long tick, boolean unwritten) {
         this.gunId = stack.gunId();
         this.typeId = stack.typeId();
         this.slot = slot;
         this.equippedAt = tick;
         resetActivity();
-        remember(stack, false);
+        remember(stack, unwritten);
     }
 
     /** The player no longer holds a gun. */
@@ -128,13 +131,20 @@ public final class GunHolder {
 
     /**
      * Keeps {@code stack} in memory. With {@code changed}, it differs from its item and is written back at the next
-     * write-back point ({@link GunsCore#writeBack}).
+     * write-back point ({@link GunsCore#writeBack}); without, it is what its item says (just written or just read).
      */
     public void remember(GunStack stack, boolean changed) {
         cache.put(stack.gunId(), stack);
         if (changed) {
             dirty.add(stack.gunId());
+        } else {
+            dirty.remove(stack.gunId()); // the same as its item now
         }
+    }
+
+    /** True if memory holds rounds of this gun not yet written to its item. */
+    public boolean unwritten(UUID id) {
+        return dirty.contains(id);
     }
 
     /** True if some gun in memory differs from its item. */

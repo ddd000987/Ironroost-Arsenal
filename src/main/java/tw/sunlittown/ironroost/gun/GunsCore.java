@@ -266,11 +266,13 @@ public final class GunsCore {
         }
         GunStack item = raw.get();
         if (h.holding() && item.gunId().equals(h.gunId()) && h.slot() == slot) {
-            GunStack now = h.current();
+            GunStack now = newest(h, item);
             GunStack fitted = type.fit(now);
             if (fitted != now) {
-                h.remember(fitted, false);
                 port.write(p, slot, fitted);
+                h.remember(fitted, false);
+            } else if (!now.equals(h.current())) {
+                h.remember(now, !now.equals(item)); // the item changed under memory: the item (or fewer rounds) wins
             }
             return new Held(h, type, fitted, slot);
         }
@@ -280,7 +282,7 @@ public final class GunsCore {
         }
         GunIdentities.Place here = new GunIdentities.Place(p.getUniqueId(), slot);
         UUID id = item.gunId();
-        GunStack base = h.cached(id) != null ? h.cached(id) : item; // memory is newer than the item between write-backs
+        GunStack base = newest(h, item);
         boolean write = false;
         if (!identities.mayKeep(id, here, place -> stillThere(place, id))) {
             base = base.withGunId(UUID.randomUUID());
@@ -291,8 +293,27 @@ public final class GunsCore {
             port.write(p, slot, fitted);
         }
         identities.claim(fitted.gunId(), here);
-        h.equip(fitted, slot, clock.now());
+        h.equip(fitted, slot, clock.now(), !fitted.equals(port.at(p, slot).orElse(null)));
         return new Held(h, type, fitted, slot);
+    }
+
+    /**
+     * The gun as it is now, from its item and what memory holds for its id. Memory is newer than the item only while it
+     * holds rounds not yet written back; even then it may only ever have fewer rounds and less wear than the item (shots
+     * only take away, and everything that adds, like a finished reload, is written at once). Anything else means the
+     * item changed somewhere memory didn't see (it was put in a chest and used by another player, an admin edited it):
+     * the item wins. So taking a gun in hand can lose rounds, never gain them (plan 6.5).
+     */
+    private static GunStack newest(GunHolder h, GunStack item) {
+        GunStack cached = h.cached(item.gunId());
+        if (cached == null || !h.unwritten(item.gunId()) || cached.equals(item)) {
+            return item;
+        }
+        if (!cached.typeId().equals(item.typeId()) || !cached.ammoId().equals(item.ammoId())) {
+            return item; // not the same loaded gun any more: memory's rounds can't be counted on it
+        }
+        return cached.withMagazine(Math.min(cached.magazine(), item.magazine()))
+                .withDurability(Math.min(cached.durability(), item.durability()));
     }
 
     private boolean stillThere(GunIdentities.Place place, UUID id) {
@@ -411,9 +432,9 @@ public final class GunsCore {
         if (h == null) {
             return;
         }
-        GunStack cached = h.cached(onItem.gunId());
-        if (cached != null && !cached.equals(onItem)) {
-            port().rewrite(item, cached);
+        GunStack newest = newest(h, onItem);
+        if (!newest.equals(onItem)) {
+            port().rewrite(item, newest);
         }
         if (onItem.gunId().equals(h.gunId())) {
             h.unequip();
@@ -444,9 +465,14 @@ public final class GunsCore {
         inHandAt(p, newSlot);
     }
 
-    /** An inventory click: a drop right after it comes from the inventory screen, not the drop key. */
+    /**
+     * An inventory click: a drop right after it comes from the inventory screen, not the drop key. The click runs before
+     * anything moves, so magazines are written to the items here first: the server is never told when a player opens
+     * their own inventory, and a gun moved onto the cursor or into the crafting grid could not be found later.
+     */
     public void inventoryClicked(Player p) {
         holder(p).inventoryClicked(clock.now());
+        writeBack(p);
     }
 
     /** An inventory screen opens (plan 6.5): magazines are written to the items, which the player may now move. */
@@ -462,9 +488,9 @@ public final class GunsCore {
         }
         for (ItemStack item : drops) {
             port().read(item).ifPresent(r -> {
-                GunStack cached = h.cached(r.stack().gunId());
-                if (cached != null && !cached.equals(r.stack())) {
-                    port().rewrite(item, cached);
+                GunStack newest = newest(h, r.stack());
+                if (!newest.equals(r.stack())) {
+                    port().rewrite(item, newest);
                 }
                 h.forget(r.stack().gunId());
             });
@@ -485,7 +511,7 @@ public final class GunsCore {
         }
         GunStack s = read.get().stack();
         GunHolder h = holders.get(p.getUniqueId());
-        GunStack newest = h == null || h.cached(s.gunId()) == null ? s : h.cached(s.gunId());
+        GunStack newest = h == null ? s : newest(h, s);
         port().rewrite(item, newest.withGunId(UUID.randomUUID()));
         return true;
     }
@@ -493,13 +519,26 @@ public final class GunsCore {
     /** Writes every magazine of the player kept in memory that differs from its item back onto the item (plan 6.5). */
     public void writeBack(Player p) {
         GunHolder h = holders.get(p.getUniqueId());
-        if (h == null || !h.hasUnwritten()) {
+        if (h == null) {
             return;
         }
         for (GunStack s : h.takeUnwritten()) {
-            port().writeBack(p, s);
+            if (!writeOnto(p, h, s)) {
+                // not in the inventory now (on the cursor, in the crafting grid, given away): memory keeps the lower count,
+                // which is used if the gun comes back into this player's hand (see newest), so its item can't gain rounds
+                h.remember(s, true);
+            }
         }
         h.trim();
+    }
+
+    /** Writes a gun onto its item: the slot it is held in first (a copy elsewhere with the same id must not get it). */
+    private boolean writeOnto(Player p, GunHolder h, GunStack s) {
+        if (s.gunId().equals(h.gunId()) && h.slot() >= 0
+                && port().at(p, h.slot()).map(onItem -> onItem.gunId().equals(s.gunId())).orElse(false)) {
+            return port().write(p, h.slot(), s);
+        }
+        return port().writeBack(p, s);
     }
 
     // ------------------------------------------------------------------ G01's own action

@@ -296,4 +296,93 @@ class TriggerTest {
         assertEquals(9, w.port().data.get(first).magazine());
         assertEquals("pistol", h.typeId());
     }
+
+    // ------------------------------------------------------------------ only lose, never gain (G01 review)
+
+    @Test
+    void memoryThatTheItemOutlivedAddsNoRounds() {
+        ItemStack gun = w.hold(ann, "rifle", 0);
+        GunStack full = w.inSlot(ann, 0);
+        // the gun goes into a chest; another player empties it there down to 5 rounds and it comes back
+        w.port().put(ann.player, 0, null);
+        w.ticks(10);
+        assertFalse(w.guns().holder(ann.player).holding());
+        w.port().data.put(gun, full.withMagazine(5));
+        w.port().put(ann.player, 0, gun);
+        w.guns().slotChanged(ann.player, 0);
+        assertEquals(5, w.inSlot(ann, 0).magazine(), "the item, not Ann's old memory of a full magazine");
+        assertEquals(5, w.guns().holder(ann.player).current().magazine());
+    }
+
+    @Test
+    void theItemChangingWhileHeldWinsOverMemory() {
+        ItemStack gun = w.hold(ann, "rifle", 0);
+        GunStack s = w.inSlot(ann, 0);
+        w.port().data.put(gun, s.withMagazine(2)); // changed in place (another plugin, a quick swap in between)
+        assertEquals(2, w.guns().inHand(ann.player).stack().magazine());
+        GunHolder h = w.guns().holder(ann.player);
+        h.remember(h.current().withMagazine(1), true); // a shot
+        w.port().data.put(gun, w.port().data.get(gun).withMagazine(20));
+        assertEquals(1, w.guns().inHand(ann.player).stack().magazine(), "unwritten fewer rounds stay fewer");
+    }
+
+    @Test
+    void roundsNotWrittenBecauseTheGunWasAwayAreKeptAsTheLowerCount() {
+        ItemStack gun = w.hold(ann, "rifle", 0);
+        GunHolder h = w.guns().holder(ann.player);
+        h.remember(h.current().withMagazine(10), true);
+        // the gun is out of the inventory (on the cursor, in the crafting grid) when it is written back
+        w.port().put(ann.player, 0, null);
+        w.guns().writeBack(ann.player);
+        assertEquals(30, w.port().data.get(gun).magazine());
+        assertTrue(h.hasUnwritten(), "still owed to the item");
+        w.port().put(ann.player, 4, gun);
+        w.guns().writeBack(ann.player);
+        assertEquals(10, w.port().data.get(gun).magazine(), "written once it is back");
+        assertFalse(h.hasUnwritten());
+
+        // and taken in hand while still owed, it has the lower count, whatever the item says
+        ItemStack other = w.hold(ann, "rifle", 1);
+        h.remember(h.current().withMagazine(3), true);
+        w.port().put(ann.player, 1, null);
+        w.guns().writeBack(ann.player);
+        w.port().put(ann.player, 2, other);
+        w.port().select(ann.player, 2);
+        w.guns().slotChanged(ann.player, 2);
+        assertEquals(3, w.guns().inHand(ann.player).stack().magazine());
+    }
+
+    @Test
+    void anInventoryClickWritesTheMagazinesFirst() {
+        ItemStack gun = w.hold(ann, "rifle", 0);
+        GunHolder h = w.guns().holder(ann.player);
+        h.remember(h.current().withMagazine(6), true);
+        w.guns().inventoryClicked(ann.player); // the server never hears that a player opened their own inventory
+        assertEquals(6, w.port().data.get(gun).magazine());
+        assertFalse(h.hasUnwritten());
+    }
+
+    @Test
+    void writeBackGoesToTheGunInHandNotACopyElsewhere() {
+        ItemStack held = w.hold(ann, "rifle", 3);
+        GunStack s = w.inSlot(ann, 3);
+        ItemStack copy = w.port().item(s); // same id, in an earlier slot, never taken in hand
+        w.port().put(ann.player, 1, copy);
+        GunHolder h = w.guns().holder(ann.player);
+        h.remember(h.current().withMagazine(9), true);
+        w.guns().writeBack(ann.player);
+        assertEquals(9, w.port().data.get(held).magazine());
+        assertEquals(30, w.port().data.get(copy).magazine());
+    }
+
+    @Test
+    void droppingOrDyingWithStaleMemoryWritesNoMoreRounds() {
+        ItemStack gun = w.hold(ann, "rifle", 0);
+        GunStack s = w.inSlot(ann, 0);
+        GunHolder h = w.guns().holder(ann.player);
+        h.remember(s.withMagazine(25), true);
+        w.port().data.put(gun, s.withMagazine(4)); // fewer on the item than memory says
+        w.guns().died(ann.player, new ArrayList<>(List.of(gun)));
+        assertEquals(4, w.port().data.get(gun).magazine());
+    }
 }
