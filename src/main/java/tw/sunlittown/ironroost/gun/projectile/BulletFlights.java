@@ -71,6 +71,11 @@ public final class BulletFlights<S> {
         return waiting.size();
     }
 
+    /** True when one more bullet would be taken (it flies or waits); false when as many wait as may fly. */
+    public boolean hasRoom() {
+        return flying.size() < max || waiting.size() < max;
+    }
+
     /**
      * Adds a bullet: it flies from the next tick if there is room, otherwise it waits. Returns false (and the bullet is
      * not fired) when as many wait as may fly.

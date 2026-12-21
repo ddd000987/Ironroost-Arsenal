@@ -301,6 +301,12 @@ public final class GunFiring {
         if (injection.enabled() && injection.onlyWhenHurt() && core.port().fullHealth(p)) {
             return false; // nothing to heal: nothing is used up (G07)
         }
+        if (!explosive && !melee.enabled() && !injection.enabled() && !thrown.consumeItem()
+                && !fireSpec.projectile().hitscan() && !flights.hasRoom()) {
+            // G08b (V11): the flying bullets are at the server's limit and as many wait; the shot would send nothing,
+            // so nothing is fired, used up or worn
+            return false;
+        }
         if (core.platform().callEvent(new tw.sunlittown.ironroost.api.event.GunShootEvent(p,
                 core.view(type, stack, h.reloading()))).isCancelled()) {
             return false; // another plugin said no (G06): nothing is fired, used up or worn
