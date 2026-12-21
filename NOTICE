@@ -21,3 +21,22 @@ Ironroost is the merge of two plugins:
 Because Ironroost contains code from BattleDrones, the whole of Ironroost is distributed under the
 GNU General Public License v3.0. Anyone who receives a copy of the plugin must also be able to get
 its source code.
+
+Guns (from Ironroost 1.1.0)
+---------------------------
+
+Ironroost's hand-held guns contain code rewritten from WeaponMechanics and MechanicsCore,
+licensed under the MIT License:
+
+- WeaponMechanics, Copyright (c) 2021 DeeCaaD, Copyright (c) 2025 CJCrafter
+  Source: https://github.com/WeaponMechanics/WeaponMechanics (version 4.3.1,
+  commit f9d2c4296e6b8d252ca00657861a7784dbd538f7)
+- MechanicsCore, Copyright (c) 2021 DeeCaaD, Copyright (c) 2025 CJCrafter
+  Source: https://github.com/WeaponMechanics/MechanicsCore (version 4.3.1,
+  commit efc4857baf903780251995f6adf2fe202f25ec90)
+
+Their full license texts are in licenses/WeaponMechanics-MIT.txt and licenses/MechanicsCore-MIT.txt,
+which are also packed inside the plugin jar. Classes rewritten from them say so in their Javadoc.
+Ironroost does not use the WeaponMechanics resource pack or any of its art; the gun models, textures
+and sounds in Ironroost's own resource pack are made for Ironroost (sources are listed in
+resourcepack/CREDITS.md once the pack exists).

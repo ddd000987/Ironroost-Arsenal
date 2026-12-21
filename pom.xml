@@ -63,7 +63,7 @@
             <resource>
                 <directory>${project.basedir}</directory>
                 <filtering>false</filtering>
-                <includes><include>LICENSE</include><include>NOTICE</include></includes>
+                <includes><include>LICENSE</include><include>NOTICE</include><include>licenses/*.txt</include></includes>
             </resource>
         </resources>
         <plugins>

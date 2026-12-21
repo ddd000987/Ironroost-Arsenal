@@ -115,6 +115,21 @@ class PackagingTest {
         assertNotNull(PackagingTest.class.getClassLoader().getResource("NOTICE"), "NOTICE is packed in the jar");
     }
 
+    /** WeaponMechanics and MechanicsCore are MIT: their copyright and license text must travel with the code. */
+    @Test
+    void theMitLicensesOfTheGunSourcesAreThere() throws Exception {
+        String notice = Files.readString(Path.of("NOTICE"));
+        assertTrue(notice.contains("WeaponMechanics") && notice.contains("MechanicsCore"), "the gun sources are credited");
+        assertTrue(notice.contains("DeeCaaD") && notice.contains("CJCrafter"), "their authors are named");
+        for (String name : List.of("WeaponMechanics-MIT.txt", "MechanicsCore-MIT.txt")) {
+            String text = Files.readString(Path.of("licenses", name));
+            assertTrue(text.startsWith("MIT License"), name);
+            assertTrue(text.contains("Copyright (c) 2021 DeeCaaD") && text.contains("Copyright (c) 2025 CJCrafter"), name);
+            assertTrue(text.contains("The above copyright notice and this permission notice shall be included"), name);
+            assertNotNull(PackagingTest.class.getClassLoader().getResource("licenses/" + name), name + " is packed in the jar");
+        }
+    }
+
     /** Drone items (M07) must never read as turret items, even with the same type id: turret keys name the kind. */
     @Test
     void turretItemKeysNameTheirKindAndAmmoIsShared() {
