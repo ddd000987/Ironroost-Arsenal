@@ -1,0 +1,465 @@
+package tw.sunlittown.ironroost.gun;
+
+import net.kyori.adventure.text.Component;
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
+import tw.sunlittown.ironroost.ammo.AmmoCatalog;
+import tw.sunlittown.ironroost.ammo.AmmoItem;
+import tw.sunlittown.ironroost.gun.reload.ActionSpec;
+import tw.sunlittown.ironroost.gun.reload.ActionType;
+import tw.sunlittown.ironroost.gun.reload.AmmoPouch;
+import tw.sunlittown.ironroost.gun.reload.ReloadJob;
+import tw.sunlittown.ironroost.gun.reload.ReloadPhase;
+import tw.sunlittown.ironroost.gun.reload.ReloadPlan;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Reloading, switching ammo and working the gun's action (plan 4, G03), rewritten from WeaponMechanics'
+ * {@code ReloadHandler}, {@code AmmoConfig}, {@code ItemAmmo}, {@code MoneyAmmo} and {@code FirearmAction} (MIT, see
+ * NOTICE) onto Ironroost's shared ammo kinds.
+ *
+ * <p>How rounds move, so that a magazine can only lose them, never gain them (plan 4.3, 6.5):
+ * <ul>
+ *   <li>A reload takes its items (or money) at the end of each load step, in one tick: first the items, then the gun
+ *       item is written with the new count, and only then does memory count it ({@link GunHolder#remember} unchanged).
+ *       If the write fails (the gun is gone) the items go back. A reload stopped before a step ends has taken nothing for
+ *       that step, so there is nothing to give back.</li>
+ *   <li>Switching ammo writes the emptied magazine to the item first; only then are the old rounds given back as whole
+ *       items (rounded down).</li>
+ *   <li>A gun's action (open or closed) lives in memory only. Losing it (a restart) only means a closed action; it
+ *       never holds rounds.</li>
+ * </ul>
+ */
+public final class GunReloading {
+
+    /** What pressing the reload key did. */
+    public enum Start { STARTED, BUSY, FULL, NO_AMMO, NO_MONEY, NO_ECONOMY, NO_ROOM }
+
+    private final GunsCore core;
+    private AmmoPouch pouch;
+
+    GunReloading(GunsCore core, AmmoPouch pouch) {
+        this.core = core;
+        this.pouch = pouch;
+    }
+
+    /** Where ammo comes from (tests may set their own). */
+    public void setPouch(AmmoPouch pouch) {
+        this.pouch = pouch;
+    }
+
+    public AmmoPouch pouch() {
+        return pouch;
+    }
+
+    private AmmoCatalog catalog() {
+        return core.turrets().ammo().catalog();
+    }
+
+    // ------------------------------------------------------------------ the reload key
+
+    /** The reload key with this gun in hand ({@link GunAction#RELOAD}). */
+    void reload(GunUse use) {
+        start(use.player(), use.holder(), use.type(), use.stack(), use.tick());
+    }
+
+    /** Starts a reload of the gun in hand, telling the player why not when it can't. */
+    public Start start(Player p, GunHolder h, GunType type, GunStack stack, long now) {
+        ReloadSpec r = type.reload();
+        if (h.job() != null) {
+            if (h.job().kind() == ReloadJob.Kind.RELOAD) {
+                bar(p, "gun.reload.busy");
+            }
+            return Start.BUSY;
+        }
+        int room = r.magazine() - stack.magazine();
+        if (room <= 0) {
+            bar(p, "gun.reload.full");
+            return Start.FULL;
+        }
+        String ammoId = "";
+        if (r.needsAmmo()) {
+            AmmoItem kind = loadable(p, r, stack);
+            if (kind == null) {
+                AmmoItem wanted = catalog().get(stack.ammoId());
+                if (wanted == null) {
+                    bar(p, "gun.reload.no-ammo-any");
+                } else {
+                    bar(p, "gun.reload.no-ammo", "ammo", ammoName(wanted));
+                }
+                return Start.NO_AMMO;
+            }
+            if (kind.rounds() > room) {
+                bar(p, "gun.reload.no-room", "ammo", ammoName(kind));
+                return Start.NO_ROOM;
+            }
+            ammoId = kind.id();
+        } else if (r.money()) {
+            if (!pouch.economy()) {
+                bar(p, "gun.reload.no-economy");
+                return Start.NO_ECONOMY;
+            }
+            if (pouch.balance(p) < r.moneyPerRound()) {
+                bar(p, "gun.reload.no-money", "price", pouch.format(r.moneyPerRound()));
+                return Start.NO_MONEY;
+            }
+        }
+        ReloadJob job = new ReloadJob(stack.gunId(), ReloadJob.Kind.RELOAD,
+                ReloadPlan.phases(r.action().type(), h.actionOpen(stack.gunId()), stack.magazine() == 0), ammoId,
+                r.stepwise());
+        h.setJob(job);
+        h.setFiring(false);
+        h.setBurst(0, 0);
+        h.setReloading(true, now + estimate(r, room));
+        play(p, effects(type).start());
+        bar(p, "gun.reload.started", "gun", core.name(type));
+        begin(p, h, type, job, now);
+        return Start.STARTED;
+    }
+
+    /**
+     * The ammo kind a reload loads: the one in the magazine while it holds rounds (kinds can't be mixed); with an empty
+     * magazine the chosen kind if the player has it, else the first other kind of the list they carry (WeaponMechanics
+     * switches the same way). Null if they carry none.
+     */
+    private AmmoItem loadable(Player p, ReloadSpec r, GunStack stack) {
+        List<String> order = new ArrayList<>();
+        order.add(stack.ammoId());
+        if (stack.magazine() == 0) {
+            for (String id : r.ammo()) {
+                if (!order.contains(id)) {
+                    order.add(id);
+                }
+            }
+        }
+        for (String id : order) {
+            AmmoItem kind = catalog().get(id);
+            if (kind != null && r.ammo().contains(id) && pouch.count(p, kind) > 0) {
+                return kind;
+            }
+        }
+        return null;
+    }
+
+    private static long estimate(ReloadSpec r, int room) {
+        ActionSpec a = r.action();
+        long loads = r.stepwise() ? (room + r.roundsPerLoad() - 1) / r.roundsPerLoad() : 1;
+        return loads * r.durationTicks() + a.openTicks() + a.closeTicks();
+    }
+
+    // ------------------------------------------------------------------ every tick
+
+    /** Moves every reload and action under way on by one tick; a reload of a gun no longer in hand ends. */
+    void tick(Iterable<? extends Player> online, long now) {
+        for (Player p : online) {
+            GunHolder h = core.holderIfAny(p.getUniqueId());
+            if (h == null || h.job() == null) {
+                continue;
+            }
+            GunType type = h.holding() && h.job().gunId().equals(h.gunId()) ? core.registry().get(h.typeId()) : null;
+            if (type == null) {
+                end(h);
+                continue;
+            }
+            advance(p, h, type, now);
+        }
+    }
+
+    /** Ends what is under way without finishing it (nothing is owed: only finished load steps counted). */
+    void end(GunHolder h) {
+        h.setJob(null);
+        h.setReloading(false, 0);
+    }
+
+    private void begin(Player p, GunHolder h, GunType type, ReloadJob job, long now) {
+        startPhase(p, h, type, job, job.next(now, type.reload().action(), type.reload().durationTicks()));
+        advance(p, h, type, now);
+    }
+
+    private void startPhase(Player p, GunHolder h, GunType type, ReloadJob job, ReloadPhase phase) {
+        if (phase == ReloadPhase.OPEN) {
+            h.setActionOpen(job.gunId(), true);
+            play(p, effects(type).open());
+        } else if (phase == ReloadPhase.CLOSE) {
+            play(p, effects(type).close());
+        }
+    }
+
+    private void advance(Player p, GunHolder h, GunType type, long now) {
+        ReloadSpec r = type.reload();
+        ReloadJob job = h.job();
+        while (job != null && h.job() == job && now >= job.phaseEnds()) {
+            ReloadPhase done = job.current();
+            if (done == ReloadPhase.CLOSE) {
+                h.setActionOpen(job.gunId(), false);
+            } else if (done == ReloadPhase.LOAD) {
+                int added = loadStep(p, h, job);
+                if (added < 0) {
+                    end(h);
+                    return;
+                }
+                job.addLoaded(added);
+                GunStack now2 = h.current();
+                boolean more = added > 0 && job.stepwise() && now2 != null && now2.magazine() < r.magazine()
+                        && canLoadMore(p, r, job);
+                if (more) {
+                    job.loadAgain();
+                } else {
+                    if (job.loaded() == 0) {
+                        AmmoItem kind = catalog().get(job.ammoId());
+                        if (kind != null) {
+                            bar(p, "gun.reload.no-ammo", "ammo", ammoName(kind)); // it was taken out meanwhile
+                        } else if (r.money()) {
+                            bar(p, "gun.reload.no-money", "price", pouch.format(r.moneyPerRound()));
+                        }
+                    }
+                    job.stopLoading();
+                }
+            }
+            ReloadPhase next = job.next(now, r.action(), r.durationTicks());
+            if (next == null) {
+                finish(p, h, type, job);
+                return;
+            }
+            startPhase(p, h, type, job, next);
+        }
+    }
+
+    private boolean canLoadMore(Player p, ReloadSpec r, ReloadJob job) {
+        if (r.needsAmmo()) {
+            AmmoItem kind = catalog().get(job.ammoId());
+            return kind != null && pouch.count(p, kind) > 0;
+        }
+        return !r.money() || pouch.balance(p) >= r.moneyPerRound();
+    }
+
+    private void finish(Player p, GunHolder h, GunType type, ReloadJob job) {
+        end(h);
+        if (job.kind() == ReloadJob.Kind.RELOAD) {
+            GunStack s = h.current();
+            if (job.loaded() > 0 && s != null) {
+                play(p, effects(type).finish());
+                bar(p, "gun.reload.done", "gun", core.name(type), "rounds", s.magazine(), "magazine",
+                        type.reload().magazine());
+            }
+        }
+    }
+
+    /**
+     * One load step: takes the ammo (or money), writes the gun item with the new count, then lets memory count it.
+     * Returns the rounds put in, 0 if there was nothing to put in, -1 if the gun is gone (nothing was kept).
+     */
+    private int loadStep(Player p, GunHolder h, ReloadJob job) {
+        GunsCore.Held held = core.inHand(p);
+        if (held == null || !held.stack().gunId().equals(job.gunId())) {
+            return -1;
+        }
+        GunStack s = held.stack();
+        ReloadSpec r = held.type().reload();
+        int room = r.magazine() - s.magazine();
+        if (room <= 0) {
+            return 0;
+        }
+        int want = r.stepwise() ? Math.min(r.roundsPerLoad(), room) : room;
+        if (r.needsAmmo()) {
+            AmmoItem kind = catalog().get(job.ammoId());
+            if (kind == null || !r.ammo().contains(kind.id())
+                    || (s.magazine() > 0 && !kind.id().equals(s.ammoId()))) {
+                return 0; // the magazine holds another kind now: never mix them
+            }
+            long items = want / kind.rounds();
+            if (items <= 0) {
+                return 0;
+            }
+            long taken = pouch.take(p, kind, items);
+            if (taken <= 0) {
+                return 0;
+            }
+            int add = (int) Math.min(room, taken * kind.rounds());
+            if (!commit(p, h, held.slot(), s.withAmmo(kind.id()).withMagazine(s.magazine() + add))) {
+                pouch.give(p, kind, taken);
+                return -1;
+            }
+            return add;
+        }
+        if (r.money()) {
+            long afford = (long) Math.floor(pouch.balance(p) / r.moneyPerRound());
+            int n = (int) Math.min(want, afford);
+            if (n <= 0) {
+                return 0;
+            }
+            double paid = pouch.takeMoney(p, n * r.moneyPerRound());
+            if (paid < 0) {
+                return 0;
+            }
+            if (!commit(p, h, held.slot(), s.withMagazine(s.magazine() + n))) {
+                pouch.giveMoney(p, paid);
+                return -1;
+            }
+            return n;
+        }
+        return commit(p, h, held.slot(), s.withMagazine(s.magazine() + want)) ? want : -1;
+    }
+
+    /** Writes a gun that gained rounds or changed ammo to its item first, then to memory (G01 review rule). */
+    private boolean commit(Player p, GunHolder h, int slot, GunStack next) {
+        boolean written;
+        try {
+            written = core.port().write(p, slot, next);
+        } catch (RuntimeException e) {
+            written = false;
+        }
+        if (!written) {
+            return false;
+        }
+        h.remember(next, false);
+        return true;
+    }
+
+    // ------------------------------------------------------------------ shooting and the action
+
+    /**
+     * Asked before a shot: true if the gun can't fire now. A reload of a gun that loads a few rounds a step is stopped
+     * instead (WeaponMechanics: shotguns can fire between shells); the shot then waits only for the action to close.
+     * An action left open on a loaded gun is closed first.
+     */
+    boolean holdsFire(Player p, GunHolder h, GunType type, GunStack stack, long now) {
+        ReloadJob job = h.job();
+        if (job != null) {
+            if (job.kind() == ReloadJob.Kind.RELOAD && job.stepwise() && stack.magazine() > 0) {
+                job.stopLoading();
+                if (job.current() == ReloadPhase.LOAD) {
+                    ReloadPhase next = job.next(now, type.reload().action(), type.reload().durationTicks());
+                    if (next == null) {
+                        finish(p, h, type, job);
+                        return false;
+                    }
+                    startPhase(p, h, type, job, next);
+                    advance(p, h, type, now);
+                }
+                return h.job() != null;
+            }
+            return true;
+        }
+        if (h.reloading()) {
+            return true;
+        }
+        if (h.actionOpen(stack.gunId()) && stack.magazine() > 0 && type.reload().action().type() != ActionType.NONE) {
+            work(p, h, type, stack, List.of(ReloadPhase.CLOSE), now);
+            return h.job() != null;
+        }
+        return false;
+    }
+
+    /**
+     * After a shot (the round already taken): a slide or bolt locks open on the last round; a pump or lever is worked
+     * every {@code action.frequency} shots while rounds are left (WeaponMechanics' shoot firearm actions).
+     */
+    void afterShot(Player p, GunHolder h, GunType type, long now) {
+        GunStack s = h.current();
+        ActionSpec a = type.reload().action();
+        if (s == null || a.type() == ActionType.NONE || a.type() == ActionType.REVOLVER) {
+            return;
+        }
+        if (s.magazine() == 0) {
+            if (a.type() == ActionType.SLIDE || a.type() == ActionType.LEVER) {
+                h.setActionOpen(s.gunId(), true);
+            }
+            return;
+        }
+        if (a.type().cyclesAfterShot() && h.countActionShot() % a.frequency() == 0) {
+            h.resetActionShots();
+            work(p, h, type, s, ReloadPlan.cycle(), now);
+        }
+    }
+
+    private void work(Player p, GunHolder h, GunType type, GunStack s, List<ReloadPhase> phases, long now) {
+        ReloadJob job = new ReloadJob(s.gunId(), ReloadJob.Kind.CYCLE, phases, s.ammoId(), false);
+        h.setJob(job);
+        ActionSpec a = type.reload().action();
+        h.setReloading(true, now + a.openTicks() + a.closeTicks());
+        begin(p, h, type, job, now);
+    }
+
+    // ------------------------------------------------------------------ the switch-ammo key
+
+    /**
+     * The switch-ammo key ({@link GunAction#SWITCH_AMMO}): the next kind of the gun's list. The magazine is emptied and
+     * written to the item first; only then are its rounds given back as whole items of their kind (rounded down).
+     */
+    void switchAmmo(GunUse use) {
+        Player p = use.player();
+        GunHolder h = use.holder();
+        GunType type = use.type();
+        ReloadSpec r = type.reload();
+        if (h.job() != null) {
+            bar(p, "gun.reload.busy");
+            return;
+        }
+        if (!r.needsAmmo() || r.ammo().size() < 2) {
+            return;
+        }
+        GunStack s = use.stack();
+        int at = r.ammo().indexOf(s.ammoId());
+        String next = r.ammo().get((at + 1) % r.ammo().size());
+        AmmoItem old = catalog().get(s.ammoId());
+        long back = old == null ? 0 : s.magazine() / old.rounds();
+        if (!commit(p, h, use.slot(), s.withAmmo(next).withMagazine(0))) {
+            return;
+        }
+        if (back > 0) {
+            pouch.give(p, old, back);
+        }
+        play(p, effects(type).ammoSwitch());
+        AmmoItem kind = catalog().get(next);
+        Component name = kind == null ? Component.text(next) : ammoName(kind);
+        if (back > 0) {
+            bar(p, "gun.reload.switched-back", "ammo", name, "amount", back, "old", ammoName(old));
+        } else {
+            bar(p, "gun.reload.switched", "ammo", name);
+        }
+    }
+
+    // ------------------------------------------------------------------ small things
+
+    private ReloadEffects effects(GunType type) {
+        ReloadEffects e = type.part(ReloadEffects.class);
+        return e == null ? ReloadEffects.NONE : e;
+    }
+
+    private void play(Player p, List<ShotEffects.Sound> sounds) {
+        if (sounds.isEmpty()) {
+            return;
+        }
+        Location at = p.getLocation();
+        if (at == null) {
+            return;
+        }
+        for (ShotEffects.Sound s : sounds) {
+            core.platform().visuals().sound(at, s.name(), s.volume(), s.pitch());
+        }
+    }
+
+    private void bar(Player p, String key, Object... placeholders) {
+        p.sendActionBar(core.lang().get(key, placeholders));
+    }
+
+    private Component ammoName(AmmoItem kind) {
+        return core.turrets().ammo().name(kind, core.lang());
+    }
+
+    /** The gun types loaded with money, while the server has no economy plugin to pay with (for /ir status). */
+    public List<String> moneyGunsWithoutEconomy() {
+        List<String> out = new ArrayList<>();
+        if (!pouch.economy()) {
+            for (GunType t : core.registry().types()) {
+                if (t.reload().money()) {
+                    out.add(t.id());
+                }
+            }
+        }
+        return out;
+    }
+}

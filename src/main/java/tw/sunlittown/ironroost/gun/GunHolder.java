@@ -31,6 +31,10 @@ public final class GunHolder {
     private int zoomStep;            // 0 = not scoped, 1 = first zoom level … (G04)
     private boolean reloading;       // (G03)
     private long reloadEndsAt;       // (G03)
+    private tw.sunlittown.ironroost.gun.reload.ReloadJob job; // (G03) the reload or action work under way
+    private int actionShots;         // (G03) shots since the pump or lever was last worked
+    /** (G03) Guns whose action is open (a slide locked back, a reload stopped half way); memory only. */
+    private final Set<UUID> actionOpen = new java.util.HashSet<>();
     private boolean firing;          // the shoot key is held on an automatic gun (G02)
     private long lastShotTick = Long.MIN_VALUE;
     private long lastShootPress = Long.MIN_VALUE; // (G02) the shoot key's last press, for "held down"
@@ -117,6 +121,8 @@ public final class GunHolder {
         zoomStep = 0;
         reloading = false;
         reloadEndsAt = 0;
+        job = null;       // a reload ends with the gun leaving the hand; only finished load steps counted
+        actionShots = 0;
         firing = false;
         autoTick = 0;
         burstLeft = 0;
@@ -176,6 +182,7 @@ public final class GunHolder {
     void forget(UUID id) {
         cache.remove(id);
         dirty.remove(id);
+        actionOpen.remove(id);
     }
 
     /** Forgets every gun kept in memory except the one in hand (after they were written back). */
@@ -194,6 +201,22 @@ public final class GunHolder {
     public void setReloading(boolean on, long endsAt) {
         this.reloading = on;
         this.reloadEndsAt = on ? endsAt : 0;
+    }
+
+    /** The reload or the working of the action under way, or null (G03). */
+    public tw.sunlittown.ironroost.gun.reload.ReloadJob job() { return job; }
+    public void setJob(tw.sunlittown.ironroost.gun.reload.ReloadJob job) { this.job = job; }
+    /** Counts a shot towards working a pump or lever every {@code frequency} shots; returns the count so far. */
+    public int countActionShot() { return ++actionShots; }
+    public void resetActionShots() { actionShots = 0; }
+    /** True if this gun's action is open. */
+    public boolean actionOpen(UUID gun) { return gun != null && actionOpen.contains(gun); }
+    public void setActionOpen(UUID gun, boolean open) {
+        if (open) {
+            actionOpen.add(gun);
+        } else {
+            actionOpen.remove(gun);
+        }
     }
 
     public boolean firing() { return firing; }

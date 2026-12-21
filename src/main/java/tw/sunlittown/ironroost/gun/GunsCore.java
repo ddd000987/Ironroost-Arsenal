@@ -48,7 +48,8 @@ public final class GunsCore {
     public static final List<String> BUNDLED_GUNS = List.of(
             "rifle.yml",  // G02
             "pistol.yml", // G02
-            "smg.yml"     // G02
+            "smg.yml",    // G02
+            "shotgun.yml" // G03
     );
 
     /** What a pressed key comes to: left to the server and the rest of the plugin, or taken by the gun. */
@@ -77,6 +78,7 @@ public final class GunsCore {
     private final List<Runnable> nextTick = new ArrayList<>();
     private GunSettings settings = GunSettings.DEFAULTS;
     private final GunFiring firing;
+    private final GunReloading reloading;
     private Runnable stopTick = () -> { };
     private boolean running;
     private long ticks;
@@ -90,6 +92,8 @@ public final class GunsCore {
         this.turrets = turrets;
         this.clock = clock;
         this.firing = new GunFiring(this, random);
+        this.reloading = new GunReloading(this, new tw.sunlittown.ironroost.gun.reload.PlatformAmmoPouch(platform,
+                turrets.ammo()));
         registerParts();
         registerHandlers();
         turrets.extraFiles.add(this::readFiles);
@@ -99,15 +103,16 @@ public final class GunsCore {
     private void registerParts() {
         addPart(tw.sunlittown.ironroost.gun.damage.DamageSpec.PART); // G02
         addPart(ShotEffects.PART);                                    // G02
+        addPart(ReloadEffects.PART);                                  // G03
     }
 
     /** Who carries out each action. Later phases replace the {@link GunActionHandler#NOT_YET}s, one per line. */
     private void registerHandlers() {
         handlers.put(GunAction.SHOOT, firing::shoot);                  // G02
 
-        handlers.put(GunAction.RELOAD, GunActionHandler.NOT_YET);      // G03
+        handlers.put(GunAction.RELOAD, reloading::reload);             // G03
 
-        handlers.put(GunAction.SWITCH_AMMO, GunActionHandler.NOT_YET); // G03
+        handlers.put(GunAction.SWITCH_AMMO, reloading::switchAmmo);    // G03
 
         handlers.put(GunAction.SCOPE, GunActionHandler.NOT_YET);       // G04
 
@@ -139,6 +144,7 @@ public final class GunsCore {
 
     /** Shooting: fire modes, bullets, hits (G02). */
     public GunFiring firing() { return firing; }
+    public GunReloading reloading() { return reloading; }
     public boolean running() { return running; }
     public Lang lang() { return turrets.lang(); }
 
@@ -170,9 +176,30 @@ public final class GunsCore {
         GunTypeLoader loader = new GunTypeLoader(platform.inventories()::isItem,
                 code -> ammo != null && ammo.items().containsKey(code), parts);
         Map<String, GunType> types = loader.load(raw, found);
+        warnAmmoTooBig(types, ammo, found);
         GunSettings next = GunSettings.read(config.getConfigurationSection("guns"), found);
         GunCombatSettings combat = GunCombatSettings.read(config.getConfigurationSection("guns"), bundledHitboxes(), found);
         return () -> apply(types, next, combat);
+    }
+
+    /** An ammo kind worth more rounds than a gun's magazine (or one load step) holds can never be loaded into it. */
+    private static void warnAmmoTooBig(Map<String, GunType> types, AmmoCatalog ammo, List<String> found) {
+        if (ammo == null) {
+            return;
+        }
+        for (GunType t : types.values()) {
+            ReloadSpec r = t.reload();
+            int most = r.stepwise() ? r.roundsPerLoad() : r.magazine();
+            for (String code : r.ammo()) {
+                tw.sunlittown.ironroost.ammo.AmmoItem kind = ammo.get(code);
+                if (kind != null && kind.rounds() > most) {
+                    found.add(tw.sunlittown.ironroost.config.ConfigProblems.format(t.file(), "reload.ammo", code,
+                            "one " + code + " item is worth " + kind.rounds() + " rounds, more than "
+                                    + (r.stepwise() ? "one load step (reload.rounds-per-load)" : "the magazine")
+                                    + " holds, so this gun can never load it"));
+                }
+            }
+        }
     }
 
     /** The bundled hit zone table ({@code gun-hitboxes.yml} in the jar; not copied to the plugin folder). */
@@ -278,6 +305,27 @@ public final class GunsCore {
             }
         }
         firing.tick(platform.onlinePlayers(), clock.now());
+        reloading.tick(platform.onlinePlayers(), clock.now());
+        writeBackIdle(clock.now());
+    }
+
+    /**
+     * Writes back the magazines of players who stopped firing {@code write-back-idle-ticks} ago (plan 6.5): shots only
+     * changed memory, so a gun left alone is written once. A gun that couldn't be found is tried again a write-back
+     * interval later.
+     */
+    private void writeBackIdle(long now) {
+        int idle = settings.writeBackIdleTicks();
+        for (Player p : platform.onlinePlayers()) {
+            GunHolder h = holders.get(p.getUniqueId());
+            if (h == null || !h.hasUnwritten() || h.firing() || h.burstLeft() > 0) {
+                continue;
+            }
+            long since = h.lastShotTick() == Long.MIN_VALUE ? idle : now - h.lastShotTick();
+            if (since >= idle && (since - idle) % idle == 0) {
+                writeBack(p);
+            }
+        }
     }
 
     // ------------------------------------------------------------------ the gun in hand
@@ -450,7 +498,7 @@ public final class GunsCore {
         long tick = clock.now();
         GunType type = registry.get(stack.typeId());
         boolean keyUsed = type != null && running && settings.enabled() && p.getGameMode() != GameMode.SPECTATOR
-                && !p.isDead() && !h.clickedInventoryRecently(tick)
+                && !p.isDead() && !h.clickedInventoryRecently(tick) && mayUse(p, type)
                 && type.keys().actionFor(GunTrigger.Key.DROP, p.isSneaking()).isPresent();
         if (!keyUsed) {
             released(p, dropped, stack);

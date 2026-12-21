@@ -45,6 +45,8 @@ public final class Mocks {
         public final Player player;
         public final UUID id;
         public final List<String> messages = new ArrayList<>();
+        /** Action bar texts the player was shown. */
+        public final List<String> bars = new ArrayList<>();
         public final List<ItemStack> received = new ArrayList<>();
         public final Set<String> permissions = new HashSet<>();
         public final Set<String> denied = new HashSet<>();
@@ -86,6 +88,10 @@ public final class Mocks {
                 messages.add(Lang.plain(i.getArgument(0)));
                 return null;
             }).when(player).sendMessage(any(Component.class));
+            doAnswer(i -> {
+                bars.add(Lang.plain(i.getArgument(0)));
+                return null;
+            }).when(player).sendActionBar(any(Component.class));
             PlayerInventory inv = mock(PlayerInventory.class);
             when(inv.addItem(any(ItemStack[].class))).thenAnswer(i -> {
                 HashMap<Integer, ItemStack> left = new HashMap<>();

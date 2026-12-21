@@ -24,7 +24,12 @@ shoot:
 reload:
   trigger: drop
   magazine: 30
-  ammo: none          # rifle rounds come with the reload update
+  ammo: [rifle-round]   # ammo.yml codes, bought in the shop; none = no ammo needed; money = pay money-per-round (Vault)
+  duration-ticks: 57    # ticks a reload takes
+action:
+  type: slide         # none | slide | pump | lever | revolver
+  open-ticks: 8       # an empty gun opens before loading and closes after
+  close-ticks: 8
 damage:
   base: 10.2
   head: 2.0           # multipliers for this gun (config.yml guns.damage.zones for the rest)

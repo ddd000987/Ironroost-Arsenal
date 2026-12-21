@@ -734,6 +734,7 @@ status:
   guns: "<gray>槍械：<white><count></white><gray> 種（<state><gray>）"
   guns-on: "<green>開啟"
   guns-off: "<red>關閉"
+  guns-money: "<red>沒有經濟插件：這些槍用金錢裝彈，現在無法換彈：<white><guns>"
   gun-plugin-clash: "<red>同時裝了 <name>：它和 Ironroost 的槍械會搶同樣的按鍵，請只留一個。"
   plugins: "<gray>選配插件：<white><plugins>"
   plugin-found: "<green><name>"
@@ -886,6 +887,26 @@ ammo-items:
     name: "<dark_aqua>相位電池"
     lore:
       - "<gray>傳送無人機的彈藥（傳送一次用 2 個）。"
+  pistol-round:
+    name: "<white>手槍子彈"
+    lore:
+      - "<gray>手槍和衝鋒槍用的子彈，一個一發。"
+  rifle-round:
+    name: "<gold>步槍子彈"
+    lore:
+      - "<gray>突擊步槍和輕機槍用的子彈，一個一發。"
+  shotgun-shell:
+    name: "<red>霰彈"
+    lore:
+      - "<gray>霰彈槍用的彈殼，一個一發。"
+  sniper-round:
+    name: "<aqua>狙擊子彈"
+    lore:
+      - "<gray>狙擊槍用的子彈，一個一發。"
+  rocket:
+    name: "<dark_red>火箭彈"
+    lore:
+      - "<gray>火箭筒用的火箭彈，一個一發。"
 
 drone-types:
   machine_gun:
@@ -1131,6 +1152,18 @@ gun:
     semi: "半自動"
     burst: "連發"
     auto: "全自動"
+  reload:
+    started: "<gray>正在換彈：<white><gun></white>..."
+    done: "<green>換彈完成：<white><rounds>/<magazine>"
+    full: "<gray>彈匣已經是滿的。"
+    busy: "<gray>等換彈完成再試。"
+    no-ammo: "<red>你身上沒有這把槍用的 <ammo><red>。"
+    no-ammo-any: "<red>你身上沒有這把槍能用的子彈。"
+    no-room: "<yellow>一個 <ammo><yellow> 的發數比彈匣現在的空位還多。"
+    no-money: "<red>一發要 <price>，你的錢不夠。"
+    no-economy: "<red>這把槍用金錢裝彈，但伺服器沒有經濟插件。"
+    switched: "<yellow>子彈：<white><ammo>"
+    switched-back: "<yellow>子彈：<white><ammo></white> <gray>（<amount> 個 <old><gray> 已放回背包）"
 # 內建槍的名稱（和一行說明）：槍檔沒設 display-name（或 lore）時使用
 gun-types:
   rifle:
@@ -1142,3 +1175,6 @@ gun-types:
   smg:
     name: "<gold>衝鋒槍"
     lore: "<gray>射速很快、散得很開。按 F 切成連發。"
+  shotgun:
+    name: "<gold>泵動霰彈槍"
+    lore: "<gray>一發十顆彈丸。一顆一顆裝，開槍可以中斷。"

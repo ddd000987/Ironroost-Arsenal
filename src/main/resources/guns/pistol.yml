@@ -23,7 +23,12 @@ shoot:
 reload:
   trigger: drop
   magazine: 7
-  ammo: none
+  ammo: [pistol-round]   # ammo.yml codes, bought in the shop; none = no ammo needed; money = pay money-per-round (Vault)
+  duration-ticks: 32    # ticks a reload takes
+action:
+  type: slide         # none | slide | pump | lever | revolver
+  open-ticks: 3       # an empty gun opens before loading and closes after
+  close-ticks: 3
 damage:
   base: 8
   head: 2.5

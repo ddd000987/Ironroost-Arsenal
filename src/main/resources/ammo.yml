@@ -88,3 +88,35 @@ items:
     rounds: 1
     item-model: ""
     glow: true
+  # Gun ammo (one round per item). Each is a marked item: an ordinary item of the same material doesn't count.
+  # A gun takes the kinds its guns/ file lists in reload.ammo; a drone or turret may list them too.
+  pistol-round:
+    material: IRON_NUGGET
+    custom: true
+    rounds: 1
+    item-model: ""
+    glow: false
+  rifle-round:
+    material: GOLD_NUGGET
+    custom: true
+    rounds: 1
+    item-model: ""
+    glow: false
+  shotgun-shell:
+    material: RED_DYE
+    custom: true
+    rounds: 1
+    item-model: ""
+    glow: false
+  sniper-round:
+    material: PRISMARINE_CRYSTALS
+    custom: true
+    rounds: 1
+    item-model: ""
+    glow: false
+  rocket:
+    material: FIREWORK_ROCKET
+    custom: true
+    rounds: 1
+    item-model: ""
+    glow: false

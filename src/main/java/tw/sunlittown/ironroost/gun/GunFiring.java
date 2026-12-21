@@ -126,8 +126,8 @@ public final class GunFiring {
         GunHolder h = use.holder();
         FireSpec fire = use.type().shoot().fire();
         long now = use.tick();
-        if (h.reloading()) {
-            return;
+        if (core.reloading().holdsFire(use.player(), h, use.type(), use.stack(), now)) {
+            return; // reloading, or the action is being worked (G03)
         }
         switch (use.stack().mode()) {
             case SEMI -> {
@@ -225,8 +225,8 @@ public final class GunFiring {
      */
     boolean fireShot(Player p, GunHolder h, GunType type, long now) {
         GunStack stack = h.current();
-        if (stack == null) {
-            return false;
+        if (stack == null || h.job() != null) {
+            return false; // no gun, or its action is being worked after the last shot (G03)
         }
         boolean infinite = p.hasPermission(GunsCore.PERM_INFINITE);
         if (stack.magazine() <= 0 && !infinite) {
@@ -237,6 +237,7 @@ public final class GunFiring {
             h.remember(stack.withMagazine(stack.magazine() - 1), true); // memory only; written back later (plan 6.5)
         }
         h.setLastShotTick(now);
+        core.reloading().afterShot(p, h, type, now); // a pump or bolt is worked, a slide locks open on the last round
         Location eye = core.port().eye(p);
         if (eye == null || eye.getWorld() == null) {
             return true;

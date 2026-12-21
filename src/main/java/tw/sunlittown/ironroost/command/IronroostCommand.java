@@ -155,6 +155,10 @@ public final class IronroostCommand implements TabExecutor {
         }
         s.sendMessage(l.get("status.guns", "count", core.guns().registry().types().size(),
                 "state", l.get(core.guns().settings().enabled() ? "status.guns-on" : "status.guns-off")));
+        java.util.List<String> moneyGuns = core.guns().reloading().moneyGunsWithoutEconomy();
+        if (!moneyGuns.isEmpty()) {
+            s.sendMessage(l.get("status.guns-money", "guns", String.join(", ", moneyGuns)));
+        }
         s.sendMessage(l.get("status.plugins", "plugins", plugins));
         for (String clash : CLASHING_GUN_PLUGINS) {
             if (platform.hasPlugin(clash)) {

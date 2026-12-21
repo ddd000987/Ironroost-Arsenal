@@ -40,6 +40,8 @@ public final class FakeGunPort implements GunPort {
     public final Map<UUID, List<ItemStack>> given = new HashMap<>();
     /** Gun data writes onto items, in order. */
     public final List<GunStack> writes = new ArrayList<>();
+    /** While true, writing a gun onto an item in a slot fails (as if the gun just left it). */
+    public boolean failWrites;
 
     public Map<Integer, ItemStack> inventory(Player p) {
         return inventories.computeIfAbsent(p.getUniqueId(), k -> new TreeMap<>());
@@ -96,7 +98,7 @@ public final class FakeGunPort implements GunPort {
 
     public boolean write(Player p, int slot, GunStack stack) {
         ItemStack i = itemAt(p, slot);
-        if (i == null || !data.containsKey(i)) {
+        if (failWrites || i == null || !data.containsKey(i)) {
             return false;
         }
         data.put(i, stack);

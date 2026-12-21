@@ -1,0 +1,56 @@
+# Pump shotgun (Ironroost, bundled). Numbers from WeaponMechanics' R9-0 (MIT, see NOTICE). The name and the line of
+# description come from the language file (gun-types.shotgun); set display-name and item.lore here to use your own.
+config-version: 1
+item:
+  material: feather   # what players without the resource pack see
+  model: shotgun      # model id in Ironroost's resource pack; "" = no model
+shoot:
+  trigger: right-click
+  deny-when: [swimming, sprinting]
+  mode: semi
+  modes: [semi]
+  delay-between-shots: 7      # ticks at least between shots
+  projectiles-per-shot: 10    # pellets a shot; a shot takes one shell
+  projectile-speed: 60        # 60 or more hits at once
+  projectile:
+    range: 40
+    trail: crit
+  spread:
+    base: 14                  # wide: each axis of a pellet strays by up to 0.14
+    sneaking: 0.75
+    zooming: 0.75
+    in-midair: 1.5
+reload:
+  trigger: drop
+  magazine: 14
+  ammo: [shotgun-shell]  # ammo.yml codes, bought in the shop; none = no ammo needed; money = pay money-per-round (Vault)
+  duration-ticks: 4      # ticks each shell takes to load
+  rounds-per-load: 1     # shells go in one at a time; shooting stops the reload (the shells already in stay)
+action:
+  type: pump          # the pump is worked after every 2 shots, and after a reload of an empty gun
+  open-ticks: 7
+  close-ticks: 7
+  frequency: 2
+damage:
+  base: 10.8                  # each pellet
+  armor-wear: 4
+  dropoff: ["5 -2.16", "10 -5.4", "20 -8.64"]
+  type: minecraft:arrow
+scope:
+  trigger: left-click
+  zoom: [1.2]
+effects:
+  shoot:
+    sounds: ["entity.generic.explode 0.8 1.6"]
+    particles: ["smoke 4 0.05"]
+  empty:
+    sounds: ["block.dispenser.fail 0.6 1.6"]
+  reload-start:
+    sounds: []
+  reload-finish:
+    sounds: ["block.piston.extend 0.4 1.6"]
+  action-open:
+    sounds: ["block.note_block.hat 0.5 0.8"]
+  action-close:
+    sounds: ["block.note_block.hat 0.5 1.2"]
+durability: 0
