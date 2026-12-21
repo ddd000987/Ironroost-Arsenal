@@ -29,6 +29,9 @@ public final class GunHolder {
 
     // what the gun is doing (set by the phases that do it)
     private int zoomStep;            // 0 = not scoped, 1 = first zoom level … (G04)
+    private long lastScopeTick = Long.MIN_VALUE; // (G04) when the gun was last zoomed in from not zoomed
+    private double shownZoom;        // (G04) the zoom level the player's view shows now (0 = none)
+    private boolean shownNight;      // (G04) the scope's night vision is shown now
     private boolean reloading;       // (G03)
     private long reloadEndsAt;       // (G03)
     private tw.sunlittown.ironroost.gun.reload.ReloadJob job; // (G03) the reload or action work under way
@@ -42,7 +45,7 @@ public final class GunHolder {
     private int burstLeft;                        // (G02) shots of the burst still to come
     private long nextBurstShot;                   // (G02) the tick of the next shot of the burst
     /** Recoil still to be turned and built up, WeaponMechanics' RecoilController state (G04). */
-    public final double[] recoil = new double[4];
+    public final tw.sunlittown.ironroost.gun.shoot.RecoilController recoil = new tw.sunlittown.ironroost.gun.shoot.RecoilController();
 
     // movement (MoveTask)
     private Motion lastMotion;
@@ -127,7 +130,7 @@ public final class GunHolder {
         autoTick = 0;
         burstLeft = 0;
         nextBurstShot = 0;
-        java.util.Arrays.fill(recoil, 0);
+        recoil.reset();   // another gun starts from zero (WeaponMechanics' hardReset); the view is not turned back
     }
 
     // ------------------------------------------------------------------ magazines in memory (plan 6.5)
@@ -195,6 +198,16 @@ public final class GunHolder {
     public int zoomStep() { return zoomStep; }
     public void setZoomStep(int step) { this.zoomStep = Math.max(0, step); }
     public boolean zooming() { return zoomStep > 0; }
+    public long lastScopeTick() { return lastScopeTick; }
+    public void setLastScopeTick(long tick) { this.lastScopeTick = tick; }
+    /** The zoom level the player's view shows now (0 = none); kept by {@link GunScoping#sync}. */
+    public double shownZoom() { return shownZoom; }
+    /** True while the scope's night vision is shown. */
+    public boolean shownNight() { return shownNight; }
+    void shown(double zoom, boolean night) {
+        this.shownZoom = zoom;
+        this.shownNight = night;
+    }
 
     public boolean reloading() { return reloading; }
     public long reloadEndsAt() { return reloadEndsAt; }

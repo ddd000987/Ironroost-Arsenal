@@ -16,7 +16,10 @@ import java.util.SplittableRandom;
 /** The whole plugin on a fake server with gun files written before it starts, and shortcuts for the gun tests. */
 final class GunWorld {
 
-    /** A rifle as plan 6.2 writes it (the parts G01 reads; ammo kinds from the bundled ammo.yml). */
+    /**
+     * A rifle as plan 6.2 writes it (the parts G01 reads; ammo kinds from the bundled ammo.yml). Its scope denies nothing
+     * ({@code deny-when: []}), so the bundled rifle's scope deny-when (G04) is not merged into it.
+     */
     static final String RIFLE = """
             config-version: 1
             display-name: "<gold>Assault Rifle"
@@ -36,6 +39,7 @@ final class GunWorld {
             scope:
               trigger: left-click
               zoom: [1.5]
+              deny-when: []
             """;
 
     /**

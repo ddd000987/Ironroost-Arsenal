@@ -1,0 +1,68 @@
+# Sniper rifle (Ironroost, bundled). Numbers from WeaponMechanics' AX-50 (MIT, see NOTICE). The name and the line of
+# description come from the language file (gun-types.sniper); set display-name and item.lore here to use your own.
+config-version: 1
+item:
+  material: feather   # what players without the resource pack see
+  model: sniper       # model id in Ironroost's resource pack; "" = no model
+shoot:
+  trigger: right-click
+  deny-when: [swimming, sprinting]
+  mode: semi
+  modes: [semi]
+  delay-between-shots: 20     # ticks at least between shots
+  projectiles-per-shot: 1
+  projectile-speed: 250       # 60 or more hits at once
+  projectile:
+    range: 256
+    trail: crit
+  spread:
+    base: 2.25
+    sneaking: 0.5
+    zooming: 0.25             # very accurate through the scope
+    in-midair: 1.5
+  recoil:                     # how a shot kicks the view (degrees; x = right, y = up)
+    mean-x: 0.0
+    mean-y: 4.0
+    variance-x: 0.1
+    variance-y: 0.2
+    speed: 6.0
+    damping: 0.2
+    damping-recovery: 0.3
+    smoothing: 0.3
+    max-accumulation: 25.0
+reload:
+  trigger: drop
+  magazine: 5
+  ammo: [sniper-round]  # ammo.yml codes, bought in the shop; none = no ammo needed; money = pay money-per-round (Vault)
+  duration-ticks: 78    # ticks a reload takes
+action:
+  type: lever         # the lever is worked after every shot, and before and after loading an empty gun
+  open-ticks: 10
+  close-ticks: 10
+damage:
+  base: 12
+  armor-wear: 4       # durability taken from the armour piece over the zone hit
+  type: minecraft:arrow
+scope:
+  trigger: left-click
+  zoom: [1.5, 4, 10]  # each press zooms further; the press after the last zooms out
+  shoot-delay-after-ticks: 16   # ticks after zooming in before the gun fires
+  unscope-after-shot: true      # every shot zooms out; zooming in again waits for the next shot to be ready
+  deny-when: [sprinting, swimming]   # also ends the zoom when it starts
+effects:
+  shoot:
+    sounds: ["entity.firework_rocket.large_blast 1.5 0.6"]
+    pack-sounds: ["ironroost:gun.sniper.shoot 1.0 1.0"]
+    particles: ["smoke 3 0.02"]
+  empty:
+    sounds: ["block.dispenser.fail 0.6 1.6"]
+    pack-sounds: ["ironroost:gun.sniper.empty 1.0 1.0"]
+  reload-start:
+    pack-sounds: ["ironroost:gun.sniper.reload-start 1.0 1.0"]
+  reload-finish:
+    pack-sounds: ["ironroost:gun.sniper.reload-finish 1.0 1.0"]
+  action-open:
+    sounds: ["block.piston.contract 0.5 1.4"]
+  action-close:
+    sounds: ["block.piston.extend 0.5 1.4"]
+durability: 0

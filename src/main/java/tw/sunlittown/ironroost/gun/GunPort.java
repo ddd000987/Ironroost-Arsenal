@@ -37,8 +37,30 @@ public interface GunPort {
     /** Turns the view by a relative amount, yaw to the right and pitch upwards, in degrees (R1, {@link ViewRotation}). */
     void rotateView(Player p, float yaw, float pitchUp);
 
-    /** Zooms the view (R2), level 1 to 10; 0 ends the zoom. Filled in by G04. */
+    /** Zooms the view (R2), level 1 to 10; 0 ends the zoom, with the method {@link #selectZoom} chose (G04). */
     void setZoom(Player p, double level);
+
+    /**
+     * Chooses how scopes zoom from now on (plan 6.4) and returns the method really used: {@code auto} and
+     * {@code packetevents} need PacketEvents installed and enabled, otherwise the attribute way is used and
+     * {@code notes} gets a line saying why. Every zoom must have ended before this is called.
+     */
+    default tw.sunlittown.ironroost.gun.scope.ZoomMethod selectZoom(tw.sunlittown.ironroost.gun.scope.ZoomMethod wanted,
+                                                                   java.util.List<String> notes) {
+        return tw.sunlittown.ironroost.gun.scope.ZoomMethod.resolve(wanted, false);
+    }
+
+    /** Gives a zoomed player the scope's night vision, or takes it away again (G04). */
+    default void nightVision(Player p, boolean on) {
+    }
+
+    /** Once a second for every zoomed player: keeps what the zoom needs (night vision) from running out. */
+    default void keepZoom(Player p) {
+    }
+
+    /** The player joined: undoes what a zoom left on them when the server stopped without ending it. */
+    default void restoreView(Player p) {
+    }
 
     /** A new gun item. */
     ItemStack create(GunStack stack, GunLook look);

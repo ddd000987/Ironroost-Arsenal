@@ -735,6 +735,13 @@ status:
   guns-on: "<green>開啟"
   guns-off: "<red>關閉"
   guns-money: "<red>沒有經濟插件：這些槍用金錢裝彈，現在無法換彈：<white><guns>"
+  guns-zoom: "<gray>瞄準縮放：<method>"
+  guns-zoom-capped: "<yellow>用目前的縮放方式，這些槍的瞄準倍率會比設定的小（設定→實際）：<white><guns>"
+  zoom-method:
+    attribute: "<white>降低移動速度</white><gray>（最多約 1.8 倍；裝 PacketEvents 可到 10 倍且不減速）"
+    walkspeed: "<white>用走路速度</white><gray>（不減速）"
+    packetevents: "<white>透過 PacketEvents</white><gray>（不減速，最多 10 倍）"
+    auto: "<white>自動"
   gun-plugin-clash: "<red>同時裝了 <name>：它和 Ironroost 的槍械會搶同樣的按鍵，請只留一個。"
   plugins: "<gray>選配插件：<white><plugins>"
   plugin-found: "<green><name>"
@@ -1210,3 +1217,9 @@ gun-types:
   shotgun:
     name: "<gold>泵動霰彈槍"
     lore: "<gray>一發十顆彈丸。一顆一顆裝，開槍可以中斷。"
+  sniper:
+    name: "<gold>狙擊槍"
+    lore: "<gray>槓桿槍機。瞄準可三段縮放；每開一槍會退出瞄準。"
+  lmg:
+    name: "<gold>輕機槍"
+    lore: "<gray>全自動、75 發彈匣，換彈較久。"

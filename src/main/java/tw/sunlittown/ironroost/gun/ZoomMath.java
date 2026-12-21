@@ -108,4 +108,37 @@ public final class ZoomMath {
     public static double walkSpeedAttributeOffset(double level) {
         return BASE_WALK_SPEED - walkSpeedForLevel(level) / 2.0;
     }
+
+    /**
+     * The abilities walk speed that gives zoom level {@code level} while the player's real movement speed (the attribute's
+     * value) is {@code speed}: the client's multiplier {@code (speed / walk + 1) / 2} must be {@code 1/level}, so
+     * {@code walk = speed / (2/level - 1)}. Infinite at level 2. With {@code speed} = 0.1 it is
+     * {@link #packetWalkSpeed(double)}.
+     */
+    public static double abilitiesWalkSpeedFor(double level, double speed) {
+        check(level);
+        return speed / (2.0 / level - 1.0);
+    }
+
+    /**
+     * The nearest zoom level to {@code level} that the walk speed way can give while the player's real movement speed is
+     * {@code speed}: Bukkit's walk speed is -1 to 1 (abilities -0.5 to 0.5), which allows levels 1 to {@code 2/(1+2s)}
+     * and {@code 2/(1-2s)} to 10. A level in between goes to the nearer end; none at all for a speed of 0.5 or more
+     * above level 1 (then 1, no zoom, is returned). For the normal speed 0.1 the ends are 5/3 and 2.5.
+     */
+    public static double walkSpeedLevel(double level, double speed) {
+        check(level);
+        if (!(speed > 0)) {
+            return MIN_LEVEL;
+        }
+        double low = Math.min(MAX_LEVEL, 2.0 / (1.0 + 2.0 * speed));
+        double high = 2.0 * speed < 1.0 ? 2.0 / (1.0 - 2.0 * speed) : Double.POSITIVE_INFINITY;
+        if (level <= low + 1e-9 || (level >= high - 1e-9 && high <= MAX_LEVEL)) {
+            return level;
+        }
+        if (high > MAX_LEVEL) {
+            return Math.max(MIN_LEVEL, low);
+        }
+        return level - low <= high - level ? low : high;
+    }
 }

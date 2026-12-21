@@ -49,7 +49,9 @@ public final class GunsCore {
             "rifle.yml",  // G02
             "pistol.yml", // G02
             "smg.yml",    // G02
-            "shotgun.yml" // G03
+            "shotgun.yml", // G03
+            "sniper.yml",  // G04
+            "lmg.yml"      // G04
     );
 
     /** What a pressed key comes to: left to the server and the rest of the plugin, or taken by the gun. */
@@ -79,8 +81,10 @@ public final class GunsCore {
     private GunSettings settings = GunSettings.DEFAULTS;
     private final GunFiring firing;
     private final GunReloading reloading;
+    private final GunScoping scoping;
     private final tw.sunlittown.ironroost.gun.pack.GunPackService pack;
     private Runnable stopTick = () -> { };
+    private String lastZoomLog = "";
     private boolean running;
     private long ticks;
 
@@ -96,6 +100,7 @@ public final class GunsCore {
         this.reloading = new GunReloading(this, new tw.sunlittown.ironroost.gun.reload.PlatformAmmoPouch(platform,
                 turrets.ammo()));
         this.pack = new tw.sunlittown.ironroost.gun.pack.GunPackService(platform, turrets::lang, clock::now);
+        this.scoping = new GunScoping(this);
         registerParts();
         registerHandlers();
         turrets.extraFiles.add(this::readFiles);
@@ -107,6 +112,8 @@ public final class GunsCore {
         addPart(ShotEffects.PART);                                    // G02
         addPart(ReloadEffects.PART);                                  // G03
         addPart(PackSounds.PART);                                     // G04R
+        addPart(tw.sunlittown.ironroost.gun.shoot.RecoilSpec.PART);   // G04
+        addPart(ScopeEffects.PART);                                   // G04
     }
 
     /** Who carries out each action. Later phases replace the {@link GunActionHandler#NOT_YET}s, one per line. */
@@ -117,7 +124,7 @@ public final class GunsCore {
 
         handlers.put(GunAction.SWITCH_AMMO, reloading::switchAmmo);    // G03
 
-        handlers.put(GunAction.SCOPE, GunActionHandler.NOT_YET);       // G04
+        handlers.put(GunAction.SCOPE, scoping::scope);                 // G04
 
         handlers.put(GunAction.SWITCH_MODE, this::switchMode);
     }
@@ -148,6 +155,8 @@ public final class GunsCore {
     /** Shooting: fire modes, bullets, hits (G02). */
     public GunFiring firing() { return firing; }
     public GunReloading reloading() { return reloading; }
+    /** Scopes and zoom (G04). */
+    public GunScoping scoping() { return scoping; }
     /** Ironroost's resource pack for the guns (G04R). */
     public tw.sunlittown.ironroost.gun.pack.GunPackService pack() { return pack; }
     public boolean running() { return running; }
@@ -185,11 +194,30 @@ public final class GunsCore {
         GunSettings next = GunSettings.read(config.getConfigurationSection("guns"), found);
         GunCombatSettings combat = GunCombatSettings.read(config.getConfigurationSection("guns"), bundledHitboxes(), found);
         var packNext = pack.prepare(config.getConfigurationSection("guns.resource-pack"), next.modelMode(), packModels(types), found);
+        var zoom = tw.sunlittown.ironroost.gun.scope.ZoomSettings.read(config.getConfigurationSection("guns.zoom"), found);
         return () -> {
             apply(types, next, combat);
             pack.active(next.enabled());
             pack.apply(packNext);
+            applyZoom(zoom);
         };
+    }
+
+    /** Puts the zoom settings in use (every zoom ends) and says once on the console how scopes zoom, when that changed. */
+    private void applyZoom(tw.sunlittown.ironroost.gun.scope.ZoomSettings zoom) {
+        List<String> log = scoping.apply(zoom);
+        String line = String.join(" ", log);
+        if (!line.equals(lastZoomLog)) {
+            lastZoomLog = line;
+            log.forEach(platform.logger()::info);
+        }
+    }
+
+    /** PacketEvents was switched on or off while the server runs (plan V15). */
+    public void zoomPluginChanged() {
+        List<String> log = scoping.backendChanged();
+        lastZoomLog = String.join(" ", log);
+        log.forEach(platform.logger()::info);
     }
 
     /** The looks the guns need in the resource pack: every gun with a model, on its base item. */
@@ -244,6 +272,7 @@ public final class GunsCore {
         firing.apply(combat);
         if (!next.enabled()) {
             firing.stopAll(); // bullets would otherwise hang in the air: the tick leaves guns alone while they're off
+            scoping.endAll();
         }
         for (GunType t : types.values()) {
             platform.declarePermission(t.permission(), "Use the " + t.id() + " gun");
@@ -282,13 +311,14 @@ public final class GunsCore {
         pack.stop();
         for (Player p : platform.onlinePlayers()) {
             writeBack(p);
-            port().setZoom(p, 0);
         }
+        scoping.endAll();
         holders.clear();
         nextTick.clear();
     }
 
     public void playerJoined(Player p) {
+        port().restoreView(p); // a zoom the server stopped in the middle of (a crash)
         holder(p);
         pack.playerJoined(p);
     }
@@ -298,6 +328,7 @@ public final class GunsCore {
         GunHolder h = holders.get(p.getUniqueId());
         if (h != null) {
             writeBack(p);
+            scoping.end(p, h); // before the player's data is saved: the walk speed way must be undone by then
             holders.remove(p.getUniqueId());
         }
         identities.forget(p.getUniqueId());
@@ -332,6 +363,7 @@ public final class GunsCore {
         }
         firing.tick(platform.onlinePlayers(), clock.now());
         reloading.tick(platform.onlinePlayers(), clock.now());
+        scoping.tick(platform.onlinePlayers(), clock.now());
         writeBackIdle(clock.now());
     }
 
@@ -397,7 +429,14 @@ public final class GunsCore {
         return inHandAt(p, port().slot(p, Hand.MAIN));
     }
 
+    /** {@link #take}, then the view follows (a zoom ends with the gun leaving the hand). */
     private Held inHandAt(Player p, int slot) {
+        Held held = take(p, slot);
+        scoping.sync(p, holder(p));
+        return held;
+    }
+
+    private Held take(Player p, int slot) {
         GunPort port = port();
         Optional<GunStack> raw = port.at(p, slot);
         GunHolder h = holder(p);
@@ -583,6 +622,7 @@ public final class GunsCore {
         }
         if (onItem.gunId().equals(h.gunId())) {
             h.unequip();
+            scoping.sync(p, h);
         }
         h.forget(onItem.gunId());
     }
@@ -642,6 +682,7 @@ public final class GunsCore {
         }
         writeBack(p);
         h.unequip();
+        scoping.end(p, h);
     }
 
     /**

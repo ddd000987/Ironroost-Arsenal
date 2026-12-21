@@ -730,6 +730,13 @@ status:
   guns-on: "<green>on"
   guns-off: "<red>off"
   guns-money: "<red>No economy plugin: these guns load with money and can't be reloaded: <white><guns>"
+  guns-zoom: "<gray>Scopes zoom: <method>"
+  guns-zoom-capped: "<yellow>These scopes zoom less than set with this zoom method (level→what it gives): <white><guns>"
+  zoom-method:
+    attribute: "<white>by slowing the player down</white><gray> (at most about 1.8x; install PacketEvents for up to 10x without slowdown)"
+    walkspeed: "<white>with the walk speed</white><gray> (no slowdown)"
+    packetevents: "<white>through PacketEvents</white><gray> (no slowdown, up to 10x)"
+    auto: "<white>auto"
   gun-plugin-clash: "<red><name> is installed too: it and Ironroost's guns both use the same keys. Use one of them."
   plugins: "<gray>Optional plugins: <white><plugins>"
   plugin-found: "<green><name>"
@@ -1210,3 +1217,9 @@ gun-types:
   shotgun:
     name: "<gold>Pump Shotgun"
     lore: "<gray>Ten pellets a shot. Loads shell by shell; fire to stop."
+  sniper:
+    name: "<gold>Sniper Rifle"
+    lore: "<gray>Lever action. Zooms in three steps; every shot zooms out."
+  lmg:
+    name: "<gold>Light Machine Gun"
+    lore: "<gray>Fully automatic, 75 rounds. Long reload."

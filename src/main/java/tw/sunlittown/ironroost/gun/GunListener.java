@@ -183,6 +183,26 @@ public final class GunListener implements Listener {
         guns.playerLeft(e.getPlayer());
     }
 
+    /** PacketEvents switched on while the server runs: scopes may zoom through it now (plan 6.4, V15). */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPluginEnable(org.bukkit.event.server.PluginEnableEvent e) {
+        if (isPacketEvents(e.getPlugin())) {
+            guns.zoomPluginChanged();
+        }
+    }
+
+    /** PacketEvents switched off while the server runs: every zoom ends and scopes fall back (plan V15). */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPluginDisable(org.bukkit.event.server.PluginDisableEvent e) {
+        if (isPacketEvents(e.getPlugin())) {
+            guns.zoomPluginChanged();
+        }
+    }
+
+    static boolean isPacketEvents(org.bukkit.plugin.Plugin plugin) {
+        return plugin != null && "packetevents".equalsIgnoreCase(plugin.getName());
+    }
+
     // ------------------------------------------------------------------ guns are no ingredient
 
     @EventHandler(priority = EventPriority.HIGH)

@@ -199,10 +199,15 @@ guns:
   # opening an inventory, dropping, dying and leaving)
   write-back-idle-ticks: 20
   zoom:
-    # How scopes zoom: auto = with PacketEvents if it is installed (no slowdown, up to 10x), otherwise by slowing the
-    # player down (at most about 1.8x); attribute = always the slowdown way; packetevents = only with PacketEvents
+    # How scopes zoom (no plugin is needed for any of them except packetevents):
+    #   auto         = through PacketEvents if it is installed (no slowdown, up to 10x), otherwise attribute
+    #   attribute    = slows the player down while zoomed (at most about 1.8x; /ir status lists scopes set higher)
+    #   packetevents = through PacketEvents; falls back to attribute while PacketEvents isn't there
+    #   walkspeed    = no plugin and no slowdown (1 to 1.67x and 2.5 to 10x): changes the player's walk speed while
+    #                  zoomed and puts it back afterwards (also on the next join after a crash). Not tried on a real
+    #                  client yet: test it before using it, and expect it to fight other plugins that set walk speed
     method: auto
-    # Scopes that ask for night vision get it while zoomed
+    # Scopes that ask for night vision (scope.night-vision in a gun file) get it while zoomed; false switches it off
     night-vision: true
   # Ironroost's resource pack with the gun models and sounds. Players without it see the base item (a feather by
   # default) and hear vanilla sounds; guns work the same.

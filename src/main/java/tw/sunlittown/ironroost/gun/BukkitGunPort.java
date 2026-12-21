@@ -94,9 +94,111 @@ public final class BukkitGunPort implements GunPort {
         ViewRotation.turn(p, yaw, pitchUp);
     }
 
+    // ------------------------------------------------------------------ zoom (G04, plan 6.4)
+
+    private final tw.sunlittown.ironroost.gun.scope.ZoomNightVision night = new tw.sunlittown.ironroost.gun.scope.ZoomNightVision();
+    private final tw.sunlittown.ironroost.gun.scope.ZoomDriver attributeZoom = new tw.sunlittown.ironroost.gun.scope.AttributeZoom(night);
+    private final tw.sunlittown.ironroost.gun.scope.ZoomDriver walkSpeedZoom = new tw.sunlittown.ironroost.gun.scope.WalkSpeedZoom(night);
+    private tw.sunlittown.ironroost.gun.scope.ZoomDriver packetZoom;
+    private tw.sunlittown.ironroost.gun.scope.ZoomDriver zoom = attributeZoom;
+
+    @Override
+    public tw.sunlittown.ironroost.gun.scope.ZoomMethod selectZoom(tw.sunlittown.ironroost.gun.scope.ZoomMethod wanted,
+                                                                  List<String> notes) {
+        boolean wantsPackets = wanted == tw.sunlittown.ironroost.gun.scope.ZoomMethod.AUTO
+                || wanted == tw.sunlittown.ironroost.gun.scope.ZoomMethod.PACKETEVENTS;
+        String why = null;
+        if (wantsPackets) {
+            why = openPacketEvents();
+        } else {
+            closePacketEvents();
+        }
+        tw.sunlittown.ironroost.gun.scope.ZoomMethod used = tw.sunlittown.ironroost.gun.scope.ZoomMethod.resolve(wanted, packetZoom != null);
+        zoom = switch (used) {
+            case PACKETEVENTS -> packetZoom;
+            case WALKSPEED -> walkSpeedZoom;
+            default -> attributeZoom;
+        };
+        if (wantsPackets && why != null) {
+            notes.add(why);
+        }
+        return used;
+    }
+
+    /** Hooks PacketEvents if it is enabled; null when the hook is ready, else why not. */
+    private String openPacketEvents() {
+        org.bukkit.plugin.Plugin pe = org.bukkit.Bukkit.getPluginManager().getPlugin("packetevents");
+        if (pe == null || !pe.isEnabled()) {
+            closePacketEvents();
+            return "PacketEvents is not installed";
+        }
+        if (packetZoom != null) {
+            return null;
+        }
+        try {
+            String[] why = new String[1];
+            packetZoom = PacketHook.create(why);
+            return packetZoom == null ? why[0] : null;
+        } catch (LinkageError | RuntimeException e) {
+            packetZoom = null;
+            return "PacketEvents could not be used (" + e + ")";
+        }
+    }
+
+    private void closePacketEvents() {
+        if (packetZoom != null) {
+            packetZoom.close();
+            packetZoom = null;
+        }
+    }
+
+    /** In its own class so PacketEvents' classes are only loaded once the plugin was found (like the PAPI expansion). */
+    private static final class PacketHook {
+        static tw.sunlittown.ironroost.gun.scope.ZoomDriver create(String[] why) {
+            return tw.sunlittown.ironroost.hooks.PacketEventsZoom.create(why);
+        }
+    }
+
     @Override
     public void setZoom(Player p, double level) {
-        // G04: attribute zoom by default, PacketEvents when installed (plan 6.4)
+        if (zoom == packetZoom && packetEventsGone()) {
+            if (level < ZoomMath.MIN_LEVEL) {
+                p.setWalkSpeed(p.getWalkSpeed()); // sends the real abilities again: the client's view goes back
+            }
+            return;
+        }
+        zoom.zoom(p, level);
+    }
+
+    @Override
+    public void nightVision(Player p, boolean on) {
+        if (zoom == packetZoom && packetEventsGone()) {
+            if (!on && !p.hasPotionEffect(org.bukkit.potion.PotionEffectType.NIGHT_VISION)) {
+                // the made-up effect can only be taken away by the server telling the client an effect ended
+                p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.NIGHT_VISION, 1, 0,
+                        true, false, false));
+                p.removePotionEffect(org.bukkit.potion.PotionEffectType.NIGHT_VISION);
+            }
+            return;
+        }
+        zoom.nightVision(p, on);
+    }
+
+    /** PacketEvents was hooked but has been switched off since: its API can't send anything now. */
+    private boolean packetEventsGone() {
+        org.bukkit.plugin.Plugin pe = org.bukkit.Bukkit.getPluginManager().getPlugin("packetevents");
+        return pe == null || !pe.isEnabled();
+    }
+
+    @Override
+    public void keepZoom(Player p) {
+        night.refresh(p);
+    }
+
+    @Override
+    public void restoreView(Player p) {
+        attributeZoom.restore(p);
+        walkSpeedZoom.restore(p);
     }
 
     @Override

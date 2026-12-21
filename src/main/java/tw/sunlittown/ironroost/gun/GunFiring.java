@@ -129,6 +129,9 @@ public final class GunFiring {
         if (core.reloading().holdsFire(use.player(), h, use.type(), use.stack(), now)) {
             return; // reloading, or the action is being worked (G03)
         }
+        if (core.scoping().holdsFire(h, use.type(), now)) {
+            return; // just zoomed in: scope.shoot-delay-after-ticks (G04)
+        }
         switch (use.stack().mode()) {
             case SEMI -> {
                 if (delayPassed(h, fire, now)) {
@@ -189,7 +192,27 @@ public final class GunFiring {
                 }
             }
         }
+        recoil(online, now);
         flights.tick(world(), events);
+    }
+
+    /**
+     * Turns the views of players whose recoil is still moving (G04): the steps of WeaponMechanics' 20 ms recoil clock
+     * that fall in this tick, added up into one turn ({@link tw.sunlittown.ironroost.gun.shoot.RecoilController}).
+     */
+    private void recoil(Iterable<? extends Player> online, long now) {
+        int steps = tw.sunlittown.ironroost.gun.shoot.RecoilController.stepsInTick(now);
+        for (Player p : online) {
+            GunHolder h = core.holderIfAny(p.getUniqueId());
+            if (h == null || h.recoil.settled() || p.isDead()) {
+                continue;
+            }
+            float[] turn = h.recoil.advance(steps);
+            if (Math.abs(turn[0]) >= tw.sunlittown.ironroost.gun.shoot.RecoilController.EPSILON
+                    || Math.abs(turn[1]) >= tw.sunlittown.ironroost.gun.shoot.RecoilController.EPSILON) {
+                core.port().rotateView(p, turn[0], turn[1]);
+            }
+        }
     }
 
     private static void stop(GunHolder h) {
@@ -238,6 +261,10 @@ public final class GunFiring {
         }
         h.setLastShotTick(now);
         core.reloading().afterShot(p, h, type, now); // a pump or bolt is worked, a slide locks open on the last round
+        tw.sunlittown.ironroost.gun.shoot.RecoilSpec kick = type.part(tw.sunlittown.ironroost.gun.shoot.RecoilSpec.class);
+        if (kick != null) {
+            h.recoil.shot(kick, random); // G04: the view is turned over the next ticks
+        }
         Location eye = core.port().eye(p);
         if (eye == null || eye.getWorld() == null) {
             return true;
@@ -269,6 +296,7 @@ public final class GunFiring {
                         events);
             }
         }
+        core.scoping().afterShot(p, h, type); // scope.unscope-after-shot, after the scoped spread was used (G04)
         return true;
     }
 

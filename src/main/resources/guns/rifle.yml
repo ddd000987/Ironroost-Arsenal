@@ -21,6 +21,16 @@ shoot:
     sneaking: 0.5             # multipliers while doing these
     zooming: 0.5
     in-midair: 1.5
+  recoil:                     # how a shot kicks the view (degrees; x = right, y = up)
+    mean-x: 0.3
+    mean-y: 1.6
+    variance-x: 0.3
+    variance-y: 0.3
+    speed: 3.0
+    damping: 0.1
+    damping-recovery: 0.15
+    smoothing: 0.4
+    max-accumulation: 15.0
 reload:
   trigger: drop
   magazine: 30
@@ -40,6 +50,8 @@ damage:
 scope:
   trigger: left-click
   zoom: [1.5]
+  shoot-delay-after-ticks: 15   # ticks after zooming in before the gun fires
+  deny-when: [sprinting, swimming]   # also ends the zoom when it starts
 effects:
   shoot:
     sounds: ["entity.firework_rocket.blast 1.0 0.7"]

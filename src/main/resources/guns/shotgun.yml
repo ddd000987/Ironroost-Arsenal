@@ -20,6 +20,16 @@ shoot:
     sneaking: 0.75
     zooming: 0.75
     in-midair: 1.5
+  recoil:                     # how a shot kicks the view (degrees; x = right, y = up)
+    mean-x: 0.0
+    mean-y: 3.2
+    variance-x: 0.1
+    variance-y: 0.4
+    speed: 4.2
+    damping: 0.2
+    damping-recovery: 0.25
+    smoothing: 0.2
+    max-accumulation: 10.0
 reload:
   trigger: drop
   magazine: 14
@@ -39,6 +49,8 @@ damage:
 scope:
   trigger: left-click
   zoom: [1.2]
+  shoot-delay-after-ticks: 12   # ticks after zooming in before the gun fires
+  deny-when: [sprinting, swimming]   # also ends the zoom when it starts
 effects:
   shoot:
     sounds: ["entity.generic.explode 0.8 1.6"]

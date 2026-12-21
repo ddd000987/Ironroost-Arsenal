@@ -124,6 +124,55 @@ public final class FakeGunPort implements GunPort {
 
     public void setZoom(Player p, double level) {
         zoom.put(p.getUniqueId(), level);
+        zoomCalls.add(p.getName() + ":" + level + ":" + zoomMethod.key());
+    }
+
+    // ------------------------------------------------------------------ zoom (G04)
+
+    /** Every setZoom call: "name:level:method". */
+    public final List<String> zoomCalls = new ArrayList<>();
+    /** Players who have the scope's night vision now. */
+    public final java.util.Set<UUID> night = new java.util.HashSet<>();
+    public final List<String> restored = new ArrayList<>();
+    public int kept;
+    /** Whether PacketEvents counts as installed and enabled. */
+    public boolean packetEvents;
+    /** The zoom method chosen last. */
+    public tw.sunlittown.ironroost.gun.scope.ZoomMethod zoomMethod = tw.sunlittown.ironroost.gun.scope.ZoomMethod.ATTRIBUTE;
+
+    @Override
+    public tw.sunlittown.ironroost.gun.scope.ZoomMethod selectZoom(tw.sunlittown.ironroost.gun.scope.ZoomMethod wanted,
+                                                                  List<String> notes) {
+        zoomMethod = tw.sunlittown.ironroost.gun.scope.ZoomMethod.resolve(wanted, packetEvents);
+        if ((wanted == tw.sunlittown.ironroost.gun.scope.ZoomMethod.AUTO
+                || wanted == tw.sunlittown.ironroost.gun.scope.ZoomMethod.PACKETEVENTS) && !packetEvents) {
+            notes.add("PacketEvents is not installed");
+        }
+        return zoomMethod;
+    }
+
+    @Override
+    public void nightVision(Player p, boolean on) {
+        if (on) {
+            night.add(p.getUniqueId());
+        } else {
+            night.remove(p.getUniqueId());
+        }
+    }
+
+    @Override
+    public void keepZoom(Player p) {
+        kept++;
+    }
+
+    @Override
+    public void restoreView(Player p) {
+        restored.add(p.getName());
+    }
+
+    /** The zoom level a player's view shows (0 = none). */
+    public double zoomOf(Player p) {
+        return zoom.getOrDefault(p.getUniqueId(), 0.0);
     }
 
     public ItemStack create(GunStack stack, GunLook look) {

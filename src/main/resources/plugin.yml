@@ -6,7 +6,7 @@ authors: [ SunlitTown contributors, MathiasMC ]
 website: https://github.com/SunlitTown/Ironroost
 api-version: "26.4"
 folia-supported: false
-softdepend: [ Vault, Towny, WorldGuard, Lands, GriefPrevention, PlaceholderAPI ]
+softdepend: [ Vault, Towny, WorldGuard, Lands, GriefPrevention, PlaceholderAPI, packetevents ]
 
 commands:
   ironroost:

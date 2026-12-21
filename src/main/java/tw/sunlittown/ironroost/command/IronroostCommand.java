@@ -159,6 +159,12 @@ public final class IronroostCommand implements TabExecutor {
         if (!moneyGuns.isEmpty()) {
             s.sendMessage(l.get("status.guns-money", "guns", String.join(", ", moneyGuns)));
         }
+        var scoping = core.guns().scoping();
+        s.sendMessage(l.get("status.guns-zoom", "method", l.get("status.zoom-method." + scoping.method().key())));
+        java.util.List<String> capped = scoping.cappedGuns();
+        if (!capped.isEmpty()) {
+            s.sendMessage(l.get("status.guns-zoom-capped", "guns", String.join(", ", capped)));
+        }
         s.sendMessage(l.get("status.plugins", "plugins", plugins));
         for (String clash : CLASHING_GUN_PLUGINS) {
             if (platform.hasPlugin(clash)) {

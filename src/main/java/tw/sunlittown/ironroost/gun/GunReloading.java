@@ -115,6 +115,7 @@ public final class GunReloading {
         h.setJob(job);
         h.setFiring(false);
         h.setBurst(0, 0);
+        core.scoping().zoomOut(p, h); // a reload ends the zoom (WeaponMechanics' ReloadHandler; G04)
         h.setReloading(true, now + estimate(r, room));
         play(p, type, "reload-start", effects(type).start());
         bar(p, "gun.reload.started", "gun", core.name(type));
