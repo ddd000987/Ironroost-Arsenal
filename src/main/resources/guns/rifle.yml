@@ -1,6 +1,6 @@
 # Assault rifle (Ironroost, bundled). Numbers from WeaponMechanics' AK-47 (MIT, see NOTICE). The name and the line of
 # description come from the language file (gun-types.rifle); set display-name and item.lore here to use your own.
-config-version: 1
+config-version: 2
 item:
   material: iron_hoe   # what players without the resource pack see (each gun its own, so they can be told apart)
   model: rifle        # model id in Ironroost's resource pack; "" = no model

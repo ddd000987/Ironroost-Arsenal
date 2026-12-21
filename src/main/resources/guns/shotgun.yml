@@ -1,6 +1,6 @@
 # Pump shotgun (Ironroost, bundled). Numbers from WeaponMechanics' R9-0 (MIT, see NOTICE). The name and the line of
 # description come from the language file (gun-types.shotgun); set display-name and item.lore here to use your own.
-config-version: 1
+config-version: 2
 item:
   material: iron_shovel   # what players without the resource pack see (each gun its own, so they can be told apart)
   model: shotgun      # model id in Ironroost's resource pack; "" = no model

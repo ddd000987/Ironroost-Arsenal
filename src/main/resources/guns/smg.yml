@@ -1,6 +1,6 @@
 # Submachine gun (Ironroost, bundled). Numbers from WeaponMechanics' Uzi (MIT, see NOTICE), with a burst mode added.
 # The name and the line of description come from the language file (gun-types.smg).
-config-version: 1
+config-version: 2
 item:
   material: golden_hoe   # what players without the resource pack see (each gun its own, so they can be told apart)
   model: smg

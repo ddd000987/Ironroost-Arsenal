@@ -21,7 +21,7 @@ final class GunWorld {
      * ({@code deny-when: []}), so the bundled rifle's scope deny-when (G04) is not merged into it.
      */
     static final String RIFLE = """
-            config-version: 1
+            config-version: 2
             display-name: "<gold>Assault Rifle"
             item:
               material: feather

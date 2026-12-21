@@ -12,8 +12,9 @@ wrong and what happened.
   step 9). Two accounts: P (operator) and Q.
 - For the models and sounds, put `Ironroost-pack-1.1.0-SNAPSHOT.zip` in P's `resourcepacks` folder and switch it on.
   Leave Q **without** the pack: Q shows what players without it get.
-- A server that ran an earlier 1.1 test build keeps its old `guns/*.yml` (only missing keys are added): delete the
-  six old gun files (or the whole `guns/` folder) before this test so the new base items and sounds are written.
+- A server that ran an earlier 1.1 test build doesn't need to delete anything: on start each old gun file goes to
+  `config-version: 2`, and a base item or sound still at the old default (a feather, a firework blast…) becomes the new
+  one; a value you changed stays yours. Check that `guns/rifle.yml` now says `material: iron_hoe`.
 - `/ir turret giveammo P rocket 16`.
 
 ## Steps

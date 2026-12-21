@@ -202,7 +202,7 @@ class GunTypeLoaderTest {
                 """);
         List<String> problems = new ArrayList<>();
         assertTrue(GunFiles.upgrade("rifle.yml", mine, bundled, problems));
-        assertEquals(1, mine.getInt("config-version"));
+        assertEquals(GunFiles.CURRENT, mine.getInt("config-version"));
         assertEquals("<red>My Rifle", mine.getString("display-name"), "never changes the owner's values");
         assertEquals(45, mine.getInt("reload.magazine"));
         assertEquals("semi-only", mine.get("shoot"), "a value the owner put where the bundled file has a section stays");
@@ -225,7 +225,7 @@ class GunTypeLoaderTest {
     void startReadsTheGunsAndAFileGetsItsVersion() throws Exception {
         GunWorld w = new GunWorld(dir);
         assertEquals(Set.of("rifle", "sidearm"), w.guns().registry().all().keySet());
-        assertTrue(Files.readString(dir.resolve("guns/sidearm.yml")).contains("config-version: 1"));
+        assertTrue(Files.readString(dir.resolve("guns/sidearm.yml")).contains("config-version: " + GunFiles.CURRENT));
         assertTrue(w.platform.declaredPermissions.containsKey("ironroost.gun.type.rifle"));
         assertTrue(Files.exists(dir.resolve("data/bundled-guns.txt")));
         assertTrue(Files.readString(dir.resolve("config.yml")).contains("model-mode: custom-model-data"),
