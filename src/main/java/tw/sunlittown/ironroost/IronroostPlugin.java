@@ -18,8 +18,8 @@ import java.util.random.RandomGenerator;
 public final class IronroostPlugin extends JavaPlugin {
 
     private IronroostCore core;
-    /** Takes the placeholders out of PlaceholderAPI again; a Runnable so this class never needs PlaceholderAPI's. */
-    private Runnable removePlaceholders = () -> { };
+    private final tw.sunlittown.ironroost.papi.PlaceholderRegistration placeholders =
+            new tw.sunlittown.ironroost.papi.PlaceholderRegistration();
 
     @Override
     public void onEnable() {
@@ -78,10 +78,7 @@ public final class IronroostPlugin extends JavaPlugin {
         try {
             var expansion = new tw.sunlittown.ironroost.papi.IronroostExpansion(new tw.sunlittown.ironroost.papi.PlaceholderValues(core),
                     getPluginMeta().getVersion());
-            boolean ok = expansion.register();
-            if (ok) {
-                removePlaceholders = expansion::unregister;
-            }
+            boolean ok = placeholders.add(expansion::register, expansion::unregister);
             getLogger().info(ok ? "PlaceholderAPI found: %ironroost_...% placeholders are on" : "PlaceholderAPI refused Ironroost's placeholders");
         } catch (LinkageError | RuntimeException e) {
             getLogger().warning("Could not add the PlaceholderAPI placeholders (" + e + "); everything else works");
@@ -124,12 +121,7 @@ public final class IronroostPlugin extends JavaPlugin {
     public void onDisable() {
         getServer().getServicesManager().unregisterAll(this);
         // it stays registered across /papi reload (persist), so it would answer for a plugin that is off
-        try {
-            removePlaceholders.run();
-        } catch (LinkageError | RuntimeException e) {
-            getLogger().warning("Could not remove the PlaceholderAPI placeholders (" + e + ")");
-        }
-        removePlaceholders = () -> { };
+        placeholders.remove(getLogger());
         if (core != null) {
             core.stop();
         }
