@@ -107,6 +107,7 @@ class ReviewFixesTest {
     @Test
     void startingAmmoIsGivenOnlyOnceNotEveryTimeTheTurretIsPutBack() {
         t.placeBlock(placeEvent(bob, t.platform.create(t.burst(), 1), at));
+        t.platform.putBlock(at, "LODESTONE"); // the server puts the block there
         Turret first = t.core.turrets().at(at);
         assertEquals(32, freeAmmo(first), "a new turret item gets the starting ammo");
 

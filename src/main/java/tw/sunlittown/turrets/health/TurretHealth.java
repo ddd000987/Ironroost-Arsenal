@@ -251,13 +251,14 @@ public final class TurretHealth {
     void destroy(Turret t, TurretType type, Player by) {
         HealthRules r = rules(type);
         BlockPos pos = t.pos();
+        boolean gone = service.checkBlockGone(t);
         service.forget(t);
         platform.worlds().setAir(pos);
         if (r.destroyEffect()) {
             platform.visuals().blast(platform.worlds().muzzle(pos, 0.5), 1.5,
                     new Visuals.BlastStyle("EXPLOSION", 1, r.destroySound(), 1f, 1f));
         }
-        if (type != null && r.dropItem() && (r.dropChance() >= 1 || random.nextDouble() < r.dropChance())) {
+        if (type != null && !gone && r.dropItem() && (r.dropChance() >= 1 || random.nextDouble() < r.dropChance())) {
             int level = r.keepLevel() ? t.level() : 1;
             platform.worlds().drop(pos, service.takenDownItem(type, level, platform.player(t.owner())));
         }

@@ -59,6 +59,24 @@ public final class TurretService {
         return t.data().containsKey(BLOCK_GONE_KEY);
     }
 
+    /**
+     * True if the turret's block is no longer there: found missing before ({@link #BLOCK_GONE_KEY}) or missing now
+     * (a switched-off turret is never looked at by the turret loop). Marks the turret, so nothing is handed out for
+     * it. Call this before taking a turret down, while its block has not been cleared yet. A block in a chunk that
+     * isn't loaded can't be looked at and counts as there.
+     */
+    public boolean checkBlockGone(Turret t) {
+        if (blockWasGone(t)) {
+            return true;
+        }
+        TurretType type = types.get(t.typeId());
+        if (type == null || !platform.worlds().isLoaded(t.pos()) || platform.worlds().isBlock(t.pos(), type.block())) {
+            return false;
+        }
+        t.data().put(BLOCK_GONE_KEY, Long.toString(platform.nowMillis()));
+        return true;
+    }
+
     /** How a turret was taken down. */
     public enum Removal {
         /** With the menu's remove button: things go to the player. */
@@ -248,10 +266,11 @@ public final class TurretService {
         if (turrets.byId(t.id()) == null) {
             return false;
         }
+        boolean gone = checkBlockGone(t);
         forget(t);
         platform.worlds().setAir(t.pos());
         TurretType type = types.get(t.typeId());
-        if (type != null && settings.giveItemOnMenuRemove() && !blockWasGone(t)) {
+        if (type != null && settings.giveItemOnMenuRemove() && !gone) {
             ItemStack item = takenDownItem(type, t.level(), p);
             give(p, item, settings.dropIfInventoryFull(), t.pos());
         }

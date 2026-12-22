@@ -223,7 +223,8 @@ turret item, and protection against explosions, fire and block-moving mobs such 
 health on, explosions damage the turret instead. `remove-when-block-missing` (on by default) removes a turret whose
 block disappeared some other way (WorldEdit, for example). When it is off, such a turret is kept but never fires
 again, even if its block is put back, and gives nothing back when it is taken down (its item and ammo may already
-have been handed out); `/ir turret info` says so, and an admin removes it with `/ir turret remove <id>`.
+have been handed out); `/ir turret info` says so, and an admin removes it with `/ir turret remove <id>`. A
+switched-off turret isn't checked until it is taken down, and then gives nothing back either if its block is gone.
 
 ### `interaction`: right-clicking a turret
 Whether right-clicking opens the menu, whether sneaking with a block in hand places the block as

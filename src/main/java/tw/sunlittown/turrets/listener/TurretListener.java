@@ -167,9 +167,10 @@ public final class TurretListener implements Listener {
             return;
         }
         e.setDropItems(false);
+        boolean gone = core.service().checkBlockGone(t);
         core.service().forget(t);
         TurretType type = core.types().get(t.typeId());
-        if (type != null && settings().dropItemOnBreak() && p.getGameMode() != GameMode.CREATIVE && !TurretService.blockWasGone(t)) {
+        if (type != null && settings().dropItemOnBreak() && p.getGameMode() != GameMode.CREATIVE && !gone) {
             core.platform().worlds().drop(t.pos(), core.service().takenDownItem(type, t.level(), p));
         }
         core.service().removed(t, TurretService.Removal.BROKEN, p);
@@ -240,9 +241,10 @@ public final class TurretListener implements Listener {
             if (health.enabled(type) || settings().explosionProof() || core.turrets().byId(t.id()) == null) {
                 continue;
             }
+            boolean gone = core.service().checkBlockGone(t);
             core.service().forget(t);
             core.platform().worlds().setAir(t.pos());
-            if (type != null && settings().dropItemOnBreak() && !TurretService.blockWasGone(t)) {
+            if (type != null && settings().dropItemOnBreak() && !gone) {
                 core.platform().worlds().drop(t.pos(),
                         core.service().takenDownItem(type, t.level(), core.platform().player(t.owner())));
             }

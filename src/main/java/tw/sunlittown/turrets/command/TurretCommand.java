@@ -471,6 +471,7 @@ public final class TurretCommand implements TabExecutor {
         if (t == null) {
             return;
         }
+        core.service().checkBlockGone(t);
         core.service().forget(t);
         boolean loaded = core.platform().worlds().isLoaded(t.pos());
         if (core.settings().adminRemoveClearsBlock() && loaded) {
