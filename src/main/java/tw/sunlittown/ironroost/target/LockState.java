@@ -3,7 +3,9 @@ package tw.sunlittown.ironroost.target;
 import org.bukkit.entity.LivingEntity;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -39,6 +41,28 @@ public final class LockState {
         targets.addAll(found);
         hiddenSince.keySet().retainAll(found.stream().map(LivingEntity::getUniqueId).toList());
         lockedAt = tick;
+    }
+
+    /**
+     * What an automatic scan leaves locked. {@code held} are the targets still locked (best first), {@code waiting}
+     * those of them that are only hidden for a moment ({@link #hidden}), {@code found} what the scan picked. A unit
+     * that keeps its target keeps them all and fills the free places; any other takes what the scan picked, with the
+     * hidden ones behind it while there is room (the held ones when the scan found nothing). The caller must not act on
+     * the waiting ones.
+     */
+    public static List<LivingEntity> relock(List<LivingEntity> held, Collection<LivingEntity> waiting,
+                                            List<LivingEntity> found, boolean keepTarget, int max) {
+        boolean keep = found.isEmpty() || keepTarget && !held.isEmpty();
+        if (!keep && waiting.isEmpty()) {
+            return List.copyOf(found);
+        }
+        LinkedHashSet<LivingEntity> locked = new LinkedHashSet<>();
+        if (keep) {
+            locked.addAll(held);
+        }
+        locked.addAll(found);
+        locked.addAll(waiting);
+        return locked.stream().limit(Math.max(1, max)).toList();
     }
 
     /** Makes the next action scan again instead of reusing these targets (they stay as a fallback). */

@@ -21,7 +21,6 @@ import tw.sunlittown.turrets.type.TurretType;
 import tw.sunlittown.turrets.type.TypeRegistry;
 
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.random.RandomGenerator;
@@ -275,6 +274,9 @@ public final class TurretTicker implements Runnable {
         List<LivingEntity> targets = byHand ? handTarget(t, type, stats, muzzle, lock, now)
                 : autoTargets(t, type, stats, muzzle, attack, lock, now);
         if (targets.isEmpty()) {
+            if (!byHand && !lock.isEmpty()) {
+                return true; // waiting for a hidden target: keep looking at it
+            }
             rt.foundNothing();
             rt.setNextScan(now + (rt.emptyScans() >= EMPTY_SCANS_BEFORE_IDLE ? idleScanInterval : scanInterval));
             return true;
@@ -337,17 +339,20 @@ public final class TurretTicker implements Runnable {
             return friends;
         }
         List<LivingEntity> kept = new ArrayList<>();
+        List<LivingEntity> waiting = new ArrayList<>(); // behind a wall for a moment: still locked, not shot at
         for (LivingEntity e : lock.targets()) {
             Check c = check(t, type, stats, muzzle, e, Phase.FIRE);
             if (c.verdict().allowed()) {
                 lock.seen(e);
                 kept.add(e);
-            } else if (!(c.hidden() && lock.hidden(e, now))) {
+            } else if (c.hidden() && lock.hidden(e, now)) {
+                waiting.add(e);
+            } else {
                 lock.drop(e);
             }
         }
         boolean fresh = !lock.isEmpty() && lock.lockedAt() != Long.MIN_VALUE && now < lock.lockedAt() + scanInterval;
-        if (fresh && !kept.isEmpty() && kept.size() == lock.targets().size()) {
+        if (fresh) {
             return kept;
         }
         int max = stats.maxTargets();
@@ -356,19 +361,10 @@ public final class TurretTicker implements Runnable {
         if (found == null) {
             found = selector.select(t, type, stats, muzzle, max, lock);
         }
-        List<LivingEntity> result;
-        if (type.targeting().keepTarget() && !kept.isEmpty()) {
-            LinkedHashSet<LivingEntity> merged = new LinkedHashSet<>(kept);
-            merged.addAll(found);
-            result = new ArrayList<>(merged).subList(0, Math.min(merged.size(), max));
-        } else if (found.isEmpty() && !kept.isEmpty()) {
-            result = kept; // the scan ran out of its budget before reaching them; they are still allowed and seen
-        } else {
-            result = found;
-        }
-        result = List.copyOf(result);
-        lock.lock(result, now);
-        return result;
+        // an empty scan can mean it ran out of its budget before reaching the held ones, which are still allowed
+        List<LivingEntity> locked = LockState.relock(lock.targets(), waiting, found, type.targeting().keepTarget(), max);
+        lock.lock(locked, now);
+        return locked.stream().filter(e -> !waiting.contains(e)).toList();
     }
 
     /** Pays for and fires one volley; returns the shots really fired. */

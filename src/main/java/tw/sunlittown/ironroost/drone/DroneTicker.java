@@ -15,7 +15,6 @@ import tw.sunlittown.ironroost.target.TargetPolicy;
 import tw.sunlittown.ironroost.weapon.ResolvedStats;
 
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 
 /**
@@ -222,6 +221,9 @@ public final class DroneTicker implements Runnable {
                 : weapon.aiming() == DroneWeapon.Aiming.FRIENDS ? friendTargets(s, a, type, stats, muzzle, lock, now, weapon)
                 : autoTargets(s, a, type, stats, muzzle, lock, now, scan, weapon);
         if (targets.isEmpty()) {
+            if (!byHand && !lock.isEmpty()) {
+                return; // waiting for a hidden target: keep looking at it
+            }
             rt.foundNothing();
             rt.setNextScan(now + (rt.emptyScans() >= EMPTY_SCANS_BEFORE_IDLE ? idle : scan));
             return;
@@ -267,35 +269,28 @@ public final class DroneTicker implements Runnable {
     private List<LivingEntity> autoTargets(PlayerDrones s, ActiveDrone a, DroneType type, ResolvedStats stats, Location muzzle,
                                            LockState lock, long now, int scan, DroneWeapon weapon) {
         List<LivingEntity> kept = new ArrayList<>();
+        List<LivingEntity> waiting = new ArrayList<>(); // behind a wall for a moment: still locked, not acted on
         for (LivingEntity e : lock.targets()) {
             Check c = check(s, a, type, stats, muzzle, e, Phase.FIRE, weapon);
             if (c.verdict().allowed()) {
                 lock.seen(e);
                 kept.add(e);
-            } else if (!(c.hidden() && lock.hidden(e, now))) {
+            } else if (c.hidden() && lock.hidden(e, now)) {
+                waiting.add(e);
+            } else {
                 lock.drop(e);
             }
         }
         boolean fresh = !lock.isEmpty() && lock.lockedAt() != Long.MIN_VALUE && now < lock.lockedAt() + scan;
-        if (fresh && !kept.isEmpty() && kept.size() == lock.targets().size()) {
+        if (fresh) {
             return kept;
         }
         int max = Math.max(1, stats.values().maxTargets());
         DroneShooter shooter = new DroneShooter(a.drone(), type, s, stats.range());
         List<LivingEntity> found = core.turrets().selector().finder().select(shooter, muzzle, max, lock);
-        List<LivingEntity> result;
-        if (type.targeting().keepTarget() && !kept.isEmpty()) {
-            LinkedHashSet<LivingEntity> merged = new LinkedHashSet<>(kept);
-            merged.addAll(found);
-            result = new ArrayList<>(merged).subList(0, Math.min(merged.size(), max));
-        } else if (found.isEmpty() && !kept.isEmpty()) {
-            result = kept;
-        } else {
-            result = found;
-        }
-        result = List.copyOf(result);
-        lock.lock(result, now);
-        return result;
+        List<LivingEntity> locked = LockState.relock(lock.targets(), waiting, found, type.targeting().keepTarget(), max);
+        lock.lock(locked, now);
+        return locked.stream().filter(e -> !waiting.contains(e)).toList();
     }
 
     /**
