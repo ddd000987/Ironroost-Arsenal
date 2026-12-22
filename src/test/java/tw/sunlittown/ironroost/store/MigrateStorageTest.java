@@ -110,6 +110,110 @@ class MigrateStorageTest {
         }
     }
 
+    /**
+     * A target with rows in any table the copy fills is refused before anything is written: finding the extra rows
+     * only when counting afterwards would leave a half-merged database behind.
+     */
+    @Test
+    void leftOverRowsRefuseTheCopyBeforeAnythingIsWritten(@TempDir Path other) throws Exception {
+        fillSource(dir);
+        try (Database from = Database.open(StorageSettings.DEFAULTS, dir); Database to = Database.open(StorageSettings.DEFAULTS, other)) {
+            Schema.upgrade(to, "test");
+            to.read(c -> {
+                try (Statement st = c.createStatement()) {
+                    st.execute("INSERT INTO " + to.table("unit_extras") + " (unit_uuid, extra_key, extra_value) VALUES ('x', 'y', 'z')");
+                }
+                return null;
+            });
+            StorageException refused = assertThrows(StorageException.class, () -> StorageMigrator.copy(from, to, "survival", "test"));
+            assertTrue(refused.getMessage().contains("unit_extras"), refused.getMessage());
+            assertEquals(0, StorageMigrator.count(to, "units"), "nothing was copied");
+            assertEquals(1, StorageMigrator.count(to, "unit_extras"));
+        }
+    }
+
+    /**
+     * Something else filling the target at the same time (a second server moving its data, or one already running on
+     * it) has not committed when the copy looks; the copy waits for it and then refuses instead of merging into it.
+     */
+    @Test
+    @Tag("mysql")
+    void aTargetBeingFilledByAnotherServerIsNotMergedInto() throws Exception {
+        fillSource(dir);
+        StorageSettings target = Fixtures.mysql(Fixtures.uniquePrefix(), "survival");
+        try (Database from = Database.open(StorageSettings.DEFAULTS, dir); Database to = Database.open(target, dir);
+             Database other = Database.open(target, dir)) {
+            Schema.upgrade(to, "test");
+            java.util.concurrent.atomic.AtomicReference<Throwable> failed = new java.util.concurrent.atomic.AtomicReference<>();
+            Thread copy = new Thread(() -> {
+                try {
+                    StorageMigrator.copy(from, to, "survival", "test");
+                } catch (Throwable e) {
+                    failed.set(e);
+                }
+            });
+            other.transaction(c -> {
+                try (Statement st = c.createStatement()) {
+                    st.execute("INSERT INTO " + other.table("profiles") + " (owner_uuid, resume_requested, revision) VALUES ('other', 0, 1)");
+                    copy.start();
+                    copy.join(2_000);
+                } catch (InterruptedException e) {
+                    throw new IllegalStateException(e);
+                }
+                return null;
+            });
+            copy.join(30_000);
+            assertFalse(copy.isAlive());
+            assertNotNull(failed.get(), "the copy must not report success");
+            assertTrue(failed.get().getMessage().contains("already has Ironroost data"), failed.get().getMessage());
+            assertEquals(1, StorageMigrator.count(to, "profiles"));
+            assertEquals(0, StorageMigrator.count(to, "units"), "nothing was copied");
+        } finally {
+            Fixtures.dropAll(target);
+        }
+    }
+
+    /** Two servers moving into the same empty database at once: one wins, the other copies nothing. */
+    @Test
+    @Tag("mysql")
+    void onlyOneOfTwoCopiesIntoTheSameDatabaseGoesIn(@TempDir Path second) throws Exception {
+        fillSource(dir);
+        fillSource(second);
+        StorageSettings target = Fixtures.mysql(Fixtures.uniquePrefix(), "survival");
+        try (Database a = Database.open(StorageSettings.DEFAULTS, dir); Database b = Database.open(StorageSettings.DEFAULTS, second);
+             Database toA = Database.open(target, dir); Database toB = Database.open(target, dir)) {
+            Schema.upgrade(toA, "test");
+            java.util.concurrent.CyclicBarrier together = new java.util.concurrent.CyclicBarrier(2);
+            java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+            try {
+                var one = pool.submit(() -> {
+                    together.await();
+                    return StorageMigrator.copy(a, toA, "one", "test");
+                });
+                var two = pool.submit(() -> {
+                    together.await();
+                    return StorageMigrator.copy(b, toB, "two", "test");
+                });
+                int won = 0;
+                for (var f : List.of(one, two)) {
+                    try {
+                        f.get(60, java.util.concurrent.TimeUnit.SECONDS);
+                        won++;
+                    } catch (java.util.concurrent.ExecutionException e) {
+                        assertInstanceOf(StorageException.class, e.getCause());
+                    }
+                }
+                assertEquals(1, won);
+                assertEquals(StorageMigrator.count(a, "units"), StorageMigrator.count(toA, "units"));
+                assertEquals(1, StorageMigrator.count(toA, "profiles"));
+            } finally {
+                pool.shutdownNow();
+            }
+        } finally {
+            Fixtures.dropAll(target);
+        }
+    }
+
     @Test
     void theRatesMoveWithTheBalances(@TempDir Path other) throws Exception {
         keepsWhatTheRoundsWereCountedAt(StorageSettings.DEFAULTS, other);

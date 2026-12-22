@@ -33,35 +33,63 @@ public final class StorageMigrator {
         Schema.upgrade(from, pluginVersion);
         Schema.upgrade(to, pluginVersion);
         try {
-            for (String t : List.of("units", "profiles", "player_trust")) {
-                if (count(to, t) > 0) {
-                    throw new StorageException("The target database (" + to.description() + ") already has Ironroost data (table "
-                            + to.table(t) + "). Moving data only goes into an empty database, so nothing is overwritten.");
-                }
-            }
             Map<String, Integer> copied = new LinkedHashMap<>();
             // every source table is read in one transaction, so the copy is one moment's data even if a turret is
             // saved while it runs (writes on this server wait for the copy)
-            to.transaction(target -> from.transaction(source -> {
-                try (PreparedStatement ps = target.prepareStatement("DELETE FROM " + to.table("ammo_rates"))) {
-                    ps.executeUpdate();
+            to.transaction(target -> {
+                if (to.dialect() == Dialect.MYSQL) {
+                    // the locks requireEmpty relies on; a server set to READ COMMITTED wouldn't take them
+                    target.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
                 }
-                for (String table : Schema.TABLES) {
-                    copied.put(table, copyTable(source, from, target, to, table, serverId));
-                }
-                return null;
-            }));
-            for (String table : Schema.TABLES) {
-                int a = copied.get(table);
-                int b = count(to, table);
-                if (a != b) {
-                    throw new StorageException("After copying, " + table + " has " + b + " rows in the target but " + a
-                            + " were read from the source. The source is unchanged; empty the target and try again.");
-                }
-            }
+                requireEmpty(target, to);
+                return from.transaction(source -> {
+                    try (PreparedStatement ps = target.prepareStatement("DELETE FROM " + to.table("ammo_rates"))) {
+                        ps.executeUpdate();
+                    }
+                    for (String table : Schema.TABLES) {
+                        copied.put(table, copyTable(source, from, target, to, table, serverId));
+                    }
+                    verify(target, to, copied);
+                    return null;
+                });
+            });
             return new Result(copied);
         } catch (SQLException e) {
             throw new StorageException("Copying the data failed: " + e.getMessage() + ". The source is unchanged.", e);
+        }
+    }
+
+    /**
+     * Refuses a target that holds anything but ammo rates. In MySQL/MariaDB the count locks what it looks at until
+     * the copy is committed, so a second server copying into the same database, or one already running on it, can't
+     * fill it in between: the count waits for theirs to commit and sees it, or theirs waits for the copy.
+     */
+    private static void requireEmpty(Connection target, Database to) throws SQLException {
+        String lock = to.dialect() == Dialect.MYSQL ? " FOR UPDATE" : "";
+        for (String table : Schema.TABLES) {
+            if (!table.equals("ammo_rates") && count(target, to, table, lock) > 0) {
+                throw new SQLException("the target database (" + to.description() + ") already has Ironroost data (table "
+                        + to.table(table) + "). Moving data only goes into an empty database, so nothing is overwritten");
+            }
+        }
+    }
+
+    /** Before the commit: every table holds exactly what was read, or the whole copy is rolled back. */
+    private static void verify(Connection target, Database to, Map<String, Integer> copied) throws SQLException {
+        for (String table : Schema.TABLES) {
+            int a = copied.get(table);
+            int b = count(target, to, table, "");
+            if (a != b) {
+                throw new SQLException("after copying, " + table + " has " + b + " rows in the target but " + a
+                        + " were read from the source");
+            }
+        }
+    }
+
+    private static int count(Connection c, Database db, String table, String suffix) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("SELECT COUNT(*) FROM " + db.table(table) + suffix);
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getInt(1) : 0;
         }
     }
 
@@ -99,11 +127,6 @@ public final class StorageMigrator {
     }
 
     static int count(Database db, String table) throws SQLException {
-        return db.read(c -> {
-            try (PreparedStatement ps = c.prepareStatement("SELECT COUNT(*) FROM " + db.table(table));
-                 ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? rs.getInt(1) : 0;
-            }
-        });
+        return db.read(c -> count(c, db, table, ""));
     }
 }
