@@ -76,8 +76,9 @@ public final class WriteQueue {
     private final Map<String, List<Consumer<Outcome>>> waiting = new java.util.HashMap<>();
     private String inFlight;
     private List<Consumer<Outcome>> flight = new ArrayList<>();
-    /** The key of a refused write while the listener is still being told about it. */
+    /** The key of a refused write while the listener is still being told about it, and who asked meanwhile. */
     private String refusing;
+    private List<Consumer<Outcome>> askedMeanwhile = new ArrayList<>();
 
     private long pauseMillis;
     private long retryAt;
@@ -126,13 +127,14 @@ public final class WriteQueue {
                 flight.add(then);
                 return;
             }
+            // a refusal the listener has not finished with must not pass for a save, nor be acted on before it has
+            // read what the database holds
+            if (key.equals(refusing)) {
+                askedMeanwhile.add(then);
+                return;
+            }
         }
-        // a refusal the listener has not finished counting must not pass for a save
-        tell(List.of(then), refusing(key) ? Outcome.REFUSED : Outcome.SAVED);
-    }
-
-    private synchronized boolean refusing(String key) {
-        return key.equals(refusing);
+        tell(List.of(then), Outcome.SAVED);
     }
 
     /** True while a write of this key is queued or being written: the database may not have it yet. */
@@ -291,6 +293,8 @@ public final class WriteQueue {
                     }
                     synchronized (this) {
                         refusing = null;
+                        done.addAll(askedMeanwhile);
+                        askedMeanwhile = new ArrayList<>();
                     }
                 }
                 tell(done, result == WriteResult.DONE ? Outcome.SAVED : Outcome.REFUSED);
