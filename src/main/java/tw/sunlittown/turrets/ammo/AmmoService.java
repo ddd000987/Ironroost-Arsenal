@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -59,6 +60,17 @@ public final class AmmoService {
          * @param receiver the player the items go to (they wait while that player is offline), or null
          */
         void saveThen(UUID unitId, UUID receiver, Runnable then, Runnable refused);
+
+        /** True while the database's newer version of this unit is on its way to replace the one here. */
+        default boolean rereading(UUID unitId) { return false; }
+
+        /** True if the database refused a write of this removed unit since its removal was queued. */
+        default boolean refusedSinceRemoval(UUID unitId) { return false; }
+
+        /**
+         * Rounds by kind the database had when it last refused a write of this unit, or null if it never did.
+         */
+        default Map<String, Long> roundsSeen(UUID unitId) { return null; }
 
         SaveBarrier NONE = new SaveBarrier() {
             public boolean failing(UUID unitId) { return false; }
@@ -450,6 +462,10 @@ public final class AmmoService {
             lang.get().send(p, "ammo.no-deposit");
             return 0;
         }
+        if (barrier.rereading(t.id())) {
+            lang.get().send(p, "ammo.busy"); // what goes in now would be dropped with the database's version
+            return 0;
+        }
         long cap = capacity(t, type);
         Exchange e = depositInto(p, t.ammoAccount(), cap, rules(type), a, maxItems, slot);
         switch (e.outcome()) {
@@ -476,6 +492,10 @@ public final class AmmoService {
         }
         if (!mayDeposit(p, t)) {
             lang.get().send(p, "ammo.no-deposit");
+            return 0;
+        }
+        if (barrier.rereading(t.id())) {
+            lang.get().send(p, "ammo.busy");
             return 0;
         }
         long cap = capacity(t, type);
@@ -506,7 +526,7 @@ public final class AmmoService {
 
     /** Why taking ammo out of this turret has to wait (it is firing, or the database isn't saving), or null. */
     private String waitReason(Turret t) {
-        if (t.ammoAccount().busy() || t.ammoAccount().closed()) {
+        if (t.ammoAccount().busy() || t.ammoAccount().closed() || barrier.rereading(t.id())) {
             return "ammo.busy";
         }
         return barrier.failing(t.id()) ? "ammo.storage-busy" : null;
@@ -613,7 +633,8 @@ public final class AmmoService {
 
     /**
      * What a removed turret gives back: the whole items put in (free rounds and part of an item are lost). The turret
-     * is saved empty before anything is handed over.
+     * is saved empty before anything is handed over. If the database has a newer version than this server's, only
+     * what that version holds too is handed out.
      */
     private void giveBack(Turret t, TurretService.Removal how, Player by) {
         boolean give = !TurretService.blockWasGone(t) && switch (how) {
@@ -639,14 +660,24 @@ public final class AmmoService {
         }
         UUID to = how == TurretService.Removal.PICKED_UP && by != null ? by.getUniqueId() : null;
         BlockPos at = t.pos();
-        Runnable out = () -> items.forEach((a, n) -> {
-            if (to != null) {
-                handOver(to, a, n, at);
-            } else {
-                dropItems(at, a, n, platform.player(t.owner()));
-            }
-        });
-        barrier.saveThen(t.id(), to, out, out);
+        // taken down before the database's version replaced this one: what is here can't be trusted
+        boolean stale = barrier.rereading(t.id());
+        Consumer<Boolean> out = check -> {
+            Map<String, Long> there = check ? barrier.roundsSeen(t.id()) : null;
+            items.forEach((a, ours) -> {
+                long n = there == null ? ours : Math.min(ours, there.getOrDefault(a.id(), 0L) / a.rounds());
+                if (n <= 0) {
+                    return;
+                }
+                if (to != null) {
+                    handOver(to, a, n, at);
+                } else {
+                    dropItems(at, a, n, platform.player(t.owner()));
+                }
+            });
+        };
+        UUID id = t.id();
+        barrier.saveThen(id, to, () -> out.accept(stale || barrier.refusedSinceRemoval(id)), () -> out.accept(true));
     }
 
     private void giveItems(Player p, AmmoItem a, long items, BlockPos dropAt) {

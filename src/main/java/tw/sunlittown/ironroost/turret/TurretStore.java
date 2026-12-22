@@ -138,6 +138,7 @@ public final class TurretStore {
         for (UUID id : new ArrayList<>(sent.keySet())) {
             if (!present.contains(id)) {
                 long rev = sent.remove(id).record().revision();
+                refusalsAtRemoval.put(id, refusals(id));
                 storage.queue().add(new Delete(id, rev, rev + 1));
                 queued++;
             }
@@ -181,13 +182,48 @@ public final class TurretStore {
         return n == null ? 0 : n.get();
     }
 
+    /** Turrets whose save was refused and whose database version isn't in the placed turret yet (any thread). */
+    private final Set<UUID> rereading = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** Rounds by kind the database had at each turret's last refused write (any thread). */
+    private final Map<UUID, Map<String, Long>> roundsSeen = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * True from a refused save until the database's version is in the placed turret. The turret still shows what
+     * the database refused until then, so nothing of it may be saved, put in or taken out meanwhile.
+     */
+    public boolean rereading(UUID id) {
+        return rereading.contains(id);
+    }
+
+    /**
+     * The rounds by kind the database had when it last refused a write of this turret (none when the turret was gone,
+     * another server's or couldn't be read), or null if it never refused one.
+     */
+    public Map<String, Long> roundsSeen(UUID id) {
+        return roundsSeen.get(id);
+    }
+
+    /** How many writes had been refused when each removed turret's removal was queued (main thread). */
+    private final Map<UUID, Long> refusalsAtRemoval = new HashMap<>();
+
+    /** True if the database refused a write of this turret since its removal was queued here. Main thread. */
+    public boolean refusedSinceRemoval(UUID id) {
+        Long before = refusalsAtRemoval.get(id);
+        return before != null && refusals(id) != before;
+    }
+
     private void refused(WriteQueue.Op op, WriteResult result) {
         UUID id = UUID.fromString(op.key().substring(KEY_PREFIX.length()));
         refusals.computeIfAbsent(id, k -> new java.util.concurrent.atomic.AtomicLong()).incrementAndGet();
+        if (op instanceof Save && !rereading.add(id)) {
+            return; // a later save held back by Save.run: the database's version is already on its way
+        }
         Optional<UnitRecord> fresh;
         try {
             fresh = storage.units().load(id);
         } catch (SQLException e) {
+            rereading.remove(id);
+            roundsSeen.put(id, Map.of());
             logger.warning("Turret " + id + " was changed elsewhere and reading it again failed (" + e.getMessage()
                     + "); it is read again on the next refused save.");
             return;
@@ -196,6 +232,11 @@ public final class TurretStore {
         if (r != null && (r.location() == null || !serverId.equals(r.location().serverId()))) {
             r = null; // it belongs to another server now
         }
+        Map<String, Long> rounds = new HashMap<>();
+        if (r != null) {
+            r.ammo().forEach(a -> rounds.merge(a.sourceId(), a.rounds(), Long::sum));
+        }
+        roundsSeen.put(id, Map.copyOf(rounds));
         if (op instanceof Delete && r != null) {
             // the turret is gone from this server's world, so its row must go too: remove the newer version
             logger.warning("Turret " + id + " was changed in the database by someone else while it was being removed here;"
@@ -207,6 +248,14 @@ public final class TurretStore {
         logger.warning("Turret " + id + " was " + (finalRecord == null ? "removed" : "changed") + " in the database by someone else ("
                 + result + "); this server takes the database's version instead of overwriting it.");
         main.execute(() -> {
+            rereading.remove(id);
+            if (!sent.containsKey(id)) {
+                // taken down here while this waited: the queued removal has to stay, or the turret comes back
+                if (finalRecord == null) {
+                    storage.queue().cancel(op.key());
+                }
+                return;
+            }
             storage.queue().cancel(op.key());
             if (finalRecord == null) {
                 sent.remove(id);
@@ -237,6 +286,10 @@ public final class TurretStore {
         @Override public String key() { return KEY_PREFIX + record.unitId(); }
 
         @Override public WriteResult run() throws SQLException {
+            // built on a save the database refused: its revision could match the other change's and overwrite it
+            if (rereading.contains(record.unitId())) {
+                return WriteResult.STALE;
+            }
             return storage.units().save(record, expected, serverId, unanswered);
         }
 

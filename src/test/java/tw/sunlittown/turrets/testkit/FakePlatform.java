@@ -255,6 +255,27 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
             task.run();
         }
     }
+    /** When true, work sent to the main thread waits in {@link #heldSync} until {@link #runHeldSync}. */
+    public boolean holdSync;
+    public final List<Runnable> heldSync = new ArrayList<>();
+
+    @Override
+    public void sync(Runnable task) {
+        if (holdSync) {
+            heldSync.add(task);
+        } else {
+            task.run();
+        }
+    }
+
+    /** The next server tick: stops holding and runs what was held, in order. */
+    public void runHeldSync() {
+        holdSync = false;
+        List<Runnable> run = new ArrayList<>(heldSync);
+        heldSync.clear();
+        run.forEach(Runnable::run);
+    }
+
     public boolean isMainThread() { return true; }
     public Player player(UUID id) { return players.get(id); }
     public Player player(String name) {

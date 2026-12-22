@@ -366,6 +366,21 @@ public final class TurretsCore {
                 return s != null && !s.closed() && (s.queue().failing() || s.queue().heldBack(TurretStore.KEY_PREFIX + unitId));
             }
 
+            public boolean rereading(java.util.UUID unitId) {
+                TurretStore st = store;
+                return st != null && st.rereading(unitId);
+            }
+
+            public boolean refusedSinceRemoval(java.util.UUID unitId) {
+                TurretStore st = store;
+                return st != null && st.refusedSinceRemoval(unitId);
+            }
+
+            public java.util.Map<String, Long> roundsSeen(java.util.UUID unitId) {
+                TurretStore st = store;
+                return st == null ? null : st.roundsSeen(unitId);
+            }
+
             public void saveThen(java.util.UUID unitId, java.util.UUID receiver, Runnable then, Runnable refused) {
                 saveUnitThen(unitId, receiver, then, refused);
             }
