@@ -453,8 +453,8 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
 
     @Override
     public void shoot(TurretType.Effects e, String where, Location muzzle) {
-        if (muzzle.getWorld() != null && e.shootSound() != null && !e.shootSound().isBlank()) {
-            muzzle.getWorld().playSound(muzzle, e.shootSound(), e.shootVolume(), e.shootPitch());
+        if (muzzle.getWorld() != null) {
+            visuals.play(muzzle.getWorld(), muzzle, e.shootSound(), e.shootVolume(), e.shootPitch());
         }
     }
 
@@ -485,16 +485,16 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
                 at.add(step);
             }
         }
-        if (hit && e.hitSound() != null && !e.hitSound().isBlank()) {
-            w.playSound(target.getLocation(), e.hitSound(), e.hitVolume(), e.hitPitch());
+        if (hit) {
+            visuals.play(w, target.getLocation(), e.hitSound(), e.hitVolume(), e.hitPitch());
         }
     }
 
     @Override
     public void sound(BlockPos pos, String sound, float volume, float pitch) {
         World w = Bukkit.getWorld(pos.world());
-        if (w != null && sound != null && !sound.isBlank()) {
-            w.playSound(new Location(w, pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5), sound, volume, pitch);
+        if (w != null) {
+            visuals.play(w, new Location(w, pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5), sound, volume, pitch);
         }
     }
 

@@ -301,9 +301,7 @@ final class BukkitVisuals implements EntityActions, Visuals {
             double spread = Math.max(0, radius / 3);
             w.spawnParticle(p, at, style.particleCount(), spread, spread / 2, spread, 0);
         }
-        if (style.sound() != null && !style.sound().isBlank()) {
-            w.playSound(at, style.sound(), style.volume(), style.pitch());
-        }
+        play(w, at, style.sound(), style.volume(), style.pitch());
     }
 
     @Override
@@ -332,9 +330,26 @@ final class BukkitVisuals implements EntityActions, Visuals {
 
     @Override
     public void sound(Location at, String sound, float volume, float pitch) {
-        if (at.getWorld() != null && sound != null && !sound.isBlank()) {
-            at.getWorld().playSound(at, sound, volume, pitch);
+        if (at.getWorld() != null) {
+            play(at.getWorld(), at, sound, volume, pitch);
         }
+    }
+
+    /**
+     * Plays a sound named in a config file; blank means none. The server reads the name as a key and throws on anything
+     * else (capitals, spaces), which would stop whatever was going on (a turret or drone being destroyed), so such a
+     * name is warned about once and not played. Every config-named sound goes through here.
+     */
+    void play(World w, Location at, String sound, float volume, float pitch) {
+        if (sound == null || sound.isBlank()) {
+            return;
+        }
+        if (NamespacedKey.fromString(sound) == null) {
+            warnOnce("sound " + sound, "Sound '" + sound + "' isn't a sound name (write it like "
+                    + "minecraft:entity.generic.explode), not played");
+            return;
+        }
+        w.playSound(at, sound, volume, pitch);
     }
 
     @Override
