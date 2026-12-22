@@ -233,6 +233,9 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
 
     public Runnable repeat(Runnable task, long periodTicks) {
         if (periodTicks == refusedRepeatPeriod) {
+            if (onRefusedRepeat != null) {
+                onRefusedRepeat.run();
+            }
             throw new IllegalStateException("scheduler refused the task");
         }
         repeating.add(task);
@@ -283,6 +286,8 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     public boolean offMain;
     /** A repeating task with this period can't be scheduled (to make a start fail half way). */
     public long refusedRepeatPeriod = -1;
+    /** Runs just before that refusal, to look at what is open at that moment. */
+    public Runnable onRefusedRepeat;
     /** When true, the drone bodies can't be looked through, so the drone part fails to start. */
     public boolean failDroneStart;
 

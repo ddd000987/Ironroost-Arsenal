@@ -100,12 +100,21 @@ public final class IronroostCore {
             startRest();
         } catch (RuntimeException | Error e) {
             running = false;
-            guns.stop();
-            drones.stop();
-            turrets.abortStart();
+            cleanUp(guns::abortStart);
+            cleanUp(drones::stop);
+            cleanUp(turrets::abortStart);
             clockTask.run();
             clockTask = null;
             throw e;
+        }
+    }
+
+    /** One step of undoing a failed start: the next ones still run, and the first error stays the one reported. */
+    private void cleanUp(Runnable step) {
+        try {
+            step.run();
+        } catch (RuntimeException | Error e) {
+            platform.logger().log(java.util.logging.Level.WARNING, "Cleaning up after the failed start failed", e);
         }
     }
 

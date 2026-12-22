@@ -507,7 +507,6 @@ public final class GunsCore {
         stopTick = () -> { };
         firing.stopAll();
         explosions.stopAll(); // blocks waiting to regenerate come back now
-        pack.stop();
         for (Player p : platform.onlinePlayers()) {
             clearStates(p);
             writeBack(p);
@@ -515,6 +514,22 @@ public final class GunsCore {
         scoping.endAll();
         holders.clear();
         nextTick.clear();
+        closeHooks();
+    }
+
+    /**
+     * After a start that failed: {@link #stop}, and also closes what reading the files had already opened before
+     * {@link #start} ran (the pack's web server, the PacketEvents listener).
+     */
+    public void abortStart() {
+        stop();
+        closeHooks();
+    }
+
+    private void closeHooks() {
+        pack.stop();
+        // picking a method without packets takes the PacketEvents listener off
+        port().selectZoom(tw.sunlittown.ironroost.gun.scope.ZoomMethod.ATTRIBUTE, new ArrayList<>());
     }
 
     public void playerJoined(Player p) {
