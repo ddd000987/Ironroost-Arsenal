@@ -400,10 +400,13 @@ public final class AmmoService {
         return new Exchange(AmmoLedger.Outcome.DONE, taken, Math.multiplyExact(taken, a.rounds()));
     }
 
-    /** Gives items to a player (if they are still online), dropping what doesn't fit at {@code dropAt}. */
+    /**
+     * Gives items to a player (if they are still online), dropping what doesn't fit at {@code dropAt}. For a player
+     * who left or is dead everything is dropped there.
+     */
     public void handOver(UUID playerId, AmmoItem a, long items, BlockPos dropAt) {
         Player p = platform.player(playerId);
-        if (p == null) {
+        if (p == null || p.isDead() && dropAt != null) {
             if (dropAt != null) {
                 dropItems(dropAt, a, items, null);
             }

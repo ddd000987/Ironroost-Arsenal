@@ -1,5 +1,6 @@
 package tw.sunlittown.turrets.ammo;
 
+import org.bukkit.entity.Player;
 import tw.sunlittown.ironroost.store.WriteQueue;
 import tw.sunlittown.turrets.platform.Platform;
 
@@ -14,7 +15,7 @@ import java.util.logging.Logger;
  * Items on their way out of a unit, held until the write that takes them out has reached the database, so a crash, a
  * relog or another server can never find them both in the unit and in an inventory. The queue keeps retrying the
  * write; nothing is handed over before it goes through, however long that takes. Items for a player who is offline
- * by then wait until they are back.
+ * or dead by then wait until they are back (a dead player's inventory is emptied at respawn).
  */
 public final class HeldHandOvers {
 
@@ -40,8 +41,7 @@ public final class HeldHandOvers {
         @Override
         public void run() {
             WriteQueue.Outcome o = outcome;
-            if (o == null || (!stopping && o == WriteQueue.Outcome.SAVED && receiver != null
-                    && platform.player(receiver) == null)) {
+            if (o == null || (!stopping && o == WriteQueue.Outcome.SAVED && receiver != null && away(receiver))) {
                 return;
             }
             if (done.compareAndSet(false, true)) {
@@ -49,6 +49,11 @@ public final class HeldHandOvers {
                 deliver.accept(o);
             }
         }
+    }
+
+    private boolean away(UUID player) {
+        Player p = platform.player(player);
+        return p == null || p.isDead();
     }
 
     /**

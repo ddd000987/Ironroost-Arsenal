@@ -6,12 +6,14 @@ import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.testkit.Mocks;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.when;
 
 /** Items never leave a unit (and a player's data is never read again) while the write behind them hasn't happened. */
 class HeldAmmoTest {
@@ -188,5 +190,35 @@ class HeldAmmoTest {
         later(w);
         assertEquals(2, light(w, p));
         assertEquals(0, w.core.storage().units().load(t.id()).orElseThrow().totalAmmo());
+    }
+
+    @Test
+    void ammoForADeadPlayerWaitsUntilTheyAreBack() throws Exception {
+        DroneWorld w = new DroneWorld(dir);
+        Mocks.TestPlayer p = w.join("Pilot");
+        loadedDrone(w, p);
+        breakWrites(w);
+        w.drones().unload(p.player, null);
+        when(p.player.isDead()).thenReturn(true); // their inventory would be emptied at respawn
+        mendWrites(w);
+        later(w);
+        later(w);
+        assertEquals(0, light(w, p));
+        when(p.player.isDead()).thenReturn(false);
+        later(w);
+        assertEquals(2, light(w, p));
+    }
+
+    @Test
+    void stoppingTheServerWithTheDatabaseDownStillHandsOverToThosePresent() throws Exception {
+        DroneWorld w = new DroneWorld(dir);
+        Mocks.TestPlayer p = w.join("Pilot");
+        loadedDrone(w, p);
+        breakWrites(w);
+        w.drones().unload(p.player, null);
+        w.core.storage().setShutdownWait(50);
+        w.core.stop();
+        assertEquals(2, light(w, p), "the change is kept on disk for the next start, so the ammo goes out now");
+        assertTrue(Files.exists(dir.resolve("data").resolve("pending-writes.dat")));
     }
 }
