@@ -867,7 +867,7 @@ causing trouble.
 1. **They struck first**: within the last 30 seconds (`aggression-seconds`) they attacked another player
    in the turret's range, or attacked the turret.
    - A victim hitting back within 30 seconds **doesn't** count by default (`retaliation-counts: false`),
-     so victims aren't shot.
+     so victims aren't shot. That includes hitting someone who attacked your turret.
    - The owner and trusted players hitting their own turret don't count.
    - Whether attacking pets or villagers counts can be set (it doesn't by default).
    - With `only-in-range: false`, attacking anyone anywhere on the server counts.

@@ -396,7 +396,8 @@ peacekeeping:
   player-can-toggle: true
   # Seconds after attacking first during which peacekeeping turrets attack the player
   aggression-seconds: 30
-  # Whether hitting back counts. false = only who attacked first counts; hitting back within the seconds below doesn't
+  # Whether hitting back counts. false = only who attacked first counts; hitting back within the seconds below
+  # doesn't (hitting someone who attacked your turret is hitting back too)
   retaliation-counts: false
   # Seconds after being hit during which hitting back counts as hitting back
   retaliation-window-seconds: 30

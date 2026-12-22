@@ -159,6 +159,42 @@ class RulesTest {
     }
 
     @Test
+    void hittingBackDoesNotTurnTheAttackersNextHitIntoRetaliation() {
+        rules.setPeacekeeping(turret, true);
+        rules.recordAttack(alice.player, bob.player);
+        t.platform.now += 1_000;
+        rules.recordAttack(bob.player, alice.player);
+        t.platform.now += 20_000;
+        rules.recordAttack(alice.player, bob.player);
+        t.platform.now += 14_000; // 35 seconds after her first hit, 14 after her second
+        assertTrue(targets().contains(alice.player), "her second hit still counts");
+        assertFalse(targets().contains(bob.player), "he only hit back");
+    }
+
+    @Test
+    void hittingSomeoneWhoAttackedYourTurretIsRetaliation() {
+        rules.setPeacekeeping(turret, true);
+        Turret bobs = t.place(bob, TestCore.pos(3, 64, 3));
+        rules.recordTurretAttack(alice.player, bobs);
+        rules.recordAttack(bob.player, alice.player);
+        assertFalse(targets().contains(bob.player), "he was defending his turret");
+        assertTrue(targets().contains(alice.player), "she started it");
+    }
+
+    @Test
+    void shootingBackAtAnAttackersTurretDoesNotExcuseTheAttacker() {
+        rules.setPeacekeeping(turret, true);
+        Turret bobs = t.place(bob, TestCore.pos(3, 64, 3));
+        rules.recordAttack(bob.player, alice.player);
+        rules.recordTurretAttack(alice.player, bobs);
+        assertTrue(targets().contains(alice.player), "hitting a turret still counts");
+        t.platform.now += 20_000;
+        rules.recordAttack(bob.player, alice.player);
+        t.platform.now += 14_000;
+        assertTrue(targets().contains(bob.player), "he started it, and his second hit counts too");
+    }
+
+    @Test
     void onlyFightsNearTheTurretCountUnlessSetOtherwise() throws Exception {
         rules.setPeacekeeping(turret, true);
         Mocks.TestPlayer far = Mocks.player(t.platform, "Far").at(500, 64, 500);

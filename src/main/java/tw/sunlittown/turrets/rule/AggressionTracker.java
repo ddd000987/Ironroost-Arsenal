@@ -19,7 +19,9 @@ public final class AggressionTracker {
 
     /**
      * One attack. {@code victimOwner} is the player who was hurt (for a pet or a turret, its owner).
-     * {@code retaliation} is true if that player had attacked the attacker first, shortly before.
+     * {@code retaliation} is true if that player had attacked the attacker (or their pet or turret) first,
+     * shortly before. Whether a retaliation counts is the rules' choice for players and pets; hitting a turret
+     * always counts.
      */
     public record Incident(UUID attacker, UUID victimOwner, Victim victim, String world, double x, double y,
                            double z, long at, boolean retaliation) {
@@ -41,8 +43,7 @@ public final class AggressionTracker {
         if (attacker == null || attacker.equals(victimOwner)) {
             return;
         }
-        boolean retaliation = victimOwner != null && (victim == Victim.PLAYER || victim == Victim.PET)
-                && attacked(victimOwner, attacker, now - retaliationWindowMillis);
+        boolean retaliation = victimOwner != null && attacked(victimOwner, attacker, now - retaliationWindowMillis);
         ArrayDeque<Incident> q = byAttacker.computeIfAbsent(attacker, k -> new ArrayDeque<>());
         prune(q, now);
         q.addLast(new Incident(attacker, victimOwner, victim, world, x, y, z, now, retaliation));
@@ -51,7 +52,10 @@ public final class AggressionTracker {
         }
     }
 
-    /** True if {@code attacker} hurt {@code victim} (or their pet) at or after {@code since}, not as retaliation. */
+    /**
+     * True if {@code attacker} hurt {@code victim} (or their pet or turret) at or after {@code since}, other than
+     * as a retaliation: hitting back must not turn the first attacker's next hit into one.
+     */
     private boolean attacked(UUID attacker, UUID victim, long since) {
         ArrayDeque<Incident> q = byAttacker.get(attacker);
         if (q == null) {
@@ -62,7 +66,7 @@ public final class AggressionTracker {
             if (i.at < since) {
                 break;
             }
-            if (victim.equals(i.victimOwner) && (i.victim == Victim.PLAYER || i.victim == Victim.PET)) {
+            if (!i.retaliation && victim.equals(i.victimOwner)) {
                 return true;
             }
         }
@@ -86,7 +90,7 @@ public final class AggressionTracker {
             if (i.at < since) {
                 break;
             }
-            if (i.retaliation && !rules.retaliationCounts()) {
+            if (i.retaliation && i.victim != Victim.TURRET && !rules.retaliationCounts()) {
                 continue;
             }
             if (!rules.counts(i.victim)) {
