@@ -426,7 +426,8 @@ public final class BukkitGunPort implements GunPort {
         }
         org.bukkit.inventory.EquipmentSlot es = org.bukkit.inventory.EquipmentSlot.valueOf(slot);
         ItemStack armor = eq.getItem(es);
-        if (armor == null || armor.getType().isAir()) {
+        // an elytra protects nothing, and the game doesn't wear it down when its wearer is hurt
+        if (armor == null || armor.getType() == org.bukkit.Material.ELYTRA || armor.getType().isAir()) {
             return;
         }
         ItemMeta meta = armor.getItemMeta();
