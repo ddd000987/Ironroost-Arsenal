@@ -1156,6 +1156,7 @@ drone:
     cleared: "<green>無人機放開了目標。"
     pursue-on: "<green>無人機開始追擊目標。"
     pursue-off: "<green>無人機停止追擊。"
+    cant-pursue: "<yellow>這台無人機不需追擊：它固定不動，或本來就會飛向目標。"
     automatic-mode: "<yellow>請先切換成手動瞄準（Shift + 右鍵）。"
     nothing-aimed: "<yellow>請看著一個目標。"
     too-far: "<yellow>目標太遠了。"

@@ -1155,6 +1155,7 @@ drone:
     cleared: "<green>Your drone let go of its target."
     pursue-on: "<green>Your drone pursues its target."
     pursue-off: "<green>Your drone stopped pursuing."
+    cant-pursue: "<yellow>This drone doesn't pursue: it stays put or already flies to its target."
     automatic-mode: "<yellow>Switch to aiming by hand first (shift + right click)."
     nothing-aimed: "<yellow>Look at a target."
     too-far: "<yellow>That is too far away."

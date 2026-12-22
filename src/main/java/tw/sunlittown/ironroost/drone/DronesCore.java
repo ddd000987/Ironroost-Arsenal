@@ -1048,6 +1048,13 @@ public final class DronesCore {
                 items.wear(p, offHand, settings.wear("pursue"));
                 return Answer.ok("controller.pursue-off");
             }
+            // a stationary drone never moves, and one that approaches (teleport) already flies at its target unless parked
+            DroneType type = type(a.drone().typeId());
+            DroneWeapon weapon = weapon(stats(s, a.drone()));
+            if (type != null && type.stationary()
+                    || weapon != null && weapon.approaches() && a.mode() != ActiveDrone.Mode.PARK) {
+                return Answer.no("controller.cant-pursue");
+            }
             // the one it would fly after (DroneTicker): gone or in another world, the pursuit would end at once
             LivingEntity target = rt.lock().manual() != null ? rt.lock().manual()
                     : rt.lock().targets().isEmpty() ? null : rt.lock().targets().getFirst();
@@ -1055,7 +1062,7 @@ public final class DronesCore {
                     || !Flight.sameWorld(a.body().location(), target.getLocation())) {
                 return Answer.no("controller.no-target");
             }
-            Answer unpaid = trade.charge(p, type(a.drone().typeId()), "pursue");
+            Answer unpaid = trade.charge(p, type, "pursue");
             if (unpaid != null) {
                 return unpaid;
             }

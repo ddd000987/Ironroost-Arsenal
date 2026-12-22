@@ -390,7 +390,7 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 - `/ir drone repair` 依每點血量的價格修理（預設關閉：`drones.repair`）。
 - `/ir drone peacekeeping on` 讓無人機只打先攻擊別人的玩家。
 - `/ir drone move` 把停著的無人機叫到身邊。
-- 停住、追擊、換無人機可以收費（種類檔的 `costs:`，預設免費）。
+- 停住、追擊、換無人機可以收費（種類檔的 `costs:`，預設免費）。固定不動（`stationary`）的無人機不能追擊；傳送無人機本來就會飛向目標，只有停住時能叫它追擊。不能追擊時不收費。
 - `drones.max-out` 限制全伺服器同時出動的無人機數量（有 `ironroost.drone.bypass.limit` 不受限）。
 - 種類檔的 `commands: on-kill:` 會在無人機打死東西時用主控台執行指令（要先在 config.yml 打開 `commands`）。
 

@@ -6,6 +6,7 @@ import org.bukkit.event.entity.EntityDamageEvent.DamageModifier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tw.sunlittown.ironroost.target.TargetPolicy;
 import tw.sunlittown.turrets.testkit.Mocks;
 
 import java.nio.file.Path;
@@ -90,6 +91,48 @@ class CombatRulesDroneTest {
         w.dead.add(z); // gone since the drone's last look
         assertEquals("controller.no-target", w.drones().controllerClick(p.player, false, DronesCore.Click.LEFT, true, null).key());
         assertNotEquals(ActiveDrone.Mode.PURSUE, a.mode());
+    }
+
+    /** Charges 50 for pursuing with the drone of this type file, and gives the pilot 60. */
+    private void pursuitCosts(String type) {
+        w.edit("drones/" + type + ".yml", "# costs:\n", "costs:\n  pursue:\n    money: 50\n# costs:\n");
+    }
+
+    private DronesCore.Answer pursueKey() {
+        return w.drones().controllerClick(p.player, false, DronesCore.Click.LEFT, true, null);
+    }
+
+    @Test
+    void aStationaryDroneNeverMovesSoPursuingCostsNothing() {
+        pursuitCosts("machine_gun");
+        w.edit("drones/machine_gun.yml", "stationary: false", "stationary: true");
+        Drone d = w.unlock(p);
+        w.give(d, "light", 64);
+        ActiveDrone a = w.summon(p);
+        w.zombie(6, 64, 0);
+        w.ticks(30);
+        w.platform.giveController(p.player, false);
+        w.platform.wallet.set(p.player, 60);
+        assertEquals("controller.cant-pursue", pursueKey().key());
+        assertNotEquals(ActiveDrone.Mode.PURSUE, a.mode());
+        assertEquals(60, w.platform.wallet.balance(p.player));
+    }
+
+    @Test
+    void aTeleportDroneFliesToItsTargetByItselfSoOnlySendingAParkedOneCosts() {
+        pursuitCosts("teleport");
+        Drone d = w.unlock(p, "teleport");
+        w.give(d, "phase_cell", 10);
+        ActiveDrone a = w.summon(p, "teleport");
+        Zombie z = w.zombie(9, 64, 0);
+        w.platform.giveController(p.player, false);
+        w.platform.wallet.set(p.player, 60);
+        assertEquals(TargetPolicy.Verdict.ALLOW, w.drones().aim(w.drones().player(p.id), a, z));
+        assertEquals("controller.cant-pursue", pursueKey().key());
+        assertEquals(60, w.platform.wallet.balance(p.player));
+        assertEquals("parked", w.drones().park(p.player).key());
+        assertEquals("controller.pursue-on", pursueKey().key(), "a parked one only goes when sent");
+        assertEquals(10, w.platform.wallet.balance(p.player));
     }
 
     private Drone shield() {

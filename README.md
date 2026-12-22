@@ -385,7 +385,8 @@ siege turret raises its head to fire. Turning this off removes the head. The hea
 Whether drones can be summoned here (`enabled`; players keep their drones on other servers either way), which worlds
 they may be out in, whether a drone that was out comes back when its owner joins (`resume-on-join`), how often hits on a
 drone count (`hit-cooldown-ticks`), the drone controller item (material, reach, durability per action) and the rings a
-pursuing drone flies around its target. Also: how many drones may be out at once (`max-out`), groups given by
+pursuing drone flies around its target (a `stationary` drone can't be sent in pursuit, nor can a teleport drone unless
+it's parked, since it already flies to its target; nothing is charged). Also: how many drones may be out at once (`max-out`), groups given by
 permission (`permission-groups`), the swap-hands key (`hotkey`), health and ammo warnings (`warnings`), the kill
 message, whether new drones keep the peace (`peacekeeping-default`) and drone repairs (`repair`). The hit sound
 (`hit-sound`, `hit-volume`, `hit-pitch`) and what a destroyed drone shows (`on-destroy.effect`, `on-destroy.sound`)
