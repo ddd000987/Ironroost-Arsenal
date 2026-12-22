@@ -788,4 +788,64 @@ class AmmoTest {
         assertTrue(t.core.reloadErrors().isEmpty(), "a new kind is fine: " + t.core.reloadErrors());
         assertEquals(64, kind("heavy").rounds());
     }
+
+    private long emptyNotices() {
+        return bob.messages.stream().filter(m -> m.contains("out of ammo")).count();
+    }
+
+    private void runUpkeep() {
+        for (int i = 0; i < t.platform.repeating.size(); i++) {
+            if (t.platform.repeatPeriods.get(i) == 20) {
+                t.platform.repeating.get(i).run();
+            }
+        }
+    }
+
+    @Test
+    void anOwnerWhoWasOfflineHearsAboutTheEmptyTurretWhenTheyAreBack() {
+        Turret turret = t.placeNew(bob, at);
+        ammo().setByCommand(turret, 1);
+        t.platform.players.remove(bob.id);
+        zombieAt(3);
+        t.core.ticker().run();
+        assertEquals(0, turret.ammo());
+        runUpkeep();
+        assertEquals(0, emptyNotices());
+
+        t.platform.players.put(bob.id, bob.player);
+        runUpkeep();
+        runUpkeep();
+        assertEquals(1, emptyNotices(), "told once");
+    }
+
+    @Test
+    void aNoticeHeldBackByTheCooldownComesAfterIt() {
+        Turret turret = t.placeNew(bob, at);
+        zombieAt(3);
+        ammo().setByCommand(turret, 1);
+        t.fire();
+        assertEquals(1, emptyNotices());
+        ammo().setByCommand(turret, 1);
+        t.fire();
+        runUpkeep();
+        assertEquals(1, emptyNotices(), "not twice within the cooldown");
+
+        t.platform.now += 3_600_000;
+        runUpkeep();
+        runUpkeep();
+        assertEquals(2, emptyNotices());
+    }
+
+    @Test
+    void aTurretRefilledBeforeTheOwnerIsBackSendsNoNotice() {
+        Turret turret = t.placeNew(bob, at);
+        ammo().setByCommand(turret, 1);
+        t.platform.players.remove(bob.id);
+        zombieAt(3);
+        t.core.ticker().run();
+        ammo().setByCommand(turret, 10);
+        t.platform.players.put(bob.id, bob.player);
+        runUpkeep();
+        assertEquals(0, emptyNotices());
+    }
 }

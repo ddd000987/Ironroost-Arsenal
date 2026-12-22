@@ -610,6 +610,7 @@ public final class TurretsCore {
             health.regenerate();
             heads.upkeep();
             handOvers.tick();
+            ammo.tellWaitingOwners(turrets.all());
             killDrops.tidy();
             runtimes.retain(turrets.all().stream().map(Turret::id).toList());
         } catch (RuntimeException e) {

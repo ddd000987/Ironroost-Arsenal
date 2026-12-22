@@ -464,7 +464,8 @@ peacekeeping). Sneaking and right-clicking your own drone opens its page too.
    friends instead, the shield generator waits for something to hurt you, and the teleport drone waits for you to pick
    a target with the controller (no need to switch to aiming by hand).
 3. `/ir drone park` leaves it hovering where it is; run it again to have it follow you. `/ir drone deactivate` puts it
-   away.
+   away. A parked drone stays put when you upgrade it, but follows you again if you teleport far (16 blocks or more) or
+   to another world, or if the chunk it is in unloads.
 
 **Drone controller** (`/ir drone controller [player]`, an admin command): shift + right-click switches between
 automatic and aiming by hand; left-click picks the mob or player you look at; right-click lets go; shift + left-click

@@ -218,4 +218,16 @@ class RepairTest {
         assertTrue(repair().repair(bob.player, turret, 100));
         assertEquals(50, t.platform.wallet.balance(bob.player));
     }
+
+    @Test
+    void afterADowngradeOnlyTheHealthTheTurretHasIsPaidFor() {
+        enable();
+        hurt(10);
+        turret.data().put(TurretHealth.KEY, "500"); // more than its maximum: it was upgraded then, and lowered since
+        double max = t.core.health().max(turret, t.burst());
+
+        RepairService.Quote q = repair().quote(bob.player, turret);
+
+        assertEquals(max, q.missing(), 0.001);
+    }
 }

@@ -18,6 +18,7 @@ import tw.sunlittown.turrets.platform.PlayerItems;
 import tw.sunlittown.turrets.type.TurretType;
 import tw.sunlittown.turrets.type.TypeRegistry;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -92,6 +93,8 @@ public final class AmmoService {
     private final Map<UUID, Long> lastNotice = new HashMap<>();
     /** Turrets whose owner was told they ran dry; told again only after they could fire again. */
     private final Set<UUID> toldEmpty = new HashSet<>();
+    /** In a turret's data while it ran dry and its owner hasn't been told (kept across restarts). */
+    private static final String EMPTY_UNTOLD_KEY = "ammo-empty-untold";
     private SaveBarrier barrier = SaveBarrier.NONE;
     private AmmoConfig config;
     private AmmoCatalog catalog = AmmoCatalog.EMPTY;
@@ -265,28 +268,60 @@ public final class AmmoService {
     }
 
     private void notifyEmpty(Turret t) {
-        if (!config.notifyOwnerWhenEmpty() || !toldEmpty.add(t.id())) {
+        if (!config.notifyOwnerWhenEmpty() || toldEmpty.contains(t.id())) {
             return;
         }
+        if (!tellEmpty(t) && t.data().put(EMPTY_UNTOLD_KEY, "true") == null) {
+            service.turrets().markDirty();
+        }
+    }
+
+    /** Tells the owner their turret is empty; false when it can't be said yet (offline, or said a moment ago). */
+    private boolean tellEmpty(Turret t) {
         Player owner = platform.player(t.owner());
         if (owner == null) {
-            toldEmpty.remove(t.id()); // tell them when they are back and it is still empty
-            return;
+            return false;
         }
         long now = platform.nowMillis();
         Long last = lastNotice.get(t.id());
         if (last != null && now - last < config.notifyCooldownSeconds() * 1000L) {
-            return;
+            return false;
         }
         lastNotice.put(t.id(), now);
+        toldEmpty.add(t.id());
         lang.get().send(owner, "ammo.empty-notice", "id", t.shortId(), "world", t.pos().world(),
                 "x", t.pos().x(), "y", t.pos().y(), "z", t.pos().z());
+        return true;
+    }
+
+    /**
+     * Once a second: the notices that had to wait, for turrets that are still empty. (An empty turret never fires
+     * again, so nothing else would bring them up.)
+     */
+    public void tellWaitingOwners(Collection<Turret> turrets) {
+        for (Turret t : turrets) {
+            if (!t.data().containsKey(EMPTY_UNTOLD_KEY)) {
+                continue;
+            }
+            TurretType type = types.get(t.typeId());
+            if (type == null) {
+                continue;
+            }
+            if (!config.notifyOwnerWhenEmpty() || !usesAmmo(t, type)
+                    || AmmoLedger.affordableShots(t.ammoAccount(), rules(type), catalog) > 0 || tellEmpty(t)) {
+                t.data().remove(EMPTY_UNTOLD_KEY);
+                service.turrets().markDirty();
+            }
+        }
     }
 
     /** After rounds were added: the turret can fire again, so running dry again is news again. */
     private void refilled(Turret t, TurretType type) {
         if (AmmoLedger.affordableShots(t.ammoAccount(), rules(type), catalog) > 0) {
             toldEmpty.remove(t.id());
+            if (t.data().remove(EMPTY_UNTOLD_KEY) != null) {
+                service.turrets().markDirty();
+            }
         }
     }
 

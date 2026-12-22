@@ -845,6 +845,11 @@ public final class DronesCore {
 
     /** Makes a new body (new generation) beside the owner; the drone is put away if that can't be done. */
     boolean relocate(PlayerDrones s, ActiveDrone a, Player p) {
+        return relocate(s, a, p, null);
+    }
+
+    /** {@code stay}: where the new body goes instead of beside the owner (null: beside them). */
+    private boolean relocate(PlayerDrones s, ActiveDrone a, Player p, Location stay) {
         DroneType type = type(a.drone().typeId());
         Drone d = a.drone();
         a.body().remove();
@@ -856,7 +861,8 @@ public final class DronesCore {
             return false;
         }
         UnitRuntime rt = newRuntime(d.id());
-        Location at = type.stationary() ? p.getLocation().add(0, type.flight().offsetY(), 0) : Flight.besideOwner(p.getLocation(), type.flight());
+        Location at = stay != null ? stay
+                : type.stationary() ? p.getLocation().add(0, type.flight().offsetY(), 0) : Flight.besideOwner(p.getLocation(), type.flight());
         DroneBodies.Body body = platform.droneBodies().spawn(new DroneBodies.Tag(d.id(), rt.generation(), d.owner()), at, look(type, p, s, d));
         if (body == null) {
             forgetRuntime(d.id());
@@ -1504,7 +1510,13 @@ public final class DronesCore {
         ActiveDrone a = s.active();
         Player p = platform.player(s.player());
         if (a != null && a.drone() == d && p != null && !a.dying()) {
-            relocate(s, a, p);
+            // a parked or stationary drone gets its new body where it is: an upgrade is not the owner fetching it
+            DroneType type = type(d.typeId());
+            boolean parked = a.mode() == ActiveDrone.Mode.PARK;
+            Location stay = a.body().valid() && (parked || type != null && type.stationary()) ? a.body().location() : null;
+            if (relocate(s, a, p, stay) && parked) {
+                s.active().setMode(ActiveDrone.Mode.PARK);
+            }
         }
     }
 

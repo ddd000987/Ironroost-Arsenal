@@ -732,4 +732,24 @@ class DroneTest {
         assertTrue(w.drones().unlock(p.player, "machine_gun").ok());
         assertEquals(id, w.drones().player(p.id).drone("machine_gun").id(), "the same drone, unlocked again");
     }
+
+    @Test
+    void aParkedDroneStaysParkedWhereItIsWhenItIsUpgraded() {
+        DroneWorld w = new DroneWorld(dir);
+        Mocks.TestPlayer p = w.join("Pilot");
+        Drone d = w.unlock(p);
+        w.summon(p);
+        w.ticks(5);
+        assertTrue(w.drones().park(p.player).ok());
+        org.bukkit.Location spot = w.drones().activeOf(p.player).body().location();
+        p.location = DroneWorld.at(10, 64, 10);
+
+        w.drones().setLevel(w.drones().player(p.id), d, 2);
+        w.ticks(5);
+
+        ActiveDrone after = w.drones().activeOf(p.player);
+        assertEquals(ActiveDrone.Mode.PARK, after.mode());
+        assertEquals(spot.getX(), after.body().location().getX(), 0.001);
+        assertEquals(spot.getZ(), after.body().location().getZ(), 0.001);
+    }
 }

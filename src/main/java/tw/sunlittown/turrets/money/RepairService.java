@@ -119,7 +119,8 @@ public final class RepairService {
     public Quote quote(Player p, Turret t, double cap) {
         TurretType type = types.get(t.typeId());
         RepairRules r = rules(type);
-        double missing = Math.max(0, Math.min(health.damageTaken(t), cap));
+        // a turret lowered by an admin can carry more damage than its maximum now: only what it has is paid for
+        double missing = Math.max(0, Math.min(Math.min(health.damageTaken(t), cap), health.max(t, type)));
         return price(wallet(), money.get(), r, missing, p, !needsMoney(p, r));
     }
 
