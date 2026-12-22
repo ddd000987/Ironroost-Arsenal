@@ -228,14 +228,12 @@ public final class DroneTicker implements Runnable {
         }
         rt.foundSomething();
         rt.setNextScan(now + scan);
-        int fired;
-        try {
-            fired = fire(s, a, type, stats, owner, muzzle, targets, weapon);
-        } catch (RuntimeException e) {
-            rt.setNextAction(now + Math.max(1, stats.cooldownTicks()));
-            throw e;
+        // the rest is set before firing: the shot itself can put the drone away (its wear, its owner dying), and the
+        // cooldown is taken from here then
+        rt.setNextAction(now + Math.max(1, stats.cooldownTicks()));
+        if (fire(s, a, type, stats, owner, muzzle, targets, weapon) == 0) {
+            rt.setNextAction(now + Math.min(stats.cooldownTicks(), scan));
         }
-        rt.setNextAction(now + (fired > 0 ? stats.cooldownTicks() : Math.min(stats.cooldownTicks(), scan)));
     }
 
     private List<LivingEntity> handTarget(PlayerDrones s, ActiveDrone a, DroneType type, ResolvedStats stats, Location muzzle,

@@ -115,4 +115,27 @@ class CooldownRecallTest {
         assertEquals(10, w.drones().shieldHit(p.player, z, 10), "rejoined: still resting");
         w.drones().shieldDone(p.player, false);
     }
+
+    /** The shot's own wear destroys the drone while it is still firing; the rest after that shot counts all the same. */
+    @Test
+    void aDroneThatItsOwnShotWoreOutStillRestsAfterBeingRepaired() {
+        DroneWorld w = new DroneWorld(dir);
+        Mocks.TestPlayer p = w.join("Pilot");
+        Drone d = w.unlock(p, "lightning");
+        w.give(d, "energy", 5);
+        ActiveDrone a = w.summon(p, "lightning");
+        d.setDamageTaken(w.drones().maxHealth(w.drones().player(p.id), a.drone()) - 1);
+        w.zombie(6, 64, 0);
+        w.ticks(10);
+        assertEquals(1, bolts(w));
+        assertNull(w.drones().activeOf(p.player), "worn out by that shot");
+        d.setDamageTaken(0);
+        d.setUnlocked(true); // bought again
+        w.give(d, "energy", 5); // a destroyed drone gave its rounds back
+        w.summon(p, "lightning");
+        w.ticks(30);
+        assertEquals(1, bolts(w), "repaired and summoned again, still inside the 100 ticks");
+        w.ticks(80);
+        assertEquals(2, bolts(w), "and it fires again once the cooldown is over");
+    }
 }
