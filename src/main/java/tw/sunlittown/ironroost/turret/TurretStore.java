@@ -214,18 +214,23 @@ public final class TurretStore {
 
     private void refused(WriteQueue.Op op, WriteResult result) {
         UUID id = UUID.fromString(op.key().substring(KEY_PREFIX.length()));
+        boolean held = op instanceof Save && !rereading.add(id);
+        // counted after the turret is marked, so a removal that sees this refusal as old also sees the mark
         refusals.computeIfAbsent(id, k -> new java.util.concurrent.atomic.AtomicLong()).incrementAndGet();
-        if (op instanceof Save && !rereading.add(id)) {
+        if (held) {
             return; // a later save held back by Save.run: the database's version is already on its way
         }
+        boolean removing = op instanceof Delete || op instanceof Reread again && again.removing;
         Optional<UnitRecord> fresh;
         try {
             fresh = storage.units().load(id);
-        } catch (SQLException e) {
-            rereading.remove(id);
+        } catch (SQLException | RuntimeException e) {
+            // the turret stays held still (its next save could overwrite the other change), and the queue repeats
+            // the read until it works
             roundsSeen.put(id, Map.of());
             logger.warning("Turret " + id + " was changed elsewhere and reading it again failed (" + e.getMessage()
-                    + "); it is read again on the next refused save.");
+                    + "); it is tried again.");
+            storage.queue().add(new Reread(id, removing));
             return;
         }
         UnitRecord r = fresh.orElse(null);
@@ -237,7 +242,7 @@ public final class TurretStore {
             r.ammo().forEach(a -> rounds.merge(a.sourceId(), a.rounds(), Long::sum));
         }
         roundsSeen.put(id, Map.copyOf(rounds));
-        if (op instanceof Delete && r != null) {
+        if (removing && r != null) {
             // the turret is gone from this server's world, so its row must go too: remove the newer version
             logger.warning("Turret " + id + " was changed in the database by someone else while it was being removed here;"
                     + " removing the newer version too.");
@@ -308,7 +313,8 @@ public final class TurretStore {
         }
 
         @Override public PendingWrite pending() {
-            return new PendingWrite.SaveUnit(record, expected);
+            // a held-back save must not be replayed at the next start: it could overwrite the other change
+            return rereading.contains(record.unitId()) ? null : new PendingWrite.SaveUnit(record, expected);
         }
     }
 
@@ -347,6 +353,9 @@ public final class TurretStore {
         }
 
         @Override public WriteQueue.Op merge(WriteQueue.Op newer) {
+            if (newer instanceof Reread) {
+                return new Reread(id, true); // read first, then remove what is there
+            }
             return this; // a removed turret's id is never used again
         }
 
@@ -356,6 +365,36 @@ public final class TurretStore {
 
         @Override public PendingWrite pending() {
             return expected == 0 ? null : new PendingWrite.DeleteUnit(id, expected, newRevision);
+        }
+    }
+
+    /**
+     * Reading a turret again after that failed right after a refused write. It writes nothing: once the turret can be
+     * read, it counts as refused, which puts the database's version in place (or removes it when {@code removing}).
+     */
+    final class Reread implements WriteQueue.Op {
+        final UUID id;
+        final boolean removing;
+
+        Reread(UUID id, boolean removing) {
+            this.id = id;
+            this.removing = removing;
+        }
+
+        @Override public String key() { return KEY_PREFIX + id; }
+
+        @Override public WriteResult run() throws SQLException {
+            storage.units().load(id); // throws while it still can't be read
+            return WriteResult.STALE;
+        }
+
+        @Override public WriteQueue.Op merge(WriteQueue.Op newer) {
+            boolean removed = newer instanceof Delete || newer instanceof Reread r && r.removing;
+            return removed && !removing ? new Reread(id, true) : this;
+        }
+
+        @Override public String describe() {
+            return "reading turret " + id.toString().substring(0, 8) + " again";
         }
     }
 

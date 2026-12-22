@@ -14,6 +14,7 @@ import tw.sunlittown.turrets.testkit.TestCore;
 
 import java.nio.file.Path;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -114,6 +115,60 @@ class RefusedWindowTest {
         t.core.storage().queue().drain(true);
         assertNull(t.core.turrets().byId(turret.id()));
         assertTrue(t.core.storage().units().state(turret.id()).deleted(), "the removal was not cancelled");
+        assertEquals(1, t.platform.receivedTotals(bob).getOrDefault("ammo:shell", 0));
+    }
+
+    private void sql(String statement) throws SQLException {
+        t.core.storage().database().transaction(c -> {
+            try (Statement st = c.createStatement()) {
+                st.execute(statement);
+            }
+            return null;
+        });
+    }
+
+    /** The turret's row can still be checked, but reading the turret fails. */
+    private void breakReads() throws SQLException {
+        sql("ALTER TABLE " + t.core.storage().database().table("ammo_balances") + " RENAME TO hidden_balances");
+    }
+
+    private void mendReads() throws SQLException {
+        sql("ALTER TABLE hidden_balances RENAME TO " + t.core.storage().database().table("ammo_balances"));
+    }
+
+    @Test
+    void aTurretThatCannotBeReadAgainStaysStillUntilItCan() throws Exception {
+        changedElsewhere(32);
+        breakReads();
+        turret.settings().setPriority(Priority.LOWEST_HEALTH);
+        t.core.requestSave();
+        t.core.storage().queue().drain(true);
+        t.core.ammo().withdraw(bob.player, turret, shell, 2);
+        turret.setLevel(2);
+        t.core.requestSave();
+        t.core.storage().queue().drain(true);
+        mendReads();
+        assertEquals(32, shellsInDatabase(), "not overwritten");
+        assertEquals(Map.of(), t.platform.receivedTotals(bob), "nothing handed over");
+        t.core.storage().queue().drain(true);
+        assertEquals(32, turret.ammoAccount().get("shell"), "the database's version was taken");
+        assertEquals(1, t.core.ammo().withdraw(bob.player, turret, shell, 2), "works again");
+    }
+
+    @Test
+    void aTurretTakenDownWhileUnreadableIsStillRemoved() throws Exception {
+        changedElsewhere(32);
+        breakReads();
+        turret.settings().setPriority(Priority.LOWEST_HEALTH);
+        t.core.requestSave();
+        t.core.storage().queue().drain(true);
+        t.core.service().pickUp(bob.player, turret);
+        t.core.storage().queue().drain(true);
+        mendReads();
+        for (int i = 0; i < 3; i++) {
+            t.core.storage().queue().drain(true);
+        }
+        assertTrue(t.core.storage().units().state(turret.id()).deleted());
         assertEquals(1, t.platform.receivedTotals(bob).getOrDefault("ammo:shell", 0));
     }
 
