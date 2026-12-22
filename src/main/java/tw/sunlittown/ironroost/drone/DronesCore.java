@@ -31,6 +31,7 @@ import tw.sunlittown.turrets.ammo.AmmoService;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.platform.Platform;
+import tw.sunlittown.turrets.platform.Visuals;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -883,6 +884,7 @@ public final class DronesCore {
         d.setLastHitMillis(platform.nowMillis());
         d.setDamageTaken(d.damageTaken() + damage);
         Player owner = platform.player(s.player());
+        hitFeedback(a.body().eye(), damage, owner, attacker);
         if (d.health(maxHealth(s, d)) <= 0) {
             destroy(s, a, "destroyed-hit");
         } else if (owner != null) {
@@ -910,6 +912,13 @@ public final class DronesCore {
         return (type == null ? 1 : type.hitDamage()) > 0;
     }
 
+    /** A counted hit: the hit sound and the floating damage number, as on a turret. */
+    private void hitFeedback(Location at, double damage, Player owner, Player attacker) {
+        DroneSettings.Feedback f = settings.feedback();
+        platform.visuals().sound(at, f.hitSound(), f.hitVolume(), f.hitPitch());
+        turrets.numbers().droneHit(at.clone().add(0, 0.5, 0), damage, owner, attacker);
+    }
+
     static String fmt(double v) {
         return v == Math.floor(v) ? Long.toString((long) v) : String.format(java.util.Locale.ROOT, "%.1f", v);
     }
@@ -927,6 +936,11 @@ public final class DronesCore {
         DroneType type = type(d.typeId());
         DroneType.Dead dead = type == null ? DroneType.Dead.DEFAULTS : type.dead();
         if (s.active() == a) {
+            DroneSettings.Feedback f = settings.feedback();
+            if (f.destroyEffect()) { // looks and sounds only, like a destroyed turret: nothing really explodes
+                platform.visuals().blast(a.body().eye(), 1.5,
+                        new Visuals.BlastStyle("EXPLOSION", 1, f.destroySound(), 1f, 1f));
+            }
             retract(s, null);
         }
         if (dead.setLevel() > 0) {

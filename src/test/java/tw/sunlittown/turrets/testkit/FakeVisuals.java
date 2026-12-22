@@ -26,6 +26,7 @@ public final class FakeVisuals implements Visuals {
 
     public final List<Lob> lobs = new ArrayList<>();
     public final List<Blast> blasts = new ArrayList<>();
+    public final List<BlastStyle> blastStyles = new ArrayList<>();
     public final List<Explosion> explosions = new ArrayList<>();
     public final List<String> particles = new ArrayList<>();
     public final List<String> sounds = new ArrayList<>();
@@ -49,7 +50,10 @@ public final class FakeVisuals implements Visuals {
         lobs.add(new Lob(from, to, flightTicks, arcHeight, style, onLand));
     }
 
-    public void blast(Location at, double radius, BlastStyle style) { blasts.add(new Blast(at, radius)); }
+    public void blast(Location at, double radius, BlastStyle style) {
+        blasts.add(new Blast(at, radius));
+        blastStyles.add(style);
+    }
 
     public void breakBlocks(Location at, float power, boolean breakBlocks, boolean fire) {
         explosions.add(new Explosion(at, power, breakBlocks, fire, TurretExplosion.active(), TurretExplosion.damagesTurrets()));

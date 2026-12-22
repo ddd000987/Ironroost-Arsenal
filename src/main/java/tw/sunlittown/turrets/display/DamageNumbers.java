@@ -31,7 +31,7 @@ import java.util.function.Supplier;
 public final class DamageNumbers {
 
     public record Config(boolean enabled, boolean damage, boolean critical, boolean heal, boolean miss,
-                         boolean blocked, boolean turretDamage, int decimals, boolean onlyOwnerAndTarget,
+                         boolean blocked, boolean turretDamage, boolean droneDamage, int decimals, boolean onlyOwnerAndTarget,
                          boolean hideZero, Visuals.NumberStyle style) {
     }
 
@@ -58,6 +58,7 @@ public final class DamageNumbers {
                 s.getBoolean("show.miss", true),
                 s.getBoolean("show.blocked", true),
                 s.getBoolean("show.turret-damage", true),
+                s.getBoolean("show.drone-damage", true),
                 (int) Merge.clamp(s, "decimals", 1, 0, 3, problems, w),
                 s.getBoolean("only-owner-and-target", false),
                 s.getBoolean("hide-zero", true),
@@ -119,6 +120,24 @@ public final class DamageNumbers {
                 }
             }
         });
+    }
+
+    /** A number over a drone that lost health to a hit; {@code at} is just above its head. */
+    public void droneHit(Location at, double amount, Player owner, Player attacker) {
+        if (!config.enabled() || !config.droneDamage() || (config.hideZero() && amount < 0.005)) {
+            return;
+        }
+        List<Player> viewers = null;
+        if (config.onlyOwnerAndTarget()) {
+            viewers = new ArrayList<>(2);
+            if (owner != null) {
+                viewers.add(owner);
+            }
+            if (attacker != null) {
+                viewers.add(attacker);
+            }
+        }
+        number(at, l -> l.get("numbers.turret", "amount", fmt(amount)), viewers);
     }
 
     private void show(Turret t, LivingEntity target, String key, double amount) {

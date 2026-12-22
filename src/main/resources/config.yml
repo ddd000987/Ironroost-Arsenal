@@ -98,6 +98,15 @@ drones:
   resume-on-join: true
   # Ticks between two hits on the same drone that count (0 = every hit counts)
   hit-cooldown-ticks: 10
+  # Sound when a hit counts ("" = none). The floating number is damage-numbers.show.drone-damage
+  hit-sound: "minecraft:block.anvil.land"
+  hit-volume: 0.4
+  hit-pitch: 1.6
+  # When its health reaches 0 and it is destroyed (hits or wear; putting a drone away is not destroying it)
+  on-destroy:
+    # Explosion particles and sound (no real explosion)
+    effect: true
+    sound: "minecraft:entity.generic.explode"
   # The drone controller (an item marked by the plugin; /ir drone controller [player]):
   #   shift + right click: switch between automatic and aiming by hand
   #   left click: pick the mob or player you look at (aiming by hand; the target rules still apply)
@@ -849,6 +858,8 @@ damage-numbers:
     blocked: true
     # Damage to turrets
     turret-damage: true
+    # Damage to drones
+    drone-damage: true
   # Decimal places
   decimals: 1
   # Only the turret's owner and the player hit see them (false = everyone nearby)

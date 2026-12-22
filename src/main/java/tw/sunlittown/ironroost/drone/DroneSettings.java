@@ -22,7 +22,17 @@ import java.util.Set;
  */
 public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeOnJoin, int hitCooldownTicks,
                             String controllerMaterial, double controllerReach, Map<String, Integer> controllerWear,
-                            List<Ring> pursuitRings, PlayerRules players) {
+                            List<Ring> pursuitRings, PlayerRules players, Feedback feedback) {
+
+    /**
+     * What is heard and seen when a drone is hit or destroyed: the same keys as turrets have under {@code health:}
+     * ({@code hit-sound}, {@code hit-volume}, {@code hit-pitch}, {@code on-destroy.effect}, {@code on-destroy.sound}).
+     * A blank sound means none; {@code destroyEffect} off means no explosion particles and no sound.
+     */
+    public record Feedback(String hitSound, float hitVolume, float hitPitch, boolean destroyEffect, String destroySound) {
+        public static final Feedback DEFAULTS =
+                new Feedback("minecraft:block.anvil.land", 0.4f, 1.6f, true, "minecraft:entity.generic.explode");
+    }
 
     /**
      * What players get on this server (M09): the permission groups (first one a player holds wins), the swap-hands
@@ -50,7 +60,7 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
     public static final List<Ring> DEFAULT_RINGS = List.of(new Ring(10, 4, 1.2), new Ring(16, 8, 2.9), new Ring(20, 12, 4.8));
     public static final Map<String, Integer> DEFAULT_WEAR = Map.of("select", 2, "clear", 1, "pursue", 5, "mode", 1);
     public static final DroneSettings DEFAULTS = new DroneSettings(true, Set.of(), true, 10, "GOLDEN_AXE", 32,
-            DEFAULT_WEAR, DEFAULT_RINGS, PlayerRules.DEFAULTS);
+            DEFAULT_WEAR, DEFAULT_RINGS, PlayerRules.DEFAULTS, Feedback.DEFAULTS);
 
     public DroneSettings {
         worlds = Set.copyOf(worlds);
@@ -136,8 +146,13 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
                 percents(d, "warnings.low-ammo", PlayerRules.DEFAULTS.ammoWarnings(), problems),
                 d.getBoolean("peacekeeping-default", false), d.getBoolean("kill-message", true), maxOut,
                 repair == null ? new org.bukkit.configuration.MemoryConfiguration() : repair);
+        Feedback defaults = Feedback.DEFAULTS;
+        Feedback feedback = new Feedback(d.getString("hit-sound", defaults.hitSound()),
+                (float) d.getDouble("hit-volume", defaults.hitVolume()), (float) d.getDouble("hit-pitch", defaults.hitPitch()),
+                d.getBoolean("on-destroy.effect", defaults.destroyEffect()),
+                d.getString("on-destroy.sound", defaults.destroySound()));
         return new DroneSettings(d.getBoolean("enabled", true), worlds, d.getBoolean("resume-on-join", true), cooldown,
-                d.getString("controller.material", "GOLDEN_AXE"), reach, wear, rings, players);
+                d.getString("controller.material", "GOLDEN_AXE"), reach, wear, rings, players, feedback);
     }
 
     /** A list of percentages from 0 to 100, highest first (a missing list uses {@code fallback}). */

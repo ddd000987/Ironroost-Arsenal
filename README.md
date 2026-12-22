@@ -371,7 +371,7 @@ because such commands have full console rights (there is a per-second limit).
 Item and experience drops, set separately for monsters, animals and other mobs.
 
 ### `damage-numbers`
-Numbers float up on hits, crits, heals, misses, shield blocks and damage to turrets; each kind can be
+Numbers float up on hits, crits, heals, misses, shield blocks and damage to turrets and drones; each kind can be
 turned off. They can be limited to the owner and the mob or player hit. Their look is in `numbers` in
 the language files.
 
@@ -386,7 +386,10 @@ they may be out in, whether a drone that was out comes back when its owner joins
 drone count (`hit-cooldown-ticks`), the drone controller item (material, reach, durability per action) and the rings a
 pursuing drone flies around its target. Also: how many drones may be out at once (`max-out`), groups given by
 permission (`permission-groups`), the swap-hands key (`hotkey`), health and ammo warnings (`warnings`), the kill
-message, whether new drones keep the peace (`peacekeeping-default`) and drone repairs (`repair`). See [Drones](#drones).
+message, whether new drones keep the peace (`peacekeeping-default`) and drone repairs (`repair`). The hit sound
+(`hit-sound`, `hit-volume`, `hit-pitch`) and what a destroyed drone shows (`on-destroy.effect`, `on-destroy.sound`)
+work like the same keys under `health:`; `""` means no sound, and `effect: false` turns off the explosion and its
+sound. See [Drones](#drones).
 
 ### `guns`: hand-held weapons
 
@@ -467,7 +470,9 @@ sends the drone after its target and back. The usual target rules still apply to
 uses a little durability.
 
 **What happens to it.**
-- Other players can hit a drone where PvP is allowed. It heals slowly, and every few rounds it uses wear it down by
+- Other players can hit a drone where PvP is allowed (by hand, with arrows and other projectiles, and with guns). Each
+  hit that counts plays a sound and floats the damage above the drone, and a drone that is destroyed bursts with an
+  explosion you can see and hear (looks only: nothing is damaged). It heals slowly, and every few rounds it uses wear it down by
   one point (`wear-every-rounds`: 15 for the machine gun, 1 for lightning, 0 for teleport). At zero health it is destroyed: by default it goes back to level 1, has to be unlocked again and its
   ammo is lost (`dead:` in the type file).
 - A drone goes away when its owner leaves, dies or enters a world drones aren't allowed in. With `resume-on-join` it
