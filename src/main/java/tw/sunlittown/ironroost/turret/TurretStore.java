@@ -221,24 +221,31 @@ public final class TurretStore {
     final class Save implements WriteQueue.Op {
         final UnitRecord record;
         final long expected;
+        /** Earlier tries whose commit got no answer (see {@code UnitRepository.save}). */
+        private final List<UnitRecord> unanswered;
 
         Save(UnitRecord record, long expected) {
+            this(record, expected, new ArrayList<>());
+        }
+
+        private Save(UnitRecord record, long expected, List<UnitRecord> unanswered) {
             this.record = record;
             this.expected = expected;
+            this.unanswered = unanswered;
         }
 
         @Override public String key() { return KEY_PREFIX + record.unitId(); }
 
         @Override public WriteResult run() throws SQLException {
-            return storage.units().save(record, expected, serverId);
+            return storage.units().save(record, expected, serverId, unanswered);
         }
 
         @Override public WriteQueue.Op merge(WriteQueue.Op newer) {
             if (newer instanceof Save s) {
-                return new Save(s.record, expected);
+                return new Save(s.record, expected, unanswered);
             }
             if (newer instanceof Delete d) {
-                return expected == 0 ? new Nothing(key()) : new Delete(d.id, expected, d.newRevision);
+                return expected == 0 ? new Nothing(key()) : new Delete(d.id, expected, d.newRevision, unanswered);
             }
             return newer;
         }
@@ -257,11 +264,17 @@ public final class TurretStore {
         final UUID id;
         final long expected;
         final long newRevision;
+        private final List<UnitRecord> unanswered;
 
         Delete(UUID id, long expected, long newRevision) {
+            this(id, expected, newRevision, List.of());
+        }
+
+        private Delete(UUID id, long expected, long newRevision, List<UnitRecord> unanswered) {
             this.id = id;
             this.expected = expected;
             this.newRevision = newRevision;
+            this.unanswered = unanswered;
         }
 
         @Override public String key() { return KEY_PREFIX + id; }
@@ -271,6 +284,12 @@ public final class TurretStore {
                 return WriteResult.DONE;
             }
             WriteResult r = storage.units().delete(id, expected, newRevision, serverId);
+            if (r == WriteResult.STALE) {
+                long own = storage.units().ownRevision(id, unanswered);
+                if (own != 0) {
+                    r = storage.units().delete(id, own, newRevision, serverId);
+                }
+            }
             return r == WriteResult.GONE ? WriteResult.DONE : r; // already removed is what we wanted
         }
 

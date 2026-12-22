@@ -9,6 +9,7 @@ import tw.sunlittown.turrets.testkit.Mocks;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -125,6 +126,64 @@ class HeldAmmoTest {
         later(w);
         assertEquals(0, light(w, p), "not saved yet, so nothing is handed over");
         mendWrites(w);
+        later(w);
+        later(w);
+        assertEquals(2, light(w, p));
+        assertEquals(0, w.core.storage().units().load(t.id()).orElseThrow().totalAmmo());
+    }
+
+    /** The next commit goes through, but its answer is lost on the way back (a MySQL connection dropping). */
+    private static void loseNextCommitAnswer(DroneWorld w) {
+        AtomicBoolean once = new AtomicBoolean();
+        w.core.storage().database().afterCommitForTests(() -> {
+            if (once.compareAndSet(false, true)) {
+                throw new SQLException("Communications link failure", "08S01");
+            }
+        });
+    }
+
+    @Test
+    void aSaveWhoseAnswerWasLostStillHandsTheAmmoOver() throws Exception {
+        DroneWorld w = new DroneWorld(dir);
+        Mocks.TestPlayer p = w.join("Pilot");
+        Drone d = loadedDrone(w, p);
+        loseNextCommitAnswer(w);
+        w.drones().unload(p.player, null);
+        later(w);
+        later(w);
+        assertEquals(2, light(w, p), "it was this server's own write, not a change made elsewhere");
+        assertEquals(0, w.core.storage().units().load(d.id()).orElseThrow().totalAmmo());
+    }
+
+    @Test
+    void changesMadeAfterALostAnswerAreWrittenOnTopOfIt() throws Exception {
+        DroneWorld w = new DroneWorld(dir);
+        Mocks.TestPlayer p = w.join("Pilot");
+        Drone d = loadedDrone(w, p);
+        loseNextCommitAnswer(w);
+        w.drones().unload(p.player, null);
+        d.setDamageTaken(1);
+        w.drones().saveAll(); // merged into the write waiting to be tried again
+        later(w);
+        later(w);
+        assertEquals(2, light(w, p));
+        var saved = w.core.storage().units().load(d.id()).orElseThrow();
+        assertEquals(0, saved.totalAmmo());
+        assertTrue(saved.damageTaken() > 0 || d.damageTaken() == 0, saved.toString());
+        assertEquals(0, w.core.storage().queue().size());
+        assertEquals(0, w.core.storage().queue().refusedCount());
+    }
+
+    @Test
+    void aTurretSaveWhoseAnswerWasLostStillHandsTheAmmoOver() throws Exception {
+        DroneWorld w = new DroneWorld(dir);
+        Mocks.TestPlayer p = w.join("Gunner");
+        Turret t = w.burst(p, new BlockPos("world", 5, 64, 5));
+        w.giveLight(p, 0, 2);
+        w.core.turrets().ammo().depositAll(p.player, t);
+        later(w);
+        loseNextCommitAnswer(w);
+        w.core.turrets().ammo().withdrawAll(p.player, t);
         later(w);
         later(w);
         assertEquals(2, light(w, p));

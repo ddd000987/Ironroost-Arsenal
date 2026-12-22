@@ -269,6 +269,47 @@ public final class UnitRepository {
         return db.transaction(c -> save(c, r, expected, byServer));
     }
 
+    /**
+     * {@link #save(UnitRecord, long, String)} for a write that is tried again after failures. A version whose commit
+     * got no answer is kept in {@code unanswered}; when the database turns out to hold it, that was this server's own
+     * write and not someone else's change, so it counts as saved (and anything newer is written on top of it).
+     * Otherwise ammo waiting for the write would be refused although it left the unit.
+     */
+    public WriteResult save(UnitRecord r, long expected, String byServer, List<UnitRecord> unanswered) throws SQLException {
+        try {
+            WriteResult result = save(r, expected, byServer);
+            if (result != WriteResult.STALE) {
+                return result;
+            }
+            long own = ownRevision(r.unitId(), unanswered);
+            if (own == 0) {
+                return result;
+            }
+            return own == r.revision() ? WriteResult.DONE : save(r, own, byServer);
+        } catch (SQLException e) {
+            if (Database.maybeCommitted(e)) {
+                unanswered.add(r);
+            }
+            throw e;
+        }
+    }
+
+    /** The stored revision when the stored unit is exactly one of {@code versions}, else 0. */
+    public long ownRevision(UUID unit, List<UnitRecord> versions) throws SQLException {
+        if (versions.isEmpty()) {
+            return 0;
+        }
+        UnitRecord now = load(unit).orElse(null);
+        if (now != null) {
+            for (UnitRecord v : versions) {
+                if (now.revision() == v.revision() && now.sameContent(v)) {
+                    return v.revision();
+                }
+            }
+        }
+        return 0;
+    }
+
     WriteResult save(Connection c, UnitRecord r, long expected, String byServer) throws SQLException {
         String id = r.unitId().toString();
         if (expected == 0) {

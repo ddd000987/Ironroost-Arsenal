@@ -8,6 +8,7 @@ import tw.sunlittown.ironroost.store.WriteQueue;
 import tw.sunlittown.ironroost.store.WriteResult;
 
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -165,20 +166,27 @@ public final class DroneStore {
     final class SaveDrone implements WriteQueue.Op {
         final UnitRecord record;
         final long expected;
+        /** Earlier tries whose commit got no answer (see {@code UnitRepository.save}). */
+        private final List<UnitRecord> unanswered;
 
         SaveDrone(UnitRecord record, long expected) {
+            this(record, expected, new java.util.ArrayList<>());
+        }
+
+        private SaveDrone(UnitRecord record, long expected, List<UnitRecord> unanswered) {
             this.record = record;
             this.expected = expected;
+            this.unanswered = unanswered;
         }
 
         @Override public String key() { return DRONE_PREFIX + record.unitId(); }
 
         @Override public WriteResult run() throws SQLException {
-            return storage.units().save(record, expected, serverId);
+            return storage.units().save(record, expected, serverId, unanswered);
         }
 
         @Override public WriteQueue.Op merge(WriteQueue.Op newer) {
-            return newer instanceof SaveDrone s ? new SaveDrone(s.record, expected) : newer;
+            return newer instanceof SaveDrone s ? new SaveDrone(s.record, expected, unanswered) : newer;
         }
 
         @Override public String describe() {

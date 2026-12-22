@@ -31,6 +31,35 @@ public final class Database implements AutoCloseable {
         T run(Connection c) throws SQLException;
     }
 
+    /** Marks a failure of the commit itself: the database may have saved the work and only the answer got lost. */
+    private static final class CommitUnanswered extends Exception {
+        CommitUnanswered() {
+            super("the commit got no answer", null, false, false);
+        }
+    }
+
+    /** True if this failure of {@link #transaction} happened at the commit, so the work may be in the database. */
+    public static boolean maybeCommitted(SQLException e) {
+        for (Throwable t : e.getSuppressed()) {
+            if (t instanceof CommitUnanswered) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** For tests: runs after each commit, and may fail as a lost connection would. */
+    @FunctionalInterface
+    public interface AfterCommit {
+        void run() throws SQLException;
+    }
+
+    private volatile AfterCommit afterCommit;
+
+    public void afterCommitForTests(AfterCommit hook) {
+        this.afterCommit = hook;
+    }
+
     static final String SQLITE_DRIVER = "org.sqlite.JDBC";
     static final String MYSQL_DRIVER = "com.mysql.cj.jdbc.Driver";
     /** File systems a SQLite file must not be on: they are usually shared by several machines. */
@@ -175,7 +204,16 @@ public final class Database implements AutoCloseable {
             c.setAutoCommit(false);
             try {
                 T result = work.run(c);
-                c.commit();
+                try {
+                    c.commit();
+                    AfterCommit hook = afterCommit;
+                    if (hook != null) {
+                        hook.run();
+                    }
+                } catch (SQLException e) {
+                    e.addSuppressed(new CommitUnanswered());
+                    throw e;
+                }
                 return result;
             } catch (Throwable e) {
                 // any failure (an Error too) is rolled back: switching auto-commit back on below would otherwise
