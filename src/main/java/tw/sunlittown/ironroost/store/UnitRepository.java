@@ -49,21 +49,36 @@ public final class UnitRepository {
 
     // ------------------------------------------------------------------ reading
 
+    private volatile Runnable betweenReads;
+
+    /** For tests: runs once a read has made its first query, as another server's write might land there. */
+    void betweenReadsForTests(Runnable hook) {
+        this.betweenReads = hook;
+    }
+
+    private void afterFirstQuery() {
+        Runnable hook = betweenReads;
+        if (hook != null) {
+            betweenReads = null;
+            hook.run();
+        }
+    }
+
     /** Every turret that belongs to the server (not removed). */
     public List<UnitRecord> loadTurrets(String serverId) throws SQLException {
-        return db.read(c -> loadWhere(c, " u.unit_uuid IN (SELECT unit_uuid FROM " + db.table("turret_locations")
+        return db.snapshot(c -> loadWhere(c, " u.unit_uuid IN (SELECT unit_uuid FROM " + db.table("turret_locations")
                 + " WHERE server_id = ?)", List.of(serverId)));
     }
 
     /** A player's units of one kind (not removed). */
     public List<UnitRecord> loadOwned(UUID owner, UnitKind kind) throws SQLException {
-        return db.read(c -> loadWhere(c, " u.unit_uuid IN (SELECT unit_uuid FROM " + db.table("units")
+        return db.snapshot(c -> loadWhere(c, " u.unit_uuid IN (SELECT unit_uuid FROM " + db.table("units")
                 + " WHERE owner_uuid = ? AND kind = ?)", List.of(owner.toString(), kind.name())));
     }
 
     /** One unit, or empty if it isn't stored or was removed. */
     public Optional<UnitRecord> load(UUID id) throws SQLException {
-        List<UnitRecord> found = db.read(c -> loadWhere(c, " u.unit_uuid = ?", List.of(id.toString())));
+        List<UnitRecord> found = db.snapshot(c -> loadWhere(c, " u.unit_uuid = ?", List.of(id.toString())));
         return found.isEmpty() ? Optional.empty() : Optional.of(found.getFirst());
     }
 
@@ -176,6 +191,7 @@ public final class UnitRepository {
                 }
             }
         }
+        afterFirstQuery();
         if (units.isEmpty()) {
             return List.of();
         }
@@ -503,7 +519,7 @@ public final class UnitRepository {
     // ------------------------------------------------------------------ profiles
 
     public Optional<ProfileRecord> loadProfile(UUID owner) throws SQLException {
-        return db.read(c -> {
+        return db.snapshot(c -> {
             String group;
             String last;
             boolean resume;
@@ -521,6 +537,7 @@ public final class UnitRepository {
                     revision = rs.getLong(4);
                 }
             }
+            afterFirstQuery();
             List<TrustEntry> friends = new ArrayList<>();
             try (PreparedStatement ps = c.prepareStatement("SELECT member_uuid, member_name, permissions FROM "
                     + db.table("player_trust") + " WHERE owner_uuid = ?")) {

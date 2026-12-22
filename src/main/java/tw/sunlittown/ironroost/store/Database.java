@@ -142,6 +142,9 @@ public final class Database implements AutoCloseable {
         } catch (SQLException e) {
             db.close();
             throw new StorageException("Could not connect to " + db.description + ": " + e.getMessage(), e);
+        } catch (RuntimeException | Error e) {
+            db.close();
+            throw e;
         }
         return db;
     }
@@ -198,15 +201,33 @@ public final class Database implements AutoCloseable {
 
     /** Runs work in one transaction: all of it is saved, or (on any exception) none of it. */
     public <T> T transaction(Work<T> work) throws SQLException {
+        return inTransaction(work, false);
+    }
+
+    /**
+     * Runs several queries that must see one moment's data: a server writing between them doesn't show up half way.
+     * For reading only.
+     */
+    public <T> T snapshot(Work<T> work) throws SQLException {
+        return inTransaction(work, true);
+    }
+
+    private <T> T inTransaction(Work<T> work, boolean snapshot) throws SQLException {
         Connection c = borrow();
         boolean broken = false;
         try {
+            if (snapshot && dialect == Dialect.MYSQL) {
+                // for this one transaction: a server set to READ COMMITTED would let each query see newer data
+                try (Statement st = c.createStatement()) {
+                    st.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");
+                }
+            }
             c.setAutoCommit(false);
             try {
                 T result = work.run(c);
                 try {
                     c.commit();
-                    AfterCommit hook = afterCommit;
+                    AfterCommit hook = snapshot ? null : afterCommit;
                     if (hook != null) {
                         hook.run();
                     }

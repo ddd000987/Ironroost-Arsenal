@@ -198,13 +198,14 @@ public final class ServerRegistry {
     }
 
     /**
-     * Refreshes this server's row (and fingerprint). False when the row now belongs to another instance: another
-     * server started with the same server-id.
+     * Refreshes this server's row (and fingerprint). False when the row now belongs to another instance (another
+     * server started with the same server-id), or after {@link #goodbye}: a heartbeat still on its way while the
+     * server stops must not make it look running again, or its next start would have to wait.
      */
     public boolean heartbeat(String serverId, String instanceId, ConfigFingerprint fp) throws SQLException {
         return db.read(c -> {
             try (PreparedStatement ps = c.prepareStatement("UPDATE " + db.table("servers") + " SET last_seen = " + now()
-                    + ", config_fingerprint = ?, config_files = ? WHERE server_id = ? AND instance_id = ?")) {
+                    + ", config_fingerprint = ?, config_files = ? WHERE server_id = ? AND instance_id = ? AND last_seen > 0")) {
                 int i = bindNow(ps, 1);
                 ps.setString(i++, fp.hash());
                 ps.setString(i++, ConfigFingerprint.encode(fp.files()));

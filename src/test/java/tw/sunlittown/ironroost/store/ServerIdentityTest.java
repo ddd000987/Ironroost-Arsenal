@@ -197,4 +197,12 @@ class ServerIdentityTest {
         assertEquals(List.of("drones/machine_gun.yml", "turrets/burst.yml"), fa.differences(fb.files()));
         assertEquals(fb.files(), ConfigFingerprint.decode(ConfigFingerprint.encode(fb.files())));
     }
+
+    @Test
+    void aHeartbeatArrivingAfterTheGoodbyeDoesNotBringTheRowBack() throws Exception {
+        servers.register("lobby", "i1", "0.4.0", fp, "turrets", 30_000);
+        servers.goodbye("lobby", "i1");
+        assertFalse(servers.heartbeat("lobby", "i1", fp), "the server said goodbye");
+        servers.register("lobby", "i2", "0.4.0", fp, "turrets", 30_000);
+    }
 }

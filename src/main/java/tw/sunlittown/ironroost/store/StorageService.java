@@ -56,7 +56,8 @@ public final class StorageService implements AutoCloseable {
     private volatile boolean idTaken;
     private long nextHeartbeat;
     private long nextDrain;
-    private boolean closed;
+    /** Read by other threads too (the heartbeat, placeholders). */
+    private volatile boolean closed;
     private WriteSpool.Replayed replayed = WriteSpool.Replayed.NONE;
     private long shutdownWaitMillis = FLUSH_TIMEOUT_MILLIS;
 
@@ -140,6 +141,10 @@ public final class StorageService implements AutoCloseable {
             unregister(started);
             db.close();
             throw new StorageException("Starting the storage (" + s.describe() + ") failed: " + e.getMessage(), e);
+        } catch (Error e) {
+            unregister(started);
+            db.close();
+            throw e;
         }
     }
 
@@ -225,6 +230,9 @@ public final class StorageService implements AutoCloseable {
             async.execute(() -> {
                 try {
                     boolean ours = servers.heartbeat(settings.serverId(), instanceId, fingerprint);
+                    if (closed) {
+                        return; // stopping: it said goodbye, so a heartbeat finding that is no other server
+                    }
                     boolean toldBefore = idTaken;
                     idTaken = !ours;
                     if (!ours && !toldBefore) {
@@ -237,7 +245,7 @@ public final class StorageService implements AutoCloseable {
                     }
                     connected = true;
                 } catch (SQLException | RuntimeException e) {
-                    if (connected) {
+                    if (connected && !closed) {
                         logger.warning("The database (" + db.description() + ") doesn't answer: " + e.getMessage());
                     }
                     connected = false;
