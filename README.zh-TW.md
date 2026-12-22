@@ -581,7 +581,7 @@ Ironroost 會產生一個資源包，裡面有每把內建武器的原創模型�
   如果這個檔案是存給另一個資料庫的（那段時間改了 `storage` 設定或資料表前綴），不會寫進現在的資料庫，而是改名成
   `data/pending-writes.dat.other-storage-<時間>` 保留，後台會說明怎麼寫回。
 
-**從 SQLite 換成 MySQL。** 在沒有人上線時，從後台執行 `/ir migrate-storage sqlite mysql <伺服器名稱>`。它會把所有資料複製到 `storage.mysql` 設定的（空的）MySQL 資料庫，這台伺服器的砲塔會歸到 `<伺服器名稱>`。接著把 `type` 改成 `mysql`、`server-id` 改成 `<伺服器名稱>`，然後重新啟動。SQLite 檔案會保留。
+**從 SQLite 換成 MySQL。** 在沒有人上線時，從後台執行 `/ir migrate-storage sqlite mysql <伺服器名稱>`。它會把所有資料複製到 `storage.mysql` 設定的（空的）MySQL 資料庫，這台伺服器的砲塔會歸到 `<伺服器名稱>`。接著把 `type` 改成 `mysql`、`server-id` 改成 `<伺服器名稱>`，然後重新啟動。SQLite 檔案會保留。複製完到重新啟動之前不要讓玩家進服：這段時間伺服器還在用 SQLite，之後的變更不會在新資料庫裡。如果還有變更沒存好，不會進行複製。
 
 儲存設定只在啟動時讀取：`/ir reload` 不會切換資料庫。設定有錯時（例如用 SQLite 卻填了 `server-id`，或連不上資料庫），Ironroost 不會啟動，後台會說明要改什麼，而不是用空的資料庫啟動。
 

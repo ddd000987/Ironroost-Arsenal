@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * /ironroost (alias /ir): the one command. {@code /ir turret ...} runs the turret commands, {@code /ir reload}
@@ -42,6 +43,17 @@ public final class IronroostCommand implements TabExecutor {
     private final tw.sunlittown.ironroost.drone.DroneCommand drone;
     private final tw.sunlittown.ironroost.gun.GunCommand gun;
 
+    /** Opens the database /ir migrate-storage copies into. */
+    @FunctionalInterface
+    public interface TargetOpener {
+        Database open(StorageSettings settings, java.nio.file.Path dataFolder) throws StorageException;
+    }
+
+    private TargetOpener targetOpener = Database::open;
+    private long migrateFlushMillis = 10_000;
+    /** True while /ir migrate-storage is copying: a second copy into the same empty database would collide. */
+    private final AtomicBoolean migrating = new AtomicBoolean();
+
     public IronroostCommand(IronroostCore core, TurretCommand turret) {
         this(core, turret, new tw.sunlittown.ironroost.drone.DroneCommand(core.drones()));
     }
@@ -51,6 +63,12 @@ public final class IronroostCommand implements TabExecutor {
         this.gun = new tw.sunlittown.ironroost.gun.GunCommand(core.guns());
         this.core = core;
         this.turret = turret;
+    }
+
+    /** For tests: another database to copy into, and how long to wait for unsaved changes. */
+    public void migrationForTests(TargetOpener opener, long flushMillis) {
+        this.targetOpener = opener;
+        this.migrateFlushMillis = flushMillis;
     }
 
     @Override
@@ -227,27 +245,47 @@ public final class IronroostCommand implements TabExecutor {
             l.send(s, "migrate.players-online");
             return;
         }
+        if (!migrating.compareAndSet(false, true)) {
+            l.send(s, "migrate.running");
+            return;
+        }
         core.turrets().requestSave();
         StorageSettings target = settings.withType(StorageType.MYSQL).withServerId(serverId);
         l.send(s, "migrate.started", "from", settings.describe(), "to", target.describe());
         platform.async(() -> {
             String error = null;
             int rows = 0;
+            int unsaved = 0;
             try {
-                storage.flush(10_000);
-                try (Database to = Database.open(target, platform.dataFolder())) {
-                    rows = StorageMigrator.copy(storage.database(), to, serverId, platform.pluginVersion()).total();
+                // a change still waiting to be written isn't in the SQLite file yet, so the copy would miss it
+                unsaved = storage.flush(migrateFlushMillis);
+                if (unsaved == 0) {
+                    try (Database to = targetOpener.open(target, platform.dataFolder())) {
+                        rows = StorageMigrator.copy(storage.database(), to, serverId, platform.pluginVersion()).total();
+                    }
                 }
-            } catch (StorageException | RuntimeException e) {
-                error = e.getMessage();
+            } catch (StorageException | RuntimeException | Error e) {
+                error = e.getMessage() != null ? e.getMessage() : e.toString();
+            } finally {
+                migrating.set(false);
             }
             String finalError = error;
             int finalRows = rows;
+            int finalUnsaved = unsaved;
             platform.sync(() -> {
                 if (finalError != null) {
                     l.send(s, "migrate.failed", "error", finalError);
+                } else if (finalUnsaved > 0) {
+                    l.send(s, "migrate.unsaved", "count", finalUnsaved);
                 } else {
                     l.send(s, "migrate.done", "rows", finalRows, "server", serverId);
+                    // this server goes on using the SQLite file until it restarts
+                    int online = platform.onlinePlayers().size();
+                    if (online > 0) {
+                        l.send(s, "migrate.players-joined", "count", online);
+                    } else {
+                        l.send(s, "migrate.restart-now");
+                    }
                 }
             });
         });

@@ -689,7 +689,8 @@ How sharing works:
 **Moving from SQLite to MySQL.** With nobody online, run `/ir migrate-storage sqlite mysql <server-id>` in the
 console. It copies everything into the (empty) MySQL database set in `storage.mysql`, with this server's turrets
 belonging to `<server-id>`. Then set `type: mysql` and `server-id: <server-id>` and restart. The SQLite file is
-kept.
+kept. Don't let anyone join between the copy and the restart: the server is still on SQLite then, and what changes
+there is not in the new database. Nothing is copied while changes are still waiting to be saved.
 
 Storage settings are only read at start: `/ir reload` never switches databases. If they are wrong (for example
 SQLite with a `server-id`, or a database that can't be reached), Ironroost doesn't start and the console says
