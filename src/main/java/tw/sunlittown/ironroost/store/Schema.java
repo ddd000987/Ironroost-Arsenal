@@ -77,7 +77,7 @@ public final class Schema {
 
     /** The tables of the current version, in an order that can be copied (used by /ir migrate-storage). */
     public static final List<String> TABLES = List.of("profiles", "player_trust", "units", "turret_locations",
-            "drone_ownership", "target_settings", "trust", "ammo_balances", "unit_extras");
+            "drone_ownership", "target_settings", "trust", "ammo_balances", "unit_extras", "ammo_rates");
 
     /** The version of the database, or 0 when it has no tables yet. */
     public static int version(Database db) throws SQLException {

@@ -13,7 +13,9 @@ import java.util.Map;
 /**
  * Copies all of Ironroost's data from one database to another (for {@code /ir migrate-storage}, when a single
  * server with SQLite grows into several servers sharing MySQL/MariaDB). The source is only read, never changed or
- * deleted. The target must be empty. A turret's server becomes {@code serverId} when it was {@code standalone}.
+ * deleted. The target must be empty, apart from the ammo rates a server started on it has recorded, which are
+ * replaced by the source's (the copied rounds were counted at those). A turret's server becomes {@code serverId}
+ * when it was {@code standalone}.
  */
 public final class StorageMigrator {
 
@@ -41,6 +43,9 @@ public final class StorageMigrator {
             // every source table is read in one transaction, so the copy is one moment's data even if a turret is
             // saved while it runs (writes on this server wait for the copy)
             to.transaction(target -> from.transaction(source -> {
+                try (PreparedStatement ps = target.prepareStatement("DELETE FROM " + to.table("ammo_rates"))) {
+                    ps.executeUpdate();
+                }
                 for (String table : Schema.TABLES) {
                     copied.put(table, copyTable(source, from, target, to, table, serverId));
                 }
