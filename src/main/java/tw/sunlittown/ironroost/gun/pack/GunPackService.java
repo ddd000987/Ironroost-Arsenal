@@ -155,8 +155,9 @@ public final class GunPackService {
             PackState st = states.getOrDefault(pl.getUniqueId(), PackState.NOT_SENT);
             if (st == PackState.NOT_SENT || beforeDelivery == Delivery.NONE) {
                 due.putIfAbsent(pl.getUniqueId(), now.getAsLong() + settings.sendDelayTicks());
-            } else if (changed && (st == PackState.LOADED || st == PackState.SENT)) {
-                send(pl);
+            } else if (st == PackState.FAILED || st == PackState.DISCARDED
+                    || changed && (st == PackState.LOADED || st == PackState.SENT)) {
+                send(pl); // a reload is how an owner fixes a wrong address or a broken pack: try those again
             }
         }
     }
@@ -172,7 +173,8 @@ public final class GunPackService {
         int resent = 0;
         if (changed) {
             List<UUID> had = states.entrySet().stream()
-                    .filter(e -> e.getValue() == PackState.LOADED || e.getValue() == PackState.SENT).map(Map.Entry::getKey).toList();
+                    .filter(e -> e.getValue() != PackState.NOT_SENT && e.getValue() != PackState.DECLINED)
+                    .map(Map.Entry::getKey).toList();
             apply(new Prepared(settings, mode, models, r, muted));
             if (sending()) {
                 for (UUID id : had) {

@@ -244,6 +244,25 @@ class PackDeliveryTest {
     }
 
     @Test
+    void aReloadSendsAgainToThoseWhoseDownloadFailedButNotToThoseWhoDeclined() {
+        GunWorld w = PackWorld.start(dir, "delivery: url", "url: " + URL, "send-delay-ticks: 0");
+        Mocks.TestPlayer ann = PackWorld.join(w, "Ann", null);
+        Mocks.TestPlayer bob = PackWorld.join(w, "Bob", null);
+        Mocks.TestPlayer cat = PackWorld.join(w, "Cat", null);
+        w.tick();
+        w.guns().pack().statusChanged(ann.player, GunPackService.PACK_ID,
+                org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.FAILED_DOWNLOAD);
+        w.guns().pack().statusChanged(bob.player, GunPackService.PACK_ID,
+                org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.DECLINED);
+        w.guns().pack().statusChanged(cat.player, GunPackService.PACK_ID,
+                org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.DISCARDED);
+        w.core.turrets().reload();
+        assertEquals(2, PackWorld.sent(ann).size());
+        assertEquals(1, PackWorld.sent(bob).size(), "who declined isn't asked again");
+        assertEquals(2, PackWorld.sent(cat).size());
+    }
+
+    @Test
     void gunsSwitchedOffSendNothing() {
         GunWorld w = PackWorld.start(dir, "delivery: url", "url: " + URL, "send-delay-ticks: 0");
         try {

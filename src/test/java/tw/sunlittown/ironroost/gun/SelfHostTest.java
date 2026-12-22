@@ -65,6 +65,38 @@ class SelfHostTest {
     }
 
     @Test
+    void stalledConnectionsDoNotBlockDownloadsAndAreClosed() throws Exception {
+        SelfHostServer server = SelfHostServer.start("127.0.0.1", 0, () -> new byte[] {1, 2}, java.time.Duration.ofSeconds(8));
+        List<java.net.Socket> stalled = new java.util.ArrayList<>();
+        try {
+            for (int i = 0; i < 4; i++) {
+                java.net.Socket s = new java.net.Socket(java.net.Proxy.NO_PROXY);
+                s.connect(new java.net.InetSocketAddress("127.0.0.1", server.port()), 5000);
+                s.getOutputStream().write("GET /".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+                s.getOutputStream().flush();
+                stalled.add(s);
+            }
+            Thread.sleep(500); // the server is now waiting for the rest of all four requests
+            assertEquals(200, request(server.port(), "GET", "/Ironroost-pack.zip").code(), "not kept waiting");
+            for (java.net.Socket s : stalled) {
+                s.setSoTimeout(20_000);
+                int read;
+                try {
+                    read = s.getInputStream().read();
+                } catch (java.net.SocketException reset) {
+                    read = -1;
+                }
+                assertEquals(-1, read, "the server closed it after the time limit");
+            }
+        } finally {
+            for (java.net.Socket s : stalled) {
+                s.close();
+            }
+            server.stop();
+        }
+    }
+
+    @Test
     void stoppingFreesThePort() throws Exception {
         SelfHostServer server = SelfHostServer.start("127.0.0.1", 0, () -> new byte[] {1});
         int port = server.port();

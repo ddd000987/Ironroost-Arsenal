@@ -6,8 +6,7 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.time.Duration;
 import java.util.function.Supplier;
 
 /**
@@ -20,14 +19,15 @@ public final class SelfHostServer {
     /** The one path served. */
     public static final String PATH = "/" + PackBuilder.ZIP_NAME;
 
+    /** How long one request may take, sending the zip included, before its connection is closed. */
+    private static final Duration LIMIT = Duration.ofMinutes(5);
+
     private final HttpServer server;
-    private final ExecutorService executor;
     private final String bind;
     private final int port;
 
-    private SelfHostServer(HttpServer server, ExecutorService executor, String bind, int port) {
+    private SelfHostServer(HttpServer server, String bind, int port) {
         this.server = server;
-        this.executor = executor;
         this.bind = bind;
         this.port = port;
     }
@@ -38,17 +38,29 @@ public final class SelfHostServer {
      * A Java without the {@code jdk.httpserver} module throws {@link LinkageError}; the caller handles both.
      */
     public static SelfHostServer start(String bind, int port, Supplier<byte[]> zip) throws IOException {
+        return start(bind, port, zip, LIMIT);
+    }
+
+    /** As {@link #start(String, int, Supplier)} with another time limit for one request. */
+    public static SelfHostServer start(String bind, int port, Supplier<byte[]> zip, Duration limit) throws IOException {
         HttpServer server = HttpServer.create(new InetSocketAddress(bind, port), 16);
         server.createContext("/", exchange -> handle(exchange, zip));
-        // two threads: enough for a few players downloading at once; daemon so they never hold the server open
-        ExecutorService executor = Executors.newFixedThreadPool(2, r -> {
-            Thread t = new Thread(r, "Ironroost resource pack");
-            t.setDaemon(true);
-            return t;
+        // a virtual thread for every request, so a connection that stalls never keeps the others waiting; interrupting
+        // one that takes too long closes its connection
+        server.setExecutor(task -> {
+            Thread worker = Thread.ofVirtual().name("Ironroost resource pack").start(task);
+            Thread.ofVirtual().start(() -> {
+                try {
+                    if (!worker.join(limit)) {
+                        worker.interrupt();
+                    }
+                } catch (InterruptedException ignored) {
+                    // nobody interrupts this watcher
+                }
+            });
         });
-        server.setExecutor(executor);
         server.start();
-        return new SelfHostServer(server, executor, bind, port);
+        return new SelfHostServer(server, bind, port);
     }
 
     static void handle(HttpExchange exchange, Supplier<byte[]> zip) throws IOException {
@@ -86,7 +98,6 @@ public final class SelfHostServer {
     }
 
     public void stop() {
-        server.stop(0);
-        executor.shutdownNow();
+        server.stop(0); // closes every connection, which ends the requests under way
     }
 }
