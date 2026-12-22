@@ -15,9 +15,11 @@ import tw.sunlittown.ironroost.core.GameClock;
 import tw.sunlittown.ironroost.core.UnitKind;
 import tw.sunlittown.ironroost.drone.weapon.DroneWeapon;
 import tw.sunlittown.ironroost.store.PlayerLeases;
+import tw.sunlittown.turrets.ammo.HeldHandOvers;
 import tw.sunlittown.ironroost.store.ProfileRecord;
 import tw.sunlittown.ironroost.store.StorageService;
 import tw.sunlittown.ironroost.store.UnitRecord;
+import tw.sunlittown.ironroost.store.WriteQueue;
 import tw.sunlittown.ironroost.target.Phase;
 import tw.sunlittown.ironroost.target.Purpose;
 import tw.sunlittown.ironroost.target.TargetCategory;
@@ -95,33 +97,12 @@ public final class DronesCore {
     private Runnable stopUpkeep = () -> { };
     private Runnable stopAutosave = () -> { };
     private long actions;
-    /**
-     * Items waiting for their write before they are handed over (see {@link #unload}). Once the plugin is being disabled
-     * the server drops tasks sent to the main thread, so {@link #finishHandOvers()} hands over whatever still waits after
-     * the last writes went to the database (or to data/pending-writes.dat).
-     */
-    private final java.util.Set<HandOver> handOvers = java.util.concurrent.ConcurrentHashMap.newKeySet();
-
-    /** Runs its task once, whoever gets there first: the write finishing, or the stop. */
-    private final class HandOver implements Runnable {
-        private final Runnable then;
-        private final java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean();
-
-        HandOver(Runnable then) {
-            this.then = then;
-        }
-
-        @Override
-        public void run() {
-            if (done.compareAndSet(false, true)) {
-                handOvers.remove(this);
-                then.run();
-            }
-        }
-    }
+    /** Items waiting for their write before they are handed over (see {@link HeldHandOvers}). */
+    private final HeldHandOvers handOvers;
 
     public DronesCore(Platform platform, TurretsCore turrets, GameClock clock, RandomGenerator random) {
         this.platform = platform;
+        this.handOvers = new HeldHandOvers(platform);
         this.turrets = turrets;
         this.clock = clock;
         this.random = random;
@@ -318,13 +299,7 @@ public final class DronesCore {
 
     /** After the last writes at shutdown: hands over items still waiting for their write. */
     public void finishHandOvers() {
-        for (HandOver h : List.copyOf(handOvers)) {
-            try {
-                h.run();
-            } catch (RuntimeException e) {
-                platform.logger().warning("Handing over drone ammo while stopping failed: " + e);
-            }
-        }
+        handOvers.finish(platform.logger());
     }
 
     /** Every few seconds: everything that changed goes to the queue. */
@@ -355,6 +330,7 @@ public final class DronesCore {
 
     /** Once a second: loads that failed are tried again, drones heal. */
     private void upkeep() {
+        handOvers.tick();
         long now = platform.nowMillis();
         for (PlayerDrones s : new ArrayList<>(sessions.values())) {
             try {
@@ -471,6 +447,7 @@ public final class DronesCore {
         s.setLoading(true);
         int seq = s.bumpLoad();
         UUID player = s.player();
+        DroneStore st = store;
         platform.async(() -> {
             ProfileRecord profile;
             List<UnitRecord> records;
@@ -478,6 +455,10 @@ public final class DronesCore {
             try {
                 // writes of this player still waiting (they left and came back quickly) go first, so the read is current
                 storage.queue().drain(true);
+                if (st.unsaved(player)) {
+                    // reading now would bring back what was taken out since the last save that worked
+                    throw new IllegalStateException("their last changes are not saved yet");
+                }
                 profile = storage.units().loadProfile(player).orElse(null);
                 records = storage.units().loadOwned(player, UnitKind.DRONE);
             } catch (SQLException | RuntimeException e) {
@@ -1283,9 +1264,9 @@ public final class DronesCore {
         capture(s);
         DroneStore st = store;
         BlockPos where = pos(p.getLocation());
-        HandOver once = new HandOver(() -> {
+        handOvers.hold(storage.queue(), DroneStore.DRONE_PREFIX + d.id(), who, outcome -> {
             Player now = platform.player(who);
-            if (st.refusals(d.id()) != refusedBefore) {
+            if (outcome != WriteQueue.Outcome.SAVED || st.refusals(d.id()) != refusedBefore) {
                 // the database had another version: it is read again (rounds included), nothing is handed over
                 if (now != null) {
                     lang().send(now, "drone.unload-refused");
@@ -1296,13 +1277,10 @@ public final class DronesCore {
             if (now != null) {
                 lang().send(now, "drone.unloaded", "items", total, "total", d.ammo().total());
             }
-        });
-        handOvers.add(once);
-        platform.async(() -> {
-            try {
-                storage.queue().drain(true);
-            } finally {
-                platform.sync(once);
+        }, () -> {
+            Player now = platform.player(who);
+            if (now != null) {
+                lang().send(now, "drone.unload-waiting");
             }
         });
         return Answer.ok("unloading", "items", total);

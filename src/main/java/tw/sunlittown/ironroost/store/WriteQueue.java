@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import java.util.logging.Logger;
 
@@ -44,6 +45,16 @@ public final class WriteQueue {
         }
     }
 
+    /** What became of a write somebody waited for. */
+    public enum Outcome {
+        /** It reached the database (or is kept on disk for the next start). */
+        SAVED,
+        /** The database refused it: it has a newer version, or the unit is gone. */
+        REFUSED,
+        /** It was given up: cancelled because the unit was read again, or lost at shutdown. */
+        DROPPED
+    }
+
     /** Told about writes the database refused. Called on the draining thread. */
     @FunctionalInterface
     public interface Listener {
@@ -60,6 +71,11 @@ public final class WriteQueue {
     private final Listener listener;
     private final ReentrantLock drainLock = new ReentrantLock();
     private final LinkedHashMap<String, Op> pending = new LinkedHashMap<>();
+
+    /** Who waits for the queued write of a key, and for the one being written right now. */
+    private final Map<String, List<Consumer<Outcome>>> waiting = new java.util.HashMap<>();
+    private String inFlight;
+    private List<Consumer<Outcome>> flight = new ArrayList<>();
 
     private long pauseMillis;
     private long retryAt;
@@ -83,9 +99,59 @@ public final class WriteQueue {
     }
 
     /** Drops the waiting write for a key (it was read again from the database). */
-    public synchronized Op cancel(String key) {
-        heldBack.remove(key);
-        return pending.remove(key);
+    public Op cancel(String key) {
+        Op op;
+        synchronized (this) {
+            heldBack.remove(key);
+            op = pending.remove(key);
+        }
+        settle(key, Outcome.DROPPED);
+        return op;
+    }
+
+    /**
+     * Tells {@code then} what became of the write of this key that is queued or being written now: called once, on
+     * the thread that wrote it, however many tries it takes. With no such write it is called at once with
+     * {@link Outcome#SAVED}.
+     */
+    public void afterWritten(String key, Consumer<Outcome> then) {
+        synchronized (this) {
+            if (pending.containsKey(key)) {
+                waiting.computeIfAbsent(key, k -> new ArrayList<>()).add(then);
+                return;
+            }
+            if (key.equals(inFlight)) {
+                flight.add(then);
+                return;
+            }
+        }
+        tell(List.of(then), Outcome.SAVED);
+    }
+
+    /** True while a write of this key is queued or being written: the database may not have it yet. */
+    public synchronized boolean unsaved(String key) {
+        return pending.containsKey(key) || key.equals(inFlight);
+    }
+
+    /** Tells everyone waiting for the queued write of a key. */
+    void settle(String key, Outcome outcome) {
+        List<Consumer<Outcome>> list;
+        synchronized (this) {
+            list = waiting.remove(key);
+        }
+        if (list != null) {
+            tell(list, outcome);
+        }
+    }
+
+    private void tell(List<Consumer<Outcome>> list, Outcome outcome) {
+        for (Consumer<Outcome> c : list) {
+            try {
+                c.accept(outcome);
+            } catch (RuntimeException e) {
+                logger.warning("Carrying on after a write failed: " + e);
+            }
+        }
     }
 
     public synchronized int size() {
@@ -168,6 +234,11 @@ public final class WriteQueue {
                         continue;
                     }
                     op = pending.remove(key);
+                    if (op != null) {
+                        inFlight = key;
+                        List<Consumer<Outcome>> w = waiting.remove(key);
+                        flight = w == null ? new ArrayList<>() : w;
+                    }
                 }
                 if (op == null) {
                     continue; // written or cancelled meanwhile
@@ -184,7 +255,11 @@ public final class WriteQueue {
                     failed(op, e);
                     return false;
                 }
+                List<Consumer<Outcome>> done;
                 synchronized (this) {
+                    done = flight;
+                    flight = new ArrayList<>();
+                    inFlight = null;
                     written++;
                     pauseMillis = 0;
                     retryAt = 0;
@@ -207,6 +282,7 @@ public final class WriteQueue {
                         logger.warning("Handling a refused write (" + op.describe() + ") failed: " + e);
                     }
                 }
+                tell(done, result == WriteResult.DONE ? Outcome.SAVED : Outcome.REFUSED);
             }
             return isEmpty();
         } finally {
@@ -247,6 +323,7 @@ public final class WriteQueue {
         Op newer = pending.remove(op.key());
         Op merged = newer == null ? op : op.merge(newer);
         pending.put(merged.key(), merged);
+        keepWaiting(op.key());
         long now = clock.getAsLong();
         Held before = heldBack.get(op.key());
         long pause = before == null ? FIRST_PAUSE_MILLIS : Math.min(MAX_PAUSE_MILLIS, before.pauseMillis * 2);
@@ -278,6 +355,16 @@ public final class WriteQueue {
         pending.clear();
         pending.put(merged.key(), merged);
         pending.putAll(rest);
+        keepWaiting(op.key());
+    }
+
+    /** The write being tried didn't go through: whoever waited for it waits for the next try. */
+    private synchronized void keepWaiting(String key) {
+        if (!flight.isEmpty()) {
+            waiting.computeIfAbsent(key, k -> new ArrayList<>()).addAll(0, flight);
+        }
+        flight = new ArrayList<>();
+        inFlight = null;
     }
 
     private synchronized void failed(Op op, Exception e) {

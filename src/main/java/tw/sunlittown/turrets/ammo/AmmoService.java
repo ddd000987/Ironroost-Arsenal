@@ -50,21 +50,19 @@ public final class AmmoService {
         /** True when the database isn't taking this unit's writes right now; taking ammo out waits until it does. */
         boolean failing(UUID unitId);
 
-        /** Saves the unit as it is now, then runs {@code then} on the main thread (after the write, or after it failed). */
-        default void saveThen(UUID unitId, Runnable then) {
-            saveThen(unitId, then, then);
-        }
-
         /**
-         * As {@link #saveThen(UUID, Runnable)}, but runs {@code refused} instead when the database refused the write
+         * Saves the unit as it is now, then runs {@code then} on the main thread once that is in the database (a
+         * failing write is tried again until it is). Runs {@code refused} instead when the database refused the write
          * because it has a newer version of the unit: the server then takes that version, which still holds what
          * was taken out, so nothing may be handed over.
+         *
+         * @param receiver the player the items go to (they wait while that player is offline), or null
          */
-        void saveThen(UUID unitId, Runnable then, Runnable refused);
+        void saveThen(UUID unitId, UUID receiver, Runnable then, Runnable refused);
 
         SaveBarrier NONE = new SaveBarrier() {
             public boolean failing(UUID unitId) { return false; }
-            public void saveThen(UUID unitId, Runnable then, Runnable refused) { then.run(); }
+            public void saveThen(UUID unitId, UUID receiver, Runnable then, Runnable refused) { then.run(); }
         };
     }
 
@@ -538,7 +536,7 @@ public final class AmmoService {
         UUID who = p.getUniqueId();
         long items = e.items();
         long left = t.ammo();
-        barrier.saveThen(t.id(), () -> {
+        barrier.saveThen(t.id(), who, () -> {
             handOver(who, a, items, t.pos());
             Player now = platform.player(who);
             if (now != null) {
@@ -578,7 +576,7 @@ public final class AmmoService {
         UUID who = p.getUniqueId();
         long total = out.values().stream().mapToLong(Long::longValue).sum();
         long left = t.ammo();
-        barrier.saveThen(t.id(), () -> {
+        barrier.saveThen(t.id(), who, () -> {
             out.forEach((a, n) -> handOver(who, a, n, t.pos()));
             Player now = platform.player(who);
             if (now != null) {
@@ -638,13 +636,14 @@ public final class AmmoService {
         }
         UUID to = how == TurretService.Removal.PICKED_UP && by != null ? by.getUniqueId() : null;
         BlockPos at = t.pos();
-        barrier.saveThen(t.id(), () -> items.forEach((a, n) -> {
+        Runnable out = () -> items.forEach((a, n) -> {
             if (to != null) {
                 handOver(to, a, n, at);
             } else {
                 dropItems(at, a, n, platform.player(t.owner()));
             }
-        }));
+        });
+        barrier.saveThen(t.id(), to, out, out);
     }
 
     private void giveItems(Player p, AmmoItem a, long items, BlockPos dropAt) {

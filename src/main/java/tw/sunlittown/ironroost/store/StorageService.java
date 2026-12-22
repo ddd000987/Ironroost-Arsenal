@@ -305,7 +305,10 @@ public final class StorageService implements AutoCloseable {
         closed = true;
         List<WriteQueue.Op> left = queue.flush(shutdownWaitMillis, 250);
         if (!left.isEmpty()) {
-            spool(left);
+            boolean kept = spool(left);
+            for (WriteQueue.Op op : left) {
+                queue.settle(op.key(), kept || op.pending() == null ? WriteQueue.Outcome.SAVED : WriteQueue.Outcome.DROPPED);
+            }
         }
         if (settings.shared()) {
             try {
@@ -343,7 +346,7 @@ public final class StorageService implements AutoCloseable {
      * Keeps the writes that couldn't reach the database in data/pending-writes.dat, to be written at the next start
      * (see {@link WriteSpool}). Only when even that fails are they lost.
      */
-    private void spool(List<WriteQueue.Op> left) {
+    private boolean spool(List<WriteQueue.Op> left) {
         List<PendingWrite> keep = new java.util.ArrayList<>();
         for (WriteQueue.Op op : left) {
             PendingWrite p = op.pending();
@@ -352,16 +355,18 @@ public final class StorageService implements AutoCloseable {
             }
         }
         if (keep.isEmpty()) {
-            return;
+            return true;
         }
         try {
             WriteSpool.write(dataFolder, settings.serverId(), settings.describe(), System.currentTimeMillis(), keep);
             logger.warning(keep.size() + " change(s) could not be written to the database before stopping (" + queue.lastError()
                     + "). They are kept in data/" + WriteSpool.FILE + " and written at the next start.");
+            return true;
         } catch (IOException | RuntimeException e) {
             logger.severe(keep.size() + " change(s) could not be written to the database before stopping (" + queue.lastError()
                     + "), and keeping them in data/" + WriteSpool.FILE + " failed too (" + e.getMessage() + "). They are lost;"
                     + " the data in the database is the last that was saved.");
+            return false;
         }
     }
 }

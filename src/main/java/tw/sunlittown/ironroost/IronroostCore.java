@@ -164,7 +164,7 @@ public final class IronroostCore {
             storage.leases().left(player, () -> {
                 storage.queue().drain(true);
                 for (String k : keys) {
-                    if (storage.queue().has(k)) {
+                    if (storage.queue().unsaved(k)) {
                         return false;
                     }
                 }

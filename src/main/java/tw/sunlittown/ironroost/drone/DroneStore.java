@@ -45,6 +45,19 @@ public final class DroneStore {
     private final Map<UUID, AtomicLong> refusals = new ConcurrentHashMap<>();
     private Refused onRefused = owner -> { };
 
+    /** Every key ever queued for a player, so a read can tell whether something of theirs still waits. */
+    private final Map<UUID, java.util.Set<String>> keys = new ConcurrentHashMap<>();
+
+    private void queued(UUID owner, WriteQueue.Op op) {
+        keys.computeIfAbsent(owner, k -> ConcurrentHashMap.newKeySet()).add(op.key());
+        storage.queue().add(op);
+    }
+
+    /** True while any write of this player's drones or profile has not reached the database. Any thread. */
+    public boolean unsaved(UUID owner) {
+        return keys.getOrDefault(owner, java.util.Set.of()).stream().anyMatch(storage.queue()::unsaved);
+    }
+
     public DroneStore(StorageService storage, java.util.concurrent.Executor main, Logger logger) {
         this.storage = storage;
         this.serverId = storage.serverId();
@@ -99,7 +112,7 @@ public final class DroneStore {
             return false;
         }
         sentDrones.put(d.id(), now);
-        storage.queue().add(new SaveDrone(now, rev));
+        queued(now.owner(), new SaveDrone(now, rev));
         return true;
     }
 
@@ -112,13 +125,13 @@ public final class DroneStore {
             return false;
         }
         sentProfiles.put(p.owner(), now);
-        storage.queue().add(new SaveProfile(now, rev));
+        queued(p.owner(), new SaveProfile(now, rev));
         return true;
     }
 
     /** True while a write of this drone or profile still waits in the queue (or is held back). */
     public boolean waiting(String key) {
-        return storage.queue().has(key) || storage.queue().heldBack(key);
+        return storage.queue().unsaved(key);
     }
 
     /** How often the database refused this drone's (or player's) writes so far. */

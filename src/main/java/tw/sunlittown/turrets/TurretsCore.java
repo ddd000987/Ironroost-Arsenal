@@ -1,10 +1,13 @@
 package tw.sunlittown.turrets;
 
+import org.bukkit.entity.Player;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import tw.sunlittown.ironroost.config.ConfigProblems;
 import tw.sunlittown.ironroost.config.ConfigUpgrader;
+import tw.sunlittown.turrets.ammo.HeldHandOvers;
+import tw.sunlittown.ironroost.store.WriteQueue;
 import tw.sunlittown.ironroost.store.StorageException;
 import tw.sunlittown.ironroost.store.StorageService;
 import tw.sunlittown.ironroost.store.StorageSettings;
@@ -275,6 +278,7 @@ public final class TurretsCore {
         this.numbers = new DamageNumbers(platform, this::lang);
         numbers.register(hooks, health);
         this.heads = new TurretHeads(platform, turrets, types, service);
+        this.handOvers = new HeldHandOvers(platform);
         heads.register(hooks);
     }
 
@@ -362,8 +366,8 @@ public final class TurretsCore {
                 return s != null && !s.closed() && (s.queue().failing() || s.queue().heldBack(TurretStore.KEY_PREFIX + unitId));
             }
 
-            public void saveThen(java.util.UUID unitId, Runnable then, Runnable refused) {
-                saveUnitThen(unitId, then, refused);
+            public void saveThen(java.util.UUID unitId, java.util.UUID receiver, Runnable then, Runnable refused) {
+                saveUnitThen(unitId, receiver, then, refused);
             }
         });
         List<String> loadProblems = new ArrayList<>();
@@ -541,13 +545,7 @@ public final class TurretsCore {
             storage = null;
         }
         // after the last writes went to the database (or to data/pending-writes.dat): hand over what still waits
-        for (HandOver h : List.copyOf(handOvers)) {
-            try {
-                h.run();
-            } catch (RuntimeException e) {
-                platform.logger().warning("Handing over items while stopping failed: " + e);
-            }
-        }
+        handOvers.finish(platform.logger());
     }
 
     private void startTasks() {
@@ -572,6 +570,7 @@ public final class TurretsCore {
         try {
             health.regenerate();
             heads.upkeep();
+            handOvers.tick();
             killDrops.tidy();
             runtimes.retain(turrets.all().stream().map(Turret::id).toList());
         } catch (RuntimeException e) {
@@ -600,55 +599,33 @@ public final class TurretsCore {
 
     /**
      * The write barrier of plan section 4.4: queues every change now, writes the queue on another thread, then runs
-     * {@code then} on the main thread, whether the writes went through or failed (they are kept and tried again, and
-     * kept on disk at shutdown). Used before items leave a turret.
+     * {@code then} on the main thread once the unit's write has reached the database (see {@link HeldHandOvers}),
+     * or {@code refused} when the database refused it. Used before items leave a turret.
      */
-    void saveUnitThen(java.util.UUID unitId, Runnable then, Runnable refused) {
+    void saveUnitThen(java.util.UUID unitId, java.util.UUID receiver, Runnable then, Runnable refused) {
         StorageService s = storage;
         TurretStore st = store;
         if (s == null || s.closed() || st == null) {
             then.run();
             return;
         }
-        long before = st.refusals(unitId);
-        requestSave();
         // the database refusing the write (a newer version there) is counted when it happens, off the main thread,
         // so it is seen here even when the server is stopping and the reload never runs
-        HandOver once = new HandOver(() -> (st.refusals(unitId) == before ? then : refused).run());
-        handOvers.add(once);
-        platform.async(() -> {
-            try {
-                s.queue().drain(true);
-            } finally {
-                platform.sync(once);
+        long before = st.refusals(unitId);
+        requestSave();
+        handOvers.hold(s.queue(), TurretStore.KEY_PREFIX + unitId, receiver, outcome -> {
+            boolean saved = outcome == WriteQueue.Outcome.SAVED && st.refusals(unitId) == before;
+            (saved ? then : refused).run();
+        }, () -> {
+            Player waiting = receiver == null ? null : platform.player(receiver);
+            if (waiting != null) {
+                lang().send(waiting, "ammo.waiting-save");
             }
         });
     }
 
-    /**
-     * Items waiting for their write before they are handed over. Once the plugin is being disabled the server drops
-     * tasks sent to the main thread, so {@link #stop()} hands over whatever is still waiting after the last writes
-     * (written or kept on disk); otherwise rounds saved as taken out would never reach anyone.
-     */
-    private final java.util.Set<HandOver> handOvers = java.util.concurrent.ConcurrentHashMap.newKeySet();
-
-    /** Runs its task once, whoever gets there first: the write finishing, or the stop. */
-    private final class HandOver implements Runnable {
-        private final Runnable then;
-        private final java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean();
-
-        HandOver(Runnable then) {
-            this.then = then;
-        }
-
-        @Override
-        public void run() {
-            if (done.compareAndSet(false, true)) {
-                handOvers.remove(this);
-                then.run();
-            }
-        }
-    }
+    /** Items waiting for their write before they are handed over. */
+    private final HeldHandOvers handOvers;
 
     /** Saves every turret that changed (and every removal) soon, off the main thread. */
     public void requestSave() {
