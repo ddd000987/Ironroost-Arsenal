@@ -250,6 +250,7 @@ public final class IronroostCommand implements TabExecutor {
             return;
         }
         core.turrets().requestSave();
+        long joinsBefore = core.joins();
         StorageSettings target = settings.withType(StorageType.MYSQL).withServerId(serverId);
         l.send(s, "migrate.started", "from", settings.describe(), "to", target.describe());
         platform.async(() -> {
@@ -283,6 +284,8 @@ public final class IronroostCommand implements TabExecutor {
                     int online = platform.onlinePlayers().size();
                     if (online > 0) {
                         l.send(s, "migrate.players-joined", "count", online);
+                    } else if (core.joins() != joinsBefore) {
+                        l.send(s, "migrate.joined-during");
                     } else {
                         l.send(s, "migrate.restart-now");
                     }

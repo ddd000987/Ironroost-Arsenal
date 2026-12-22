@@ -839,6 +839,7 @@ migrate:
   unsaved: "<red>沒有複製任何資料：還有 <white><count></white> 筆變更沒有存進目前的資料庫。原因請看後台訊息，解決後再試一次。"
   restart-now: "<yellow>請在任何玩家進服之前完成。重新啟動前，這台伺服器還在用 SQLite，這段時間的變更不會在新資料庫裡：提領出來的彈藥會多出一份，購買和升級會不見。"
   players-joined: "<red>現在有 <white><count></white> 位玩家在線上，複製的資料可能已經不是最新的。請讓玩家全部離線、清空 MySQL 資料庫，再搬移一次。"
+  joined-during: "<red>複製期間有玩家進過服，複製的資料可能已經不是最新的。請讓玩家全部離線、清空 MySQL 資料庫，再搬移一次。"
 
 reload:
   done: "<green>已重新讀取設定：<white><types></white> 種砲塔，<white><problems></white> 個問題。"

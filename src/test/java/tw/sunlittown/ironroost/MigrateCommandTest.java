@@ -105,6 +105,22 @@ class MigrateCommandTest {
         assertTrue(console.contains(message("migrate.players-joined", "count", 1)), output());
     }
 
+    /** What they did before leaving again is not in the copy either. */
+    @Test
+    void aPlayerWhoCameAndWentDuringTheCopyIsReported() {
+        placeTurret();
+        platform.holdAsync = true;
+        migrate();
+        Mocks.TestPlayer late = Mocks.player(platform, "Late");
+        core.playerJoined(late.player.getUniqueId());
+        core.playerLeft(late.player.getUniqueId());
+        platform.players.clear();
+        platform.holdAsync = false;
+        List.copyOf(platform.heldAsync).forEach(Runnable::run);
+        assertTrue(console.contains(message("migrate.joined-during")), output());
+        assertFalse(console.contains(message("migrate.restart-now")), output());
+    }
+
     @Test
     void anErrorWithoutAMessageIsStillAFailure() {
         placeTurret();

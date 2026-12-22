@@ -35,6 +35,7 @@ public final class IronroostCore {
     private final UnitPorts units = new UnitPorts();
     private Runnable clockTask;
     private boolean running;
+    private long joins;
 
     public IronroostCore(Platform platform, RandomGenerator random) {
         this.platform = platform;
@@ -134,11 +135,17 @@ public final class IronroostCore {
         }
     }
 
+    /** How many times a player has joined since the start (main thread). */
+    public long joins() {
+        return joins;
+    }
+
     /**
      * A player joined: their drone data waits (LOADING) while, in a shared database, this server asks for their data
      * lease; with SQLite it is read at once.
      */
     public void playerJoined(UUID player) {
+        joins++;
         StorageService storage = turrets.storage();
         if (running && storage != null) {
             Player p = platform.player(player);

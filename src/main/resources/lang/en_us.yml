@@ -834,6 +834,7 @@ migrate:
   unsaved: "<red>Nothing was copied: <white><count></white> changes are not saved in the current database yet. The console says why; try again after that is fixed."
   restart-now: "<yellow>Do that before anyone joins. Until the restart this server still uses the SQLite file, and what changes there is not in the copy: ammo taken out would exist twice, and purchases and upgrades would be lost."
   players-joined: "<red><white><count></white> players are online now, so the copy may already be out of date. Have everyone leave, empty the MySQL database and run this again."
+  joined-during: "<red>A player joined while the data was being copied, so the copy may already be out of date. Have everyone leave, empty the MySQL database and run this again."
 
 reload:
   done: "<green>Reloaded: <white><types></white> turret types, <white><problems></white> problems."
