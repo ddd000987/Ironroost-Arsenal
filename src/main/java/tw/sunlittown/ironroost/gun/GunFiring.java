@@ -176,10 +176,10 @@ public final class GunFiring {
 
     /**
      * The ticks a gun takes between two of its own shots in a mode: {@code delay-between-shots}, or for an automatic gun
-     * the shortest gap of its {@code shots-per-second}.
+     * the gap of its {@code shots-per-second}, rounded up so that pressing again is never faster than holding the key.
      */
     static int delay(FireSpec fire, FireMode mode) {
-        return mode == FireMode.AUTO ? 20 / fire.shotsPerSecond() : fire.delayTicks();
+        return mode == FireMode.AUTO ? Math.ceilDiv(20, fire.shotsPerSecond()) : fire.delayTicks();
     }
 
     /** One tick: held automatic guns and bursts fire, and the bullets in the air move. */

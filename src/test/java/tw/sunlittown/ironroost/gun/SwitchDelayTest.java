@@ -25,10 +25,11 @@ class SwitchDelayTest {
                 """.formatted(shoot);
     }
 
-    /** slow: one shot a second held down; heavy: 5 s between shots; tube: 1 s; quick: 2 ticks. */
+    /** slow: one shot a second held down; brisk: eleven a second held down; heavy: 5 s between shots; tube: 1 s; quick: 2 ticks. */
     private ShotWorld world() {
         return new ShotWorld(dir,
                 new String[] {"slow.yml", gun("mode: auto, shots-per-second: 1")},
+                new String[] {"brisk.yml", gun("mode: auto, shots-per-second: 11")},
                 new String[] {"heavy.yml", gun("mode: semi, delay-between-shots: 100")},
                 new String[] {"tube.yml", gun("mode: semi, delay-between-shots: 20")},
                 new String[] {"quick.yml", gun("mode: semi, delay-between-shots: 2")});
@@ -122,5 +123,21 @@ class SwitchDelayTest {
         assertEquals(0, press(s), "4 ticks after the first tube shot");
         s.ticks(16);
         assertEquals(1, press(s));
+    }
+
+    /** 20 ticks / 11 isn't whole: changing guns every tick must not turn eleven shots a second into twenty. */
+    @Test
+    void switchingEveryTickDoesNotFireAnAutomaticGunFasterThanItsRate() {
+        ShotWorld s = world();
+        s.w.hold(s.ann, "quick", 1);
+        s.w.hold(s.ann, "brisk", 0);
+        int shots = 0;
+        for (int tick = 0; tick < 20; tick++) {
+            shots += press(s);
+            select(s, 1);
+            s.ticks(1);
+            select(s, 0);
+        }
+        assertTrue(shots <= 11, shots + " shots in a second");
     }
 }
