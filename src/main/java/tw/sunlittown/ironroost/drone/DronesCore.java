@@ -75,6 +75,12 @@ public final class DronesCore {
     private final RandomGenerator random;
     /** Drones' own timers and locks: never shared with turrets, whose upkeep forgets anything that isn't a turret. */
     private final RuntimeTable runtimes = new RuntimeTable();
+    /**
+     * The tick from which a drone's weapon may act (and its shield take part of a hit) again, kept while the drone is
+     * put away or given a new body, so neither recharges it. By drone id; memory only.
+     */
+    private final Map<UUID, Long> actionReady = new HashMap<>();
+    private final Map<UUID, Long> shieldReady = new HashMap<>();
     private final Map<UUID, PlayerDrones> sessions = new LinkedHashMap<>();
     /** Active drones by unit id (to find the drone a hit or an event is about). */
     private final Map<UUID, PlayerDrones> activeByUnit = new HashMap<>();
@@ -609,13 +615,13 @@ public final class DronesCore {
             return Answer.no("server-full", "max", maxOut);
         }
         // a new generation for the new body; the old drone stays out until the new one is really there
-        runtimes.forget(d.id());
-        UnitRuntime rt = runtimes.get(d.id(), clock.now());
+        forgetRuntime(d.id());
+        UnitRuntime rt = newRuntime(d.id());
         Location spawnAt = type.stationary() ? at.clone().add(0, type.flight().offsetY(), 0) : Flight.besideOwner(at, type.flight());
         DroneBodies.Body body = platform.droneBodies().spawn(new DroneBodies.Tag(d.id(), rt.generation(), d.owner()), spawnAt,
                 look(type, p, s, d));
         if (body == null) {
-            runtimes.forget(d.id());
+            forgetRuntime(d.id());
             return Answer.no("cant-spawn");
         }
         if (old != null) {
@@ -651,7 +657,7 @@ public final class DronesCore {
             return;
         }
         a.body().remove();
-        runtimes.forget(a.drone().id());
+        forgetRuntime(a.drone().id());
         projectiles.forget(a.drone().id());
         activeByUnit.remove(a.drone().id());
         s.setActive(null);
@@ -660,6 +666,29 @@ public final class DronesCore {
             if (p != null) {
                 lang().send(p, "drone." + messageKey);
             }
+        }
+    }
+
+    /** A new runtime (a new generation) for a drone's body; what is left of its weapon's cooldown carries over. */
+    private UnitRuntime newRuntime(UUID drone) {
+        UnitRuntime rt = runtimes.get(drone, clock.now());
+        rt.setNextAction(Math.max(rt.nextAction(), actionReady.getOrDefault(drone, Long.MIN_VALUE)));
+        return rt;
+    }
+
+    private void forgetRuntime(UUID drone) {
+        UnitRuntime rt = runtimes.find(drone);
+        if (rt != null) {
+            rest(actionReady, drone, rt.nextAction());
+        }
+        runtimes.forget(drone);
+    }
+
+    private void rest(Map<UUID, Long> ready, UUID drone, long until) {
+        long now = clock.now();
+        ready.values().removeIf(t -> t <= now);
+        if (until > now) {
+            ready.put(drone, until);
         }
     }
 
@@ -809,18 +838,18 @@ public final class DronesCore {
         DroneType type = type(a.drone().typeId());
         Drone d = a.drone();
         a.body().remove();
-        runtimes.forget(d.id());
+        forgetRuntime(d.id());
         projectiles.forget(d.id());
         activeByUnit.remove(d.id());
         s.setActive(null);
         if (type == null) {
             return false;
         }
-        UnitRuntime rt = runtimes.get(d.id(), clock.now());
+        UnitRuntime rt = newRuntime(d.id());
         Location at = type.stationary() ? p.getLocation().add(0, type.flight().offsetY(), 0) : Flight.besideOwner(p.getLocation(), type.flight());
         DroneBodies.Body body = platform.droneBodies().spawn(new DroneBodies.Tag(d.id(), rt.generation(), d.owner()), at, look(type, p, s, d));
         if (body == null) {
-            runtimes.forget(d.id());
+            forgetRuntime(d.id());
             lang().send(p, "drone.cant-spawn");
             return false;
         }
@@ -828,7 +857,6 @@ public final class DronesCore {
         fresh.setManual(a.manual());
         fresh.setHealthWarned(a.healthWarned());
         fresh.setAmmoWarned(a.ammoWarned());
-        fresh.setShieldReady(a.shieldReady()); // a new body doesn't recharge the shield
         s.setActive(fresh);
         activeByUnit.put(d.id(), s);
         return true;
@@ -1123,7 +1151,7 @@ public final class DronesCore {
         }
         ResolvedStats stats = stats(s, a.drone());
         if (!(weapon(stats) instanceof tw.sunlittown.ironroost.drone.weapon.ShieldWeapon shield)
-                || a.drone().health(maxHealth(s, a.drone())) <= 0 || clock.now() < a.shieldReady()) {
+                || a.drone().health(maxHealth(s, a.drone())) <= 0 || clock.now() < shieldReady.getOrDefault(a.drone().id(), Long.MIN_VALUE)) {
             return damage;
         }
         DroneSpend spend = DroneSpend.begin(this, s, a, stats, victim, 1);
@@ -1152,7 +1180,7 @@ public final class DronesCore {
         boolean counts = !cancelled && sh.owner().active() == a && !a.dying();
         if (counts) {
             sh.spend().act();
-            a.setShieldReady(clock.now() + Math.max(0, sh.stats().cooldownTicks()));
+            rest(shieldReady, a.drone().id(), clock.now() + Math.max(0, sh.stats().cooldownTicks()));
             DroneType type = type(a.drone().typeId());
             if (type != null) {
                 platform.effects().shoot(type.effects(), type.file(), a.body().eye());

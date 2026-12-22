@@ -22,7 +22,6 @@ public final class ActiveDrone {
     private long lastHitTick = Long.MIN_VALUE;
     private boolean dying;
     private long nextRegen = Long.MIN_VALUE;
-    private long shieldReady = Long.MIN_VALUE;
     private int healthWarned = 101;
     private int ammoWarned = 101;
 
@@ -49,9 +48,6 @@ public final class ActiveDrone {
     void setLastHitTick(long t) { lastHitTick = t; }
     long nextRegen() { return nextRegen; }
     void setNextRegen(long t) { nextRegen = t; }
-    /** The tick from which a shield may take part of a hit again. */
-    long shieldReady() { return shieldReady; }
-    void setShieldReady(long t) { shieldReady = t; }
     boolean dying() { return dying; }
     /** The lowest health and ammo warning (percent) told since it was last above it (101 = none yet). */
     int healthWarned() { return healthWarned; }
