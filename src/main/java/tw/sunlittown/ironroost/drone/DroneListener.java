@@ -195,7 +195,8 @@ public final class DroneListener implements Listener {
      */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onOwnerHurt(EntityDamageByEntityEvent e) {
-        if (e.getEntity() instanceof Player p && bodies().tagOf(p) == null) {
+        // a hit that would do nothing anyway (blocked with a vanilla shield…) isn't the drone's to pay for
+        if (e.getEntity() instanceof Player p && bodies().tagOf(p) == null && beforeAbsorption(e) > 0) {
             double now = e.getDamage();
             double shielded = drones.shieldHit(p, e.getDamager(), now);
             if (shielded != now) {
@@ -208,8 +209,17 @@ public final class DroneListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onOwnerHurtDone(EntityDamageByEntityEvent e) {
         if (e.getEntity() instanceof Player p) {
-            drones.shieldDone(p, e.isCancelled() || e.getFinalDamage() <= 0);
+            // a shield that takes all of the hit leaves no damage, and the hit still happened
+            drones.shieldDone(p, e.isCancelled()
+                    || !drones.shieldTakesAll(p.getUniqueId()) && beforeAbsorption(e) <= 0);
         }
+    }
+
+    /** The damage of a hit after everything but the victim's absorption hearts, which are hurt like health is. */
+    @SuppressWarnings("deprecation") // DamageModifier is the only way to see what absorption took
+    private static double beforeAbsorption(EntityDamageEvent e) {
+        var absorption = EntityDamageEvent.DamageModifier.ABSORPTION;
+        return e.getFinalDamage() - (e.isApplicable(absorption) ? e.getDamage(absorption) : 0);
     }
 
     // ------------------------------------------------------------------ the swap-hands key

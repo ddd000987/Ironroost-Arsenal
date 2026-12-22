@@ -173,6 +173,16 @@ public final class DronesCore {
         return turrets.droneAmmo().getOrDefault(d.typeId(), AmmoRules.NONE);
     }
 
+    /** {@link #ammoRules} for one action at these numbers: a level may use more rounds per action (teleport, level 2). */
+    AmmoRules shotRules(Drone d, ResolvedStats stats) {
+        AmmoRules rules = ammoRules(d);
+        Double level = stats.values().extra().get("rounds-per-shot");
+        if (level == null || level < 1 || Math.round(level) == rules.roundsPerShot()) {
+            return rules;
+        }
+        return new AmmoRules(rules.required(), rules.order(), rules.acceptAll(), Math.round(level), rules.startingAmmo());
+    }
+
     /** True if firing this drone uses up ammo now (ammo is on, its weapon needs it, its owner has no infinite ammo). */
     public boolean usesAmmo(Player owner, Drone d) {
         var config = turrets.ammo().config();
@@ -1038,8 +1048,11 @@ public final class DronesCore {
                 items.wear(p, offHand, settings.wear("pursue"));
                 return Answer.ok("controller.pursue-off");
             }
-            boolean hasTarget = rt.lock().manual() != null || !rt.lock().targets().isEmpty();
-            if (!hasTarget) {
+            // the one it would fly after (DroneTicker): gone or in another world, the pursuit would end at once
+            LivingEntity target = rt.lock().manual() != null ? rt.lock().manual()
+                    : rt.lock().targets().isEmpty() ? null : rt.lock().targets().getFirst();
+            if (target == null || !target.isValid() || target.isDead()
+                    || !Flight.sameWorld(a.body().location(), target.getLocation())) {
                 return Answer.no("controller.no-target");
             }
             Answer unpaid = trade.charge(p, type(a.drone().typeId()), "pursue");
@@ -1159,12 +1172,18 @@ public final class DronesCore {
             return damage;
         }
         double share = shield.share(stats.values(), random);
-        if (share <= 0) {
+        if (!(share > 0)) {
             spend.finish();
             return damage;
         }
         shields.put(victim.getUniqueId(), new Shielding(s, a, stats, spend, share));
         return damage * (1 - share);
+    }
+
+    /** True while a shield takes the whole of the hit on this player, so that nothing is left of it. */
+    public boolean shieldTakesAll(UUID victim) {
+        Shielding sh = shields.get(victim);
+        return sh != null && sh.share() >= 1;
     }
 
     /**

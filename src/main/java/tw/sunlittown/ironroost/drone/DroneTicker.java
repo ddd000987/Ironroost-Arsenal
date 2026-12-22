@@ -201,7 +201,7 @@ public final class DroneTicker implements Runnable {
         int scan = Math.max(1, stats.scanIntervalTicks(core.turrets().settings().scanIntervalTicks()));
         int idle = Math.max(scan, core.turrets().settings().idleScanIntervalTicks());
         Drone d = a.drone();
-        AmmoRules rules = core.ammoRules(d);
+        AmmoRules rules = core.shotRules(d, stats);
         boolean pays = core.usesAmmo(owner, d);
         long perShot = Math.max(1, rules.roundsPerShot());
         boolean broke = d.health(core.maxHealth(s, d)) <= 0;

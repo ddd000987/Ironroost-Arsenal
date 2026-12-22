@@ -97,6 +97,9 @@ final class ShotContext implements DroneShot {
     }
 
     public DamageResult strike(LivingEntity target, double damage, Location from) {
+        if (Double.isNaN(damage)) {
+            return DamageResult.CANCELLED;
+        }
         if (damage <= 0) {
             return DamageResult.NONE;
         }
