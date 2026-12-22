@@ -76,6 +76,8 @@ public final class WriteQueue {
     private final Map<String, List<Consumer<Outcome>>> waiting = new java.util.HashMap<>();
     private String inFlight;
     private List<Consumer<Outcome>> flight = new ArrayList<>();
+    /** The key of a refused write while the listener is still being told about it. */
+    private String refusing;
 
     private long pauseMillis;
     private long retryAt;
@@ -125,7 +127,12 @@ public final class WriteQueue {
                 return;
             }
         }
-        tell(List.of(then), Outcome.SAVED);
+        // a refusal the listener has not finished counting must not pass for a save
+        tell(List.of(then), refusing(key) ? Outcome.REFUSED : Outcome.SAVED);
+    }
+
+    private synchronized boolean refusing(String key) {
+        return key.equals(refusing);
     }
 
     /** True while a write of this key is queued or being written: the database may not have it yet. */
@@ -260,6 +267,7 @@ public final class WriteQueue {
                     done = flight;
                     flight = new ArrayList<>();
                     inFlight = null;
+                    refusing = result == WriteResult.DONE ? null : key;
                     written++;
                     pauseMillis = 0;
                     retryAt = 0;
@@ -280,6 +288,9 @@ public final class WriteQueue {
                         listener.refused(op, result);
                     } catch (RuntimeException e) {
                         logger.warning("Handling a refused write (" + op.describe() + ") failed: " + e);
+                    }
+                    synchronized (this) {
+                        refusing = null;
                     }
                 }
                 tell(done, result == WriteResult.DONE ? Outcome.SAVED : Outcome.REFUSED);
