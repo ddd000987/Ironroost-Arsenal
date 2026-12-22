@@ -11,6 +11,7 @@ public final class HitNotes {
     private static boolean blocked;
     private static boolean heal;
     private static org.bukkit.Location from;
+    private static java.util.List<Runnable> whenDealt = new java.util.ArrayList<>();
 
     private HitNotes() {
     }
@@ -20,6 +21,17 @@ public final class HitNotes {
         blocked = false;
         heal = healing;
         from = source;
+        whenDealt = new java.util.ArrayList<>();
+    }
+
+    /** Something a damage modifier wants done only if this hit really happens (wearing armour down). */
+    public static void whenDealt(Runnable action) { whenDealt.add(action); }
+
+    /** What {@link #whenDealt} collected, to be taken before the damage is dealt (dealing it can start another hit). */
+    static java.util.List<Runnable> takeWhenDealt() {
+        java.util.List<Runnable> taken = whenDealt;
+        whenDealt = new java.util.ArrayList<>();
+        return taken;
     }
 
     /** Where the hit comes from (the turret's muzzle, or where a shell landed). */

@@ -258,17 +258,31 @@ public final class RuleBook {
     }
 
     /**
-     * Records that a player hit a turret (punched its block or shot it). Its owner and trusted players don't
-     * count. Turret health (a later version) calls this too.
+     * Records that a player hit a turret (punched its block or shot it). Its owner, trusted players and the town
+     * friends turrets spare don't count. Turret health (a later version) calls this too.
      */
     public void recordTurretAttack(Player attacker, Turret t) {
         UUID id = attacker.getUniqueId();
-        if (id.equals(t.owner()) || TrustedList.contains(t, id)) {
+        if (id.equals(t.owner()) || TrustedList.contains(t, id) || townFriend(t.owner(), id)) {
             return;
         }
         BlockPos p = t.pos();
         tracker.record(id, t.owner(), AggressionTracker.Victim.TURRET, p.world(), p.x() + 0.5, p.y() + 0.5, p.z() + 0.5,
                 platform.nowMillis());
+    }
+
+    /** True if the owner's town counts this player as a friend that turrets spare (the {@code towny.protect-*} switches). */
+    private boolean townFriend(UUID owner, UUID player) {
+        RulesConfig.Towny towny = config.towny();
+        if (!towny.enabled()) {
+            return false;
+        }
+        return switch (platform.towns().relation(owner, player)) {
+            case SAME_TOWN -> towny.protectSameTown();
+            case SAME_NATION -> towny.protectSameNation();
+            case ALLY -> towny.protectAllies();
+            case NONE -> false;
+        };
     }
 
     // ------------------------------------------------------------------ owner offline

@@ -96,7 +96,8 @@ final class BukkitVisuals implements EntityActions, Visuals {
         }
         for (EquipmentSlot slot : ARMOR) {
             ItemStack item = e.getEquipment().getItem(slot);
-            if (item != null && !item.getType().isAir()) {
+            // an elytra protects nothing, and the game doesn't wear it down when its wearer is hurt
+            if (item != null && !item.getType().isAir() && item.getType() != Material.ELYTRA) {
                 e.damageItemStack(slot, amount);
             }
         }

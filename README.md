@@ -870,7 +870,8 @@ causing trouble.
    in the turret's range, or attacked the turret.
    - A victim hitting back within 30 seconds **doesn't** count by default (`retaliation-counts: false`),
      so victims aren't shot. That includes hitting someone who attacked your turret.
-   - The owner and trusted players hitting their own turret don't count.
+   - The owner and trusted players hitting their own turret don't count, and neither do the Towny friends the turret
+     spares (`towny.protect-*`).
    - Whether attacking pets or villagers counts can be set (it doesn't by default).
    - With `only-in-range: false`, attacking anyone anywhere on the server counts.
 2. **They hold a dangerous item**: flint and steel, TNT, a lava bucket, a fire charge, an end crystal or

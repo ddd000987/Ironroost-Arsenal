@@ -92,7 +92,8 @@ public final class ArmorRules {
             damage -= stopped;
             HitNotes.markBlocked();
             if (r.damageShield() && stopped >= 3) {
-                actions.damageShield(target, 1 + (int) Math.floor(stopped));
+                int wear = 1 + (int) Math.floor(stopped);
+                HitNotes.whenDealt(() -> actions.damageShield(target, wear));
             }
             if (damage <= 0) {
                 return 0;
@@ -107,7 +108,7 @@ public final class ArmorRules {
                 damage = afterArmor(damage, armor, toughness);
                 if (r.damageArmor() && r.durabilityMultiplier() > 0) {
                     int wear = (int) Math.max(1, Math.floor(before / 4 * r.durabilityMultiplier()));
-                    actions.damageArmor(target, wear);
+                    HitNotes.whenDealt(() -> actions.damageArmor(target, wear));
                 }
             }
         }

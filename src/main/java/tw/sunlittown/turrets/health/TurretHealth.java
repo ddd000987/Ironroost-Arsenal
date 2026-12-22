@@ -215,7 +215,7 @@ public final class TurretHealth {
     /** Takes health off; destroys the turret at zero. Returns the damage dealt. */
     public double damage(Turret t, double amount, Cause cause, Player by) {
         TurretType type = types.get(t.typeId());
-        if (amount <= 0 || !rules(type).enabled() || turrets.byId(t.id()) == null) {
+        if (!(amount > 0) || !rules(type).enabled() || turrets.byId(t.id()) == null) { // NaN too
             return 0;
         }
         HealthRules r = rules(type);
@@ -229,6 +229,9 @@ public final class TurretHealth {
             l.damaged(t, amount);
         }
         if (taken >= max) {
+            if (by != null) {
+                rules.recordTurretAttack(by, t);
+            }
             destroy(t, type, by);
             return amount;
         }

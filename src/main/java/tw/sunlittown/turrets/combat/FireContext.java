@@ -112,8 +112,9 @@ public record FireContext(Turret turret, TurretType type, LevelStats stats, Loca
         for (CombatHooks.DamageModifier m : hooks.damageModifiers) {
             damage = m.modify(this, target, damage);
         }
+        java.util.List<Runnable> whenDealt = HitNotes.takeWhenDealt();
         final double dealt = Math.max(0, damage);
-        DamageResult result = DamageResult.NONE;
+        DamageResult result = Double.isNaN(damage) ? DamageResult.CANCELLED : DamageResult.NONE; // NaN is no hit
         if (dealt > 0) {
             String damageType = hooks.damageType.damageType(type);
             DamageResult[] out = {DamageResult.UNKNOWN};
@@ -126,6 +127,7 @@ public record FireContext(Turret turret, TurretType type, LevelStats stats, Loca
             }
             return result;
         }
+        whenDealt.forEach(Runnable::run);
         double amount = result.landed() ? result.finalDamage() : 0;
         for (CombatHooks.HitListener l : hooks.hitListeners) {
             l.onHit(this, target, amount);
