@@ -530,6 +530,8 @@ public final class GunsCore {
             clearStates(p);
             writeBack(p);
             scoping.end(p, h); // before the player's data is saved: the walk speed way must be undone by then
+            // a kick in the middle of a shot leaves the tick holding this: with no gun in hand it fires nothing more
+            h.hands().forEach(GunHolder::unequip);
             holders.remove(p.getUniqueId());
         }
         identities.forget(p.getUniqueId());

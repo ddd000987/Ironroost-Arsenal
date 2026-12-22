@@ -181,9 +181,11 @@ public final class GunExplosions {
     /** One tick: explosives move, fuses burn, and broken blocks whose time has come are put back. */
     void tick(long now) {
         this.now = now;
-        Iterator<Explosive<Throw>> it = flying.iterator();
-        while (it.hasNext()) {
-            Explosive<Throw> e = it.next();
+        // a copy: a direct hit may get its shooter kicked, which takes their explosives off the list while it is walked
+        for (Explosive<Throw> e : List.copyOf(flying)) {
+            if (!flying.contains(e)) {
+                continue; // removed meanwhile
+            }
             Explosive.Event event;
             try {
                 event = e.tick(core.port().bulletWorld());
@@ -207,18 +209,21 @@ public final class GunExplosions {
                         core.firing().land(e.shot().shot(), hit, e.travelled(), e.motion().lengthSquared() > 0
                                 ? e.motion() : hit.point().clone().subtract(e.shot().shot().origin()));
                     }
+                    if (!flying.contains(e)) {
+                        continue; // the hit removed it: it vanishes without going off
+                    }
                     if (d.on(ExplosionSpec.Trigger.ENTITY)) {
                         e.light(d.delayTicks());
                     }
                 }
                 case BLAST -> {
-                    it.remove();
+                    flying.remove(e);
                     core.port().hideBullet(e.id());
                     blasts.add(new Blast(e, e.position()));
                     continue;
                 }
                 case GONE -> {
-                    it.remove();
+                    flying.remove(e);
                     core.port().hideBullet(e.id());
                     continue;
                 }

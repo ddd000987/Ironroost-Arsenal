@@ -21,6 +21,70 @@ class GunAuditFixesTest {
     @TempDir
     Path dir;
 
+    /** A rocket that also hurts what it flies into, and a gun quick enough to fire twice in one tick. */
+    static final String ROCKET = """
+            shoot:
+              mode: semi
+              projectile-speed: 30
+              projectile: {gravity: 0, range: 50, trail: ""}
+            reload:
+              ammo: none
+            damage:
+              base: 5
+            explosion:
+              shape: sphere
+              radius: 2
+              damage: 4
+            """;
+
+    static final String TWIN = """
+            shoot:
+              mode: auto
+              shots-per-second: 40
+              projectile-speed: 100
+              projectile: {hitscan: true, range: 50, trail: ""}
+            reload:
+              magazine: 10
+              ammo: none
+            damage:
+              base: 1
+            """;
+
+    private BlastWorld kickingWorld() {
+        BlastWorld b = new BlastWorld(dir, java.util.List.of("block-damage: false"),
+                new String[] {"rocket_test.yml", ROCKET}, new String[] {"twin.yml", TWIN});
+        b.ann.at(0.5, 64, 0);
+        b.zombie(0.5, 64, 9);
+        // as an anti-cheat that kicks from the damage event does
+        b.w.platform.eventListeners.add(e -> {
+            if (e instanceof tw.sunlittown.ironroost.api.event.GunHitEvent hit && !hit.explosion()) {
+                b.guns().playerLeft(b.ann.player);
+            }
+        });
+        return b;
+    }
+
+    @Test
+    void aShooterKickedByARocketsDirectHitDoesNotStopTheTick() {
+        BlastWorld b = kickingWorld();
+        b.hold("rocket_test", 1);
+        b.pull();
+        b.ticks(20);
+        assertEquals(1, b.w.platform.events(tw.sunlittown.ironroost.api.event.GunHitEvent.class).size());
+        assertEquals(0, b.guns().explosions().flyingCount());
+        assertTrue(b.blasts().isEmpty(), "their rocket vanishes without going off");
+    }
+
+    @Test
+    void aShooterKickedByTheirOwnHitFiresNothingMore() {
+        BlastWorld b = kickingWorld();
+        ItemStack gun = b.hold("twin", 1);
+        b.pull();
+        b.ticks(3);
+        assertEquals(1, b.w.platform.events(tw.sunlittown.ironroost.api.event.GunHitEvent.class).size());
+        assertEquals(9, b.w.port().read(gun).orElseThrow().stack().magazine(), "the one round fired is written");
+    }
+
     private void config(ReloadWorld r, String key, Object value) {
         try {
             java.io.File f = dir.resolve("config.yml").toFile();
