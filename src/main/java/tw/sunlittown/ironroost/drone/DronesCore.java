@@ -268,6 +268,7 @@ public final class DronesCore {
         if (running) {
             return;
         }
+        running = true; // from here stop() has something to undo, also when the rest of this fails
         StorageService storage = turrets.storage();
         store = new DroneStore(storage, platform::sync, platform.logger());
         store.onRefused(this::reread);
@@ -280,7 +281,6 @@ public final class DronesCore {
         stopUpkeep = platform.repeat(this::upkeep, 20);
         int autosave = turrets.settings() == null ? 5 : Math.max(1, turrets.settings().autosaveSeconds());
         stopAutosave = platform.repeat(this::saveAll, autosave * 20L);
-        running = true;
     }
 
     /** Puts every drone away and saves (before the turret part closes the storage). */

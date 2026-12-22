@@ -484,8 +484,8 @@ public final class GunsCore {
         if (running) {
             return;
         }
+        running = true; // first: stop() undoes a start that failed half way
         stopTick = platform.repeat(this::tick, 1);
-        running = true;
         port().alsoHit(e -> droneTag(e) != null); // bullets and blasts reach drone bodies (G07)
         port().passThrough((e, shooter) -> { // but a shooter's bullets fly through their own drone (G07 review)
             tw.sunlittown.ironroost.drone.DroneBodies.Tag t = shooter == null ? null : droneTag(e);

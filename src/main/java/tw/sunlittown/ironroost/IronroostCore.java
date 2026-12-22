@@ -97,11 +97,19 @@ public final class IronroostCore {
         clockTask = platform.repeat(clock::advance, 1);
         try {
             turrets.start();
-        } catch (RuntimeException e) {
+            startRest();
+        } catch (RuntimeException | Error e) {
+            running = false;
+            guns.stop();
+            drones.stop();
+            turrets.abortStart();
             clockTask.run();
             clockTask = null;
             throw e;
         }
+    }
+
+    private void startRest() {
         drones.start();
         guns.start();
         running = true;

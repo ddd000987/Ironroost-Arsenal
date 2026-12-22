@@ -91,4 +91,22 @@ class PlaceholderTest {
         assertEquals("2", v.value(ann.id, "gun_durability"));
         assertEquals("67", v.value(ann.id, "gun_durability_percent"));
     }
+
+    @Test
+    void anotherThreadNeverReadsTheInventory() {
+        ReloadWorld r = new ReloadWorld(dir);
+        PlaceholderValues v = new PlaceholderValues(r.w.core);
+        r.hold("rifle");
+        r.ammo("rifle-round", 12);
+        r.w.platform.offMain = true;
+        r.w.platform.holdSync = true;
+        assertEquals("", v.value(r.ann.id, "gun_ammo_available"), "nothing counted yet");
+        assertEquals("", v.value(r.ann.id, "gun_ammo_available"));
+        assertEquals(1, r.w.platform.heldSync.size(), "one count waits for the main thread, not one per question");
+
+        r.w.platform.offMain = false;
+        r.w.platform.runHeldSync();
+        r.w.platform.offMain = true;
+        assertEquals("12", v.value(r.ann.id, "gun_ammo_available"), "counted on the main thread");
+    }
 }

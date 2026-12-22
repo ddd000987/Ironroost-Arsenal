@@ -232,6 +232,9 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     public InputStream resource(String path) { return FakePlatform.class.getClassLoader().getResourceAsStream(path); }
 
     public Runnable repeat(Runnable task, long periodTicks) {
+        if (periodTicks == refusedRepeatPeriod) {
+            throw new IllegalStateException("scheduler refused the task");
+        }
         repeating.add(task);
         repeatPeriods.add(periodTicks);
         return () -> {
@@ -276,7 +279,14 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
         run.forEach(Runnable::run);
     }
 
-    public boolean isMainThread() { return true; }
+    /** When true, the caller counts as another thread (a scoreboard plugin asking from its own). */
+    public boolean offMain;
+    /** A repeating task with this period can't be scheduled (to make a start fail half way). */
+    public long refusedRepeatPeriod = -1;
+    /** When true, the drone bodies can't be looked through, so the drone part fails to start. */
+    public boolean failDroneStart;
+
+    public boolean isMainThread() { return !offMain; }
     public Player player(UUID id) { return players.get(id); }
     public Player player(String name) {
         return players.values().stream().filter(p -> p.getName().equalsIgnoreCase(name)).findFirst().orElse(null);
@@ -393,6 +403,7 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
 
     /** Drone bodies kept in a list: they move where the plugin moves them; a test can make them vanish. */
     public static final class FakeBodies implements tw.sunlittown.ironroost.drone.DroneBodies {
+        java.util.function.BooleanSupplier failStart = () -> false;
         public final List<FakeBody> spawned = new ArrayList<>();
         public boolean failSpawn;
         /** Lines between two points that a block stands on (checked by the pursuit's path check). */
@@ -422,6 +433,9 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
             return null;
         }
         public int removeStray(java.util.function.BiPredicate<UUID, Long> alive) {
+            if (failStart.getAsBoolean()) {
+                throw new IllegalStateException("drone bodies broke");
+            }
             int n = 0;
             for (FakeBody b : spawned) {
                 if (b.valid && !alive.test(b.tag.unitId(), b.tag.generation())) { b.valid = false; n++; }
@@ -456,6 +470,7 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     }
 
     public final FakeBodies bodies = new FakeBodies();
+    { bodies.failStart = () -> failDroneStart; }
     /** Gun items and players' hands for the guns. */
     public final tw.sunlittown.ironroost.testkit.FakeGunPort guns = new tw.sunlittown.ironroost.testkit.FakeGunPort();
     public tw.sunlittown.ironroost.gun.GunPort guns() { return guns; }

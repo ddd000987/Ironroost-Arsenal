@@ -69,6 +69,8 @@ public final class PlaceholderValues {
     private final Map<UUID, Total> totals = new ConcurrentHashMap<>();
     private final Set<UUID> counting = ConcurrentHashMap.newKeySet();
     private final Map<String, Cached> cache = new ConcurrentHashMap<>();
+    /** Values another thread asked for that the main thread hasn't made yet. */
+    private final Set<String> asked = ConcurrentHashMap.newKeySet();
 
     public PlaceholderValues(IronroostCore core) {
         this.core = core;
@@ -151,14 +153,16 @@ public final class PlaceholderValues {
         return switch (key) {
             case "gun" -> type.id();
             case "gun_name" -> cached("gun_name|" + type.id(), TEXT_MILLIS, () -> Lang.plain(guns.name(type)));
-            case "gun_ammo_left" -> String.valueOf(thrown ? (online == null ? 0 : guns.port().amountAt(online, held.slot()))
-                    : stack.magazine());
+            case "gun_ammo_left" -> thrown
+                    ? fromMainThread("gun_ammo_left|" + player + "|" + type.id() + "|" + held.slot(), 0,
+                            () -> String.valueOf(online == null ? 0 : guns.port().amountAt(online, held.slot())))
+                    : String.valueOf(stack.magazine());
             case "gun_magazine" -> String.valueOf(thrown ? 1 : type.reload().magazine());
             case "gun_ammo_type" -> stack.ammoId().isEmpty() ? "" : cached("gun_ammo_type|" + stack.ammoId(), TEXT_MILLIS, () -> {
                 var kind = core.turrets().ammo().catalog().get(stack.ammoId());
                 return kind == null ? "" : Lang.plain(guns.shop().ammoName(kind));
             });
-            case "gun_ammo_available" -> cached("gun_ammo_available|" + player + "|" + type.id() + "|" + stack.ammoId() + "|"
+            case "gun_ammo_available" -> fromMainThread("gun_ammo_available|" + player + "|" + type.id() + "|" + stack.ammoId() + "|"
                     + (stack.magazine() > 0), AVAILABLE_MILLIS, () -> available(guns, type, stack, online));
             case "gun_reloading" -> String.valueOf(held.holder().reloading());
             case "gun_mode" -> cached("gun_mode|" + stack.mode().key(), TEXT_MILLIS,
@@ -246,6 +250,29 @@ public final class PlaceholderValues {
         }
         cache.put(key, new Cached(now, value));
         return value;
+    }
+
+    /**
+     * A value that looks into the player's inventory or asks the economy, which only the main thread may do. Asked
+     * there, it is made at most once per {@code millis}. Another thread gets the last one made (empty before the first)
+     * and, when that is old, has the main thread make a new one.
+     */
+    private String fromMainThread(String key, long millis, java.util.function.Supplier<String> make) {
+        if (core.platform().isMainThread()) {
+            return cached(key, millis, make);
+        }
+        Cached c = cache.get(key);
+        if ((c == null || core.platform().nowMillis() - c.at() >= AVAILABLE_MILLIS) && asked.add(key)) {
+            core.platform().sync(() -> {
+                try {
+                    cached(key, millis, make);
+                } finally {
+                    asked.remove(key);
+                }
+            });
+            c = cache.get(key);
+        }
+        return c == null ? "" : c.value();
     }
 
     /** Whole numbers without a decimal point; others with one decimal (health can be 12.5). */

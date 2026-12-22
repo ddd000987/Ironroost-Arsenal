@@ -358,6 +358,15 @@ public final class TurretsCore {
         } catch (StorageException e) {
             throw new IllegalStateException(e.getMessage(), e);
         }
+        try {
+            startWithStorage(files);
+        } catch (RuntimeException | Error e) {
+            abortStart();
+            throw e;
+        }
+    }
+
+    private void startWithStorage(Loaded files) {
         store = new TurretStore(storage, platform::sync, platform.logger());
         store.onReloaded(this::reloadedFromDatabase);
         service.waitingForDatabase = id -> store != null && store.rereading(id);
@@ -393,9 +402,6 @@ public final class TurretsCore {
             importOldFile(loadProblems);
             loaded = store.load(loadProblems);
         } catch (StorageException e) {
-            storage.close();
-            storage = null;
-            store = null;
             throw new IllegalStateException(e.getMessage(), e);
         }
         for (Turret t : loaded) {
@@ -546,6 +552,23 @@ public final class TurretsCore {
      * there was no reload yet).
      */
     public List<String> reloadErrors() { return reloadErrors; }
+
+    /**
+     * Undoes a start that failed, here or in a later part of the plugin: stops the loops and closes the database. The
+     * turrets in memory aren't written, since they may be only partly read.
+     */
+    public void abortStart() {
+        stopTasks();
+        stopStorage.run();
+        stopStorage = () -> { };
+        displays.clear();
+        heads.clear();
+        if (storage != null) {
+            storage.close();
+            storage = null;
+        }
+        store = null;
+    }
 
     /** Stops the loops, writes every change still waiting to the database and closes it. */
     public void stop() {
