@@ -32,7 +32,7 @@ manages the trusted list, loads ammo, upgrades and repairs it. Drones fly beside
 nearby targets with the same ammo and targeting rules. Since 1.1.0, players can also carry guns, grenades, a knife and
 stims that use the same ammo and protection rules.
 
-**Status: 1.1.0, adds guns.** Everything of 1.0.0 is still there, now with more than 1,380 automated tests. Only part
+**Status: 1.1.0, adds guns.** Everything of 1.0.0 is still there, now with more than 1,500 automated tests. Only part
 of it has been tried on a real server so far, and the guns not yet (see [Known limits](#known-limits)), so try it on a
 test server before a live one.
 
@@ -1084,6 +1084,8 @@ things. There is no API for adding turret weapons yet. The full reference, with 
 
 ## Known limits
 
+- The 1.1.0 fixes to turrets, drones and storage and the new drone hit and destruction effects were only tested
+  automatically, not yet on a real server.
 - The guns (1.1.0) were only tested automatically on a simulated server, not yet on a real one: how they look, sound
   and feel in the game, the resource pack on real clients, PacketEvents zooming, HuskSync between servers and the
   server's speed with many players firing. The checklists are in `docs/real-server-test-g04.md` to `-g08.md`, and

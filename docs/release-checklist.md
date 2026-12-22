@@ -1,16 +1,17 @@
 # Release checklist (1.1.0)
 
-The checklist before a release, filled in for Ironroost 1.1.0 on 2026-12-21 (gun plan G08d). The 1.0.0 checklist is
+The checklist before a release, filled in for Ironroost 1.1.0 on 2026-12-21 (gun plan G08d) and updated on
+2026-12-22 after the audit fixes. The 1.0.0 checklist is
 in the history of this file (`git log docs/release-checklist.md`).
 `[x]` is done and checked, `[~]` is done in part (what is missing is written next to it), `[ ]` is not done.
 
 - [x] **Version.** `pom.xml` is `1.1.0`; `plugin.yml` takes it from `${project.version}`;
   `ReleaseChecksTest#theVersionIsFilledIn` accepts only `x.y.z` again (the `-SNAPSHOT` allowance of the gun work is
   gone). Both READMEs say 1.1.0 in the title and the install step.
-- [x] **Clean build.** `mvn -B clean verify` with JDK 25: exit 0, 1,433 tests, 0 failures, 0 errors, 0 skipped. With
-  `-Pmysql` against MariaDB 10.11.14: 1,490 tests, all passing. MySQL 8 was not run for this release (it was for 1.0.0;
+- [x] **Clean build.** `mvn -B clean verify` with JDK 25: exit 0, 1,521 tests, 0 failures, 0 errors, 0 skipped. With
+  `-Pmysql` against MariaDB 10.11.14: 1,584 tests, all passing. MySQL 8 was not run for this release (it was for 1.0.0;
   guns keep nothing in the database).
-- [x] **The jar.** `Ironroost-1.1.0.jar` (1,661,146 bytes, 901 entries) has one `plugin.yml` (version `1.1.0`, main
+- [x] **The jar.** `Ironroost-1.1.0.jar` (1,683,877 bytes, 907 entries) has one `plugin.yml` (version `1.1.0`, main
   `tw.sunlittown.ironroost.IronroostPlugin`, softdepend Vault, Towny, WorldGuard, Lands, GriefPrevention,
   PlaceholderAPI, packetevents; loadbefore HuskSync), only `tw/sunlittown/**` classes, and the bundled files
   (`config.yml`, `ammo.yml`, `menus.yml`, `gun-hitboxes.yml`, `lang/`, `weapons/`, `turrets/`, `drones/`, 17 entries
@@ -20,7 +21,8 @@ in the history of this file (`git log docs/release-checklist.md`).
   PlaceholderAPI, database drivers, test classes or stand-ins.
 - [x] **Resource pack credits.** Every file of the pack is listed in `resourcepack/CREDITS.md` (`AssetCreditsTest`).
 - [x] **The resource pack.** `Ironroost-pack-1.1.0.zip` is the zip the plugin builds with the default settings
-  (written by `G04ReviewTest` with `-Dironroost.dumpPack`): 89 files, 37 state models (`*_aim`, `*_empty`,
+  (written by `G04ReviewTest` with `-Dironroost.dumpPack`; built again after the audit
+  fixes, same bytes): 89 files, 37 state models (`*_aim`, `*_empty`,
   `*_reload`, `*_sprint`), SHA-1 `0e595227e4ea68dccd59f05b6869ac68e6ccbb56`, the same bytes as the last pack the gun
   work exported.
 - [~] **Every acceptance case has a result.** `docs/acceptance-1.1.md` maps V01 to V16 to tests. Not verified (they

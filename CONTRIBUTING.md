@@ -20,10 +20,10 @@ Some machines default to an older JDK: point `JAVA_HOME` at JDK 25 before runnin
 
 ## Tests
 
-`mvn test` runs only the tests (1,437 at the time of writing). They run on a simulated server
+`mvn test` runs only the tests (1,521 at the time of writing). They run on a simulated server
 (`testkit/FakePlatform`), not a real Paper server, with SQLite in a temporary folder.
 
-The tests tagged `mysql` (57 at the time of writing) need a real MySQL or MariaDB server and only run with
+The tests tagged `mysql` (63 at the time of writing) need a real MySQL or MariaDB server and only run with
 `mvn -Pmysql test`. They read the server from environment variables and make their own tables with a random prefix,
 dropping them afterwards:
 
