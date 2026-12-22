@@ -77,6 +77,12 @@ public final class TurretService {
         return true;
     }
 
+    /**
+     * True while a turret waits for the database's newer version of itself: what is changed on it now is thrown
+     * away, so nothing may be bought for it.
+     */
+    public java.util.function.Predicate<java.util.UUID> waitingForDatabase = id -> false;
+
     /** How a turret was taken down. */
     public enum Removal {
         /** With the menu's remove button: things go to the player. */

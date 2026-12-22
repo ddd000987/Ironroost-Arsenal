@@ -38,7 +38,8 @@ public final class RepairService {
         RECENTLY_HIT("repair.recently-hit"),
         PAYMENT_UNAVAILABLE("repair.payment-unavailable"),
         CANT_AFFORD("repair.cant-afford"),
-        UNKNOWN_TYPE("repair.unknown-type");
+        UNKNOWN_TYPE("repair.unknown-type"),
+        BUSY("ammo.busy");
 
         public final String langKey;
 
@@ -166,6 +167,9 @@ public final class RepairService {
         }
         if (health.damageTaken(t) <= 0.0001) {
             return Denial.FULL;
+        }
+        if (service.waitingForDatabase.test(t.id())) {
+            return Denial.BUSY;
         }
         boolean admin = service.isAdmin(p);
         if (!admin && !p.hasPermission(PERM_REPAIR)) {

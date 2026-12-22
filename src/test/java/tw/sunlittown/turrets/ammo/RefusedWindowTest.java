@@ -173,6 +173,16 @@ class RefusedWindowTest {
     }
 
     @Test
+    void nothingIsBoughtForATurretDuringTheWindow() throws Exception {
+        changedElsewhere(32);
+        refusedSaveNotAppliedYet();
+        t.core.storage().queue().drain(true);
+        assertFalse(t.core.upgrades().upgrade(bob.player, turret));
+        assertEquals(1, turret.level());
+        assertFalse(t.core.ammo().setByCommand(turret, 640));
+    }
+
+    @Test
     void aRemovalThatItselfIsRefusedGivesOnlyWhatTheDatabaseHas() throws Exception {
         changedElsewhere(32);
         t.core.service().pickUp(bob.player, turret);

@@ -37,7 +37,8 @@ public final class UpgradeService {
         LEVEL_PERMISSION("upgrade.level-permission"),
         CANT_AFFORD("upgrade.cant-afford"),
         PAYMENT_UNAVAILABLE("upgrade.payment-unavailable"),
-        UNKNOWN_TYPE("upgrade.unknown-type");
+        UNKNOWN_TYPE("upgrade.unknown-type"),
+        BUSY("ammo.busy");
 
         public final String langKey;
 
@@ -160,6 +161,9 @@ public final class UpgradeService {
         }
         if (t.level() >= type.maxLevel()) {
             return Denial.MAX_LEVEL;
+        }
+        if (service.waitingForDatabase.test(t.id())) {
+            return Denial.BUSY;
         }
         boolean admin = service.isAdmin(p);
         if (!admin && !p.hasPermission(PERM_UPGRADE)) {

@@ -622,6 +622,9 @@ public final class AmmoService {
      * false while the turret is firing.
      */
     public boolean setByCommand(Turret t, long rounds) {
+        if (barrier.rereading(t.id())) {
+            return false; // it would be dropped with the database's version
+        }
         TurretType type = types.get(t.typeId());
         boolean done = AmmoLedger.setTotal(t.ammoAccount(), rounds, rules(type), catalog);
         if (done) {

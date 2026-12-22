@@ -360,6 +360,7 @@ public final class TurretsCore {
         }
         store = new TurretStore(storage, platform::sync, platform.logger());
         store.onReloaded(this::reloadedFromDatabase);
+        service.waitingForDatabase = id -> store != null && store.rereading(id);
         ammo.setBarrier(new AmmoService.SaveBarrier() {
             public boolean failing(java.util.UUID unitId) {
                 StorageService s = storage;
