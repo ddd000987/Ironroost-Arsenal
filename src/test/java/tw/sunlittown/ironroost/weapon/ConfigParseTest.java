@@ -106,6 +106,20 @@ class ConfigParseTest {
     }
 
     @Test
+    void aUnitsAmmoChoiceReplacesTheWeaponsOtherOne() {
+        Map<String, WeaponDef> w = weapons("machine_gun.yml", MACHINE_GUN_WEAPON);
+        TurretType all = turrets(w, null, "mg.yml", MG_TURRET + "ammo:\n  accept-all: true\n").get("mg_example");
+        assertTrue(all.section().getBoolean("ammo.accept-all"));
+        assertFalse(all.section().contains("ammo.items"), "the weapon's list is replaced");
+
+        Map<String, WeaponDef> any = weapons("machine_gun.yml",
+                MACHINE_GUN_WEAPON.replace("items: [light]", "accept-all: true"));
+        TurretType listed = turrets(any, null, "mg.yml", MG_TURRET + "ammo:\n  items: [arrow]\n").get("mg_example");
+        assertFalse(listed.section().getBoolean("ammo.accept-all"), "the weapon's accept-all is replaced");
+        assertEquals(List.of("arrow"), listed.section().getStringList("ammo.items"));
+    }
+
+    @Test
     void theExampleFilesOfSection63Read() {
         Map<String, WeaponDef> w = weapons("machine_gun.yml", MACHINE_GUN_WEAPON);
         assertEquals(List.of(), problems);

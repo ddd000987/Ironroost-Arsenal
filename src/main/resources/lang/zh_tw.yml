@@ -155,7 +155,7 @@ menu:
     ammo:
       name: "<white>彈藥：<total>/<max>"
       lore:
-        - "<gray>每打一個目標用 <white><per_shot></white> 發。"
+        - "<gray>每射擊一個目標用 <white><per_shot></white> 發。"
         - "<gray>點一下放入或拿出彈藥。"
     back:
       name: "<gray>返回"
@@ -212,7 +212,7 @@ menu:
     info:
       name: "<white>彈藥：<total>/<max>"
       lore:
-        - "<gray>每打一個目標用 <white><per_shot></white> 發。"
+        - "<gray>每射擊一個目標用 <white><per_shot></white> 發。"
         - "<gray>點下面的彈藥，或點自己背包裡的彈藥放進去。"
         - "<dark_gray>第 <page>/<pages> 頁"
       infinite:

@@ -154,7 +154,7 @@ menu:
     ammo:
       name: "<white>Ammo: <total>/<max>"
       lore:
-        - "<gray>Uses <white><per_shot></white> per target hit."
+        - "<gray>Uses <white><per_shot></white> per target it fires at."
         - "<gray>Click to put ammo in or take it out."
     back:
       name: "<gray>Back"
@@ -211,7 +211,7 @@ menu:
     info:
       name: "<white>Ammo: <total>/<max>"
       lore:
-        - "<gray>Uses <white><per_shot></white> per target hit."
+        - "<gray>Uses <white><per_shot></white> per target it fires at."
         - "<gray>Click ammo below, or ammo in your own inventory, to put it in."
         - "<dark_gray>Page <page>/<pages>"
       infinite:

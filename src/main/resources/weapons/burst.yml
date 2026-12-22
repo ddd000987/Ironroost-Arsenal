@@ -28,7 +28,7 @@ ammo:
     - spectral
     - shell
     - light
-  # Rounds used per target hit
+  # Rounds used for each target shot at (a miss costs them too)
   rounds-per-shot: 1
 
 # Shot effects. particle NONE = no particles; a sound of "" = no sound.

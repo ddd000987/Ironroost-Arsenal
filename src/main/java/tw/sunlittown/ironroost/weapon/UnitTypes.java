@@ -64,7 +64,24 @@ public final class UnitTypes {
             copy(weapon.section(), out, true);
         }
         copy(unit, out, false);
+        chooseAmmo(unit, out);
         return out;
+    }
+
+    /**
+     * {@code ammo.items} and {@code ammo.accept-all} are two ways to say which ammo is taken: the one the unit file
+     * sets replaces the other one of the weapon, so they don't end up together.
+     */
+    private static void chooseAmmo(ConfigurationSection unit, MemoryConfiguration out) {
+        ConfigurationSection ammo = unit.getConfigurationSection("ammo");
+        if (ammo == null) {
+            return;
+        }
+        if (ammo.getBoolean("accept-all", false) && !ammo.contains("items")) {
+            out.set("ammo.items", null);
+        } else if (!ammo.getStringList("items").isEmpty() && !ammo.contains("accept-all")) {
+            out.set("ammo.accept-all", null);
+        }
     }
 
     private static void copy(ConfigurationSection from, MemoryConfiguration to, boolean fromWeapon) {
