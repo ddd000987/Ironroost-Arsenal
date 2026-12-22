@@ -42,8 +42,10 @@ public final class GunHolder {
     private int actionShots;         // (G03) shots since the pump or lever was last worked
     /** (G03) Guns whose action is open (a slide locked back, a reload stopped half way); memory only. Shared by both hands. */
     private final Set<UUID> actionOpen;
-    /** (G07b) The tick each gun last fired, in either hand: shared, so moving a gun to the other hand can't skip its delay. */
-    private final Map<UUID, Long> lastShotOf;
+    /** (G07b) The tick from which each gun may fire again, in either hand: shared, so moving a gun can't skip its delay. */
+    private final Map<UUID, Long> readyOf;
+    /** This hand's shots that may still hold up another gun: the gun's delay in ticks → the last tick it was fired. */
+    private final Map<Integer, Long> shotsWithDelay = new java.util.HashMap<>();
     private String shownState;       // (G07b) the state model shown on the gun in hand, "" = none, null = not known
     private boolean firing;          // the shoot key is held on an automatic gun (G02)
     private long lastShotTick = Long.MIN_VALUE;
@@ -79,7 +81,7 @@ public final class GunHolder {
         this.cache = new LinkedHashMap<>();
         this.dirty = new java.util.LinkedHashSet<>();
         this.actionOpen = new java.util.HashSet<>();
-        this.lastShotOf = new java.util.HashMap<>();
+        this.readyOf = new java.util.HashMap<>();
     }
 
     /**
@@ -94,7 +96,7 @@ public final class GunHolder {
         this.cache = main.cache;
         this.dirty = main.dirty;
         this.actionOpen = main.actionOpen;
-        this.lastShotOf = main.lastShotOf;
+        this.readyOf = main.readyOf;
     }
 
     public UUID player() {
@@ -162,10 +164,6 @@ public final class GunHolder {
         this.slot = slot;
         this.equippedAt = tick;
         resetActivity();
-        Long fired = lastShotOf.get(stack.gunId());
-        if (fired != null && (lastShotTick == Long.MIN_VALUE || fired > lastShotTick)) {
-            lastShotTick = fired; // the gun fired in the other hand a moment ago: its delay still counts (G07b)
-        }
         shownState = null;    // not known: the item may carry a state model from before
         remember(stack, unwritten);
     }
@@ -296,14 +294,40 @@ public final class GunHolder {
     public boolean firing() { return firing; }
     public void setFiring(boolean on) { this.firing = on; }
     public long lastShotTick() { return lastShotTick; }
-    public void setLastShotTick(long tick) {
+    public void setLastShotTick(long tick) { this.lastShotTick = tick; }
+
+    /** The gun in hand was fired: {@code delay} is the ticks it takes before it fires again. */
+    void shot(long tick, int delay) {
         this.lastShotTick = tick;
+        if (delay <= 0) {
+            return;
+        }
+        shotsWithDelay.entrySet().removeIf(e -> e.getValue() + e.getKey() <= tick);
+        shotsWithDelay.put(delay, tick);
         if (gunId != null) {
-            lastShotOf.put(gunId, tick);
-            if (lastShotOf.size() > 32) {
-                lastShotOf.values().removeIf(t -> t < tick - 1200); // no delay lasts a minute
+            readyOf.merge(gunId, tick + delay, Math::max);
+            if (readyOf.size() > 32) {
+                readyOf.values().removeIf(t -> t <= tick);
             }
         }
+    }
+
+    /**
+     * Whether the gun in hand, which takes {@code delay} ticks between its own shots, may fire: its own delay is over,
+     * and every other shot of this hand is at least the shorter of the two delays ago. So changing guns neither skips a
+     * slow gun's delay nor puts it on a quick one.
+     */
+    boolean ready(int delay, long now) {
+        Long own = gunId == null ? null : readyOf.get(gunId);
+        if (own != null && now < own) {
+            return false;
+        }
+        for (Map.Entry<Integer, Long> e : shotsWithDelay.entrySet()) {
+            if (now - e.getValue() < Math.min(e.getKey(), delay)) {
+                return false;
+            }
+        }
+        return true;
     }
     public long lastShootPress() { return lastShootPress; }
     public void setLastShootPress(long tick) { this.lastShootPress = tick; }

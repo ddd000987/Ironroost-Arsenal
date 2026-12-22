@@ -83,8 +83,7 @@ public final class GunScoping {
             return; // a reload zooms out (WeaponMechanics), so it can't be started either
         }
         long now = use.tick();
-        int delay = use.type().shoot().fire().delayTicks();
-        if (s.unscopeAfterShot() && delay > 0 && h.lastShotTick() != Long.MIN_VALUE && now - h.lastShotTick() < delay) {
+        if (s.unscopeAfterShot() && !h.ready(GunFiring.delay(use.type().shoot().fire(), use.stack().mode()), now)) {
             return; // the shot just zoomed out; wait for the gun to be ready again
         }
         h.setZoomStep(1);

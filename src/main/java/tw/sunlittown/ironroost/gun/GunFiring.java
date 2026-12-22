@@ -150,12 +150,12 @@ public final class GunFiring {
         }
         switch (use.stack().mode()) {
             case SEMI -> {
-                if (delayPassed(h, fire, now)) {
+                if (h.ready(delay(fire, FireMode.SEMI), now)) {
                     fireShot(use.player(), h, use.type(), now);
                 }
             }
             case BURST -> {
-                if (h.burstLeft() > 0 || !delayPassed(h, fire, now)) {
+                if (h.burstLeft() > 0 || !h.ready(delay(fire, FireMode.BURST), now)) {
                     return;
                 }
                 if (fireShot(use.player(), h, use.type(), now) && fire.burstShots() > 1) {
@@ -164,7 +164,8 @@ public final class GunFiring {
             }
             case AUTO -> {
                 h.setLastShootPress(now);
-                if (!h.firing()) {
+                // not ready yet: a key still held sends another press, which starts it
+                if (!h.firing() && h.ready(delay(fire, FireMode.AUTO), now)) {
                     h.setFiring(true);
                     h.setAutoTick(0);
                     autoTick(use.player(), h, use.type(), now);
@@ -173,8 +174,12 @@ public final class GunFiring {
         }
     }
 
-    private static boolean delayPassed(GunHolder h, FireSpec fire, long now) {
-        return h.lastShotTick() == Long.MIN_VALUE || now - h.lastShotTick() >= fire.delayTicks();
+    /**
+     * The ticks a gun takes between two of its own shots in a mode: {@code delay-between-shots}, or for an automatic gun
+     * the shortest gap of its {@code shots-per-second}.
+     */
+    static int delay(FireSpec fire, FireMode mode) {
+        return mode == FireMode.AUTO ? 20 / fire.shotsPerSecond() : fire.delayTicks();
     }
 
     /** One tick: held automatic guns and bursts fire, and the bullets in the air move. */
@@ -345,7 +350,7 @@ public final class GunFiring {
                 p.sendActionBar(core.lang().get("gun.broke", "gun", core.name(type)));
             }
         }
-        h.setLastShotTick(now);
+        h.shot(now, delay(fireSpec, stack.mode()));
         core.reloading().afterShot(p, h, type, now); // a pump or bolt is worked, a slide locks open on the last round
         tw.sunlittown.ironroost.gun.shoot.RecoilSpec kick = type.part(tw.sunlittown.ironroost.gun.shoot.RecoilSpec.class);
         if (kick != null) {
