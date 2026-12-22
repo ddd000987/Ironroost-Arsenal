@@ -177,6 +177,11 @@ public final class GunHolder {
         shownState = null;
     }
 
+    /** Ends everything this hand's gun was doing; the gun stays in hand (guns switched off). */
+    void rest() {
+        resetActivity();
+    }
+
     private void resetActivity() {
         zoomStep = 0;
         reloading = false;

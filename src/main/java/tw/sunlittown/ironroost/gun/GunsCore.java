@@ -454,6 +454,13 @@ public final class GunsCore {
             firing.stopAll(); // bullets would otherwise hang in the air: the tick leaves guns alone while they're off
             explosions.stopAll();
             scoping.endAll();
+            for (GunHolder h : holders.values()) {
+                Player p = platform.player(h.player());
+                if (p != null) {
+                    writeBack(p); // nothing is written back while guns are off
+                }
+                h.hands().forEach(GunHolder::rest); // no reload or burst carries over to when they're on again
+            }
         }
         for (GunType t : types.values()) {
             platform.declarePermission(t.permission(), "Use the " + t.id() + " gun");
@@ -928,8 +935,11 @@ public final class GunsCore {
             return false;
         }
         h.droppedGun(tick);
+        UUID kept = stack.gunId();
         nextTick.add(() -> {
-            if (platform.player(p.getUniqueId()) != null) {
+            // only for the gun Q was pressed on: after a quick slot change the key must not reload the next one
+            if (platform.player(p.getUniqueId()) != null
+                    && port().held(p, Hand.MAIN).filter(s -> s.gunId().equals(kept)).isPresent()) {
                 input(p, GunTrigger.Key.DROP);
             }
         });
@@ -1044,6 +1054,7 @@ public final class GunsCore {
                 dropped.add(r.stack().gunId());
             });
         }
+        clearStates(p); // a gun that stays (keepInventory, a grave plugin) keeps no state model either
         // the inventory too, before memory forgets the dropped guns: a grave plugin may take the items from there (R2)
         writeBack(p);
         dropped.forEach(h::forget);
@@ -1111,6 +1122,9 @@ public final class GunsCore {
      * working its action, else aimed, else empty, else carried sprinting; "" for none.
      */
     String stateOf(Player p, GunHolder h, GunType type) {
+        if (p.isDead()) {
+            return ""; // a kept gun is taken in hand again while its owner is dead
+        }
         if (h.job() != null) {
             return "reload";
         }

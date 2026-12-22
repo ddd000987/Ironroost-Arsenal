@@ -304,8 +304,8 @@ public final class GunReloading {
                 return 0;
             }
             double asked = pouch.price(n * r.moneyPerRound());
-            if (asked > pouch.balance(p) && n > 1) {
-                n--; // rounding up made the price more than they have: one round less
+            while (asked > pouch.balance(p) && n > 1) {
+                n--; // rounding up made the price more than they have: fewer rounds (whole amounts may take many off)
                 asked = pouch.price(n * r.moneyPerRound());
             }
             double paid = pouch.takeMoney(p, asked);

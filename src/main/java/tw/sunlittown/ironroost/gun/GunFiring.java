@@ -24,6 +24,7 @@ import tw.sunlittown.ironroost.gun.shoot.Spread;
 import tw.sunlittown.ironroost.hooks.ProtectionHooks;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -183,8 +184,8 @@ public final class GunFiring {
     }
 
     /** One tick: held automatic guns and bursts fire, and the bullets in the air move. */
-    void tick(Iterable<? extends Player> online, long now) {
-        for (Player p : online) {
+    void tick(Collection<? extends Player> online, long now) {
+        for (Player p : List.copyOf(online)) { // a shot may get someone kicked, which changes the server's list
             GunHolder mainHand = core.holderIfAny(p.getUniqueId());
             if (mainHand == null) {
                 continue;

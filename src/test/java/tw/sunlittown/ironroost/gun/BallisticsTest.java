@@ -126,6 +126,32 @@ class BallisticsTest {
     }
 
     @Test
+    void aShooterRemovedWhileTheirBulletsMoveDoesNotStopTheOthers() {
+        BulletFlights<String> f = new BulletFlights<>(5);
+        java.util.UUID kicked = java.util.UUID.randomUUID();
+        List<String> moved = new ArrayList<>();
+        List<String> gone = new ArrayList<>();
+        BulletFlights.Events<String> ev = new BulletFlights.Events<>() {
+            public void moved(Bullet<String> b, Bullet.Step step) {
+                moved.add(b.shot());
+                if (b.shot().equals("a1")) {
+                    f.removeShooter(kicked, this); // as a kick in the middle of the tick does
+                }
+            }
+            public void hit(Bullet<String> b, BulletHit hit, double distance) { }
+            public void gone(Bullet<String> b) { gone.add(b.shot()); }
+        };
+        ProjectileSpec s = spec(20, 0, 1, 1, 600);
+        java.util.UUID other = java.util.UUID.randomUUID();
+        f.launch(new Bullet<>(1, Mocks.WORLD, kicked, new Vector(), new Vector(1, 0, 0), s, "a1"), ev);
+        f.launch(new Bullet<>(2, Mocks.WORLD, kicked, new Vector(), new Vector(1, 0, 0), s, "a2"), ev);
+        f.launch(new Bullet<>(3, Mocks.WORLD, other, new Vector(), new Vector(1, 0, 0), s, "b1"), ev);
+        f.tick(BulletWorld.EMPTY, ev);
+        assertEquals(List.of("a1", "b1"), moved);
+        assertEquals(List.of("a1", "a2"), gone.stream().filter(g -> g.startsWith("a")).toList(), "each reported gone once");
+    }
+
+    @Test
     void theLimitInConfigIsUsed() {
         ShotWorld s = new ShotWorld(dir);
         assertEquals(200, s.w.guns().firing().flights().max());

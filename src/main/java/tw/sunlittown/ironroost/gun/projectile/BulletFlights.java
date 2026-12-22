@@ -3,7 +3,6 @@ package tw.sunlittown.ironroost.gun.projectile;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
-import java.util.Iterator;
 import java.util.List;
 
 /**
@@ -95,24 +94,28 @@ public final class BulletFlights<S> {
 
     /** Moves every bullet one tick, then lets waiting bullets fly where there is room. */
     public void tick(BulletWorld world, Events<S> events) {
-        Iterator<Bullet<S>> it = flying.iterator();
         List<Bullet<S>> done = new ArrayList<>();
-        while (it.hasNext()) {
-            Bullet<S> b = it.next();
+        // a copy: a hit may get its shooter kicked (or make someone fire), which changes the list while it is walked
+        for (Bullet<S> b : List.copyOf(flying)) {
+            if (!flying.contains(b)) {
+                continue; // removed meanwhile
+            }
             Bullet.Step step;
             try {
                 step = b.tick(world);
             } catch (RuntimeException e) {
-                it.remove();
+                flying.remove(b);
                 done.add(b);
                 continue;
             }
             events.moved(b, step);
             for (Bullet.Passed passed : step.passed()) {
                 events.hit(b, passed.hit(), passed.distance(), passed.damageScale()); // went through it (G07)
+                if (!flying.contains(b)) {
+                    break;
+                }
             }
-            if (step.over()) {
-                it.remove();
+            if (step.over() && flying.remove(b)) {
                 done.add(b);
                 if (step.hit() != null) {
                     events.hit(b, step.hit(), b.travelled(), b.damageScale());
