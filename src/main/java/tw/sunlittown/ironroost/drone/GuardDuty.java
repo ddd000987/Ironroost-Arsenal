@@ -141,7 +141,7 @@ public final class GuardDuty implements Listener {
         List<LivingEntity> out = new ArrayList<>();
         for (UUID id : memory.foes(owner, since())) {
             LivingEntity e = core.platform().living(id);
-            if (e == null || e.isDead() || !e.isValid() || !Flight.sameWorld(muzzle, e.getLocation())) {
+            if (e == null || e.isDead() || !e.isValid() || !Worlds.same(muzzle, e.getLocation())) {
                 memory.forget(owner, id); // gone, or left this world
                 continue;
             }

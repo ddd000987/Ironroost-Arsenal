@@ -101,14 +101,6 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     /** The level stored on turret items. */
     public final Map<ItemStack, Integer> itemLevels = new IdentityHashMap<>();
     public final List<String> sounds = new ArrayList<>();
-    /** Players a vanish plugin hides. */
-    public final Set<UUID> vanished = new HashSet<>();
-
-    @Override
-    public boolean hiddenFrom(Player viewer, Player target) {
-        return vanished.contains(target.getUniqueId());
-    }
-
     /** API events called (newest last), and listeners a test (or a test plugin) added. */
     public final List<org.bukkit.event.Event> events = new ArrayList<>();
     public final List<java.util.function.Consumer<org.bukkit.event.Event>> eventListeners = new ArrayList<>();
@@ -209,6 +201,7 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     public FakePlatform(Path dataFolder) {
         this.dataFolder = dataFolder;
         BurstTurret.install(dataFolder);
+        TestDrones.install(dataFolder);
         logger.setParent(SHARED_LOGGER);
         logger.setUseParentHandlers(true);
         logger.addHandler(new java.util.logging.Handler() {
@@ -448,18 +441,6 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
             return b;
         }
         public boolean clearPath(Location from, Location to) { return !blocked.test(from, to); }
-        /** Points that are inside a solid block. */
-        public java.util.function.Predicate<Location> solidAt = l -> false;
-        public boolean solid(Location at) { return solidAt.test(at); }
-        /** Teleports a plugin asked for (where to), and whether the next ones are refused (another plugin cancels). */
-        public record Teleport(Player player, Location to) { }
-        public final List<Teleport> teleports = new ArrayList<>();
-        public boolean refuseTeleports;
-        public boolean teleport(Player player, Location to) {
-            if (refuseTeleports) return false;
-            teleports.add(new Teleport(player, to.clone()));
-            return true;
-        }
         public Tag tagOf(org.bukkit.entity.Entity entity) {
             for (FakeBody b : spawned) if (entity != null && b.id.equals(entity.getUniqueId())) return b.tag;
             return null;

@@ -1,47 +1,104 @@
-# A drone type: It heals its owner and their friends instead of attacking.
-# A player gets it unlocked (bought with /ir drone buy healing, or unlocked by an admin) and summons it with /ir drone activate healing, and it follows them and heals them and their friends (never enemies).
-# Settings you leave out use their defaults; numbers you leave out come from the weapon (weapons/healing.yml).
-# The numbers are those of the original healing drone.
+# A drone type: heals its owner and their friends, slowly. It never attacks.
+# A player gets it unlocked (bought with /ir drone buy healing, or unlocked by an admin) and summons it with
+# /ir drone activate healing.
+# To make a new type, copy this file, change the file name and the id, then /ir reload.
 id: healing
+# false switches this type off (players keep theirs, but can't summon it)
 enabled: true
+# The weapon it fires, from weapons/. This file can override any of the weapon's values: its numbers per level below, or a
+# section such as ammo, effects or healing
 weapon: healing
 
-# ---- Looks ----
-# The name shown in messages comes from the language files (drone-types.healing.name).
 appearance:
-  # The head the drone wears: a skin texture URL (textures.minecraft.net), or empty for head-material
-  head-texture: "https://textures.minecraft.net/texture/913bf75dffb816baea6bc2a753ed5e16b98391fde533baeaca3b8b9f4aa7b1"
+  # Address of a skin texture (https://textures.minecraft.net/texture/...) for its head; empty = the plain item below
+  head-texture: ""
+  # Item it is shown as. With PLAYER_HEAD, players with the resource pack see the drone's own model
   head-material: PLAYER_HEAD
-  # A name above the drone (MiniMessage, <player> = its owner); empty = none
-  name: "<gold>Healing drone <gray>(<player>)"
+  # A name above the drone (MiniMessage, <type> = the name of this type, <player> = its owner, <level> = its level); empty = none
+  name: "<type> <gray>(<player>)"
 
-# ---- Flight ---- (see drones/machine_gun.yml)
+# The weapon is the healing turret's, which needs no ammo; the drone does (codes from ammo.yml)
+ammo:
+  required: true
+  items:
+    - energy-cell
+  # Rounds used for each friend healed
+  rounds-per-shot: 1
+
+# Sounds and particles (the rest comes from weapons/healing.yml)
+effects:
+  shoot-sound: "minecraft:entity.illusioner.prepare_mirror"
+  hit-sound: ""
+
+# Who it heals and when: any setting of healing: in weapons/healing.yml, for this drone only. For example:
+#   healing:
+#     min-missing-health: 4
+#     heal: {allies: false}
+healing: {}
+
+# How it flies (blocks, and blocks per tick; 20 ticks = 1 second)
 flight:
-  offset-x: 1.575
-  offset-y: 2
-  offset-z: 1.575
-  close-range: 5
-  close-speed: 0.25
-  middle-speed: 0.2
-  far-range: 6
-  far-speed: 0.14
+  # Its place beside its owner: how far to their right (negative = left) and behind them (negative = in front)
+  side: 1.25
+  behind: 0.35
+  # How far above their feet it flies; its head is seen a little higher than this
+  height: 1.25
+  # The same for a drone with stationary: true, straight above the place it was called to
+  hover-height: 2.2
+  # Share of the way back to its place it flies each tick: lower = softer, 1 = it stays exactly there
+  smoothing: 0.4
+  # How much faster than its owner it flies when it has to catch up
+  catch-up-speed: 0.9
+  # When its owner sends it after a target (a hurt friend picked by hand)
+  pursue:
+    # Radius of the circle it flies around the target, and how far above the target's feet
+    distance: 5
+    height: 2.5
+    # Its top speed, and its speed along the circle
+    speed: 0.7
+    circle-speed: 0.3
+# true = it stays where it was called to (it still works from there)
 stationary: false
 
-# ---- Who it heals ---- (the weapon's healing: section; any of it can be changed here)
-healing:
-  heal:
-    owner: true
-    trusted: true
-    same-town: true
-    same-nation: true
-    allies: true
-    owner-pets: true
-    all-players: false
-  # Only friends missing at least this much health are healed
-  min-missing-health: 1
-  line-of-sight: true
-  heal-creative: false
-# It heals one friend at a time, between min and max (bonus-roll-chance 1 = always rolls), and uses energy cells
+# Health one counted hit from a player takes off (config.yml drones.hit-cooldown-ticks: how often hits count)
+hit-damage: 1
+# It loses 1 health each time it has used this many rounds; 0 = using it doesn't wear it
+wear-every-rounds: 15
+# Health it gets back while it is out and has nothing to do
+regen:
+  amount: 1
+  every-seconds: 14
+# What happens when it is destroyed (health 0, by hits or wear)
+dead:
+  # The level it drops to; 0 = it keeps its level
+  set-level: 1
+  # false = it has to be bought or unlocked again
+  unlocked: false
+  # false = the ammo in it is lost
+  keep-ammo: false
+
+# Ticks between two searches for someone to heal
+scan-interval-ticks: 3
+
+# Prices. money: needs Vault and an economy plugin; items: is material: amount (a custom ammo item is written
+# "ammo:<code>"). Both may be used together.
+# Sold in the shop (/ir shop)
+shop:
+  # false = this type isn't sold
+  enabled: true
+  cost:
+    money: 100
+# Actions of the owner that cost something; one left out is free. For example:
+#   costs:
+#     park:   {money: 5}     make it stay where it is
+#     pursue: {money: 10}    send it after a target
+#     swap:   {money: 5}     change from another drone to this one
+costs: {}
+# This type's own repair settings (any of drones.repair in config.yml; unset ones follow config.yml)
+repair: {}
+
+# How much it heals (1 = half a heart), how long it rests, and how many friends at once. These replace the numbers of
+# weapons/healing.yml, which are the healing turret's
 damage:
   min: 1.0
   max: 3.0
@@ -49,46 +106,16 @@ damage:
 cooldown-ticks: 100
 targeting:
   max-targets: 1
-ammo:
-  required: true
-  items:
-    - energy-cell
-  rounds-per-shot: 1
-effects:
-  particle: HEART
-  particle-spacing: 0.6
-  shoot-sound: "minecraft:entity.illusioner.prepare_mirror"
-  shoot-volume: 0.4
-  shoot-pitch: 1.8
-  hit-sound: ""
 
-# ---- Health ---- (see drones/machine_gun.yml)
-hit-damage: 1
-regen:
-  amount: 1
-  every-seconds: 14
-dead:
-  set-level: 1
-  unlocked: false
-  keep-ammo: false
-
-# ---- Buying and other prices ---- (see drones/machine_gun.yml)
-shop:
-  enabled: true
-  cost:
-    money: 100
-# costs:
-#   park:
-#     money: 50
-#   pursue:
-#     money: 200
-#   swap:
-#     money: 100
-
-# ---- Numbers per group and level ---- (see drones/machine_gun.yml)
-# A level may also set any number of its weapon's own section (for example splash-radius).
-scan-interval-ticks: 3
-wear-every-rounds: 15
+# Levels per group. Players use default unless they have another group (drones.permission-groups in config.yml, or
+# /ir drone group); a group you add here has its own complete list of levels. Levels are numbered from 1 without gaps;
+# a value a level leaves out is taken from the level before, and level 1 starts from the weapon's numbers.
+#   range (blocks)  max-ammo rounds it holds  health maximum  rounds-per-shot ammo each action uses
+#   regen-amount and regen-seconds replace regen: above
+#   appearance: replaces parts of appearance: above from this level on
+#   heal health given back each time (1 = half a heart)  cooldown-ticks between heals
+#   max-targets friends healed at once
+# From level 2 on, a level can have an upgrade price (cost:, as above) and a permission: needed for it (empty = none)
 groups:
   default:
     levels:
@@ -107,8 +134,6 @@ groups:
         wear-every-rounds: 18
         regen-amount: 1
         regen-seconds: 12
-        appearance:
-          head-texture: "https://textures.minecraft.net/texture/26b7e0ac9b117897e2e29d9e17348513d558b6b0ceedfe09f9ad67473e87ce83"
         cost:
           money: 1000
       3:
@@ -122,7 +147,5 @@ groups:
         wear-every-rounds: 20
         regen-amount: 2
         regen-seconds: 10
-        appearance:
-          head-texture: "https://textures.minecraft.net/texture/a1ca6528deeed1ceab7de854ed94ee2c3e7d8195b4aeebab182bc005d65707e6"
         cost:
           money: 2000

@@ -1,0 +1,35 @@
+# Test numbers (see TestDrones), not a balance
+id: mortar
+behavior: mortar
+damage-type: "minecraft:player_explosion"
+damage:
+  min: 3
+  max: 8
+  bonus-roll-chance: 1.0
+cooldown-ticks: 90
+accuracy: 1.0
+
+ammo:
+  required: true
+  items:
+    - heavy-shell
+  rounds-per-shot: 1
+
+effects:
+  particle: CRIT
+  shoot-sound: "minecraft:entity.dragon_fireball.explode"
+  hit-sound: ""
+
+mortar:
+  splash-radius: 4
+  splash-hits: VALID_TARGETS
+  break-blocks: false
+  set-fire: false
+  block-power: 1
+  blast:
+    sound: "minecraft:entity.dragon_fireball.explode"
+  on-hit:
+    chance: 0.5
+    players-only: true
+    effects:
+      - {effect: NAUSEA, seconds: 4, amplifier: 0}

@@ -1,0 +1,21 @@
+# Test numbers (see TestDrones), not a balance
+id: shield_generator
+behavior: shield
+damage-type: "minecraft:magic"
+damage:
+  min: 0.4
+  max: 0.6
+  bonus-roll-chance: 1.0
+cooldown-ticks: 50
+accuracy: 1.0
+
+ammo:
+  required: true
+  items:
+    - energy-cell
+  rounds-per-shot: 1
+
+effects:
+  particle: CRIT
+  shoot-sound: "minecraft:entity.illusioner.cast_spell"
+  hit-sound: ""

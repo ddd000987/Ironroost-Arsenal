@@ -37,16 +37,6 @@ public final class StatLayers {
 
     private static final Set<String> CORE = Set.of("range", "damage", "cooldown-ticks", "max-targets", "accuracy");
 
-    /** BattleDrones' level keys, which mean nothing here, and what to write instead. */
-    static final Map<String, String> OLD_KEYS = Map.of(
-            "cooldown", "cooldown-ticks (ticks between shots)",
-            "find-target", "scan-interval-ticks (ticks between target searches)",
-            "max-ammo-slots", "max-ammo (rounds, not inventory slots: slots x 64)",
-            "chance", "damage: {min, max, bonus-roll-chance}",
-            "min", "damage: {min, max, bonus-roll-chance}",
-            "max", "damage: {min, max, bonus-roll-chance}",
-            "wear-and-tear", "wear-every-rounds");
-
     /** The highest range any unit may have. A server-wide safety rule: no file can raise it. */
     public static final double MAX_RANGE = 64;
 
@@ -97,13 +87,6 @@ public final class StatLayers {
                         + example(key));
             }
         }
-        for (Map.Entry<String, String> old : OLD_KEYS.entrySet()) {
-            if (s.contains(old.getKey(), true)) {
-                problems.add(where + "." + old.getKey() + ": this BattleDrones key means nothing in Ironroost; use "
-                        + old.getValue());
-            }
-        }
-
         double range = number(s, "range", base.range(), problems, where);
         if (range <= 0) {
             problems.add(where + ".range: " + range + " must be above 0, using " + base.range());
@@ -121,7 +104,7 @@ public final class StatLayers {
             for (String key : List.of("min", "max", "bonus-roll-chance")) {
                 if (d.contains(key, true) && !isNumber(d, key)) {
                     ConfigProblems.error(problems, where + ".damage." + key + ": '" + d.get(key)
-                            + "' is not a number; write a number such as " + (key.equals("bonus-roll-chance") ? "0.45" : "4.5"));
+                            + "' is not a number; write a number such as " + (key.equals("bonus-roll-chance") ? "0.5" : "4.5"));
                 }
             }
             damage = notNegative(number(d, "min", base.damage(), problems, where + ".damage"), where + ".damage.min", problems);
@@ -182,7 +165,7 @@ public final class StatLayers {
             extra.remove("bonus-roll-chance");
         }
         for (String key : s.getKeys(false)) {
-            boolean wanted = levelLayer ? !CORE.contains(key) && !OLD_KEYS.containsKey(key) : EXTRA_STAT_KEYS.contains(key);
+            boolean wanted = levelLayer ? !CORE.contains(key) : EXTRA_STAT_KEYS.contains(key);
             // a section is a feature's own settings (a type's health: rules, for example), never a number
             if (!wanted || s.isConfigurationSection(key)) {
                 continue;
@@ -269,7 +252,7 @@ public final class StatLayers {
             case "max-targets" -> "1";
             case "max-ammo" -> "256";
             case "health" -> "40";
-            case "wear-every-rounds" -> "15";
+            case "wear-every-rounds" -> "20";
             default -> "4.5";
         };
     }

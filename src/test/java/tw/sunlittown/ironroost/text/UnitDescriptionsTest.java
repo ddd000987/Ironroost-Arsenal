@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tw.sunlittown.ironroost.IronroostCore;
 import tw.sunlittown.ironroost.drone.DroneType;
-import tw.sunlittown.ironroost.gun.GunLook;
 import tw.sunlittown.ironroost.gun.GunStack;
 import tw.sunlittown.ironroost.gun.GunType;
 import tw.sunlittown.ironroost.gun.GunsCore;
@@ -48,7 +47,6 @@ class UnitDescriptionsTest {
     void setUp() {
         platform = new FakePlatform(dir);
         tw.sunlittown.turrets.testkit.RetiredUnits.guns(dir);
-        tw.sunlittown.turrets.testkit.RetiredUnits.drones(dir);
         core = new IronroostCore(platform, new SplittableRandom(1));
         gunPort = (FakeGunPort) core.guns().port();
         core.start();
@@ -175,8 +173,8 @@ class UnitDescriptionsTest {
 
         edit("turrets/burst.yml", "    range: 12", "    range: 19");
         edit("turrets/burst.yml", "    health: 40", "    health: 95");
-        edit("drones/machine_gun.yml", "wear-every-rounds: 15", "wear-every-rounds: 25");
-        edit("drones/machine_gun.yml", "        range: 10", "        range: 17");
+        edit("drones/machine_gun.yml", "wear-every-rounds: 10", "wear-every-rounds: 25");
+        edit("drones/machine_gun.yml", "        range: 12", "        range: 17");
         core.turrets().reload();
 
         burst = core.turrets().types().get("burst");
@@ -236,17 +234,10 @@ class UnitDescriptionsTest {
         List<String> sTurret = plain(core.turrets().turretDescription(slow, 1));
         assertTrue(sTurret.stream().anyMatch(s -> s.equals("Slowness: Lv.1 (3s)")), sTurret.toString());
 
-        // Teleport drone: ammo per shot > 1, no damage, no firing wear
-        DroneType tp = core.drones().type("teleport");
-        List<String> tpLines = plain(core.drones().droneDescription(tp, "default", 1));
-        assertFalse(tpLines.stream().anyMatch(s -> s.startsWith("Damage:")), tpLines.toString());
-        assertFalse(tpLines.stream().anyMatch(s -> s.startsWith("Firing wear:")), tpLines.toString());
-        assertTrue(tpLines.stream().anyMatch(s -> s.contains("(5/shot)")), tpLines.toString());
-
         // Shield drone: shield percentage range
         DroneType shield = core.drones().type("shield_generator");
         List<String> shLines = plain(core.drones().droneDescription(shield, "default", 1));
-        assertTrue(shLines.stream().anyMatch(s -> s.equals("Shield: 20%-30%")), shLines.toString());
+        assertTrue(shLines.stream().anyMatch(s -> s.equals("Shield: 40%-60%")), shLines.toString());
     }
 
     // ------------------------------------------------------------------ 4. shop and item show same block

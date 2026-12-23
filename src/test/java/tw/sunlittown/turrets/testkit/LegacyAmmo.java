@@ -37,7 +37,7 @@ public final class LegacyAmmo {
             return; // set up already
         }
         BurstTurret.install(folder);
-        RetiredUnits.drones(folder);
+        TestDrones.install(folder);
         write(folder, "ammo.yml", resource("legacy-ammo/ammo.yml"));
         // the bundled kinds count as offered already, so they aren't added to this catalogue
         StringBuilder offered = new StringBuilder();
@@ -52,21 +52,10 @@ public final class LegacyAmmo {
         weapon(folder, "rapid", "light-shell", "shell");
         weapon(folder, "machine_gun", "rifle-round", "light");
         weapon(folder, "laser", "energy-cell", "energy");
-        weapon(folder, "flamethrower", "energy-cell", "fuel");
         weapon(folder, "mortar", "heavy-shell", "warhead");
-        weapon(folder, "rocket", "rocket", "warhead");
         weapon(folder, "faf_missile", "rocket", "guided");
-        weapon(folder, "lightning", "energy-cell", "energy");
         weapon(folder, "shield_generator", "energy-cell", "shield_cell");
-        weapon(folder, "teleport", "energy-cell", "phase_cell");
-        perShot(folder, "faf_missile", 2, 1);
-        perShot(folder, "lightning", 2, 1);
-        perShot(folder, "shield_generator", 2, 1);
-        perShot(folder, "teleport", 5, 2);
         change(folder, "drones/healing.yml", "- energy-cell", "- medical");
-        change(folder, "drones/teleport.yml", "max-ammo: 160", "max-ammo: 64");
-        change(folder, "drones/teleport.yml", "max-ammo: 320", "max-ammo: 128");
-        change(folder, "drones/teleport.yml", "rounds-per-shot: 12", "rounds-per-shot: 5");
         change(folder, "turrets/example-custom.yml", "- energy-cell", "- arrow");
     }
 
@@ -76,10 +65,6 @@ public final class LegacyAmmo {
             list.append(list.isEmpty() ? "" : "\n    ").append("- ").append(kind);
         }
         change(folder, "weapons/" + id + ".yml", "- " + bundled, list.toString());
-    }
-
-    private static void perShot(Path folder, String weapon, int bundled, int old) {
-        change(folder, "weapons/" + weapon + ".yml", "rounds-per-shot: " + bundled, "rounds-per-shot: " + old);
     }
 
     /** Writes the bundled file (or what an earlier change made of it) with one text replaced. */

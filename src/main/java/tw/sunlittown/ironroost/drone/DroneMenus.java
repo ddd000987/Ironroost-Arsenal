@@ -28,8 +28,8 @@ import java.util.UUID;
 /**
  * The drone menus (plan 7.2 point 1), built by the same menu system as the turret menus and laid out in menus.yml:
  * {@value #LIST} (a player's drones), {@value #DRONE} (one drone: status, ammo, targets, attack mode, upgrade,
- * repair), {@value #AMMO} (its ammo bay, which works like the turrets' one), {@value #SHOP} (the types for sale) and {@value #FRIENDS} (the player's friends list). BattleDrones' one GUI
- * file per drone is not carried over: every type gets the same pages. Every click goes through {@link DronesCore},
+ * repair), {@value #AMMO} (its ammo bay, which works like the turrets' one), {@value #SHOP} (the types for sale) and {@value #FRIENDS} (the player's friends list).
+ * Every type gets the same pages. Every click goes through {@link DronesCore},
  * which checks everything again, so a button can never do what the command wouldn't, and the page is drawn again
  * after it.
  */

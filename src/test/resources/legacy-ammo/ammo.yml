@@ -62,9 +62,9 @@ items:
       amount: 1
       cost:
         money: 15
-  # Drone ammo (one round per item, like the original drones' own ammo). Each is a marked item: an ordinary item of
+  # Drone ammo (one round per item). Each is a marked item: an ordinary item of
   # the same material doesn't count. Shared by every unit whose weapon lists it.
-  # Energy cells: laser and lightning
+  # Energy cells
   energy:
     material: REDSTONE
     custom: true
@@ -75,7 +75,7 @@ items:
       amount: 16
       cost:
         money: 20
-  # Warheads: rocket and mortar
+  # Warheads
   warhead:
     material: GRAY_DYE
     custom: true
@@ -86,7 +86,7 @@ items:
       amount: 4
       cost:
         money: 20
-  # Guided warheads: the fire-and-forget missile
+  # Guided warheads
   guided:
     material: LEVER
     custom: true
@@ -97,7 +97,7 @@ items:
       amount: 4
       cost:
         money: 30
-  # Fuel: the flamethrower
+  # Fuel
   fuel:
     material: BLAZE_POWDER
     custom: true
@@ -130,7 +130,7 @@ items:
       amount: 8
       cost:
         money: 20
-  # Phase cells: the teleport drone
+  # Phase cells
   phase_cell:
     material: PRISMARINE_SHARD
     custom: true

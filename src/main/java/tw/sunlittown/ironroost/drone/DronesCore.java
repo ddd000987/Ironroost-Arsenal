@@ -6,7 +6,6 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import tw.sunlittown.ironroost.ammo.AmmoAccount;
 import tw.sunlittown.ironroost.ammo.AmmoItem;
 import tw.sunlittown.ironroost.ammo.AmmoLedger;
 import tw.sunlittown.ironroost.ammo.AmmoRules;
@@ -22,9 +21,7 @@ import tw.sunlittown.ironroost.store.StorageService;
 import tw.sunlittown.ironroost.store.UnitRecord;
 import tw.sunlittown.ironroost.store.WriteQueue;
 import tw.sunlittown.ironroost.target.Phase;
-import tw.sunlittown.ironroost.target.Purpose;
 import tw.sunlittown.ironroost.target.TargetCategory;
-import tw.sunlittown.ironroost.target.TargetContext;
 import tw.sunlittown.ironroost.target.TargetPolicy;
 import tw.sunlittown.ironroost.weapon.ResolvedStats;
 import tw.sunlittown.ironroost.weapon.UnitCatalog;
@@ -100,7 +97,7 @@ public final class DronesCore {
     /** Active drones by unit id (to find the drone a hit or an event is about). */
     private final Map<UUID, PlayerDrones> activeByUnit = new HashMap<>();
     private final DroneTicker ticker;
-    /** Rockets, shells, missiles and flame jets in the air. */
+    /** Shells and missiles in the air. */
     private final DroneProjectiles projectiles = new DroneProjectiles();
     /** Shields that took part of a hit on their owner and wait to hear whether the hit really happened. */
     private final Map<UUID, Shielding> shields = new HashMap<>();
@@ -190,7 +187,7 @@ public final class DronesCore {
         return turrets.droneAmmo().getOrDefault(d.typeId(), AmmoRules.NONE);
     }
 
-    /** {@link #ammoRules} for one action at these numbers: a level may use more rounds per action (teleport, level 2). */
+    /** {@link #ammoRules} for one action at these numbers: a level may use more rounds per action. */
     AmmoRules shotRules(Drone d, ResolvedStats stats) {
         AmmoRules rules = ammoRules(d);
         Double level = stats.values().extra().get("rounds-per-shot");
@@ -393,7 +390,7 @@ public final class DronesCore {
         var regen = type.def().settings().getConfigurationSection("regen");
         ResolvedStats stats = stats(s, a.drone());
         Map<String, Double> extra = stats == null ? Map.of() : stats.values().extra();
-        // a level's own regen-amount and regen-seconds come first (the upgrades of the original drones)
+        // a level's own regen-amount and regen-seconds come first
         double amount = extra.containsKey("regen-amount") ? extra.get("regen-amount") : regen == null ? 0 : regen.getDouble("amount", 0);
         int every = extra.containsKey("regen-seconds") ? (int) Math.round(extra.get("regen-seconds"))
                 : regen == null ? 0 : regen.getInt("every-seconds", 0);
@@ -663,7 +660,7 @@ public final class DronesCore {
         // a new generation for the new body; the old drone stays out until the new one is really there
         forgetRuntime(d.id());
         UnitRuntime rt = newRuntime(d.id());
-        Location spawnAt = type.stationary() ? at.clone().add(0, type.flight().offsetY(), 0) : Flight.besideOwner(at, type.flight());
+        Location spawnAt = Flight.spawnPoint(at, type.stationary(), type.flight());
         DroneBodies.Body body = platform.droneBodies().spawn(new DroneBodies.Tag(d.id(), rt.generation(), d.owner()), spawnAt,
                 look(type, p, s, d));
         if (body == null) {
@@ -683,7 +680,8 @@ public final class DronesCore {
 
     private DroneBodies.Look look(DroneType type, Player owner, PlayerDrones s, Drone d) {
         DroneType.Look l = type.look(s.group(), d.level());
-        Component name = l.name().isBlank() ? null : Lang.parse(l.name(), "player", owner.getName(), "level", d.level());
+        Component name = l.name().isBlank() ? null : Lang.parse(l.name(), "type", typeName(type), "player",
+                owner.getName(), "level", d.level());
         String customModelData = resolveCustomModelData(type, s.group(), d.level(), l);
         return new DroneBodies.Look(l.headTexture(), l.headMaterial(), name, customModelData);
     }
@@ -833,7 +831,7 @@ public final class DronesCore {
     }
 
     /**
-     * Brings a parked or stationary drone back to its owner (BattleDrones' /bd move): a new body beside them, still
+     * Brings a parked or stationary drone back to its owner: a new body beside them, still
      * parked or stationary there.
      */
     public Answer move(Player p) {
@@ -934,7 +932,7 @@ public final class DronesCore {
             return;
         }
         Location head = a.body().location();
-        if (a.body().valid() && Flight.sameWorld(head, to) && head.distanceSquared(to) < 16 * 16) {
+        if (a.body().valid() && Worlds.same(head, to) && head.distanceSquared(to) < 16 * 16) {
             return; // a short hop: it just flies after them
         }
         relocate(s, a, p);
@@ -958,8 +956,7 @@ public final class DronesCore {
             return false;
         }
         UnitRuntime rt = newRuntime(d.id());
-        Location at = stay != null ? stay
-                : type.stationary() ? p.getLocation().add(0, type.flight().offsetY(), 0) : Flight.besideOwner(p.getLocation(), type.flight());
+        Location at = stay != null ? stay : Flight.spawnPoint(p.getLocation(), type.stationary(), type.flight());
         DroneBodies.Body body = platform.droneBodies().spawn(new DroneBodies.Tag(d.id(), rt.generation(), d.owner()), at, look(type, p, s, d));
         if (body == null) {
             forgetRuntime(d.id());
@@ -975,7 +972,7 @@ public final class DronesCore {
         return true;
     }
 
-    /** The owner died: the drone goes away (BattleDrones: dead.remove). */
+    /** The owner died: the drone goes away. */
     public void ownerDied(Player p) {
         PlayerDrones s = sessions.get(p.getUniqueId());
         if (s != null && s.active() != null) {
@@ -1128,7 +1125,7 @@ public final class DronesCore {
             return Answer.no("controller.no-drone");
         }
         UnitRuntime rt = runtimes.get(a.drone().id(), clock.now());
-        boolean byHand = byHand(a, weapon(stats(s, a.drone())));
+        boolean byHand = a.manual();
         if (click == Click.RIGHT && sneaking) {
             boolean manual = !a.manual();
             a.setManual(manual);
@@ -1156,18 +1153,15 @@ public final class DronesCore {
                 items.wear(p, offHand, settings.wear("pursue"));
                 return Answer.ok("controller.pursue-off");
             }
-            // a stationary drone never moves, and one that approaches (teleport) already flies at its target unless parked
             DroneType type = type(a.drone().typeId());
-            DroneWeapon weapon = weapon(stats(s, a.drone()));
-            if (type != null && type.stationary()
-                    || weapon != null && weapon.approaches() && a.mode() != ActiveDrone.Mode.PARK) {
+            if (type != null && type.stationary()) { // it never moves
                 return Answer.no("controller.cant-pursue");
             }
             // the one it would fly after (DroneTicker): gone or in another world, the pursuit would end at once
             LivingEntity target = rt.lock().manual() != null ? rt.lock().manual()
                     : rt.lock().targets().isEmpty() ? null : rt.lock().targets().getFirst();
             if (target == null || !target.isValid() || target.isDead()
-                    || !Flight.sameWorld(a.body().location(), target.getLocation())) {
+                    || !Worlds.same(a.body().location(), target.getLocation())) {
                 return Answer.no("controller.no-target");
             }
             Answer unpaid = trade.charge(p, type, "pursue");
@@ -1227,14 +1221,9 @@ public final class DronesCore {
         return stats == null ? null : turrets.weapons().behavior(stats.behavior(), DroneWeapon.class);
     }
 
-    /** True if the drone acts only on what its owner picks: aimed by hand, or a weapon that never picks on its own. */
-    static boolean byHand(ActiveDrone a, DroneWeapon weapon) {
-        return a.manual() || weapon != null && weapon.aiming() == DroneWeapon.Aiming.BY_HAND;
-    }
-
     /**
      * Plan 4.3: every {@code wear-every-rounds} rounds used the drone loses 1 health; at 0 it is destroyed once. The
-     * only wear of every weapon, the shield and the teleport (called by {@link DroneSpend#finish()}).
+     * only wear of every weapon, the shield included (called by {@link DroneSpend#finish()}).
      */
     void wear(PlayerDrones s, ActiveDrone a, ResolvedStats stats, long rounds) {
         int every = stats.wearEveryRounds();
@@ -1273,7 +1262,7 @@ public final class DronesCore {
         PlayerDrones s = sessions.get(victim.getUniqueId());
         ActiveDrone a = s == null ? null : s.active();
         // a hit from another player's drone counts too: it is dealt in that player's name, an entity's hit like any
-        // other, and the original shield took its share of those as well
+        // other
         if (a == null || a.dying() || damage <= 0 || damager == null || damager.equals(victim)) {
             return damage;
         }
@@ -1800,7 +1789,7 @@ public final class DronesCore {
         return mode == AttackMode.PEACEKEEPING && !turrets.rules().config().peacekeeping().enabled() ? AttackMode.AUTO : mode;
     }
 
-    /** False for drones that never pick an enemy by themselves (healing, shield, teleport): they have no mode. */
+    /** False for drones that never pick an enemy by themselves (healing, shield): they have no mode. */
     boolean attacksOnItsOwn(PlayerDrones s, Drone d) {
         DroneWeapon w = weapon(stats(s, d));
         return w != null && w.aiming() == DroneWeapon.Aiming.ENEMIES;

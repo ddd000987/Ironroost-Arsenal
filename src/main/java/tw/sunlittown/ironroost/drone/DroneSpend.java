@@ -9,8 +9,8 @@ import tw.sunlittown.ironroost.weapon.ResolvedStats;
  * The one way a drone pays for what it does (plan 4.3), whatever its weapon: rounds for up to {@code wanted} actions
  * are set aside first, the weapon reports each action that really happened, and {@link #finish()} pays for exactly
  * those, gives the rest back, and wears the drone by the rounds really used (with infinite ammo, by the rounds it
- * would have used). Wear can destroy the drone; that goes through {@link DronesCore#destroy} once. Every drone weapon,
- * the shield and the teleport go through here; none has its own ammo, wear or death.
+ * would have used). Wear can destroy the drone; that goes through {@link DronesCore#destroy} once. Every drone weapon
+ * and the shield go through here; none has its own ammo, wear or death.
  */
 final class DroneSpend {
 

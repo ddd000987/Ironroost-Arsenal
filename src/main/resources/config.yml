@@ -159,20 +159,6 @@ drones:
     sound: "minecraft:block.anvil.use"
     volume: 1.0
     pitch: 1.0
-  # While pursuing, a drone flies between points on these rings around its target
-  pursuit-rings:
-    "1":
-      points: 10
-      radius: 4
-      height: 1.2
-    "2":
-      points: 16
-      radius: 8
-      height: 2.9
-    "3":
-      points: 20
-      radius: 12
-      height: 4.8
 
 # ---------------------------------------------------------------- Guns
 # Hand-held guns (guns/ has one file per gun). Every setting here may differ from server to server.

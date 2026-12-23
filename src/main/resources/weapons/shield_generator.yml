@@ -1,30 +1,43 @@
-# A weapon: what fires and how. The shield generator drone (drones/shield_generator.yml) uses it; any unit file may
-# override a value below for its own type. The numbers are those of the original shield generator drone.
+# A weapon: what fires and how. drones/shield_generator.yml uses it;
+# any unit file may override a value below for its own type.
+# To make a new weapon, copy this file, change the id, then /ir reload.
 id: shield_generator
-# How it works: shield (when an entity hurts the owner, it takes a share of that hit, then rests)
+# How it fires: shield (takes part of the hits on the owner)
 behavior: shield
+# Damage type. A shield deals no damage, so it is unused
 damage-type: "minecraft:magic"
 
-# damage: here the share of a hit the shield takes, between min and max (0.2 = 20 %; bonus-roll-chance 1 = always
-# rolls). It is taken off the hit before armour
+# Numbers of level 1 of every unit using this weapon. A unit file's levels can change them;
+# a value a level leaves out is taken from the level before.
+# The share of a hit it takes (0 = nothing, 1 = all of it), taken off before armour. A plain number is always the
+# same. With min and max it takes min; bonus-roll-chance (0 to 1) is how often it takes something between the two instead
 damage:
-  min: 0.20
-  max: 0.30
+  min: 0.2
+  max: 0.3
   bonus-roll-chance: 1.0
-# How long it rests after taking part of a hit (the original's 8 seconds)
+# Ticks it rests after a hit it took part of (20 = 1 second)
 cooldown-ticks: 160
-accuracy: 1.0
 
+# Ammo (has no effect when ammo.enabled in config.yml is false)
 ammo:
+  # false = it works without ammo
   required: true
+  # Which ammo it takes (codes from ammo.yml)
   items:
     - energy-cell
-  # Rounds used each time it takes part of a hit (only when the hit really happened)
+  # Rounds used for each hit it takes part of
   rounds-per-shot: 2
 
+# Effects
+# The resource pack replaces the sounds below with its own; another sound written here is heard as it is
 effects:
-  particle: ENCHANT
+  # Unused here
+  particle: NONE
+  # Sound when it took part of a hit ("" = none), its volume and pitch
   shoot-sound: "minecraft:entity.illusioner.cast_spell"
-  shoot-volume: 0.8
-  shoot-pitch: 1.5
+  shoot-volume: 0.6
+  shoot-pitch: 1.4
+  # Unused here
   hit-sound: ""
+  hit-volume: 0.5
+  hit-pitch: 1.0

@@ -92,7 +92,7 @@ public final class TurretsCore {
             "healing.yml", "example-custom.yml");
     public static final List<String> BUNDLED_WEAPONS = List.of("rapid.yml", "siege.yml", "slowness.yml", "healing.yml",
             "machine_gun.yml", "laser.yml", "mortar.yml", "faf_missile.yml", "shield_generator.yml");
-    /** The bundled drone types; the behaviors of the original's other four are still there for types of one's own. */
+    /** The bundled drone types. */
     public static final List<String> BUNDLED_DRONES = List.of("machine_gun.yml", "laser.yml", "healing.yml",
             "mortar.yml", "faf_missile.yml", "shield_generator.yml");
     public static final List<String> BUNDLED_LANGS = List.of("en_us", "zh_tw");

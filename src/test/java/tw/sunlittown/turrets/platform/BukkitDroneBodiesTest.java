@@ -165,8 +165,7 @@ class BukkitDroneBodiesTest {
         assertTrue(body.valid());
         assertEquals(stand.getUniqueId(), body.entityId());
 
-        // stand keeps invisibility, name and tag, without helmet or passengers
-        verify(stand).setVisible(false);
+        // the stand has the name and the tag and isn't saved, without a helmet or passengers
         verify(stand).setPersistent(false);
         verify(stand).customName(look.name());
         verify(stand).setCustomNameVisible(true);
@@ -220,7 +219,7 @@ class BukkitDroneBodiesTest {
     }
 
     @Test
-    void customAndNonBundledHelmetsKeepOriginalStandHelmetWithoutItemDisplay() {
+    void customAndNonBundledHeadsAreWornByTheStandWithoutItemDisplay() {
         BukkitDroneBodies bodies = newBodies();
         World world = mock(World.class);
         when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
@@ -248,7 +247,7 @@ class BukkitDroneBodiesTest {
     }
 
     @Test
-    void displaySpawnFailureFallsBackToOldHelmet() {
+    void aDisplayThatCantSpawnLeavesTheHeadOnTheStand() {
         BukkitDroneBodies bodies = newBodies();
         World world = mock(World.class);
         when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
@@ -406,6 +405,65 @@ class BukkitDroneBodiesTest {
         verify(strayDisplay).remove();
         verify(liveDisplay, never()).remove();
         verify(unmarkedDisplay, never()).remove();
+    }
+
+    /** Spawns a drone and checks what holds for its stand while the spawn call still runs. */
+    private static ArmorStand spawned(DroneBodies.Look look, ItemStack headItem, boolean withEquipment) {
+        BukkitDroneBodies bodies = newBodies();
+        World world = mock(World.class);
+        when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
+        Location at = new Location(world, 0, 64, 0, 0f, 0f);
+        ArmorStand stand = mockStand(at, at.clone().add(0, 0.9875, 0));
+        if (!withEquipment) {
+            when(stand.getEquipment()).thenReturn(null);
+        }
+        DroneBodies.Tag tag = new DroneBodies.Tag(UUID.randomUUID(), 5L, UUID.randomUUID());
+        when(world.spawn(eq(at), eq(ArmorStand.class), ArgumentMatchers.<Consumer<? super ArmorStand>>any())).thenAnswer(inv -> {
+            Consumer<ArmorStand> fn = inv.getArgument(2);
+            fn.accept(stand);
+            // everything is set before anyone else can see it
+            assertEquals(tag, bodies.tagOf(stand), "marked");
+            verify(stand).setPersistent(false);
+            verify(stand).setInvisible(true);
+            verify(stand).setSmall(true);
+            verify(stand).setGravity(false);
+            verify(stand).setInvulnerable(true);
+            verify(stand).setSilent(true);
+            verify(stand).setCanPickupItems(false);
+            verify(stand).setCollidable(false);
+            verify(stand).setDisabledSlots(org.bukkit.inventory.EquipmentSlot.HEAD, org.bukkit.inventory.EquipmentSlot.CHEST,
+                    org.bukkit.inventory.EquipmentSlot.LEGS, org.bukkit.inventory.EquipmentSlot.FEET,
+                    org.bukkit.inventory.EquipmentSlot.HAND, org.bukkit.inventory.EquipmentSlot.OFF_HAND);
+            verify(stand, never()).setMarker(true); // it could no longer be hit
+            return stand;
+        });
+        assertNotNull(bodies.spawnWithHead(tag, at, look, headItem));
+        return stand;
+    }
+
+    @Test
+    void theStandIsUnseenUntouchableAndUnsavedFromTheStart() {
+        ItemStack iron = mock(ItemStack.class);
+        when(iron.getType()).thenReturn(Material.IRON_BLOCK);
+        ArmorStand named = spawned(new DroneBodies.Look("", "IRON_BLOCK", Component.text("Drone")), iron, true);
+        verify(named).customName(Component.text("Drone"));
+        verify(named).setCustomNameVisible(true);
+        verify(named.getEquipment()).setHelmet(same(iron));
+    }
+
+    @Test
+    void aDroneWithoutANameOrAHeadHasNone() {
+        ArmorStand plain = spawned(new DroneBodies.Look("", "IRON_BLOCK", null), null, true);
+        verify(plain, never()).setCustomNameVisible(true);
+        verify(plain, never()).customName(ArgumentMatchers.<Component>notNull());
+        verify(plain.getEquipment(), never()).setHelmet(any());
+    }
+
+    @Test
+    void aStandWithoutEquipmentIsNoProblem() {
+        ItemStack iron = mock(ItemStack.class);
+        when(iron.getType()).thenReturn(Material.IRON_BLOCK);
+        spawned(new DroneBodies.Look("", "IRON_BLOCK", null), iron, false);
     }
 
     private static BukkitDroneBodies newBodies() {

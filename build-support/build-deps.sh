@@ -28,7 +28,7 @@ mkdir -p paperapi && sed "s|\${user.home}/src/paper|$WORK/paper|g" "$HERE/paper-
 (cd paperapi && mvn -q -B install -DskipTests)
 echo "paper-api 26.4.local-SNAPSHOT installed"
 
-# 3. PlaceholderAPI 2.12.4-dev (PlaceholderAPI/PlaceholderAPI @ 27ec162), the same build BattleDrones used.
+# 3. PlaceholderAPI 2.12.4-dev (PlaceholderAPI/PlaceholderAPI @ 27ec162).
 #    Compiled with the classpath of its own few dependencies (papi-deps-pom.xml).
 PAPER="$HOME/.m2/repository/io/papermc/paper/paper-api/26.4.local-SNAPSHOT/paper-api-26.4.local-SNAPSHOT.jar"
 (cd paperapi && mvn -q -B dependency:build-classpath -Dmdep.outputFile="$WORK/paper-cp.txt")

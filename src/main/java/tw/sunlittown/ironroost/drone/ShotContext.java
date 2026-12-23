@@ -81,7 +81,7 @@ final class ShotContext implements DroneShot {
     private Location seenMuzzle() {
         DroneBodies.Body body = drone.body();
         Location front = body == null || !body.valid() ? null : body.front();
-        return front == null || !Flight.sameWorld(front, muzzle) ? muzzle : front;
+        return front == null || !Worlds.same(front, muzzle) ? muzzle : front;
     }
 
     @Override
@@ -155,7 +155,7 @@ final class ShotContext implements DroneShot {
     }
 
     public boolean mayHit(LivingEntity e, Location at, SiegeAttack.Splash mode, LivingEntity aimedAt) {
-        if (e == null || e.isDead() || !e.isValid() || !Flight.sameWorld(e.getLocation(), at)) {
+        if (e == null || e.isDead() || !e.isValid() || !Worlds.same(e.getLocation(), at)) {
             return false;
         }
         TargetPolicy policy = core.turrets().selector().policy();
@@ -185,10 +185,6 @@ final class ShotContext implements DroneShot {
         return core.platform().worlds().clearLine(muzzle, e);
     }
 
-    public boolean hidden(Player p) {
-        return core.platform().hiddenFrom(owner(), p);
-    }
-
     public Collection<LivingEntity> nearby(Location at, double radius) {
         List<LivingEntity> out = new ArrayList<>();
         for (LivingEntity e : core.platform().worlds().nearby(at, radius)) {
@@ -200,11 +196,7 @@ final class ShotContext implements DroneShot {
     }
 
     public boolean clear(Location from, Location to) {
-        return Flight.sameWorld(from, to) && core.platform().droneBodies().clearPath(from, to);
-    }
-
-    public boolean solid(Location at) {
-        return core.platform().droneBodies().solid(at);
+        return Worlds.same(from, to) && core.platform().droneBodies().clearPath(from, to);
     }
 
     public boolean loaded(Location at) {
@@ -227,26 +219,4 @@ final class ShotContext implements DroneShot {
     public String damageType() { return type.damageType(); }
     public Visuals visuals() { return core.platform().visuals(); }
     public EntityActions actions() { return core.platform().actions(); }
-
-    public void tell(String key, Object... placeholders) {
-        Player p = owner();
-        if (p != null) {
-            core.lang().send(p, "drone." + key, placeholders);
-        }
-    }
-
-    public void dropTarget() {
-        var rt = core.runtimes().find(drone.drone().id());
-        if (rt != null && rt.generation() == generation) {
-            rt.lock().clear();
-        }
-        if (drone.mode() == ActiveDrone.Mode.PURSUE) {
-            drone.setMode(ActiveDrone.Mode.FOLLOW);
-        }
-    }
-
-    public boolean teleportOwner(Location to) {
-        Player p = owner();
-        return p != null && current() && core.platform().droneBodies().teleport(p, to);
-    }
 }

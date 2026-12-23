@@ -20,8 +20,6 @@ public interface DroneWeapon {
         ENEMIES,
         /** Friends picked by the weapon itself ({@link #choose}); one picked by hand must pass {@link #refusal}. */
         FRIENDS,
-        /** Only what the owner picks by hand; never anything on its own. */
-        BY_HAND,
         /** Nothing: the weapon works from server events (a shield). The loop never scans for it. */
         PASSIVE
     }
@@ -49,11 +47,6 @@ public interface DroneWeapon {
      */
     default String refusal(DroneShot shot, LivingEntity candidate) {
         return null;
-    }
-
-    /** True if the drone flies straight at its target picked by hand instead of beside its owner (teleport). */
-    default boolean approaches() {
-        return false;
     }
 
     /**

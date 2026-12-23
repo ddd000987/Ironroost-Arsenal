@@ -1,55 +1,92 @@
-# A weapon: what fires and how. The fire-and-forget missile drone (drones/faf_missile.yml) uses it; any unit file
-# may override a value below for its own type. The numbers are those of the original F&F missile drone.
+# A weapon: what fires and how. drones/faf_missile.yml uses it;
+# any unit file may override a value below for its own type.
+# To make a new weapon, copy this file, change the id, then /ir reload.
 id: faf_missile
-# How it fires: homing_missile (turns towards its target every tick)
+# How it fires: homing_missile (a missile that follows its target and explodes)
 behavior: homing_missile
+# Damage type (affects armour and the death message). Drones deal damage in their owner's name
 damage-type: "minecraft:player_explosion"
 
-# damage: everyone the blast may hurt takes their own roll between min and max. The original did this damage with
-# the server's own explosion; the plugin now deals it itself (a balance change)
+# Numbers of level 1 of every unit using this weapon. A unit file's levels can change them;
+# a value a level leaves out is taken from the level before.
+# Damage per hit (1 = half a heart). A plain number (damage: 4) is always the same. With min and max a hit does min;
+# bonus-roll-chance (0 to 1) is how often it does something between the two instead
 damage:
   min: 1.0
   max: 6.0
   bonus-roll-chance: 1.0
+# Ticks between shots (20 = 1 second)
 cooldown-ticks: 70
-accuracy: 1.0
 targeting:
+  # How many targets it fires a missile at at once
   max-targets: 1
-  line-of-sight: true
 
+# Ammo (has no effect when ammo.enabled in config.yml is false)
 ammo:
+  # false = it works without ammo
   required: true
+  # Which ammo it takes (codes from ammo.yml)
   items:
     - rocket
+  # Rounds used for each missile
   rounds-per-shot: 2
 
+# Firing sound (the blast sound is homing_missile.blast below)
+# The resource pack replaces the sounds below with its own; another sound written here is heard as it is
 effects:
+  # Unused here (the missile draws no line)
   particle: NONE
+  # Firing sound ("" = none), its volume and pitch
   shoot-sound: "minecraft:entity.wither.shoot"
-  shoot-volume: 0.8
-  shoot-pitch: 1.2
+  shoot-volume: 0.4
+  shoot-pitch: 1.5
+  # Unused here
   hit-sound: ""
+  hit-volume: 0.5
+  hit-pitch: 1.0
 
-# Every number here may also be set by a level of the unit file (with the same name).
+# Missile settings. A level can change each number
 homing_missile:
-  # Blocks per tick (the original flew at 0.2)
-  speed: 0.5
-  flight-ticks: 240
-  hit-radius: 1.0
-  # Explodes where it is when its target dies on the way. A target that left, became a friend or went where it may
-  # not be hurt makes the missile fall away quietly; it never turns towards anyone else
-  self-destruct: true
-  # false = the missile does no damage at all (as the original with its explosion off)
-  explosion: true
+  # Flying speed (blocks per tick). A target that is faster gets away
+  speed: 0.8
+  # How sharply it turns after its target (degrees per tick). Lower is easier to dodge; below about 10 it may circle
+  turn-degrees: 25
+  # When its target dies on the way: EXPLODE (where it is then) or FADE (it is just gone)
+  when-target-dies: EXPLODE
+  # false = the blast is only seen and heard and hurts nobody
+  blast-hurts: true
+  # It explodes when it comes this close to a creature (blocks); its owner, armour stands and drones don't set it off
+  trigger-distance: 1.0
+  # Longest flight (ticks); then it explodes where it is
+  max-flight-ticks: 120
+  # Particle it leaves behind (NONE = none)
+  trail-particle: SMOKE
+  # Radius of the blast (blocks). Everyone the blast hurts takes the full damage
   splash-radius: 3
+  # Who the blast hurts:
+  #   TARGET_ONLY             only the target aimed at
+  #   VALID_TARGETS           whatever this drone would shoot anyway (target settings, friends, peace rules...)
+  #   EVERYONE_EXCEPT_FRIENDS every creature except its owner's friends (also animals it isn't meant to hit). Players
+  #                           protected by peace rules, a no-PvP area or their game mode are still not hurt
   splash-hits: VALID_TARGETS
+  # Break blocks where it explodes (follows the protection plugins)
   break-blocks: false
+  # Set fire where it explodes
   set-fire: false
+  # Power of the explosion that breaks blocks or sets fire (TNT is 4; there is one only with one of the two on)
   block-power: 1
-  trail-particle: FIREWORK
+  # Look and sound of the blast (the plugin works out the real damage)
   blast:
     particle: EXPLOSION
-    particle-count: 3
+    particle-count: 2
     sound: "minecraft:entity.dragon_fireball.explode"
-    volume: 1.0
+    volume: 0.8
     pitch: 1.2
+  # Potion effects for whoever the blast really hurt
+  on-hit:
+    # How likely each of them gets the effects (0 to 1; 0 = never)
+    chance: 0
+    # false = other creatures get them too
+    players-only: true
+    # effect: a potion effect  seconds: how long  amplifier: 0 = level I
+    effects: []

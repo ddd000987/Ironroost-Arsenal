@@ -855,19 +855,19 @@ ammo-items:
   energy:
     name: "<red>Energy Cell"
     lore:
-      - "<gray>Ammo for laser and lightning drones (1 round)."
+      - "<gray>Ammo for drones (1 round)."
   warhead:
     name: "<gray>Warhead"
     lore:
-      - "<gray>Ammo for rocket and mortar drones (1 round)."
+      - "<gray>Ammo for mortar drones (1 round)."
   guided:
     name: "<gold>Guided Warhead"
     lore:
       - "<gray>Ammo for F&F missile drones (1 round)."
   fuel:
-    name: "<gold>Flamethrower Fuel"
+    name: "<gold>Fuel"
     lore:
-      - "<gray>Ammo for flamethrower drones (1 round)."
+      - "<gray>Ammo (1 round)."
   medical:
     name: "<green>Medical Supplies"
     lore:
@@ -879,7 +879,7 @@ ammo-items:
   phase_cell:
     name: "<dark_aqua>Phase Cell"
     lore:
-      - "<gray>Ammo for teleport drones (a teleport uses 2)."
+      - "<gray>Ammo (1 round)."
 
 drone-types:
   machine_gun:
@@ -888,20 +888,12 @@ drone-types:
     name: "<gold>Laser Drone"
   healing:
     name: "<gold>Healing Drone"
-  flamethrower:
-    name: "<gold>Flamethrower Drone"
-  lightning:
-    name: "<gold>Lightning Drone"
-  rocket:
-    name: "<gold>Rocket Drone"
   mortar:
     name: "<gold>Mortar Drone"
   faf_missile:
     name: "<gold>F&F Missile Drone"
   shield_generator:
     name: "<gold>Shield Generator Drone"
-  teleport:
-    name: "<gold>Teleport Drone"
 drone:
   disabled: "<red>Drones can't be used on this server."
   syncing: "<yellow>Your drone data is still being synced, try again in a moment."
@@ -924,13 +916,8 @@ drone:
   hit: "<red>Your drone was hit! <gray>Health: <white><health></white>/<max>"
   destroyed-hit: "<red>Your <type><red> was destroyed."
   destroyed-wear: "<red>Your <type><red> wore out and was destroyed."
-  need-ammo: "<red>Your drone needs <white><rounds></white> rounds for that, so it let go of its target."
   shield:
     blocked: "<aqua>Your shield drone took <white><percent>%</white> of that hit."
-  teleport:
-    done: "<light_purple>Your drone brought you to <white><target></white>."
-    blocked: "<red>No room to teleport there, so your drone let go of its target."
-    cancelled: "<red>The teleport was stopped, so your drone let go of its target."
   target-lost: "<yellow>Your drone stopped: its target can't be shot any more (<reason>)."
   no-ammo-needed: "<yellow>That drone doesn't use ammo."
   busy: "<yellow>The drone is firing; try again in a moment."

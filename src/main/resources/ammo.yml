@@ -75,7 +75,7 @@ items:
       amount: 4
       cost:
         money: 12
-  # The rocket launcher and the fire-and-forget missile drone (2 a shot)
+  # The rocket launcher and the fire-and-forget missile drone
   rocket:
     material: FIREWORK_ROCKET
     custom: true

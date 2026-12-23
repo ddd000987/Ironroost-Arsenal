@@ -72,19 +72,6 @@ public interface DroneBodies {
     /** True if nothing solid stands on the straight line between the points (both in the same world). */
     boolean clearPath(Location from, Location to);
 
-    /** True if the block at the point is solid (a drone can't teleport its owner into it). */
-    default boolean solid(Location at) {
-        return false;
-    }
-
-    /**
-     * Moves a player to a point (the teleport drone). False if it didn't happen: another plugin cancelled the
-     * teleport, or there is no world.
-     */
-    default boolean teleport(org.bukkit.entity.Player player, Location to) {
-        return false;
-    }
-
     /** The mark of a drone body, or null if the entity isn't one. */
     Tag tagOf(Entity entity);
 

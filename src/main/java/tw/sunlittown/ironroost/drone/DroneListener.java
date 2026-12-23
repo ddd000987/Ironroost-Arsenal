@@ -30,8 +30,7 @@ import org.bukkit.plugin.Plugin;
  *
  * <p>A body is an invulnerable armour stand, and the server never sends a damage event for an invulnerable entity hit
  * by a player in survival (nor for an arrow, which just bounces off). So hits are read where the server still tells
- * us: {@link PrePlayerAttackEntityEvent} for a melee hit and {@link ProjectileHitEvent} for a projectile, as
- * BattleDrones did for arrows. The damage event is only cancelled (it comes for creative players and /kill).
+ * us: {@link PrePlayerAttackEntityEvent} for a melee hit and {@link ProjectileHitEvent} for a projectile. The damage event is only cancelled (it comes for creative players and /kill).
  */
 public final class DroneListener implements Listener {
 
@@ -86,7 +85,7 @@ public final class DroneListener implements Listener {
         DroneBodies.Tag tag = bodies().tagOf(e.getRightClicked());
         if (tag != null) {
             e.setCancelled(true);
-            // the owner sneaking and right-clicking their own drone opens its menu (BattleDrones' drone-click)
+            // the owner sneaking and right-clicking their own drone opens its menu
             if (e.getHand() == EquipmentSlot.HAND && e.getPlayer().isSneaking() && drones.bodyClicked(tag, e.getPlayer())) {
                 return;
             }

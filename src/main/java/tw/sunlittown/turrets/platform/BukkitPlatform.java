@@ -309,16 +309,6 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
     }
 
     @Override
-    public boolean hiddenFrom(Player viewer, Player target) {
-        for (org.bukkit.metadata.MetadataValue v : target.getMetadata("vanished")) {
-            if (v.asBoolean()) {
-                return true;
-            }
-        }
-        return viewer != null && !viewer.equals(target) && !viewer.canSee(target);
-    }
-
-    @Override
     public <E extends org.bukkit.event.Event> E callEvent(E event) {
         plugin.getServer().getPluginManager().callEvent(event);
         return event;

@@ -1,0 +1,19 @@
+# Test numbers (see TestDrones), not a balance
+id: machine_gun
+behavior: hitscan
+damage-type: "minecraft:player_attack"
+damage: 4
+cooldown-ticks: 4
+accuracy: 1.0
+ignore-hurt-cooldown: true
+
+ammo:
+  required: true
+  items:
+    - rifle-round
+  rounds-per-shot: 1
+
+effects:
+  particle: CRIT
+  shoot-sound: "minecraft:entity.zombie.attack_iron_door"
+  hit-sound: ""

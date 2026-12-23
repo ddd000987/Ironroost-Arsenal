@@ -8,8 +8,8 @@ import java.util.random.RandomGenerator;
  *
  * @param damage          the damage of a hit; with a bonus roll, the lowest damage
  * @param damageMax       the highest damage a bonus roll can give (equal to {@code damage} without one)
- * @param bonusRollChance the chance (0 to 1) that a hit rolls between {@code damage} and {@code damageMax};
- *                        BattleDrones' old {@code chance}. It is not a hit chance: {@code accuracy} is.
+ * @param bonusRollChance the chance (0 to 1) that a hit rolls between {@code damage} and {@code damageMax}.
+ *                        It is not a hit chance: {@code accuracy} is.
  * @param extra           every other number: {@code max-ammo}, {@code health}, {@code splash-radius}, …
  */
 public record StatValues(double range, double damage, double damageMax, double bonusRollChance, int cooldownTicks,
@@ -28,7 +28,7 @@ public record StatValues(double range, double damage, double damageMax, double b
 
     /**
      * The damage of one hit. Without a bonus roll this is {@code damage} and uses no random number, so a
-     * weapon with a plain damage number behaves exactly as before. With one, it works like BattleDrones: the
+     * weapon with a plain damage number behaves exactly as before. With one, the
      * hit does {@code damage}, and with {@code bonusRollChance} it does a random amount up to {@code damageMax}.
      */
     public double rollDamage(RandomGenerator random) {

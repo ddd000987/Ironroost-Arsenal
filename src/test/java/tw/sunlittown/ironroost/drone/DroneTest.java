@@ -36,21 +36,10 @@ class DroneTest {
     // ------------------------------------------------------------------ the type
 
     @Test
-    void theBundledMachineGunHasHalfTheOriginalDamageAndSharesItsWeaponWithTheTurret() {
+    void theMachineGunLoadsAndSharesItsWeaponWithTheTurret() {
         DroneWorld w = new DroneWorld(dir);
         ResolvedStats s = w.core.catalog().stats(UnitKind.DRONE, "machine_gun", "default", 1);
-        assertEquals(10, s.range());
-        assertEquals(3, s.scanIntervalTicks(5));
-        assertEquals(128, s.maxAmmo(0));
-        assertEquals(50, s.health(0));
-        assertEquals(15, s.wearEveryRounds());
-        assertEquals(2, s.cooldownTicks());
-        assertEquals(1.75, s.values().damage());
-        assertEquals(2.5, s.values().damageMax());
-        assertEquals(0.45, s.values().bonusRollChance());
-        assertEquals(1.0, s.values().accuracy(), "chance is a bonus roll, never a hit chance");
-        DroneType type = w.drones().type("machine_gun");
-        assertTrue(type.targeting().excludedEntityTypes().containsAll(List.of("VILLAGER", "IRON_GOLEM", "SILVERFISH")));
+        assertEquals("machine_gun", s.weaponId());
         assertEquals(List.of("light"), w.drones().ammoRules(w.unlock(w.join("P"))).order());
         assertEquals(List.of(), w.core.turrets().problems().stream().filter(p -> p.contains("drones/") || p.contains("machine_gun")).toList());
         assertEquals("machine_gun", w.core.turrets().types().get("machine_gun").weapon().id(), "the turret names the same weapon");
@@ -111,11 +100,11 @@ class DroneTest {
         Drone d = w.unlock(p);
         w.platform.putItem(p.player, 1, "ARROW", null, 10);
         assertEquals("no-ammo-carried", w.drones().load(p.player, null).key(), "the machine gun takes light only");
-        w.giveLight(p, 0, 5);
+        w.giveLight(p, 0, 6);
         DronesCore.Answer a = w.drones().load(p.player, null);
         assertTrue(a.ok());
-        assertEquals(128, d.ammo().total(), "capacity 128: 4 boxes");
-        assertEquals(1, w.platform.carried(p.player, "IRON_NUGGET", "light"), "the fifth box stays in the inventory");
+        assertEquals(160, d.ammo().total(), "capacity 160: 5 boxes");
+        assertEquals(1, w.platform.carried(p.player, "IRON_NUGGET", "light"), "the sixth box stays in the inventory");
         assertEquals(10, w.platform.carried(p.player, "ARROW", null));
         assertEquals("ammo-full", w.drones().load(p.player, null).key());
     }
@@ -123,7 +112,7 @@ class DroneTest {
     // ------------------------------------------------------------------ T05 for the drone
 
     @Test
-    void t05TheMachineGunFiresTenTimesInTwentyTicksAndNeverCatchesUp() {
+    void t05TheMachineGunFiresOnItsCooldownAndNeverCatchesUp() {
         DroneWorld w = new DroneWorld(dir);
         Mocks.TestPlayer p = w.join("Pilot").with("ironroost.drone.ammo.infinite.machine_gun");
         w.unlock(p);
@@ -134,13 +123,13 @@ class DroneTest {
         rt.setNextScan(w.core.clock().now() + 1);
         rt.setNextAction(w.core.clock().now() + 1);
         w.ticks(20);
-        assertEquals(10, w.droneShotsAt(z), "every 2 ticks, not slowed down by the 3-tick search");
+        assertEquals(5, w.droneShotsAt(z), "every 4 ticks, not slowed down by the 6-tick search");
         // a reload keeps the timers: no extra shot
         w.core.turrets().reload();
         w.tick();
         long afterReload = w.droneShotsAt(z);
-        assertTrue(afterReload <= 11, "at most the one shot that was due: " + afterReload);
-        // a lag spike of 40 ticks gives one shot, not twenty
+        assertTrue(afterReload <= 6, "at most the one shot that was due: " + afterReload);
+        // a lag spike of 40 ticks gives one shot, not ten
         w.core.clock().advance(40);
         w.tick();
         assertTrue(w.droneShotsAt(z) - afterReload <= 1);
@@ -149,29 +138,29 @@ class DroneTest {
     // ------------------------------------------------------------------ H01: wear
 
     @Test
-    void h01WearTakesOneHealthEveryFifteenRoundsAndDestroysOnce() {
+    void h01WearTakesOneHealthEveryTenRoundsAndDestroysOnce() {
         DroneWorld w = new DroneWorld(dir);
         Mocks.TestPlayer p = w.join("Pilot");
         Drone d = w.unlock(p);
-        d.ammo().load(List.of(new tw.sunlittown.ironroost.ammo.AmmoAccount.Entry("light", 128, true)));
+        d.ammo().load(List.of(new tw.sunlittown.ironroost.ammo.AmmoAccount.Entry("light", 96, true)));
         ActiveDrone a = w.summon(p);
         PlayerDrones s = w.drones().player(p.id);
         Zombie z = w.zombie(6, 64, 0);
         java.util.Map<Long, Double> healthAt = new java.util.HashMap<>();
-        for (int i = 0; i < 200 && w.droneShotsAt(z) < 30; i++) {
+        for (int i = 0; i < 200 && w.droneShotsAt(z) < 20; i++) {
             w.tick();
             healthAt.put(w.droneShotsAt(z), d.health(w.drones().maxHealth(s, d)));
         }
-        assertEquals(50.0, healthAt.get(14L));
-        assertEquals(49.0, healthAt.get(15L));
-        assertEquals(49.0, healthAt.get(16L));
-        assertEquals(48.0, healthAt.get(30L));
-        assertEquals(128 - 30, d.ammo().total(), "every shot paid once");
+        assertEquals(40.0, healthAt.get(9L));
+        assertEquals(39.0, healthAt.get(10L));
+        assertEquals(39.0, healthAt.get(11L));
+        assertEquals(38.0, healthAt.get(20L));
+        assertEquals(96 - 20, d.ammo().total(), "every shot paid once");
         assertSame(a, s.active());
 
         // a drone at its last health point wears out on the next rounds: destroyed once
-        d.setDamageTaken(49);
-        d.setWear(14);
+        d.setDamageTaken(39);
+        d.setWear(9);
         p.messages.clear();
         long shots = w.droneShotsAt(z);
         w.ticks(10);
@@ -185,11 +174,11 @@ class DroneTest {
         assertEquals("locked", w.drones().summon(p.player, "machine_gun").key());
     }
 
-    /** The bundled machine gun changed to hit two targets per volley. */
+    /** The machine gun changed to hit two targets per volley. */
     static void twoTargets(DroneWorld w) throws Exception {
         java.nio.file.Path f = w.platform.dataFolder.resolve("drones/machine_gun.yml");
-        java.nio.file.Files.writeString(f, java.nio.file.Files.readString(f).replace("targeting:\n  excluded-entity-types:",
-                "targeting:\n  max-targets: 2\n  excluded-entity-types:"));
+        java.nio.file.Files.writeString(f, java.nio.file.Files.readString(f).replace("stationary: false\n",
+                "stationary: false\ntargeting:\n  max-targets: 2\n"));
         assertEquals(List.of(), w.core.turrets().reload().stream().filter(x -> x.contains("drones")).toList());
         assertEquals(2, w.core.catalog().stats(UnitKind.DRONE, "machine_gun", null, 1).values().maxTargets());
     }
@@ -210,7 +199,7 @@ class DroneTest {
                 throw new IllegalStateException("another plugin broke");
             }
         };
-        for (int i = 0; i < 5 && calls[0] == 0; i++) {
+        for (int i = 0; i < 20 && calls[0] == 0; i++) {
             w.tick();
         }
         assertEquals(1, calls[0]);
@@ -231,7 +220,7 @@ class DroneTest {
         w.zombie(6, 64, 0);
         w.zombie(7, 64, 0);
         w.platform.onDamage = () -> w.drones().deactivate(p.player); // a hit's event puts the drone away
-        w.ticks(3);
+        w.ticks(8);
         assertEquals(1, w.platform.droneHits.size(), "its second shot finds its source gone and lands without effect");
     }
 
@@ -260,8 +249,8 @@ class DroneTest {
         Drone d = w.unlock(p);
         w.summon(p);
         Zombie z = w.zombie(6, 64, 0);
-        w.ticks(40);
-        assertTrue(w.droneShotsAt(z) >= 15);
+        w.ticks(80);
+        assertTrue(w.droneShotsAt(z) >= 10);
         assertEquals(0, d.ammo().total());
         assertTrue(d.damageTaken() >= 1, "wear follows the rounds fired even when they cost nothing");
     }
@@ -275,7 +264,7 @@ class DroneTest {
         w.summon(p);
         Zombie z = w.zombie(6, 64, 0);
         w.platform.damageOutcome = e -> DamageOutcome.CANCELLED;
-        w.ticks(8);
+        w.ticks(12);
         assertEquals(0, w.platform.droneHits.size());
         assertTrue(w.platform.refusedHits.size() >= 2);
         assertEquals(10 - w.platform.refusedHits.size(), d.ammo().total(), "a shot that left the drone is paid, never refunded");
@@ -351,7 +340,7 @@ class DroneTest {
         d.ammo().load(List.of(new tw.sunlittown.ironroost.ammo.AmmoAccount.Entry("light", 64, true)));
         ActiveDrone a = w.summon(p);
         DroneBodies.Tag tag = ((FakePlatform.FakeBody) a.body()).tag;
-        d.setDamageTaken(49);
+        d.setDamageTaken(39);
         p.messages.clear();
         assertTrue(w.drones().bodyHit(tag, enemy.player));
         w.ticks(20);
@@ -441,52 +430,58 @@ class DroneTest {
         Mocks.TestPlayer p = w.join("Pilot").with("ironroost.drone.ammo.infinite.machine_gun");
         w.unlock(p);
         ActiveDrone a = w.summon(p);
-        w.tick();
+        w.ticks(40);
         Location beside = a.body().location();
-        assertEquals(66, beside.getY(), 1e-9, "2 blocks above the owner's feet");
-        assertTrue(beside.distance(p.location) < 3);
-        p.at(30, 64, 0);
-        w.tick();
-        assertTrue(a.body().location().distance(DroneWorld.at(30, 66, 0)) < 2, "it keeps beside them");
+        assertTrue(beside.distance(p.location) < 4 && beside.distance(p.location) > 0.5, "near them, not inside them: " + beside);
+        p.at(12, 64, 0);
+        w.ticks(100);
+        assertTrue(a.body().location().distance(p.location) < 4, "it keeps beside them");
 
         assertEquals("parked", w.drones().park(p.player).key());
         Location parked = a.body().location();
-        p.at(40, 64, 0);
+        p.at(20, 64, 0);
         w.ticks(5);
         assertEquals(parked, a.body().location(), "a parked drone stays");
         assertEquals("unparked", w.drones().park(p.player).key());
-        w.tick();
-        assertTrue(a.body().location().distance(DroneWorld.at(40, 66, 0)) < 2);
+        w.ticks(100);
+        assertTrue(a.body().location().distance(p.location) < 4);
 
-        // pursuit: it circles its target, moving at most its speed per tick, never through a wall
-        Zombie z = w.zombie(46, 64, 0);
-        w.ticks(4);
+        // pursuit: it keeps after its target without jumping, never through a wall
+        Zombie z = w.zombie(28, 64, 0);
+        w.ticks(8);
         assertFalse(w.drones().runtimes().find(a.drone().id()).lock().targets().isEmpty());
         w.platform.giveController(p.player, false);
         p.sneaking = true;
         assertEquals("controller.pursue-on", w.drones().controllerClick(p.player, false, DronesCore.Click.LEFT, true, null).key());
-        Location before = a.body().location();
-        w.tick();
-        Location after = a.body().location();
-        assertTrue(before.distance(after) <= 0.26, "close to its target it flies at close-speed: " + before.distance(after));
+        for (int i = 0; i < 40; i++) {
+            Location before = a.body().location();
+            w.tick();
+            assertTrue(before.distance(a.body().location()) < 1.5, "it flies, it doesn't jump");
+            assertTrue(Double.isFinite(a.body().location().lengthSquared()));
+        }
+        assertEquals(ActiveDrone.Mode.PURSUE, a.mode());
         w.platform.bodies.blocked = (from, to) -> true;
-        a.setWaypoint(null);
+        w.drones().controllerClick(p.player, false, DronesCore.Click.LEFT, true, null);
+        assertEquals("controller.pursue-on", w.drones().controllerClick(p.player, false, DronesCore.Click.LEFT, true, null).key());
         Location stuck = a.body().location();
         w.tick();
-        assertEquals(stuck.getX(), a.body().location().getX(), 1e-9, "no clear path: it waits");
-        assertFalse(Double.isNaN(a.body().location().getX()));
+        assertEquals(0, stuck.distance(a.body().location()), 1e-9, "no clear path: it waits");
         assertNotNull(z);
     }
 
     @Test
     void flightNeverDividesByZeroOrMeasuresAcrossWorlds() {
         Location here = DroneWorld.at(1, 2, 3);
-        assertEquals(here, Flight.step(here, here.clone(), 3, Flight.Params.DEFAULTS));
-        org.bukkit.World other = org.mockito.Mockito.mock(org.bukkit.World.class);
-        Location there = new Location(other, 1, 2, 3);
-        assertEquals(here, Flight.step(here, there, 3, Flight.Params.DEFAULTS));
-        assertNull(Flight.waypoint(here, there, DroneSettings.DEFAULT_RINGS, new java.util.SplittableRandom(1), (a, b) -> true));
-        assertEquals(here, Flight.facing(here, here.clone()));
+        Location there = new Location(org.mockito.Mockito.mock(org.bukkit.World.class), 1, 2, 3);
+        assertEquals(here, Flight.facing(here, here.clone()), "nothing to turn to");
+        assertEquals(here, Flight.facing(here, there), "nor in another world");
+        Zombie z = Mocks.mob(Zombie.class, org.bukkit.entity.EntityType.ZOMBIE, 1, 2, 3, 20);
+        for (Location next : List.of(
+                Flight.follow(here, here.clone(), Flight.Settings.DEFAULTS, new Flight.Course()),
+                Flight.pursue(here, z, Flight.Settings.DEFAULTS, new Flight.Course(), (a, b) -> true))) {
+            assertTrue(Double.isFinite(next.lengthSquared()), next.toString());
+            assertSame(here.getWorld(), next.getWorld());
+        }
     }
 
     // ------------------------------------------------------------------ the controller
@@ -552,7 +547,7 @@ class DroneTest {
         DroneWorld w = new DroneWorld(dir);
         Mocks.TestPlayer p = w.join("Pilot");
         assertEquals("locked", w.drones().summon(p.player, "machine_gun").key());
-        assertEquals("unknown-type", w.drones().summon(p.player, "plasma").key()); // laser is a bundled type since M08
+        assertEquals("unknown-type", w.drones().summon(p.player, "plasma").key());
         w.unlock(p);
         p.denied.add("ironroost.drone.type.machine_gun");
         assertEquals("no-permission", w.drones().summon(p.player, "machine_gun").key());

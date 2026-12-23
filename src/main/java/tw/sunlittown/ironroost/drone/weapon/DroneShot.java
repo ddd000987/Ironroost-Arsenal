@@ -91,17 +91,11 @@ public interface DroneShot {
     /** True if no wall stands between the drone and {@code e}. */
     boolean sees(LivingEntity e);
 
-    /** True if a vanish plugin hides this player from the drone's owner. */
-    boolean hidden(org.bukkit.entity.Player p);
-
     /** Living entities within {@code radius} of the point; never drone bodies. */
     Collection<LivingEntity> nearby(Location at, double radius);
 
     /** True if nothing solid is on the straight line between the points. */
     boolean clear(Location from, Location to);
-
-    /** True if the block at the point is solid. */
-    boolean solid(Location at);
 
     /**
      * True if the chunk at the point is loaded. A projectile ends quietly before it would step into an unloaded chunk:
@@ -127,15 +121,6 @@ public interface DroneShot {
     Visuals visuals();
 
     EntityActions actions();
-
-    /** A message to the owner (a key under {@code drone.}). */
-    void tell(String key, Object... placeholders);
-
-    /** The owner's target picked by hand is let go (and any pursuit ends). */
-    void dropTarget();
-
-    /** Moves the owner to a point; false if it didn't happen (another plugin cancelled it, no world …). */
-    boolean teleportOwner(Location to);
 
     /** A projectile a drone weapon fired, moved once every tick until it is done. */
     interface Projectile {

@@ -1597,12 +1597,12 @@ ammo-items:
     name: "<aqua>Rocket"
     lore:
       - "<white>For the rocket launcher: one item is one shot."
-      - "<white>Missile drones use 2 a shot."
+      - "<white>Also for missile drones."
   energy-cell:
     name: "<aqua>Energy Cell"
     lore:
       - "<white>For slowness turrets and laser and healing drones."
-      - "<white>Shield drones use 2 a hit."
+      - "<white>Also for shield drones."
   infinite-box:
     name: "<aqua>Infinite Ammo Box"
     lore:
@@ -1668,13 +1668,8 @@ drone:
   hit: "<red>Your drone was hit! <white>Health: <yellow><health>/<max></yellow>"
   destroyed-hit: "<red>Your <type><red> was destroyed."
   destroyed-wear: "<red>Your <type><red> wore out and was destroyed."
-  need-ammo: "<red>Your drone needs <yellow><rounds></yellow> rounds for that, so it let go of its target."
   shield:
     blocked: "<aqua>Your shield drone took <yellow><percent>%</yellow> of that hit."
-  teleport:
-    done: "<light_purple>Your drone brought you to <yellow><target></yellow>."
-    blocked: "<red>No room to teleport there, so your drone let go of its target."
-    cancelled: "<red>The teleport was stopped, so your drone let go of its target."
   target-lost: "<white>Your drone stopped: its target can't be shot any more (<reason>)."
   box-loaded: "<green>Put in the infinite ammo box: this drone now has infinite ammo."
   box-already: "<red>There is already an infinite ammo box in it."
@@ -1791,7 +1786,7 @@ drone:
     cleared: "<green>Your drone let go of its target."
     pursue-on: "<green>Your drone pursues its target."
     pursue-off: "<green>Your drone stopped pursuing."
-    cant-pursue: "<white>This drone doesn't pursue: it stays put or already flies to its target."
+    cant-pursue: "<white>This drone doesn't pursue: it stays put."
     automatic-mode: "<white>Switch to aiming by hand first (shift + right click)."
     nothing-aimed: "<white>Look at a target."
     too-far: "<white>That is too far away."

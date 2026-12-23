@@ -16,9 +16,9 @@ import java.util.Map;
  * ({@link UnitTypeDef#settings()}); the numbers of each group and level are in {@code ResolvedStats}.
  *
  * @param stationary the drone stays where it was summoned (it still shoots)
- * @param hitDamage  health one hit from a player takes off (BattleDrones: 1)
+ * @param hitDamage  health one hit from a player takes off
  */
-public record DroneType(UnitTypeDef def, Targeting targeting, Flight.Params flight, TurretType.Effects effects,
+public record DroneType(UnitTypeDef def, Targeting targeting, Flight.Settings flight, TurretType.Effects effects,
                         String damageType, String headTexture, String headMaterial, String name, Dead dead,
                         int hitDamage, boolean stationary, Map<String, List<Look>> looks) {
 
@@ -65,7 +65,7 @@ public record DroneType(UnitTypeDef def, Targeting targeting, Flight.Params flig
         ConfigurationSection s = def.settings();
         String file = def.file();
         Targeting targeting = Targeting.read(s.getConfigurationSection("targeting"), global, problems, file);
-        Flight.Params flight = Flight.Params.read(s.getConfigurationSection("flight"), problems, file);
+        Flight.Settings flight = Flight.Settings.read(s.getConfigurationSection("flight"), problems, file);
         TurretType.Effects effects = TurretType.Effects.read(s.getConfigurationSection("effects"));
         ConfigurationSection look = s.getConfigurationSection("appearance");
         String texture = look == null ? "" : look.getString("head-texture", "");

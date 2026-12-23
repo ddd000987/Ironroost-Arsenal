@@ -12,7 +12,7 @@ import java.util.function.BiPredicate;
 import java.util.logging.Logger;
 
 /**
- * Every drone projectile in the air (rockets, mortar shells, missiles, flame jets), moved once a tick by the drone
+ * Every drone projectile in the air (mortar shells, missiles), moved once a tick by the drone
  * loop (plan 5.1 and 5.3). Each remembers only the unit and generation that fired it: once that drone is put away,
  * destroyed or moved to a new body, its projectiles are dropped before they move again, so nothing lands after its
  * source is gone. There are limits per drone and in all, so a projectile that can't be added isn't launched (and isn't

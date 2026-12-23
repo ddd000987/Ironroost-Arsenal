@@ -35,15 +35,12 @@ import java.util.function.BiPredicate;
 import java.util.logging.Logger;
 
 /**
- * Drone bodies on a real server: a small, invisible, invulnerable armour stand without gravity. For bundled
+ * Drone bodies on a real server: an armour stand the server aims at and moves. For bundled
  * {@code PLAYER_HEAD} custom-model-data drones, the visual head is rendered with a single non-persistent
  * {@link ItemDisplay} (bypassing client {@code CustomHeadLayer} skull rendering) while the stand keeps targeting,
- * hitboxes and nameplates; custom/non-bundled drones keep wearing their helmet directly. Neither entity is saved
- * with its chunk ({@code setPersistent(false)}), so a crash leaves nothing behind, and both carry the plugin's mark
- * (unit id, generation, owner) so only entities the plugin can prove it made are removed.
- *
- * <p>The look (a small armour stand with a textured head) is adapted from BattleDrones by MathiasMC (GPL-3.0,
- * https://github.com/MathiasMC/BattleDrones); see NOTICE.
+ * hitboxes and nameplates; custom/non-bundled drones keep wearing their head directly. Neither entity is saved
+ * with its chunk, so a crash leaves nothing behind, and both carry the plugin's mark (unit id, generation, owner) so
+ * only entities the plugin can prove it made are removed.
  */
 public final class BukkitDroneBodies implements DroneBodies {
 
@@ -76,6 +73,10 @@ public final class BukkitDroneBodies implements DroneBodies {
     static final int DISPLAY_TELEPORT_DURATION = 1;
     static final int DISPLAY_INTERPOLATION_DURATION = 1;
 
+    /** Every slot of an armour stand: players can't take anything from a drone or put anything on it. */
+    private static final EquipmentSlot[] LOCKED_SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS,
+            EquipmentSlot.FEET, EquipmentSlot.HAND, EquipmentSlot.OFF_HAND};
+
     private final NamespacedKey unitKey;
     private final NamespacedKey generationKey;
     private final NamespacedKey ownerKey;
@@ -103,32 +104,7 @@ public final class BukkitDroneBodies implements DroneBodies {
             return null;
         }
         boolean useDisplay = usesItemDisplay(look, headItem);
-        ArmorStand stand = w.spawn(at, ArmorStand.class, as -> {
-            as.setSmall(true);
-            as.setBasePlate(false);
-            as.setVisible(false);
-            as.setInvulnerable(true);
-            as.setGravity(false);
-            as.setCanPickupItems(false);
-            as.setPersistent(false);
-            as.setSilent(true);
-            for (EquipmentSlot slot : EquipmentSlot.values()) {
-                try {
-                    as.addEquipmentLock(slot, ArmorStand.LockType.REMOVING_OR_CHANGING);
-                    as.addEquipmentLock(slot, ArmorStand.LockType.ADDING);
-                } catch (IllegalArgumentException ignored) {
-                    // slots an armour stand doesn't have (body, saddle …)
-                }
-            }
-            mark(as, tag);
-            if (look.name() != null) {
-                as.customName(look.name());
-                as.setCustomNameVisible(true);
-            }
-            if (!useDisplay) {
-                equipHelmet(as, headItem);
-            }
-        });
+        ArmorStand stand = spawnStand(w, at, tag, look, useDisplay ? null : headItem);
         if (!useDisplay) {
             return new StandBody(stand);
         }
@@ -138,6 +114,34 @@ public final class BukkitDroneBodies implements DroneBodies {
             return new StandBody(stand);
         }
         return new StandBody(stand, display);
+    }
+
+    /**
+     * The armour stand that is the drone for the server: marked with {@code tag} ({@link #mark}), named as {@code look}
+     * says, and wearing {@code headItem} when it isn't null. All of it is set before the stand is in the world, so nobody
+     * ever sees, saves or touches a plain one. It isn't a marker: players must be able to hit it.
+     */
+    private ArmorStand spawnStand(World world, Location at, Tag tag, Look look, ItemStack headItem) {
+        return world.spawn(at, ArmorStand.class, stand -> {
+            mark(stand, tag);
+            stand.setPersistent(false);
+            stand.setSmall(true); // the display constants are measured from a small stand's eyes
+            stand.setInvisible(true);
+            stand.setBasePlate(false);
+            stand.setArms(false);
+            stand.setGravity(false);
+            stand.setCanMove(false); // no pistons or water either; teleports still work
+            stand.setCollidable(false);
+            stand.setInvulnerable(true);
+            stand.setSilent(true);
+            stand.setCanPickupItems(false);
+            stand.setDisabledSlots(LOCKED_SLOTS);
+            stand.customName(look.name());
+            stand.setCustomNameVisible(look.name() != null);
+            if (headItem != null) {
+                equipHelmet(stand, headItem);
+            }
+        });
     }
 
     private ItemDisplay spawnDisplay(World world, ArmorStand stand, Location fallbackAt, Tag tag, ItemStack headItem) {
@@ -178,6 +182,7 @@ public final class BukkitDroneBodies implements DroneBodies {
         return display;
     }
 
+    /** Puts the head on the stand itself, for drones shown without a display. */
     private static void equipHelmet(ArmorStand stand, ItemStack headItem) {
         EntityEquipment equipment = stand.getEquipment();
         if (equipment != null) {
@@ -252,21 +257,6 @@ public final class BukkitDroneBodies implements DroneBodies {
         cmd.setStrings(List.of(customModelData.trim()));
         meta.setCustomModelDataComponent(cmd);
         return true;
-    }
-
-    @Override
-    public boolean solid(Location at) {
-        World w = at.getWorld();
-        return w != null && w.getBlockAt(at.getBlockX(), at.getBlockY(), at.getBlockZ()).getType().isSolid();
-    }
-
-    @Override
-    public boolean teleport(org.bukkit.entity.Player player, Location to) {
-        if (to.getWorld() == null || !player.isOnline()) {
-            return false;
-        }
-        // a plugin teleport, so protection plugins may refuse it; false when one did
-        return player.teleport(to, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.PLUGIN);
     }
 
     @Override

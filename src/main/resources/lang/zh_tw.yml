@@ -1594,12 +1594,12 @@ ammo-items:
     name: "<aqua>火箭彈"
     lore:
       - "<white>火箭筒使用，一個是一發。"
-      - "<white>追蹤飛彈無人機每次用 2 個。"
+      - "<white>追蹤飛彈無人機也使用。"
   energy-cell:
     name: "<aqua>能量電池"
     lore:
       - "<white>緩速砲塔，以及雷射、治療無人機使用。"
-      - "<white>護盾無人機每次用 2 個。"
+      - "<white>護盾無人機也使用。"
   infinite-box:
     name: "<aqua>無限彈藥盒"
     lore:
@@ -1665,13 +1665,8 @@ drone:
   hit: "<red>你的無人機被擊中了！<white>生命：<yellow><health>/<max></yellow>"
   destroyed-hit: "<red>你的<type><red>被擊毀了。"
   destroyed-wear: "<red>你的<type><red>因磨損而損毀。"
-  need-ammo: "<red>你的無人機需要 <yellow><rounds></yellow> 發彈藥才能這麼做，已放開目標。"
   shield:
     blocked: "<aqua>你的護盾無人機擋下了這次傷害的 <yellow><percent>%</yellow>。"
-  teleport:
-    done: "<light_purple>無人機把你帶到了 <yellow><target></yellow> 旁邊。"
-    blocked: "<red>那裡沒有空間可以傳送，無人機已放開目標。"
-    cancelled: "<red>傳送被阻止了，無人機已放開目標。"
   target-lost: "<white>無人機停止射擊：目標已經不能攻擊（<reason>）。"
   box-loaded: "<green>已放入無限彈藥盒，這台無人機的彈藥現在是無限的。"
   box-already: "<red>裡面已經有一個無限彈藥盒了。"
@@ -1788,7 +1783,7 @@ drone:
     cleared: "<green>無人機放開了目標。"
     pursue-on: "<green>無人機開始追擊目標。"
     pursue-off: "<green>無人機停止追擊。"
-    cant-pursue: "<white>這台無人機不需追擊：它固定不動，或本來就會飛向目標。"
+    cant-pursue: "<white>這台無人機不能追擊：它固定不動。"
     automatic-mode: "<white>請先切換成手動瞄準（Shift + 右鍵）。"
     nothing-aimed: "<white>請看著一個目標。"
     too-far: "<white>目標太遠了。"

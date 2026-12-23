@@ -201,7 +201,7 @@ public final class HitEffects {
     }
 
     /**
-     * A drone type's {@code commands.on-kill} line (BattleDrones' killed-commands): run as the console under the same
+     * A drone type's {@code commands.on-kill} line: run as the console under the same
      * switch and rate as turret commands, with only safe values put in ({target}, {target_uuid}, {target_type},
      * {owner}, {owner_uuid}, {type}, {level}, {world}, {x}, {y}, {z}, {amount}).
      */

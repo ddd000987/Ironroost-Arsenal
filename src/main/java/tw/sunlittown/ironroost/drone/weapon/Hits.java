@@ -14,25 +14,13 @@ import tw.sunlittown.turrets.platform.Visuals;
 import java.util.Locale;
 
 /**
- * What drone weapons share once a hit lands: setting the target alight, the extra effects some weapons give the
- * players they hit (the mortar's shell shock), and blasts. Every one of them follows a hit the server really dealt:
- * a hit another plugin cancelled lights nothing and gives no effect (plan R07).
+ * What drone weapons share once a hit lands: the extra effects some weapons give the players they hit (the mortar's
+ * shell shock), and blasts. Every one of them follows a hit the server really dealt: a hit another plugin cancelled
+ * gives no effect (plan R07).
  */
 final class Hits {
 
     private Hits() {
-    }
-
-    /** With {@code <behavior>.ignite-chance}, sets a target that was really hit alight for {@code burn-ticks}. */
-    static void ignite(DroneShot shot, String behavior, LivingEntity e, DamageResult hit) {
-        if (!hit.effective()) {
-            return;
-        }
-        double chance = shot.number(behavior, "ignite-chance", 0);
-        int ticks = (int) shot.number(behavior, "burn-ticks", 60);
-        if (chance > 0 && ticks > 0 && (chance >= 1 || shot.random().nextDouble() < chance)) {
-            shot.actions().setFire(e, ticks);
-        }
     }
 
     /**

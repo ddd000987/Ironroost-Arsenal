@@ -73,8 +73,6 @@ public final class FakeVisuals implements Visuals {
     }
 
     public void particle(Location at, String particle, int count, double spread) { particles.add(particle); }
-    public final List<Location> lightning = new ArrayList<>();
-    public void lightning(Location at) { lightning.add(at.clone()); }
     public void sound(Location at, String sound, float volume, float pitch) { sounds.add(sound); }
 
     public void number(Location at, Component text, NumberStyle style, Collection<? extends Player> viewers) {

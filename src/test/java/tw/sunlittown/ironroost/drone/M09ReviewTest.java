@@ -75,9 +75,9 @@ class M09ReviewTest {
         DroneWorld w = new DroneWorld(dir);
         w.edit("config.yml", "  permission-groups: []", "  permission-groups: [vip]");
         w.edit("drones/machine_gun.yml", "groups:\n  default:\n",
-                "groups:\n  vip:\n    levels:\n      1:\n        range: 20\n      2:\n        range: 22\n      3:\n        range: 24\n  default:\n");
-        assertEquals(3, w.drones().type("machine_gun").def().maxLevel("vip"));
-        assertEquals(2, w.drones().type("machine_gun").def().maxLevel("default"));
+                "groups:\n  vip:\n    levels:\n      1:\n        range: 20\n      2:\n        range: 22\n      3:\n        range: 24\n      4:\n        range: 26\n  default:\n");
+        assertEquals(4, w.drones().type("machine_gun").def().maxLevel("vip"));
+        assertEquals(3, w.drones().type("machine_gun").def().maxLevel("default"));
         UUID id = UUID.randomUUID();
         w.platform.known.put("away", new Platform.KnownPlayer(id, "Away"));
         List<DronesCore.Answer> answers = new ArrayList<>();
@@ -90,8 +90,8 @@ class M09ReviewTest {
         Mocks.TestPlayer p = new Mocks.TestPlayer("Away", id);
         p.with(Mocks.DEFAULT_PERMS);
         w.rejoin(p);
-        assertEquals(3, w.drones().player(id).drone("machine_gun").level(), "the vip group's top level was written");
-        assertEquals(3, ph.get("level"), "and the admin is told that level");
+        assertEquals(4, w.drones().player(id).drone("machine_gun").level(), "the vip group's top level was written");
+        assertEquals(4, ph.get("level"), "and the admin is told that level");
     }
 
     private static Map<Object, Object> placeholders(DronesCore.Answer a) {
@@ -150,15 +150,15 @@ class M09ReviewTest {
         Drone d = w.unlock(p);
         w.give(d, "light", 1);
         w.summon(p);
-        d.setDamageTaken(12.5);
+        d.setDamageTaken(10.5);
         assertEquals("machine_gun", v.value(p.id, "active"));
         assertEquals("default", v.value(p.id, "group"));
-        assertEquals("37.5", v.value(p.id, "health"));
-        assertEquals("50", v.value(p.id, "health_max"));
-        assertEquals("75", v.value(p.id, "health_percent"));
+        assertEquals("29.5", v.value(p.id, "health"));
+        assertEquals("40", v.value(p.id, "health_max"));
+        assertEquals("74", v.value(p.id, "health_percent"));
         assertEquals("32", v.value(p.id, "ammo"));
-        assertEquals("128", v.value(p.id, "ammo_max"));
-        assertEquals("25", v.value(p.id, "ammo_percent"));
+        assertEquals("160", v.value(p.id, "ammo_max"));
+        assertEquals("20", v.value(p.id, "ammo_percent"));
         assertEquals("false", v.value(p.id, "parked"));
         assertEquals("false", v.value(p.id, "stationary"));
         w.drones().park(p.player);
@@ -200,7 +200,7 @@ class M09ReviewTest {
     @Test
     void aDronePriceWithAPartThatCantBeReadCantBePaidInsteadOfBeingFree() {
         DroneWorld w = new DroneWorld(dir);
-        List<String> problems = w.edit("drones/laser.yml", "  cost:\n    money: 100\n", "  cost:\n    money: lots\n");
+        List<String> problems = w.edit("drones/laser.yml", "  cost:\n    money: 150\n", "  cost:\n    money: lots\n");
         assertTrue(problems.stream().anyMatch(x -> x.contains("shop.cost")), problems.toString());
         Mocks.TestPlayer p = w.join("Buyer");
         w.platform.wallet.set(p.player, 500);

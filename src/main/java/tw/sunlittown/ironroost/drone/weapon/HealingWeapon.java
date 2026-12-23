@@ -5,6 +5,7 @@ import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import tw.sunlittown.ironroost.drone.Worlds;
 import tw.sunlittown.ironroost.target.Aim;
 import tw.sunlittown.ironroost.target.Friends;
 import tw.sunlittown.ironroost.target.Purpose;
@@ -14,17 +15,18 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * The drone side of the {@code healing} behavior (the healing turret's): heals hurt friends in range instead of
- * attacking, the most hurt first (by share of health left). Who counts as a friend comes from {@code healing.heal}
- * (the owner, their friends list, their pets, town mates and allies by default); a full-health friend is skipped, and
- * so is anyone the drone can't see when {@code healing.line-of-sight} is on. Each heal is {@code heal} when the level
- * sets one, else a roll of the damage numbers (min to max). Only a friend really healed is paid for.
- *
- * <p>Its behaviour is rewritten from the healing drone of MathiasMC's BattleDrones (GPL-3.0); no file was copied whole.
+ * The drone side of the {@code healing} behavior (the healing turret's): heals hurt friends within range, the most hurt
+ * first. It reads the same {@code healing:} section as the turret.
  */
 public final class HealingWeapon implements DroneWeapon {
 
     public static final String ID = "healing";
+
+    /** A hurt friend and the share of its health it has left. */
+    private record Hurt(LivingEntity friend, double share) {
+        /** The most hurt first; equally hurt ones always in the same order. */
+        static final Comparator<Hurt> ORDER = Comparator.comparingDouble(Hurt::share).thenComparing(h -> h.friend().getUniqueId());
+    }
 
     @Override
     public String id() {
@@ -41,45 +43,39 @@ public final class HealingWeapon implements DroneWeapon {
         return Aiming.FRIENDS;
     }
 
-    private static Friends.Who who(DroneShot shot) {
-        return Friends.Who.read(shot.section(ID).getConfigurationSection("heal"), Friends.Who.DEFAULT);
-    }
-
     @Override
     public List<LivingEntity> choose(DroneShot shot, int max) {
         ConfigurationSection s = shot.section(ID);
-        double minMissing = Math.max(0.01, s.getDouble("min-missing-health", 1));
-        boolean creative = s.getBoolean("heal-creative", false);
-        boolean sight = s.getBoolean("line-of-sight", true);
-        Friends.Who who = who(shot);
+        Friends.Who who = who(s);
+        boolean healCreative = s.getBoolean("heal-creative", false);
+        double minMissing = Math.max(0.01, shot.number(ID, "min-missing-health", 1));
         Location muzzle = shot.muzzle();
         double range = shot.values().range();
-        List<LivingEntity> hurt = new ArrayList<>();
+        List<Hurt> hurt = new ArrayList<>();
         for (LivingEntity e : shot.nearby(muzzle, range)) {
-            Location aim = Aim.point(e);
-            if (aim.getWorld() != null && muzzle.getWorld() != null && !aim.getWorld().equals(muzzle.getWorld())) {
+            double most = shot.actions().maxHealth(e), now = e.getHealth();
+            if (!(most - now >= minMissing) || now <= 0) {
                 continue;
             }
-            if (aim.distanceSquared(muzzle) > range * range) {
+            if (e instanceof Player p && (p.getGameMode() == GameMode.SPECTATOR
+                    || p.getGameMode() == GameMode.CREATIVE && !healCreative)) {
                 continue;
             }
-            if (e instanceof Player p && (p.getGameMode() == GameMode.SPECTATOR || p.getGameMode() == GameMode.CREATIVE && !creative)) {
+            Location middle = Aim.point(e);
+            if (!Worlds.same(middle, muzzle) || middle.distanceSquared(muzzle) > range * range || !shot.friend(e, who)) {
                 continue;
             }
-            if (shot.actions().maxHealth(e) - e.getHealth() < minMissing || !shot.friend(e, who)) {
-                continue;
-            }
-            hurt.add(e);
+            hurt.add(new Hurt(e, now / most));
         }
-        hurt.sort(Comparator.comparingDouble((LivingEntity e) -> e.getHealth() / Math.max(1, shot.actions().maxHealth(e)))
-                .thenComparing(e -> e.getUniqueId()));
+        hurt.sort(Hurt.ORDER);
+        boolean lineOfSight = s.getBoolean("line-of-sight", true);
         List<LivingEntity> out = new ArrayList<>();
-        for (LivingEntity e : hurt) {
+        for (Hurt h : hurt) {
             if (out.size() >= max) {
                 break;
             }
-            if (!sight || shot.sees(e)) {
-                out.add(e);
+            if (!lineOfSight || shot.sees(h.friend())) {
+                out.add(h.friend());
             }
         }
         return out;
@@ -87,30 +83,30 @@ public final class HealingWeapon implements DroneWeapon {
 
     @Override
     public String refusal(DroneShot shot, LivingEntity candidate) {
-        if (!shot.friend(candidate, who(shot))) {
+        ConfigurationSection s = shot.section(ID);
+        if (!shot.friend(candidate, who(s))) {
             return "not-friend";
         }
-        if (shot.section(ID).getBoolean("line-of-sight", true) && !shot.sees(candidate)) {
-            return "line-of-sight";
-        }
-        return null;
+        return s.getBoolean("line-of-sight", true) && !shot.sees(candidate) ? "line-of-sight" : null;
+    }
+
+    private static Friends.Who who(ConfigurationSection healing) {
+        return Friends.Who.read(healing.getConfigurationSection("heal"), Friends.Who.DEFAULT);
     }
 
     @Override
     public int fire(DroneShot shot) {
-        if (shot.targets().isEmpty()) {
-            return 0;
-        }
-        shot.shootEffect();
-        Double fixed = shot.values().extra().get("heal");
         int healed = 0;
-        for (LivingEntity target : shot.targets()) {
-            double amount = fixed != null ? fixed : shot.values().rollDamage(shot.random());
-            shot.beam(target, true);
-            if (shot.heal(target, amount) > 0) {
-                shot.fired(); // only a friend really healed is paid for (a full one costs nothing)
-                healed++;
+        for (LivingEntity friend : shot.targets()) {
+            Double heal = shot.values().extra().get("heal");
+            if (!(shot.heal(friend, heal != null ? heal : shot.values().rollDamage(shot.random())) > 0)) {
+                continue;
             }
+            shot.fired();
+            if (healed++ == 0) {
+                shot.shootEffect();
+            }
+            shot.beam(friend, true);
         }
         return healed;
     }

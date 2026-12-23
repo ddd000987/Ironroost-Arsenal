@@ -43,7 +43,7 @@ class DronesCoreLookTest {
         DroneWorld w = new DroneWorld(dir);
         try {
             w.edit("drones/machine_gun.yml",
-                    "https://textures.minecraft.net/texture/3ff4b8e8deafc60c3319f449e5581b33efc2c1fb6ca8bdbe4c7227621b8b7",
+                    "https://textures.minecraft.net/texture/test-machine-gun-1",
                     "");
             w.edit("drones/machine_gun.yml", "head-material: PLAYER_HEAD", "head-material: IRON_BLOCK");
             Mocks.TestPlayer p = w.join("Alex");

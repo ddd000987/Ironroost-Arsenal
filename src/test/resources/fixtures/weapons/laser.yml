@@ -1,0 +1,21 @@
+# Test numbers (see TestDrones), not a balance
+id: laser
+behavior: laser
+damage-type: "minecraft:player_attack"
+damage:
+  min: 2
+  max: 4
+  bonus-roll-chance: 0.5
+cooldown-ticks: 20
+accuracy: 1.0
+
+ammo:
+  required: true
+  items:
+    - energy-cell
+  rounds-per-shot: 1
+
+effects:
+  particle: CRIT
+  shoot-sound: "minecraft:entity.illusioner.cast_spell"
+  hit-sound: "minecraft:entity.illusioner.cast_spell"

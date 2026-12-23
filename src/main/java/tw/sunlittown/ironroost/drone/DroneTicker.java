@@ -96,7 +96,7 @@ public final class DroneTicker implements Runnable {
             s.setResumeRequested(false);
             return;
         }
-        if (!a.body().valid() || !Flight.sameWorld(a.body().location(), owner.getLocation())) {
+        if (!a.body().valid() || !Worlds.same(a.body().location(), owner.getLocation())) {
             // its chunk unloaded, or the owner is in another world without a teleport event reaching us
             if (!core.relocate(s, a, owner)) {
                 return;
@@ -105,39 +105,29 @@ public final class DroneTicker implements Runnable {
         }
         UnitRuntime rt = core.runtimes().get(a.drone().id(), now);
         DroneWeapon weapon = core.weapon(stats);
-        fly(s, a, type, owner, rt.lock(), weapon);
+        fly(a, type, owner, rt.lock());
         if (weapon != null && weapon.aiming() != DroneWeapon.Aiming.PASSIVE) {
             shoot(s, a, type, stats, owner, rt, now, weapon);
         }
     }
 
-    private void fly(PlayerDrones s, ActiveDrone a, DroneType type, Player owner, LockState lock, DroneWeapon weapon) {
+    private void fly(ActiveDrone a, DroneType type, Player owner, LockState lock) {
         DroneBodies.Body body = a.body();
         Location head = body.location();
         LivingEntity target = lock.manual() != null ? lock.manual() : lock.targets().isEmpty() ? null : lock.targets().getFirst();
-        if (target != null && (!target.isValid() || target.isDead() || !Flight.sameWorld(head, target.getLocation()))) {
+        if (target != null && (!target.isValid() || target.isDead() || !Worlds.same(head, target.getLocation()))) {
             target = null;
         }
         Location next;
         if (type.stationary() || a.mode() == ActiveDrone.Mode.PARK) {
             next = head;
-        } else if (weapon != null && weapon.approaches() && lock.manual() != null && target != null) {
-            // straight at the target picked by hand (teleport)
-            Location aim = tw.sunlittown.ironroost.target.Aim.point(target);
-            next = Flight.step(head, aim, head.distance(target.getLocation()), type.flight());
         } else if (a.mode() == ActiveDrone.Mode.PURSUE && target != null) {
-            Location w = a.waypoint();
-            if (w == null || !Flight.sameWorld(w, head) || head.distanceSquared(w) < 1) {
-                w = Flight.waypoint(head, target.getLocation(), core.settings().pursuitRings(), core.random(),
-                        core.platform().droneBodies()::clearPath);
-                a.setWaypoint(w);
-            }
-            next = w == null ? head : Flight.step(head, w, head.distance(target.getLocation()), type.flight());
+            next = Flight.pursue(head, target, type.flight(), a.course(), core.platform().droneBodies()::clearPath);
         } else {
             if (a.mode() == ActiveDrone.Mode.PURSUE) {
                 a.setMode(ActiveDrone.Mode.FOLLOW); // its target is gone: back to its owner
             }
-            next = Flight.besideOwner(owner.getLocation(), type.flight());
+            next = Flight.follow(head, owner.getLocation(), type.flight(), a.course());
         }
         if (target != null) {
             next = Flight.facing(next, tw.sunlittown.ironroost.target.Aim.point(target));
@@ -161,7 +151,7 @@ public final class DroneTicker implements Runnable {
 
     /**
      * Whether the drone may act on {@code e} now, for its weapon's purpose: in range of the drone, alive, allowed by the
-     * shared rules (for hurting, every rule; for healing, a shield or a teleport, only those meant for that purpose)
+     * shared rules (for hurting, every rule; for healing or a shield, only those meant for that purpose)
      * and by the weapon's own rules. A wall in between only makes it wait.
      */
     Check check(PlayerDrones s, ActiveDrone a, DroneType type, ResolvedStats stats, Location muzzle, LivingEntity e, Phase phase,
@@ -191,7 +181,7 @@ public final class DroneTicker implements Runnable {
     private void shoot(PlayerDrones s, ActiveDrone a, DroneType type, ResolvedStats stats, Player owner, UnitRuntime rt, long now,
                        DroneWeapon weapon) {
         LockState lock = rt.lock();
-        boolean byHand = DronesCore.byHand(a, weapon);
+        boolean byHand = a.manual();
         if (now < rt.nextAction()) {
             return;
         }
@@ -206,16 +196,11 @@ public final class DroneTicker implements Runnable {
         Drone d = a.drone();
         AmmoRules rules = core.shotRules(d, stats);
         boolean pays = core.usesAmmo(owner, d);
-        long perShot = Math.max(1, rules.roundsPerShot());
         boolean broke = d.health(core.maxHealth(s, d)) <= 0;
         if (broke || (pays && AmmoLedger.affordableShots(d.ammo(), rules, core.turrets().ammo().catalog()) <= 0)) {
             rt.setNextScan(now + scan);
             if (!byHand) {
                 lock.lock(List.of(), now);
-            } else if (!broke && weapon.aiming() == DroneWeapon.Aiming.BY_HAND && lock.manual() != null) {
-                // a drone that only acts on a target picked by hand lets go of it when it can't pay (teleport)
-                lock.clear();
-                core.lang().send(owner, "drone.need-ammo", "rounds", Long.toString(perShot));
             }
             return;
         }

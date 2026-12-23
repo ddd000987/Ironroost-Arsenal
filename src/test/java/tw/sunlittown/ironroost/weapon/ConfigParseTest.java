@@ -9,7 +9,6 @@ import tw.sunlittown.ironroost.target.Targeting;
 import tw.sunlittown.turrets.type.TurretType;
 import tw.sunlittown.turrets.type.TypeLoader;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,12 +30,12 @@ class ConfigParseTest {
     static final String MACHINE_GUN_WEAPON = """
             id: machine_gun
             behavior: hitscan
-            cooldown-ticks: 2
+            cooldown-ticks: 4
             accuracy: 1.0
             damage:
-              min: 3.5
-              max: 5.0
-              bonus-roll-chance: 0.45
+              min: 2.5
+              max: 4.5
+              bonus-roll-chance: 0.6
             ammo:
               required: true
               items: [light]
@@ -49,15 +48,15 @@ class ConfigParseTest {
     static final String MACHINE_GUN_DRONE = """
             id: machine_gun
             weapon: machine_gun
-            scan-interval-ticks: 3
-            wear-every-rounds: 15
+            scan-interval-ticks: 6
+            wear-every-rounds: 10
             groups:
               default:
                 levels:
                   1:
-                    range: 10
-                    max-ammo: 128
-                    health: 50
+                    range: 12
+                    max-ammo: 96
+                    health: 40
             """;
 
     static final String MG_TURRET = """
@@ -131,15 +130,15 @@ class ConfigParseTest {
         assertEquals(List.of(), problems);
         UnitCatalog catalog = new UnitCatalog(7, w, List.of(drone));
         ResolvedStats s = catalog.stats(UnitKind.DRONE, "machine_gun", "default", 1);
-        assertEquals(10, s.range());
-        assertEquals(128, s.maxAmmo(-1));
-        assertEquals(50, s.health(-1));
-        assertEquals(3, s.scanIntervalTicks(5), "searches for targets every 3 ticks");
-        assertEquals(2, s.cooldownTicks(), "and fires every 2, from the weapon: the two are separate");
-        assertEquals(15, s.wearEveryRounds());
-        assertEquals(3.5, s.values().damage());
-        assertEquals(5.0, s.values().damageMax());
-        assertEquals(0.45, s.values().bonusRollChance(), "the old chance stays a damage roll, not a hit chance");
+        assertEquals(12, s.range());
+        assertEquals(96, s.maxAmmo(-1));
+        assertEquals(40, s.health(-1));
+        assertEquals(6, s.scanIntervalTicks(5), "searches for targets every 6 ticks");
+        assertEquals(4, s.cooldownTicks(), "and fires every 4, from the weapon: the two are separate");
+        assertEquals(10, s.wearEveryRounds());
+        assertEquals(2.5, s.values().damage());
+        assertEquals(4.5, s.values().damageMax());
+        assertEquals(0.6, s.values().bonusRollChance(), "a damage roll, not a hit chance");
         assertEquals(1.0, s.values().accuracy());
         assertEquals(1, s.values().maxTargets());
         assertEquals(7, s.configVersion());
@@ -156,14 +155,14 @@ class ConfigParseTest {
         UnitCatalog c = new UnitCatalog(1, w, List.of(drone, turret.unitType()));
         ResolvedStats d = c.stats(UnitKind.DRONE, "machine_gun", null, 1);
         ResolvedStats t = c.stats(UnitKind.TURRET, "mg_example", null, 1);
-        assertEquals(10, d.range());
+        assertEquals(12, d.range());
         assertEquals(24, t.range());
-        assertEquals(128, d.maxAmmo(-1));
+        assertEquals(96, d.maxAmmo(-1));
         assertEquals(512, t.maxAmmo(-1));
         assertEquals(d.cooldownTicks(), t.cooldownTicks(), "the weapon's cooldown for both");
         assertEquals(d.values().damage(), t.values().damage());
-        assertEquals(3.5, turret.stats(1).damage());
-        assertEquals(5.0, turret.stats(1).extra("damage-max", 0));
+        assertEquals(2.5, turret.stats(1).damage());
+        assertEquals(4.5, turret.stats(1).extra("damage-max", 0));
         assertEquals(List.of("light"), turret.section().getStringList("ammo.items"), "the turret gets the weapon's ammo");
     }
 
@@ -316,25 +315,6 @@ class ConfigParseTest {
     }
 
     @Test
-    void battleDronesKeysAreExplained() {
-        Map<String, WeaponDef> w = weapons("gun.yml", "id: gun\nbehavior: hitscan\n");
-        drones(w, null, "d.yml", """
-                id: d
-                weapon: gun
-                levels:
-                  1: {range: 10, cooldown: 2, find-target: 3, max-ammo-slots: 2, chance: 0.45, min: 3.5, max: 5}
-                """);
-        assertTrue(has("drones/d.yml.levels.1.cooldown", "cooldown-ticks"));
-        assertTrue(has("drones/d.yml.levels.1.find-target", "scan-interval-ticks"));
-        assertTrue(has("drones/d.yml.levels.1.max-ammo-slots", "slots x 64"));
-        assertTrue(has("drones/d.yml.levels.1.chance", "bonus-roll-chance"));
-        assertFalse(problems.hasErrors(), "a key that means nothing is only a warning");
-        StatValues l1 = new UnitCatalog(1, w, drones(w, null, "d.yml", "id: d\nweapon: gun\nlevels: {1: {cooldown: 2}}\n").values())
-                .stats(UnitKind.DRONE, "d", null, 1).values();
-        assertFalse(l1.extra().containsKey("cooldown"), "and it isn't kept as a number");
-    }
-
-    @Test
     void sameTypeIdOfTwoKindsStaysApart() {
         Map<String, WeaponDef> w = weapons("heal.yml", "id: heal\nbehavior: hitscan\n");
         UnitTypeDef drone = drones(w, null, "healing.yml", "id: healing\nweapon: heal\nlevels: {1: {range: 5}}\n").get("healing");
@@ -348,21 +328,21 @@ class ConfigParseTest {
     }
 
     @Test
-    void aBonusRollWorksLikeBattleDronesAndAPlainDamageUsesNoRandomNumber() {
+    void aBonusRollRollsUpToTheHighestDamageAndAPlainDamageUsesNoRandomNumber() {
         StatValues plain = new StatValues(10, 4, 4, 0, 20, 1, 1, Map.of());
         SplittableRandom a = new SplittableRandom(3), b = new SplittableRandom(3);
         assertEquals(4, plain.rollDamage(a));
         assertEquals(b.nextDouble(), a.nextDouble(), "no random number was used");
-        StatValues always = new StatValues(10, 3.5, 5, 1, 2, 1, 1, Map.of());
-        StatValues never = new StatValues(10, 3.5, 5, 0.0001, 2, 1, 1, Map.of());
+        StatValues always = new StatValues(10, 2.5, 4.5, 1, 4, 1, 1, Map.of());
+        StatValues never = new StatValues(10, 2.5, 4.5, 0.0001, 4, 1, 1, Map.of());
         SplittableRandom r = new SplittableRandom(9);
         for (int i = 0; i < 200; i++) {
             double d = always.rollDamage(r);
-            assertTrue(d >= 3.5 && d <= 5, String.valueOf(d));
+            assertTrue(d >= 2.5 && d <= 4.5, String.valueOf(d));
         }
         int above = 0;
         for (int i = 0; i < 200; i++) {
-            if (never.rollDamage(r) > 3.5) {
+            if (never.rollDamage(r) > 2.5) {
                 above++;
             }
         }
@@ -394,9 +374,9 @@ class ConfigParseTest {
         assertEquals(List.of(), problems);
         StatValues l1 = t.get("mg").stats(1).values(), l2 = t.get("mg").stats(2).values();
         StatValues l3 = t.get("mg").stats(3).values(), l4 = t.get("mg").stats(4).values();
-        assertEquals(List.of(3.5, 6.0, 0.45), List.of(l1.damage(), l1.damageMax(), l1.bonusRollChance()),
+        assertEquals(List.of(2.5, 6.0, 0.6), List.of(l1.damage(), l1.damageMax(), l1.bonusRollChance()),
                 "only max was changed: min and the roll chance stay the weapon's");
-        assertEquals(List.of(4.0, 6.0, 0.45), List.of(l2.damage(), l2.damageMax(), l2.bonusRollChance()));
+        assertEquals(List.of(4.0, 6.0, 0.6), List.of(l2.damage(), l2.damageMax(), l2.bonusRollChance()));
         assertEquals(List.of(5.0, 5.0, 0.0), List.of(l3.damage(), l3.damageMax(), l3.bonusRollChance()),
                 "a plain number is a fixed damage");
         assertEquals(List.of(5.0, 7.0, 0.0), List.of(l4.damage(), l4.damageMax(), l4.bonusRollChance()),

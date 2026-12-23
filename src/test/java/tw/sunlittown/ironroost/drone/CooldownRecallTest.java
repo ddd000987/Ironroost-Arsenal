@@ -21,8 +21,16 @@ class CooldownRecallTest {
         LegacyAmmo.install(dir);
     }
 
-    private static int bolts(DroneWorld w) {
-        return w.platform.visuals.lightning.size();
+    /** A server whose machine-gun drone rests 100 ticks after each shot and wears 1 health a shot. */
+    private DroneWorld slowGun() {
+        DroneWorld w = new DroneWorld(dir);
+        w.edit("weapons/machine_gun.yml", "\ncooldown-ticks: 4\n", "\ncooldown-ticks: 100\n");
+        w.edit("drones/machine_gun.yml", "wear-every-rounds: 10", "wear-every-rounds: 1");
+        return w;
+    }
+
+    private static int shots(DroneWorld w) {
+        return w.platform.droneHits.size();
     }
 
     private static void recall(DroneWorld w, Mocks.TestPlayer p, String type) {
@@ -31,56 +39,56 @@ class CooldownRecallTest {
     }
 
     @Test
-    void aRecalledLightningDroneStillWaitsOutItsCooldown() {
-        DroneWorld w = new DroneWorld(dir);
+    void aRecalledDroneStillWaitsOutItsCooldown() {
+        DroneWorld w = slowGun();
         Mocks.TestPlayer p = w.join("Pilot");
-        Drone d = w.unlock(p, "lightning");
-        w.give(d, "energy", 5);
-        w.summon(p, "lightning");
+        Drone d = w.unlock(p, "machine_gun");
+        w.give(d, "light", 1);
+        w.summon(p, "machine_gun");
         w.zombie(6, 64, 0);
         w.ticks(10);
-        assertEquals(1, bolts(w));
+        assertEquals(1, shots(w));
         for (int i = 0; i < 5; i++) {
-            recall(w, p, "lightning");
+            recall(w, p, "machine_gun");
             w.ticks(10);
         }
-        assertEquals(1, bolts(w), "cooldown 100 ticks: recalling doesn't skip it");
+        assertEquals(1, shots(w), "cooldown 100 ticks: recalling doesn't skip it");
         w.ticks(60);
-        assertEquals(2, bolts(w), "and it fires again once the cooldown is over");
+        assertEquals(2, shots(w), "and it fires again once the cooldown is over");
     }
 
     @Test
     void swappingToAnotherDroneAndBackKeepsTheCooldown() {
-        DroneWorld w = new DroneWorld(dir);
+        DroneWorld w = slowGun();
         Mocks.TestPlayer p = w.join("Pilot");
-        Drone d = w.unlock(p, "lightning");
+        Drone d = w.unlock(p, "machine_gun");
         w.unlock(p, "laser");
-        w.give(d, "energy", 5);
-        w.summon(p, "lightning");
+        w.give(d, "light", 1);
+        w.summon(p, "machine_gun");
         w.zombie(6, 64, 0);
         w.ticks(10);
         w.summon(p, "laser");
-        w.summon(p, "lightning");
+        w.summon(p, "machine_gun");
         w.ticks(30);
-        assertEquals(1, bolts(w));
+        assertEquals(1, shots(w));
     }
 
     @Test
     void aDroneThatFollowsItsOwnerFarAwayKeepsTheCooldown() {
-        DroneWorld w = new DroneWorld(dir);
+        DroneWorld w = slowGun();
         Mocks.TestPlayer p = w.join("Pilot");
-        Drone d = w.unlock(p, "lightning");
-        w.give(d, "energy", 5);
-        w.summon(p, "lightning");
+        Drone d = w.unlock(p, "machine_gun");
+        w.give(d, "light", 1);
+        w.summon(p, "machine_gun");
         w.zombie(6, 64, 0);
         w.ticks(10);
         p.at(60.5, 64, 0.5);
         w.drones().ownerMoved(p.player);
         w.zombie(66, 64, 0);
         w.ticks(30);
-        assertEquals(1, bolts(w));
+        assertEquals(1, shots(w));
         w.ticks(80);
-        assertEquals(2, bolts(w), "the new body does shoot from there afterwards");
+        assertEquals(2, shots(w), "the new body does shoot from there afterwards");
     }
 
     @Test
@@ -97,7 +105,7 @@ class CooldownRecallTest {
         assertEquals(10, w.drones().shieldHit(p.player, z, 10), "recalled: still resting");
         w.drones().shieldDone(p.player, false);
         assertEquals(4, d.ammo().total());
-        w.ticks(160);
+        w.ticks(60);
         assertTrue(w.drones().shieldHit(p.player, z, 10) < 10);
         w.drones().shieldDone(p.player, false);
     }
@@ -126,23 +134,23 @@ class CooldownRecallTest {
     /** The shot's own wear destroys the drone while it is still firing; the rest after that shot counts all the same. */
     @Test
     void aDroneThatItsOwnShotWoreOutStillRestsAfterBeingRepaired() {
-        DroneWorld w = new DroneWorld(dir);
+        DroneWorld w = slowGun();
         Mocks.TestPlayer p = w.join("Pilot");
-        Drone d = w.unlock(p, "lightning");
-        w.give(d, "energy", 5);
-        ActiveDrone a = w.summon(p, "lightning");
+        Drone d = w.unlock(p, "machine_gun");
+        w.give(d, "light", 1);
+        ActiveDrone a = w.summon(p, "machine_gun");
         d.setDamageTaken(w.drones().maxHealth(w.drones().player(p.id), a.drone()) - 1);
         w.zombie(6, 64, 0);
         w.ticks(10);
-        assertEquals(1, bolts(w));
+        assertEquals(1, shots(w));
         assertNull(w.drones().activeOf(p.player), "worn out by that shot");
         d.setDamageTaken(0);
         d.setUnlocked(true); // bought again
-        w.give(d, "energy", 5); // a destroyed drone gave its rounds back
-        w.summon(p, "lightning");
+        w.give(d, "light", 1); // a destroyed drone gave its rounds back
+        w.summon(p, "machine_gun");
         w.ticks(30);
-        assertEquals(1, bolts(w), "repaired and summoned again, still inside the 100 ticks");
+        assertEquals(1, shots(w), "repaired and summoned again, still inside the 100 ticks");
         w.ticks(80);
-        assertEquals(2, bolts(w), "and it fires again once the cooldown is over");
+        assertEquals(2, shots(w), "and it fires again once the cooldown is over");
     }
 }

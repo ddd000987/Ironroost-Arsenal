@@ -1,40 +1,57 @@
-# A weapon: what fires and how. The laser drone (drones/laser.yml) uses it; any unit file may override a value
-# below for its own type. The numbers are those of the original laser drone.
+# A weapon: what fires and how. drones/laser.yml uses it;
+# any unit file may override a value below for its own type.
+# To make a new weapon, copy this file, change the id, then /ir reload.
 id: laser
-# How it fires: laser (an instant beam at one target)
+# How it fires: laser (an instant beam)
 behavior: laser
 # Damage type (affects armour and the death message). Drones deal damage in their owner's name
 damage-type: "minecraft:player_attack"
 
-# Numbers of level 1 of every unit using this weapon; a unit file's levels can change them.
-#   damage: min is the damage of a hit; with bonus-roll-chance (0 to 1) a hit rolls between min and max instead
-#   cooldown-ticks between shots (20 = 1 second)  accuracy (0 to 1, 1 = never misses)
+# Numbers of level 1 of every unit using this weapon. A unit file's levels can change them;
+# a value a level leaves out is taken from the level before.
+# Damage per hit (1 = half a heart). A plain number (damage: 4) is always the same. With min and max a hit does min;
+# bonus-roll-chance (0 to 1) is how often it does something between the two instead
 damage:
   min: 0.5
   max: 3.0
   bonus-roll-chance: 0.45
+# Ticks between shots (20 = 1 second)
 cooldown-ticks: 23
+# How often a shot hits (0 to 1, 1 = never misses). A miss costs ammo too
 accuracy: 1.0
 targeting:
+  # How many targets one shot can hit at once
   max-targets: 1
-  line-of-sight: true
 
+# Ammo (has no effect when ammo.enabled in config.yml is false)
 ammo:
+  # false = it works without ammo
   required: true
+  # Which ammo it takes (codes from ammo.yml)
   items:
     - energy-cell
+  # Rounds used for each target shot at
   rounds-per-shot: 1
 
+# Shot effects
+# The resource pack replaces the sounds below with its own; another sound written here is heard as it is
 effects:
-  particle: END_ROD
-  particle-spacing: 0.4
+  # Particle the beam is drawn with (NONE = none)
+  particle: ELECTRIC_SPARK
+  # Blocks between two particles
+  particle-spacing: 0.35
+  # Firing sound ("" = none), its volume and pitch
   shoot-sound: "minecraft:entity.illusioner.cast_spell"
   shoot-volume: 0.6
   shoot-pitch: 1.8
+  # Sound at the target when it is hit ("" = none)
   hit-sound: "minecraft:entity.illusioner.cast_spell"
-  hit-volume: 0.5
+  hit-volume: 0.3
   hit-pitch: 2.0
 
+# Laser settings. A level can change each of them
 laser:
-  # Pushes a target that was really hit away from the drone (0 = no push). A level may set its own knockback
-  knockback: 0
+  # How hard a hit pushes the target away from the drone (0 = not at all; 0.4 is about a normal hit)
+  push: 0
+  # How hard it is lifted off the ground then
+  push-up: 0

@@ -7,7 +7,6 @@ import org.bukkit.event.entity.EntityDamageEvent.DamageModifier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tw.sunlittown.ironroost.target.TargetPolicy;
 import tw.sunlittown.turrets.testkit.Mocks;
 
 import java.nio.file.Path;
@@ -34,17 +33,15 @@ class CombatRulesDroneTest {
     }
 
     @Test
-    void aLevelThatCostsMoreRoundsSaysSoInsteadOfHanging() {
-        Drone d = w.unlock(p, "teleport");
-        d.setLevel(2); // 5 rounds a teleport
-        w.give(d, "phase_cell", 3);
-        w.summon(p, "teleport");
-        Zombie z = w.zombie(9, 64, 0);
-        w.platform.giveController(p.player, false);
-        w.drones().controllerClick(p.player, false, DronesCore.Click.LEFT, false, z);
-        w.ticks(2);
-        assertNull(w.drones().runtimes().get(d.id(), 0).lock().manual(), "it lets go");
-        assertTrue(p.messages.stream().anyMatch(m -> m.contains("5")), p.messages.toString());
+    void aLevelMayUseMoreRoundsForEachShotAndNeverFiresWithTooFew() {
+        w.edit("drones/machine_gun.yml", "        max-ammo: 160\n", "        max-ammo: 160\n        rounds-per-shot: 5\n");
+        Drone d = w.unlock(p);
+        d.ammo().load(java.util.List.of(new tw.sunlittown.ironroost.ammo.AmmoAccount.Entry("light", 12, true)));
+        w.summon(p);
+        Zombie z = w.zombie(6, 64, 0);
+        w.ticks(60);
+        assertEquals(2, w.droneShotsAt(z), "12 rounds are two shots of 5");
+        assertEquals(2, d.ammo().total(), "the rest is too little for a third");
     }
 
     @Test
@@ -95,9 +92,9 @@ class CombatRulesDroneTest {
         assertNotEquals(ActiveDrone.Mode.PURSUE, a.mode());
     }
 
-    /** Charges 50 for pursuing with the drone of this type file, and gives the pilot 60. */
+    /** Charges 35 for pursuing with the drone of this type file, and gives the pilot 60. */
     private void pursuitCosts(String type) {
-        w.edit("drones/" + type + ".yml", "# costs:\n", "costs:\n  pursue:\n    money: 50\n# costs:\n");
+        w.edit("drones/" + type + ".yml", "\nshop:\n", "\ncosts:\n  pursue:\n    money: 35\nshop:\n");
     }
 
     private DronesCore.Answer pursueKey() {
@@ -120,25 +117,8 @@ class CombatRulesDroneTest {
         assertEquals(60, w.platform.wallet.balance(p.player));
     }
 
-    @Test
-    void aTeleportDroneFliesToItsTargetByItselfSoOnlySendingAParkedOneCosts() {
-        pursuitCosts("teleport");
-        Drone d = w.unlock(p, "teleport");
-        w.give(d, "phase_cell", 10);
-        ActiveDrone a = w.summon(p, "teleport");
-        Zombie z = w.zombie(9, 64, 0);
-        w.platform.giveController(p.player, false);
-        w.platform.wallet.set(p.player, 60);
-        assertEquals(TargetPolicy.Verdict.ALLOW, w.drones().aim(w.drones().player(p.id), a, z));
-        assertEquals("controller.cant-pursue", pursueKey().key());
-        assertEquals(60, w.platform.wallet.balance(p.player));
-        assertEquals("parked", w.drones().park(p.player).key());
-        assertEquals("controller.pursue-on", pursueKey().key(), "a parked one only goes when sent");
-        assertEquals(10, w.platform.wallet.balance(p.player));
-    }
-
     private Drone shield() {
-        w.edit("weapons/shield_generator.yml", "  min: 0.20\n  max: 0.30", "  min: 1.0\n  max: 1.0");
+        w.edit("weapons/shield_generator.yml", "  min: 0.4\n  max: 0.6", "  min: 1.0\n  max: 1.0");
         Drone d = w.unlock(p, "shield_generator");
         w.give(d, "shield_cell", 5);
         w.summon(p, "shield_generator");

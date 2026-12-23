@@ -1,59 +1,91 @@
-# A weapon: what fires and how. The mortar drone (drones/mortar.yml) uses it; any unit file may override a value
-# below for its own type. The numbers are those of the original mortar drone.
+# A weapon: what fires and how. drones/mortar.yml uses it;
+# any unit file may override a value below for its own type.
+# To make a new weapon, copy this file, change the id, then /ir reload.
 id: mortar
-# How it fires: mortar (a shell in a high arc to where the target stood)
+# How it fires: mortar (a lobbed shell that explodes where it comes down)
 behavior: mortar
+# Damage type (affects armour and the death message). Drones deal damage in their owner's name
 damage-type: "minecraft:player_explosion"
 
-# damage: everyone the blast may hurt takes their own roll between min and max (bonus-roll-chance 1 = always rolls)
+# Numbers of level 1 of every unit using this weapon. A unit file's levels can change them;
+# a value a level leaves out is taken from the level before.
+# Damage per hit (1 = half a heart). A plain number (damage: 4) is always the same. With min and max a hit does min;
+# bonus-roll-chance (0 to 1) is how often it does something between the two instead
 damage:
   min: 2.0
   max: 5.0
   bonus-roll-chance: 1.0
+# Ticks between shots (20 = 1 second)
 cooldown-ticks: 80
-accuracy: 1.0
 targeting:
+  # How many targets it fires a shell at at once
   max-targets: 1
-  line-of-sight: true
 
+# Ammo (has no effect when ammo.enabled in config.yml is false)
 ammo:
+  # false = it works without ammo
   required: true
+  # Which ammo it takes (codes from ammo.yml)
   items:
     - heavy-shell
+  # Rounds used for each shell
   rounds-per-shot: 1
 
+# Firing sound (the blast sound is mortar.blast below)
+# The resource pack replaces the sounds below with its own; another sound written here is heard as it is
 effects:
+  # Unused here (the shell draws no line)
   particle: NONE
+  # Firing sound ("" = none), its volume and pitch
   shoot-sound: "minecraft:entity.dragon_fireball.explode"
   shoot-volume: 0.5
-  shoot-pitch: 1.6
+  shoot-pitch: 0.7
+  # Unused here
   hit-sound: ""
+  hit-volume: 0.5
+  hit-pitch: 1.0
 
-# Every number here may also be set by a level of the unit file (with the same name).
+# Shell settings. A level can change each number
 mortar:
-  # Ticks the shell takes to come down where the target stood (the original's speed 0.5 = 50 ticks)
-  arc-ticks: 50
-  # The top of the arc is the distance divided by this
-  arc-height-divisor: 1.1
-  # Longest flight (ticks) in any case
-  flight-ticks: 600
-  hit-radius: 1.0
-  self-destruct: false
-  splash-radius: 3
-  splash-hits: VALID_TARGETS
-  break-blocks: false
-  set-fire: false
-  block-power: 1
+  # The top of the arc: this far above the higher one of drone and target (blocks) ...
+  arc-height: 4
+  # ... and this much more for each block of distance between them
+  arc-per-block: 0.25
+  # How fast it falls (blocks per tick, each tick): higher = a shorter flight along the same arc
+  gravity: 0.05
+  # It explodes when it comes this close to a creature (blocks); its owner, armour stands and drones don't set it off
+  trigger-distance: 0.8
+  # Longest flight (ticks); then it explodes where it is
+  max-flight-ticks: 160
+  # Particle it leaves behind (NONE = none)
   trail-particle: SMOKE
+  # Radius of the blast (blocks). Everyone the blast hurts takes the full damage
+  splash-radius: 3
+  # Who the blast hurts:
+  #   TARGET_ONLY             only the target aimed at
+  #   VALID_TARGETS           whatever this drone would shoot anyway (target settings, friends, peace rules...)
+  #   EVERYONE_EXCEPT_FRIENDS every creature except its owner's friends (also animals it isn't meant to hit). Players
+  #                           protected by peace rules, a no-PvP area or their game mode are still not hurt
+  splash-hits: VALID_TARGETS
+  # Break blocks where it explodes (follows the protection plugins)
+  break-blocks: false
+  # Set fire where it explodes
+  set-fire: false
+  # Power of the explosion that breaks blocks or sets fire (TNT is 4; there is one only with one of the two on)
+  block-power: 1
+  # Look and sound of the blast (the plugin works out the real damage)
   blast:
     particle: EXPLOSION
     particle-count: 3
     sound: "minecraft:entity.dragon_fireball.explode"
     volume: 1.0
-    pitch: 1.0
-  # Players really hit may be shell-shocked
+    pitch: 0.9
+  # Potion effects for whoever the blast really hurt
   on-hit:
+    # How likely each of them gets the effects (0 to 1; 0 = never)
     chance: 0.35
+    # false = other creatures get them too
     players-only: true
+    # effect: a potion effect  seconds: how long  amplifier: 0 = level I
     effects:
       - {effect: NAUSEA, seconds: 10, amplifier: 1}

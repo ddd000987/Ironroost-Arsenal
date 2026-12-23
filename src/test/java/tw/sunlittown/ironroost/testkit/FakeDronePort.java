@@ -23,7 +23,7 @@ import java.util.function.Consumer;
 /**
  * A drone port with no server behind it, for tests of shared code until real drones arrive (M07). It holds plain
  * drone records, numbers revisions itself, and keeps every rule of {@link UnitPort} the turret adapter keeps.
- * Drones here have three target groups (players, monsters, animals), as BattleDrones drones do.
+ * Drones here have three target groups (players, monsters, animals).
  */
 public final class FakeDronePort implements UnitPort {
 

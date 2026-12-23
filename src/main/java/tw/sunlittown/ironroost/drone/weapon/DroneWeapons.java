@@ -21,8 +21,8 @@ public final class DroneWeapons {
     public static void registerAll(WeaponRegistry registry) {
         registry.attach(HitscanWeapon.ID_HITSCAN, UnitKind.DRONE, new HitscanWeapon());
         registry.attach(HealingWeapon.ID, UnitKind.DRONE, new HealingWeapon());
-        for (DroneWeapon w : new DroneWeapon[]{new LaserWeapon(), new FlamethrowerWeapon(), new LightningWeapon(),
-                new RocketWeapon(), new MortarWeapon(), new HomingMissileWeapon(), new ShieldWeapon(), new TeleportWeapon()}) {
+        for (DroneWeapon w : new DroneWeapon[]{new LaserWeapon(), new MortarWeapon(),
+                new HomingMissileWeapon(), new ShieldWeapon()}) {
             registry.registerBehavior(new DroneOnly(w.id()));
             registry.attach(w.id(), UnitKind.DRONE, w);
         }

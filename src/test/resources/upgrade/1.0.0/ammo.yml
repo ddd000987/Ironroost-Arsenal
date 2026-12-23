@@ -37,30 +37,30 @@ items:
     custom: true
     item-model: ""
     glow: false
-  # Drone ammo (one round per item, like the original drones' own ammo). Each is a marked item: an ordinary item of
+  # Drone ammo (one round per item). Each is a marked item: an ordinary item of
   # the same material doesn't count. Shared by every unit whose weapon lists it.
-  # Energy cells: laser and lightning
+  # Energy cells
   energy:
     material: REDSTONE
     custom: true
     rounds: 1
     item-model: ""
     glow: true
-  # Warheads: rocket and mortar
+  # Warheads
   warhead:
     material: GRAY_DYE
     custom: true
     rounds: 1
     item-model: ""
     glow: true
-  # Guided warheads: the fire-and-forget missile
+  # Guided warheads
   guided:
     material: LEVER
     custom: true
     rounds: 1
     item-model: ""
     glow: true
-  # Fuel: the flamethrower
+  # Fuel
   fuel:
     material: BLAZE_POWDER
     custom: true
@@ -81,7 +81,7 @@ items:
     rounds: 1
     item-model: ""
     glow: true
-  # Phase cells: the teleport drone
+  # Phase cells
   phase_cell:
     material: PRISMARINE_SHARD
     custom: true

@@ -183,13 +183,15 @@ class GuardDroneTest {
     @Test
     void villagersStayExcludedOtherExclusionsDont() {
         setUp();
+        w.edit("drones/" + drone.typeId() + ".yml", "stationary: false\n",
+                "stationary: false\ntargeting:\n  excluded-entity-types: [VILLAGER, SPIDER]\n");
         Villager villager = Mocks.mob(Villager.class, EntityType.VILLAGER, 5, 64, 0, 20);
-        Zombie silverfish = Mocks.mob(Zombie.class, EntityType.SILVERFISH, 0, 64, 5, 20);
-        w.platform.entities.addAll(List.of(villager, silverfish));
+        Zombie spider = Mocks.mob(Zombie.class, EntityType.SPIDER, 0, 64, 5, 20);
+        w.platform.entities.addAll(List.of(villager, spider));
         hit(owner.player, villager);
         assertEquals(0, shots(villager));
-        hit(owner.player, silverfish);
-        assertTrue(shots(silverfish) > 0);
+        hit(owner.player, spider);
+        assertTrue(shots(spider) > 0);
     }
 
     @Test

@@ -277,7 +277,7 @@ public final class UnitDescriptions {
             if (!text.isEmpty()) {
                 out.add(lang.item("unit-stats.shield", "amount", text));
             }
-        } else if (!"teleport".equals(behavior)) {
+        } else {
             String text = formatRange(v.damage(), v.damageMax(), v.bonusRollChance());
             if (!text.isEmpty()) {
                 out.add(lang.item("unit-stats.damage", "damage", text));

@@ -1,0 +1,55 @@
+# Test numbers (see TestDrones), not a balance
+id: laser
+enabled: true
+weapon: laser
+
+appearance:
+  head-texture: "https://textures.minecraft.net/texture/test-laser-1"
+  head-material: PLAYER_HEAD
+  name: "<gold>Laser drone <gray>(<player>)"
+
+stationary: false
+
+hit-damage: 1
+regen:
+  amount: 2
+  every-seconds: 9
+dead:
+  set-level: 1
+  unlocked: false
+  keep-ammo: false
+
+shop:
+  enabled: true
+  cost:
+    money: 150
+
+scan-interval-ticks: 4
+wear-every-rounds: 10
+groups:
+  default:
+    levels:
+      1:
+        range: 12
+        max-ammo: 160
+        health: 40
+      2:
+        range: 14
+        max-ammo: 320
+        health: 60
+        damage: 5
+        regen-amount: 3
+        regen-seconds: 7
+        appearance:
+          head-texture: "https://textures.minecraft.net/texture/test-laser-2"
+        cost:
+          money: 700
+      3:
+        range: 16
+        max-ammo: 480
+        health: 80
+        damage: 6
+        regen-amount: 4
+        regen-seconds: 5
+        cost:
+          money: 900

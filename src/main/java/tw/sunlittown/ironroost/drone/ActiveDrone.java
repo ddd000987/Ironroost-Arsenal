@@ -17,7 +17,7 @@ public final class ActiveDrone {
     private DroneBodies.Body body;
     private Mode mode = Mode.FOLLOW;
     private boolean manual;
-    private Location waypoint;
+    private Flight.Course course = new Flight.Course();
     private Location summonedAt;
     private long lastHitTick = Long.MIN_VALUE;
     private boolean dying;
@@ -37,12 +37,11 @@ public final class ActiveDrone {
     public DroneBodies.Body body() { return body; }
     void setBody(DroneBodies.Body b) { this.body = b; }
     public Mode mode() { return mode; }
-    void setMode(Mode m) { this.mode = m; waypoint = null; }
+    void setMode(Mode m) { this.mode = m; course = new Flight.Course(); }
     /** True while the owner aims it by hand (it shoots nothing but the target they picked). */
     public boolean manual() { return manual; }
     void setManual(boolean b) { this.manual = b; }
-    Location waypoint() { return waypoint; }
-    void setWaypoint(Location w) { this.waypoint = w; }
+    Flight.Course course() { return course; }
     Location summonedAt() { return summonedAt; }
     long lastHitTick() { return lastHitTick; }
     void setLastHitTick(long t) { lastHitTick = t; }

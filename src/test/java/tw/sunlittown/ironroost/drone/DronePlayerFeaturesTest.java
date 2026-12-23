@@ -41,7 +41,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 /**
- * M09, the players' side of drones: the levels of the original drones, buying, upgrading, repairing, the prices of
+ * M09, the players' side of drones: levels, buying, upgrading, repairing, the prices of
  * actions, permission groups, the swap-hands key, warnings, kills, peacekeeping, moving a parked drone, the server's
  * limit, admin changes for offline players, and the events other plugins hear. Money goes through the fake Vault
  * economy; "without Vault" is the same economy switched off.
@@ -60,39 +60,26 @@ class DronePlayerFeaturesTest {
         return String.valueOf(p.lastMessage());
     }
 
-    // ------------------------------------------------------------------ the levels of the original drones
+    // ------------------------------------------------------------------ levels
 
     @Test
-    void theBundledDronesHaveTheLevelsOfTheOriginalAuthorsFiles() {
+    void eachLevelStartsFromTheOneBelowAndHasItsPrice() {
         DroneWorld w = new DroneWorld(dir);
         var catalog = w.core.catalog();
-        record Levels(String type, int max) { }
-        for (Levels l : List.of(new Levels("machine_gun", 2), new Levels("laser", 3), new Levels("healing", 3),
-                new Levels("flamethrower", 3), new Levels("lightning", 3), new Levels("rocket", 3), new Levels("mortar", 4),
-                new Levels("faf_missile", 3), new Levels("shield_generator", 4), new Levels("teleport", 2))) {
-            assertEquals(l.max(), w.drones().type(l.type()).def().maxLevel("default"), l.type());
-        }
+        assertEquals(3, w.drones().type("machine_gun").def().maxLevel("default"));
         ResolvedStats mg2 = catalog.stats(UnitKind.DRONE, "machine_gun", "default", 2);
-        assertEquals(11, mg2.range());
-        assertEquals(256, mg2.maxAmmo(0), "4 slots x 64");
-        assertEquals(65, mg2.health(0));
-        assertEquals(0.75, mg2.values().damage(), "half the original's: every hit counts now");
-        assertEquals(3.5, mg2.values().damageMax());
-        assertEquals(0.55, mg2.values().bonusRollChance());
-        assertEquals(25, mg2.wearEveryRounds());
-        assertEquals(2, mg2.cooldownTicks());
-        ResolvedStats heal3 = catalog.stats(UnitKind.DRONE, "healing", "default", 3);
-        assertEquals(40, heal3.cooldownTicks(), "2 seconds in the original file");
-        ResolvedStats mortar4 = catalog.stats(UnitKind.DRONE, "mortar", "default", 4);
-        assertEquals(6, mortar4.values().extra().get("splash-radius"));
-        assertEquals(36, mortar4.values().extra().get("arc-ticks"), "rocket-speed 0.36 x 100");
-        ResolvedStats tp2 = catalog.stats(UnitKind.DRONE, "teleport", "default", 2);
-        assertEquals(5, tp2.values().extra().get("rounds-per-shot"));
-        assertEquals(5, tp2.values().extra().get("distance"));
+        assertEquals(14, mg2.range());
+        assertEquals(320, mg2.maxAmmo(0));
+        assertEquals(60, mg2.health(0));
+        assertEquals(5, mg2.values().damage());
+        assertEquals(10, mg2.wearEveryRounds(), "the type's own, no level changes it");
+        assertEquals(4, mg2.cooldownTicks(), "the weapon's");
+        ResolvedStats mortar3 = catalog.stats(UnitKind.DRONE, "mortar", "default", 3);
+        assertEquals(6, mortar3.values().extra().get("splash-radius"), "a level may set a number of its weapon's section");
         DronePrices prices = w.drones().prices(w.drones().type("mortar"));
         assertTrue(prices.shopEnabled());
         assertEquals(1, prices.shop().size());
-        assertEquals(3000, ((tw.sunlittown.turrets.upgrade.MoneyCost) prices.level("default", 4).cost().getFirst()).amount());
+        assertEquals(900, ((tw.sunlittown.turrets.upgrade.MoneyCost) prices.level("default", 3).cost().getFirst()).amount());
         assertTrue(w.core.turrets().problems().stream().noneMatch(p -> p.contains("drones/")), w.core.turrets().problems().toString());
     }
 
@@ -114,12 +101,12 @@ class DronePlayerFeaturesTest {
         w.platform.wallet.set(p.player, 250);
         DronesCore.Answer a = w.drones().buy(p.player, "machine_gun");
         assertTrue(a.ok(), a.key());
-        assertEquals(150, w.platform.wallet.balance(p.player));
+        assertEquals(100, w.platform.wallet.balance(p.player));
         Drone d = w.drones().player(p.id).drone("machine_gun");
         assertTrue(d.unlocked());
         assertEquals(1, d.level());
         assertEquals("shop.owned", w.drones().buy(p.player, "machine_gun").key());
-        assertEquals(150, w.platform.wallet.balance(p.player), "nothing paid twice");
+        assertEquals(100, w.platform.wallet.balance(p.player), "nothing paid twice");
         assertEquals(1, w.platform.events(DroneBuyEvent.class).size());
     }
 
@@ -140,7 +127,7 @@ class DronePlayerFeaturesTest {
     @Test
     void anItemPriceWorksWithoutVault() {
         DroneWorld w = new DroneWorld(dir);
-        w.edit("drones/laser.yml", "  cost:\n    money: 100\n", "  cost:\n    items:\n      DIAMOND: 2\n");
+        w.edit("drones/laser.yml", "  cost:\n    money: 150\n", "  cost:\n    items:\n      DIAMOND: 2\n");
         w.platform.wallet.active = false;
         Mocks.TestPlayer p = w.join("Miner");
         w.platform.putItem(p.player, 0, "DIAMOND", null, 3);
@@ -151,10 +138,10 @@ class DronePlayerFeaturesTest {
     @Test
     void aTypeNotSoldOrDeniedCanNotBeBoughtAndACancelledBuyTakesNothing() {
         DroneWorld w = new DroneWorld(dir);
-        w.edit("drones/rocket.yml", "shop:\n  enabled: true", "shop:\n  enabled: false");
+        w.edit("drones/faf_missile.yml", "shop:\n  enabled: true", "shop:\n  enabled: false");
         Mocks.TestPlayer p = w.join("Buyer");
         w.platform.wallet.set(p.player, 1000);
-        assertEquals("shop.not-sold", w.drones().buy(p.player, "rocket").key());
+        assertEquals("shop.not-sold", w.drones().buy(p.player, "faf_missile").key());
         p.denied.add("ironroost.drone.shop.laser");
         assertEquals("shop.no-permission", w.drones().buy(p.player, "laser").key(), "denying one type wins over shop.all");
         w.platform.eventListeners.add(e -> {
@@ -174,7 +161,7 @@ class DronePlayerFeaturesTest {
         Drone d = w.unlock(p);
         UUID id = d.id();
         d.setUnlocked(false);
-        w.platform.wallet.set(p.player, 100);
+        w.platform.wallet.set(p.player, 150);
         assertTrue(w.drones().buy(p.player, "machine_gun").ok());
         assertSame(d, w.drones().player(p.id).drone("machine_gun"));
         assertEquals(id, d.id());
@@ -194,14 +181,16 @@ class DronePlayerFeaturesTest {
         DronesCore.Answer a = w.drones().upgrade(p.player, null);
         assertTrue(a.ok(), a.key());
         assertEquals(2, d.level());
-        assertEquals(200, w.platform.wallet.balance(p.player));
+        assertEquals(500, w.platform.wallet.balance(p.player));
         PlayerDrones s = w.drones().player(p.id);
-        assertEquals(65, w.drones().maxHealth(s, d));
-        assertEquals(55, d.health(65), "damage taken stays: the new maximum adds health");
+        assertEquals(60, w.drones().maxHealth(s, d));
+        assertEquals(50, d.health(60), "damage taken stays: the new maximum adds health");
         ActiveDrone after = w.drones().activeOf(p.player);
         assertNotSame(before, after, "a new body with the level's head");
         assertEquals(w.drones().type("machine_gun").look("default", 2).headTexture(),
                 w.platform.bodies.spawned.getLast().look.headTexture());
+        w.platform.wallet.set(p.player, 900);
+        assertTrue(w.drones().upgrade(p.player, null).ok());
         assertEquals("upgrade.max-level", w.drones().upgrade(p.player, null).key());
         UnitUpgradeEvent e = w.platform.events(UnitUpgradeEvent.class).getFirst();
         assertEquals(2, e.toLevel());
@@ -222,7 +211,7 @@ class DronePlayerFeaturesTest {
         p.denied.add("ironroost.drone.upgrade");
         assertEquals("upgrade.no-permission", w.drones().upgrade(p.player, "laser").key());
         p.denied.clear();
-        w.edit("drones/laser.yml", "      2:\n        range: 11", "      2:\n        permission: \"vip.laser\"\n        range: 11");
+        w.edit("drones/laser.yml", "      2:\n        range: 14", "      2:\n        permission: \"vip.laser\"\n        range: 14");
         assertEquals("upgrade.level-permission", w.drones().upgrade(p.player, "laser").key());
         p.with("vip.laser");
         w.platform.eventListeners.add(e -> {
@@ -255,9 +244,8 @@ class DronePlayerFeaturesTest {
         w.drones().setLevel(s, d, 3);
         w.summon(p, "laser");
         d.setDamageTaken(10);
-        // level 3 of the original laser drone: 2 health every 10 seconds
-        w.ticks(20 * 11 + 25);
-        assertEquals(8, d.damageTaken(), 0.001);
+        w.ticks(20 * 6 + 25); // level 3: 4 health every 5 seconds
+        assertEquals(6, d.damageTaken(), 0.001);
     }
 
     // ------------------------------------------------------------------ repairing
@@ -304,15 +292,15 @@ class DronePlayerFeaturesTest {
     @Test
     void parkingCostsWhatTheTypeAsksAndFollowingAgainIsFree() {
         DroneWorld w = new DroneWorld(dir);
-        w.edit("drones/machine_gun.yml", "# costs:\n#   park:      # parking the drone where it is (not making it follow again)\n#     money: 50",
-                "costs:\n  park:\n    money: 50");
+        w.edit("drones/machine_gun.yml", "\nshop:\n",
+                "\ncosts:\n  park:\n    money: 35\nshop:\n");
         Mocks.TestPlayer p = w.join("Pilot");
         w.unlock(p);
         ActiveDrone a = w.summon(p);
-        w.platform.wallet.set(p.player, 40);
+        w.platform.wallet.set(p.player, 30);
         assertEquals("cost.cant-afford", w.drones().park(p.player).key());
         assertEquals(ActiveDrone.Mode.FOLLOW, a.mode());
-        w.platform.wallet.set(p.player, 60);
+        w.platform.wallet.set(p.player, 45);
         assertEquals("parked", w.drones().park(p.player).key());
         assertEquals(10, w.platform.wallet.balance(p.player));
         assertEquals("unparked", w.drones().park(p.player).key());
@@ -325,7 +313,7 @@ class DronePlayerFeaturesTest {
     @Test
     void anUnknownActionInCostsIsReported() {
         DroneWorld w = new DroneWorld(dir);
-        List<String> problems = w.edit("drones/laser.yml", "# costs:\n#   park:\n#     money: 50", "costs:\n  dance:\n    money: 50");
+        List<String> problems = w.edit("drones/laser.yml", "\nshop:\n", "\ncosts:\n  dance:\n    money: 35\nshop:\n");
         assertTrue(problems.stream().anyMatch(x -> x.contains("costs.dance")), problems.toString());
     }
 
@@ -339,7 +327,7 @@ class DronePlayerFeaturesTest {
         Mocks.TestPlayer p = w.join("Vip");
         Drone d = w.unlock(p);
         PlayerDrones s = w.drones().player(p.id);
-        assertEquals(10, w.drones().stats(s, d).range());
+        assertEquals(12, w.drones().stats(s, d).range());
         p.with("ironroost.drone.group.vip");
         w.ticks(21);
         assertEquals("vip", s.group());
@@ -348,7 +336,7 @@ class DronePlayerFeaturesTest {
         assertEquals(1, w.drones().type("machine_gun").def().maxLevel("vip"));
         // a type without the group uses its default group
         Drone laser = w.unlock(p, "laser");
-        assertEquals(10, w.drones().stats(s, laser).range());
+        assertEquals(12, w.drones().stats(s, laser).range());
     }
 
     @Test
@@ -399,11 +387,11 @@ class DronePlayerFeaturesTest {
         DroneWorld w = new DroneWorld(dir);
         Mocks.TestPlayer p = w.join("Pilot");
         Drone d = w.unlock(p);
-        w.give(d, "light", 4); // 128 rounds, full
+        w.give(d, "light", 5); // 160 rounds, full
         w.summon(p);
         w.ticks(21);
         int before = p.messages.size();
-        d.setDamageTaken(25); // 50%
+        d.setDamageTaken(20); // 50%
         w.ticks(21);
         assertTrue(p.messages.stream().skip(before).anyMatch(m -> m.contains("50%")), p.messages.toString());
         int now = p.messages.size();
@@ -411,7 +399,7 @@ class DronePlayerFeaturesTest {
         assertEquals(now, p.messages.size(), "told once");
         d.setDamageTaken(0);
         w.ticks(21);
-        d.setDamageTaken(25);
+        d.setDamageTaken(20);
         w.ticks(21);
         assertTrue(p.messages.size() > now, "again after it was above");
         d.ammo().load(List.of());
@@ -555,7 +543,7 @@ class DronePlayerFeaturesTest {
         w.drones().admin().apply("Away", new DroneAdmin.Edit(DroneAdmin.Edit.Kind.SET_LEVEL, "laser", "9"), answers::add);
         w.drones().admin().apply("Away", new DroneAdmin.Edit(DroneAdmin.Edit.Kind.GROUP, null, "vip"), answers::add);
         w.drones().admin().apply("Away", new DroneAdmin.Edit(DroneAdmin.Edit.Kind.UNLOCK, "laser", null), answers::add);
-        w.drones().admin().apply("Away", new DroneAdmin.Edit(DroneAdmin.Edit.Kind.LOCK, "rocket", null), answers::add);
+        w.drones().admin().apply("Away", new DroneAdmin.Edit(DroneAdmin.Edit.Kind.LOCK, "mortar", null), answers::add);
         assertEquals(List.of("admin.unlocked-offline", "admin.level-set", "admin.group-set", "already-unlocked", "not-unlocked"),
                 answers.stream().map(DronesCore.Answer::key).toList());
         // they join: everything is there

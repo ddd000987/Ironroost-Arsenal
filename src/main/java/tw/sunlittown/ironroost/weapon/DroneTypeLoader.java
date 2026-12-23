@@ -19,12 +19,12 @@ import java.util.function.Function;
  * <pre>
  * id: machine_gun
  * weapon: machine_gun
- * scan-interval-ticks: 3
- * wear-every-rounds: 15
+ * scan-interval-ticks: 10
+ * wear-every-rounds: 20
  * groups:
  *   default:
  *     levels:
- *       1: {range: 10, max-ammo: 128, health: 50}
+ *       1: {range: 16, max-ammo: 100, health: 40}
  * </pre>
  *
  * A plain {@code levels:} without groups is the default group. Each group stands on its own: a {@code vip}

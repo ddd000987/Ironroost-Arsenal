@@ -1,97 +1,95 @@
-# A drone type. A player gets a drone of a type unlocked (bought with /ir drone buy machine_gun, or unlocked by an admin), summons it
-# with /ir drone activate machine_gun, and it follows them and shoots what they allow (monsters by default).
-# Settings you leave out use their defaults; numbers you leave out come from the weapon (weapons/machine_gun.yml).
-# The numbers are those of the original machine-gun drone, with half its damage (see weapons/machine_gun.yml).
+# A drone type: fires a rapid stream of light hits at short to medium reach, and eats ammo.
+# A player gets it unlocked (bought with /ir drone buy machine_gun, or unlocked by an admin) and summons it with
+# /ir drone activate machine_gun.
+# To make a new type, copy this file, change the file name and the id, then /ir reload.
 id: machine_gun
+# false switches this type off (players keep theirs, but can't summon it)
 enabled: true
+# The weapon it fires, from weapons/. This file can override any of the weapon's values: its numbers per level below, or a
+# section such as ammo, effects or targeting
 weapon: machine_gun
 
-# ---- Looks ----
-# The name shown in messages comes from the language files (drone-types.machine_gun.name).
 appearance:
-  # The head the drone wears: a skin texture URL (textures.minecraft.net), or empty for head-material
-  head-texture: "https://textures.minecraft.net/texture/3ff4b8e8deafc60c3319f449e5581b33efc2c1fb6ca8bdbe4c7227621b8b7"
+  # Address of a skin texture (https://textures.minecraft.net/texture/...) for its head; empty = the plain item below
+  head-texture: ""
+  # Item it is shown as. With PLAYER_HEAD, players with the resource pack see the drone's own model
   head-material: PLAYER_HEAD
-  # A name above the drone (MiniMessage, <player> = its owner); empty = none
-  name: "<gold>Machine gun drone <gray>(<player>)"
+  # A name above the drone (MiniMessage, <type> = the name of this type, <player> = its owner, <level> = its level); empty = none
+  name: "<type> <gray>(<player>)"
 
-# ---- Flight ----
-# Where it flies beside its owner (offset-x and offset-z turn the point around them, offset-y is the height), and how
-# fast it flies (blocks per tick) while pursuing a target: close-speed nearer than close-range, far-speed beyond
-# far-range, middle-speed between.
+# How it flies (blocks, and blocks per tick; 20 ticks = 1 second)
 flight:
-  offset-x: 1.575
-  offset-y: 2
-  offset-z: 1.575
-  close-range: 5
-  close-speed: 0.25
-  middle-speed: 0.2
-  far-range: 6
-  far-speed: 0.14
-# true = it stays where it was summoned (it still shoots)
+  # Its place beside its owner: how far to their right (negative = left) and behind them (negative = in front)
+  side: 1.25
+  behind: 0.35
+  # How far above their feet it flies; its head is seen a little higher than this
+  height: 1.25
+  # The same for a drone with stationary: true, straight above the place it was called to
+  hover-height: 2.2
+  # Share of the way back to its place it flies each tick: lower = softer, 1 = it stays exactly there
+  smoothing: 0.4
+  # How much faster than its owner it flies when it has to catch up
+  catch-up-speed: 0.9
+  # When its owner sends it after a target
+  pursue:
+    # Radius of the circle it flies around the target, and how far above the target's feet
+    distance: 5
+    height: 2.5
+    # Its top speed, and its speed along the circle
+    speed: 0.7
+    circle-speed: 0.3
+# true = it stays where it was called to (it still works from there)
 stationary: false
 
-# ---- Targets ----
-# This type's own targeting rules (any setting of targeting in config.yml; unset ones follow config.yml).
-# The original machine-gun drone never shot these.
-targeting:
-  excluded-entity-types:
-    - ARMOR_STAND
-    - VILLAGER
-    - VINDICATOR
-    - IRON_GOLEM
-    - SILVERFISH
-
-# ---- Health ----
-# Health one hit from another player takes off (only where players may fight each other)
+# Health one counted hit from a player takes off (config.yml drones.hit-cooldown-ticks: how often hits count)
 hit-damage: 1
-# Health it gets back while it has nothing to shoot (0 = none)
+# It loses 1 health each time it has used this many rounds; 0 = using it doesn't wear it
+wear-every-rounds: 15
+# Health it gets back while it is out and has nothing to do
 regen:
   amount: 1
   every-seconds: 14
-# When it is destroyed (by hits or by wear): the level it drops to (0 = keeps its level), whether it stays unlocked,
-# and whether the rounds in it are kept
+# What happens when it is destroyed (health 0, by hits or wear)
 dead:
+  # The level it drops to; 0 = it keeps its level
   set-level: 1
+  # false = it has to be bought or unlocked again
   unlocked: false
+  # false = the ammo in it is lost
   keep-ammo: false
 
-# ---- Buying ----
-# Players buy (unlock) a drone type with /ir drone buy <type> or on the shop page of /ir drone menu. They need
-# ironroost.drone.shop.<type> (everyone has ironroost.drone.shop.all by default).
+# Ticks between two searches for a target
+scan-interval-ticks: 3
+
+# Prices. money: needs Vault and an economy plugin; items: is material: amount (a custom ammo item is written
+# "ammo:<code>"). Both may be used together.
+# Sold in the shop (/ir shop)
 shop:
-  # false = this type isn't sold (an admin can still unlock it with /ir drone unlock)
+  # false = this type isn't sold
   enabled: true
-  # The price. money: needs Vault and an economy plugin (see money: in config.yml); without them it can't be bought.
-  # items: material: amount (a custom ammo item is written "ammo:<code>"). Both may be used together.
   cost:
     money: 100
+# Actions of the owner that cost something; one left out is free. For example:
+#   costs:
+#     park:   {money: 5}     make it stay where it is
+#     pursue: {money: 10}    send it after a target
+#     swap:   {money: 5}     change from another drone to this one
+costs: {}
+# This type's own repair settings (any of drones.repair in config.yml; unset ones follow config.yml)
+repair: {}
 
-# ---- Other prices ----
-# Nothing else costs anything by default. The original drones charged these (in their own coins); remove the #
-# to charge them here (the same kinds of price as shop.cost):
-# costs:
-#   park:      # parking the drone where it is (not making it follow again)
-#     money: 50
-#   pursue:    # sending it after its target with the controller
-#     money: 200
-#   swap:      # putting it away with the swap-hands key (see drones.hotkey in config.yml)
-#     money: 100
+# This type's own targeting rules (any setting of targeting in config.yml; unset ones follow config.yml)
+targeting: {}
 
-# ---- Numbers per group and level ----
-# Groups are for ranks. Everyone uses the default group; a player with ironroost.drone.group.<name> uses that group
-# for the groups listed in drones.permission-groups in config.yml (an admin can also set it: /ir drone group).
-# A type without that group uses its default group.
-#   range (blocks)  scan-interval-ticks between target searches  max-ammo rounds it holds  health maximum
-#   wear-every-rounds: it loses 1 health every this many rounds fired (0 = no wear)
-#   regen-amount and regen-seconds: health it gets back while idle (instead of regen: above, from that level on)
-# Damage, cooldown-ticks and accuracy come from the weapon unless a level sets them.
-# Each level from 2 on starts from the level below and may also set:
-#   cost:        the price of upgrading to it (/ir drone upgrade, or the upgrade button of the drone's menu)
-#   permission:  a permission needed to upgrade to it ("" = none)
-#   appearance:  head-texture and name for the drone at this level
-scan-interval-ticks: 3
-wear-every-rounds: 15
+# Levels per group. Players use default unless they have another group (drones.permission-groups in config.yml, or
+# /ir drone group); a group you add here has its own complete list of levels. Levels are numbered from 1 without gaps;
+# a value a level leaves out is taken from the level before, and level 1 starts from the weapon's numbers.
+#   range (blocks)  max-ammo rounds it holds  health maximum  rounds-per-shot ammo each action uses
+#   regen-amount and regen-seconds replace regen: above
+#   appearance: replaces parts of appearance: above from this level on
+#   damage per hit (1 = half a heart; one number, or min and max)  cooldown-ticks between shots  max-targets per shot
+#   accuracy (0 to 1, 1 = never misses)
+# From level 2 on, a level can have an upgrade price (cost:, as above) and a permission: needed for it (empty = none)
 groups:
   default:
     levels:
@@ -104,14 +102,12 @@ groups:
         max-ammo: 256
         health: 65
         damage:
-          min: 0.75
+          min: 1.75
           max: 3.5
           bonus-roll-chance: 0.55
         cooldown-ticks: 2
         wear-every-rounds: 25
         regen-amount: 1
         regen-seconds: 12
-        appearance:
-          head-texture: "https://textures.minecraft.net/texture/bb2abd66939f4cb7257a88cf52fbc6fdceec1433ec2a6ef16d62e34f6238781"
         cost:
           money: 1000

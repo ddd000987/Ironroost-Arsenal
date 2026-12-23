@@ -1,7 +1,6 @@
 package tw.sunlittown.ironroost.drone;
 
 import tw.sunlittown.turrets.testkit.LegacyAmmo;
-import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Zombie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
@@ -19,7 +18,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Plan 6.1: one table row per unit type (the 4 bundled turrets and the 10 bundled drones), each run down the same six
+ * Plan 6.1: one table row per unit type (the 4 bundled turrets and the 6 bundled drones), each run down the same six
  * paths: normal, no ammo, infinite ammo, target gone, unit removed (with anything still in the air), and a restart
  * (its rounds kept, and a drone that attacks attacks again).
  * Every row pays through the shared ammo path; a type that needs no ammo must still work without it.
@@ -35,7 +34,7 @@ class WeaponMatrixTest {
     }
 
     /** What a unit acts on in its scene. */
-    enum Scene { ENEMY, HEAL, SHIELD, TELEPORT }
+    enum Scene { ENEMY, HEAL, SHIELD }
 
     /** One row of the table. */
     record Row(boolean turret, String type, String ammo, Scene scene) {
@@ -58,13 +57,9 @@ class WeaponMatrixTest {
                 new Row(false, "machine_gun", "light", Scene.ENEMY),
                 new Row(false, "laser", "energy", Scene.ENEMY),
                 new Row(false, "healing", "medical", Scene.HEAL),
-                new Row(false, "flamethrower", "fuel", Scene.ENEMY),
-                new Row(false, "lightning", "energy", Scene.ENEMY),
-                new Row(false, "rocket", "warhead", Scene.ENEMY),
                 new Row(false, "mortar", "warhead", Scene.ENEMY),
                 new Row(false, "faf_missile", "guided", Scene.ENEMY),
-                new Row(false, "shield_generator", "shield_cell", Scene.SHIELD),
-                new Row(false, "teleport", "phase_cell", Scene.TELEPORT));
+                new Row(false, "shield_generator", "shield_cell", Scene.SHIELD));
     }
 
     static final int TICKS = 120;
@@ -126,17 +121,12 @@ class WeaponMatrixTest {
                     w.platform.entities.add(p.player);
                 }
                 case SHIELD -> enemy = w.zombie(3, 64, 0);
-                case TELEPORT -> enemy = w.zombie(12, 64, 0);
             }
         }
 
         void start() {
             if (!row.turret()) {
                 w.summon(p, row.type());
-                if (row.scene() == Scene.TELEPORT) {
-                    w.platform.giveController(p.player, false);
-                    w.drones().controllerClick(p.player, false, DronesCore.Click.LEFT, false, enemy);
-                }
             }
         }
 
@@ -159,14 +149,13 @@ class WeaponMatrixTest {
                 case ENEMY -> row.turret() ? w.turretShotsAt(enemy) : w.droneShotsAt(enemy);
                 case HEAL -> w.platform.actions.healed.containsKey(p.player) ? 1 : 0;
                 case SHIELD -> shielded;
-                case TELEPORT -> w.platform.bodies.teleports.size();
             };
         }
 
         /** The target is gone before the unit acts (dead, nobody hurt, or every hit on the owner cancelled). */
         void targetGone() {
             switch (row.scene()) {
-                case ENEMY, TELEPORT -> w.dead.add(enemy);
+                case ENEMY -> w.dead.add(enemy);
                 case HEAL -> p.health = 20;
                 case SHIELD -> cancelHits = true;
             }
@@ -249,7 +238,7 @@ class WeaponMatrixTest {
         Rig r = new Rig(row, new DroneWorld(dir), true);
         r.scene();
         r.start();
-        // run until the first action (a shot fired, a projectile launched, a heal, a shield, a teleport)
+        // run until the first action (a shot fired, a projectile launched, a heal, a shield)
         int ran = 0;
         while (ran < TICKS && r.effects() == 0 && (row.turret() || r.w.drones().projectiles().size() == 0)) {
             r.run(1);
@@ -303,10 +292,10 @@ class WeaponMatrixTest {
     }
 
     @org.junit.jupiter.api.Test
-    void theTableHasFourteenRows() {
-        assertEquals(14, rows().size());
+    void theTableHasTenRows() {
+        assertEquals(10, rows().size());
         assertEquals(4, rows().stream().filter(Row::turret).count());
-        assertEquals(10, rows().stream().filter(r -> !r.turret()).count());
+        assertEquals(6, rows().stream().filter(r -> !r.turret()).count());
         assertNotNull(AmmoLedger.class);
     }
 }

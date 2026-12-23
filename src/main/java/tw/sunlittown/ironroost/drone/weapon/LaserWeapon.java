@@ -4,12 +4,8 @@ import org.bukkit.entity.LivingEntity;
 import tw.sunlittown.ironroost.combat.DamageResult;
 
 /**
- * The laser drone ({@code laser}): an instant beam at its target, through the shared hitscan algorithm. Its line is
- * only a picture: it is drawn once and never deals damage of its own (the original drew it a few ticks late and
- * could not hurt anything with it either). With {@code laser.knockback} above 0, a target that was really hit is
- * pushed away from the drone.
- *
- * <p>Its behaviour is rewritten from the laser drone of MathiasMC's BattleDrones (GPL-3.0); no file was copied whole.
+ * The laser drone ({@code laser}): an instant beam at its target, fired like every hitscan weapon. With
+ * {@code laser.push} above 0 (or a level's own {@code push}) a target it really hurt is pushed away from the drone.
  */
 public final class LaserWeapon extends HitscanWeapon {
 
@@ -22,9 +18,12 @@ public final class LaserWeapon extends HitscanWeapon {
 
     @Override
     protected void hit(DroneShot shot, LivingEntity target, DamageResult r) {
-        double knockback = shot.number(ID, "knockback", 0);
-        if (knockback != 0 && r.effective()) {
-            shot.actions().push(target, shot.muzzle(), knockback, 0);
+        if (!r.effective()) {
+            return;
+        }
+        double push = BlastProjectile.setting(shot, ID, "push", 0, 0, 4);
+        if (push > 0) {
+            shot.actions().push(target, shot.muzzle(), push, BlastProjectile.setting(shot, ID, "push-up", 0.1, 0, 2));
         }
     }
 }

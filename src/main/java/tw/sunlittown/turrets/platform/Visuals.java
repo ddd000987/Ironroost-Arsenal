@@ -40,10 +40,6 @@ public interface Visuals {
 
     void particle(Location at, String particle, int count, double spread);
 
-    /** A lightning bolt that only shows and sounds: it hurts nothing and lights nothing. */
-    default void lightning(Location at) {
-    }
-
     void sound(Location at, String sound, float volume, float pitch);
 
     record NumberStyle(int lifetimeTicks, double rise, double spread, float scale, boolean seeThrough,

@@ -32,7 +32,6 @@ final class DroneWorld {
 
     DroneWorld(FakePlatform platform) {
         this.platform = platform;
-        tw.sunlittown.turrets.testkit.RetiredUnits.drones(platform.dataFolder);
         this.core = new IronroostCore(platform, new SplittableRandom(1));
         core.start();
     }

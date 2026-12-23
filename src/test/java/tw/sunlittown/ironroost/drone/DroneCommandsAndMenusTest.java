@@ -68,7 +68,7 @@ class DroneCommandsAndMenusTest {
         DroneWorld w = new DroneWorld(dir);
         IronroostCommand cmd = cmd(w);
         Mocks.TestPlayer p = w.join("Pilot");
-        w.platform.wallet.set(p.player, 150);
+        w.platform.wallet.set(p.player, 200);
         run(cmd, command, p, "shop drones");
         assertEquals("drone-shop", open(w, p).page());
         click(w, p, 10, false); // the first type sold
