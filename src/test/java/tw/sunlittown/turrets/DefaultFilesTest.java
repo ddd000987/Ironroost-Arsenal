@@ -117,7 +117,8 @@ class DefaultFilesTest {
                 // the shop's four pages share the texts of their tabs
                 String base = id.startsWith("tab-") ? "menu.shop-tabs." + id.substring(4) : "menu." + page + "." + id;
                 // the shop button and the ammo page's back button changed meaning, so their texts have new keys
-                String own = base.equals("menu.home.shop") ? ".all" : base.equals("menu.ammo-shop.back") ? ".main" : ".on";
+                String own = base.equals("menu.home.shop") ? ".all" : base.equals("menu.ammo-shop.back") ? ".main"
+                        : base.equals("menu.drone.attack-mode") ? ".auto" : ".on";
                 if (!zh.contains(base + ".name") && !zh.contains(base + own + ".name")) {
                     missing.add(base);
                 }

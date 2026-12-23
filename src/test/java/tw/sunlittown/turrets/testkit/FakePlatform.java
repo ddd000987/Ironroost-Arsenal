@@ -295,6 +295,10 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
 
     public boolean isMainThread() { return !offMain; }
     public Player player(UUID id) { return players.get(id); }
+    public LivingEntity living(UUID id) {
+        Player p = players.get(id);
+        return p != null ? p : entities.stream().filter(e -> id.equals(e.getUniqueId())).findFirst().orElse(null);
+    }
     public Player player(String name) {
         return players.values().stream().filter(p -> p.getName().equalsIgnoreCase(name)).findFirst().orElse(null);
     }

@@ -14,7 +14,7 @@ import java.util.UUID;
  * revision ({@link #sameContent}).
  *
  * @param targetSettings target switches and choices by key (for example {@code category.players → true},
- *                       {@code priority → CLOSEST}, {@code peacekeeping → on})
+ *                       {@code priority → CLOSEST}, {@code attack-mode → guard})
  * @param trust          the unit's own trusted players, in the order they were added
  * @param ammo           rounds per ammo source, in use order
  * @param extras         other saved values by key, kept as text
@@ -81,11 +81,13 @@ public record UnitRecord(UUID unitId, UnitKind kind, String typeId, UUID owner, 
         return o != null && withRevision(0).equals(o.withRevision(0));
     }
 
-    /** The total of every ammo source. */
+    /** The total of every ammo source (the infinite ammo box is no rounds). */
     public long totalAmmo() {
         long sum = 0;
         for (AmmoBalance a : ammo) {
-            sum = Math.addExact(sum, a.rounds());
+            if (!tw.sunlittown.ironroost.ammo.AmmoCatalog.BOX_ID.equals(a.sourceId())) {
+                sum = Math.addExact(sum, a.rounds());
+            }
         }
         return sum;
     }

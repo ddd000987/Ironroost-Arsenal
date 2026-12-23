@@ -26,10 +26,10 @@ ammo:
 effects:
   particle: HAPPY_VILLAGER
   particle-spacing: 0.5
-  shoot-sound: "minecraft:block.amethyst_block.chime"
+  shoot-sound: "minecraft:entity.illusioner.prepare_mirror"
   shoot-volume: 0.8
   shoot-pitch: 1.4
-  hit-sound: "minecraft:entity.experience_orb.pickup"
+  hit-sound: "minecraft:entity.illusioner.prepare_mirror"
   hit-volume: 0.3
   hit-pitch: 1.6
 

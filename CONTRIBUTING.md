@@ -20,7 +20,7 @@ Some machines default to an older JDK: point `JAVA_HOME` at JDK 25 before runnin
 
 ## Tests
 
-`mvn test` runs only the tests (1,594 at the time of writing). They run on a simulated server
+`mvn test` runs only the tests (1,753 at the time of writing). They run on a simulated server
 (`testkit/FakePlatform`), not a real Paper server, with SQLite in a temporary folder.
 
 The tests tagged `mysql` (63 at the time of writing) need a real MySQL or MariaDB server and only run with
@@ -118,10 +118,15 @@ Source: `src/main/java/`.
     (`write-back-idle-ticks`, slot change, inventory, drop, death, quit). The quit listener runs at `LOWEST` and
     `plugin.yml` has `loadbefore: [HuskSync]`, so the rounds are written before an inventory sync plugin saves.
   - Dual wielding (`GunsCore#dropKey`, `DualWieldSpec`) and state models (`GunsCore` picks reload > aim > empty >
-    sprint; `ModelMode`) were added in G07b.
+    sprint; `ModelMode`) were added in G07b. `AimPose` (`guns.aim-pose`) shows clients an unseen loaded crossbow in the
+    off hand, which makes the game hold both arms out; it is never a real item. `AmmoBar` maps magazine rounds onto the item's durability bar
+    (`guns.ammo-bar`), `GunRepair` handles `guns.durability.enabled` and `guns.repair.price-share`, and
+    `AmmoLot` handles `reload.ammo-per-shot`.
 - `tw/sunlittown/ironroost/gun/pack/`: the gun resource pack. `PackBuilder` builds `Ironroost-pack.zip` from the
   files under `src/main/resources/resourcepack/` (listed in its `index.txt`), then the server's `overrides/`, then the
   generated `pack.mcmeta` and item definitions (`ItemDefinitions`, every one with `hand_animation_on_swap: false`).
+  `UnitSounds` maps the 13 bundled turret and drone weapons' shoot, hit and blast sounds to rare vanilla fallbacks so
+  `sounds: both` routes them without any player command.
   Entries are sorted with a fixed time, so the same files always give the same SHA-1. `GunPackService` builds it on
   start and reload, sends it (`url`, or `self-host` through `SelfHostServer`, which only answers
   `GET /Ironroost-pack.zip`) and tracks each player's answer for `/ir gun pack status` and per-player sounds.
@@ -174,7 +179,8 @@ Source: `src/main/java/`.
   all see the owner) inside `DroneDamage.run`, so `DroneDamage.current()` tells listeners a hit came from a drone.
   The server side is `turrets/platform/BukkitDroneBodies` (a small invisible armor stand wearing a textured head, not
   saved with the chunk, tagged with unit id, generation and owner) and `BukkitDroneItems` (the controller).
-  `DroneCommand` is `/ir drone`, `DroneListener` the events. Tests: `drone/DroneTest`, `drone/FirstScenarioTest` and
+  `DroneCommand` is `/ir drone` (with `AttackMode`: `auto`, `peacekeeping`, `guard`; `GuardDuty` and `GuardMemory`
+  track recent fights for `drones.guard.forget-seconds`), `DroneListener` the events. Tests: `drone/DroneTest`, `drone/FirstScenarioTest` and
   `store/MysqlDroneNetworkTest` (two plugin instances on one real database).
 - `tw/sunlittown/ironroost/drone/weapon/` (M08): what each drone does, one `DroneWeapon` per behavior. A drone weapon
   is the drone side of a behavior and is attached to the behavior's id in the shared `WeaponRegistry`
@@ -305,8 +311,9 @@ Source: `src/main/java/`.
   `FireContext.fired()` once per shot really fired; the ticker settles in `finally`), and does the item exchange
   with players (`depositInto`/`withdrawFrom` work on any account, so drones use them too). Rounds leave a turret
   only through `SaveBarrier.saveThen`: the turret is saved without them before the items are handed over.
-  `Turret.ammoAccount()` is the turret's account; `TurretRecords` maps it to `ammo_balances`. Buttons are in
-  `menu/AmmoButtons`; player inventory handling is in `platform/PlayerItems`.
+  `Turret.ammoAccount()` is the turret's account; `TurretRecords` maps it to `ammo_balances`. `AmmoCatalog` also
+  defines the infinite ammo box (`infinite-box`, guarded against placement/crafting by `listener/AmmoBoxListener`).
+  Buttons are in `menu/AmmoButtons`; player inventory handling is in `platform/PlayerItems`.
 - Targeting (M06): the shared rules are `tw/sunlittown/ironroost/target/`, used by turrets and drones alike, with no
   turret classes (`TargetingTest.theSharedRulesKnowNothingOfTurrets`). A unit is seen as a `Shooter` (owner, type,
   `Targeting`, chosen groups, priority, trusted list, range; turrets give `turrets/combat/TurretShooter`). Every rule
@@ -376,8 +383,10 @@ Source: `src/main/java/`.
   `TurretService.Removal.DESTROYED`. Events are in `listener/CombatListener`, explosions in
   `TurretListener.explode`. `damageListeners` let other features know a turret was hit.
 - Damage numbers and heads: `display/DamageNumbers` (grouped by each viewer's language) and
-  `display/TurretHeads`; the entities are in `platform/Visuals` (`BukkitVisuals` uses `TextDisplay` and
-  `ItemDisplay`, not saved to the world). Actions on mobs are in `platform/EntityActions`.
+  `display/TurretHeads` (`model/Facing` stores placement yaw snapped to 8 directions; `display/HeadPose` handles
+  target tracking, idle return and sweep); the entities are in `platform/Visuals` (`BukkitVisuals` uses `TextDisplay` and
+  `ItemDisplay`, not saved to the world). Actions on mobs are in `platform/EntityActions`. Rich item and shop
+  descriptions with live config stats are built in `ironroost/text/UnitDescriptions`.
 - Bundled types and list entries: `data/bundled-types.txt` and `data/bundled-list-entries.txt` remember
   which bundled type files, ammo kinds and limit tiers were already added, so later versions add new
   ones once and ones the server owner deleted don't come back.

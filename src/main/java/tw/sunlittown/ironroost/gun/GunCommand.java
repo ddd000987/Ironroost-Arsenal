@@ -201,6 +201,13 @@ public final class GunCommand {
         guns.repair().tell(p, guns.repair().repairInHand(p));
     }
 
+    /** Everything {@code /ir gun ammo} can give: the ammo kinds and the infinite ammo box. */
+    private java.util.List<String> ammoCodes() {
+        var codes = new java.util.ArrayList<>(guns.turrets().ammo().catalog().items().keySet());
+        codes.add(tw.sunlittown.ironroost.ammo.AmmoCatalog.BOX_ID);
+        return codes;
+    }
+
     /** {@code /ir gun ammo <player> <ammo> [amount]}: gives ammo items (G06; the same items turrets and drones take). */
     private void giveAmmo(CommandSender s, String label, String[] args) {
         if (!s.hasPermission(PERM_GIVE_AMMO)) {
@@ -216,10 +223,10 @@ public final class GunCommand {
             lang().send(s, "gun.player-offline", "player", args[0]);
             return;
         }
-        var kind = guns.turrets().ammo().catalog().get(args[1].toLowerCase(Locale.ROOT));
+        var kind = guns.turrets().ammo().catalog().sellable(args[1].toLowerCase(Locale.ROOT));
         if (kind == null) {
             lang().send(s, "gun.ammo.unknown", "ammo", args[1],
-                    "kinds", String.join(", ", guns.turrets().ammo().catalog().items().keySet()));
+                    "kinds", String.join(", ", ammoCodes()));
             return;
         }
         int amount = 1;
@@ -256,7 +263,8 @@ public final class GunCommand {
         for (GunType t : types) {
             String state = s instanceof Player p && !guns.mayUse(p, t) ? "gun.list.locked" : "gun.list.open";
             s.sendMessage(lang().get("gun.list.line", "id", t.id(), "name", guns.name(t), "magazine", t.reload().magazine(),
-                    "ammo", t.reload().needsAmmo() ? String.join(", ", t.reload().ammo()) : "-", "state", lang().get(state)));
+                    "ammo", !t.reload().needsAmmo() ? "-" : String.join(", ", t.reload().ammo())
+                            + (t.reload().ammoPerShot() > 1 ? " ×" + t.reload().ammoPerShot() : ""), "state", lang().get(state)));
         }
     }
 
@@ -346,7 +354,7 @@ public final class GunCommand {
             return switch (args.length) {
                 case 2 -> guns.platform().onlinePlayers().stream().map(Player::getName)
                         .filter(n -> n.toLowerCase(Locale.ROOT).startsWith(last)).toList();
-                case 3 -> guns.turrets().ammo().catalog().items().keySet().stream().filter(id -> id.startsWith(last)).toList();
+                case 3 -> ammoCodes().stream().filter(id -> id.startsWith(last)).toList();
                 case 4 -> List.of("1", "32", "64").stream().filter(n -> n.startsWith(last)).toList();
                 default -> List.of();
             };

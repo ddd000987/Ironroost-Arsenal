@@ -69,7 +69,7 @@ ammo:
   required: true
   # Which of the ammo kinds of ammo.yml it takes
   items:
-    - arrow
+    - energy-cell
   rounds-per-shot: 1
   starting-ammo: 16
 

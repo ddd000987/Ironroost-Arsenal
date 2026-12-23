@@ -41,7 +41,7 @@ healing:
   min-missing-health: 1
   line-of-sight: true
   heal-creative: false
-# It heals one friend at a time, between min and max (bonus-roll-chance 1 = always rolls), and uses medical ammo
+# It heals one friend at a time, between min and max (bonus-roll-chance 1 = always rolls), and uses energy cells
 damage:
   min: 1.0
   max: 3.0
@@ -52,14 +52,14 @@ targeting:
 ammo:
   required: true
   items:
-    - medical
+    - energy-cell
   rounds-per-shot: 1
 effects:
   particle: HEART
   particle-spacing: 0.6
-  shoot-sound: "minecraft:entity.guardian.death"
+  shoot-sound: "minecraft:entity.illusioner.prepare_mirror"
   shoot-volume: 0.4
-  shoot-pitch: 2.0
+  shoot-pitch: 1.8
   hit-sound: ""
 
 # ---- Health ---- (see drones/machine_gun.yml)

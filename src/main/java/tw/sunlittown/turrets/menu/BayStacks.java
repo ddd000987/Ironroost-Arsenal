@@ -69,6 +69,21 @@ public final class BayStacks extends AbstractList<Button> {
         throw new IndexOutOfBoundsException(index);
     }
 
+    /** The stacks with one button (the infinite ammo box) before them. */
+    public static List<Button> after(Button first, List<Button> stacks) {
+        return new AbstractList<>() {
+            @Override
+            public Button get(int index) {
+                return index == 0 ? first : stacks.get(index - 1);
+            }
+
+            @Override
+            public int size() {
+                return stacks.size() + 1;
+            }
+        };
+    }
+
     /**
      * The kinds a bay shows: the ones the unit takes, then any other kind of the catalog (rounds of those still held
      * can be taken out).

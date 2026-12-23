@@ -19,12 +19,12 @@ targeting:
 ammo:
   required: true
   items:
-    - warhead
+    - heavy-shell
   rounds-per-shot: 1
 
 effects:
   particle: NONE
-  shoot-sound: "minecraft:entity.generic.explode"
+  shoot-sound: "minecraft:entity.dragon_fireball.explode"
   shoot-volume: 0.5
   shoot-pitch: 1.6
   hit-sound: ""
@@ -48,7 +48,7 @@ mortar:
   blast:
     particle: EXPLOSION
     particle-count: 3
-    sound: "minecraft:entity.generic.explode"
+    sound: "minecraft:entity.dragon_fireball.explode"
     volume: 1.0
     pitch: 1.0
   # Players really hit may be shell-shocked

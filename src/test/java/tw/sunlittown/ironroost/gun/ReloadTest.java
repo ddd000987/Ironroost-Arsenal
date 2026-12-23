@@ -248,6 +248,7 @@ class ReloadTest {
 
     @Test
     void anAmmoItemBiggerThanTheMagazineIsWarnedAbout() {
+        tw.sunlittown.turrets.testkit.LegacyAmmo.installKinds(dir); // kinds worth many rounds an item
         ReloadWorld r = new ReloadWorld(dir);
         GunWorld.write(dir, "boxed.yml", "reload: {magazine: 20, ammo: [light]}\n");
         List<String> problems = r.w.core.turrets().reload();

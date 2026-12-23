@@ -312,7 +312,7 @@ public final class GunFiring {
         if (explosive && core.explosions().flyingCount() + flights.flying() >= settings.maxProjectiles()) {
             return false; // the server's projectile limit (plan V11): nothing is fired or used up
         }
-        boolean wears = type.durability() > 0 && !thrown.consumeItem();
+        boolean wears = core.maxDurability(type) > 0 && !thrown.consumeItem();
         if (wears && stack.durability() <= 0) {
             broken(p, h, type, now); // worn out: it can't fire until it is repaired (G06)
             return false;

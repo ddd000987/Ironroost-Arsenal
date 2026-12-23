@@ -140,6 +140,10 @@ drones:
   kill-message: true
   # New drones start in peacekeeping mode (players: only those who attacked first; see peacekeeping: below)
   peacekeeping-default: false
+  # A drone's attack mode "guard": it attacks only whoever its owner attacks and whoever attacks the owner or their drones
+  guard:
+    # A fight is forgotten after this many seconds without a new attack between the two
+    forget-seconds: 15
   # Paying to give a damaged drone its health back (/ir drone repair, or the repair button of its menu). Off by default.
   # Each type can change any of these with repair: in its drones/ file.
   repair:
@@ -214,14 +218,31 @@ guns:
   # Ticks after the last shot before the rounds left are written onto the gun item (also when switching slots,
   # opening an inventory, dropping, dying and leaving)
   write-back-idle-ticks: 20
+  # Show rounds left in the magazine on the gun item's durability bar (full green bar when full, empty when empty;
+  # items without a magazine such as throwables, knife and stim show no bar).
+  ammo-bar:
+    enabled: true
+    # Ticks at least between two live updates of the bar while firing, for players with the resource pack (1 = live)
+    update-ticks: 1
+    # The same for players not known to have the pack: their hand bobs at every update. With delivery: none Ironroost
+    # can't tell who has the pack: set resource-pack.assume-loaded: true when everyone gets it with your own pack
+    update-ticks-without-pack: 20
+  # Master switch for gun wear. When false, no gun wears out, worn guns can still fire, and repair is hidden / not
+  # needed; each gun keeps its stored wear if you switch this back on later.
+  durability:
+    enabled: true
   # Paying to repair a worn gun (/ir gun repair, or the repair button of the gun shop). Only guns with a durability: in
-  # their file wear out (one point a shot; at 0 they can't fire until repaired, and are never destroyed). Each gun file
-  # can change any of these with repair: of its own. ironroost.gun.repair.free repairs for nothing.
+  # their file wear out (one point a use; at 0 they can't fire until repaired, and are never destroyed). Each gun file
+  # can set repair-price: (for a full repair) or change any of these with repair: of its own.
+  # ironroost.gun.repair.free repairs for nothing.
   repair:
     enabled: true
-    # Price per durability point (0 = free); money needs Vault and an economy plugin, and without them a repair that
-    # costs money can't be paid (it never becomes free)
-    money-per-health: 1
+    # Share of the gun's shop money price for a full repair (0.5 = half the shop price, proportional to wear missing;
+    # 0 = free). A gun file can set repair-price: to override this with a fixed full-repair price.
+    price-share: 0.5
+    # Fallback price per durability point for guns with no shop money price and no repair-price: override (0 = free);
+    # money needs Vault and an economy plugin, and without them a repair that costs money can't be paid (never free)
+    money-per-health: 0.05
     # Lowest price of one repair
     minimum-price: 0
     # When there's not enough money for a full repair, repair as many points as the money pays for
@@ -234,6 +255,10 @@ guns:
   # both, and neither can be aimed. false = a gun in the off hand never does anything
   dual-wield:
     enabled: true
+  # A player who aims is shown holding the gun out in front with both hands (others see it, and the player in F5; the
+  # first person view stays the same). An item in the off hand isn't shown while aiming. Needs the resource pack to
+  # look right: a gun model of your own also needs a models/item/gun/<model>_raised.json (see the bundled ones)
+  aim-pose: true
   zoom:
     # How scopes zoom (no plugin is needed for any of them except packetevents):
     #   auto         = through PacketEvents if it is installed (no slowdown, up to 10x), otherwise attribute
@@ -275,8 +300,9 @@ guns:
     model-mode: custom-model-data
     # true = the gun in hand shows another model of the pack while it is reloaded, aimed, empty or carried sprinting
     # (the pack has these models for the bundled guns; add your own as models/item/gun/<model>_<state>.json in
-    # overrides/). Off by default: each change rewrites the item in hand, and players without the pack then see their
-    # hand bob every time (players with it don't)
+    # overrides/; with aim-pose an aimed gun shows <model>_raised, whatever this says, and never <model>_aim). Off by
+    # default: each change rewrites the item in hand, and players without the pack then see their hand bob every time
+    # (players with it don't)
     state-models: false
     # The pack format number written in pack.mcmeta (change it if the game says the pack is incompatible)
     pack-format: 104
@@ -290,7 +316,8 @@ guns:
     #                pack hear both sounds for it.
     #   per-player = each player hears one or the other, by what the server knows of their pack (see assume-loaded)
     sounds: both
-    # per-player sounds with delivery: none: Ironroost can't tell who has the pack: true = everyone hears the pack's sounds
+    # With delivery: none Ironroost can't tell who has the pack: true = treat everyone as having it (live ammo bars, and
+    # the pack's sounds with sounds: per-player)
     assume-loaded: false
 
 protection:
@@ -591,6 +618,7 @@ ammo:
   notify-owner-when-empty: true
   # Seconds before the same turret notifies again
   notify-cooldown-seconds: 300
+  # The three settings below, and the same ones for drones, apply to an infinite ammo box in the unit too (ammo.yml).
   # Give back the ammo put in when a turret is removed from the menu (ammo from commands or starting ammo isn't)
   return-on-pick-up: true
   # Drop the ammo put in when a turret is broken
@@ -893,9 +921,12 @@ animations:
   enabled: true
   # Ticks to turn to a target (0 = at once)
   turn-ticks: 4
-  # Degrees per second it slowly spins with no target (0 = none, negative = the other way)
-  idle-spin-degrees-per-second: 0
-  # Seconds after the last shot before it starts spinning
+  # Seconds after the last target is gone before the head turns back to the direction the turret was placed facing
   idle-after-seconds: 3
+  # With no target the head sweeps from side to side around that direction. Total angle in degrees
+  # (90 = 45 to each side, 0 = off)
+  sweep-degrees: 90
+  # Seconds for one full sweep, there and back
+  sweep-seconds: 8
   # How far a siege turret's head tilts when firing (degrees, negative = up)
   siege-pitch: -35

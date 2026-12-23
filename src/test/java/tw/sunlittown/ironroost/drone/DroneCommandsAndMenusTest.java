@@ -96,8 +96,8 @@ class DroneCommandsAndMenusTest {
         click(w, p, 15, false); // upgrade
         assertEquals(2, d.level());
         assertEquals("drone", open(w, p).page());
-        click(w, p, 24, false); // peacekeeping
-        assertTrue(w.drones().peacekeeping(d));
+        click(w, p, 24, false); // attack mode
+        assertEquals(AttackMode.PEACEKEEPING, w.drones().mode(d));
     }
 
     @Test

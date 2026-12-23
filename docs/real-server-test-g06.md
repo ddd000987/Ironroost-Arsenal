@@ -23,9 +23,9 @@ to look for; write down anything that feels wrong and what happened.
 2. **Buying a gun.** Q clicks the rifle: the money goes down by 120, a rifle with a full magazine (30) is in Q's
    inventory, the chat says it was bought. With a full inventory it drops at Q's feet. Click the grenade: four
    grenades in one stack for 40.
-3. **Buying ammo.** The gold nugget button opens the ammo page: pistol rounds (30), rifle rounds (30), shotgun shells
-   (8), sniper rounds (5), rockets (1). Each shows its rounds and which guns take it. Q buys rifle rounds and reloads
-   the rifle with them.
+3. **Buying ammo.** The ammo tab lists the six shared kinds: `pistol-round` (30 for 9), `rifle-round` (30 for 15),
+   `shotgun-shell` (10 for 13), `heavy-shell` (4 for 12), `rocket` (1 for 10), `energy-cell` (10 for 13). Each shows
+   its rounds and which weapons/units take it. Q buys rifle rounds and reloads the rifle with them.
 4. **Money goes to the treasury.** Set `money.income-account` in config.yml to an account your economy plugin keeps
    (for example a bank or treasury), `/ir reload`, buy something: the treasury goes up by the price. (Not every economy
    plugin has such accounts; the console says so when the deposit fails, and the money is still taken.)
@@ -34,19 +34,19 @@ to look for; write down anything that feels wrong and what happened.
    clicking takes nothing and gives nothing. Change one gun's price to items only, for example
    `shop: {cost: {items: {IRON_INGOT: 3}}}` in `guns/pistol.yml`, `/ir reload`: Q can buy the pistol with 3 iron
    ingots. Put the economy back afterwards.
-6. **Wear and repair.** In `guns/pistol.yml` set `durability: 5`, `/ir reload`. A pistol Q had from before is unworn
-   (it fires; it didn't wear out while the pistol didn't wear). Q holds a new pistol: no bar yet (the
-   game shows none on an unworn item). Fire 5 shots: a durability bar appears and goes down each shot; after the fifth the action bar says it wore out.
+6. **Wear, ammo bar and repair.** By default the durability bar shows rounds left in the magazine (`guns.ammo-bar`),
+   and bundled guns wear out (e.g. pistol 1500, rifle 3000; controlled by `guns.durability.enabled`). In `guns/pistol.yml`
+   set `durability: 5`, `/ir reload`. Fire 5 shots with a new pistol: after the fifth the action bar says it wore out.
    Right-click again: it clicks and fires nothing, no round is used. `/ir gun repair` (or the anvil button in the shop):
-   5 coins taken (1 a point), the bar is gone again, the magazine is still what it was. Hit a mob with the hoe/shovel
-   gun many times and mine a block with it: its bar never moves (the game doesn't wear guns). Put an iron ingot with
-   the gun in an anvil: no result.
+   25 coins taken (`guns.repair.price-share: 0.5` of the pistol's 50 shop price), the gun fires again, and the magazine
+   is still what it was. Hit a mob with the hoe/shovel gun many times and mine a block with it: the game doesn't wear
+   guns. Put an iron ingot with the gun in an anvil: no result.
 7. **Leaving a gun on its item.** Fire 2 shots with the worn pistol, wait a second, put it in a chest, take it out:
    the bar and the magazine still show the shots. Repair, switch slots, relog: still repaired.
 8. **Placeholders.** With PlaceholderAPI: `/papi parse Q %ironroost_gun_name% %ironroost_gun_ammo_left%/%ironroost_gun_magazine%
    %ironroost_gun_ammo_available% %ironroost_gun_mode% %ironroost_gun_durability%`. Holding the rifle after some shots:
-   the name, the rounds left (counting shots just fired), the rifle rounds Q carries, "automatic", and nothing for
-   the durability (the rifle never wears out). Holding grenades: `gun_ammo_left` is the number in the stack. Holding no
+   the name, the rounds left (counting shots just fired), the rifle rounds Q carries, "automatic", and the remaining
+   durability (out of 3000, or empty if `guns.durability.enabled: false`). Holding grenades: `gun_ammo_left` is the number in the stack. Holding no
    gun: all empty. `%ironroost_gun_reloading%` is true while reloading.
 9. **Permissions.** `lp user Q permission set ironroost.gun.shop.rifle false`: the rifle disappears from Q's shop and
    Q can't buy it; the other guns stay. `ironroost.gun.shop false`: `/ir gun shop` says no permission.

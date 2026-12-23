@@ -109,16 +109,16 @@ class G06ReviewTest {
         assertTrue(w.guns().shop().ammo().get("rifle-round").cost().stream().noneMatch(MoneyCost.class::isInstance));
         assertFalse(disk.contains("items.pistol-round.shop"), "a price they deleted isn't put back");
         assertFalse(w.guns().shop().ammo().containsKey("pistol-round"));
-        assertTrue(disk.isConfigurationSection("items.sniper-round.shop"));
+        assertTrue(disk.isConfigurationSection("items.shotgun-shell.shop"));
 
-        // they stop selling sniper rounds: the price stays gone through reloads
+        // they stop selling shotgun shells: the price stays gone through reloads
         YamlConfiguration edited = onDisk();
-        edited.set("items.sniper-round.shop", null);
+        edited.set("items.shotgun-shell.shop", null);
         Files.writeString(dir.resolve("ammo.yml"), edited.saveToString());
         w.core.turrets().reload();
         assertEquals(List.of(), w.core.turrets().reloadErrors());
-        assertFalse(onDisk().contains("items.sniper-round.shop"));
-        assertFalse(w.guns().shop().ammo().containsKey("sniper-round"));
+        assertFalse(onDisk().contains("items.shotgun-shell.shop"));
+        assertFalse(w.guns().shop().ammo().containsKey("shotgun-shell"));
         assertTrue(w.guns().shop().ammo().containsKey("rifle-round"));
     }
 

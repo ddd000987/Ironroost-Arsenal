@@ -173,6 +173,8 @@ def shell(paint, role):
             s.box(x * 13.4, 8.2, 0, .5, 1, 4, 'steel', 'edge')
     s.box(0, 17.5, 0, 20.4, 1.5, 20.4, 'plate', 'plate')                # deck
     s.octagon(18.6, 16.4, 1.1, 'steel')
+    # turned by 45 degrees, so the block stays covered when the turret faces diagonally (last: the sheet keeps its spots)
+    s.box(0, 8.1, 0, 16.2, 16.2, 16.2, 'dark', 'plate', turn=('y', 45))
     return s
 
 

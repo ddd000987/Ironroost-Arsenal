@@ -1,6 +1,7 @@
 package tw.sunlittown.turrets.review;
 
 
+import tw.sunlittown.turrets.testkit.LegacyAmmo;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Zombie;
@@ -38,6 +39,7 @@ class ChosenFixesTest {
 
     @BeforeEach
     void setUp() {
+        LegacyAmmo.install(dir);
         t = new TestCore(dir);
         owner = Mocks.player(t.platform, "Owner");
         alice = Mocks.player(t.platform, "Alice").at(5, 64, 0);

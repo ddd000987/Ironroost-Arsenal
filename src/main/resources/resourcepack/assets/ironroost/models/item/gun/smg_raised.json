@@ -1,0 +1,125 @@
+{
+  "credit": "Original model made for Ironroost (GPL-3.0), see CREDITS.md",
+  "parent": "ironroost:item/gun/smg",
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        4.056330730376516,
+        -34.37746770784939,
+        0
+      ],
+      "translation": [
+        -0.233,
+        1.947,
+        -0.063
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        4.056330730376516,
+        -34.37746770784939,
+        0
+      ],
+      "translation": [
+        -0.233,
+        1.947,
+        -0.063
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        -1,
+        2.5,
+        -1
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        -1,
+        2.5,
+        -1
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.4,
+        0.4,
+        0.4
+      ]
+    },
+    "gui": {
+      "rotation": [
+        20,
+        90,
+        0
+      ],
+      "translation": [
+        0.127,
+        0.936,
+        0
+      ],
+      "scale": [
+        0.819,
+        0.819,
+        0.819
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    }
+  }
+}

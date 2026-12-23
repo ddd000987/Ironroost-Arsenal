@@ -1,6 +1,8 @@
 package tw.sunlittown.ironroost.drone;
 
+import tw.sunlittown.turrets.testkit.LegacyAmmo;
 import org.bukkit.OfflinePlayer;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tw.sunlittown.ironroost.papi.IronroostExpansion;
@@ -19,6 +21,11 @@ class PlaceholderTest {
 
     @TempDir
     Path dir;
+
+    @BeforeEach
+    void legacyAmmo() {
+        LegacyAmmo.install(dir);
+    }
 
     @Test
     void dronePlaceholdersFollowTheDroneThatIsOut() {

@@ -57,7 +57,7 @@ class FirstPlayableTest {
             assertEquals(gun, s.typeId());
             assertEquals((int) magazines.get(gun), s.magazine(), gun + " comes loaded");
         }
-        assertEquals("sniper-round", w.type("sniper").reload().ammo().getFirst());
+        assertEquals("rifle-round", w.type("sniper").reload().ammo().getFirst());
         assertEquals("rifle-round", w.type("lmg").reload().ammo().getFirst(), "the machine gun takes the rifle's rounds");
         assertTrue(w.guns().pack().built().models().stream().anyMatch(m -> m.model().equals("sniper")),
                 "the sniper and lmg models of the resource pack are wired to their guns");

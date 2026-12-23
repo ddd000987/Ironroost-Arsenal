@@ -1,5 +1,7 @@
 package tw.sunlittown.turrets.ammo;
 
+import tw.sunlittown.turrets.testkit.LegacyAmmo;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tw.sunlittown.ironroost.ammo.AmmoItem;
@@ -28,6 +30,11 @@ class RefusedWindowTest {
 
     @TempDir
     Path dir;
+
+    @BeforeEach
+    void legacyAmmo() {
+        LegacyAmmo.install(dir);
+    }
 
     TestCore t;
     Mocks.TestPlayer bob;

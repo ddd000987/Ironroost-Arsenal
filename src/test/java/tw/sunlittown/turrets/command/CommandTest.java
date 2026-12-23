@@ -1,5 +1,6 @@
 package tw.sunlittown.turrets.command;
 
+import tw.sunlittown.turrets.testkit.LegacyAmmo;
 import org.bukkit.Material;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -29,6 +30,7 @@ class CommandTest {
 
     @BeforeEach
     void setUp() {
+        LegacyAmmo.install(dir);
         t = new TestCore(dir);
         cmd = new TurretCommand(t.core);
         bob = Mocks.player(t.platform, "Bob");
@@ -302,7 +304,8 @@ class CommandTest {
         run(bob, "giveammo Bob arrow");
         assertEquals(t.msg("command.no-permission"), bob.lastMessage());
         assertEquals(List.of("arrow", "spectral", "shell", "tnt", "light", "energy", "warhead", "guided", "fuel", "medical",
-                        "shield_cell", "phase_cell", "pistol-round", "rifle-round", "shotgun-shell", "sniper-round", "rocket"),
+                        "shield_cell", "phase_cell", "pistol-round", "rifle-round", "shotgun-shell", "sniper-round", "rocket",
+                        "infinite-box"),
                 cmd.onTabComplete(admin.player, command, "st", new String[]{"giveammo", "Bob", ""}));
     }
 

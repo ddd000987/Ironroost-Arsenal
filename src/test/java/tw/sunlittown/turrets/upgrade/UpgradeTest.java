@@ -1,5 +1,6 @@
 package tw.sunlittown.turrets.upgrade;
 
+import tw.sunlittown.turrets.testkit.LegacyAmmo;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -42,6 +43,7 @@ class UpgradeTest {
 
     @BeforeEach
     void setUp() {
+        LegacyAmmo.install(dir);
         t = new TestCore(dir);
         bob = Mocks.player(t.platform, "Bob");
         turret = t.place(bob, at);

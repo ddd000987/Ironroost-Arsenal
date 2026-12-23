@@ -12,7 +12,7 @@ who have them.
 - Put the Ironroost pack zip in P's `resourcepacks` folder; leave Q without it. The shipped default
   `guns.resource-pack.delivery: none` sends nothing, as on SunlitTown, where players install the pack themselves.
 - Give: `/ir gun give P rifle`, `pistol`, `shotgun`, `sniper`, `rocket-launcher`; rounds with
-  `/ir turret giveammo P rifle-round 64` (and `pistol-round`, `shotgun-shell`, `sniper-round`). The same for Q.
+  `/ir turret giveammo P rifle-round 64` (and `pistol-round`, `shotgun-shell`, `rocket`). The same for Q.
 
 ## Steps
 

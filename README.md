@@ -32,7 +32,7 @@ manages the trusted list, loads ammo, upgrades and repairs it. Drones fly beside
 nearby targets with the same ammo and targeting rules. Since 1.1.0, players can also carry guns, grenades, a knife and
 stims that use the same ammo and protection rules.
 
-**Status: 1.1.0, adds guns.** Everything of 1.0.0 is still there, now with more than 1,500 automated tests. Only part
+**Status: 1.1.0, adds guns.** Everything of 1.0.0 is still there, with 1,753 automated tests. Only part
 of it has been tried on a real server so far, and the guns not yet (see [Known limits](#known-limits)), so try it on a
 test server before a live one.
 
@@ -103,9 +103,10 @@ This guide is written for server owners and needs no programming.
 - **Peacekeeping**: only attacks players who struck first or hold dangerous items; monsters are still
   attacked. See [Peacekeeping](#peacekeeping).
 - **Trusted list**: players on it and their pets are never attacked.
-- **Ammo**: each type can require ammo and choose which kinds, from one list of ammo kinds that turrets and
-  drones share (`ammo.yml`). A turret with no ammo stops firing. Only shots really fired are paid for (a miss
-  still is), only whole items of the kind put in come back out, and the rounds a turret starts with never do.
+- **Ammo**: six shared ammo kinds (`ammo.yml`) cover guns, turrets and drones, at one round per item, plus an
+  infinite ammo box for ammo bays or player inventories. A turret with no ammo stops firing. Only shots really fired
+  are paid for (a miss still is), only whole items of the kind put in come back out, and the rounds a turret starts
+  with never do.
 - **Upgrades**: pay items, money or both to raise the level (range, damage, health, ammo capacity and so on).
 - **Turret health**: players, arrows and explosions can damage turrets (gun bullets, knives and gun blasts too, in
   the shooter's name); they heal slowly after a while without being hit.
@@ -312,12 +313,28 @@ happens to ammo when a turret is removed or destroyed, whether trusted players c
 whether starting ammo comes only with brand-new turret items (`starting-ammo-only-new-items`, on by
 default, so picking a turret up and placing it again doesn't give it again).
 
-The **ammo kinds** are in `ammo.yml`: arrows (1 round), spectral arrows (2), TNT (4), a special "turret
-magazine" and a special "light ammo box" (32 each, only the ones `/ir turret giveammo` hands out), and seven special
-drone ammo items (1 round each: `energy`, `warhead`, `guided`, `fuel`, `medical`, `shield_cell`, `phase_cell`). Special
-items are recognised by a mark stored on them and their item, never by their name; ordinary ammo and item
-costs only take ordinary items (renamed items, items with lore, a custom model or enchantments, and items
-from other plugins are left alone). You can add kinds. Which kinds a weapon takes, in the order they are
+The **ammo kinds** are in `ammo.yml`: six shared marked items, each worth 1 round (arrows and TNT are no longer
+bundled ammo). Special items are recognised by a mark stored on them and their item, never by their name; ordinary
+ammo and item costs only take ordinary items (renamed items, items with lore, a custom model or enchantments, and
+items from other plugins are left alone). You can add kinds.
+
+| Ammo (`ammo.yml`) | Item | Shop | Used by (rounds per shot) |
+| --- | --- | --- | --- |
+| `pistol-round` | Iron nugget | 30 for 9 | Pistol, revolver, SMG (1) |
+| `rifle-round` | Gold nugget | 30 for 15 | Assault rifle, marksman rifle, LMG, burst turret, machine-gun turret/drone (1); sniper rifle (4, via `reload.ammo-per-shot`) |
+| `shotgun-shell` | Red dye | 10 for 13 | Pump shotgun (1) |
+| `heavy-shell` | Gray dye | 4 for 12 | Siege turret, mortar drone (1) |
+| `rocket` | Firework rocket | 1 for 10 | Rocket launcher, rocket drone (1); F&F missile drone (2) |
+| `energy-cell` | Prismarine crystals | 10 for 13 | Slowness turret, laser/flamethrower/healing drones (1); lightning/shield drones (2); teleport drone (5; 12 at level 2) |
+
+**Infinite ammo box** (`infinite-box` in `ammo.yml`, a glowing ender chest that can't be placed or crafted with):
+give it with `/ir give <player> ammo infinite-box` (or `/ir turret giveammo <player> infinite-box`). Placed in a
+turret's or drone's ammo bay (one per unit), that unit never runs out; carried in a player's main inventory or off
+hand, their guns reload without using ammo items ("put all in" buttons leave it behind). It isn't sold by default —
+add a `shop:` section under `infinite-box:` in `ammo.yml` to sell it on the ammo tab. It returns or drops by the
+same ammo rules (`return-on-pick-up`, `return-on-break`, `drop-on-destroy`), except a destroyed drone always keeps it.
+
+Which kinds a weapon takes, in the order they are
 used up, is `ammo.items` in `weapons/*.yml` (a turret type can change it); `accept-all: true` instead of a list
 takes every kind. A misspelt kind, an empty list on a weapon that needs ammo, or a list together with
 `accept-all` is an error, and the reload is refused, so a mistake never makes a turret take more than you meant.
@@ -384,8 +401,11 @@ turned off. They can be limited to the owner and the mob or player hit. Their lo
 the language files.
 
 ### `animations`: turning heads
-A "head" on top of the turret turns towards its target. Turning speed, idle turning, and how far the
-siege turret raises its head to fire. Turning this off removes the head. The head's item and size are
+A "head" on top of the turret starts facing the direction it was placed (snapped to 8 directions), turns to follow
+its locked target (`turn-ticks`, default `4`), and after the target is gone for `idle-after-seconds` (default `3`)
+turns back and sweeps from side to side around its placement direction (`sweep-degrees: 90` — 45° each side, `0` =
+off — over `sweep-seconds: 8`). `siege-pitch` (default `-35`) sets how far the siege turret raises its head to fire.
+Turning `enabled` off removes the head. The head's item and size are
 `head` in `turrets/*.yml`. With `height: 1.65` and `scale: 1.0` (the default) the resource pack shows the bundled
 turrets large, with armor that covers the block; the upper half can be right-clicked too, and the turret can only be
 placed with an open block above. Another height or size shows only the gun and its mount on the plain block. Players
@@ -398,7 +418,8 @@ drone count (`hit-cooldown-ticks`), the drone controller item (material, reach, 
 pursuing drone flies around its target (a `stationary` drone can't be sent in pursuit, nor can a teleport drone unless
 it's parked, since it already flies to its target; nothing is charged). Also: how many drones may be out at once (`max-out`), groups given by
 permission (`permission-groups`), the swap-hands key (`hotkey`), health and ammo warnings (`warnings`), the kill
-message, whether new drones keep the peace (`peacekeeping-default`) and drone repairs (`repair`). The hit sound
+message, whether new drones start in peacekeeping mode (`peacekeeping-default`), how long guard mode remembers a
+fight (`guard.forget-seconds`, default `15`) and drone repairs (`repair`). The hit sound
 (`hit-sound`, `hit-volume`, `hit-pitch`) and what a destroyed drone shows (`on-destroy.effect`, `on-destroy.sound`)
 work like the same keys under `health:`; `""` means no sound, and `effect: false` turns off the explosion and its
 sound. See [Drones](#drones).
@@ -406,7 +427,8 @@ sound. See [Drones](#drones).
 ### `guns`: hand-held weapons
 
 Guns on or off, friendly fire, the sound shooters hear on a hit (`hit-sounds`, on by default), explosions breaking
-blocks, the most slow projectiles in the air, how hits hurt by body part, repairs, holding two guns, how scopes zoom,
+blocks, the most slow projectiles in the air, how hits hurt by body part, the magazine ammo bar (`ammo-bar`), the
+wear master switch (`durability.enabled`), repairs (`repair.price-share`), holding two guns, how scopes zoom,
 and the resource pack. See [Guns](#guns).
 
 ### `menus.yml`
@@ -457,20 +479,21 @@ A drone is a small flying head that stays beside its owner and works on nearby t
 file in `drones/` (looks, flight, health, numbers per level) and names a weapon in `weapons/`; every value can be
 changed there. The numbers are those of the original BattleDrones drones (level 1).
 
-| Drone (`drones/`) | What it does | Ammo (`ammo.yml`) |
+| Drone (`drones/`) | What it does | Ammo (`ammo.yml`, per shot) |
 |---|---|---|
-| `machine_gun` | Fast instant shots at one target | `light` (32 rounds a box) |
-| `laser` | An instant laser beam every second or so | `energy` |
-| `healing` | Heals you, your drone friends and your pets (the most hurt first); never attacks | `medical` |
-| `flamethrower` | A jet of flame that flies at the target and may set it alight | `fuel` |
-| `lightning` | A bolt on the target; the discharge also hits those standing right next to it | `energy` |
-| `rocket` | A rocket that flies straight and explodes where it hits | `warhead` |
-| `mortar` | A shell in a high arc to where the target stood; may shell-shock players | `warhead` |
-| `faf_missile` | A missile that follows its target and explodes on it | `guided` |
-| `shield_generator` | When something hurts you, it takes 20 to 30 % of the hit, then rests 8 seconds | `shield_cell` |
-| `teleport` | Flies to a target you pick with the controller and brings you there (2 rounds) | `phase_cell` |
+| `machine_gun` | Fast instant shots at one target | `rifle-round` (1) |
+| `laser` | An instant laser beam every second or so | `energy-cell` (1) |
+| `healing` | Heals you, your drone friends and your pets (the most hurt first); never attacks | `energy-cell` (1) |
+| `flamethrower` | A jet of flame that flies at the target and may set it alight | `energy-cell` (1) |
+| `lightning` | A bolt on the target; the discharge also hits those standing right next to it | `energy-cell` (2) |
+| `rocket` | A rocket that flies straight and explodes where it hits | `rocket` (1) |
+| `mortar` | A shell in a high arc to where the target stood; may shell-shock players | `heavy-shell` (1) |
+| `faf_missile` | A missile that follows its target and explodes on it | `rocket` (2) |
+| `shield_generator` | When something hurts you, it takes 20 to 30 % of the hit, then rests 8 seconds | `energy-cell` (2) |
+| `teleport` | Flies to a target you pick with the controller and brings you there | `energy-cell` (5; 12 at level 2) |
 
-The new ammo items are marked items (`/ir turret giveammo <player> <kind>` gives them); an ordinary item of the same
+All six ammo kinds are marked items (`/ir give <player> ammo <kind>` or `/ir turret giveammo <player> <kind>` gives
+them); an ordinary item of the same
 material doesn't count. A drone pays only for what really happened: a shot fired, a rocket launched, a friend really
 healed, a hit the shield really softened, a teleport that really happened.
 
@@ -488,16 +511,22 @@ level). `groups:` in a type file gives a group its own levels. A player is in th
 
 **Menus.** `/ir` on its own opens the main menu: your turrets, your drones and the shop. On your drones' page a left
 click brings a drone out or puts it away, and a right click opens its page (ammo bay, upgrade, repair, targets,
-peacekeeping). Sneaking and right-clicking your own drone opens its page too. `/drone` (or `/ir drone`) goes
+attack mode). Sneaking and right-clicking your own drone opens its page too. `/drone` (or `/ir drone`) goes
 straight to the page of the drone you are using: the one out, else the one you used last, else your first one, else
 the drones tab of the shop. `/drone <subcommand>` is the same as `/ir drone <subcommand>`.
+
+**Attack modes.** Each drone has an attack mode, switched with the attack mode button on its menu page or
+`/ir drone mode [type] <auto|peacekeeping|guard>`:
+- `auto`: attacks targets normally according to the drone's target settings.
+- `peacekeeping`: attacks monsters as usual, but only players who attacked first or hold dangerous items.
+- `guard`: attacks only whoever the owner attacks and whoever attacks the owner or their drones; a fight is
+  forgotten after `drones.guard.forget-seconds` (default `15`) without a new attack between the two.
 
 **More you can turn on or change.**
 - The swap-hands key (F) brings your last drone out or puts it away (`drones.hotkey`; with `sneak: true` only while
   sneaking, so F keeps swapping items otherwise).
 - Warnings when a drone's health or ammo falls below set percentages (`drones.warnings`).
 - `/ir drone repair` mends a drone for a price per health point (off by default: `drones.repair`).
-- `/ir drone peacekeeping on` makes a drone shoot only players who attacked someone first.
 - `/ir drone move` brings a parked drone to you.
 - Prices for parking, sending a drone after its target and switching drones (`costs:` in a type file; free by default).
 - `drones.max-out` limits how many drones can be out on the server at once (`ironroost.drone.bypass.limit` ignores it).
@@ -545,24 +574,24 @@ guns use the same ammo list (`ammo.yml`), protection rules, shop menu and money 
 
 ### The weapons
 
-| Weapon (`guns/` file) | What it does | Rounds | Ammo |
-| --- | --- | --- | --- |
-| Assault Rifle (`rifle`) | Fully automatic, F switches to single shots, 1.5x scope | 30 | `rifle-round` |
-| Pistol (`pistol`) | Single shots, can be held in both hands | 7 | `pistol-round` |
-| Revolver (`revolver`) | Six heavy rounds loaded one at a time; a bullet can glance off a wall once; can be held in both hands | 6 | `pistol-round` |
-| Submachine Gun (`smg`) | Fully automatic, F switches to bursts | 32 | `pistol-round` |
-| Pump Shotgun (`shotgun`) | Ten pellets a shot, loaded one shell at a time (firing stops the reload) | 14 | `shotgun-shell` |
-| Marksman Rifle (`marksman-rifle`) | Three-round bursts, F for single shots; a bullet goes through up to two creatures | 15 | `rifle-round` |
-| Sniper Rifle (`sniper`) | Single shots; each left click zooms further (1.5x, 4x, 10x), and a shot zooms back out | 5 | `sniper-round` |
-| Light Machine Gun (`lmg`) | Fully automatic with a large belt | 75 | `rifle-round` |
-| Rocket Launcher (`rocket-launcher`) | A rocket that explodes where it lands | 1 | `rocket` |
-| Hand Grenade (`grenade`) | Thrown; bounces and goes off after a fuse | one per item | none |
-| Cluster Grenade (`cluster-grenade`) | Thrown; throws out small bombs that go off a second later | one per item | none |
-| Sticky Grenade (`semtex`) | Sticks to the first block or creature it hits and goes off 2.5 seconds after the throw | one per item | none |
-| Flashbang (`flashbang`) | Thrown; blinds and dazes everyone who can see the blast, for longer the closer they are. No damage | one per item | none |
-| Airstrike Marker (`airstrike`) | Thrown; calls in two waves of bombs around where it lands | one per item | none |
-| Combat Knife (`knife`) | Stabs what is right in front of you (3 blocks), twice as hard from behind | — | none |
-| Stim Injection (`stim`) | Heals you at once and gives a short regeneration and speed; nothing happens at full health | one per item | none |
+| Weapon (`guns/` file) | What it does | Rounds | Ammo | Durability |
+| --- | --- | --- | --- | --- |
+| Assault Rifle (`rifle`) | Fully automatic, F switches to single shots, 1.5x scope | 30 | `rifle-round` | 3000 |
+| Pistol (`pistol`) | Single shots, can be held in both hands | 7 | `pistol-round` | 1500 |
+| Revolver (`revolver`) | Six heavy rounds loaded one at a time; a bullet can glance off a wall once; can be held in both hands | 6 | `pistol-round` | 1000 |
+| Submachine Gun (`smg`) | Fully automatic, F switches to bursts | 32 | `pistol-round` | 3000 |
+| Pump Shotgun (`shotgun`) | Ten pellets a shot, loaded one shell at a time (firing stops the reload) | 14 | `shotgun-shell` | 800 |
+| Marksman Rifle (`marksman-rifle`) | Three-round bursts, F for single shots; a bullet goes through up to two creatures | 15 | `rifle-round` | 1500 |
+| Sniper Rifle (`sniper`) | Single shots; each left click zooms further (1.5x, 4x, 10x), and a shot zooms back out | 5 | `rifle-round` (4/shot) | 500 |
+| Light Machine Gun (`lmg`) | Fully automatic with a large belt | 75 | `rifle-round` | 4000 |
+| Rocket Launcher (`rocket-launcher`) | A rocket that explodes where it lands | 1 | `rocket` | 100 |
+| Hand Grenade (`grenade`) | Thrown; bounces and goes off after a fuse | one per item | none | — |
+| Cluster Grenade (`cluster-grenade`) | Thrown; throws out small bombs that go off a second later | one per item | none | — |
+| Sticky Grenade (`semtex`) | Sticks to the first block or creature it hits and goes off 2.5 seconds after the throw | one per item | none | — |
+| Flashbang (`flashbang`) | Thrown; blinds and dazes everyone who can see the blast, for longer the closer they are. No damage | one per item | none | — |
+| Airstrike Marker (`airstrike`) | Thrown; calls in two waves of bombs around where it lands | one per item | none | — |
+| Combat Knife (`knife`) | Stabs what is right in front of you (3 blocks), twice as hard from behind | — | none | 1000 |
+| Stim Injection (`stim`) | Heals you at once and gives a short regeneration and speed; nothing happens at full health | one per item | none | — |
 
 The numbers of the rifle, pistol, submachine gun, shotgun, sniper rifle, machine gun, rocket launcher and grenade come
 from WeaponMechanics' AK-47, .50 GS, Uzi, R9-0, AX-50, MG34, RPG-7 and grenade. Every value (damage, fire rate,
@@ -594,30 +623,35 @@ gun file can set it). Put the second gun in your off hand from the inventory, be
 hands. Then right click fires the main hand's gun, left click fires the off hand's gun, Q reloads both, and neither
 can aim. `guns.dual-wield.enabled: false` in `config.yml` turns this off for the server.
 
-### Ammo and the gun shop
+### Ammo, durability bar, wear and the gun shop
 
-Guns load ammo items from `ammo.yml`, the same list turrets and drones use, so a turret or drone file can list the
-gun rounds too. Each item is one round.
-
-| Ammo | Item | Shop |
-| --- | --- | --- |
-| `pistol-round` | Iron nugget | 30 for 10 |
-| `rifle-round` | Gold nugget | 30 for 15 |
-| `shotgun-shell` | Red dye | 8 for 10 |
-| `sniper-round` | Prismarine crystals | 5 for 15 |
-| `rocket` | Firework rocket | 1 for 25 |
+Guns load ammo items from the shared `ammo.yml` list (see [`ammo`](#ammo)). Each item is 1 round; a gun file can
+set `reload.ammo-per-shot` (1 to 64) when one round in the magazine takes more than one item (the sniper rifle takes
+4 `rifle-round` items per round). Carrying an `infinite-box` reloads guns without using ammo items.
 
 Players buy guns, ammo and repairs on the guns and ammo tabs of [the shop](#menus-and-the-shop) (`/ir shop`;
-`/ir gun shop` still opens the guns tab). Ammo stays on sale while guns are switched off. Prices are set
+`/ir gun shop` still opens the guns tab). Item and shop tooltips show longer descriptions with live numbers read
+from the loaded config (damage, fire rate, magazine, ammo, durability, etc., and the same for turrets and drones).
+Ammo stays on sale while guns are switched off. Prices are set
 in each gun file's `shop:` and each ammo kind's `shop:` and can be money, items or both. Money needs Vault and an
 economy plugin; without them the money prices can't be paid and item prices still work. Money from the shop goes to
 `money.income-account`, like the other shops. A gun file can also take money instead of ammo items (`ammo: money` and
 `reload.money-per-round`), or need no ammo at all (`ammo: none`); that money follows the same `money` settings
 (`enabled`, `whole-amounts`, `income-account`).
 
-None of the bundled guns wear out (`durability: 0`). A gun file with a `durability:` wears one point a shot, stops
-firing at 0 and is never destroyed; players repair it in the shop or with `/ir gun repair`, at the price in
-`guns.repair`.
+**Ammo bar.** A gun item's durability bar shows rounds left in the magazine (full green when full, empty when empty;
+items without a magazine such as throwables, knife and stim show no bar). `guns.ammo-bar.enabled` (default `true`)
+switches it; `update-ticks` (default `1`) and `update-ticks-without-pack` (default `20`, to avoid hand bobbing)
+control how often it updates while firing. With `delivery: none` and a merged server pack, set
+`guns.resource-pack.assume-loaded: true` so everyone gets live updates.
+
+**Wear and repair.** `guns.durability.enabled` (default `true`) is the master switch for gun wear; when `false`, no
+gun wears out, worn guns still fire and repair is hidden (stored wear is kept if switched back on). Guns with a
+`durability:` in their file (the bundled defaults are in the table above; `0` = never wears) lose one point a use,
+stop firing at 0 and are never destroyed. Players repair them in the shop or with `/ir gun repair`. By default a full
+repair costs `guns.repair.price-share` (`0.5`, half the gun's shop money price, proportional to missing wear); a gun
+file can override this with `repair-price:`, and guns without a shop money price fall back to
+`guns.repair.money-per-health` (`0.05` per point).
 
 ### The resource pack (gun models and sounds)
 
@@ -625,10 +659,12 @@ The optional pack adds models for 16 handheld weapons, four turret heads and ten
 Vorbis effects. Use a vanilla client with the default `custom-model-data` mode. No client mod is required.
 The opt-in `item-model` mode leaves unit heads in their vanilla form and requires the pack for custom gun models.
 
-With manual installation and `delivery: none`, run `/ir gun pack manual on` after loading the pack each session
-to hear enhanced unit and hit cues. Use `/ir gun pack manual off` after removing it. This setting affects only you.
-The default `sounds: both` continues to let the installed pack select firearm sounds. For automatic delivery,
-keep `required: false` and use `sounds: per-player` to route sounds by the actual download result.
+With `sounds: both` (the default), both gun sounds and turret/drone shoot, hit and blast sounds from the resource
+pack work automatically without any player command: players without the pack hear rare vanilla fallback sounds, which
+the pack silences for players who have it. Custom sound overrides in weapon or unit files are left untouched. For
+merged server packs with `delivery: none`, set `guns.resource-pack.assume-loaded: true` so Ironroost treats everyone
+as having the pack (live ammo bars, and pack sounds under `sounds: per-player`). For automatic delivery, keep
+`required: false` and use `sounds: per-player` to route sounds by the actual download result.
 
 The server writes the pack to
 `plugins/Ironroost/resourcepack/Ironroost-pack.zip`, made again on every start and `/ir reload`. The same pack is
@@ -658,8 +694,13 @@ Files you put in `plugins/Ironroost/resourcepack/overrides/` replace the pack's 
 ones. `/ir gun pack status` shows the zip, its SHA-1 and, when Ironroost sends the pack, whether each player loaded
 it; `/ir gun pack rebuild` builds it again (and sends the new one when it changed).
 
+**Aiming pose** (`guns.aim-pose`, on by default). While you aim, others (and you in F5) see you hold the gun out in
+front with both hands, like a loaded crossbow. Your own first person view stays the same, and an item in your off hand
+isn't shown until you stop aiming. The gun then uses the pack's `<model>_raised` model; a gun model of your own needs one
+too. Clicking with a gun no longer swings your arm (a knife still stabs).
+
 **Models that change with what you're doing** (`state-models`, off by default). With it on, the gun in hand shows
-another model while it is being reloaded, aimed, empty or carried sprinting (the pack has 37 of these for the bundled
+another model while it is being reloaded, aimed (only with `aim-pose: false`), empty or carried sprinting (the pack has 37 of these for the bundled
 weapons). It is off because each change rewrites the item in hand, and players without the pack then see their hand
 bob every time. Turn it on if every player has the pack. `model-mode: item-model` gives guns the pack's model directly,
 so players without the pack see a missing-model cube; keep the default `custom-model-data` unless the pack is
@@ -702,8 +743,9 @@ slows the player down a little to zoom (at most about 1.8x, so the sniper rifle'
 - **Don't install WeaponMechanics on the same server**: both would react to the same clicks and keys. `/ir status` warns when it is
   there.
 - `guns.enabled: false` switches guns off for the server; gun items stay as they are and work again when it's back on.
-- Upgrading from 1.0.0 adds the new `config.yml` settings, ammo kinds, language lines and `guns/` files by itself, and
-  changes nothing you have set. A bundled gun file you delete isn't put back.
+- **Fresh install for 1.1.0**: because the ammo kinds were consolidated to six, 1.1.0 is meant to be installed with
+  fresh data (back up, delete `plugins/Ironroost` and start anew; see `docs/release-notes/1.1.0.md`). A bundled gun
+  file you delete afterwards isn't put back.
 
 ---
 
@@ -825,7 +867,7 @@ the third table still work as before; menus do the same things.
 | `/ir drone upgrade [type]` | Pay for the next level | `ironroost.drone.upgrade` (everyone) |
 | `/ir drone repair [type]` | Pay to repair your drone (when turned on) | `ironroost.drone.repair` (everyone) |
 | `/ir drone move` | Bring your parked drone to you | `ironroost.drone.use` (everyone) |
-| `/ir drone peacekeeping [on\|off] [type]` | Shoot only players who attacked first | `ironroost.drone.use` (everyone) |
+| `/ir drone mode [type] <auto\|peacekeeping\|guard>` | Set a drone's attack mode (`auto`, `peacekeeping` or `guard`) | `ironroost.drone.use` (everyone) |
 | `/ir gun list` | List the guns on this server | `ironroost.gun.command.list` (everyone) |
 | `/ir gun shop` | Open the gun shop (guns, ammo, repairs) | `ironroost.gun.shop` (everyone) |
 | `/ir gun repair` | Repair the worn gun in your hand | `ironroost.gun.repair` (everyone) |
@@ -913,6 +955,10 @@ console. Run `/ir reload` after changing it.
 **Changing text**: every text is in `lang/<code>.yml`. Edit the file of the language you use and run
 `/ir reload`. Setting a line to `""` turns that message off. Anything missing from your file comes from
 the bundled file of the same language, and then from English.
+
+**Prefix and colours**: messages start with `[Ironroost]` (`<white>[<aqua>Ironroost</aqua>]</white> `, or `[鐵巢]` in
+Traditional Chinese), using `<white>` for body text, `<yellow>` for values, `<green>` for success, `<red>` for
+failure and `<aqua>` for titles and names. Existing language files on a server aren't overwritten by an update.
 
 **Adding a language**: copy `lang/en_us.yml` to `lang/<code>.yml` (for example `ja_jp.yml` for Japanese),
 translate the quoted text, set `language: ja_jp` and run `/ir reload`. No code changes are needed.

@@ -27,6 +27,14 @@ public final class AmmoCatalog {
     public static final String FREE = "_free";
 
     /**
+     * The infinite ammo box: the mark on its item, and the source it is stored under in a unit's ammo (there it is no
+     * rounds, see {@link AmmoAccount#hasBox}). Its section of ammo.yml has the same name; no kind may use this code.
+     */
+    public static final String BOX_ID = "infinite-box";
+
+    private static final String BOX_MATERIAL = "ENDER_CHEST";
+
+    /**
      * Longest ammo code. The database keeps a unit's ammo by code in a column of 64 characters
      * ({@code ammo_balances.source_id}); codes are kept well inside that.
      */
@@ -44,9 +52,29 @@ public final class AmmoCatalog {
     public static final AmmoCatalog EMPTY = new AmmoCatalog(Map.of());
 
     private final Map<String, AmmoItem> items;
+    private final AmmoItem box;
 
     public AmmoCatalog(Map<String, AmmoItem> items) {
+        this(items, defaultBox());
+    }
+
+    private AmmoCatalog(Map<String, AmmoItem> items, AmmoItem box) {
         this.items = Collections.unmodifiableMap(new LinkedHashMap<>(items));
+        this.box = box;
+    }
+
+    private static AmmoItem defaultBox() {
+        return new AmmoItem(BOX_ID, BOX_MATERIAL, true, "", null, null, true, 1);
+    }
+
+    /** What the infinite ammo box looks like (always there, so a box that is out can never get lost). */
+    public AmmoItem box() {
+        return box;
+    }
+
+    /** A kind, or the infinite ammo box: what can be given, sold and taken out as an item. Null for any other code. */
+    public AmmoItem sellable(String id) {
+        return BOX_ID.equals(id) ? box : get(id);
     }
 
     /** Every kind, in file order. */
@@ -78,7 +106,7 @@ public final class AmmoCatalog {
         if (is == null) {
             ConfigProblems.error(problems, ConfigProblems.format(FILE, "items", null,
                     "is missing; list the ammo kinds there (or delete ammo.yml to get the bundled one back)"));
-            return new AmmoCatalog(items);
+            return new AmmoCatalog(items, readBox(root, isItem, problems));
         }
         for (String rawId : is.getKeys(false)) {
             String id = rawId.toLowerCase(Locale.ROOT);
@@ -89,7 +117,7 @@ public final class AmmoCatalog {
                         "must be a section (material, rounds…); this kind is left out"));
                 continue;
             }
-            if (!validId(id)) {
+            if (!validId(id) || BOX_ID.equals(id)) {
                 ConfigProblems.error(problems, ConfigProblems.format(FILE, where, null,
                         "the code may only use lowercase letters, digits, _ and - (1 to " + MAX_ID_LENGTH
                                 + " characters, starting with a letter or digit); this kind is left out"));
@@ -132,7 +160,25 @@ public final class AmmoCatalog {
                 items.remove(i.id());
             }
         }
-        return new AmmoCatalog(items);
+        return new AmmoCatalog(items, readBox(root, isItem, problems));
+    }
+
+    /** The {@code infinite-box:} section; anything wrong or unset keeps the built-in look. */
+    private static AmmoItem readBox(ConfigurationSection root, Predicate<String> isItem, List<String> problems) {
+        ConfigurationSection s = root == null ? null : root.getConfigurationSection(BOX_ID);
+        if (s == null) {
+            return defaultBox();
+        }
+        String material = s.getString("material", BOX_MATERIAL).trim().toUpperCase(Locale.ROOT);
+        if (!isItem.test(material)) {
+            ConfigProblems.error(problems, ConfigProblems.format(FILE, BOX_ID + ".material", material,
+                    "is not an item; use an item name such as " + BOX_MATERIAL));
+            material = BOX_MATERIAL;
+        }
+        String model = s.getString("item-model", "");
+        return new AmmoItem(BOX_ID, material, true, blankIfUnset(s.getString("display-name", "")),
+                s.isList("lore") ? List.copyOf(s.getStringList("lore")) : null,
+                model == null || model.isBlank() ? null : model.trim(), s.getBoolean("glow", true), 1);
     }
 
     /**

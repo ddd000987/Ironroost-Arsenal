@@ -83,6 +83,12 @@ public final class GunShop {
                 }
             }
         }
+        // the infinite ammo box is sold only once the owner gives it a shop: section
+        ConfigurationSection box = ammoFile == null ? null
+                : ammoFile.getConfigurationSection(tw.sunlittown.ironroost.ammo.AmmoCatalog.BOX_ID + ".shop");
+        if (box != null) {
+            a.put(tw.sunlittown.ironroost.ammo.AmmoCatalog.BOX_ID, box);
+        }
         return new Raw(g, a);
     }
 
@@ -100,10 +106,12 @@ public final class GunShop {
         }
         Map<String, Offer> a = new LinkedHashMap<>();
         for (Map.Entry<String, ConfigurationSection> e : raw.ammo().entrySet()) {
-            if (!kindsInUse.containsKey(e.getKey())) {
+            boolean box = tw.sunlittown.ironroost.ammo.AmmoCatalog.BOX_ID.equals(e.getKey());
+            if (!box && !kindsInUse.containsKey(e.getKey())) {
                 continue; // a kind the catalog refused is reported there
             }
-            Offer o = offer(e.getValue(), kinds, problems, "ammo.yml items." + e.getKey() + ".shop");
+            Offer o = offer(e.getValue(), kinds, problems,
+                    "ammo.yml " + (box ? "" : "items.") + e.getKey() + ".shop");
             if (o != null) {
                 a.put(e.getKey(), o);
             }
@@ -138,6 +146,21 @@ public final class GunShop {
     boolean usesMoney() {
         return guns.values().stream().anyMatch(o -> Payments.usesMoney(o.cost()))
                 || ammo.values().stream().anyMatch(o -> Payments.usesMoney(o.cost()));
+    }
+
+    /** The money part of buying one gun of this type in the shop (0 if not sold or no money cost). */
+    public double moneyPricePerGun(String typeId) {
+        Offer o = guns.get(typeId);
+        if (o == null || o.amount() <= 0) {
+            return 0;
+        }
+        double sum = 0;
+        for (Cost c : o.cost()) {
+            if (c instanceof tw.sunlittown.turrets.upgrade.MoneyCost mc) {
+                sum += mc.amount();
+            }
+        }
+        return sum / o.amount();
     }
 
     // ------------------------------------------------------------------ permissions
@@ -212,7 +235,7 @@ public final class GunShop {
     /** Why this player can't buy this ammo kind now, or null. */
     public Answer ammoDenial(Player p, String kindId) {
         // not switched off with the guns: turrets and drones use the ammo too
-        AmmoItem kind = core.turrets().ammo().catalog().get(kindId);
+        AmmoItem kind = core.turrets().ammo().catalog().sellable(kindId);
         Offer o = kind == null ? null : ammo.get(kind.id());
         if (o == null) {
             return Answer.no("not-sold", "item", kind == null ? String.valueOf(kindId) : ammoName(kind));
@@ -233,7 +256,7 @@ public final class GunShop {
         if (no != null) {
             return no;
         }
-        AmmoItem kind = core.turrets().ammo().catalog().get(kindId);
+        AmmoItem kind = core.turrets().ammo().catalog().sellable(kindId);
         Offer o = ammo.get(kind.id());
         if (!Payments.pay(p, o.cost())) {
             return Answer.no("cant-afford", "item", ammoName(kind), "price", line(p, o.cost()));

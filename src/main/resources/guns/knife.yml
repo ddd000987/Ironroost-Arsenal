@@ -26,7 +26,7 @@ effects:
   shoot:                      # the swing (no pack sound: everyone hears the game's own sweep)
     sounds: ["entity.player.attack.sweep 0.8 1.4"]
 # Wear: each stab uses one point; at 0 it can't be used until it is repaired. 0 = it never wears out
-durability: 0
+durability: 1000
 # The gun shop (/ir gun shop): what one purchase gives and costs (see rifle.yml for how prices are written).
 shop:
   enabled: true

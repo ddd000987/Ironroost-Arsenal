@@ -25,7 +25,7 @@ import java.util.UUID;
 
 /**
  * The drone menus (plan 7.2 point 1), built by the same menu system as the turret menus and laid out in menus.yml:
- * {@value #LIST} (a player's drones), {@value #DRONE} (one drone: status, ammo, targets, peacekeeping, upgrade,
+ * {@value #LIST} (a player's drones), {@value #DRONE} (one drone: status, ammo, targets, attack mode, upgrade,
  * repair), {@value #AMMO} (its ammo bay, which works like the turrets' one), {@value #SHOP} (the types for sale) and {@value #FRIENDS} (the player's friends list). BattleDrones' one GUI
  * file per drone is not carried over: every type gets the same pages. Every click goes through {@link DronesCore},
  * which checks everything again, so a button can never do what the command wouldn't, and the page is drawn again
@@ -88,7 +88,7 @@ public final class DroneMenus {
         for (TargetCategory c : TargetCategory.values()) {
             m.register(DRONE, "target-" + c.key(), (s, spec) -> target(s, spec, c));
         }
-        m.register(DRONE, "peacekeeping", this::peacekeeping);
+        m.register(DRONE, "attack-mode", this::attackMode);
         m.register(DRONE, "upgrade", this::upgrade);
         m.register(DRONE, "repair", this::repair);
         m.register(DRONE, "back", (s, spec) -> link(s, spec, LIST));
@@ -247,10 +247,20 @@ public final class DroneMenus {
 
     private ItemStack head(MenuSession s, ButtonSpec spec, String state, DroneType type, int level, String group,
                            List<Component> extra, Object... ph) {
+        return head(s, spec, state, type, level, group, List.of(), extra, ph);
+    }
+
+    private ItemStack head(MenuSession s, ButtonSpec spec, String state, DroneType type, int level, String group,
+                           List<Component> before, List<Component> extra, Object... ph) {
         String key = spec.langKey() + (state == null ? "" : "." + state);
         String nameKey = lang().has(key + ".name") ? key + ".name" : spec.langKey() + ".name";
         String loreKey = lang().has(key + ".lore") ? key + ".lore" : spec.langKey() + ".lore";
-        List<Component> lore = new ArrayList<>(lang().itemList(loreKey, ph));
+        List<Component> lore = new ArrayList<>(before);
+        List<Component> buttonLore = lang().itemList(loreKey, ph);
+        if (!lore.isEmpty() && (!buttonLore.isEmpty() || !extra.isEmpty())) {
+            lore.add(Component.empty());
+        }
+        lore.addAll(buttonLore);
         lore.addAll(extra);
         DroneType.Look look = type == null ? new DroneType.Look("", "PLAYER_HEAD", "") : type.look(group, level);
         return core.platform().icons().textured(look.headTexture(), look.headMaterial(), lang().item(nameKey, ph), lore,
@@ -262,11 +272,11 @@ public final class DroneMenus {
         boolean out = s.active() != null && s.active().drone() == d;
         double max = core.maxHealth(s, d);
         return new Object[] {"type", core.typeName(type), "level", d.level(), "max_level", type.def().maxLevel(s.group()),
-                "health", DronesCore.fmt(d.health(max)), "max", DronesCore.fmt(max), "ammo", d.ammo().total(),
+                "health", DronesCore.fmt(d.health(max)), "max", DronesCore.fmt(max), "ammo", core.ammoShown(d),
                 "capacity", core.capacity(s, d), "range", st == null ? "?" : DronesCore.fmt(st.range()),
                 "damage", st == null ? "?" : DronesCore.fmt(st.values().damage()), "group", s.group(),
                 "state", lang().get(out ? "drone.state-out" : d.unlocked() ? "drone.state-ready" : "drone.state-locked"),
-                "peace", lang().get(core.peacekeeping(d) ? "drone.info-peace-on" : "drone.info-peace-off")};
+                "mode", lang().get("drone.attack-mode." + core.mode(d).key())};
     }
 
     // ------------------------------------------------------------------ the list of the player's drones
@@ -285,7 +295,8 @@ public final class DroneMenus {
             }
             boolean isOut = p.active() != null && p.active().drone() == d;
             String state = isOut ? "out" : d.unlocked() ? null : "locked";
-            ItemStack icon = head(s, spec, state, type, d.level(), p.group(), List.of(), stats(p, d, type));
+            ItemStack icon = head(s, spec, state, type, d.level(), p.group(),
+                    tw.sunlittown.ironroost.text.UnitDescriptions.droneFlavour(type, lang()), List.of(), stats(p, d, type));
             String typeId = d.typeId();
             out.add(new Button() {
                 public ItemStack icon() { return icon; }
@@ -317,7 +328,8 @@ public final class DroneMenus {
         if (p == null || d == null || type == null) {
             return Button.display(s.icon(spec, "unknown", "type", typeName(s.context())));
         }
-        return Button.display(head(s, spec, null, type, d.level(), p.group(), List.of(), stats(p, d, type)));
+        return Button.display(head(s, spec, null, type, d.level(), p.group(),
+                tw.sunlittown.ironroost.text.UnitDescriptions.droneFlavour(type, lang()), List.of(), stats(p, d, type)));
     }
 
     private Button activate(MenuSession s, ButtonSpec spec) {
@@ -363,7 +375,8 @@ public final class DroneMenus {
             return null;
         }
         boolean on = d.targets(c);
-        ItemStack icon = s.icon(spec, on ? "on" : "off");
+        List<Component> unused = GuardDuty.guards(d) ? List.of(Lang.noItalic(lang().get("drone.guard-unused"))) : List.of();
+        ItemStack icon = s.icon(spec, on ? "on" : "off", null, unused);
         return new Button() {
             public ItemStack icon() { return icon; }
             public void click(MenuClick click) {
@@ -373,18 +386,25 @@ public final class DroneMenus {
         };
     }
 
-    private Button peacekeeping(MenuSession s, ButtonSpec spec) {
+    /** Left click: the next attack mode; right click: the one before. */
+    private Button attackMode(MenuSession s, ButtonSpec spec) {
+        PlayerDrones p = session(s);
         Drone d = drone(s);
-        var pk = core.turrets().rules().config().peacekeeping();
-        if (d == null || !pk.enabled()) {
+        if (p == null || d == null || !core.attacksOnItsOwn(p, d)) {
             return null;
         }
-        boolean on = core.peacekeeping(d);
-        ItemStack icon = s.icon(spec, on ? "on" : "off");
+        AttackMode now = core.mode(d);
+        ItemStack icon = s.icon(spec, now.key());
         return new Button() {
             public ItemStack icon() { return icon; }
             public void click(MenuClick c) {
-                core.tell(c.player(), core.setPeacekeeping(c.player(), d.typeId(), null));
+                var pk = core.turrets().rules().config().peacekeeping();
+                AttackMode next = now.next(c.right());
+                if (next == AttackMode.PEACEKEEPING
+                        && !(pk.enabled() && (pk.playerCanToggle() || c.player().hasPermission(DroneCommand.PERM_ADMIN)))) {
+                    next = next.next(c.right()); // not offered: skip it
+                }
+                core.tell(c.player(), core.setMode(c.player(), d.typeId(), next));
                 s.open(DRONE, s.context());
             }
         };
@@ -475,10 +495,10 @@ public final class DroneMenus {
     private Button ammoLink(MenuSession s, ButtonSpec spec) {
         PlayerDrones p = session(s);
         Drone d = drone(s);
-        if (p == null || d == null || !core.takesAmmo(d) && d.ammo().total() == 0) {
+        if (p == null || d == null || !core.takesAmmo(d) && d.ammo().total() == 0 && !d.ammo().hasBox()) {
             return null;
         }
-        ItemStack icon = s.icon(spec, null, "total", d.ammo().total(), "max", core.capacity(p, d));
+        ItemStack icon = s.icon(spec, null, "total", core.ammoShown(d), "max", core.capacity(p, d));
         return new Button() {
             public ItemStack icon() { return icon; }
             public void click(MenuClick c) { s.open(AMMO, s.context()); }
@@ -494,9 +514,9 @@ public final class DroneMenus {
         AmmoService ammo = core.turrets().ammo();
         AmmoRules r = core.ammoRules(d);
         List<AmmoItem> accepted = r.accepted(ammo.catalog());
-        return Button.display(s.icon(spec, null, null,
+        return Button.display(s.icon(spec, d.ammo().hasBox() ? "infinite" : null, null,
                 BayStacks.kindLines(s.lang(), spec.langKey() + ".kind", accepted, ammo::name),
-                "total", d.ammo().total(), "max", core.capacity(p, d), "per_shot", r.roundsPerShot(),
+                "total", core.ammoShown(d), "max", core.capacity(p, d), "per_shot", r.roundsPerShot(),
                 "loose", BayStacks.loose(d.ammo().total(), BayStacks.kinds(accepted, ammo.catalog().items().values()),
                         a -> d.ammo().get(a.id())),
                 "page", s.pageIndex() + 1, "pages", s.pages()));
@@ -508,15 +528,18 @@ public final class DroneMenus {
             return List.of();
         }
         AmmoService ammo = core.turrets().ammo();
-        return new BayStacks(BayStacks.kinds(core.ammoRules(d).accepted(ammo.catalog()), ammo.catalog().items().values()),
+        BayStacks stacks = new BayStacks(
+                BayStacks.kinds(core.ammoRules(d).accepted(ammo.catalog()), ammo.catalog().items().values()),
                 a -> d.ammo().get(a.id()), core.platform().inventories()::maxStack,
                 (a, amount) -> bayStack(s, spec, d.typeId(), a, amount));
+        return d.ammo().hasBox() ? BayStacks.after(bayStack(s, spec, d.typeId(), ammo.catalog().box(), 1), stacks) : stacks;
     }
 
     /** A stored stack: left takes it out, right half of it, shift all of that kind. */
     private Button bayStack(MenuSession s, ButtonSpec spec, String typeId, AmmoItem a, int amount) {
         AmmoService ammo = core.turrets().ammo();
-        ItemStack icon = s.stack(spec, "stack", a, amount, "ammo", ammo.name(a), "rounds", a.rounds());
+        boolean box = tw.sunlittown.ironroost.ammo.AmmoCatalog.BOX_ID.equals(a.id());
+        ItemStack icon = s.stack(spec, box ? "box" : "stack", a, amount, "ammo", ammo.name(a), "rounds", a.rounds());
         return new Button() {
             public ItemStack icon() { return icon; }
             public void click(MenuClick c) {
@@ -524,7 +547,7 @@ public final class DroneMenus {
                 if (!mayUse(p)) {
                     return;
                 }
-                AmmoItem now = ammo.catalog().get(a.id());
+                AmmoItem now = ammo.catalog().sellable(a.id());
                 if (now != null) {
                     core.tell(p, core.unload(p, typeId, now,
                             c.shift() ? Integer.MAX_VALUE : c.right() ? (amount + 1) / 2 : amount));
@@ -595,8 +618,8 @@ public final class DroneMenus {
             if (denied != null) {
                 extra.add(Lang.noItalic(lang().get("drone." + denied.key(), denied.placeholders())));
             }
-            ItemStack icon = head(s, spec, state, type, 1, p.group(), extra, "type", core.typeName(type),
-                    "max_level", type.def().maxLevel(p.group()));
+            ItemStack icon = head(s, spec, state, type, 1, p.group(), core.droneDescription(type, p.group(), 1), extra,
+                    "type", core.typeName(type), "max_level", type.def().maxLevel(p.group()));
             String id = type.id();
             out.add(new Button() {
                 public ItemStack icon() { return icon; }

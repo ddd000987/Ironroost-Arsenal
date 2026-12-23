@@ -19,8 +19,8 @@ public final class Drone {
     /** Target-setting keys, the same ones turrets use (units.target_settings). */
     public static final String CATEGORY = "category.";
     public static final String PRIORITY = "priority";
-    /** The same key turrets use for their peacekeeping switch. */
-    public static final String PEACEKEEPING = "peacekeeping";
+    /** The drone's {@link AttackMode}. */
+    public static final String ATTACK_MODE = "attack-mode";
 
     private final UUID id;
     private final UUID owner;
@@ -100,14 +100,13 @@ public final class Drone {
     public long lastHitMillis() { return lastHitMillis; }
     public void setLastHitMillis(long t) { lastHitMillis = t; }
 
-    /** The owner's peacekeeping switch for this drone: null = never set (the server's default then). */
-    public Boolean peacekeeping() {
-        String v = settings.get(PEACEKEEPING);
-        return v == null ? null : v.equals("on");
+    /** The owner's attack mode for this drone: null = never set (the server's default then). */
+    public AttackMode attackMode() {
+        return AttackMode.parse(settings.get(ATTACK_MODE));
     }
 
-    public void setPeacekeeping(boolean on) {
-        settings.put(PEACEKEEPING, on ? "on" : "off");
+    public void setAttackMode(AttackMode mode) {
+        settings.put(ATTACK_MODE, mode.key());
     }
 
     public String shortId() {

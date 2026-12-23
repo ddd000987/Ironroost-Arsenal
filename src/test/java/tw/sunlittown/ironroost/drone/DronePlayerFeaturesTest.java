@@ -1,5 +1,6 @@
 package tw.sunlittown.ironroost.drone;
 
+import tw.sunlittown.turrets.testkit.LegacyAmmo;
 import net.kyori.adventure.text.Component;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -7,6 +8,7 @@ import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Zombie;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tw.sunlittown.ironroost.command.CommandAliases;
@@ -48,6 +50,11 @@ class DronePlayerFeaturesTest {
 
     @TempDir
     Path dir;
+
+    @BeforeEach
+    void legacyAmmo() {
+        LegacyAmmo.install(dir);
+    }
 
     private static String last(Mocks.TestPlayer p) {
         return String.valueOf(p.lastMessage());
@@ -472,7 +479,7 @@ class DronePlayerFeaturesTest {
         w.platform.entities.add(other.player);
         Drone d = w.unlock(p);
         w.drones().setTarget(p.player, null, TargetCategory.PLAYERS, true);
-        assertEquals("peacekeeping.on", w.drones().setPeacekeeping(p.player, null, true).key());
+        assertEquals("attack-mode.set-peacekeeping", w.drones().setMode(p.player, null, AttackMode.PEACEKEEPING).key());
         ActiveDrone a = w.summon(p);
         PlayerDrones s = w.drones().player(p.id);
         var refused = w.drones().aim(s, a, other.player);
@@ -480,8 +487,8 @@ class DronePlayerFeaturesTest {
         Mocks.TestPlayer victim = w.join("Victim").at(6, 64, 0);
         w.core.turrets().rules().recordAttack(other.player, victim.player);
         assertTrue(w.drones().aim(s, a, other.player).allowed(), "they attacked first");
-        assertTrue(w.drones().peacekeeping(d));
-        assertEquals("peacekeeping.off", w.drones().setPeacekeeping(p.player, null, null).key());
+        assertEquals(AttackMode.PEACEKEEPING, w.drones().mode(d));
+        assertEquals("attack-mode.set-auto", w.drones().setMode(p.player, null, AttackMode.AUTO).key());
     }
 
     @Test
@@ -489,7 +496,7 @@ class DronePlayerFeaturesTest {
         DroneWorld w = new DroneWorld(dir);
         w.edit("config.yml", "  peacekeeping-default: false", "  peacekeeping-default: true");
         Mocks.TestPlayer p = w.join("Pilot");
-        assertTrue(w.drones().peacekeeping(w.unlock(p)));
+        assertEquals(AttackMode.PEACEKEEPING, w.drones().mode(w.unlock(p)));
     }
 
     // ------------------------------------------------------------------ moving, the limit, pruning

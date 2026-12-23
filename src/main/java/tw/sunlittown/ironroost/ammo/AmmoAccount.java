@@ -32,6 +32,8 @@ public final class AmmoAccount {
     private final LinkedHashMap<String, Long> reserved = new LinkedHashMap<>();
     private String action;
     private boolean closed;
+    /** An infinite ammo box is in: no rounds of its own, so it is in none of the sums. */
+    private boolean box;
     private long changes;
 
     private AmmoAccount() {
@@ -59,7 +61,9 @@ public final class AmmoAccount {
 
     private void fill(List<Entry> entries) {
         for (Entry e : entries) {
-            if (e.rounds() > 0) {
+            if (AmmoCatalog.BOX_ID.equals(e.source())) {
+                box |= e.rounds() > 0;
+            } else if (e.rounds() > 0) {
                 rounds.merge(e.source(), e.rounds(), Math::addExact);
             }
         }
@@ -75,6 +79,7 @@ public final class AmmoAccount {
             throw new IllegalStateException("ammo is in use by action " + action);
         }
         rounds.clear();
+        box = false;
         fill(entries);
         changes++;
     }
@@ -97,11 +102,19 @@ public final class AmmoAccount {
         return get(source) - reserved.getOrDefault(source, 0L);
     }
 
-    /** Every source with rounds, in the order they came in. */
+    /** True while an infinite ammo box is in the unit. */
+    public boolean hasBox() {
+        return box;
+    }
+
+    /** Every source with rounds, in the order they came in, then the infinite ammo box if one is in. */
     public List<Entry> entries() {
         List<Entry> out = new ArrayList<>();
         for (Map.Entry<String, Long> e : rounds.entrySet()) {
             out.add(new Entry(e.getKey(), e.getValue(), !AmmoCatalog.FREE.equals(e.getKey())));
+        }
+        if (box) {
+            out.add(new Entry(AmmoCatalog.BOX_ID, 1, true));
         }
         return out;
     }
@@ -167,6 +180,18 @@ public final class AmmoAccount {
         changes++;
     }
 
+    /** Drops every round but keeps the infinite ammo box: a destroyed drone loses its ammo, never the box. */
+    public void loseRounds() {
+        boolean kept = box;
+        load(List.of());
+        box = kept;
+    }
+
+    void box(boolean in) {
+        box = in;
+        changes++;
+    }
+
     void reserve(String actionId, Map<String, Long> bySource) {
         action = actionId;
         reserved.clear();
@@ -184,6 +209,7 @@ public final class AmmoAccount {
 
     void close() {
         rounds.clear();
+        box = false;
         endAction();
         closed = true;
         changes++;

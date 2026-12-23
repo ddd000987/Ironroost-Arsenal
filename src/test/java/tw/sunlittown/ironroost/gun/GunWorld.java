@@ -74,6 +74,8 @@ final class GunWorld {
         platform = new FakePlatform(dir);
         platform.opensPorts = Boolean.TRUE.equals(PackWorld.OPEN_PORTS.get());
         if (!bundled) {
+            // the test guns take kinds (light, energy…) the bundled ammo.yml doesn't have
+            tw.sunlittown.turrets.testkit.LegacyAmmo.installKinds(dir);
             try {
                 Files.createDirectories(dir.resolve("data"));
                 Files.write(dir.resolve("data").resolve("bundled-guns.txt"), GunsCore.BUNDLED_GUNS);

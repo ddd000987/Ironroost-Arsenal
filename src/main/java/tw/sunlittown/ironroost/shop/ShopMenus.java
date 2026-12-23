@@ -172,8 +172,7 @@ public final class ShopMenus {
             if (denied != null) {
                 extra.add(Lang.noItalic(turrets.lang().get("turret-shop." + denied.key(), denied.placeholders())));
             }
-            ItemStack icon = s.icon(spec, state, type.block(), extra, "type", Lang.typeLabel(type),
-                    "max_level", type.maxLevel());
+            ItemStack icon = turretIcon(s, spec, state, type, extra);
             String id = type.id();
             out.add(new Button() {
                 public ItemStack icon() { return icon; }
@@ -187,5 +186,23 @@ public final class ShopMenus {
             out.add(Button.display(s.icon(spec, "none")));
         }
         return out;
+    }
+
+    private ItemStack turretIcon(MenuSession s, ButtonSpec spec, String state, TurretType type, List<Component> extra) {
+        Lang l = turrets.lang();
+        Object[] ph = {"type", Lang.typeLabel(type), "max_level", type.maxLevel()};
+        String key = spec.langKey() + (state == null ? "" : "." + state);
+        String nameKey = l.has(key + ".name") ? key + ".name" : spec.langKey() + ".name";
+        String loreKey = l.has(key + ".lore") ? key + ".lore" : spec.langKey() + ".lore";
+        List<Component> lore = new ArrayList<>(turrets.turretDescription(type, 1));
+        List<Component> buttonLore = l.itemList(loreKey, ph);
+        if (!lore.isEmpty() && (!buttonLore.isEmpty() || !extra.isEmpty())) {
+            lore.add(Component.empty());
+        }
+        lore.addAll(buttonLore);
+        lore.addAll(extra);
+        String configured = spec.material(state);
+        String material = "<item>".equalsIgnoreCase(configured) ? type.block() : configured;
+        return s.menus().icons().icon(material, l.item(nameKey, ph), lore, spec.glow(state));
     }
 }

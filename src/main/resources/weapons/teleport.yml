@@ -12,13 +12,13 @@ accuracy: 1.0
 ammo:
   required: true
   items:
-    - phase_cell
+    - energy-cell
   # Rounds one teleport uses (only when it really happened)
-  rounds-per-shot: 2
+  rounds-per-shot: 5
 
 effects:
   particle: PORTAL
-  shoot-sound: "minecraft:entity.enderman.teleport"
+  shoot-sound: "minecraft:entity.illusioner.mirror_move"
   shoot-volume: 0.8
   shoot-pitch: 1.0
   hit-sound: ""

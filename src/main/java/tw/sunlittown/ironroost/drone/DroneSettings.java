@@ -19,10 +19,11 @@ import java.util.Set;
  * @param resumeOnJoin     a drone that was out when its owner left comes back where they arrive, once their data is in
  * @param hitCooldownTicks ticks between two hits on the same drone that count (0 = every hit counts)
  * @param pursuitRings     the rings of points around a target that a pursuing drone flies between
+ * @param guardForgetSeconds seconds without a new attack after which a guard drone forgets a fight
  */
 public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeOnJoin, int hitCooldownTicks,
                             String controllerMaterial, double controllerReach, Map<String, Integer> controllerWear,
-                            List<Ring> pursuitRings, PlayerRules players, Feedback feedback) {
+                            List<Ring> pursuitRings, PlayerRules players, Feedback feedback, int guardForgetSeconds) {
 
     /**
      * What is heard and seen when a drone is hit or destroyed: the same keys as turrets have under {@code health:}
@@ -60,7 +61,7 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
     public static final List<Ring> DEFAULT_RINGS = List.of(new Ring(10, 4, 1.2), new Ring(16, 8, 2.9), new Ring(20, 12, 4.8));
     public static final Map<String, Integer> DEFAULT_WEAR = Map.of("select", 2, "clear", 1, "pursue", 5, "mode", 1);
     public static final DroneSettings DEFAULTS = new DroneSettings(true, Set.of(), true, 10, "GOLDEN_AXE", 32,
-            DEFAULT_WEAR, DEFAULT_RINGS, PlayerRules.DEFAULTS, Feedback.DEFAULTS);
+            DEFAULT_WEAR, DEFAULT_RINGS, PlayerRules.DEFAULTS, Feedback.DEFAULTS, 15);
 
     public DroneSettings {
         worlds = Set.copyOf(worlds);
@@ -140,6 +141,11 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
             problems.add(ConfigProblems.format("config.yml", "drones.max-out", maxOut, "can't be negative; using 0 (no limit)"));
             maxOut = 0;
         }
+        int forget = d.getInt("guard.forget-seconds", 15);
+        if (forget < 1) {
+            problems.add(ConfigProblems.format("config.yml", "drones.guard.forget-seconds", forget, "must be at least 1; using 15"));
+            forget = 15;
+        }
         ConfigurationSection repair = d.getConfigurationSection("repair");
         PlayerRules players = new PlayerRules(groups, d.getBoolean("hotkey.enabled", true), d.getBoolean("hotkey.sneak", true),
                 percents(d, "warnings.low-health", PlayerRules.DEFAULTS.healthWarnings(), problems),
@@ -152,7 +158,7 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
                 d.getBoolean("on-destroy.effect", defaults.destroyEffect()),
                 d.getString("on-destroy.sound", defaults.destroySound()));
         return new DroneSettings(d.getBoolean("enabled", true), worlds, d.getBoolean("resume-on-join", true), cooldown,
-                d.getString("controller.material", "GOLDEN_AXE"), reach, wear, rings, players, feedback);
+                d.getString("controller.material", "GOLDEN_AXE"), reach, wear, rings, players, feedback, forget);
     }
 
     /** A list of percentages from 0 to 100, highest first (a missing list uses {@code fallback}). */

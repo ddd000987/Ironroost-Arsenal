@@ -27,7 +27,7 @@ ammo:
   required: true
   # Which ammo it takes, used up in this order after free rounds (codes from ammo.yml)
   items:
-    - light
+    - rifle-round
   # Rounds used per shot
   rounds-per-shot: 1
 
@@ -35,9 +35,9 @@ ammo:
 effects:
   particle: CRIT
   particle-spacing: 0.6
-  shoot-sound: "minecraft:entity.firework_rocket.blast"
+  shoot-sound: "minecraft:entity.zombie.attack_iron_door"
   shoot-volume: 0.6
-  shoot-pitch: 1.5
+  shoot-pitch: 1.6
   hit-sound: ""
   hit-volume: 0.6
   hit-pitch: 1.2

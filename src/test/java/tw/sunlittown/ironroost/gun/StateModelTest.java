@@ -44,7 +44,7 @@ class StateModelTest {
     }
 
     private ReloadWorld on() {
-        return world("  resource-pack:", "    state-models: true");
+        return world("  aim-pose: false", "  resource-pack:", "    state-models: true"); // AimPoseTest has the raised model
     }
 
     private static List<String> strings(ReloadWorld r, int slot) {

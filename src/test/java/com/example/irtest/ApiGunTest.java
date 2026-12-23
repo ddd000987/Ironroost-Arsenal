@@ -106,7 +106,7 @@ class ApiGunTest {
         assertEquals(30, fromItem.magazine());
         assertEquals(30, fromItem.magazineSize());
         assertEquals("auto", fromItem.mode());
-        assertFalse(fromItem.wears());
+        assertTrue(fromItem.wears());
         assertFalse(fromItem.reloading());
         assertTrue(api.gun(platform.guns.plainItem("STICK")).isEmpty(), "not a gun");
         assertTrue(api.gun(null).isEmpty());

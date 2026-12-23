@@ -114,21 +114,23 @@ public final class AmmoButtons {
         if (!ammo.needsAmmo(type)) {
             return List.of();
         }
-        return new BayStacks(BayStacks.kinds(ammo.accepted(type), ammo.catalog().items().values()),
+        BayStacks stacks = new BayStacks(BayStacks.kinds(ammo.accepted(type), ammo.catalog().items().values()),
                 a -> t.ammoAccount().get(a.id()), platform.inventories()::maxStack,
                 (a, amount) -> stack(s, spec, a, amount));
+        return t.ammoAccount().hasBox() ? BayStacks.after(stack(s, spec, ammo.catalog().box(), 1), stacks) : stacks;
     }
 
     private Button stack(MenuSession s, ButtonSpec spec, AmmoItem a, int amount) {
         Turret t = s.turret();
-        ItemStack icon = s.stack(spec, "stack", a, amount, "ammo", ammo.name(a), "rounds", a.rounds());
+        boolean box = tw.sunlittown.ironroost.ammo.AmmoCatalog.BOX_ID.equals(a.id());
+        ItemStack icon = s.stack(spec, box ? "box" : "stack", a, amount, "ammo", ammo.name(a), "rounds", a.rounds());
         return new Button() {
             public ItemStack icon() { return icon; }
             public void click(MenuClick c) {
                 if (!stillThere(t, c.player())) {
                     return;
                 }
-                AmmoItem now = ammo.catalog().get(a.id());
+                AmmoItem now = ammo.catalog().sellable(a.id());
                 if (now != null) {
                     ammo.withdraw(c.player(), t, now, c.shift() ? Integer.MAX_VALUE : c.right() ? (amount + 1) / 2 : amount);
                 }
@@ -217,7 +219,8 @@ public final class AmmoButtons {
             return;
         }
         int in = ammo.deposit(p, t, a, max, source);
-        if (in > 0 && in < max && ammo.room(t, type, a) == 0) {
+        if (in > 0 && in < max && !tw.sunlittown.ironroost.ammo.AmmoCatalog.BOX_ID.equals(a.id())
+                && ammo.room(t, type, a) == 0) {
             menus.lang().send(p, "ammo.full", "max", ammo.capacity(t, type)); // only part of it fitted
         }
         menus.open(p, t, AMMO, c.view().pageIndex());

@@ -1,5 +1,6 @@
 package tw.sunlittown.turrets.listener;
 
+import tw.sunlittown.turrets.testkit.LegacyAmmo;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -54,6 +55,7 @@ class ListenerTest {
 
     @BeforeEach
     void setUp() {
+        LegacyAmmo.install(dir);
         t = new TestCore(dir);
         bob = Mocks.player(t.platform, "Bob");
     }

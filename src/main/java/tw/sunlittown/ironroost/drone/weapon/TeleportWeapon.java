@@ -82,6 +82,7 @@ public final class TeleportWeapon implements DroneWeapon {
             return 0;
         }
         shot.fired();
+        shot.shootEffect();
         shot.dropTarget();
         shot.tell("teleport.done", "target", name);
         return 1;

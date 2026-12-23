@@ -164,7 +164,11 @@ public final class PackBuilder {
             "minecraft:entity.witch.throw",
             "minecraft:block.vault.insert_item_fail",
             "minecraft:block.vault.open_shutter",
-            "minecraft:block.vault.close_shutter");
+            "minecraft:block.vault.close_shutter",
+            "minecraft:entity.illusioner.cast_spell",
+            "minecraft:entity.illusioner.mirror_move",
+            "minecraft:entity.illusioner.prepare_blindness",
+            "minecraft:entity.illusioner.prepare_mirror");
 
     /** The file that silences vanilla sound events for players with the pack ({@link PackSettings.SoundMode#BOTH}). */
     public static final String MUTE_FILE = "assets/minecraft/sounds.json";

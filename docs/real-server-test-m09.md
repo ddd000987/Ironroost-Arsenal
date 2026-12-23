@@ -30,8 +30,11 @@ a **test** server. Each step says what to look for; record anything that looks w
    `drones.hotkey.sneak: true` and `/ir reload`, F only does this while sneaking.
 6. **Warnings.** Let a zombie hurt the drone below 60 %, 30 %…: P is told once per step. Unload all ammo while it is
    out: P is told it is out of ammo.
-7. **Peacekeeping.** `/ir drone target players on`, then `/ir drone peacekeeping on`. In a PvP area Q walks past: the
-   drone ignores Q. Q hits another player: the drone now shoots Q.
+7. **Attack modes (`auto`, `peacekeeping`, `guard`).** `/ir drone target players on`, then `/ir drone mode peacekeeping`.
+   In a PvP area Q walks past: the drone ignores Q. Q hits another player: the drone now shoots Q. Switch to
+   `/ir drone mode guard`: the drone ignores everyone until P attacks a mob/player or someone attacks P or P's drone,
+   and forgets the fight after `drones.guard.forget-seconds` (15 s). Switch back with `/ir drone mode auto` (or click
+   the attack mode button on the drone's menu page).
 8. **Move.** `/ir drone park`, walk 30 blocks away, `/ir drone move`: the drone appears beside P, still parked.
 9. **Sneak + right-click** P's own drone: its page opens. Q doing the same opens nothing.
 10. **Repair.** Set `drones.repair.enabled: true`, `/ir reload`. Hurt the drone, wait 10 seconds, `/ir drone repair`:
@@ -49,9 +52,9 @@ a **test** server. Each step says what to look for; record anything that looks w
     other server's turrets with its server name.
 16. **Teleport and hidden players.** With the teleport drone, try to pick a player in spectator mode, and one hidden
     by a vanish plugin: neither can be picked or teleported to.
-17. **Ammo rates (careful, on a test server).** Load 2 shells into a turret, stop the server, change `shell` to
-    `rounds: 1` in `ammo.yml`, start: the console says the shell rounds were changed; the turret holds 2 rounds and
-    gives back at most 2 shells.
+17. **Ammo rates (careful, on a test server).** Load 2 `heavy-shell` items into a siege turret, stop the server, change
+    `heavy-shell` to `rounds: 2` in `ammo.yml`, start: the console says the ammo rounds were changed; the turret holds
+    4 rounds and gives back at most 2 `heavy-shell` items.
 
 ## What to report
 

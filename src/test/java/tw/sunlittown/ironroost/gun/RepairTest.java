@@ -54,12 +54,31 @@ class RepairTest {
               enabled: false
             """;
 
+    static final String NO_WEAR = """
+            shoot: {mode: semi, delay-between-shots: 1}
+            reload: {magazine: 50, ammo: none}
+            durability: 0
+            """;
+
+    static final String FIXED_PRICE = """
+            shoot: {mode: semi, delay-between-shots: 1}
+            reload: {magazine: 50, ammo: none}
+            durability: 10
+            repair-price: 20
+            shop:
+              enabled: true
+              amount: 1
+              cost:
+                money: 200
+            """;
+
     GunWorld w;
     tw.sunlittown.turrets.testkit.Mocks.TestPlayer ann;
 
     void world() {
         w = new GunWorld(dir, List.of(new String[] {"wear.yml", WEAR}, new String[] {"pricey.yml", PRICEY},
-                new String[] {"norepair.yml", NO_REPAIR}), true);
+                new String[] {"norepair.yml", NO_REPAIR}, new String[] {"nowear.yml", NO_WEAR},
+                new String[] {"fixed.yml", FIXED_PRICE}), true);
         ann = w.join("Ann");
     }
 
@@ -111,10 +130,10 @@ class RepairTest {
     void aGunThatNeverWearsOutKeepsFiring() {
         world();
         w.hold(ann, "wear", 0);
-        w.hold(ann, "rifle", 1);
-        GunStack rifle = memory();
-        assertEquals(0, w.type("rifle").durability());
-        assertEquals(GunStack.UNWORN, rifle.durability(), "no wear counted on a gun that doesn't wear out (G06 review)");
+        w.hold(ann, "nowear", 1);
+        GunStack nowear = memory();
+        assertEquals(0, w.guns().maxDurability(w.type("nowear")));
+        assertEquals(GunStack.UNWORN, nowear.durability(), "no wear counted on a gun that doesn't wear out (G06 review)");
         assertEquals("never-wears", w.guns().repair().repairInHand(ann.player).key());
     }
 
@@ -124,6 +143,7 @@ class RepairTest {
         GunShopTest.edit(dir, "config.yml", "income-account: \"\"", "income-account: \"treasury\"");
         w.core.turrets().reload();
         var wallet = w.platform.wallet;
+        wallet.integerOnly = false;
         wallet.set(ann.player, 100);
         double total = wallet.total();
         w.hold(ann, "wear", 0);
@@ -133,8 +153,8 @@ class RepairTest {
         GunRepair.Answer a = w.guns().repair().repairInHand(ann.player);
         assertTrue(a.ok(), a.key());
         assertEquals("done", a.key());
-        assertEquals(97, wallet.balance(ann.player), 1e-9, "1 a point (config.yml guns.repair)");
-        assertEquals(3, wallet.accounts.getOrDefault("treasury", 0.0), 1e-9);
+        assertEquals(99.85, wallet.balance(ann.player), 1e-9, "0.05 fallback per point for a gun with no shop price");
+        assertEquals(0.15, wallet.accounts.getOrDefault("treasury", 0.0), 1e-9);
         assertEquals(total, wallet.total(), 1e-9, "money only moved");
         assertEquals(3, memory().durability());
         assertEquals(3, item().durability(), "the item says it at once");
@@ -142,7 +162,7 @@ class RepairTest {
         w.ticks(60);
         assertEquals(3, item().durability(), "a later write-back doesn't undo it");
         assertEquals("full", w.guns().repair().repairInHand(ann.player).key());
-        assertEquals(97, wallet.balance(ann.player), 1e-9, "nothing paid for an unworn gun");
+        assertEquals(99.85, wallet.balance(ann.player), 1e-9, "nothing paid for an unworn gun");
         fire(1);
         assertEquals(2, memory().durability(), "it fires again");
     }
@@ -195,6 +215,7 @@ class RepairTest {
     @Test
     void theRepairButtonOfTheShopRepairsTheGunInHand() {
         world();
+        w.platform.wallet.integerOnly = false;
         w.platform.wallet.set(ann.player, 100);
         w.hold(ann, "wear", 0);
         fire(3);
@@ -204,15 +225,109 @@ class RepairTest {
         assertNotNull(b);
         b.click(new MenuClick(ann.player, v, 32, false, false));
         assertEquals(3, memory().durability());
-        assertEquals(97, w.platform.wallet.balance(ann.player), 1e-9);
+        assertEquals(99.85, w.platform.wallet.balance(ann.player), 1e-9);
     }
 
     @Test
-    void theItemsShowTheWearOfTheirType() {
+    void fullRepairCostsHalfShopPriceAndProportionalWhenPartiallyWorn() {
         world();
-        assertEquals(3, w.port().wearLimits.applyAsInt("wear"), "the port knows each type's durability for the bar");
-        assertEquals(0, w.port().wearLimits.applyAsInt("rifle"));
-        assertEquals(0, w.port().wearLimits.applyAsInt("no-such-gun"));
+        w.platform.wallet.set(ann.player, 500);
+        // rifle: shop 120, durability 3000 -> full repair 60 (half of shop price)
+        GunType rifle = w.type("rifle");
+        assertEquals(3000, w.guns().maxDurability(rifle));
+        GunStack emptyWear = rifle.newStack(java.util.UUID.randomUUID()).withDurability(0);
+        assertEquals(60.0, w.guns().repair().quote(ann.player, rifle, emptyWear).price(), 1e-9);
+        GunStack halfWear = emptyWear.withDurability(1500);
+        assertEquals(30.0, w.guns().repair().quote(ann.player, rifle, halfWear).price(), 1e-9);
+        GunStack oneShot = emptyWear.withDurability(2999);
+        assertTrue(w.guns().repair().quote(ann.player, rifle, oneShot).price() > 0, "never free unless configured");
+
+        // pistol: shop 50, durability 1500 -> full repair 25
+        GunType pistol = w.type("pistol");
+        assertEquals(1500, w.guns().maxDurability(pistol));
+        assertEquals(25.0, w.guns().repair().quote(ann.player, pistol,
+                pistol.newStack(java.util.UUID.randomUUID()).withDurability(0)).price(), 1e-9);
+
+        // per-gun repair-price: override (20 instead of 200 * 0.5 = 100)
+        GunType fixed = w.type("fixed");
+        GunStack fixedEmpty = fixed.newStack(java.util.UUID.randomUUID()).withDurability(0);
+        assertEquals(20.0, w.guns().repair().quote(ann.player, fixed, fixedEmpty).price(), 1e-9);
+        assertEquals(10.0, w.guns().repair().quote(ann.player, fixed, fixedEmpty.withDurability(5)).price(), 1e-9);
+    }
+
+    @Test
+    void masterDurabilitySwitchOffAndOnPreservesStoredWear() throws IOException {
+        world();
+        w.platform.wallet.set(ann.player, 500);
+        w.hold(ann, "wear", 0);
+        fire(3);
+        assertEquals(0, memory().durability());
+        assertTrue(w.guns().wearEnabled());
+        assertEquals(3, w.guns().maxDurability(w.type("wear")));
+
+        // switch off
+        GunShopTest.edit(dir, "config.yml", "  durability:\n    enabled: true", "  durability:\n    enabled: false");
+        w.core.turrets().reload();
+        assertFalse(w.guns().wearEnabled());
+        assertEquals(0, w.guns().maxDurability(w.type("wear")));
+        assertEquals(0, memory().durability(), "stored wear is kept while off");
+        assertEquals(0, w.guns().view(w.type("wear"), memory(), false).maxDurability());
+
+        // broken gun can fire while wear is off, and doesn't wear further
+        int beforeMag = memory().magazine();
+        fire(2);
+        assertEquals(beforeMag - 2, memory().magazine(), "broken gun fires when wear is off");
+        assertEquals(0, memory().durability());
+
+        // repair command says not needed; repair button hidden in shop
+        assertEquals("wear-disabled", w.guns().repair().repairInHand(ann.player).key());
+        w.guns().menus().openShop(ann.player);
+        assertNull(w.platform.openMenus.get(ann.player).at(32), "repair button hidden when wear is off");
+
+        // switch back on: stored wear (0) is still there, so gun cannot fire until repaired
+        GunShopTest.edit(dir, "config.yml", "  durability:\n    enabled: false", "  durability:\n    enabled: true");
+        w.core.turrets().reload();
+        assertTrue(w.guns().wearEnabled());
+        assertEquals(3, w.guns().maxDurability(w.type("wear")));
+        assertEquals(0, memory().durability(), "stored wear survived off->on reload");
+        int magAfterReload = memory().magazine();
+        w.ticks(10);
+        fire(1);
+        assertEquals(magAfterReload, memory().magazine(), "broken gun is blocked again once wear is back on");
+    }
+
+    @Test
+    void knifeWearsOnePerStabAndBundledDefaultsMatch() {
+        world();
+        assertEquals(1500, w.guns().maxDurability(w.type("pistol")));
+        assertEquals(1000, w.guns().maxDurability(w.type("revolver")));
+        assertEquals(3000, w.guns().maxDurability(w.type("smg")));
+        assertEquals(3000, w.guns().maxDurability(w.type("rifle")));
+        assertEquals(4000, w.guns().maxDurability(w.type("lmg")));
+        assertEquals(800, w.guns().maxDurability(w.type("shotgun")));
+        assertEquals(1500, w.guns().maxDurability(w.type("marksman-rifle")));
+        assertEquals(500, w.guns().maxDurability(w.type("sniper")));
+        assertEquals(100, w.guns().maxDurability(w.type("rocket-launcher")));
+        assertEquals(1000, w.guns().maxDurability(w.type("knife")));
+        assertEquals(0, w.guns().maxDurability(w.type("grenade")));
+        assertEquals(0, w.guns().maxDurability(w.type("stim")));
+
+        w.hold(ann, "knife", 0);
+        assertEquals(1000, memory().durability());
+        w.guns().input(ann.player, GunTrigger.Key.LEFT_CLICK);
+        w.ticks(12);
+        assertEquals(999, memory().durability(), "one stab wears 1 durability");
+    }
+
+    @Test
+    void theItemsShowTheAmmoBarOfTheirType() {
+        world();
+        assertEquals(50, w.port().ammoBarSizes.applyAsInt("wear"), "the port knows each type's magazine for the bar");
+        assertEquals(30, w.port().ammoBarSizes.applyAsInt("rifle"));
+        assertEquals(0, w.port().ammoBarSizes.applyAsInt("knife"));
+        assertEquals(0, w.port().ammoBarSizes.applyAsInt("grenade"));
+        assertEquals(0, w.port().ammoBarSizes.applyAsInt("stim"));
+        assertEquals(0, w.port().ammoBarSizes.applyAsInt("no-such-gun"));
     }
 
     @Test

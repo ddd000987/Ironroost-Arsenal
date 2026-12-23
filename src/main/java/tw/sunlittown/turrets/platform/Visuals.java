@@ -27,6 +27,11 @@ public interface Visuals {
     /** The look and sound of an explosion (no damage, no blocks broken). */
     void blast(Location at, double radius, BlastStyle style);
 
+    /** The look and sound of a unit weapon's explosion, routed through the resource pack when bundled. */
+    default void blast(String weaponId, Location at, double radius, BlastStyle style) {
+        blast(at, radius, style);
+    }
+
     /**
      * A real explosion that may break blocks and light fires. It must not hurt entities: the listeners cancel
      * its damage, because the plugin deals the shell's damage itself.
@@ -72,8 +77,16 @@ public interface Visuals {
         }
     }
 
-    /** Makes sure the turret's head is there and looks like this. */
-    void head(UUID turret, BlockPos pos, HeadStyle style);
+    /**
+     * Makes sure the turret's head is there and looks like this. True if it was made now: it then points where the
+     * turret faces ({@code facing}, a yaw), as do the parts that stand still.
+     */
+    boolean head(UUID turret, BlockPos pos, HeadStyle style, float facing);
+
+    /** False if it is known that nobody can see the turret's head now, so turning it can wait. */
+    default boolean watched(UUID turret) {
+        return true;
+    }
 
     /** Turns the head to face a direction over some ticks. */
     void aim(UUID turret, float yaw, float pitch, int turnTicks);

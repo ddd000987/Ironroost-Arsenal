@@ -34,7 +34,8 @@ shoot:
 reload:
   trigger: drop
   magazine: 5
-  ammo: [sniper-round]  # ammo.yml codes, bought in the shop; none = no ammo needed; money = pay money-per-round (Vault)
+  ammo: [rifle-round]   # ammo.yml codes, bought in the shop; none = no ammo needed; money = pay money-per-round (Vault)
+  ammo-per-shot: 4      # ammo items one round in the magazine costs (1 to 64)
   duration-ticks: 78    # ticks a reload takes
 action:
   type: lever         # the lever is worked after every shot, and before and after loading an empty gun
@@ -70,7 +71,7 @@ effects:
     sounds: ["block.piston.extend 0.5 1.4"]
 # Wear: each shot uses one point; at 0 the gun can't fire until it is repaired (/ir gun repair, or the repair button of
 # the gun shop; prices in config.yml guns.repair). 0 = it never wears out
-durability: 0
+durability: 500
 # The gun shop (/ir gun shop): what one purchase gives and costs. Prices are written like drone and turret prices:
 # money (needs Vault and an economy plugin; without them a price with money can't be paid) and/or items, for example
 #   items: {IRON_INGOT: 8, "ammo:rifle-round": 30}

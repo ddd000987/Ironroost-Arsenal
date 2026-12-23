@@ -1,5 +1,5 @@
 # The ammo kinds turrets and drones use. Every server sharing a database must have the same ammo.yml.
-# A kind's code (for example arrow) is yours to pick: lowercase letters, digits, _ and - (at most 32 characters,
+# A kind's code (for example rifle-round) is yours to pick: lowercase letters, digits, _ and - (at most 32 characters,
 # starting with a letter or digit). weapons/, turrets/ and drones/ name kinds by these codes in ammo.items.
 #   material      item material
 #   rounds        rounds one item is worth (1 to 1000000)
@@ -20,129 +20,7 @@
 # turrets would come out as other items. Add a new kind with its own code instead.
 # Deleting a kind keeps the rounds of it already put in; they are not fired and can't come out until it is back.
 items:
-  arrow:
-    material: ARROW
-    rounds: 1
-    shop:
-      amount: 32
-      cost:
-        money: 10
-  spectral:
-    material: SPECTRAL_ARROW
-    rounds: 2
-    shop:
-      amount: 16
-      cost:
-        money: 12
-  shell:
-    material: IRON_NUGGET
-    rounds: 32
-    custom: true
-    item-model: ""
-    glow: true
-    shop:
-      amount: 1
-      cost:
-        money: 15
-  tnt:
-    material: TNT
-    rounds: 4
-    shop:
-      amount: 4
-      cost:
-        money: 30
-  # A box of light rounds for machine guns, shared by turrets and drones
-  light:
-    material: IRON_NUGGET
-    rounds: 32
-    custom: true
-    item-model: ""
-    glow: false
-    shop:
-      amount: 1
-      cost:
-        money: 15
-  # Drone ammo (one round per item, like the original drones' own ammo). Each is a marked item: an ordinary item of
-  # the same material doesn't count. Shared by every unit whose weapon lists it.
-  # Energy cells: laser and lightning
-  energy:
-    material: REDSTONE
-    custom: true
-    rounds: 1
-    item-model: ""
-    glow: true
-    shop:
-      amount: 16
-      cost:
-        money: 20
-  # Warheads: rocket and mortar
-  warhead:
-    material: GRAY_DYE
-    custom: true
-    rounds: 1
-    item-model: ""
-    glow: true
-    shop:
-      amount: 4
-      cost:
-        money: 20
-  # Guided warheads: the fire-and-forget missile
-  guided:
-    material: LEVER
-    custom: true
-    rounds: 1
-    item-model: ""
-    glow: true
-    shop:
-      amount: 4
-      cost:
-        money: 30
-  # Fuel: the flamethrower
-  fuel:
-    material: BLAZE_POWDER
-    custom: true
-    rounds: 1
-    item-model: ""
-    glow: true
-    shop:
-      amount: 16
-      cost:
-        money: 20
-  # Medical supplies: the healing drone
-  medical:
-    material: GREEN_DYE
-    custom: true
-    rounds: 1
-    item-model: ""
-    glow: true
-    shop:
-      amount: 16
-      cost:
-        money: 20
-  # Shield cells: the shield generator
-  shield_cell:
-    material: REDSTONE_TORCH
-    custom: true
-    rounds: 1
-    item-model: ""
-    glow: true
-    shop:
-      amount: 8
-      cost:
-        money: 20
-  # Phase cells: the teleport drone
-  phase_cell:
-    material: PRISMARINE_SHARD
-    custom: true
-    rounds: 1
-    item-model: ""
-    glow: true
-    shop:
-      amount: 4
-      cost:
-        money: 20
-  # Gun ammo (one round per item). Each is a marked item: an ordinary item of the same material doesn't count.
-  # A gun takes the kinds its guns/ file lists in reload.ammo; a drone or turret may list them too.
+  # The pistol, the revolver and the submachine gun
   pistol-round:
     material: IRON_NUGGET
     custom: true
@@ -152,7 +30,8 @@ items:
     shop:
       amount: 30
       cost:
-        money: 10
+        money: 9
+  # Rifles, machine guns and the sniper rifle (4 a round); burst and machine-gun turrets and drones
   rifle-round:
     material: GOLD_NUGGET
     custom: true
@@ -163,6 +42,7 @@ items:
       amount: 30
       cost:
         money: 15
+  # The shotgun
   shotgun-shell:
     material: RED_DYE
     custom: true
@@ -170,19 +50,21 @@ items:
     item-model: ""
     glow: false
     shop:
-      amount: 8
+      amount: 10
       cost:
-        money: 10
-  sniper-round:
-    material: PRISMARINE_CRYSTALS
+        money: 13
+  # The siege turret and the mortar drone
+  heavy-shell:
+    material: GRAY_DYE
     custom: true
     rounds: 1
     item-model: ""
-    glow: false
+    glow: true
     shop:
-      amount: 5
+      amount: 4
       cost:
-        money: 15
+        money: 12
+  # The rocket launcher, the rocket drone and the fire-and-forget missile drone (2 a shot)
   rocket:
     material: FIREWORK_ROCKET
     custom: true
@@ -192,4 +74,28 @@ items:
     shop:
       amount: 1
       cost:
-        money: 25
+        money: 10
+  # Slowness turrets; laser, lightning, flamethrower, healing, shield and teleport drones
+  energy-cell:
+    material: PRISMARINE_CRYSTALS
+    custom: true
+    rounds: 1
+    item-model: ""
+    glow: true
+    shop:
+      amount: 10
+      cost:
+        money: 13
+
+# The infinite ammo box: one marked item that stands for endless ammo of every kind. Give it with
+# /ir turret giveammo <player> infinite-box.
+#   In the ammo bay of a turret or drone: that unit never runs out while the box is inside (one box a unit). It comes
+#   back or drops by the same rules as ordinary ammo, but a destroyed drone always keeps it.
+#   Carried by a player (main inventory or off hand): their guns reload without using ammo items. "Put all in"
+#   buttons leave the box in the inventory.
+# material, item-model, glow, display-name and lore are as for the kinds above. It isn't sold; add a shop: section
+# (as a kind has) to sell it on the ammo page of the shop.
+infinite-box:
+  material: ENDER_CHEST
+  item-model: ""
+  glow: true

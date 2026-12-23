@@ -1,5 +1,6 @@
 package tw.sunlittown.turrets.health;
 
+import tw.sunlittown.turrets.testkit.LegacyAmmo;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.command.Command;
@@ -36,6 +37,7 @@ class GoneBlockTest {
 
     @BeforeEach
     void setUp() {
+        LegacyAmmo.install(dir);
         t = new TestCore(dir);
         owner = Mocks.player(t.platform, "Owner");
         turret = t.placeNew(owner, at);

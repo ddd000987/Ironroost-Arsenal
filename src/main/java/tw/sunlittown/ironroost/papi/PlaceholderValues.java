@@ -149,6 +149,7 @@ public final class PlaceholderValues {
         GunType type = held.type();
         GunStack stack = held.stack();
         boolean thrown = GunsCore.consumed(type);
+        int maxDur = guns.maxDurability(type);
         org.bukkit.entity.Player online = core.platform().player(player);
         return switch (key) {
             case "gun" -> type.id();
@@ -167,9 +168,9 @@ public final class PlaceholderValues {
             case "gun_reloading" -> String.valueOf(held.holder().reloading());
             case "gun_mode" -> cached("gun_mode|" + stack.mode().key(), TEXT_MILLIS,
                     () -> Lang.plain(core.turrets().lang().get("gun.mode." + stack.mode().key())));
-            case "gun_durability" -> type.durability() > 0 ? String.valueOf(Math.min(type.durability(), stack.durability())) : "";
-            case "gun_durability_max" -> type.durability() > 0 ? String.valueOf(type.durability()) : "";
-            case "gun_durability_percent" -> type.durability() > 0 ? String.valueOf(percent(Math.min(type.durability(), stack.durability()), type.durability())) : "";
+            case "gun_durability" -> maxDur > 0 ? String.valueOf(Math.min(maxDur, stack.durability())) : "";
+            case "gun_durability_max" -> maxDur > 0 ? String.valueOf(maxDur) : "";
+            case "gun_durability_percent" -> maxDur > 0 ? String.valueOf(percent(Math.min(maxDur, stack.durability()), maxDur)) : "";
             default -> null;
         };
     }
@@ -186,6 +187,9 @@ public final class PlaceholderValues {
         var reload = type.reload();
         var pouch = guns.reloading().pouch();
         if (reload.needsAmmo()) {
+            if (pouch.infiniteBox(p)) {
+                return Lang.plain(core.turrets().lang().get("ammo.infinite"));
+            }
             var catalog = core.turrets().ammo().catalog();
             long rounds = 0;
             for (String id : reload.ammo()) {
@@ -194,7 +198,8 @@ public final class PlaceholderValues {
                 }
                 var kind = catalog.get(id);
                 if (kind != null) {
-                    rounds += pouch.count(p, kind) * kind.rounds();
+                    var lot = tw.sunlittown.ironroost.gun.AmmoLot.of(reload, kind);
+                    rounds += pouch.count(p, kind) / lot.items() * lot.rounds();
                 }
             }
             return String.valueOf(rounds);

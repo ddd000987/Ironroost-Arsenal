@@ -222,7 +222,7 @@ class DisplayTest {
 
     @Test
     void theTextFormatIsInTheLanguageFile() {
-        t.edit("lang/en_us.yml", "    - \"<gray>Owner: <white><owner>\"\n    - \"<health>\"\n    - \"<ammo>\"", "    - \"<owner>'s turret\"\n    - \"<ammo>\"");
+        t.edit("lang/en_us.yml", "    - \"<white>Owner: <yellow><owner>\"\n    - \"<health>\"\n    - \"<ammo>\"", "    - \"<owner>'s turret\"\n    - \"<ammo>\"");
         tick();
         assertTrue(text().plain().contains("Bob's turret"), text().plain());
     }

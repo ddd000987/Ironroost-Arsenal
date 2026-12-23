@@ -176,8 +176,11 @@ class IronroostCommandTest {
         assertEquals(1, guns.size(), admin.lastMessage());
         assertEquals("rifle", platform.guns.data.get(guns.getFirst()).typeId());
 
-        run(admin, "give Bob ammo arrow 5");
-        assertEquals(5, platform.receivedTotals(bob).get("ARROW"), admin.lastMessage());
+        run(admin, "give Bob ammo pistol-round 5");
+        assertEquals(5, platform.receivedTotals(bob).get("ammo:pistol-round"), admin.lastMessage());
+
+        run(admin, "give Bob ammo infinite-box");
+        assertEquals(1, platform.receivedTotals(bob).get("ammo:infinite-box"), admin.lastMessage());
 
         run(admin, "give Bob drone machine_gun");
         assertTrue(core.drones().player(bob.id).drones().stream().anyMatch(d -> d.unlocked()), admin.lastMessage());
@@ -193,7 +196,7 @@ class IronroostCommandTest {
         for (String[] kind : new String[][] {{"gun", "rifle", "ironroost.gun.command.give"},
                 {"turret", "burst", "ironroost.turret.command.give"},
                 {"drone", "machine_gun", "ironroost.drone.command.unlock"},
-                {"ammo", "arrow", "ironroost.turret.command.giveammo"}}) {
+                {"ammo", "pistol-round", "ironroost.turret.command.giveammo"}}) {
             Mocks.TestPlayer some = Mocks.player(platform, "Some" + kind[0]);
             for (String other : List.of("ironroost.gun.command.give", "ironroost.turret.command.give",
                     "ironroost.drone.command.unlock", "ironroost.turret.command.giveammo")) {
@@ -218,10 +221,10 @@ class IronroostCommandTest {
         run(some, "give Bob ammo rifle-round 7");
         assertEquals(7, platform.receivedTotals(bob).get("ammo:rifle-round"), some.lastMessage());
         bob.received.clear();
-        run(some, "gun ammo Bob arrow 7");
-        assertEquals(7, platform.receivedTotals(bob).get("ARROW"), "the old command gives every kind");
-        run(some, "give Bob ammo arrow 7");
-        assertEquals(14, platform.receivedTotals(bob).get("ARROW"), "so /ir give does no more and no less");
+        run(some, "gun ammo Bob pistol-round 7");
+        assertEquals(7, platform.receivedTotals(bob).get("ammo:pistol-round"), "the old command gives every kind");
+        run(some, "give Bob ammo pistol-round 7");
+        assertEquals(14, platform.receivedTotals(bob).get("ammo:pistol-round"), "so /ir give does no more and no less");
     }
 
     @Test
@@ -252,7 +255,7 @@ class IronroostCommandTest {
         assertTrue(cmd.onTabComplete(admin.player, command, "ir", new String[] {"give", "Bob", "gun", "ri"}).contains("rifle"));
         assertEquals(List.of("burst"), cmd.onTabComplete(admin.player, command, "ir", new String[] {"give", "Bob", "turret", "bu"}));
         assertTrue(cmd.onTabComplete(admin.player, command, "ir", new String[] {"give", "Bob", "drone", ""}).contains("machine_gun"));
-        assertTrue(cmd.onTabComplete(admin.player, command, "ir", new String[] {"give", "Bob", "ammo", ""}).contains("arrow"));
+        assertTrue(cmd.onTabComplete(admin.player, command, "ir", new String[] {"give", "Bob", "ammo", ""}).contains("pistol-round"));
         assertTrue(cmd.onTabComplete(bob.player, command, "ir", new String[] {"give", ""}).isEmpty());
     }
 

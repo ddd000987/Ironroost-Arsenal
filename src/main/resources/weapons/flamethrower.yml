@@ -19,15 +19,15 @@ targeting:
 ammo:
   required: true
   items:
-    - fuel
+    - energy-cell
   # Rounds one jet uses (a jet is paid for once when it starts, whatever it reaches)
   rounds-per-shot: 1
 
 effects:
   particle: NONE
-  shoot-sound: "minecraft:item.firecharge.use"
+  shoot-sound: "minecraft:entity.wither.shoot"
   shoot-volume: 0.6
-  shoot-pitch: 1.2
+  shoot-pitch: 1.4
   hit-sound: ""
 
 # Every number here may also be set by a level of the unit file (with the same name).

@@ -30,8 +30,8 @@ public final class GunIngredients {
     /**
      * True if a screen that makes a result from its slots must make none. An anvil may rename a gun (a gun in the first
      * slot and nothing in the second: the item stays the same gun); a gun as the anvil's second item, a gun in the first
-     * slot with anything in the second (an anvil "repair" with ingots would only change the base item's bar, not the
-     * gun's wear, G06), or a gun anywhere in any other such screen, gives no result.
+     * slot with anything in the second (an anvil "repair" or enchantment would tamper with the item's durability bar,
+     * which shows the magazine), or a gun anywhere in any other such screen, gives no result.
      */
     public static boolean blocksResult(boolean anvil, ItemStack[] slots, Predicate<ItemStack> isGun) {
         if (anvil) {

@@ -20,11 +20,13 @@ import java.util.Locale;
  * @param roundsPerLoad 0 = the whole magazine at once; above 0 = that many rounds a step, step after step, and shooting
  *                      stops it (WeaponMechanics' {@code Ammo_Per_Reload}: shotguns loaded shell by shell)
  * @param action        how the gun's action opens and closes ({@code action:})
+ * @param ammoPerShot   ammo items one round of the magazine costs ({@code reload.ammo-per-shot})
  */
 public record ReloadSpec(int magazine, List<String> ammo, double moneyPerRound, int durationTicks, int roundsPerLoad,
-                         ActionSpec action) {
+                         ActionSpec action, int ammoPerShot) {
 
     public static final int MAX_MAGAZINE = 10_000;
+    public static final int MAX_AMMO_PER_SHOT = 64;
     /** The longest reload or action step: one minute. */
     public static final int MAX_TICKS = 20 * 60;
     /** The highest price of a round. */
@@ -44,11 +46,14 @@ public record ReloadSpec(int magazine, List<String> ammo, double moneyPerRound, 
         if (durationTicks < 0 || roundsPerLoad < 0) {
             throw new IllegalArgumentException("ticks and rounds per load can't be negative");
         }
+        if (ammoPerShot < 1 || ammoPerShot > MAX_AMMO_PER_SHOT) {
+            throw new IllegalArgumentException("ammoPerShot must be from 1 to " + MAX_AMMO_PER_SHOT + ": " + ammoPerShot);
+        }
     }
 
     /** A gun as G01 read it: whole-magazine reloads of two seconds, no action. */
     public ReloadSpec(int magazine, List<String> ammo) {
-        this(magazine, ammo, 0, 40, 0, ActionSpec.NONE);
+        this(magazine, ammo, 0, 40, 0, ActionSpec.NONE, 1);
     }
 
     /** True for a gun loaded with ammo items. */
@@ -110,7 +115,8 @@ public record ReloadSpec(int magazine, List<String> ammo, double moneyPerRound, 
         }
         int duration = in.integer("reload.duration-ticks", 40, 0, MAX_TICKS);
         int perLoad = in.integer("reload.rounds-per-load", 0, 0, magazine);
-        return new ReloadSpec(magazine, ammo, price, duration, perLoad, readAction(in));
+        int perShot = in.integer("reload.ammo-per-shot", 1, 1, MAX_AMMO_PER_SHOT);
+        return new ReloadSpec(magazine, ammo, price, duration, perLoad, readAction(in), perShot);
     }
 
     private static ActionSpec readAction(GunReader in) {

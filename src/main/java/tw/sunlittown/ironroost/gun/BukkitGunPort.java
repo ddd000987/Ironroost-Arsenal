@@ -222,7 +222,7 @@ public final class BukkitGunPort implements GunPort {
                 meta.setMaxStackSize(1); // the game refuses an item that both wears out and stacks
             }
             GunItemData.write(new Store(meta.getPersistentDataContainer()), stack);
-            showWear(meta, stack);
+            showAmmoBar(meta, stack);
         });
         return item;
     }
@@ -232,38 +232,53 @@ public final class BukkitGunPort implements GunPort {
         return m == null || !m.isItem() || m.isAir() ? Material.FEATHER : m;
     }
 
-    // ------------------------------------------------------------------ wear and shop icons (G06)
+    // ------------------------------------------------------------------ ammo bar and shop icons (G06)
 
-    private java.util.function.ToIntFunction<String> maxDurability = id -> 0;
+    private java.util.function.ToIntFunction<String> ammoBarSize = id -> 0;
+    private java.util.function.Function<GunStack, List<net.kyori.adventure.text.Component>> loreUpdater;
 
     @Override
-    public void wearLimits(java.util.function.ToIntFunction<String> max) {
-        this.maxDurability = max == null ? id -> 0 : max;
+    public void ammoBarSizes(java.util.function.ToIntFunction<String> magazineSize) {
+        this.ammoBarSize = magazineSize == null ? id -> 0 : magazineSize;
+    }
+
+    @Override
+    public void loreOnWrite(java.util.function.Function<GunStack, List<net.kyori.adventure.text.Component>> lore) {
+        this.loreUpdater = lore;
+    }
+
+    private void updateLore(ItemMeta meta, GunStack stack) {
+        if (loreUpdater == null) {
+            return;
+        }
+        List<net.kyori.adventure.text.Component> lore = loreUpdater.apply(stack);
+        if (lore != null) {
+            meta.lore(lore.isEmpty() ? null : lore);
+        }
     }
 
     /**
-     * Shows a gun's wear left as the game's durability bar (G06): the bar's maximum is the gun type's durability and
-     * its damage what was used. The game never wears a gun item itself ({@code GunListener} cancels it), so the bar only
-     * changes when Ironroost writes the gun. A gun that never wears out (or a stack of grenades) gets the base item's
-     * own bar back. The worn-out end stays one point short of full damage, so the game never treats it as broken.
+     * Shows a gun's remaining magazine rounds on the item's durability bar ({@link AmmoBar}): full magazine is damage
+     * 1 of {@link AmmoBar#MAX_DAMAGE} (so the full green bar is visible), empty is {@code MAX_DAMAGE - 1} (so it never
+     * breaks). Items without a magazine or stacks of grenades clear the bar.
      */
-    private void showWear(ItemMeta meta, GunStack stack) {
-        if (!(meta instanceof org.bukkit.inventory.meta.Damageable d)) {
-            return;
+    private void showAmmoBar(ItemMeta meta, GunStack stack) {
+        int mag = Math.max(0, ammoBarSize.applyAsInt(stack.typeId()));
+        AmmoBar.apply(meta, stack.magazine(), mag);
+    }
+
+    @Override
+    public boolean showAmmoBar(Player p, int slot, java.util.UUID gunId, int rounds, int magazine) {
+        ItemStack item = item(p.getInventory(), slot);
+        Optional<GunItemData.Read> read = read(item);
+        if (read.isEmpty() || !read.get().stack().gunId().equals(gunId)) {
+            return false;
         }
-        int max = Math.max(0, maxDurability.applyAsInt(stack.typeId()));
-        boolean stacks = meta.hasMaxStackSize() && meta.getMaxStackSize() > 1;
-        if (max <= 0 || stacks) {
-            if (d.hasMaxDamage()) {
-                d.setMaxDamage(null); // back to the base item's own (or none)
-            }
-            if (d.hasDamage()) {
-                d.setDamage(0);
-            }
-            return;
+        if (AmmoBar.matches(item.getItemMeta(), rounds, magazine)) {
+            return false; // unchanged: the item isn't touched (no update sent to the client)
         }
-        d.setMaxDamage(max);
-        d.setDamage(Math.max(0, Math.min(max - 1, max - Math.min(max, stack.durability()))));
+        item.editMeta(meta -> AmmoBar.apply(meta, rounds, magazine));
+        return true;
     }
 
     @Override
@@ -345,6 +360,28 @@ public final class BukkitGunPort implements GunPort {
     }
 
     @Override
+    public void aimPose(Player p, boolean on) {
+        AimPose.show(p, on, true);
+    }
+
+    @Override
+    public void keepAimPose(Player p, boolean others) {
+        AimPose.show(p, true, others);
+    }
+
+    @Override
+    public boolean isAimPose(ItemStack item) {
+        return AimPose.is(item);
+    }
+
+    @Override
+    public boolean stillArm(Player p, int slot, java.util.UUID gunId) {
+        ItemStack item = item(p.getInventory(), slot);
+        Optional<GunItemData.Read> read = read(item);
+        return read.isPresent() && read.get().stack().gunId().equals(gunId) && AimPose.stillArm(item);
+    }
+
+    @Override
     public Optional<GunItemData.Read> read(ItemStack item) {
         if (item == null || item.isEmpty()) {
             return Optional.empty();
@@ -356,7 +393,8 @@ public final class BukkitGunPort implements GunPort {
     public void rewrite(ItemStack item, GunStack stack) {
         item.editMeta(meta -> {
             GunItemData.write(new Store(meta.getPersistentDataContainer()), stack);
-            showWear(meta, stack);
+            showAmmoBar(meta, stack);
+            updateLore(meta, stack);
         });
     }
 

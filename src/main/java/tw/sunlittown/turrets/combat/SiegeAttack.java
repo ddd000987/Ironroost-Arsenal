@@ -174,7 +174,8 @@ public final class SiegeAttack implements AttackBehavior {
         LevelStats stats = ctx.stats();
         double radius = Math.max(0.5, stats.extra("splash-radius", 3));
         double falloff = Math.max(0, Math.min(1, stats.extra("splash-falloff", 0.5)));
-        visuals.blast(at, radius, r.blast());
+        String weaponId = ctx.type().weapon() != null ? ctx.type().weapon().id() : ID;
+        visuals.blast(weaponId, at, radius, r.blast());
         boolean missed = true;
         for (LivingEntity e : worlds.nearby(at, radius)) {
             if (e.isDead() || !e.isValid()) {

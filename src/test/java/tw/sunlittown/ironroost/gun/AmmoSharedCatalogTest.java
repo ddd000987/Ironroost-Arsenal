@@ -24,7 +24,8 @@ class AmmoSharedCatalogTest {
     @Test
     void theBundledGunsUseTheNewAmmoKindsOfAmmoYml() {
         ReloadWorld r = new ReloadWorld(dir);
-        for (String kind : List.of("pistol-round", "rifle-round", "shotgun-shell", "sniper-round", "rocket")) {
+        for (String kind : List.of("pistol-round", "rifle-round", "shotgun-shell", "heavy-shell", "rocket",
+                "energy-cell")) {
             AmmoItem a = r.kind(kind);
             assertNotNull(a, kind);
             assertTrue(a.custom(), kind + " is a marked item, not every item of its material");
@@ -34,6 +35,8 @@ class AmmoSharedCatalogTest {
         assertEquals(List.of("pistol-round"), r.w.type("pistol").reload().ammo());
         assertEquals(List.of("pistol-round"), r.w.type("smg").reload().ammo());
         assertEquals(List.of("shotgun-shell"), r.w.type("shotgun").reload().ammo());
+        assertEquals(List.of("rifle-round"), r.w.type("sniper").reload().ammo());
+        assertEquals(4, r.w.type("sniper").reload().ammoPerShot(), "a sniper round costs four rifle rounds");
         assertEquals("rifle-round", r.w.guns().registry().get("rifle").newStack(java.util.UUID.randomUUID()).ammoId());
     }
 

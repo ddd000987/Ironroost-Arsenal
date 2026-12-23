@@ -83,11 +83,13 @@ public final class FakeVisuals implements Visuals {
 
     public List<String> numberTexts() { return numbers.stream().map(Number::text).toList(); }
 
-    public void head(UUID turret, BlockPos pos, HeadStyle style) {
-        if (!style.equals(heads.get(turret))) {
+    public boolean head(UUID turret, BlockPos pos, HeadStyle style, float facing) {
+        boolean made = !style.equals(heads.get(turret));
+        if (made) {
             headsMade++;
         }
         heads.put(turret, style);
+        return made;
     }
 
     public void aim(UUID turret, float yaw, float pitch, int turnTicks) { aims.put(turret, new float[]{yaw, pitch}); }

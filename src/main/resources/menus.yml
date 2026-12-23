@@ -288,10 +288,11 @@ drone:
       slot: 22
       material-on: EMERALD
       material-off: SKELETON_SKULL
-    peacekeeping:
+    attack-mode:
       slot: 24
-      material-on: WHITE_BANNER
-      material-off: RED_BANNER
+      material-auto: RED_BANNER
+      material-peacekeeping: WHITE_BANNER
+      material-guard: SHIELD
     back:
       slot: 31
       material: OAK_DOOR
@@ -304,6 +305,7 @@ drone-ammo:
     info:
       slot: 4
       material: CHEST
+      material-infinite: NETHER_STAR
     entries:
       slots: "9-44"
       material: "<item>"

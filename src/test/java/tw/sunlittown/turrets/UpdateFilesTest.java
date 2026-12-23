@@ -41,11 +41,11 @@ class UpdateFilesTest {
         Files.writeString(dir.resolve("turrets/burst.yml"), bundledText("turrets/burst.yml"));
         String ammoText = bundledText("ammo.yml");
         String oldConfig;
-        // drop the whole tnt entry (every line indented under it)
+        // drop the whole energy-cell entry (every line indented under it)
         StringBuilder sb = new StringBuilder();
         boolean skipping = false;
         for (String line : ammoText.split("\n", -1)) {
-            if (line.equals("  tnt:")) {
+            if (line.equals("  energy-cell:")) {
                 skipping = true;
                 continue;
             }
@@ -56,13 +56,13 @@ class UpdateFilesTest {
             sb.append(line).append('\n');
         }
         oldConfig = sb.toString();
-        assertFalse(oldConfig.contains("  tnt:"));
+        assertFalse(oldConfig.contains("  energy-cell:"));
         Files.writeString(dir.resolve("ammo.yml"), oldConfig);
 
         TestCore t = new TestCore(dir);
         assertEquals(List.of(), t.core.problems());
         assertTrue(Files.exists(dir.resolve("turrets/siege.yml")), "new kinds are added");
-        assertTrue(YamlConfiguration.loadConfiguration(dir.resolve("ammo.yml").toFile()).isConfigurationSection("items.tnt"),
+        assertTrue(YamlConfiguration.loadConfiguration(dir.resolve("ammo.yml").toFile()).isConfigurationSection("items.energy-cell"),
                 "the new ammo is added");
         t.core.stop();
 
@@ -70,7 +70,7 @@ class UpdateFilesTest {
         Files.writeString(dir.resolve("ammo.yml"), oldConfig);
         TestCore again = new TestCore(dir);
         assertFalse(Files.exists(dir.resolve("turrets/siege.yml")), "a kind the owner deleted stays deleted");
-        assertFalse(YamlConfiguration.loadConfiguration(dir.resolve("ammo.yml").toFile()).isConfigurationSection("items.tnt"),
+        assertFalse(YamlConfiguration.loadConfiguration(dir.resolve("ammo.yml").toFile()).isConfigurationSection("items.energy-cell"),
                 "and so does ammo they deleted");
         assertNull(again.core.types().get("siege"));
     }

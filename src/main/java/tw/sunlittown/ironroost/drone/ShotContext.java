@@ -67,6 +67,7 @@ final class ShotContext implements DroneShot {
     }
 
     public UUID unitId() { return drone.drone().id(); }
+    public String weaponId() { return stats.weaponId(); }
     public Player owner() { return core.platform().player(pilot.player()); }
     public String typeId() { return type.id(); }
 
@@ -159,7 +160,8 @@ final class ShotContext implements DroneShot {
         var ctx = TargetPolicy.context(shooter, e, at, muzzle, Purpose.DAMAGE, Phase.IMPACT);
         return switch (mode) {
             case TARGET_ONLY -> e == aimedAt && policy.evaluate(ctx).allowed();
-            case VALID_TARGETS -> policy.evaluate(ctx).allowed();
+            case VALID_TARGETS -> (e == aimedAt || !core.guard().holdsBack(drone.drone(), pilot.player(), e))
+                    && policy.evaluate(ctx).allowed();
             case EVERYONE_EXCEPT_FRIENDS -> Categorizer.of(e, type.targeting()) != null
                     && !core.turrets().friends().isFriend(shooter, e, Friends.Who.DEFAULT)
                     && policy.evaluate(ctx, TargetPolicy.Scope.SAFETY_ONLY).allowed();

@@ -1,7 +1,9 @@
 package tw.sunlittown.ironroost.drone;
 
+import tw.sunlittown.turrets.testkit.LegacyAmmo;
 import org.bukkit.Location;
 import org.bukkit.entity.Zombie;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tw.sunlittown.turrets.testkit.Mocks;
@@ -20,6 +22,11 @@ class DroneWeaponsReviewTest {
 
     @TempDir
     Path dir;
+
+    @BeforeEach
+    void legacyAmmo() {
+        LegacyAmmo.install(dir);
+    }
 
     /**
      * The original shield took its share of any entity's hit on its owner, other players' drones included (their

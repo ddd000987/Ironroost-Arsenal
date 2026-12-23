@@ -24,10 +24,7 @@ ammo:
   # Which ammo it takes, used up in this order after free rounds (codes from ammo.yml).
   # To take every kind of ammo.yml instead, leave items out and set accept-all: true
   items:
-    - arrow
-    - spectral
-    - shell
-    - light
+    - rifle-round
   # Rounds used for each target shot at (a miss costs them too)
   rounds-per-shot: 1
 
@@ -35,9 +32,9 @@ ammo:
 effects:
   particle: CRIT
   particle-spacing: 0.4
-  shoot-sound: "minecraft:entity.arrow.shoot"
+  shoot-sound: "minecraft:entity.zombie.attack_iron_door"
   shoot-volume: 0.8
   shoot-pitch: 1.4
-  hit-sound: "minecraft:entity.arrow.hit"
+  hit-sound: "minecraft:block.vault.insert_item_fail"
   hit-volume: 0.6
-  hit-pitch: 1.2
+  hit-pitch: 1.5

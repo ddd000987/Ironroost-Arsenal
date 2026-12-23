@@ -198,7 +198,7 @@ public final class AmmoService {
     }
 
     public boolean isInfinite(Turret t) {
-        return "true".equals(t.data().get(INFINITE_KEY)) || ownerHasInfinite(t);
+        return "true".equals(t.data().get(INFINITE_KEY)) || ownerHasInfinite(t) || t.ammoAccount().hasBox();
     }
 
     /** True if an admin switched this turret to infinite ammo. */
@@ -317,7 +317,7 @@ public final class AmmoService {
 
     /** After rounds were added: the turret can fire again, so running dry again is news again. */
     private void refilled(Turret t, TurretType type) {
-        if (AmmoLedger.affordableShots(t.ammoAccount(), rules(type), catalog) > 0) {
+        if (t.ammoAccount().hasBox() || AmmoLedger.affordableShots(t.ammoAccount(), rules(type), catalog) > 0) {
             toldEmpty.remove(t.id());
             if (t.data().remove(EMPTY_UNTOLD_KEY) != null) {
                 service.turrets().markDirty();
@@ -403,6 +403,15 @@ public final class AmmoService {
             this.emptySlots = platform.inventories().emptySlots(player);
         }
 
+        /** Uses one empty slot for an item that doesn't stack (the infinite ammo box); false if there is none. */
+        boolean takeSlot() {
+            if (emptySlots <= 0) {
+                return false;
+            }
+            emptySlots--;
+            return true;
+        }
+
         /** How many items of this kind still fit. */
         public long fits(AmmoItem a) {
             long max = Math.max(1, platform.inventories().maxStack(a.material()));
@@ -463,6 +472,69 @@ public final class AmmoService {
         giveItems(p, a, items, dropAt);
     }
 
+    // ------------------------------------------------------------------ the infinite ammo box (any unit)
+
+    /** True if this slot (or {@link PlayerItems#CURSOR}) holds an infinite ammo box: recognised by its mark only. */
+    public boolean holdsBox(Player p, int slot) {
+        return isBox(platform.inventories().slot(p, slot));
+    }
+
+    private static boolean isBox(PlayerItems.Stack s) {
+        return s != null && s.amount() > 0 && !s.badMark() && AmmoCatalog.BOX_ID.equals(s.ammoId());
+    }
+
+    /** True if the player carries an infinite ammo box (main inventory or off hand): their guns need no ammo items. */
+    public boolean carriesBox(Player p) {
+        for (int slot = 0; slot <= 35; slot++) {
+            if (holdsBox(p, slot)) {
+                return true;
+            }
+        }
+        return holdsBox(p, PlayerItems.OFF_HAND);
+    }
+
+    /**
+     * Puts the box from one slot (or the cursor) into a unit: the item is taken, then the unit has it.
+     * {@link AmmoLedger.Outcome#FULL} means there is one in already (nothing is taken).
+     */
+    public Exchange depositBox(Player p, AmmoAccount acc, int slot) {
+        if (!holdsBox(p, slot)) {
+            return Exchange.of(AmmoLedger.Outcome.NONE);
+        }
+        if (acc.closed()) {
+            return Exchange.of(AmmoLedger.Outcome.CLOSED);
+        }
+        if (acc.hasBox()) {
+            return Exchange.of(AmmoLedger.Outcome.FULL);
+        }
+        if (acc.busy()) {
+            return Exchange.of(AmmoLedger.Outcome.BUSY);
+        }
+        if (platform.inventories().takeSlot(p, slot, 1) <= 0) {
+            return Exchange.of(AmmoLedger.Outcome.NONE);
+        }
+        AmmoLedger.putBox(acc);
+        return new Exchange(AmmoLedger.Outcome.DONE, 1, 0);
+    }
+
+    /** Takes the box out of a unit if the player has a slot for it; the caller hands it over with {@link #handOver}. */
+    public Exchange withdrawBox(AmmoAccount acc, Room room) {
+        if (acc.closed()) {
+            return Exchange.of(AmmoLedger.Outcome.CLOSED);
+        }
+        if (acc.busy()) {
+            return Exchange.of(AmmoLedger.Outcome.BUSY);
+        }
+        if (!acc.hasBox()) {
+            return Exchange.of(AmmoLedger.Outcome.NONE);
+        }
+        if (!room.takeSlot()) {
+            return Exchange.of(AmmoLedger.Outcome.FULL);
+        }
+        AmmoLedger.takeBox(acc);
+        return new Exchange(AmmoLedger.Outcome.DONE, 1, 0);
+    }
+
     // ------------------------------------------------------------------ putting in and taking out of turrets
 
     /** The ammo kind an inventory slot holds, if this turret takes it; else null. */
@@ -470,6 +542,9 @@ public final class AmmoService {
         PlayerItems.Stack s = platform.inventories().slot(p, slot);
         if (s == null) {
             return null;
+        }
+        if (isBox(s)) {
+            return catalog.box();
         }
         for (AmmoItem a : accepted(type)) {
             if (PlayerItems.ItemMatch.of(a).matches(s)) {
@@ -491,7 +566,8 @@ public final class AmmoService {
      */
     public int deposit(Player p, Turret t, AmmoItem a, int maxItems, int slot) {
         TurretType type = types.get(t.typeId());
-        if (!needsAmmo(type) || a == null || !rules(type).accepts(a.id(), catalog)) {
+        boolean box = a != null && AmmoCatalog.BOX_ID.equals(a.id());
+        if (!needsAmmo(type) || a == null || !box && !rules(type).accepts(a.id(), catalog)) {
             lang.get().send(p, "ammo.not-accepted");
             return 0;
         }
@@ -502,6 +578,20 @@ public final class AmmoService {
         if (barrier.rereading(t.id())) {
             lang.get().send(p, "ammo.busy"); // what goes in now would be dropped with the database's version
             return 0;
+        }
+        if (box) {
+            Exchange in = depositBox(p, t.ammoAccount(), slot);
+            switch (in.outcome()) {
+                case DONE -> {
+                    service.turrets().markDirty();
+                    refilled(t, type);
+                    lang.get().send(p, "ammo.box-deposited", "ammo", name(a));
+                }
+                case FULL -> lang.get().send(p, "ammo.box-already");
+                case NONE -> lang.get().send(p, "ammo.none-carried", "ammo", name(a));
+                default -> lang.get().send(p, "ammo.busy");
+            }
+            return (int) in.items();
         }
         long cap = capacity(t, type);
         Exchange e = depositInto(p, t.ammoAccount(), cap, rules(type), a, maxItems, slot);
@@ -583,7 +673,8 @@ public final class AmmoService {
             lang.get().send(p, wait);
             return 0;
         }
-        Exchange e = withdrawFrom(p, t.ammoAccount(), a, maxItems);
+        Exchange e = AmmoCatalog.BOX_ID.equals(a.id()) ? withdrawBox(t.ammoAccount(), room(p))
+                : withdrawFrom(p, t.ammoAccount(), a, maxItems);
         if (e.outcome() == AmmoLedger.Outcome.FULL) {
             lang.get().send(p, "ammo.inventory-full");
             return 0;
@@ -627,6 +718,12 @@ public final class AmmoService {
             } else if (e.items() > 0) {
                 out.put(a, e.items());
             }
+        }
+        Exchange box = withdrawBox(t.ammoAccount(), room);
+        if (box.outcome() == AmmoLedger.Outcome.FULL) {
+            full = true;
+        } else if (box.items() > 0) {
+            out.put(catalog.box(), box.items());
         }
         if (out.isEmpty()) {
             lang.get().send(p, full ? "ammo.inventory-full" : "ammo.nothing-to-withdraw-any");
@@ -689,7 +786,7 @@ public final class AmmoService {
         Map<AmmoItem, Long> items = new java.util.LinkedHashMap<>();
         if (give) {
             for (AmmoAccount.Entry e : held) {
-                AmmoItem a = catalog.get(e.source());
+                AmmoItem a = catalog.sellable(e.source()); // the box too, by the same rules
                 if (a != null && e.rounds() / a.rounds() > 0) {
                     items.put(a, e.rounds() / a.rounds());
                 }
@@ -720,8 +817,13 @@ public final class AmmoService {
         barrier.saveThen(id, to, () -> out.accept(stale || barrier.refusedSinceRemoval(id)), () -> out.accept(true));
     }
 
+    /** Items in one stack of this: the infinite ammo box never stacks. */
+    public int stackSize(AmmoItem a) {
+        return AmmoCatalog.BOX_ID.equals(a.id()) ? 1 : Math.max(1, platform.inventories().maxStack(a.material()));
+    }
+
     private void giveItems(Player p, AmmoItem a, long items, BlockPos dropAt) {
-        int max = Math.max(1, platform.inventories().maxStack(a.material()));
+        int max = stackSize(a);
         long left = items;
         while (left > 0) {
             int n = (int) Math.min(left, max);
@@ -731,7 +833,7 @@ public final class AmmoService {
     }
 
     private void dropItems(BlockPos at, AmmoItem a, long items, Player reader) {
-        int max = Math.max(1, platform.inventories().maxStack(a.material()));
+        int max = stackSize(a);
         long left = items;
         while (left > 0) {
             int n = (int) Math.min(left, max);

@@ -38,7 +38,17 @@ write down anything that feels wrong and what happened.
 7. **Switch.** Set `guns.dual-wield.enabled: false`, `/ir reload`: the left click aims again and the off hand's gun
    does nothing.
 
+## Aiming pose (`guns.aim-pose`)
+
+- P holds each gun with a scope and aims, in F5 and with Q watching: both arms are out in front, the barrel points where
+  P looks (also up and down), and the arm doesn't swing. Firing while aiming never drops the gun in first person.
+- The pose ends when the zoom ends: aiming again, a reload, another slot, dropping the gun, dying, leaving.
+- With a shield in the off hand: it is hidden while aiming, back afterwards, and still in its slot. The same in creative
+  mode with the inventory opened and the off hand slot clicked while aiming: the shield is never replaced.
+
 ## State models (`guns.resource-pack.state-models`)
+
+Set `guns.aim-pose: false` for the aimed state below; with it on, an aimed gun shows its raised model instead.
 
 8. **Off by default.** With the setting off, nothing below happens: the gun keeps its one pose.
 9. **On.** Set `state-models: true`, `/ir reload`. P (with the pack) holds the rifle:

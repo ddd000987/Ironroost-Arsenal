@@ -148,7 +148,7 @@ class ExternalApiTest {
                 ammo:
                   required: true
                   items:
-                    - light
+                    - energy-cell
                 """);
         String mg = Files.readString(data.resolve("drones/machine_gun.yml"));
         Files.writeString(data.resolve("drones/sparkler.yml"),
@@ -160,7 +160,7 @@ class ExternalApiTest {
         Mocks.TestPlayer p = join("Pilot");
         assertTrue(core.drones().unlock(p.player, "sparkler").ok());
         var drone = core.drones().player(p.id).drone("sparkler");
-        AmmoLedger.credit(drone.ammo(), core.turrets().ammo().catalog().get("light"), 1);
+        AmmoLedger.credit(drone.ammo(), core.turrets().ammo().catalog().get("energy-cell"), 1);
         long before = drone.ammo().total();
         assertTrue(core.drones().summon(p.player, "sparkler").ok());
         Zombie z = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 5, 64, 0, 20);

@@ -42,6 +42,7 @@ class ConfigUpgradeTest {
     @Test
     void aFolderFromOneVersionAgoIsMovedOverAndKeepsTheOwnersValues(@TempDir Path dir) throws Exception {
         Files.writeString(dir.resolve("config.yml"), "language: zh_tw\nscan-interval-ticks: 7\n");
+        tw.sunlittown.turrets.testkit.LegacyAmmo.catalogue(dir); // the old type files name the old kinds
         Files.createDirectories(dir.resolve("types"));
         Files.writeString(dir.resolve("types/burst.yml"), resource("upgrade/types-burst-0.2.0.yml")
                 .replace("    damage: 4.0\n", "    damage: 4.5\n"));
@@ -158,6 +159,7 @@ class ConfigUpgradeTest {
     @Test
     void anOldTypeWithoutAttackStillFiresAsBurst(@TempDir Path dir) throws Exception {
         Files.writeString(dir.resolve("config.yml"), "language: en_us\n");
+        tw.sunlittown.turrets.testkit.LegacyAmmo.catalogue(dir); // the old type file names the old kinds
         Files.createDirectories(dir.resolve("types"));
         String old = resource("upgrade/types-burst-0.2.0.yml");
         assertTrue(old.contains("\nattack: burst\n"));

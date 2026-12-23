@@ -1,7 +1,9 @@
 package tw.sunlittown.ironroost.drone;
 
+import tw.sunlittown.turrets.testkit.LegacyAmmo;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Zombie;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -26,6 +28,11 @@ class WeaponMatrixTest {
 
     @TempDir
     Path dir;
+
+    @BeforeEach
+    void legacyAmmo() {
+        LegacyAmmo.install(dir);
+    }
 
     /** What a unit acts on in its scene. */
     enum Scene { ENEMY, HEAL, SHIELD, TELEPORT }

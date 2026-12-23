@@ -34,6 +34,11 @@ public final class PlatformAmmoPouch implements AmmoPouch {
         return platform.inventories().count(p, PlayerItems.ItemMatch.of(kind));
     }
 
+    @Override
+    public boolean infiniteBox(Player p) {
+        return ammo.carriesBox(p);
+    }
+
     public long take(Player p, AmmoItem kind, long max) {
         if (max <= 0) {
             return 0;

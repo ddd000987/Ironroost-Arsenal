@@ -84,17 +84,20 @@ public final class GunReloading {
         }
         String ammoId = "";
         if (r.needsAmmo()) {
-            AmmoItem kind = loadable(p, r, stack);
+            boolean boxed = pouch.infiniteBox(p);
+            AmmoItem kind = boxed ? boxKind(r, stack) : loadable(p, r, stack);
             if (kind == null) {
                 AmmoItem wanted = catalog().get(stack.ammoId());
                 if (wanted == null) {
                     bar(p, "gun.reload.no-ammo-any");
+                } else if (r.ammoPerShot() > 1 && pouch.count(p, wanted) > 0) {
+                    bar(p, "gun.reload.not-enough", "amount", AmmoLot.of(r, wanted).items(), "ammo", ammoName(wanted));
                 } else {
                     bar(p, "gun.reload.no-ammo", "ammo", ammoName(wanted));
                 }
                 return Start.NO_AMMO;
             }
-            if (kind.rounds() > room) {
+            if (!boxed && AmmoLot.of(r, kind).rounds() > room) {
                 bar(p, "gun.reload.no-room", "ammo", ammoName(kind));
                 return Start.NO_ROOM;
             }
@@ -144,11 +147,23 @@ public final class GunReloading {
         }
         for (String id : order) {
             AmmoItem kind = catalog().get(id);
-            if (kind != null && r.ammo().contains(id) && pouch.count(p, kind) > 0) {
+            if (kind != null && r.ammo().contains(id) && pouch.count(p, kind) >= AmmoLot.of(r, kind).items()) {
                 return kind;
             }
         }
         return null;
+    }
+
+    /**
+     * The kind a reload from an infinite ammo box loads: the one chosen or in the magazine, else (with an empty
+     * magazine) the first of the gun's list ammo.yml has.
+     */
+    private AmmoItem boxKind(ReloadSpec r, GunStack stack) {
+        AmmoItem chosen = r.ammo().contains(stack.ammoId()) ? catalog().get(stack.ammoId()) : null;
+        if (chosen != null || stack.magazine() > 0) {
+            return chosen;
+        }
+        return r.ammo().stream().map(catalog()::get).filter(java.util.Objects::nonNull).findFirst().orElse(null);
     }
 
     private static long estimate(ReloadSpec r, int room) {
@@ -243,7 +258,7 @@ public final class GunReloading {
     private boolean canLoadMore(Player p, ReloadSpec r, ReloadJob job) {
         if (r.needsAmmo()) {
             AmmoItem kind = catalog().get(job.ammoId());
-            return kind != null && pouch.count(p, kind) > 0;
+            return kind != null && (pouch.infiniteBox(p) || pouch.count(p, kind) >= AmmoLot.of(r, kind).items());
         }
         return !r.money() || pouch.balance(p) >= pouch.price(r.moneyPerRound());
     }
@@ -282,17 +297,31 @@ public final class GunReloading {
                     || (s.magazine() > 0 && !kind.id().equals(s.ammoId()))) {
                 return 0; // the magazine holds another kind now: never mix them
             }
-            long items = want / kind.rounds();
-            if (items <= 0) {
+            if (pouch.infiniteBox(p)) {
+                // free rounds: the switch-ammo key never turns them into items
+                GunStack filled = s.withAmmo(kind.id()).withMagazine(s.magazine() + want)
+                        .withFreeRounds(s.freeRounds() + want);
+                return commit(p, h, held.slot(), filled) ? want : -1;
+            }
+            AmmoLot lot = AmmoLot.of(r, kind);
+            long lots = want / lot.rounds();
+            if (lot.items() > 1) {
+                lots = Math.min(lots, pouch.count(p, kind) / lot.items());
+            }
+            if (lots <= 0) {
                 return 0;
             }
-            long taken = pouch.take(p, kind, items);
-            if (taken <= 0) {
+            long taken = pouch.take(p, kind, lots * lot.items());
+            long whole = taken / lot.items();
+            if (taken > whole * lot.items()) {
+                pouch.give(p, kind, taken - whole * lot.items());
+            }
+            if (whole <= 0) {
                 return 0;
             }
-            int add = (int) Math.min(room, taken * kind.rounds());
+            int add = (int) Math.min(room, whole * lot.rounds());
             if (!commit(p, h, held.slot(), s.withAmmo(kind.id()).withMagazine(s.magazine() + add))) {
-                pouch.give(p, kind, taken);
+                pouch.give(p, kind, whole * lot.items());
                 return -1;
             }
             return add;
@@ -442,7 +471,8 @@ public final class GunReloading {
         }
         AmmoItem old = catalog().get(s.ammoId());
         // only rounds paid for as items come back: the magazine a new gun came with is fired, not cashed out (R2)
-        long back = old == null ? 0 : s.paidRounds() / old.rounds();
+        AmmoLot lot = old == null ? null : AmmoLot.of(r, old);
+        long back = lot == null ? 0 : s.paidRounds() / lot.rounds() * lot.items();
         if (!commit(p, h, use.slot(), s.withAmmo(next).withMagazine(0))) {
             return;
         }

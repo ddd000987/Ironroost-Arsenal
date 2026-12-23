@@ -14,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -73,7 +74,10 @@ class R4UpgradeTest {
         GunWorld updated = new GunWorld(old, List.of(), true);
 
         assertEquals(List.of(), updated.core.turrets().reloadErrors());
-        assertEquals(new TreeSet<>(fresh.core.turrets().problems()), new TreeSet<>(updated.core.turrets().problems()),
+        // 1.1's attack mode button takes the place of 1.0's peacekeeping one, which an old menus.yml still has
+        Set<String> problems = new TreeSet<>(updated.core.turrets().problems());
+        assertTrue(problems.remove("menus.yml drone: attack-mode and peacekeeping are both in slot 24"), problems.toString());
+        assertEquals(new TreeSet<>(fresh.core.turrets().problems()), problems,
                 "the update brings no problem a new install doesn't have");
         assertEquals(16, updated.guns().registry().all().size());
         assertEquals(fresh.guns().registry().all().size(), updated.guns().registry().all().size());

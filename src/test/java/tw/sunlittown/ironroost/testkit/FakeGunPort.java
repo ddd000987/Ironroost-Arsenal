@@ -101,8 +101,7 @@ public final class FakeGunPort implements GunPort {
         if (failWrites || i == null || !data.containsKey(i)) {
             return false;
         }
-        data.put(i, stack);
-        writes.add(stack);
+        rewrite(i, stack);
         return true;
     }
 
@@ -110,8 +109,7 @@ public final class FakeGunPort implements GunPort {
         for (Map.Entry<Integer, ItemStack> e : inventory(p).entrySet()) {
             GunStack s = data.get(e.getValue());
             if (s != null && s.gunId().equals(stack.gunId())) {
-                data.put(e.getValue(), stack);
-                writes.add(stack);
+                rewrite(e.getValue(), stack);
                 return true;
             }
         }
@@ -184,6 +182,40 @@ public final class FakeGunPort implements GunPort {
         return zoom.getOrDefault(p.getUniqueId(), 0.0);
     }
 
+    // ------------------------------------------------------------------ holding guns
+
+    /** Every change of the aiming pose, in order: "name:true" or "name:false". */
+    public final List<String> poses = new ArrayList<>();
+    /** How often the pose was sent again: to the player, and to everyone. */
+    public int posesKept;
+    public int posesKeptForAll;
+    /** The gun items whose clicks no longer swing the arm. */
+    public final java.util.Set<UUID> stillArms = new java.util.HashSet<>();
+    /** The item that counts as the one clients are shown for the pose. */
+    public ItemStack poseItem;
+
+    @Override
+    public void aimPose(Player p, boolean on) {
+        poses.add(p.getName() + ":" + on);
+    }
+
+    @Override
+    public void keepAimPose(Player p, boolean others) {
+        posesKept++;
+        posesKeptForAll += others ? 1 : 0;
+    }
+
+    @Override
+    public boolean isAimPose(ItemStack item) {
+        return item != null && item == poseItem;
+    }
+
+    @Override
+    public boolean stillArm(Player p, int slot, UUID gunId) {
+        GunStack s = data.get(itemAt(p, slot));
+        return s != null && s.gunId().equals(gunId) && stillArms.add(gunId);
+    }
+
     // ------------------------------------------------------------------ state models (G07b)
 
     /** The custom model data strings each item carries, once something set them (absent = as made). */
@@ -235,6 +267,7 @@ public final class FakeGunPort implements GunPort {
     public ItemStack create(GunStack stack, GunLook look) {
         ItemStack item = item(stack);
         looks.put(item, look);
+        syncBar(item, stack);
         return item;
     }
 
@@ -246,16 +279,70 @@ public final class FakeGunPort implements GunPort {
     public void rewrite(ItemStack item, GunStack stack) {
         if (data.containsKey(item)) {
             data.put(item, stack);
+            syncBar(item, stack);
             writes.add(stack);
+            if (loreUpdater != null) {
+                GunLook old = looks.get(item);
+                List<net.kyori.adventure.text.Component> updated = loreUpdater.apply(stack);
+                if (old != null && updated != null) {
+                    looks.put(item, new GunLook(old.name(), updated, old.material(), old.model(), old.modelMode(), old.stackSize()));
+                }
+            }
         }
     }
 
-    /** The durability of each gun type, as {@link GunPort#wearLimits} last told it (G06). */
-    public java.util.function.ToIntFunction<String> wearLimits = id -> 0;
+    /** The magazine size shown on the durability bar per gun type (0 = no bar). */
+    public java.util.function.ToIntFunction<String> ammoBarSizes = id -> 0;
+    /** The durability bar on each item: {@code int[]{maxDamage, damage}}, absent when no bar is shown. */
+    public final Map<ItemStack, int[]> ammoBars = new IdentityHashMap<>();
+    /** Live bar updates through {@link #showAmmoBar}: {@code "slot:damage/max"} (or {@code "slot:none"}). */
+    public final List<String> ammoBarUpdates = new ArrayList<>();
+    public java.util.function.Function<GunStack, List<net.kyori.adventure.text.Component>> loreUpdater;
 
     @Override
-    public void wearLimits(java.util.function.ToIntFunction<String> max) {
-        wearLimits = max;
+    public void ammoBarSizes(java.util.function.ToIntFunction<String> magazineSize) {
+        ammoBarSizes = magazineSize == null ? id -> 0 : magazineSize;
+    }
+
+    @Override
+    public boolean showAmmoBar(Player p, int slot, UUID gunId, int rounds, int magazine) {
+        ItemStack i = itemAt(p, slot);
+        GunStack s = i == null ? null : data.get(i);
+        if (s == null || !s.gunId().equals(gunId)) {
+            return false;
+        }
+        int[] had = ammoBars.get(i);
+        if (magazine <= 0) {
+            if (had == null) {
+                return false;
+            }
+            ammoBars.remove(i);
+            ammoBarUpdates.add(slot + ":none");
+            return true;
+        }
+        int wantDamage = tw.sunlittown.ironroost.gun.AmmoBar.damage(rounds, magazine);
+        int wantMax = tw.sunlittown.ironroost.gun.AmmoBar.MAX_DAMAGE;
+        if (had != null && had[0] == wantMax && had[1] == wantDamage) {
+            return false;
+        }
+        ammoBars.put(i, new int[] {wantMax, wantDamage});
+        ammoBarUpdates.add(slot + ":" + wantDamage + "/" + wantMax);
+        return true;
+    }
+
+    private void syncBar(ItemStack item, GunStack stack) {
+        int mag = ammoBarSizes.applyAsInt(stack.typeId());
+        if (mag <= 0) {
+            ammoBars.remove(item);
+        } else {
+            ammoBars.put(item, new int[] {tw.sunlittown.ironroost.gun.AmmoBar.MAX_DAMAGE,
+                    tw.sunlittown.ironroost.gun.AmmoBar.damage(stack.magazine(), mag)});
+        }
+    }
+
+    @Override
+    public void loreOnWrite(java.util.function.Function<GunStack, List<net.kyori.adventure.text.Component>> lore) {
+        loreUpdater = lore;
     }
 
     public void give(Player p, ItemStack item) {

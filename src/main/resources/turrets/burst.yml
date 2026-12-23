@@ -67,7 +67,7 @@ ammo:
 #   cost:
 #     items:              items to hand in (material: amount). A custom ammo item is written "ammo:<code>"
 #       IRON_INGOT: 16
-#       "ammo:shell": 2
+#       "ammo:heavy-shell": 2
 #     money: 1000         money to pay (needs Vault and an economy plugin, see money: in config.yml). It can go with items
 #                         or alone; money is taken after the items. Without an economy plugin the level can't be bought
 #   permission: ""        permission needed for this level (empty = none)

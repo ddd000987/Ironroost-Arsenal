@@ -192,9 +192,10 @@ public final class TurretCommand implements TabExecutor {
             return;
         }
         var items = core.ammo().catalog().items();
-        AmmoItem a = items.get(args[2].toLowerCase(Locale.ROOT));
+        AmmoItem a = core.ammo().catalog().sellable(args[2].toLowerCase(Locale.ROOT));
         if (a == null) {
-            lang(s).send(s, "command.unknown-ammo", "ammo", args[2], "list", String.join(", ", items.keySet()));
+            lang(s).send(s, "command.unknown-ammo", "ammo", args[2],
+                    "list", String.join(", ", items.keySet()) + ", " + tw.sunlittown.ironroost.ammo.AmmoCatalog.BOX_ID);
             return;
         }
         int amount = 1;
@@ -205,7 +206,7 @@ public final class TurretCommand implements TabExecutor {
                 return;
             }
         }
-        int max = Math.max(1, core.platform().inventories().maxStack(a.material()));
+        int max = core.ammo().stackSize(a);
         int left = amount;
         while (left > 0) {
             int n = Math.min(left, max);
@@ -664,6 +665,7 @@ public final class TurretCommand implements TabExecutor {
             }
         } else if (args.length == 3 && args[0].equalsIgnoreCase("giveammo") && s.hasPermission(P + "giveammo")) {
             out.addAll(core.ammo().catalog().items().keySet());
+            out.add(tw.sunlittown.ironroost.ammo.AmmoCatalog.BOX_ID);
         } else if (args.length == 3 && args[0].equalsIgnoreCase("sethealth") && s.hasPermission(P + "sethealth")) {
             out.add("full");
         } else if (args.length == 3 && args[0].equalsIgnoreCase("setlevel") && s.hasPermission(P + "setlevel")) {

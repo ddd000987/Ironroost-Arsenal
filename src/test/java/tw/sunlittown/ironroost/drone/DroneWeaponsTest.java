@@ -1,10 +1,12 @@
 package tw.sunlittown.ironroost.drone;
 
+import tw.sunlittown.turrets.testkit.LegacyAmmo;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Zombie;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tw.sunlittown.ironroost.combat.DamageOutcome;
@@ -33,6 +35,11 @@ class DroneWeaponsTest {
 
     @TempDir
     Path dir;
+
+    @BeforeEach
+    void legacyAmmo() {
+        LegacyAmmo.install(dir);
+    }
 
     private static final List<String> TYPES = List.of("machine_gun", "laser", "healing", "flamethrower", "lightning",
             "rocket", "mortar", "faf_missile", "shield_generator", "teleport");

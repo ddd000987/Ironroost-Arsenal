@@ -55,6 +55,7 @@ class GunShopTest {
             """;
 
     GunWorld world() {
+        tw.sunlittown.turrets.testkit.LegacyAmmo.install(dir); // prices of kinds by the dozen, ordinary arrows
         return new GunWorld(dir, List.of(new String[] {"iron.yml", IRON}, new String[] {"mixed.yml", MIXED},
                 new String[] {"oddprice.yml", BROKEN_PRICE}), true);
     }

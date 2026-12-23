@@ -148,14 +148,18 @@ public final class GunScoping {
         if (night != h.shownNight()) {
             port.nightVision(p, night);
         }
-        h.shown(level, night);
+        boolean pose = level > 0 && core.settings().aimPose();
+        if (pose != h.shownPose()) {
+            port.aimPose(p, pose);
+        }
+        h.shown(level, night, pose);
     }
 
     /** Every tick: a zoom whose {@code deny-when} became true ends; zoomed players keep their night vision topped up. */
     void tick(Iterable<? extends Player> online, long now) {
         for (Player p : online) {
             GunHolder h = core.holderIfAny(p.getUniqueId());
-            if (h == null || (!h.zooming() && h.shownZoom() == 0 && !h.shownNight())) {
+            if (h == null || (!h.zooming() && h.shownZoom() == 0 && !h.shownNight() && !h.shownPose())) {
                 continue;
             }
             if (h.zooming() && h.holding()) {
@@ -168,6 +172,9 @@ public final class GunScoping {
             sync(p, h);
             if (h.shownNight() && now % 20 == 0) {
                 core.port().keepZoom(p);
+            }
+            if (h.shownPose()) {
+                core.port().keepAimPose(p, now % 10 == 0);
             }
         }
     }
@@ -192,7 +199,10 @@ public final class GunScoping {
         if (h.shownNight()) {
             port.nightVision(p, false);
         }
-        h.shown(0, false);
+        if (h.shownPose()) {
+            port.aimPose(p, false);
+        }
+        h.shown(0, false, false);
     }
 
     /** The guns whose zoom levels this zoom method can't reach (for /ir status), with what they really get. */

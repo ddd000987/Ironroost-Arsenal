@@ -6,6 +6,7 @@ import org.bukkit.inventory.ItemStack;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.config.Languages;
 import tw.sunlittown.turrets.config.Settings;
+import tw.sunlittown.turrets.model.Facing;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.platform.Platform;
@@ -46,6 +47,8 @@ public final class TurretService {
     public final List<Consumer<Turret>> forgetListeners = new CopyOnWriteArrayList<>();
     /** Told when a turret is taken down in a way that gives things back (ammo…). */
     public final List<RemovalHook> removalHooks = new CopyOnWriteArrayList<>();
+    /** Builds the description lore for a turret item at a given level (wired by {@link TurretsCore}). */
+    public java.util.function.BiFunction<TurretType, Integer, List<Component>> itemLore;
 
     /**
      * Saved data key: the turret's block disappeared while remove-when-block-missing was false. Such a turret never
@@ -184,6 +187,7 @@ public final class TurretService {
     private Turret placeNow(Player p, TurretType type, BlockPos pos, int level) {
         Turret t = new Turret(UUID.randomUUID(), type.id(), p.getUniqueId(), p.getName(), pos,
                 System.currentTimeMillis(), Math.max(1, Math.min(level, type.maxLevel())), 0, type.defaults().copy());
+        Facing.set(t, p.getLocation());
         turrets.add(t);
         for (Consumer<Turret> l : placeListeners) {
             l.accept(t);
@@ -243,12 +247,15 @@ public final class TurretService {
     private ItemStack makeItem(TurretType type, int amount, int level, Player reader) {
         Lang lang = languages == null ? null : languages.lang();
         boolean keepLevel = level > 1;
+        int effectiveLevel = keepLevel ? level : 1;
         Component name = lang == null ? Component.text(type.id()) : lang.typeName(type);
-        List<Component> lore = new java.util.ArrayList<>(lang == null ? List.of() : lang.typeLore(type));
+        List<Component> lore = new java.util.ArrayList<>(itemLore != null
+                ? itemLore.apply(type, effectiveLevel)
+                : (lang == null ? List.of() : lang.typeLore(type)));
         if (keepLevel && lang != null) {
             lore.add(lang.item("item.level-line", "level", level));
         }
-        return platform.items().create(type, amount, keepLevel ? level : 1, name, lore);
+        return platform.items().create(type, amount, effectiveLevel, name, lore);
     }
 
     /** The item a turret that was taken down gives back (marked, so it gets no starting ammo again). */

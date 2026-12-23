@@ -19,17 +19,16 @@ targeting:
 # Ammo (has no effect when ammo.enabled in config.yml is false)
 ammo:
   required: true
-  # The siege turret takes shells and TNT (codes from ammo.yml)
+  # The siege turret takes heavy shells (codes from ammo.yml)
   items:
-    - shell
-    - tnt
+    - heavy-shell
   rounds-per-shot: 1
 
 # Firing sound (the bomb draws no line, so particle is unused; hit-sound does nothing, the blast sound is siege.blast below)
 effects:
   particle: NONE
   particle-spacing: 0.4
-  shoot-sound: "minecraft:entity.generic.explode"
+  shoot-sound: "minecraft:entity.dragon_fireball.explode"
   shoot-volume: 0.5
   shoot-pitch: 1.8
   hit-sound: ""
@@ -81,6 +80,6 @@ siege:
   blast:
     particle: EXPLOSION
     particle-count: 3
-    sound: "minecraft:entity.generic.explode"
+    sound: "minecraft:entity.dragon_fireball.explode"
     volume: 1.0
     pitch: 1.0

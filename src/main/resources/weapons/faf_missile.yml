@@ -20,12 +20,12 @@ targeting:
 ammo:
   required: true
   items:
-    - guided
-  rounds-per-shot: 1
+    - rocket
+  rounds-per-shot: 2
 
 effects:
   particle: NONE
-  shoot-sound: "minecraft:entity.firework_rocket.launch"
+  shoot-sound: "minecraft:entity.wither.shoot"
   shoot-volume: 0.8
   shoot-pitch: 1.2
   hit-sound: ""
@@ -49,6 +49,6 @@ homing_missile:
   blast:
     particle: EXPLOSION
     particle-count: 3
-    sound: "minecraft:entity.generic.explode"
+    sound: "minecraft:entity.dragon_fireball.explode"
     volume: 1.0
     pitch: 1.2

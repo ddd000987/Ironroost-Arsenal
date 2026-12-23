@@ -111,6 +111,7 @@ public final class DronesCore {
     private final DroneTrade trade = new DroneTrade(this);
     private final DroneAdmin admin = new DroneAdmin(this);
     private final DroneMenus menus = new DroneMenus(this);
+    private final GuardDuty guard = new GuardDuty(this);
     private long typesVersion = -1;
     private DroneStore store;
     private long tokens;
@@ -142,6 +143,7 @@ public final class DronesCore {
     public RuntimeTable runtimes() { return runtimes; }
     public DroneSettings settings() { return settings; }
     public DroneTicker ticker() { return ticker; }
+    public GuardDuty guard() { return guard; }
     public DroneStore store() { return store; }
     public DroneProjectiles projectiles() { return projectiles; }
     public boolean running() { return running; }
@@ -202,7 +204,7 @@ public final class DronesCore {
     /** True if firing this drone uses up ammo now (ammo is on, its weapon needs it, its owner has no infinite ammo). */
     public boolean usesAmmo(Player owner, Drone d) {
         var config = turrets.ammo().config();
-        if (config == null || !config.enabled() || !ammoRules(d).required()) {
+        if (config == null || !config.enabled() || !ammoRules(d).required() || d.ammo().hasBox()) {
             return false;
         }
         return !(config.infinitePermission() && owner != null && owner.hasPermission(PERM_INFINITE + d.typeId()));
@@ -731,10 +733,26 @@ public final class DronesCore {
         return value;
     }
 
-    /** The name of a drone type in this language ({@code drone-types.<id>.name}, else its id). */
+    /** The name of a drone type: its own {@code display-name} if set, else {@code drone-types.<id>.name}, else its id. */
     public Component typeName(DroneType type) {
+        String custom = type.def().settings().getString("display-name");
+        if (custom != null && !custom.isBlank()) {
+            return Lang.parse(custom);
+        }
         String key = "drone-types." + type.id() + ".name";
         return lang().has(key) ? lang().get(key) : Component.text(type.id());
+    }
+
+    /** Full description of a drone type at {@code group} and {@code level} (for the shop and menus). */
+    public List<Component> droneDescription(DroneType type, String group, int level) {
+        Lang l = lang();
+        ResolvedStats st = turrets.catalog().stats(UnitKind.DRONE, type.id(), group, level);
+        AmmoRules rules = turrets.droneAmmo().getOrDefault(type.id(), AmmoRules.NONE);
+        return tw.sunlittown.ironroost.text.UnitDescriptions.drone(type, st, rules, turrets.ammo().catalog(), l,
+                id -> {
+                    var k = turrets.ammo().catalog().get(id);
+                    return k == null ? Component.text(id) : turrets.ammo().name(k, l);
+                });
     }
 
     /**
@@ -989,6 +1007,7 @@ public final class DronesCore {
         d.setLastHitMillis(platform.nowMillis());
         d.setDamageTaken(d.damageTaken() + damage);
         Player owner = platform.player(s.player());
+        guard.record(s.player(), attacker);
         hitFeedback(a.body().eye(), damage, owner, attacker);
         if (d.health(maxHealth(s, d)) <= 0) {
             destroy(s, a, "destroyed-hit");
@@ -1057,7 +1076,7 @@ public final class DronesCore {
         }
         d.setUnlocked(dead.unlocked());
         if (!dead.keepAmmo() && !d.ammo().busy()) {
-            d.ammo().load(List.of());
+            d.ammo().loseRounds();
         } // while rounds are set aside (a volley in flight), the ammo goes once the volley is paid (ammoAfterDeath, R2)
         d.setDamageTaken(0);
         d.setWear(0);
@@ -1081,7 +1100,7 @@ public final class DronesCore {
         DroneType type = type(d.typeId());
         DroneType.Dead dead = type == null ? DroneType.Dead.DEFAULTS : type.dead();
         if (!dead.keepAmmo() && !d.ammo().busy() && !d.ammo().entries().isEmpty()) {
-            d.ammo().load(List.of());
+            d.ammo().loseRounds();
             capture(s);
         }
     }
@@ -1403,6 +1422,9 @@ public final class DronesCore {
         Drone d = access.drone();
         AmmoService ammo = turrets.ammo();
         AmmoRules r = ammoRules(d);
+        if (ammo.holdsBox(p, source)) {
+            return loadBox(p, s, d, source);
+        }
         var held = platform.inventories().slot(p, source);
         AmmoItem kind = r.accepted(ammo.catalog()).stream()
                 .filter(a -> tw.sunlittown.turrets.platform.PlayerItems.ItemMatch.of(a).matches(held))
@@ -1427,13 +1449,35 @@ public final class DronesCore {
         };
     }
 
+    /** The infinite ammo box placed by hand into a drone: one per drone, never by "put all in". */
+    private Answer loadBox(Player p, PlayerDrones s, Drone d, int source) {
+        AmmoService.Exchange e = turrets.ammo().depositBox(p, d.ammo(), source);
+        return switch (e.outcome()) {
+            case DONE -> {
+                capture(s);
+                yield Answer.ok("box-loaded");
+            }
+            case FULL -> Answer.no("box-already");
+            case NONE -> Answer.no("no-ammo-carried");
+            default -> Answer.no("busy");
+        };
+    }
+
+    /** What menus and lists show as the drone's rounds: the count, or "infinite" while the box is in. */
+    public Object ammoShown(Drone d) {
+        return d.ammo().hasBox() ? tw.sunlittown.turrets.config.LocalText.key("ammo.infinite") : d.ammo().total();
+    }
+
     /**
      * Takes every kind that can come out of the drone into the player's inventory (as much as fits; free rounds never
      * come out). The drone is saved without them before they are handed over (the write barrier); if the database
      * refuses that write, nothing is handed over.
      */
     public Answer unload(Player p, String typeId) {
-        return takeOut(p, typeId, turrets.ammo().catalog().items().values(), Long.MAX_VALUE);
+        var catalog = turrets.ammo().catalog();
+        List<AmmoItem> all = new java.util.ArrayList<>(catalog.items().values());
+        all.add(catalog.box());
+        return takeOut(p, typeId, all, Long.MAX_VALUE);
     }
 
     /** {@link #unload} for up to {@code maxItems} of one kind. */
@@ -1457,7 +1501,8 @@ public final class DronesCore {
         Map<AmmoItem, Long> out = new LinkedHashMap<>();
         boolean full = false;
         for (AmmoItem a : kinds) {
-            AmmoService.Exchange e = ammo.withdrawFrom(p, d.ammo(), a, maxItems, room);
+            AmmoService.Exchange e = tw.sunlittown.ironroost.ammo.AmmoCatalog.BOX_ID.equals(a.id())
+                    ? ammo.withdrawBox(d.ammo(), room) : ammo.withdrawFrom(p, d.ammo(), a, maxItems, room);
             if (e.outcome() == AmmoLedger.Outcome.FULL) {
                 full = true;
             } else if (e.items() > 0) {
@@ -1614,7 +1659,7 @@ public final class DronesCore {
         if (d == null) {
             d = Drone.fresh(owner, ownerName, type.id());
             if (settings.players().peacekeepingDefault()) {
-                d.setPeacekeeping(true);
+                d.setAttackMode(AttackMode.PEACEKEEPING);
             }
             s.put(d);
         } else {
@@ -1743,46 +1788,61 @@ public final class DronesCore {
         return out;
     }
 
-    // ------------------------------------------------------------------ peacekeeping
+    // ------------------------------------------------------------------ attack mode
 
-    /** True if this drone keeps the peace (its owner's switch, else the server's default for new drones). */
-    public boolean peacekeeping(Drone d) {
-        Boolean own = d.peacekeeping();
-        return own != null ? own : settings.players().peacekeepingDefault();
+    /**
+     * The drone's attack mode (its owner's choice, else the server's default for new drones). Peacekeeping switched
+     * off on this server counts as auto.
+     */
+    public AttackMode mode(Drone d) {
+        AttackMode own = d.attackMode();
+        AttackMode mode = own != null ? own
+                : settings.players().peacekeepingDefault() ? AttackMode.PEACEKEEPING : AttackMode.AUTO;
+        return mode == AttackMode.PEACEKEEPING && !turrets.rules().config().peacekeeping().enabled() ? AttackMode.AUTO : mode;
     }
 
-    /** Switches peacekeeping of the chosen drone (null = the other way round). */
-    public Answer setPeacekeeping(Player p, String typeId, Boolean on) {
+    /** False for drones that never pick an enemy by themselves (healing, shield, teleport): they have no mode. */
+    boolean attacksOnItsOwn(PlayerDrones s, Drone d) {
+        DroneWeapon w = weapon(stats(s, d));
+        return w != null && w.aiming() == DroneWeapon.Aiming.ENEMIES;
+    }
+
+    /** Sets the attack mode of the chosen drone. */
+    public Answer setMode(Player p, String typeId, AttackMode mode) {
         PlayerDrones s = sessions.get(p.getUniqueId());
         if (s == null || !s.ready()) {
             return Answer.no("syncing");
-        }
-        var pk = turrets.rules().config().peacekeeping();
-        if (!pk.enabled()) {
-            return Answer.no("peacekeeping.disabled");
-        }
-        if (!pk.playerCanToggle() && !p.hasPermission(DroneCommand.PERM_ADMIN)) {
-            return Answer.no("peacekeeping.no-toggle");
         }
         Drone d = chosen(s, typeId);
         if (d == null) {
             return Answer.no("locked", "type", String.valueOf(typeId));
         }
-        boolean now = on == null ? !peacekeeping(d) : on;
-        d.setPeacekeeping(now);
+        if (!attacksOnItsOwn(s, d)) {
+            return Answer.no("attack-mode.no-attack", "type", typeName(type(d.typeId())));
+        }
+        var pk = turrets.rules().config().peacekeeping();
+        if (mode == AttackMode.PEACEKEEPING && !pk.enabled()) {
+            return Answer.no("peacekeeping.disabled");
+        }
+        // switching into or out of peacekeeping may be for admins only
+        if ((mode == AttackMode.PEACEKEEPING) != (mode(d) == AttackMode.PEACEKEEPING) && !pk.playerCanToggle()
+                && !p.hasPermission(DroneCommand.PERM_ADMIN)) {
+            return Answer.no("peacekeeping.no-toggle");
+        }
+        d.setAttackMode(mode);
         UnitRuntime rt = runtimes.find(d.id());
         if (rt != null) {
             rt.lock().markStale();
         }
         capture(s);
-        return Answer.ok(now ? "peacekeeping.on" : "peacekeeping.off", "type", typeName(type(d.typeId())));
+        return Answer.ok("attack-mode.set-" + mode.key(), "type", typeName(type(d.typeId())));
     }
 
     /** For the shared peacekeeping rule: a drone that is out and keeps the peace, and where it is. */
     public Optional<tw.sunlittown.turrets.rule.RuleBook.Keeper> keeper(UUID unitId) {
         PlayerDrones s = activeByUnit.get(unitId);
         ActiveDrone a = s == null ? null : s.active();
-        if (a == null || !peacekeeping(a.drone())) {
+        if (a == null || mode(a.drone()) != AttackMode.PEACEKEEPING) {
             return Optional.empty();
         }
         return Optional.of(new tw.sunlittown.turrets.rule.RuleBook.Keeper(pos(a.body().location())));

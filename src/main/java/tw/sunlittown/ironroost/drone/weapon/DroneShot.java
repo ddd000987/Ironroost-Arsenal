@@ -30,6 +30,11 @@ public interface DroneShot {
 
     String typeId();
 
+    /** The weapon id used by this drone, or {@code null} when unknown. */
+    default String weaponId() {
+        return null;
+    }
+
     /** The drone's level. */
     int level();
 

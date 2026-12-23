@@ -194,6 +194,12 @@ public final class GunsCore {
     public GunRegistry registry() { return registry; }
     public GunSettings settings() { return settings; }
     public GunPort port() { return platform.guns(); }
+    /** True if gun wear is switched on ({@code guns.durability.enabled} in config.yml). */
+    public boolean wearEnabled() { return settings.durabilityEnabled(); }
+    /** The max durability of {@code type} as configured now: 0 when wear is off or the gun has none. */
+    public int maxDurability(GunType type) {
+        return !settings.durabilityEnabled() || type == null ? 0 : Math.max(0, type.durability());
+    }
     /** Who counts as a player's friend for friendly fire (the drone friends list), besides towns (plan 5.2). */
     public void friends(java.util.function.BiPredicate<UUID, UUID> friends) {
         firing.friends(friends);
@@ -306,7 +312,7 @@ public final class GunsCore {
         GunSettings next = GunSettings.read(config.getConfigurationSection("guns"), found);
         GunCombatSettings combat = GunCombatSettings.read(config.getConfigurationSection("guns"), bundledHitboxes(), found);
         var packNext = pack.prepare(config.getConfigurationSection("guns.resource-pack"), next.modelMode(), packModels(types),
-                fallbackSounds(types), found);
+                fallbackSounds(types, files.unitCatalog()), found);
         var zoom = tw.sunlittown.ironroost.gun.scope.ZoomSettings.read(config.getConfigurationSection("guns.zoom"), found);
         boolean blockDamage = config.getBoolean("guns.block-damage", false);
         org.bukkit.configuration.ConfigurationSection repairSection = config.getConfigurationSection("guns.repair");
@@ -373,6 +379,10 @@ public final class GunsCore {
      * Default sounds an effect plays when it names none are never silenced.
      */
     static java.util.Set<String> fallbackSounds(Map<String, GunType> types) {
+        return fallbackSounds(types, null);
+    }
+
+    static java.util.Set<String> fallbackSounds(Map<String, GunType> types, tw.sunlittown.ironroost.weapon.UnitCatalog units) {
         java.util.Set<String> out = new java.util.TreeSet<>();
         for (GunType t : types.values()) {
             PackSounds ps = t.part(PackSounds.class);
@@ -391,6 +401,7 @@ public final class GunsCore {
                 }
             }
         }
+        out.addAll(tw.sunlittown.ironroost.gun.pack.UnitSounds.fallbackSounds(units));
         return out;
     }
 
@@ -444,9 +455,10 @@ public final class GunsCore {
             int most = r.stepwise() ? r.roundsPerLoad() : r.magazine();
             for (String code : r.ammo()) {
                 tw.sunlittown.ironroost.ammo.AmmoItem kind = ammo.get(code);
-                if (kind != null && kind.rounds() > most) {
+                long lot = kind == null ? 0 : AmmoLot.of(r, kind).rounds();
+                if (lot > most) {
                     found.add(tw.sunlittown.ironroost.config.ConfigProblems.format(t.file(), "reload.ammo", code,
-                            "one " + code + " item is worth " + kind.rounds() + " rounds, more than "
+                            "one " + code + " item is worth " + lot + " rounds, more than "
                                     + (r.stepwise() ? "one load step (reload.rounds-per-load)" : "the magazine")
                                     + " holds, so this gun can never load it"));
                 }
@@ -492,12 +504,14 @@ public final class GunsCore {
         for (GunType t : types.values()) {
             platform.declarePermission(t.permission(), "Use the " + t.id() + " gun");
         }
-        port().wearLimits(id -> {
-            GunType t = registry.get(id);
-            return t == null ? 0 : t.durability();
+        port().ammoBarSizes(id -> ammoBarMagazine(registry.get(id)));
+        port().loreOnWrite(stack -> {
+            GunType t = registry.get(stack.typeId());
+            return t == null || consumed(t) ? null : gunLore(t, stack.durability());
         });
         // guns in hand follow the new numbers at once (plan V09): magazines cut to size, removed modes changed
         for (GunHolder h : holders.values()) {
+            h.hands().forEach(GunHolder::resetBar);
             Player p = platform.player(h.player());
             if (p != null && h.holding()) {
                 inHandAt(p, h.slot());
@@ -616,11 +630,13 @@ public final class GunsCore {
         reloading.tick(platform.onlinePlayers(), clock.now());
         scoping.tick(platform.onlinePlayers(), clock.now());
         writeBackIdle(clock.now());
+        long now = clock.now();
         for (Player p : platform.onlinePlayers()) {
             GunHolder h = holders.get(p.getUniqueId());
             if (h != null) {
                 for (GunHolder hand : h.hands()) {
                     showState(p, hand);
+                    syncAmmoBar(p, hand, now);
                 }
             }
         }
@@ -1186,6 +1202,33 @@ public final class GunsCore {
         return port().writeBack(p, s);
     }
 
+    /** The magazine size shown on the durability bar for {@code type} (0 = no bar). */
+    int ammoBarMagazine(GunType type) {
+        return settings.ammoBarEnabled() && AmmoBar.hasBar(type) ? type.reload().magazine() : 0;
+    }
+
+    /** Updates the held gun's durability bar live from memory (throttled by {@code guns.ammo-bar}). */
+    private void syncAmmoBar(Player p, GunHolder h, long now) {
+        if (!h.holding()) {
+            return;
+        }
+        GunStack s = h.current();
+        if (s == null) {
+            return;
+        }
+        int mag = ammoBarMagazine(registry.get(h.typeId()));
+        int want = mag > 0 ? AmmoBar.damage(s.magazine(), mag) : 0;
+        if (want == h.shownBarDamage()) {
+            return;
+        }
+        int every = pack.usesPackSounds(p.getUniqueId()) ? settings.ammoBarUpdateTicks() : settings.ammoBarTicksWithoutPack();
+        if (h.shownBarDamage() >= 0 && h.lastBarUpdateTick() != Long.MIN_VALUE && now - h.lastBarUpdateTick() < every) {
+            return;
+        }
+        boolean sent = port().showAmmoBar(p, h.slot(), h.gunId(), s.magazine(), mag);
+        h.shownBarDamage(want, now, sent);
+    }
+
     // ------------------------------------------------------------------ state models (G07b, plan 6.6)
 
     /** The states a gun in hand can show, best first; each is the second custom model data string. */
@@ -1195,11 +1238,14 @@ public final class GunsCore {
 
     /**
      * What the gun in a hand is doing, as its model shows it ({@code guns.resource-pack.state-models}): reloading or
-     * working its action, else aimed, else empty, else carried sprinting (not while firing); "" for none.
+     * working its action, else aimed (with {@code guns.aim-pose} raised, before all others), else empty, else carried sprinting (not while firing); "" for none.
      */
     String stateOf(Player p, GunHolder h, GunType type) {
         if (p.isDead()) {
             return ""; // a kept gun is taken in hand again while its owner is dead
+        }
+        if (h.zooming() && settings.aimPose()) {
+            return ModelMode.RAISED; // also while the action is worked: the arms stay up, so the gun must fit them
         }
         if (h.job() != null) {
             return "reload";
@@ -1236,13 +1282,18 @@ public final class GunsCore {
             return;
         }
         GunType type = registry.get(h.typeId());
-        boolean on = settings.stateModels() && type != null && !consumed(type) && type.item().hasModel();
-        String want = on ? stateOf(p, h, type) : "";
+        boolean usable = type != null && !consumed(type);
+        boolean on = settings.stateModels() && usable && type.item().hasModel();
+        boolean raised = settings.aimPose() && usable && type.item().hasModel() && h.zooming();
+        String want = on ? stateOf(p, h, type) : raised ? ModelMode.RAISED : "";
         String shown = h.shownState();
+        if (shown == null && usable && !MeleeSpec.of(type).enabled()) {
+            port().stillArm(p, h.slot(), h.gunId()); // the left click aims or fires; it is no punch
+        }
         if (shown == null && !on) {
             takeLeftoverStateOff(p, h, type); // a gun that left a hand while showing a state, before the setting went off
-            h.shownState("");
-            return;
+            shown = "";
+            h.shownState(shown);
         }
         if (want.equals(shown)) {
             return;
@@ -1331,7 +1382,8 @@ public final class GunsCore {
 
     /** A new gun item of this type with a full magazine (an admin's give; the shop decides its own in G06). */
     public ItemStack newItem(GunType type) {
-        return port().create(type.newStack(consumed(type) ? stackId(type) : UUID.randomUUID()), look(type));
+        GunStack stack = type.newStack(consumed(type) ? stackId(type) : UUID.randomUUID());
+        return port().create(stack, look(type, stack));
     }
 
     /**
@@ -1360,7 +1412,7 @@ public final class GunsCore {
     /** A read-only picture of a gun for the API and the placeholders (G06). */
     public tw.sunlittown.ironroost.api.GunView view(GunType type, GunStack stack, boolean reloading) {
         int size = type == null ? 0 : type.reload().magazine();
-        int max = type == null ? 0 : type.durability();
+        int max = maxDurability(type);
         return new tw.sunlittown.ironroost.api.GunView(stack.typeId(), stack.gunId(), stack.magazine(), size, stack.ammoId(),
                 stack.mode().key(), max > 0 ? Math.min(max, stack.durability()) : 0, max, reloading);
     }
@@ -1379,17 +1431,23 @@ public final class GunsCore {
         return t == null ? Optional.empty() : Optional.of(new Held(h, t, s, h.slot()));
     }
 
-    /** How a gun item of this type looks (plan 6.6: the model as config.yml's model-mode says). */
+    /** How a gun item of this type looks in the shop (plan 6.6: the model as config.yml's model-mode says). */
     public GunLook look(GunType type) {
-        List<Component> lore = new ArrayList<>();
-        for (String line : type.item().lore()) {
-            lore.add(Lang.noItalic(Lang.parse(line)));
-        }
-        String loreKey = "gun-types." + type.id() + ".lore";
-        if (lore.isEmpty() && !type.settings().contains("item.lore") && lang().has(loreKey)) {
-            lore.add(Lang.noItalic(lang().get(loreKey)));
-        }
-        return new GunLook(name(type), lore, type.item().material(), type.item().model(), settings.modelMode(),
-                GunExplosions.flight(type).stackSize());
+        return look(type, null);
+    }
+
+    /** How a specific gun item looks (with its current durability in the lore when {@code stack} is given). */
+    public GunLook look(GunType type, GunStack stack) {
+        Integer dur = stack == null ? null : stack.durability();
+        return new GunLook(name(type), gunLore(type, dur), type.item().material(), type.item().model(),
+                settings.modelMode(), GunExplosions.flight(type).stackSize());
+    }
+
+    private List<Component> gunLore(GunType type, Integer currentDurability) {
+        return tw.sunlittown.ironroost.text.UnitDescriptions.gun(type, currentDurability, maxDurability(type),
+                firing.settings().damage(), lang(), id -> {
+                    var kind = turrets.ammo().catalog().get(id);
+                    return kind == null ? Component.text(id) : turrets.ammo().name(kind, lang());
+                });
     }
 }

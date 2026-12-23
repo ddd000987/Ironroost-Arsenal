@@ -326,11 +326,11 @@ def turned(point, rotation):
     return x, y, z
 
 
-def held(name, tilt, roll=0):
+def held(name, tilt, roll=0, turn=0, grip=None):
     """Third person: the grip in the hand. Without a tilt the barrel runs down the arm; 72 is level for an idle arm."""
-    y, z = GRIPS[name]
-    x, y, z = turned((0, (y - 8) * THIRD_SCALE, (z - 8) * THIRD_SCALE), (tilt, 0, roll))
-    return pose([tilt, 0, roll], [-x, .6 - y, -.5 - z], THIRD_SCALE)
+    y, z = grip or GRIPS[name]
+    x, y, z = turned((0, (y - 8) * THIRD_SCALE, (z - 8) * THIRD_SCALE), (tilt, turn, roll))
+    return pose([tilt, turn, roll], [-x, .6 - y, -.5 - z], THIRD_SCALE)
 
 
 def fitted(name, turn, size=15, largest=1.3):
@@ -379,6 +379,9 @@ def state_poses(name, state):
     """First and third person pose of one state."""
     if state == "aim":  # the sights come to the middle of the screen, a little closer
         return (pose([0, 0, 0], [-HAND_X, HAND_Y - (SIGHTS[name] - 8) * .75 - .15, 1.5], .75), held(name, 76))
+    if state == "raised":  # aiming with both arms out: only what others (and F5) see differs, the player's own view doesn't
+        return pose([0, 0, 0], [-1, 2.5, -1], .7), held(name, RAISED_TILT, 0, RAISED_TURN,
+                                                                 RAISED_GRIPS.get(name))
     if state == "reload":  # the gun tips up and rolls towards the player, as if the magazine well were turned to them
         return pose([28, -12, -32], [-2.5, 1.5, -1], .7), held(name, 96, -20)
     if state == "empty":  # a little lower and canted, the way someone looks at a gun that just clicked
@@ -386,9 +389,17 @@ def state_poses(name, state):
     return pose([-32, 38, 12], [1, 0, 0], .7), held(name, 25)  # sprint: the muzzle points down and across the body
 
 
+# Aiming with guns.aim-pose: the player holds the gun out in front with both hands, the game's own pose for a loaded
+# crossbow. The server makes it with an unseen crossbow in the other hand, so the arm with the gun is the supporting one:
+# 1.5 radians up and .6 inwards (AnimationUtils.animateCrossbowHold, 26.4.1). Undoing both points the barrel ahead.
+RAISED_TILT, RAISED_TURN = 90 - math.degrees(1.5), -math.degrees(.6)
+# The launcher is carried by its tube, further back than its grip: its rear end would otherwise go through the head.
+RAISED_GRIPS = {"rocket-launcher": (8, 13)}
+
+
 # Which guns get which state models: every gun that stays in the hand (not the ones used up when thrown or used);
 # the knife only runs (it has no magazine to reload or empty and no scope).
-STATE_MODELS = {name: ["reload", "aim", "empty", "sprint"]
+STATE_MODELS = {name: ["reload", "aim", "raised", "empty", "sprint"]
                 for name in ("rifle", "pistol", "smg", "shotgun", "sniper", "lmg", "rocket-launcher", "revolver",
                              "marksman-rifle")}
 STATE_MODELS["knife"] = ["sprint"]

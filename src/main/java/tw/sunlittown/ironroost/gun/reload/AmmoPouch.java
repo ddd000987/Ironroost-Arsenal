@@ -12,6 +12,11 @@ public interface AmmoPouch {
     /** How many items of this kind the player carries (main inventory and off hand). */
     long count(Player p, AmmoItem kind);
 
+    /** True if the player carries an infinite ammo box: their guns reload without taking ammo items. */
+    default boolean infiniteBox(Player p) {
+        return false;
+    }
+
     /** Takes up to {@code max} items of this kind; returns how many were taken. */
     long take(Player p, AmmoItem kind, long max);
 

@@ -22,11 +22,11 @@ import java.util.UUID;
 public final class DroneCommand implements TabExecutor {
 
     public static final List<String> SUBCOMMANDS = List.of("help", "menu", "activate", "deactivate", "park", "move", "load",
-            "unload", "info", "trust", "untrust", "trusted", "target", "peacekeeping", "shop", "buy", "upgrade", "repair",
+            "unload", "info", "trust", "untrust", "trusted", "target", "mode", "shop", "buy", "upgrade", "repair",
             "unlock", "lock", "setlevel", "group", "list", "prune", "controller");
     /** Subcommands for players' own drones (each needs ironroost.drone.use). */
     static final List<String> PLAYER_SUBS = List.of("menu", "activate", "deactivate", "park", "move", "load", "unload", "info",
-            "trust", "untrust", "trusted", "target", "peacekeeping", "shop", "buy", "upgrade", "repair");
+            "trust", "untrust", "trusted", "target", "mode", "shop", "buy", "upgrade", "repair");
     /** The subcommands help and tab completion offer (to those who may use them); menus do the rest for players. */
     static final List<String> SHOWN = List.of("lock", "setlevel", "group", "list", "prune", "controller");
     public static final String PERM_UNLOCK = "ironroost.drone.command.unlock";
@@ -101,7 +101,7 @@ public final class DroneCommand implements TabExecutor {
             case "buy" -> type == null ? null : drones.buy(p, type);
             case "upgrade" -> drones.upgrade(p, type);
             case "repair" -> drones.repair(p, type);
-            case "peacekeeping" -> peacekeeping(p, rest);
+            case "mode" -> mode(p, rest);
             case "" -> {
                 drones.menus().openInUse(p);
                 yield DronesCore.Answer.ok("none", new Object[0]);
@@ -151,21 +151,13 @@ public final class DroneCommand implements TabExecutor {
         return drones.setTarget(p, rest.length > 2 ? rest[2] : null, c, v.equals("on"));
     }
 
-    /** /ir drone peacekeeping [on|off] [type]: without on or off it switches. */
-    private DronesCore.Answer peacekeeping(Player p, String[] rest) {
-        Boolean on = null;
-        String type = null;
-        for (String a : rest) {
-            String v = a.toLowerCase(Locale.ROOT);
-            if (v.equals("on")) {
-                on = true;
-            } else if (v.equals("off")) {
-                on = false;
-            } else {
-                type = a;
-            }
+    /** /ir drone mode [type] &lt;auto|peacekeeping|guard&gt;. */
+    private DronesCore.Answer mode(Player p, String[] rest) {
+        if (rest.length < 1 || rest.length > 2) {
+            return null;
         }
-        return drones.setPeacekeeping(p, type, on);
+        AttackMode mode = AttackMode.parse(rest[rest.length - 1]);
+        return mode == null ? null : drones.setMode(p, rest.length == 2 ? rest[0] : null, mode);
     }
 
     private void trusted(Player p) {
@@ -203,9 +195,9 @@ public final class DroneCommand implements TabExecutor {
             int max = type == null ? d.level() : type.def().maxLevel(s.group());
             lang().send(to, "drone.info-line", "type", type == null ? d.typeId() : drones.typeName(type),
                     "level", d.level(), "max_level", max, "health", (long) Math.ceil(d.health(drones.maxHealth(s, d))),
-                    "max", (long) drones.maxHealth(s, d), "ammo", d.ammo().total(), "capacity", drones.capacity(s, d),
+                    "max", (long) drones.maxHealth(s, d), "ammo", drones.ammoShown(d), "capacity", drones.capacity(s, d),
                     "state", lang().get(out ? "drone.state-out" : d.unlocked() ? "drone.state-ready" : "drone.state-locked"),
-                    "peace", lang().get(drones.peacekeeping(d) ? "drone.info-peace-on" : "drone.info-peace-off"));
+                    "mode", lang().get("drone.attack-mode." + drones.mode(d).key()));
         }
     }
 
@@ -335,10 +327,13 @@ public final class DroneCommand implements TabExecutor {
                     out.addAll(drones.types().keySet());
                 }
             }
-            case "peacekeeping" -> {
+            case "mode" -> {
+                if (args.length == 2 || args.length == 3 && AttackMode.parse(args[1]) == null) {
+                    for (AttackMode m : AttackMode.values()) {
+                        out.add(m.key());
+                    }
+                }
                 if (args.length == 2) {
-                    out.addAll(List.of("on", "off"));
-                } else if (args.length == 3) {
                     out.addAll(drones.types().keySet());
                 }
             }

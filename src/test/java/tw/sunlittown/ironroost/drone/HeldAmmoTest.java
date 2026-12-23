@@ -1,7 +1,9 @@
 package tw.sunlittown.ironroost.drone;
 
+import tw.sunlittown.turrets.testkit.LegacyAmmo;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.DragType;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tw.sunlittown.turrets.listener.TurretListener;
@@ -25,6 +27,11 @@ class HeldAmmoTest {
 
     @TempDir
     Path dir;
+
+    @BeforeEach
+    void legacyAmmo() {
+        LegacyAmmo.install(dir);
+    }
 
     private static void sql(DroneWorld w, String statement) throws SQLException {
         w.core.storage().database().transaction(c -> {

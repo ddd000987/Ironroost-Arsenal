@@ -35,6 +35,16 @@ public final class LockState {
         return targets.isEmpty();
     }
 
+    /** The best target, or null; unlike {@link #targets()} it makes no copy. */
+    public LivingEntity first() {
+        return targets.isEmpty() ? null : targets.getFirst();
+    }
+
+    /** True if this entity is one of the targets. */
+    public boolean holds(LivingEntity e) {
+        return targets.contains(e);
+    }
+
     /** Locks onto new targets, found by a scan at this tick. */
     public void lock(List<LivingEntity> found, long tick) {
         targets.clear();

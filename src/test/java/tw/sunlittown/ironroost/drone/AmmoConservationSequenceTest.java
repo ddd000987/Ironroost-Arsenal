@@ -1,5 +1,6 @@
 package tw.sunlittown.ironroost.drone;
 
+import tw.sunlittown.turrets.testkit.LegacyAmmo;
 import org.bukkit.entity.Zombie;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.DragType;
@@ -81,6 +82,7 @@ class AmmoConservationSequenceTest {
         Run(Path dir, long seed) {
             this.seed = seed;
             this.random = new SplittableRandom(seed);
+            LegacyAmmo.install(dir);
             w = new DroneWorld(dir);
             p = w.join("Pilot");
             droneId = w.unlock(p).id();

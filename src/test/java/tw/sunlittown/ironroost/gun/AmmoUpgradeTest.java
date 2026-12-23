@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class AmmoUpgradeTest {
 
-    static final List<String> GUN_KINDS = List.of("pistol-round", "rifle-round", "shotgun-shell", "sniper-round", "rocket");
+    static final List<String> GUN_KINDS = List.of("pistol-round", "rifle-round", "shotgun-shell", "rocket");
 
     @TempDir
     Path dir;
@@ -114,7 +114,7 @@ class AmmoUpgradeTest {
         assertEquals(0, r.memory().magazine(), "nothing to load it with");
         assertEquals(0, r.item().magazine());
 
-        r.ammo("light", 5); // a kind it doesn't take: still nothing
+        r.ammo("energy-cell", 5); // a kind it doesn't take: still nothing
         r.reloadKey();
         r.ticks(80);
         assertEquals(0, r.memory().magazine());

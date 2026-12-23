@@ -1,5 +1,7 @@
 package tw.sunlittown.turrets.ammo;
 
+import tw.sunlittown.turrets.testkit.LegacyAmmo;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tw.sunlittown.ironroost.ammo.AmmoItem;
@@ -23,6 +25,11 @@ class AmmoRateChangeTest {
 
     @TempDir
     Path dir;
+
+    @BeforeEach
+    void legacyAmmo() {
+        LegacyAmmo.install(dir);
+    }
     final BlockPos at = TestCore.pos(0, 64, 0);
 
     private static void setShellRounds(Path dir, long rounds) throws Exception {

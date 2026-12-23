@@ -10,6 +10,7 @@ import tw.sunlittown.turrets.combat.CombatHooks;
 import tw.sunlittown.turrets.combat.FireContext;
 import tw.sunlittown.turrets.config.Merge;
 import tw.sunlittown.turrets.health.TurretHealth;
+import tw.sunlittown.turrets.model.Facing;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.platform.Platform;
 import tw.sunlittown.turrets.platform.Visuals;
@@ -24,16 +25,17 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BiFunction;
 
 /**
- * The turning part on top of a turret (an item shown with a Display entity): it turns to face what the turret
- * shoots at, and can slowly spin while idle. Switched off with config.yml {@code animations.enabled}, or per
- * type with {@code head.enabled}.
+ * The turning part on top of a turret (an item shown with a Display entity): it follows the target the turret is
+ * locked on, and with none it turns back to the turret's {@link Facing} and sweeps around it. Switched off with
+ * config.yml {@code animations.enabled}, or per type with {@code head.enabled}.
  */
 public final class TurretHeads {
 
-    public record Config(boolean enabled, int turnTicks, double idleSpinPerSecond, double idleAfterSeconds,
-                         double siegePitch) {
+    public record Config(boolean enabled, int turnTicks, double idleAfterSeconds, double siegePitch,
+                         double sweepDegrees, double sweepSeconds) {
     }
 
     /** The head item of each attack when a type file doesn't name one. */
@@ -47,8 +49,14 @@ public final class TurretHeads {
             "healing", "GOLDEN_APPLE",
             "slowness", "BLUE_ICE");
 
-    static final float IDLE_SCAN_AMPLITUDE_DEGREES = 15f;
-    static final double IDLE_SCAN_STEP_RADIANS = Math.PI / 3.0;
+    /** Ticks between two looks at a locked target; also the least time between two turns towards it. */
+    static final int TRACK_TICKS = 3;
+    /** Ticks between two steps of the idle sweep (a multiple of {@link #TRACK_TICKS}). */
+    static final int SWEEP_TICKS = 6;
+    /** Ticks the head takes to turn back to its facing. */
+    static final int RETURN_TICKS = 10;
+    /** Smaller turns than this aren't sent. */
+    static final float MIN_TURN_DEGREES = 1f;
     static final float DEFAULT_RECOIL = 0.08f;
     static final float SIEGE_RECOIL = 0.12f;
     /** The longest a head moves back after a shot before it returns, also with a slower {@code turn-ticks}. */
@@ -71,11 +79,12 @@ public final class TurretHeads {
     private Map<String, Visuals.HeadStyle> styles = Map.of();
     private HealthView defaultHealth = HealthView.DEFAULT;
     private Map<String, HealthView> healthByType = Map.of();
-    private final Map<UUID, Long> lastAim = new HashMap<>();
-    private final Map<UUID, Float> yaw = new HashMap<>();
-    private final Map<UUID, Float> pitch = new HashMap<>();
-    private final Map<UUID, Float> anchorYaw = new HashMap<>();
-    private final Map<UUID, Integer> scanStep = new HashMap<>();
+    /** Where every shown head points. */
+    private final Map<UUID, HeadPose> poses = new HashMap<>();
+    /** Ticks counted by {@link #tick()}. */
+    private long ticks;
+    /** A turret's locked target: the preferred one while it is still locked, else the first; null for none. */
+    private BiFunction<Turret, LivingEntity, LivingEntity> locks = (turret, preferred) -> null;
     /** Heads pushed back by a shot, and the ticks until each one returns. */
     private final Map<UUID, Integer> recoiling = new HashMap<>();
 
@@ -85,11 +94,7 @@ public final class TurretHeads {
         this.types = types;
         service.forgetListeners.add(t -> {
             platform.visuals().forgetTurret(t.id(), t.pos());
-            lastAim.remove(t.id());
-            yaw.remove(t.id());
-            pitch.remove(t.id());
-            anchorYaw.remove(t.id());
-            scanStep.remove(t.id());
+            poses.remove(t.id());
             recoiling.remove(t.id());
         });
     }
@@ -118,9 +123,10 @@ public final class TurretHeads {
         String w = "config.yml animations";
         config = new Config(s.getBoolean("enabled", true),
                 (int) Merge.clamp(s, "turn-ticks", 4, 0, 59, problems, w),
-                Merge.clamp(s, "idle-spin-degrees-per-second", 0, -720, 720, problems, w),
                 Merge.clamp(s, "idle-after-seconds", 3, 0, 3600, problems, w),
-                Merge.clamp(s, "siege-pitch", -35, -90, 90, problems, w));
+                Merge.clamp(s, "siege-pitch", -35, -90, 90, problems, w),
+                Merge.clamp(s, "sweep-degrees", 90, 0, 360, problems, w),
+                Merge.clamp(s, "sweep-seconds", 8, 1, 600, problems, w));
         ConfigurationSection health = file.getConfigurationSection("health");
         boolean globalHealthEnabled = health == null || health.getBoolean("enabled", true);
         double globalDefaultMax = health == null ? 40.0 : Math.max(1.0, health.getDouble("default-max-health", 40.0));
@@ -158,10 +164,7 @@ public final class TurretHeads {
         styles = Map.copyOf(m);
         healthByType = Map.copyOf(hm);
         platform.visuals().removeAllHeads();
-        yaw.clear();
-        pitch.clear();
-        anchorYaw.clear();
-        scanStep.clear();
+        poses.clear();
         recoiling.clear();
     }
 
@@ -224,19 +227,90 @@ public final class TurretHeads {
         return new Aim(y, p, Math.sqrt(dx * dx + dy * dy + dz * dz));
     }
 
+    /** Where the heads look up what their turrets are locked on. */
+    public void follow(BiFunction<Turret, LivingEntity, LivingEntity> locks) {
+        this.locks = locks;
+    }
+
+    /** A shot: turns to the target at once, with the kick. */
     void aimAt(Turret t, Location from, LivingEntity target, boolean lob) {
         Aim aim = aim(from, target, lob);
         if (aim == null) {
             return;
         }
-        float y = aim.yaw(), p = aim.pitch();
-        yaw.put(t.id(), y);
-        pitch.put(t.id(), p);
-        anchorYaw.put(t.id(), y);
-        scanStep.remove(t.id());
+        HeadPose h = pose(t);
+        engage(h, target);
+        h.yaw = aim.yaw();
+        h.pitch = aim.pitch();
         recoiling.put(t.id(), recoilTicks());
-        lastAim.put(t.id(), platform.nowMillis());
-        platform.visuals().aim(t.id(), y, p, config.turnTicks(), lob ? SIEGE_RECOIL : DEFAULT_RECOIL);
+        platform.visuals().aim(t.id(), h.yaw, h.pitch, config.turnTicks(), lob ? SIEGE_RECOIL : DEFAULT_RECOIL);
+    }
+
+    private HeadPose pose(Turret t) {
+        HeadPose h = poses.get(t.id());
+        if (h == null) {
+            h = new HeadPose(t);
+            h.yaw = wrapYaw(Facing.of(t));
+            h.sweepStart = ticks - h.offset % Math.max(1, Math.round(config.sweepSeconds() * 20));
+            poses.put(t.id(), h);
+        }
+        h.turret = t;
+        return h;
+    }
+
+    private void engage(HeadPose h, LivingEntity target) {
+        h.focus = target;
+        h.engaged = true;
+        h.targetSeenAt = platform.nowMillis();
+    }
+
+    /** Follows the locked target; without one, turns back to the facing after a while and then sweeps around it. */
+    private void move(HeadPose h, boolean sweepStep) {
+        Turret t = h.turret;
+        LivingEntity target = locks.apply(t, h.focus);
+        if (target != null && !target.isDead()) {
+            TurretType type = types.get(t.typeId());
+            Aim aim = type == null ? null : aim(platform.worlds().muzzle(t.pos(), type.muzzleHeight()), target,
+                    "siege".equals(type.attack()));
+            if (aim != null) {
+                engage(h, target);
+                turn(h, aim.yaw(), aim.pitch(), config.turnTicks());
+            }
+            return;
+        }
+        h.focus = null;
+        if (h.engaged) {
+            if (platform.nowMillis() - h.targetSeenAt < config.idleAfterSeconds() * 1000) {
+                return;
+            }
+            int back = config.turnTicks() == 0 ? 0 : Math.max(RETURN_TICKS, config.turnTicks());
+            if (turn(h, wrapYaw(Facing.of(t)), 0f, back)) {
+                h.engaged = false;
+                h.sweepStart = ticks + back;
+            }
+            return;
+        }
+        if (!sweepStep || config.sweepDegrees() <= 0 || ticks < h.sweepStart) {
+            return;
+        }
+        // where it should be when this step's turn ends
+        double phase = (ticks + SWEEP_TICKS - h.sweepStart) / (config.sweepSeconds() * 20);
+        float swept = (float) (config.sweepDegrees() / 2 * Math.sin(2 * Math.PI * phase));
+        turn(h, wrapYaw(Facing.of(t) + swept), 0f, SWEEP_TICKS);
+    }
+
+    /** Sends a turn worth seeing to whoever can see it. False if it still has to be sent. */
+    private boolean turn(HeadPose h, float yaw, float pitch, int overTicks) {
+        if (Math.abs(wrapYaw(yaw - h.yaw)) < MIN_TURN_DEGREES && Math.abs(pitch - h.pitch) < MIN_TURN_DEGREES) {
+            return true;
+        }
+        if (!platform.visuals().watched(h.turret.id())) {
+            return false;
+        }
+        h.yaw = yaw;
+        h.pitch = pitch;
+        platform.visuals().aim(h.turret.id(), yaw, pitch, overTicks, 0f);
+        return true;
     }
 
     /** True while the turret's head is pushed back by a shot. */
@@ -248,8 +322,25 @@ public final class TurretHeads {
         return Math.max(1, Math.min(config.turnTicks(), RECOIL_TICKS));
     }
 
-    /** Lets heads pushed back by a shot return, still facing the target. Run every tick, before the turrets fire. */
+    /**
+     * Lets heads pushed back by a shot return, still facing the target, and moves the others (each only every few
+     * ticks, spread over different ticks). Run every tick, before the turrets fire.
+     */
     public void tick() {
+        ticks++;
+        endKicks();
+        if (config == null || !config.enabled()) {
+            return;
+        }
+        for (HeadPose h : poses.values()) {
+            long slot = ticks + h.offset;
+            if (slot % TRACK_TICKS == 0 && !recoiling.containsKey(h.turret.id())) {
+                move(h, slot % SWEEP_TICKS == 0);
+            }
+        }
+    }
+
+    private void endKicks() {
         if (recoiling.isEmpty()) {
             return;
         }
@@ -263,41 +354,32 @@ public final class TurretHeads {
         int ticks = Math.max(recoilTicks(), config.turnTicks() - recoilTicks()); // a slow turn still ends on time
         for (UUID id : returning) {
             recoiling.remove(id);
-            platform.visuals().aim(id, yaw.getOrDefault(id, 0f), pitch.getOrDefault(id, 0f), ticks, 0f);
+            HeadPose h = poses.get(id);
+            if (h != null) {
+                platform.visuals().aim(id, h.yaw, h.pitch, ticks, 0f);
+            }
         }
     }
 
-    /** Puts heads on loaded turrets that lack one and spins or gently scans idle ones. Run once a second. */
+    /** Puts heads on loaded turrets that lack one. Run once a second. */
     public void upkeep() {
         if (config == null || !config.enabled()) {
             return;
         }
-        long now = platform.nowMillis();
+        poses.values().removeIf(h -> turrets.byId(h.turret.id()) == null);
         for (Turret t : turrets.all()) {
             TurretType type = types.get(t.typeId());
             Visuals.HeadStyle style = style(type);
             if (style == null || !platform.worlds().isLoaded(t.pos())) {
+                poses.remove(t.id());
                 continue;
             }
-            platform.visuals().head(t.id(), t.pos(), style);
-            Long last = lastAim.get(t.id());
-            boolean idle = last == null || now - last >= config.idleAfterSeconds() * 1000;
-            if (idle) {
-                recoiling.remove(t.id());
-                if (config.idleSpinPerSecond() != 0) {
-                    float y = wrapYaw(yaw.getOrDefault(t.id(), 0f) + (float) config.idleSpinPerSecond());
-                    yaw.put(t.id(), y);
-                    pitch.put(t.id(), 0f);
-                    platform.visuals().aim(t.id(), y, 0f, 20, 0f);
-                } else {
-                    int step = scanStep.getOrDefault(t.id(), 0) + 1;
-                    scanStep.put(t.id(), step);
-                    float center = anchorYaw.getOrDefault(t.id(), yaw.getOrDefault(t.id(), 0f));
-                    float y = wrapYaw(center + (float) (Math.sin(step * IDLE_SCAN_STEP_RADIANS) * IDLE_SCAN_AMPLITUDE_DEGREES));
-                    yaw.put(t.id(), y);
-                    pitch.put(t.id(), 0f);
-                    platform.visuals().aim(t.id(), y, 0f, 20, 0f);
-                }
+            float facing = Facing.of(t);
+            boolean made = platform.visuals().head(t.id(), t.pos(), style, facing);
+            HeadPose h = pose(t);
+            if (made) { // new entities point where the turret faces
+                h.yaw = wrapYaw(facing);
+                h.pitch = 0f;
             }
             lowHealthSmoke(t, type, style);
         }
@@ -337,6 +419,7 @@ public final class TurretHeads {
 
     public void clear() {
         recoiling.clear();
+        poses.clear();
         platform.visuals().removeAllHeads();
     }
 }

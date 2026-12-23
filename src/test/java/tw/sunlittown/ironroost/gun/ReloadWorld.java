@@ -40,7 +40,7 @@ final class ReloadWorld {
             shoot: {mode: semi, delay-between-shots: 0, projectile-speed: 100, projectile: {range: 10, trail: ""}}
             reload:
               magazine: 5
-              ammo: [sniper-round]
+              ammo: [rocket]
               duration-ticks: 10
             action: {type: lever, open-ticks: 4, close-ticks: 4}
             """;

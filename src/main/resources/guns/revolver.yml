@@ -71,7 +71,7 @@ effects:
   reload-finish:
     sounds: ["block.vault.close_shutter 0.5 1.6"]
     pack-sounds: ["ironroost:gun.revolver.reload-finish 1.0 1.0"]
-durability: 0
+durability: 1000
 shop:
   enabled: true
   amount: 1

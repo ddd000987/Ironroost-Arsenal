@@ -1,5 +1,6 @@
 package tw.sunlittown.ironroost.drone;
 
+import tw.sunlittown.turrets.testkit.LegacyAmmo;
 import org.bukkit.entity.Zombie;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageModifier;
@@ -27,6 +28,7 @@ class CombatRulesDroneTest {
 
     @BeforeEach
     void setUp() {
+        LegacyAmmo.install(dir);
         w = new DroneWorld(dir);
         p = w.join("Pilot");
     }

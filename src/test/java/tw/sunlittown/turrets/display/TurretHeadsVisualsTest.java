@@ -30,7 +30,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-/** Bundled turret head custom model data, overrides, recoil recovery and subtle idle scan. */
+/** Bundled turret head custom model data, overrides, recoil recovery and the turn back afterwards. */
 class TurretHeadsVisualsTest {
 
     @TempDir
@@ -88,7 +88,7 @@ class TurretHeadsVisualsTest {
     }
 
     @Test
-    void recoilRecoversOnUpkeepAndIdleScanPreservesTracking() {
+    void recoilRecoversAndTheHeadTurnsBackWhenIdle() {
         AtomicLong now = new AtomicLong(10_000L);
         RecordingVisuals visuals = new RecordingVisuals();
         WorldBridge worlds = mock(WorldBridge.class);
@@ -118,7 +118,6 @@ class TurretHeadsVisualsTest {
             YamlConfiguration cfg = new YamlConfiguration();
             cfg.set("animations.enabled", true);
             cfg.set("animations.turn-ticks", 4);
-            cfg.set("animations.idle-spin-degrees-per-second", 0);
             cfg.set("animations.idle-after-seconds", 3);
             heads.load(cfg, List.of(burst), new ArrayList<>());
 
@@ -170,20 +169,21 @@ class TurretHeadsVisualsTest {
 
             // 2s later (still < 3s): holds steady without redundant recoil recovery
             now.addAndGet(2000L);
-            tick(heads, 1);
+            tick(heads, TurretHeads.SWEEP_TICKS);
             heads.upkeep();
             assertEquals(2, visuals.aims.size());
 
-            // 3s after last shot: subtle idle scan begins around anchor yaw with 0 recoil
+            // 3s after last shot: turns back to the facing, level, with no recoil
             now.addAndGet(1000L);
-            heads.upkeep();
+            tick(heads, TurretHeads.TRACK_TICKS);
             assertEquals(3, visuals.aims.size());
-            AimCall scan1 = visuals.aims.getLast();
-            assertEquals(0f, scan1.pitch(), 1e-5f);
-            assertEquals(0f, scan1.recoil(), 1e-5f);
-            assertTrue(Math.abs(scan1.yaw()) > 1f && Math.abs(scan1.yaw()) <= TurretHeads.IDLE_SCAN_AMPLITUDE_DEGREES + 0.01f);
+            AimCall back = visuals.aims.getLast();
+            assertEquals(0f, back.yaw(), 1e-5f);
+            assertEquals(0f, back.pitch(), 1e-5f);
+            assertEquals(0f, back.recoil(), 1e-5f);
+            assertEquals(TurretHeads.RETURN_TICKS, back.turnTicks());
 
-            // firing again immediately overrides idle scan and tracks the new target
+            // firing again immediately overrides the idle head and tracks the new target
             when(target.getLocation()).thenReturn(new Location(Mocks.WORLD, -9.5, 65.3, 0.5));
             heads.aimAt(turret, muzzle, target, true);
             AimCall siegeShot = visuals.aims.getLast();
@@ -262,7 +262,7 @@ class TurretHeadsVisualsTest {
         @Override public void particle(Location at, String particle, int count, double spread) { }
         @Override public void sound(Location at, String sound, float volume, float pitch) { }
         @Override public void number(Location at, Component text, NumberStyle style, Collection<? extends Player> viewers) { }
-        @Override public void head(UUID turret, BlockPos pos, HeadStyle style) { }
+        @Override public boolean head(UUID turret, BlockPos pos, HeadStyle style, float facing) { return false; }
         @Override public void aim(UUID turret, float yaw, float pitch, int turnTicks) { aim(turret, yaw, pitch, turnTicks, 0f); }
         @Override public void aim(UUID turret, float yaw, float pitch, int turnTicks, float recoil) { aims.add(new AimCall(turret, yaw, pitch, turnTicks, recoil)); }
         @Override public void removeHead(UUID turret) { }

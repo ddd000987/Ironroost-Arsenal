@@ -155,7 +155,7 @@ class PackSoundsBothTest {
     @Test
     void theBundledFallbackSoundsAreTheRareOnes() {
         GunWorld w = start("delivery: none");
-        Set<String> used = GunsCore.fallbackSounds(w.guns().registry().all());
+        Set<String> used = GunsCore.fallbackSounds(w.guns().registry().all(), w.core.catalog());
         assertEquals(new TreeSet<>(PackBuilder.RARE_FALLBACKS), used);
     }
 
@@ -168,17 +168,21 @@ class PackSoundsBothTest {
                   ammo: none
                 effects:
                   shoot:
-                    sounds: ["entity.zombie.attack_iron_door 1 1"]
+                    sounds: ["block.vault.open_shutter 1 1"]
                     pack-sounds: []
                 """}));
         assertTrue(w.guns().pack().bothSounds());
         assertEquals(Set.of(), GunsCore.fallbackSounds(w.guns().registry().all()));
-        assertNull(w.guns().pack().built().entries().get(PackBuilder.MUTE_FILE),
-                "empty pack-sounds must not mark its vanilla fallback for muting");
+        byte[] mute = w.guns().pack().built().entries().get(PackBuilder.MUTE_FILE);
+        if (mute != null) {
+            JsonObject json = JsonParser.parseString(new String(mute, StandardCharsets.UTF_8)).getAsJsonObject();
+            assertFalse(json.has("block.vault.open_shutter"),
+                    "empty pack-sounds must not mark its vanilla fallback for muting");
+        }
         GunType gun = w.type("empty-pack");
         w.platform.visuals.sounds.clear();
         w.guns().sound(gun, "shoot", new Location(Mocks.WORLD, 1, 64, 1), gun.part(ShotEffects.class).shoot());
-        assertEquals(List.of("minecraft:entity.zombie.attack_iron_door"), w.platform.visuals.sounds);
+        assertEquals(List.of("minecraft:block.vault.open_shutter"), w.platform.visuals.sounds);
     }
 
     @Test
@@ -191,7 +195,7 @@ class PackSoundsBothTest {
                           ammo: none
                         effects:
                           shoot:
-                            sounds: ["entity.zombie.attack_iron_door 1 1"]
+                            sounds: ["block.vault.open_shutter 1 1"]
                             pack-sounds: []
                         """},
                 new String[] {"packed.yml", """
@@ -201,14 +205,15 @@ class PackSoundsBothTest {
                           ammo: none
                         effects:
                           shoot:
-                            sounds: ["entity.wither.shoot 1 1"]
+                            sounds: ["block.vault.close_shutter 1 1"]
                             pack-sounds: ["ironroost:gun.rifle.shoot 1 1"]
                         """}));
-        assertEquals(Set.of("minecraft:entity.wither.shoot"), GunsCore.fallbackSounds(w.guns().registry().all()));
+        assertEquals(Set.of("minecraft:block.vault.close_shutter"), GunsCore.fallbackSounds(w.guns().registry().all()));
         byte[] mute = w.guns().pack().built().entries().get(PackBuilder.MUTE_FILE);
         assertNotNull(mute);
         JsonObject json = JsonParser.parseString(new String(mute, StandardCharsets.UTF_8)).getAsJsonObject();
-        assertEquals(Set.of("entity.wither.shoot"), json.keySet());
+        assertTrue(json.has("block.vault.close_shutter"));
+        assertFalse(json.has("block.vault.open_shutter"));
     }
 
     /** {@link PackWorld} with one extra gun file. */

@@ -75,7 +75,7 @@ class WeaponMatrixGunTest {
             YamlConfiguration y = YamlConfiguration.loadConfiguration(new InputStreamReader(
                     resource("lang/" + lang + ".yml"), StandardCharsets.UTF_8));
             assertTrue(y.isString("gun-types." + id + ".name"), lang + " names " + id);
-            assertTrue(y.isString("gun-types." + id + ".lore"), lang + " describes " + id);
+            assertTrue(y.isList("gun-types." + id + ".lore"), lang + " describes " + id);
         }
         assertTrue(b.guns().shop().guns().containsKey(id), id + " is in the gun shop");
     }

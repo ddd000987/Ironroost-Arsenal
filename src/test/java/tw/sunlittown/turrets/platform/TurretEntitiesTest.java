@@ -155,7 +155,7 @@ class TurretEntitiesTest {
         valid.get(inWorld.get(1)).set(false);
         bukkit.when(() -> Bukkit.getWorld("world")).thenReturn(null);
 
-        visuals.head(turret, pos, head);
+        visuals.head(turret, pos, head, 0f);
 
         assertEquals(0, standing());
     }
@@ -292,7 +292,7 @@ class TurretEntitiesTest {
 
     private void show(BukkitVisuals visuals) {
         visuals.showHead(turret, pos, new Location(world, 10.5, 65.3, -2.5), head,
-                mock(ItemStack.class), mock(ItemStack.class), null);
+                mock(ItemStack.class), mock(ItemStack.class), null, 0f);
     }
 
     private TextDisplay text(TurretEntities entities, UUID id) {

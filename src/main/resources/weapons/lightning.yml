@@ -19,13 +19,13 @@ targeting:
 ammo:
   required: true
   items:
-    - energy
+    - energy-cell
   # Rounds one discharge uses
-  rounds-per-shot: 1
+  rounds-per-shot: 2
 
 effects:
   particle: NONE
-  shoot-sound: "minecraft:entity.lightning_bolt.thunder"
+  shoot-sound: "minecraft:entity.illusioner.prepare_blindness"
   shoot-volume: 0.5
   shoot-pitch: 1.5
   hit-sound: ""
@@ -49,7 +49,7 @@ lightning:
   blast:
     particle: EXPLOSION
     particle-count: 2
-    sound: "minecraft:entity.generic.explode"
+    sound: "minecraft:entity.dragon_fireball.explode"
     volume: 0.8
     pitch: 1.2
   # A player target really hit may also get these effects

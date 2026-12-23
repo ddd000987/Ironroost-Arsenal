@@ -22,18 +22,18 @@ targeting:
 ammo:
   required: true
   items:
-    - energy
+    - energy-cell
   rounds-per-shot: 1
 
 effects:
   particle: END_ROD
   particle-spacing: 0.4
-  shoot-sound: "minecraft:entity.guardian.death"
+  shoot-sound: "minecraft:entity.illusioner.cast_spell"
   shoot-volume: 0.6
-  shoot-pitch: 2.0
-  hit-sound: ""
-  hit-volume: 0.6
-  hit-pitch: 1.2
+  shoot-pitch: 1.8
+  hit-sound: "minecraft:entity.illusioner.cast_spell"
+  hit-volume: 0.5
+  hit-pitch: 2.0
 
 laser:
   # Pushes a target that was really hit away from the drone (0 = no push). A level may set its own knockback

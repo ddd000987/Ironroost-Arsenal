@@ -55,6 +55,11 @@ final class BukkitVisuals implements EntityActions, Visuals {
     private final Map<UUID, Float> baseYaws = new ConcurrentHashMap<>();
     private final Set<UUID> temporary = ConcurrentHashMap.newKeySet();
     private final Set<String> warned = ConcurrentHashMap.newKeySet();
+    private tw.sunlittown.ironroost.gun.pack.PackSoundRouter unitSoundRouter;
+
+    void unitSoundRouter(tw.sunlittown.ironroost.gun.pack.PackSoundRouter router) {
+        this.unitSoundRouter = router;
+    }
 
     BukkitVisuals(JavaPlugin plugin) {
         this(plugin, new TurretEntities(plugin));
@@ -327,6 +332,11 @@ final class BukkitVisuals implements EntityActions, Visuals {
 
     @Override
     public void blast(Location at, double radius, BlastStyle style) {
+        blast(null, at, radius, style);
+    }
+
+    @Override
+    public void blast(String weaponId, Location at, double radius, BlastStyle style) {
         World w = at.getWorld();
         if (w == null) {
             return;
@@ -335,6 +345,15 @@ final class BukkitVisuals implements EntityActions, Visuals {
         if (p != null && style.particleCount() > 0) {
             double spread = Math.max(0, radius / 3);
             w.spawnParticle(p, at, style.particleCount(), spread, spread / 2, spread, 0);
+        }
+        tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue packed =
+                tw.sunlittown.ironroost.gun.pack.UnitSounds.blastCue(weaponId, style);
+        tw.sunlittown.ironroost.gun.pack.PackSoundRouter router = unitSoundRouter;
+        if (packed != null && router != null && style.sound() != null && NamespacedKey.fromString(style.sound()) != null) {
+            router.play(at,
+                    new tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue(style.sound(), style.volume(), style.pitch()),
+                    packed);
+            return;
         }
         play(w, at, style.sound(), style.volume(), style.pitch());
     }
@@ -453,26 +472,33 @@ final class BukkitVisuals implements EntityActions, Visuals {
     }
 
     @Override
-    public void head(UUID turret, BlockPos pos, HeadStyle style) {
+    public boolean head(UUID turret, BlockPos pos, HeadStyle style, float facing) {
         if (headEntity(turret) != null && style.equals(headStyles.get(turret))
                 && (!hasBase(style) || baseEntity(turret) != null)
                 && (!style.large() || (entities.usable(turret, TurretEntities.Part.SHELL, ItemDisplay.class) != null
                         && entities.usable(turret, TurretEntities.Part.CLICK, Interaction.class) != null))) {
-            return;
+            return false;
         }
         removeHead(turret);
         World w = Bukkit.getWorld(pos.world());
         if (w == null) {
-            return;
+            return false;
         }
         Location at = new Location(w, pos.x() + 0.5, pos.y() + style.height(), pos.z() + 0.5);
         showHead(turret, pos, at, style, item(style.item(), style.itemModel(), style.customModelData()),
                 hasBase(style) ? item(BASE_ITEM, "", style.customModelData() + "_base") : null,
-                style.large() ? item(BASE_ITEM, "", style.customModelData() + "_shell") : null);
+                style.large() ? item(BASE_ITEM, "", style.customModelData() + "_shell") : null, facing);
+        return true;
+    }
+
+    @Override
+    public boolean watched(UUID turret) {
+        ItemDisplay head = headEntity(turret);
+        return head == null || !head.getTrackedBy().isEmpty();
     }
 
     void showHead(UUID turret, BlockPos pos, Location at, HeadStyle style, ItemStack stack, ItemStack baseStack,
-                  ItemStack shellStack) {
+                  ItemStack shellStack, float facing) {
         World w = at.getWorld();
         removeHead(turret);
         ItemDisplay made = w.spawn(at, ItemDisplay.class, d -> {
@@ -480,17 +506,16 @@ final class BukkitVisuals implements EntityActions, Visuals {
             d.setItemStack(stack);
             d.setBillboard(Display.Billboard.FIXED);
             entities.mark(d, turret, TurretEntities.Part.HEAD);
-            d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(),
-                    new Vector3f(style.scale()), new Quaternionf()));
+            d.setTransformation(headTransformation(facing, 0f, style.scale(), 0f));
         });
         entities.track(turret, pos, TurretEntities.Part.HEAD, made);
         headStyles.put(turret, style);
         if (baseStack != null) {
-            standing(turret, pos, at, style, baseStack, TurretEntities.Part.BASE);
-            baseYaws.put(turret, 0f);
+            standing(turret, pos, at, style, baseStack, TurretEntities.Part.BASE, facing);
+            baseYaws.put(turret, facing);
         }
         if (shellStack != null) {
-            standing(turret, pos, at, style, shellStack, TurretEntities.Part.SHELL);
+            standing(turret, pos, at, style, shellStack, TurretEntities.Part.SHELL, facing);
             Location top = new Location(w, pos.x() + 0.5, pos.y() + 1.0, pos.z() + 0.5);
             Interaction click = w.spawn(top, Interaction.class, i -> {
                 i.setPersistent(false);
@@ -504,14 +529,15 @@ final class BukkitVisuals implements EntityActions, Visuals {
     }
 
     /** A part that doesn't tilt. It is lit like the head: its entity is above the block, only its model is lower. */
-    private void standing(UUID turret, BlockPos pos, Location at, HeadStyle style, ItemStack stack, TurretEntities.Part part) {
+    private void standing(UUID turret, BlockPos pos, Location at, HeadStyle style, ItemStack stack, TurretEntities.Part part,
+                          float facing) {
         ItemDisplay made = at.getWorld().spawn(at, ItemDisplay.class, d -> {
             d.setPersistent(false);
             d.setItemStack(stack);
             d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
             d.setBillboard(Display.Billboard.FIXED);
             entities.mark(d, turret, part);
-            d.setTransformation(baseTransformation(0f, style.scale()));
+            d.setTransformation(baseTransformation(facing, style.scale()));
         });
         entities.track(turret, pos, part, made);
     }

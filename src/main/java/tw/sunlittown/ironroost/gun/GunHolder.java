@@ -36,6 +36,7 @@ public final class GunHolder {
     private long lastScopeTick = Long.MIN_VALUE; // (G04) when the gun was last zoomed in from not zoomed
     private double shownZoom;        // (G04) the zoom level the player's view shows now (0 = none)
     private boolean shownNight;      // (G04) the scope's night vision is shown now
+    private boolean shownPose;       // the two-handed aiming pose is shown now
     private boolean reloading;       // (G03)
     private long reloadEndsAt;       // (G03)
     private tw.sunlittown.ironroost.gun.reload.ReloadJob job; // (G03) the reload or action work under way
@@ -47,6 +48,8 @@ public final class GunHolder {
     /** This hand's shots that may still hold up another gun: the gun's delay in ticks → the last tick it was fired. */
     private final Map<Integer, Long> shotsWithDelay = new java.util.HashMap<>();
     private String shownState;       // (G07b) the state model shown on the gun in hand, "" = none, null = not known
+    private int shownBarDamage = -1; // durability bar damage last synced on the gun in hand (-1 = not known)
+    private long lastBarUpdateTick = Long.MIN_VALUE;
     private boolean firing;          // the shoot key is held on an automatic gun (G02)
     private long lastShotTick = Long.MIN_VALUE;
     private long lastShootPress = Long.MIN_VALUE; // (G02) the shoot key's last press, for "held down"
@@ -165,6 +168,7 @@ public final class GunHolder {
         this.equippedAt = tick;
         resetActivity();
         shownState = null;    // not known: the item may carry a state model from before
+        resetBar();
         remember(stack, unwritten);
     }
 
@@ -175,6 +179,7 @@ public final class GunHolder {
         slot = -1;
         resetActivity();
         shownState = null;
+        resetBar();
     }
 
     /** Ends everything this hand's gun was doing; the gun stays in hand (guns switched off). */
@@ -268,9 +273,12 @@ public final class GunHolder {
     public double shownZoom() { return shownZoom; }
     /** True while the scope's night vision is shown. */
     public boolean shownNight() { return shownNight; }
-    void shown(double zoom, boolean night) {
+    /** True while the player is shown holding the gun out in front with both hands ({@code guns.aim-pose}). */
+    public boolean shownPose() { return shownPose; }
+    void shown(double zoom, boolean night, boolean pose) {
         this.shownZoom = zoom;
         this.shownNight = night;
+        this.shownPose = pose;
     }
 
     public boolean reloading() { return reloading; }
@@ -346,11 +354,25 @@ public final class GunHolder {
         this.nextBurstShot = nextShot;
     }
 
-    // ------------------------------------------------------------------ state models (G07b)
+    // ------------------------------------------------------------------ state models (G07b) and live ammo bar
 
     /** The state model shown on the gun in hand ("" = none), or null when not known yet. */
     String shownState() { return shownState; }
     void shownState(String state) { this.shownState = state; }
+
+    /** The ammo bar damage last synced on the gun in hand (0 = hidden, -1 = not known yet). */
+    int shownBarDamage() { return shownBarDamage; }
+    long lastBarUpdateTick() { return lastBarUpdateTick; }
+    void shownBarDamage(int damage, long tick, boolean sent) {
+        this.shownBarDamage = damage;
+        if (sent) {
+            this.lastBarUpdateTick = tick;
+        }
+    }
+    void resetBar() {
+        this.shownBarDamage = -1;
+        this.lastBarUpdateTick = Long.MIN_VALUE;
+    }
 
     // ------------------------------------------------------------------ movement
 

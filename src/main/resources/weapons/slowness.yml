@@ -20,18 +20,16 @@ targeting:
 ammo:
   required: true
   items:
-    - arrow
-    - spectral
-    - shell
+    - energy-cell
   rounds-per-shot: 1
 
 effects:
   particle: SNOWFLAKE
   particle-spacing: 0.4
-  shoot-sound: "minecraft:entity.snowball.throw"
+  shoot-sound: "minecraft:entity.witch.throw"
   shoot-volume: 0.8
   shoot-pitch: 1.0
-  hit-sound: "minecraft:block.glass.break"
+  hit-sound: "minecraft:entity.illusioner.prepare_blindness"
   hit-volume: 0.4
   hit-pitch: 1.6
 

@@ -41,6 +41,9 @@ public interface Platform {
 
     Player player(UUID id);
 
+    /** The living entity (players included) with this id in a loaded world, or null. */
+    default org.bukkit.entity.LivingEntity living(UUID id) { return player(id); }
+
     Player player(String name);
 
     Collection<? extends Player> onlinePlayers();

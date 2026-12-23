@@ -8,9 +8,9 @@ in the history of this file (`git log docs/release-checklist.md`).
 - [x] **Version.** `pom.xml` is `1.1.0`; `plugin.yml` takes it from `${project.version}`;
   `ReleaseChecksTest#theVersionIsFilledIn` accepts only `x.y.z` again (the `-SNAPSHOT` allowance of the gun work is
   gone). Both READMEs say 1.1.0 in the title and the install step.
-- [x] **Clean build.** `mvn -B clean verify` with JDK 25: exit 0, 1,521 tests, 0 failures, 0 errors, 0 skipped. With
-  `-Pmysql` against MariaDB 10.11.14: 1,584 tests, all passing. MySQL 8 was not run for this release (it was for 1.0.0;
-  guns keep nothing in the database).
+- [ ] **Clean build.** To be run again for the release: `mvn -B clean verify` with JDK 25, and once with `-Pmysql` against a
+  real MariaDB. The last full record (1,521 tests, and 1,584 with MariaDB 10.11.14, all passing) is from before the large
+  turrets, bays, shop, shared ammo, attack modes and wear; the automated suite has 1,753 tests now.
 - [x] **The jar.** `Ironroost-1.1.0.jar` (1,683,877 bytes, 907 entries) has one `plugin.yml` (version `1.1.0`, main
   `tw.sunlittown.ironroost.IronroostPlugin`, softdepend Vault, Towny, WorldGuard, Lands, GriefPrevention,
   PlaceholderAPI, packetevents; loadbefore HuskSync), only `tw/sunlittown/**` classes, and the bundled files
@@ -29,14 +29,16 @@ in the history of this file (`git log docs/release-checklist.md`).
   need a real server): TPS with many bullets in the air (V11), magazines across servers with HuskSync (V12), Velocity
   with two backends (V16), and the real WorldGuard, Towny, economy and PacketEvents plugins (stand-ins only). Steps:
   `docs/real-server-test-g08.md`.
-- [x] **README.** Both READMEs have the gun chapter (weapons, controls, dual wielding, ammo and shop, the resource pack
-  that players install themselves, `state-models` and why it is off, scopes, things to know), the WeaponMechanics link
-  and differences, commands, permissions, placeholders and the `guns` section of `config.yml`. Developer content is in
-  `CONTRIBUTING.md`.
+- [x] **README.** Both READMEs cover the gun chapter (weapons, controls, dual wielding, six shared ammo kinds,
+  infinite ammo box, ammo bar, wear and repair price share, shop, resource pack with automatic unit/gun sounds,
+  `state-models`, scopes, things to know), turret facing and sweep, drone attack modes (`auto` / `peacekeeping` /
+  `guard`), live stat descriptions, the new prefix and colours, the WeaponMechanics link and differences, commands,
+  permissions, placeholders and `config.yml`. Developer content is in `CONTRIBUTING.md`.
 - [x] **Release notes.** `docs/release-notes/1.1.0.md`: the changes written out, English on top, Traditional Chinese
-  below.
+  below, including the fresh-install note.
 - [~] **Tag and GitHub release.** `main` is fast-forwarded to the release commit. The tag `v1.1.0` and the GitHub
   release with the jar and the pack are left to the repository owner if this environment can't create them.
 
 Before putting 1.1.0 on the live servers (which the server owner decides on): run `docs/real-server-test-g08.md` on a
-test server. Going back is replacing the jar with 1.0.0; gun items then become plain items and work again with 1.1.0.
+test server. Note that 1.1.0 is meant to be installed with fresh data (old ammo kinds and stored ammo are not
+converted; back up and delete `plugins/Ironroost/` before starting).

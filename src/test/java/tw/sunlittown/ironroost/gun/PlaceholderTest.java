@@ -44,7 +44,9 @@ class PlaceholderTest {
         assertFalse(v.value(ann, "gun_ammo_type").isEmpty(), "the loaded kind's name");
         assertEquals("automatic", v.value(ann, "gun_mode"));
         assertEquals("false", v.value(ann, "gun_reloading"));
-        assertEquals("", v.value(ann, "gun_durability"), "the rifle never wears out");
+        assertEquals("3000", v.value(ann, "gun_durability"), "the rifle starts unworn at 3000");
+        assertEquals("3000", v.value(ann, "gun_durability_max"));
+        assertEquals("100", v.value(ann, "gun_durability_percent"));
         assertEquals("0", v.value(ann, "gun_ammo_available"), "no rifle rounds carried");
 
         r.pull();

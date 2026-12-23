@@ -184,6 +184,9 @@ public final class TurretsCore {
 
         /** A file packed in the jar, or null. */
         YamlConfiguration bundled(String path);
+
+        /** The pending unit catalog read during this load, or {@link UnitCatalog#EMPTY}. */
+        default UnitCatalog unitCatalog() { return UnitCatalog.EMPTY; }
     }
 
     /** Parts with files of their own, in the order they were added. */
@@ -282,6 +285,10 @@ public final class TurretsCore {
         this.heads = new TurretHeads(platform, turrets, types, service);
         this.handOvers = new HeldHandOvers(platform);
         heads.register(hooks);
+        heads.follow((t, preferred) -> {
+            var rt = t.settings().enabled() ? runtimes.find(t.id()) : null;
+            return rt == null ? null : preferred != null && rt.lock().holds(preferred) ? preferred : rt.lock().first();
+        });
         displays.large(heads::isLarge);
         numbers.turretHeight(t -> heads.isLarge(types.get(t.typeId())) ? 2.3 : 1.3);
         service.placementRules.add(new PlacementRule() {
@@ -800,8 +807,20 @@ public final class TurretsCore {
                 droneAmmo.put(d.id(), readCatalog.rules(d.settings().getConfigurationSection("ammo"), d.file(), found));
             }
             readDroneAmmo = droneAmmo;
+            List<UnitTypeDef> pendingUnits = new ArrayList<>(readDrones.values());
+            for (TurretType t : readTypes.values()) {
+                pendingUnits.add(t.unitType());
+            }
+            UnitCatalog pendingCatalog = new UnitCatalog(catalog.version() + 1, readWeapons, pendingUnits);
+            FileAccess loadAccess = new FileAccess() {
+                public Path dataFolder() { return fileAccess.dataFolder(); }
+                public Map<String, YamlConfiguration> folder(String folder, List<String> f) throws IOException { return fileAccess.folder(folder, f); }
+                public void offerBundled(String folder, List<String> fs, String marker, List<String> f) throws IOException { fileAccess.offerBundled(folder, fs, marker, f); }
+                public YamlConfiguration bundled(String path) { return fileAccess.bundled(path); }
+                public UnitCatalog unitCatalog() { return pendingCatalog; }
+            };
             for (ExtraFiles extra : extraFiles) {
-                readExtras.add(extra.read(fileAccess, config, readCatalog, found));
+                readExtras.add(extra.read(loadAccess, config, readCatalog, found));
             }
         } catch (IOException e) {
             ConfigProblems.error(found, "Reading the settings failed: " + e.getMessage());
@@ -917,9 +936,20 @@ public final class TurretsCore {
         repair.load(config, types.all(), found);
         checkMoney(found);
         service.setLanguages(languages);
+        service.itemLore = this::turretDescription;
         for (var l : loadListeners) {
             l.accept(config, found);
         }
+    }
+
+    /** Full description of a turret type at {@code level} (used on items and in the shop). */
+    public List<net.kyori.adventure.text.Component> turretDescription(TurretType type, int level) {
+        Lang l = lang();
+        return tw.sunlittown.ironroost.text.UnitDescriptions.turret(type, level, ammo.rules(type), ammo.catalog(), l,
+                id -> {
+                    var k = ammo.catalog().get(id);
+                    return k == null ? net.kyori.adventure.text.Component.text(id) : ammo.name(k, l);
+                });
     }
 
     /** Warns when something costs money but there's no way to pay it (the menus say so too). */

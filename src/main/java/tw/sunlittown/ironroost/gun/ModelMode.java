@@ -13,11 +13,14 @@ public enum ModelMode {
     /** The {@code item_model} component {@code ironroost:gun/<model>}. */
     ITEM_MODEL("item-model");
 
+    /** The state of a gun aimed with both arms out ({@code guns.aim-pose}): it points ahead in the raised arm. */
+    public static final String RAISED = "raised";
+
     /**
      * The states a gun in hand can show with another model (G07b, {@code guns.resource-pack.state-models}), best first:
      * the second custom model data string of the item, and the end of the state model's name ({@code rifle_aim}).
      */
-    public static final java.util.List<String> STATES = java.util.List.of("reload", "aim", "empty", "sprint");
+    public static final java.util.List<String> STATES = java.util.List.of("reload", "aim", RAISED, "empty", "sprint");
 
     /** The namespace of every gun model and of the gun item data. */
     public static final String NAMESPACE = "ironroost";

@@ -1,5 +1,6 @@
 package tw.sunlittown.turrets.ammo;
 
+import tw.sunlittown.turrets.testkit.LegacyAmmo;
 import org.bukkit.Material;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
@@ -44,6 +45,7 @@ class AmmoTest {
 
     @BeforeEach
     void setUp() {
+        LegacyAmmo.install(dir);
         t = new TestCore(dir);
         bob = Mocks.player(t.platform, "Bob");
     }

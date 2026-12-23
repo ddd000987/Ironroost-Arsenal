@@ -7,6 +7,8 @@ import tw.sunlittown.turrets.testkit.TestCore;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
 import java.util.TreeMap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -44,6 +46,16 @@ class BundledStatsTest {
         assertEquals(firedAsInSunlitTurrets(expected), sb.toString());
     }
 
+    /** Turret type -> its sounds in 0.2.0 and now. */
+    private static final Map<String, List<String[]>> SOUNDS = Map.of(
+            "burst", List.of(new String[] {"entity.arrow.shoot", "entity.zombie.attack_iron_door"},
+                    new String[] {"entity.arrow.hit", "block.vault.insert_item_fail"}),
+            "healing", List.of(new String[] {"block.amethyst_block.chime", "entity.illusioner.prepare_mirror"},
+                    new String[] {"entity.experience_orb.pickup", "entity.illusioner.prepare_mirror"}),
+            "siege", List.<String[]>of(new String[] {"entity.generic.explode", "entity.dragon_fireball.explode"}),
+            "slowness", List.of(new String[] {"entity.snowball.throw", "entity.witch.throw"},
+                    new String[] {"block.glass.break", "entity.illusioner.prepare_blindness"}));
+
     /**
      * SunlitTurrets (and Ironroost up to 0.5) only fired on its 5-tick search, so a cooldown of 18 really meant a shot
      * every 20 ticks. Since 0.6 a turret fires exactly on its cooldown, so the bundled files now give the cooldowns
@@ -61,6 +73,18 @@ class BundledStatsTest {
             }
             if (f.length > 1 && f[1].equals("fx")) {
                 line = line.substring(0, line.lastIndexOf('|')) + "|1.65"; // the muzzle of the large turrets (1.2)
+            }
+            // the sounds the resource pack may silence (gun/pack/UnitSounds): the looks and numbers are the same
+            for (String[] sound : SOUNDS.getOrDefault(f[0], List.of())) {
+                line = line.replace("minecraft:" + sound[0] + ",", "minecraft:" + sound[1] + ",");
+            }
+            if (f[0].equals("burst")) {
+                line = line.replace("hitPitch=1.2", "hitPitch=1.5");
+            }
+            if (f.length > 1 && f[1].equals("ammo")) {
+                // each weapon takes exactly one of the six kinds since; the numbers are the same
+                String kind = f[0].equals("burst") ? "rifle-round" : f[0].equals("siege") ? "heavy-shell" : "energy-cell";
+                line = line.replaceFirst("order=\\[[^\\]]+\\]", "order=[" + kind + "]");
             }
             out.append(line).append('\n');
         }

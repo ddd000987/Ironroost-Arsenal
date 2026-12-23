@@ -30,6 +30,9 @@ public final class LightningWeapon implements DroneWeapon {
 
     @Override
     public int fire(DroneShot shot) {
+        if (!shot.targets().isEmpty()) {
+            shot.shootEffect();
+        }
         int hits = 0;
         for (LivingEntity target : shot.targets()) {
             Location at = Aim.point(target);

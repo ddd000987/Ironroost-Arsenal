@@ -98,7 +98,8 @@ final class Hits {
      */
     static int blast(DroneShot shot, String behavior, Location at, LivingEntity aimedAt, Impact impact, boolean hurts) {
         double radius = Math.max(0.5, shot.number(behavior, "splash-radius", 3));
-        shot.visuals().blast(at, radius, blastStyle(shot, behavior));
+        String weaponId = shot.weaponId() != null ? shot.weaponId() : behavior;
+        shot.visuals().blast(weaponId, at, radius, blastStyle(shot, behavior));
         int hits = 0;
         if (hurts) {
             SiegeAttack.Splash mode = splash(shot, behavior);

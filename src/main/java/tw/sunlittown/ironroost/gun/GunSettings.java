@@ -19,12 +19,21 @@ import java.util.List;
  * @param stateModels {@code guns.resource-pack.state-models}: the gun in hand shows another model while it is reloaded,
  *                    aimed, empty or carried sprinting (G07b; off by default, as players without the pack see the hand
  *                    bob at every change)
+ * @param durabilityEnabled {@code guns.durability.enabled}: master switch for gun wear; false means no gun wears out
+ *                          and worn guns can still fire, while keeping each gun's stored wear
+ * @param ammoBarEnabled {@code guns.ammo-bar.enabled}: show rounds left in the magazine on the item's durability bar
+ * @param ammoBarUpdateTicks {@code guns.ammo-bar.update-ticks}: minimum ticks between live ammo-bar updates while firing
+ * @param ammoBarTicksWithoutPack {@code guns.ammo-bar.update-ticks-without-pack}: the same for players not known to
+ *                                have the resource pack, who see the hand bob at every update
+ * @param aimPose {@code guns.aim-pose}: a player who aims holds the gun out in front with both hands ({@link AimPose})
  */
 public record GunSettings(boolean enabled, int writeBackIdleTicks, ModelMode modelMode, boolean dualWield,
-                          boolean hitSounds, boolean stateModels, ConfigurationSection section) {
+                          boolean hitSounds, boolean stateModels, boolean durabilityEnabled, boolean ammoBarEnabled,
+                          int ammoBarUpdateTicks, int ammoBarTicksWithoutPack, boolean aimPose,
+                          ConfigurationSection section) {
 
     public static final GunSettings DEFAULTS = new GunSettings(true, 20, ModelMode.CUSTOM_MODEL_DATA, true, true, false,
-            new YamlConfiguration());
+            true, true, 1, 20, true, new YamlConfiguration());
 
     public static GunSettings read(ConfigurationSection s, List<String> problems) {
         if (s == null) {
@@ -47,6 +56,21 @@ public record GunSettings(boolean enabled, int writeBackIdleTicks, ModelMode mod
         boolean dual = s.getBoolean("dual-wield.enabled", true);
         boolean hitSounds = s.getBoolean("hit-sounds", true);
         boolean states = s.getBoolean("resource-pack.enabled", true) && s.getBoolean("resource-pack.state-models", false);
-        return new GunSettings(enabled, idle, mode, dual, hitSounds, states, s);
+        boolean durabilityEnabled = s.getBoolean("durability.enabled", true);
+        boolean ammoBarEnabled = s.getBoolean("ammo-bar.enabled", true);
+        int ammoBarUpdateTicks = barTicks(s, "update-ticks", 1, problems);
+        int ammoBarTicksWithoutPack = barTicks(s, "update-ticks-without-pack", 20, problems);
+        return new GunSettings(enabled, idle, mode, dual, hitSounds, states, durabilityEnabled, ammoBarEnabled,
+                ammoBarUpdateTicks, ammoBarTicksWithoutPack, s.getBoolean("aim-pose", true), s);
+    }
+
+    private static int barTicks(ConfigurationSection s, String key, int fallback, List<String> problems) {
+        int ticks = s.getInt("ammo-bar." + key, fallback);
+        if (ticks >= 1 && ticks <= 20 * 60) {
+            return ticks;
+        }
+        problems.add(ConfigProblems.format("config.yml", "guns.ammo-bar." + key, ticks,
+                "must be from 1 to 1200 ticks; using " + fallback));
+        return fallback;
     }
 }

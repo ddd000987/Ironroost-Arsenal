@@ -119,6 +119,19 @@ class BukkitVisualsHeadTest {
             }
             assertEquals(0, bottom, 0.02, head + " stands on the ground");
             assertTrue(top > 1.01 && side > 1.01, head + " hides the whole block: " + top + " high, " + side + " wide");
+            double diagonal = 0;
+            for (var e : model.getAsJsonArray("elements")) {
+                var turn = e.getAsJsonObject().getAsJsonObject("rotation");
+                if (turn != null && turn.get("axis").getAsString().equals("y") && turn.get("angle").getAsDouble() == 45) {
+                    var from = e.getAsJsonObject().getAsJsonArray("from");
+                    var to = e.getAsJsonObject().getAsJsonArray("to");
+                    if (from.get(0).getAsDouble() < 0 && from.get(2).getAsDouble() < 0 && to.get(0).getAsDouble() > 16
+                            && to.get(2).getAsDouble() > 16) {
+                        diagonal = middle + (to.get(1).getAsDouble() - 8) / 16 * size;
+                    }
+                }
+            }
+            assertTrue(diagonal > 1.01, head + " hides the block also when it faces diagonally");
         }
         assertFalse(new Visuals.HeadStyle("STONE", "", "ironroost:turret/burst", 1.3, 0.5f).large(), "the small look");
         assertFalse(new Visuals.HeadStyle("STONE", "own:head", "ironroost:turret/burst", 1.65, 1f).large());
@@ -153,8 +166,8 @@ class BukkitVisualsHeadTest {
             var pos = new tw.sunlittown.turrets.model.BlockPos("world", 0, 64, 0);
             visuals.showHead(turret, pos, new Location(world, 0.5, 65.65, 0.5), style,
                     mock(org.bukkit.inventory.ItemStack.class), mock(org.bukkit.inventory.ItemStack.class),
-                    mock(org.bukkit.inventory.ItemStack.class));
-            visuals.head(turret, pos, style); // everything is there, so nothing more is made
+                    mock(org.bukkit.inventory.ItemStack.class), 0f);
+            assertFalse(visuals.head(turret, pos, style, 0f)); // everything is there, so nothing more is made
             verify(world, times(3)).spawn(any(Location.class), eq(ItemDisplay.class), any(java.util.function.Consumer.class));
             assertEquals(turret, visuals.turretOf(click));
             assertNull(visuals.turretOf(mock(org.bukkit.entity.Interaction.class,
@@ -166,6 +179,38 @@ class BukkitVisualsHeadTest {
             verify(shell).remove();
             verify(click).remove();
             assertNull(visuals.turretOf(click), "not a turret's any more");
+        }
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void theShellTheBaseAndTheHeadAreMadeTurnedToTheFacing() {
+        org.bukkit.plugin.java.JavaPlugin plugin = mock(org.bukkit.plugin.java.JavaPlugin.class);
+        when(plugin.getName()).thenReturn("ironroost");
+        when(plugin.namespace()).thenReturn("ironroost");
+        List<ItemDisplay> made = new java.util.ArrayList<>();
+        World world = mock(World.class);
+        when(world.spawn(any(Location.class), eq(ItemDisplay.class), any(java.util.function.Consumer.class))).thenAnswer(i -> {
+            ItemDisplay d = display();
+            when(d.getPersistentDataContainer()).thenReturn(mock(org.bukkit.persistence.PersistentDataContainer.class));
+            i.<java.util.function.Consumer<ItemDisplay>>getArgument(2).accept(d);
+            made.add(d);
+            return d;
+        });
+        when(world.spawn(any(Location.class), eq(org.bukkit.entity.Interaction.class), any(java.util.function.Consumer.class)))
+                .thenReturn(mock(org.bukkit.entity.Interaction.class));
+        var style = new Visuals.HeadStyle("STONE", "", "ironroost:turret/burst", 1.65, 1f);
+        var pos = new tw.sunlittown.turrets.model.BlockPos("world", 0, 64, 0);
+        var stack = mock(org.bukkit.inventory.ItemStack.class);
+        new BukkitVisuals(plugin).showHead(UUID.randomUUID(), pos, new Location(world, 0.5, 65.65, 0.5), style,
+                stack, stack, stack, 135f);
+        assertEquals(3, made.size());
+        for (ItemDisplay d : made) { // head, base, shell
+            var sent = org.mockito.ArgumentCaptor.forClass(Transformation.class);
+            verify(d).setTransformation(sent.capture());
+            var ahead = sent.getValue().getLeftRotation().transform(new org.joml.Vector3f(0f, 0f, 1f));
+            assertEquals(-Math.sqrt(0.5), ahead.x(), 1e-5, "yaw 135 faces north-west");
+            assertEquals(-Math.sqrt(0.5), ahead.z(), 1e-5);
         }
     }
 
@@ -195,8 +240,8 @@ class BukkitVisualsHeadTest {
             var style = new Visuals.HeadStyle("STONE", "", "ironroost:turret/burst", 1.3, 0.5f);
             var pos = new tw.sunlittown.turrets.model.BlockPos("world", 0, 64, 0);
             visuals.showHead(turret, pos, new Location(world, 0.5, 65.3, 0.5), style,
-                    mock(org.bukkit.inventory.ItemStack.class), mock(org.bukkit.inventory.ItemStack.class), null);
-            visuals.head(turret, pos, style); // both are there, so nothing more is made
+                    mock(org.bukkit.inventory.ItemStack.class), mock(org.bukkit.inventory.ItemStack.class), null, 0f);
+            visuals.head(turret, pos, style, 0f); // both are there, so nothing more is made
             verify(world, times(2)).spawn(any(Location.class), eq(ItemDisplay.class), any(java.util.function.Consumer.class));
 
             visuals.aim(turret, 0f, 30f, 4, 0.08f);

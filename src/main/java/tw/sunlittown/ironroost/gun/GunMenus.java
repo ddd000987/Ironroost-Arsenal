@@ -165,25 +165,30 @@ public final class GunMenus {
         return core.platform().icons().icon(look.material(), name, lore, spec.glow(state));
     }
 
-    /** Repairs the gun in hand; its icon says what that gives and costs (or why not). */
+    /** Repairs the gun in hand; its icon says what that gives and costs (or why not). Hidden when wear is off. */
     private Button repair(MenuSession s, ButtonSpec spec) {
+        if (!core.wearEnabled()) {
+            return null;
+        }
         Player viewer = s.viewer();
         GunRepair repair = core.repair();
         GunsCore.Held held = core.inHand(viewer);
         String state;
         List<Component> extra = new ArrayList<>();
         Object[] ph;
-        if (held == null || held.type().durability() <= 0) {
+        int max = held == null ? 0 : core.maxDurability(held.type());
+        if (held == null || max <= 0) {
             state = "none";
             ph = new Object[0];
         } else {
             GunType type = held.type();
             GunStack stack = held.stack();
+            int dur = Math.min(max, stack.durability());
             GunRepair.Answer denied = repair.denial(viewer, type, stack);
             RepairService.Quote q = repair.quote(viewer, type, stack);
-            state = stack.durability() >= type.durability() ? "full" : denied == null ? null : "denied";
+            state = dur >= max ? "full" : denied == null ? null : "denied";
             Object price = q.free() || q.price() <= 0 ? lang().get("gun.shop.free") : core.platform().wallet().format(q.price());
-            ph = new Object[] {"gun", core.name(type), "durability", stack.durability(), "max", type.durability(),
+            ph = new Object[] {"gun", core.name(type), "durability", dur, "max", max,
                     "price", price};
             if (denied != null && !"full".equals(denied.key())) {
                 extra.add(Lang.noItalic(lang().get("gun.repair." + denied.key(), denied.placeholders())));
@@ -208,7 +213,7 @@ public final class GunMenus {
         // ammo is for turrets and drones too: sold while guns are switched off
         if (viewer.hasPermission(GunShop.PERM_SHOP)) {
             for (Map.Entry<String, GunShop.Offer> e : shop.ammo().entrySet()) {
-                AmmoItem kind = core.turrets().ammo().catalog().get(e.getKey());
+                AmmoItem kind = core.turrets().ammo().catalog().sellable(e.getKey());
                 if (kind == null) {
                     continue;
                 }
@@ -219,10 +224,15 @@ public final class GunMenus {
                 if (denied != null) {
                     extra.add(Lang.noItalic(lang().get("gun.shop." + denied.key(), denied.placeholders())));
                 }
+                boolean box = tw.sunlittown.ironroost.ammo.AmmoCatalog.BOX_ID.equals(kind.id());
                 List<String> takenBy = core.registry().types().stream()
-                        .filter(t -> t.reload().ammo().contains(kind.id())).map(GunType::id).toList();
+                        .filter(t -> box ? t.reload().needsAmmo() : t.reload().ammo().contains(kind.id()))
+                        .map(t -> !box && t.reload().ammoPerShot() > 1
+                                ? t.id() + " ×" + t.reload().ammoPerShot() : t.id()).toList();
                 ItemStack icon = s.icon(spec, state, kind.material(), extra, "ammo", shop.ammoName(kind),
-                        "amount", offer.amount(), "rounds", (long) offer.amount() * kind.rounds(),
+                        "amount", offer.amount(), "rounds", box
+                                ? tw.sunlittown.turrets.config.LocalText.key("ammo.infinite")
+                                : (long) offer.amount() * kind.rounds(),
                         "guns", takenBy.isEmpty() ? "-" : String.join(", ", takenBy));
                 String id = kind.id();
                 out.add(new Button() {

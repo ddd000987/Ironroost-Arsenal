@@ -191,13 +191,26 @@ public interface GunPort {
         return false;
     }
 
-    // ------------------------------------------------------------------ shop and wear (G06); defaults do nothing
+    // ------------------------------------------------------------------ ammo bar and shop icons (G06)
 
     /**
-     * How much durability each gun type has when new (0 = it never wears out), so items can show their wear left as
-     * the game's own durability bar. Set again after every start and reload.
+     * The magazine size each gun type shows on the item's durability bar (0 = no bar, e.g. throwables, knife, stim,
+     * or when {@code guns.ammo-bar.enabled} is false). Set again after every start and reload.
      */
-    default void wearLimits(java.util.function.ToIntFunction<String> maxDurability) {
+    default void ammoBarSizes(java.util.function.ToIntFunction<String> magazineSize) {
+    }
+
+    /**
+     * Updates only the durability bar of the gun item in {@code slot} to show {@code rounds} out of {@code magazine}
+     * (0 = clear bar), if that item is still the gun with {@code gunId} and the bar actually changed. Touches nothing
+     * else on the item (not its persistent data, name or model). Returns true if the item changed.
+     */
+    default boolean showAmmoBar(Player p, int slot, java.util.UUID gunId, int rounds, int magazine) {
+        return false;
+    }
+
+    /** Rebuilds a gun item's lore when written back (idle write-back, reload end, repair). */
+    default void loreOnWrite(java.util.function.Function<GunStack, java.util.List<net.kyori.adventure.text.Component>> lore) {
     }
 
     /**
@@ -280,6 +293,29 @@ public interface GunPort {
      */
     default java.util.List<String> modelStrings(Player p, int slot, java.util.UUID gunId) {
         return null;
+    }
+
+    // ------------------------------------------------------------------ holding guns ({@link AimPose}); defaults do nothing
+
+    /** Shows the player holding the gun out in front with both hands ({@code guns.aim-pose}), or as usual again. */
+    default void aimPose(Player p, boolean on) {
+    }
+
+    /**
+     * Every tick while the pose is shown: sends it again, as the server shows the real off hand item whenever it sends
+     * that slot. {@code others} also sends it to everyone who sees the player (some may have just come near).
+     */
+    default void keepAimPose(Player p, boolean others) {
+    }
+
+    /** True for the item clients are shown for the pose: it must never become a real one. */
+    default boolean isAimPose(ItemStack item) {
+        return false;
+    }
+
+    /** Clicking with the gun item in {@code slot} no longer swings the arm. Returns true if the item changed. */
+    default boolean stillArm(Player p, int slot, java.util.UUID gunId) {
+        return false;
     }
 
     /** For a platform without guns: nobody holds one and nothing is made. */

@@ -373,7 +373,8 @@ class P04MechanismSoundsTest {
 
         // 6. Regular gun shoot and BOTH muting are completely unchanged
         GunWorld defaultWorld = start(dir.resolve("defaults"), "delivery: none", "sounds: both");
-        assertEquals(new TreeSet<>(PackBuilder.RARE_FALLBACKS), GunsCore.fallbackSounds(defaultWorld.guns().registry().all()));
+        assertEquals(new TreeSet<>(PackBuilder.RARE_FALLBACKS),
+                GunsCore.fallbackSounds(defaultWorld.guns().registry().all(), defaultWorld.core.catalog()));
         byte[] mute = defaultWorld.guns().pack().built().entries().get(PackBuilder.MUTE_FILE);
         assertNotNull(mute);
         JsonObject muteJson = JsonParser.parseString(new String(mute, StandardCharsets.UTF_8)).getAsJsonObject();

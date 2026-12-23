@@ -182,6 +182,36 @@ public final class AmmoLedger {
         return items;
     }
 
+    /** Puts the infinite ammo box in: one per unit ({@link Outcome#FULL} for a second), never while it is busy. */
+    public static Outcome putBox(AmmoAccount a) {
+        if (a.closed()) {
+            return Outcome.CLOSED;
+        }
+        if (a.hasBox()) {
+            return Outcome.FULL;
+        }
+        if (a.busy()) {
+            return Outcome.BUSY;
+        }
+        a.box(true);
+        return Outcome.DONE;
+    }
+
+    /** Takes the box out; the caller hands the item over. {@link Outcome#NONE} if there is none. */
+    public static Outcome takeBox(AmmoAccount a) {
+        if (a.closed()) {
+            return Outcome.CLOSED;
+        }
+        if (!a.hasBox()) {
+            return Outcome.NONE;
+        }
+        if (a.busy()) {
+            return Outcome.BUSY;
+        }
+        a.box(false);
+        return Outcome.DONE;
+    }
+
     /** Adds free rounds (starting ammo, a command). They fire like any other but never come out as items. */
     public static void grantFree(AmmoAccount a, long rounds) {
         if (rounds > 0 && !a.closed()) {
@@ -225,7 +255,7 @@ public final class AmmoLedger {
         }
         List<AmmoAccount.Entry> out = new ArrayList<>();
         for (AmmoAccount.Entry e : a.entries()) {
-            long n = a.available(e.source());
+            long n = AmmoCatalog.BOX_ID.equals(e.source()) ? e.rounds() : a.available(e.source());
             if (e.withdrawable() && n > 0) {
                 out.add(new AmmoAccount.Entry(e.source(), n, true));
             }

@@ -61,15 +61,15 @@ groups:
       1:
         # How far away a target may be picked and followed
         range: 48
-        max-ammo: 64
+        max-ammo: 160
         health: 50
       2:
-        max-ammo: 128
+        max-ammo: 320
         health: 60
         regen-amount: 2
         regen-seconds: 14
         distance: 5
-        rounds-per-shot: 5
+        rounds-per-shot: 12
         appearance:
           head-texture: "https://textures.minecraft.net/texture/4ec1c3f7d09ce6c0cb48ed30b4596a5c14fae79def8bfd14a59fc1935600bc7b"
         cost:

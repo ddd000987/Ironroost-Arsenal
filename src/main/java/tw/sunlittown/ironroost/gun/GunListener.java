@@ -173,7 +173,7 @@ public final class GunListener implements Listener {
 
     /**
      * The game never wears a gun item (G06): its base item may be a tool, which would otherwise lose durability on a
-     * hit or a mined block and vanish. A gun's own wear is Ironroost's ({@code durability:}), shown on the same bar.
+     * hit or a mined block and vanish, and the durability bar shows the magazine rounds ({@link AmmoBar}).
      * Not limited to guns that are enabled: a gun item must not break while guns are switched off either.
      */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
@@ -183,7 +183,7 @@ public final class GunListener implements Listener {
         }
     }
 
-    /** Mending would only fill the base item's bar, not the gun's own wear (G06): guns aren't mended. */
+    /** Mending would change the item's durability bar (which shows the magazine, not wear): guns aren't mended. */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onMend(org.bukkit.event.player.PlayerItemMendEvent e) {
         if (guns.isGun(e.getItem())) {
@@ -212,6 +212,10 @@ public final class GunListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onClick(InventoryClickEvent e) {
         if (!(e.getWhoClicked() instanceof Player p)) {
+            return;
+        }
+        if (e instanceof InventoryCreativeEvent c && guns.port().isAimPose(c.getCursor())) {
+            c.setCancelled(true); // a creative client sends back what it was shown: it would replace the real off hand item
             return;
         }
         guns.inventoryClicked(p);

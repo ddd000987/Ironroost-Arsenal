@@ -22,12 +22,13 @@ public record DroneShooter(Drone drone, DroneType type, PlayerDrones pilot, doub
 
     @Override
     public Targeting targeting() {
-        return type.targeting();
+        return GuardDuty.guards(drone) ? GuardDuty.targeting(type.targeting()) : type.targeting();
     }
 
+    /** A guard drone strikes back whatever its target switches say. */
     @Override
     public boolean targets(TargetCategory category) {
-        return drone.targets(category);
+        return GuardDuty.guards(drone) || drone.targets(category);
     }
 
     @Override
