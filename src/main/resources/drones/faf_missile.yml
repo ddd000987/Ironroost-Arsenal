@@ -83,7 +83,7 @@ groups:
         wear-every-rounds: 4
         regen-amount: 1
         regen-seconds: 12
-        speed: 0.25
+        speed: 0.6
         flight-ticks: 300
         splash-radius: 3
         appearance:
@@ -101,7 +101,7 @@ groups:
         wear-every-rounds: 6
         regen-amount: 2
         regen-seconds: 10
-        speed: 0.3
+        speed: 0.7
         flight-ticks: 400
         splash-radius: 4
         appearance:

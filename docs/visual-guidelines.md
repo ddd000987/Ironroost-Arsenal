@@ -8,7 +8,7 @@ Build chunky silhouettes with dark iron #333B44, worn edges #929FA7 and one acce
 
 | Role | Vanilla cue | Pack silhouette and accent |
 | --- | --- | --- |
-| Burst / machine gun | Crossbow turret or existing drone head, short spaced trail | Twin barrels or vented chin gun, brass #EDB654 |
+| Rapid-fire / machine gun | Crossbow turret or existing drone head, short spaced trail | Twin barrels or vented chin gun, brass #EDB654 |
 | Siege / mortar | Dispenser or head, arcing shell and impact puff | Short heavy tube or raised cup, orange #EF783C |
 | Rocket / homing | Head, smoke trail, separate lock warning for homing | Two pods or four cells with sensor, amber #FFAE48 |
 | Laser / lightning | Straight line or branching sparks | Single lens in red #F35E56 or twin coils in cyan #52CDF7 |
@@ -26,7 +26,7 @@ Give the rifle a sharp attack, the SMG a shorter tail and the LMG a low mechanic
 
 ## Paired-client acceptance
 
-1. Use a test server with optional delivery. A loads the pack, B declines. Swap shooter and observer. Fire a rifle, place a burst turret and summon a machine gun drone. Repeat near and far.
+1. Use a test server with optional delivery. A loads the pack, B declines. Swap shooter and observer. Fire a rifle, place a rapid-fire turret and summon a machine gun drone. Repeat near and far.
 2. Check inventory, held item, world appearance and muzzle alignment. Watch idle, aiming, firing, reload and removal. Compare action timing and hit results. Repeat with particles reduced and sound off. Keep essential warnings legible in both languages.
 3. Count audible events on each client. Check an ordinary world interaction using the fallback sound. Flag duplicate shots, silence or unrelated muted sounds.
 4. Repeat during loading, failed download, discard, reconnect and pack replacement. Check manual installation separately with automatic delivery off. Record the actual delivery and sound modes, client builds, pack hash, screenshots and observed failures.

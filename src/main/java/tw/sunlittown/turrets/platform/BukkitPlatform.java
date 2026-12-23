@@ -437,6 +437,31 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
         }
     }
 
+    /** The target of the hit under way that must not push it, or null. */
+    private UUID steady;
+
+    @Override
+    public tw.sunlittown.ironroost.combat.DamageResult ignoringHurtCooldown(
+            LivingEntity target, java.util.function.Supplier<tw.sunlittown.ironroost.combat.DamageResult> hit) {
+        int ticks = target.getNoDamageTicks();
+        double last = target.getLastDamage();
+        UUID before = steady;
+        steady = target.getUniqueId();
+        target.setNoDamageTicks(0);
+        try {
+            return hit.get();
+        } finally {
+            steady = before;
+            target.setNoDamageTicks(ticks);
+            target.setLastDamage(last);
+        }
+    }
+
+    /** True while a hit that must not push this entity is being dealt. */
+    public boolean heldSteady(UUID entity) {
+        return entity.equals(steady);
+    }
+
     @Override
     public tw.sunlittown.ironroost.combat.DamageResult damageBy(LivingEntity target, double amount, Player attacker,
                                                                 Location from, String damageType) {

@@ -92,7 +92,21 @@ public final class FakeVisuals implements Visuals {
         return made;
     }
 
-    public void aim(UUID turret, float yaw, float pitch, int turnTicks) { aims.put(turret, new float[]{yaw, pitch}); }
+    /** Hears every turn a head is told to make; barrels null = they only follow. */
+    public interface OnAim {
+        void aim(float yaw, int ticks, float recoil, Barrels barrels);
+    }
+
+    public OnAim onAim = (yaw, ticks, recoil, barrels) -> { };
+
+    public void aim(UUID turret, float yaw, float pitch, int turnTicks) { aim(turret, yaw, pitch, turnTicks, 0f, null); }
+    @Override
+    public void aim(UUID turret, float yaw, float pitch, int turnTicks, float recoil) { aim(turret, yaw, pitch, turnTicks, recoil, null); }
+    @Override
+    public void aim(UUID turret, float yaw, float pitch, int turnTicks, float recoil, Barrels barrels) {
+        aims.put(turret, new float[]{yaw, pitch});
+        onAim.aim(yaw, turnTicks, recoil, barrels);
+    }
     public void removeHead(UUID turret) { heads.remove(turret); aims.remove(turret); }
     public void forgetTurret(UUID turret, BlockPos pos) { forgotten.add(pos); removeHead(turret); }
     public void tidy(UUID turret, BlockPos pos) { tidied.add(pos); }

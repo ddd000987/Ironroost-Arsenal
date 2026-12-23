@@ -5,17 +5,31 @@
     "index": 0,
     "cases": [
       {
-        "when": "ironroost:turret/burst_base",
+        "when": "ironroost:turret/rapid_base",
         "model": {
           "type": "minecraft:model",
-          "model": "ironroost:item/turret/burst_base"
+          "model": "ironroost:item/turret/rapid_base"
         }
       },
       {
-        "when": "ironroost:turret/burst_shell",
+        "when": "ironroost:turret/rapid_shell",
         "model": {
           "type": "minecraft:model",
-          "model": "ironroost:item/turret/burst_shell"
+          "model": "ironroost:item/turret/rapid_shell"
+        }
+      },
+      {
+        "when": "ironroost:turret/machine_gun_base",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/turret/machine_gun_base"
+        }
+      },
+      {
+        "when": "ironroost:turret/machine_gun_shell",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/turret/machine_gun_shell"
         }
       },
       {

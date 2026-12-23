@@ -28,11 +28,11 @@ block: MOSSY_COBBLESTONE
 item-model: ""
 
 # ---- Weapon ----
-# The weapon it fires, from weapons/: burst (instant hit, like an arrow but no arrow is shot), siege (lobbed bomb
-# that explodes where it lands), slowness (hits and gives a potion effect), healing (heals friends), or a weapon
+# The weapon it fires, from weapons/: machine_gun (instant hit, like an arrow but no arrow is shot), rapid (a small
+# shell that explodes), siege (lobbed bomb that explodes where it lands), slowness (hits and gives a potion effect), healing (heals friends), or a weapon
 # of your own. Everything the weapon file sets (damage, cooldown, ammo, effects, its siege:/slowness:/healing:
 # section) can be set again in this file for this type only; this example changes its ammo, effects and damage type.
-weapon: burst
+weapon: machine_gun
 # Permission to place it. Empty = ironroost.turret.place.<id>
 permission: ""
 # Damage type: affects armour (when armor.mode in config.yml is GAME) and the death message.
@@ -40,7 +40,7 @@ permission: ""
 damage-type: "minecraft:magic"
 muzzle-height: 1.2
 
-# ---- Settings when placed, and what players may change (as in burst.yml) ----
+# ---- Settings when placed, and what players may change (as in rapid.yml) ----
 defaults:
   enabled: true
   targets:

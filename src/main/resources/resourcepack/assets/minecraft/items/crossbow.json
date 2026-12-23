@@ -5,10 +5,17 @@
     "index": 0,
     "cases": [
       {
-        "when": "ironroost:turret/burst",
+        "when": "ironroost:turret/rapid",
         "model": {
           "type": "minecraft:model",
-          "model": "ironroost:item/turret/burst"
+          "model": "ironroost:item/turret/rapid"
+        }
+      },
+      {
+        "when": "ironroost:turret/machine_gun",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/turret/machine_gun"
         }
       }
     ],

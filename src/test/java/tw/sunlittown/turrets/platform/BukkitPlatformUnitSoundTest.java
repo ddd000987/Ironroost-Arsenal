@@ -64,7 +64,7 @@ class BukkitPlatformUnitSoundTest {
     }
 
     private static final List<String> ALL_13_WEAPONS = List.of(
-            "burst", "faf_missile", "flamethrower", "healing", "laser", "lightning",
+            "rapid", "faf_missile", "flamethrower", "healing", "laser", "lightning",
             "machine_gun", "mortar", "rocket", "shield_generator", "siege", "slowness", "teleport"
     );
 
@@ -177,16 +177,16 @@ class BukkitPlatformUnitSoundTest {
     @Test
     void customSoundBlankSoundAndCustomWeaponArePreserved() {
         TurretType.Effects customSound = new TurretType.Effects("CRIT", 0.4, "minecraft:entity.llama.spit", 0.9f, 1.1f, "", 0.6f, 1.2f);
-        assertNull(BukkitPlatform.bundledUnitShootCue("burst", customSound));
+        assertNull(BukkitPlatform.bundledUnitShootCue("rapid", customSound));
 
         TurretType.Effects blankSound = new TurretType.Effects("CRIT", 0.4, "", 0.8f, 1.4f, "", 0.6f, 1.2f);
-        assertNull(BukkitPlatform.bundledUnitShootCue("burst", blankSound));
+        assertNull(BukkitPlatform.bundledUnitShootCue("rapid", blankSound));
 
         TurretType.Effects customWeapon = new TurretType.Effects("CRIT", 0.4, "minecraft:entity.zombie.attack_iron_door", 0.8f, 1.4f, "", 0.6f, 1.2f);
         assertNull(BukkitPlatform.bundledUnitShootCue("plasma_cannon", customWeapon));
 
         TurretType.Effects customHit = new TurretType.Effects("CRIT", 0.4, "minecraft:entity.zombie.attack_iron_door", 0.8f, 1.4f, "minecraft:entity.slime.squish", 0.6f, 1.2f);
-        assertNull(BukkitPlatform.bundledUnitHitCue("burst", customHit));
+        assertNull(BukkitPlatform.bundledUnitHitCue("healing", customHit));
 
         assertNull(UnitSounds.blastCue("siege", "minecraft:entity.generic.explode", 1.0f));
     }

@@ -31,7 +31,7 @@ items:
       amount: 30
       cost:
         money: 9
-  # Rifles, machine guns and the sniper rifle (4 a round); burst and machine-gun turrets and drones
+  # Rifles, machine guns and the sniper rifle (4 a round); machine-gun turrets and drones
   rifle-round:
     material: GOLD_NUGGET
     custom: true
@@ -53,6 +53,17 @@ items:
       amount: 10
       cost:
         money: 13
+  # The rapid-fire turret
+  light-shell:
+    material: ORANGE_DYE
+    custom: true
+    rounds: 1
+    item-model: ""
+    glow: false
+    shop:
+      amount: 10
+      cost:
+        money: 12
   # The siege turret and the mortar drone
   heavy-shell:
     material: GRAY_DYE

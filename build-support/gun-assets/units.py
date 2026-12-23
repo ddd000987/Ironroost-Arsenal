@@ -4,7 +4,7 @@ from pathlib import Path
 import turrets
 
 ROOT = Path(__file__).resolve().parents[2] / 'src/main/resources/resourcepack/assets'
-TURRETS = dict(burst='crossbow', siege='dispenser', healing='golden_apple', slowness='blue_ice')
+TURRETS = dict(rapid='crossbow', machine_gun='crossbow', siege='dispenser', healing='golden_apple', slowness='blue_ice')
 DRONES = 'machine_gun rocket faf_missile mortar laser lightning flamethrower healing shield_generator teleport'.split()
 # Drone displays use the FIXED item transform at BukkitDroneBodies.DISPLAY_SCALE, sized for the vanilla player head.
 # The bodies are drawn at half a block per 16 units, so their own transform takes the rest of that scale back out.
@@ -194,7 +194,7 @@ def normal(item):
         return dict(type='minecraft:special',base='minecraft:item/template_skull',model=dict(type='minecraft:player_head'),
                     transformation=dict(left_rotation=[1,0,0,0],right_rotation=[0,0,0,1],scale=[1,1,1],translation=[.5,0,.5]))
     if item!='crossbow':
-        return model(('item/' if item=='golden_apple' else 'block/')+item)
+        return model(('item/' if item in ('golden_apple','air') else 'block/')+item)
     pull=dict(type='minecraft:range_dispatch',property='minecraft:crossbow/pull',fallback=model('item/crossbow_pulling_0'),
               entries=[dict(threshold=t,model=model('item/crossbow_pulling_'+str(i))) for i,t in enumerate([.58,1],1)])
     idle=dict(type='minecraft:condition',property='minecraft:using_item',on_false=model('item/crossbow'),on_true=pull)
@@ -209,7 +209,9 @@ def main():
         made,sheet=turrets.models(role)
         for name,shape in made.items():
             emit('ironroost/models/item/turret/'+name+'.json',shape)
-            select(item if name==role else 'blue_ice','turret/'+name)
+            # moving parts wear the empty look of air, which this pack fills in, so nobody without it sees their item
+            moving=name[len(role)+1:] in turrets.MOVING.get(role,{})
+            select(item if name==role else 'air' if moving else 'blue_ice','turret/'+name)
         (ROOT/('ironroost/textures/item/turret/'+role+'.png')).write_bytes(sheet)
     for name,accent in zip(DRONES,ACCENTS,strict=True):
         build(name,accent)

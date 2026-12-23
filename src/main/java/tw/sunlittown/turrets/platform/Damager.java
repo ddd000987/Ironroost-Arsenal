@@ -29,6 +29,18 @@ public interface Damager {
         return tw.sunlittown.ironroost.combat.DamageResult.UNKNOWN;
     }
 
+    /**
+     * Runs one hit of a weapon with {@code ignore-hurt-cooldown}: it counts although the target was just hurt, it leaves
+     * the target's hurt cooldown as it was (so other attackers' hits count as before) and it doesn't push the target.
+     */
+    default tw.sunlittown.ironroost.combat.DamageResult ignoringHurtCooldown(
+            LivingEntity target, java.util.function.Supplier<tw.sunlittown.ironroost.combat.DamageResult> hit) {
+        return hit.get();
+    }
+
+    /** The weapon setting that asks for {@link #ignoringHurtCooldown}. */
+    String IGNORE_HURT_COOLDOWN = "ignore-hurt-cooldown";
+
     /** Heals up to the entity's max health. Returns how much it really healed. */
     double heal(LivingEntity target, double amount);
 }

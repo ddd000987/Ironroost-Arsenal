@@ -23,7 +23,7 @@ public final class UnitSounds {
 
     /** Bundled default {@code effects.shoot-sound} for each of the 13 built-in {@code weapons/*.yml} ids. */
     public static final Map<String, String> BUNDLED_SHOOT = Map.ofEntries(
-            Map.entry("burst", "minecraft:entity.zombie.attack_iron_door"),
+            Map.entry("rapid", "minecraft:entity.dragon_fireball.explode"),
             Map.entry("faf_missile", "minecraft:entity.wither.shoot"),
             Map.entry("flamethrower", "minecraft:entity.wither.shoot"),
             Map.entry("healing", "minecraft:entity.illusioner.prepare_mirror"),
@@ -40,7 +40,6 @@ public final class UnitSounds {
 
     /** Bundled default {@code effects.hit-sound} for built-in weapons with an audible beam/impact hit sound. */
     public static final Map<String, String> BUNDLED_HIT = Map.of(
-            "burst", "minecraft:block.vault.insert_item_fail",
             "healing", "minecraft:entity.illusioner.prepare_mirror",
             "laser", "minecraft:entity.illusioner.cast_spell",
             "slowness", "minecraft:entity.illusioner.prepare_blindness"
@@ -51,6 +50,7 @@ public final class UnitSounds {
             "faf_missile", "minecraft:entity.dragon_fireball.explode",
             "lightning", "minecraft:entity.dragon_fireball.explode",
             "mortar", "minecraft:entity.dragon_fireball.explode",
+            "rapid", "minecraft:entity.dragon_fireball.explode",
             "rocket", "minecraft:entity.dragon_fireball.explode",
             "siege", "minecraft:entity.dragon_fireball.explode"
     );

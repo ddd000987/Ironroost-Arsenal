@@ -32,7 +32,7 @@ class TurretFilesTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"burst.yml,CROSSBOW,0.5,1.2", "siege.yml,DISPENSER,0.5,1.4", "healing.yml,GOLDEN_APPLE,0.45,1.2",
+    @CsvSource({"siege.yml,DISPENSER,0.5,1.4", "healing.yml,GOLDEN_APPLE,0.45,1.2",
             "slowness.yml,BLUE_ICE,0.45,1.2"})
     void anUntouchedFileGetsTheLargeLookOnce(String name, String item, String scale, String muzzle) throws Exception {
         YamlConfiguration y = old(item, "1.3", scale, muzzle);
@@ -50,43 +50,43 @@ class TurretFilesTest {
 
     @Test
     void whatTheOwnerChangedStays() throws Exception {
-        YamlConfiguration size = old("CROSSBOW", "1.3", "0.8", "1.2");
-        assertTrue(TurretFiles.upgrade("burst.yml", size, bundled("burst.yml"), new ArrayList<>()));
+        YamlConfiguration size = old("DISPENSER", "1.3", "0.8", "1.4");
+        assertTrue(TurretFiles.upgrade("siege.yml", size, bundled("siege.yml"), new ArrayList<>()));
         assertEquals(0.8, size.getDouble("head.scale"));
         assertEquals(1.3, size.getDouble("head.height"));
-        assertEquals(1.2, size.getDouble("muzzle-height"));
+        assertEquals(1.4, size.getDouble("muzzle-height"));
 
-        YamlConfiguration item = old("SKELETON_SKULL", "1.3", "0.5", "1.2");
-        TurretFiles.upgrade("burst.yml", item, bundled("burst.yml"), new ArrayList<>());
+        YamlConfiguration item = old("SKELETON_SKULL", "1.3", "0.5", "1.4");
+        TurretFiles.upgrade("siege.yml", item, bundled("siege.yml"), new ArrayList<>());
         assertEquals(1.3, item.getDouble("head.height"));
 
-        YamlConfiguration muzzle = old("CROSSBOW", "1.3", "0.5", "2.0");
-        TurretFiles.upgrade("burst.yml", muzzle, bundled("burst.yml"), new ArrayList<>());
+        YamlConfiguration muzzle = old("DISPENSER", "1.3", "0.5", "2.0");
+        TurretFiles.upgrade("siege.yml", muzzle, bundled("siege.yml"), new ArrayList<>());
         assertEquals(1.65, muzzle.getDouble("head.height"));
         assertEquals(2.0, muzzle.getDouble("muzzle-height"));
     }
 
     @Test
     void aBundledTurretIsSoldFromNowOnUnlessTheOwnerDecidedOtherwise() throws Exception {
-        YamlConfiguration y = old("CROSSBOW", "1.3", "0.5", "1.2");
-        TurretFiles.upgrade("burst.yml", y, bundled("burst.yml"), new ArrayList<>());
+        YamlConfiguration y = old("DISPENSER", "1.3", "0.5", "1.4");
+        TurretFiles.upgrade("siege.yml", y, bundled("siege.yml"), new ArrayList<>());
         assertTrue(y.getBoolean("shop.enabled"));
-        assertEquals(150, y.getInt("shop.cost.money"));
+        assertEquals(300, y.getInt("shop.cost.money"));
 
         y.set("shop", null); // deleted to stop selling it
-        assertFalse(TurretFiles.upgrade("burst.yml", y, bundled("burst.yml"), new ArrayList<>()));
+        assertFalse(TurretFiles.upgrade("siege.yml", y, bundled("siege.yml"), new ArrayList<>()));
         assertFalse(y.contains("shop"));
 
-        YamlConfiguration own = old("CROSSBOW", "1.3", "0.5", "1.2");
+        YamlConfiguration own = old("DISPENSER", "1.3", "0.5", "1.4");
         own.set("shop.cost.items.DIAMOND", 5);
-        TurretFiles.upgrade("burst.yml", own, bundled("burst.yml"), new ArrayList<>());
+        TurretFiles.upgrade("siege.yml", own, bundled("siege.yml"), new ArrayList<>());
         assertEquals(5, own.getInt("shop.cost.items.DIAMOND"));
         assertFalse(own.contains("shop.cost.money"));
     }
 
     @Test
     void theOwnersOwnFilesAreNotTouched() throws Exception {
-        YamlConfiguration y = old("CROSSBOW", "1.3", "0.5", "1.2");
+        YamlConfiguration y = old("DISPENSER", "1.3", "0.5", "1.4");
         String before = y.saveToString();
         assertFalse(TurretFiles.upgrade("mine.yml", y, null, new ArrayList<>()));
         assertEquals(before, y.saveToString());
@@ -94,10 +94,10 @@ class TurretFilesTest {
 
     @Test
     void aBadVersionIsReportedAndRepaired() throws Exception {
-        YamlConfiguration y = old("CROSSBOW", "1.3", "0.5", "1.2");
+        YamlConfiguration y = old("DISPENSER", "1.3", "0.5", "1.4");
         y.set("config-version", "two");
         List<String> problems = new ArrayList<>();
-        assertTrue(TurretFiles.upgrade("burst.yml", y, bundled("burst.yml"), problems));
+        assertTrue(TurretFiles.upgrade("siege.yml", y, bundled("siege.yml"), problems));
         assertEquals(1, problems.size());
         assertEquals(2, y.getInt("config-version"));
     }

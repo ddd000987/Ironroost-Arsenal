@@ -31,7 +31,6 @@ public final class TurretFiles {
 
     private static final double OLD_HEIGHT = 1.3;
     private static final Map<String, OldLook> V1 = Map.of(
-            "burst.yml", new OldLook(0.5, 1.2),
             "siege.yml", new OldLook(0.5, 1.4),
             "healing.yml", new OldLook(0.45, 1.2),
             "slowness.yml", new OldLook(0.45, 1.2));

@@ -21,12 +21,18 @@ import java.util.function.Supplier;
 
 /**
  * Lobs a shell in an arc at each target. Where it lands, everything in {@code splash-radius} takes damage,
- * less towards the edge ({@code splash-falloff}). A miss lands a few blocks away. Can break blocks if the
+ * less towards the edge ({@code splash-falloff}). With {@code siege.direct} it is a shell shot straight at the target. A miss lands a few blocks away. Can break blocks if the
  * type file allows it (off by default).
  */
 public final class SiegeAttack implements AttackBehavior {
 
     public static final String ID = "siege";
+    private static final int MUZZLE_PARTICLES = 5;
+
+    /** True for a weapon whose gun points straight at its target ({@code siege.direct}) instead of lobbing its bomb. */
+    public static boolean direct(TurretType type) {
+        return type != null && type.section() != null && type.section().getBoolean(ID + ".direct", false);
+    }
 
     /** Who the blast hurts. */
     public enum Splash {
@@ -42,7 +48,7 @@ public final class SiegeAttack implements AttackBehavior {
         EVERYONE_EXCEPT_FRIENDS
     }
 
-    public record Rules(Splash splash, Friends.Who friends, double speed, int minFlightTicks, int maxFlightTicks,
+    public record Rules(Splash splash, Friends.Who friends, boolean direct, String muzzleParticle, double speed, int minFlightTicks, int maxFlightTicks,
                         double arcHeight, double missDistance, boolean breakBlocks, float blockPower, boolean setFire,
                         boolean damageTurrets, Visuals.ShellStyle shell, Visuals.BlastStyle blast) {
     }
@@ -102,6 +108,7 @@ public final class SiegeAttack implements AttackBehavior {
         return new Rules(
                 Merge.choice(s, "splash-hits", Splash.VALID_TARGETS, problems, where),
                 Friends.Who.read(s.getConfigurationSection("friends"), Friends.Who.DEFAULT),
+                s.getBoolean("direct", false), s.getString("muzzle-particle", "NONE"),
                 Merge.clamp(s, "speed", 0.8, 0.05, 10, problems, where),
                 min, max,
                 Merge.clamp(s, "arc-height", 4, 0, 32, problems, where),
@@ -130,10 +137,12 @@ public final class SiegeAttack implements AttackBehavior {
         }
         Rules r = rules(ctx.type());
         ctx.effects().shoot(ctx.type(), ctx.barrelEnd());
+        visuals.particle(ctx.barrelEnd(), r.muzzleParticle(), MUZZLE_PARTICLES, 0.05);
         int onTarget = 0;
         for (LivingEntity target : ctx.targets()) {
             boolean hit = ctx.stats().accuracy() >= 1.0 || ctx.random().nextDouble() < ctx.stats().accuracy();
-            Location land = target.getLocation().clone();
+            // a lobbed bomb comes down at the target's feet; a shell shot straight at it hits its middle
+            Location land = (r.direct() ? TargetSelector.aimPoint(target) : target.getLocation()).clone();
             if (!hit && r.missDistance() > 0) {
                 double angle = ctx.random().nextDouble() * Math.PI * 2;
                 double dist = r.missDistance() * (0.5 + ctx.random().nextDouble() * 0.5);

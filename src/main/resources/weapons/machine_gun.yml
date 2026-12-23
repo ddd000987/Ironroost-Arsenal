@@ -1,8 +1,8 @@
 # A weapon: what fires and how. The machine-gun drone (drones/machine_gun.yml) uses it, and so can a turret
-# (turrets/mg_example.yml shows one). Each unit file may override any value below for its own type.
-# The numbers are those of the original machine-gun drone.
+# (turrets/machine_gun.yml is one). Each unit file may override any value below for its own type.
+# The damage is half that of the original machine-gun drone, whose hits mostly didn't count (ignore-hurt-cooldown).
 id: machine_gun
-# How it fires: hitscan (instant hit, like the burst turret)
+# How it fires: hitscan (instant hit)
 behavior: hitscan
 # Damage type (affects armour and the death message). Drones deal damage in their owner's name
 damage-type: "minecraft:player_attack"
@@ -12,11 +12,14 @@ damage-type: "minecraft:player_attack"
 #           (it is not a hit chance: accuracy is)
 #   cooldown-ticks between shots (20 = 1 second)  accuracy (0 to 1, 1 = never misses)
 damage:
-  min: 3.5
-  max: 5.0
+  min: 1.75
+  max: 2.5
   bonus-roll-chance: 0.45
 cooldown-ticks: 2
 accuracy: 1.0
+# A creature that was just hurt takes no more damage for half a second. true = this weapon's hits still count then (and
+# neither use that time up nor push the creature), which a weapon that fires faster than that needs
+ignore-hurt-cooldown: true
 targeting:
   # How many targets one shot can hit at once
   max-targets: 1

@@ -53,14 +53,14 @@ class LanguagesTest {
         return Lang.plain(l.line(l.raw("prefix"), placeholders).append(l.get(key, placeholders)));
     }
 
-    String burst() {
-        return Lang.plain(t.core.lang().typeName(t.burst()));
+    String typeName() {
+        return Lang.plain(t.core.lang().typeName(t.core.types().get("rapid")));
     }
 
     @Test
     void englishIsTheDefaultAndBothBundledFilesAreWritten() {
         assertEquals("en_us", t.core.lang().code());
-        assertEquals("Burst Turret", burst());
+        assertEquals("Rapid-fire Turret", typeName());
         assertTrue(Files.exists(dir.resolve("lang/en_us.yml")));
         assertTrue(Files.exists(dir.resolve("lang/zh_tw.yml")));
         assertEquals(List.of(), t.core.problems());
@@ -68,9 +68,9 @@ class LanguagesTest {
 
     @Test
     void everyoneReadsTheChosenLanguageWhateverTheirGameLanguage() {
-        String english = burst();
+        String english = typeName();
         use("zh_tw");
-        assertNotEquals(english, burst());
+        assertNotEquals(english, typeName());
         Mocks.TestPlayer bob = Mocks.player(t.platform, "Bob").speaking("zh_TW");
         Mocks.TestPlayer amy = Mocks.player(t.platform, "Amy").speaking("en_US");
         run(bob, "nonsense");
@@ -113,28 +113,28 @@ class LanguagesTest {
     @Test
     void editingTheLanguageFileChangesTheText() throws Exception {
         Path en = dir.resolve("lang/en_us.yml");
-        Files.writeString(en, Files.readString(en).replace("  burst:\n    name: \"", "  burst:\n    name: \"Big "));
+        Files.writeString(en, Files.readString(en).replace("  rapid:\n    name: \"", "  rapid:\n    name: \"Big "));
         t.core.reload();
-        assertTrue(burst().startsWith("Big "), burst());
+        assertTrue(typeName().startsWith("Big "), typeName());
     }
 
     @Test
     void aKeyMissingFromAnOldServerFileComesFromTheBundledFileOfTheSameLanguage() throws Exception {
         use("zh_tw");
-        String chinese = burst();
+        String chinese = typeName();
         Path zh = dir.resolve("lang/zh_tw.yml");
-        Files.writeString(zh, Files.readString(zh).replace("  burst:\n    name:", "  burst:\n    old-name:"));
+        Files.writeString(zh, Files.readString(zh).replace("  rapid:\n    name:", "  rapid:\n    old-name:"));
         t.core.reload();
-        YamlConfigurationCheck.assertHasKey(zh, "turret-types.burst.name");
-        assertEquals(chinese, burst());
+        YamlConfigurationCheck.assertHasKey(zh, "turret-types.rapid.name");
+        assertEquals(chinese, typeName());
     }
 
     @Test
     void itemsAreNamedInTheServersLanguage() {
         use("zh_tw");
         Mocks.TestPlayer amy = Mocks.player(t.platform, "Amy").speaking("en_US");
-        ItemStack turret = t.core.service().newTurretItem(t.burst(), 1, 1, amy.player);
-        assertEquals(burst(), t.platform.itemTexts.get(turret).getFirst());
+        ItemStack turret = t.core.service().newTurretItem(t.core.types().get("rapid"), 1, 1, amy.player);
+        assertEquals(typeName(), t.platform.itemTexts.get(turret).getFirst());
         assertTrue(t.platform.itemTexts.get(turret).size() > 1, "the description is there too");
         var shell = t.core.ammo().catalog().get("rifle-round");
         ItemStack ammo = t.core.ammo().make(shell, 1, amy.player);
@@ -146,12 +146,12 @@ class LanguagesTest {
         use("zh_tw");
         Mocks.TestPlayer bob = Mocks.player(t.platform, "Bob").speaking("zh_TW");
         Mocks.player(t.platform, "Amy").speaking("en_US");
-        Turret turret = t.placeNew(bob, TestCore.pos(0, 64, 0));
+        Turret turret = t.placeType(bob, "rapid", TestCore.pos(0, 64, 0));
         t.core.displays().run();
         assertEquals(1, t.platform.holograms.size());
         FakePlatform.FakeHologram h = t.platform.holograms.values().iterator().next();
         assertTrue(h.visibleToAll);
-        assertTrue(h.plain().contains(burst()), h.plain());
+        assertTrue(h.plain().contains(typeName()), h.plain());
         assertTrue(t.core.displays().isShown(turret.id()));
         t.core.service().forget(turret);
         t.core.displays().run();

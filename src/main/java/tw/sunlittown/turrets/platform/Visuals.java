@@ -67,8 +67,29 @@ public interface Visuals {
         public static final double LARGE_HEIGHT = 1.65;
         public static final float LARGE_SCALE = 1f;
         /** The bundled heads (custom model data) with the pack's other parts, named {@code _base} and {@code _shell}. */
-        public static final java.util.Set<String> BUNDLED = java.util.Set.of("ironroost:turret/burst",
-                "ironroost:turret/siege", "ironroost:turret/healing", "ironroost:turret/slowness");
+        public static final java.util.Set<String> BUNDLED = java.util.Set.of("ironroost:turret/rapid",
+                "ironroost:turret/machine_gun", "ironroost:turret/siege", "ironroost:turret/healing", "ironroost:turret/slowness");
+
+        /** The barrels each bundled head has as models of their own ({@code _left}, {@code _right}, {@code _rotor}). */
+        private static final java.util.Map<String, java.util.List<String>> MOVING = java.util.Map.of(
+                "ironroost:turret/rapid", java.util.List.of("left", "right"),
+                "ironroost:turret/machine_gun", java.util.List.of("rotor"));
+
+        /** The parts of this head that move on their own; none for most heads and every custom look. */
+        public java.util.List<String> moving() {
+            return itemModel == null || itemModel.isBlank()
+                    ? MOVING.getOrDefault(customModelData, java.util.List.of()) : java.util.List.of();
+        }
+
+        /** True for two barrels that kick back one at a time. */
+        public boolean twin() {
+            return moving().contains("left");
+        }
+
+        /** True for barrels that turn around their middle while firing. */
+        public boolean rotor() {
+            return moving().contains("rotor");
+        }
 
         /** True for a bundled head at its own height and size: only there does the armour around the block fit. */
         public boolean large() {
@@ -94,6 +115,19 @@ public interface Visuals {
     /** Turns the head to face a direction over some ticks, with an optional backward recoil offset in blocks. */
     default void aim(UUID turret, float yaw, float pitch, int turnTicks, float recoil) {
         aim(turret, yaw, pitch, turnTicks);
+    }
+
+    /**
+     * Where a head's moving barrels are: how far the left and the right one are pushed back (blocks), and how far the
+     * rotor has turned (degrees).
+     */
+    record Barrels(float left, float right, float turned) {
+        public static final Barrels REST = new Barrels(0f, 0f, 0f);
+    }
+
+    /** {@link #aim(UUID, float, float, int, float)}, moving the head's own barrels over the same ticks. */
+    default void aim(UUID turret, float yaw, float pitch, int turnTicks, float recoil, Barrels barrels) {
+        aim(turret, yaw, pitch, turnTicks, recoil);
     }
 
     void removeHead(UUID turret);

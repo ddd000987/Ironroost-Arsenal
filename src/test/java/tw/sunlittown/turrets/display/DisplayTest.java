@@ -50,7 +50,11 @@ class DisplayTest {
         assertTrue(s.contains("Burst Turret"), s);
         assertTrue(s.contains("Lv.1"), s);
         assertTrue(s.contains("32/256"), s);
-        assertEquals(1.6 + TurretDisplays.LARGE_RAISE, h.style.height(), 1e-9, "above the gun of a large turret");
+        assertEquals(1.6, h.style.height(), 1e-9);
+        Turret large = t.placeType(bob, "rapid", TestCore.pos(20, 64, 0));
+        tick();
+        assertEquals(1.6 + TurretDisplays.LARGE_RAISE, t.platform.holograms.get(large.id()).style.height(), 1e-9,
+                "above the gun of a large turret");
     }
 
     @Test

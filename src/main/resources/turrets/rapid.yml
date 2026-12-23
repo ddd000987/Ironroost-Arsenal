@@ -1,0 +1,185 @@
+# Rapid-fire turret: its two barrels take turns firing small shells that explode where they hit.
+# One file per turret type. To make a new type, copy this file, change the file name and the id, then /ir reload.
+# The file name doesn't matter; the id is the type's code (lowercase letters, digits, _ and - only).
+id: rapid
+# false switches this type off for now (placed turrets are kept but don't attack)
+enabled: true
+# The name and description on the item and in menus come from the language files (turret-types.rapid in
+# lang/*.yml), so they follow the server's language. To show one fixed text here instead,
+# set it here (MiniMessage, for example <gold>gold</gold>):
+# display-name: "<gold>Rapid-fire Turret"
+# lore:
+#   - "<gray>Fires small exploding shells."
+# The turret's block (also what the item looks like). Don't use the same block for two types.
+block: CHISELED_TUFF_BRICKS
+# Item model (for resource packs, for example "sunlittown:turret_rapid"). Empty = the block's own look
+item-model: ""
+# The weapon it fires, from weapons/ (rapid, machine_gun, siege, slowness, healing or one of your own). This file can
+# override any of the weapon's values: its numbers per level below, or a section such as ammo or effects.
+weapon: rapid
+# Permission to place this type. Empty = ironroost.turret.place.rapid (everyone has it unless you change that)
+permission: ""
+# Height of the muzzle above the bottom of the block (1.05 to 3)
+muzzle-height: 1.65
+
+# Settings of a newly placed turret (players can change them in the menu later)
+defaults:
+  enabled: true
+  targets:
+    players: false
+    monsters: true
+    animals: false
+    others: false
+  # Who to shoot first: CLOSEST, FARTHEST, LOWEST_HEALTH, HIGHEST_HEALTH
+  priority: CLOSEST
+
+# Which options players may change in the menu (false = locked, only admins can change it)
+player-can-change:
+  enabled: true
+  players: true
+  monsters: true
+  animals: true
+  others: true
+  priority: true
+
+# Priorities players can pick in the menu
+allowed-priorities:
+  - CLOSEST
+  - FARTHEST
+  - LOWEST_HEALTH
+  - HIGHEST_HEALTH
+
+# This type's own targeting rules (any setting of targeting in config.yml; unset ones follow config.yml)
+targeting: {}
+
+# Ammo. Which ammo it takes and how much each shot uses come from the weapon; set them here to override
+ammo:
+  # Free rounds when placed (not given back on removal)
+  starting-ammo: 16
+
+# Stats per level. Levels are numbered from 1 without gaps; a value a level leaves out is taken from the level before,
+# and level 1 starts from the weapon's numbers (damage, cooldown-ticks, accuracy and max-targets in weapons/rapid.yml).
+#   range (blocks)  damage per shot (1 = half a heart)  cooldown-ticks between shots (20 = 1 second)
+#   max-targets per shot  accuracy (0 to 1, 1 = never misses)
+#   max-ammo rounds it holds (unset = ammo.default-capacity in config.yml)
+#   health maximum (it breaks at 0, see health: in config.yml)
+#   crit-chance (0 to 1)  crit-multiplier (see critical: in config.yml)
+# From level 2 on, a level can have an upgrade price and permission:
+#   cost:
+#     items:              items to hand in (material: amount). A custom ammo item is written "ammo:<code>"
+#       IRON_INGOT: 16
+#       "ammo:heavy-shell": 2
+#     money: 1000         money to pay (needs Vault and an economy plugin, see money: in config.yml). It can go with items
+#                         or alone; money is taken after the items. Without an economy plugin the level can't be bought
+#   permission: ""        permission needed for this level (empty = none)
+# This turret's shells explode, so its levels may also set:
+#   splash-radius  blast radius (blocks)
+#   splash-falloff share of damage lost at the edge (0 = the same everywhere, 0.5 = half at the edge)
+levels:
+  1:
+    range: 12
+    splash-radius: 1.5
+    splash-falloff: 0.5
+    max-ammo: 128
+    health: 50
+    crit-chance: 0
+    crit-multiplier: 1.5
+  2:
+    range: 14
+    damage: 4.5
+    cooldown-ticks: 12
+    splash-radius: 1.75
+    max-ammo: 192
+    health: 75
+    crit-chance: 0.03
+    cost:
+      items:
+        IRON_INGOT: 20
+        GUNPOWDER: 8
+  3:
+    range: 16
+    damage: 5.0
+    cooldown-ticks: 11
+    splash-radius: 2.0
+    max-ammo: 256
+    health: 100
+    crit-chance: 0.05
+    cost:
+      items:
+        GOLD_INGOT: 14
+        GUNPOWDER: 16
+  4:
+    range: 18
+    damage: 5.5
+    cooldown-ticks: 9
+    splash-radius: 2.25
+    max-ammo: 384
+    health: 135
+    crit-chance: 0.08
+    cost:
+      items:
+        DIAMOND: 7
+        TNT: 8
+    permission: ""
+  5:
+    range: 20
+    damage: 6.0
+    cooldown-ticks: 8
+    splash-radius: 2.5
+    max-ammo: 512
+    health: 175
+    crit-chance: 0.1
+    cost:
+      items:
+        NETHERITE_INGOT: 1
+        TNT: 16
+    permission: "ironroost.turret.upgrade.rapid.5"
+
+# This type's own rules (unset ones follow config.yml). Any setting under peacekeeping: and owner-offline: in config.yml, for example:
+#   peacekeeping:
+#     aggression-seconds: 60
+#     only-in-range: false
+#   owner-offline:
+#     stop-firing: true
+peacekeeping: {}
+owner-offline: {}
+placement:
+  # Most turrets of this type one player may place (-1 = only the overall limit in config.yml)
+  max-per-player: -1
+  # Least distance to other turrets (unset = spacing.min-distance in config.yml)
+  # min-distance: 3
+
+# The "head" on top that turns to face targets (none at all when animations.enabled in config.yml is false)
+head:
+  enabled: true
+  # Item used as the head
+  item: CROSSBOW
+  # Item model (for resource packs). Empty = the item's own look
+  item-model: ""
+  # Height above the bottom of the block. With height 1.65 and scale 1.0 the resource pack shows the large turret, which
+  # covers its block and stands about two blocks tall; it can only be placed with an open block above
+  height: 1.65
+  # Size
+  scale: 1.0
+
+# Extra effects on hit (see turrets/example-custom.yml). [] = none
+on-hit: []
+
+# These sections follow config.yml unless written here, and then only the settings written change:
+#   health:    health (for example from-explosions: {multiplier: 0.5} makes this type tougher against explosions)
+#   critical:  critical hits
+#   armor:     armour and shields (for example mode: NONE makes this type ignore armour)
+#   kills:     whether killed mobs drop items
+
+# Sold on the turret page of /ir shop. Players need ironroost.turret.shop.<type> (everyone has
+# ironroost.turret.shop.all by default). One purchase gives one level 1 turret.
+shop:
+  # false = this type isn't sold
+  enabled: true
+  # The price. money: needs Vault and an economy plugin (see money: in config.yml); without them it can't be bought.
+  # items: material: amount (a custom ammo item is written "ammo:<code>"). Both may be used together.
+  cost:
+    money: 200
+
+# Which version of this file the plugin wrote; leave it alone
+config-version: 2

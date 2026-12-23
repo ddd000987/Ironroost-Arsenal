@@ -15,6 +15,7 @@ import tw.sunlittown.ironroost.target.Purpose;
 import tw.sunlittown.ironroost.target.TargetPolicy;
 import tw.sunlittown.ironroost.weapon.ResolvedStats;
 import tw.sunlittown.ironroost.weapon.StatValues;
+import tw.sunlittown.turrets.platform.Damager;
 import tw.sunlittown.turrets.combat.SiegeAttack;
 import tw.sunlittown.turrets.platform.EntityActions;
 import tw.sunlittown.turrets.platform.Visuals;
@@ -133,8 +134,10 @@ final class ShotContext implements DroneShot {
         if (now == null) {
             return DamageResult.CANCELLED;
         }
-        DamageResult r = DroneDamage.run(source, () -> core.platform().damager().damageBy(target, damage, now, from,
-                type.damageType()));
+        Damager damager = core.platform().damager();
+        java.util.function.Supplier<DamageResult> hit = () -> damager.damageBy(target, damage, now, from, type.damageType());
+        boolean always = type.def().settings().getBoolean(Damager.IGNORE_HURT_COOLDOWN, false);
+        DamageResult r = DroneDamage.run(source, () -> always ? damager.ignoringHurtCooldown(target, hit) : hit.get());
         if (r == null) {
             return DamageResult.UNKNOWN;
         }

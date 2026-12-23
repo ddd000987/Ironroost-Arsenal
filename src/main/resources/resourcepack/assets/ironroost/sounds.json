@@ -643,47 +643,47 @@
       }
     ]
   },
-  "unit.burst.shoot": {
+  "unit.rapid.shoot": {
     "sounds": [
       {
-        "name": "ironroost:unit-burst-shoot",
+        "name": "ironroost:unit-rapid-shoot",
         "type": "file",
         "pitch": 0.968,
-        "volume": 0.62
+        "volume": 0.72
       },
       {
-        "name": "ironroost:unit-burst-shoot",
+        "name": "ironroost:unit-rapid-shoot",
         "type": "file",
         "pitch": 1,
-        "volume": 0.62
+        "volume": 0.72
       },
       {
-        "name": "ironroost:unit-burst-shoot",
+        "name": "ironroost:unit-rapid-shoot",
         "type": "file",
         "pitch": 1.036,
-        "volume": 0.62
+        "volume": 0.72
       }
     ]
   },
-  "unit.burst.hit": {
+  "unit.rapid.hit": {
     "sounds": [
       {
-        "name": "ironroost:unit-burst-hit",
+        "name": "ironroost:unit-rapid-hit",
         "type": "file",
         "pitch": 0.968,
-        "volume": 0.58
+        "volume": 0.66
       },
       {
-        "name": "ironroost:unit-burst-hit",
+        "name": "ironroost:unit-rapid-hit",
         "type": "file",
         "pitch": 1,
-        "volume": 0.58
+        "volume": 0.66
       },
       {
-        "name": "ironroost:unit-burst-hit",
+        "name": "ironroost:unit-rapid-hit",
         "type": "file",
         "pitch": 1.036,
-        "volume": 0.58
+        "volume": 0.66
       }
     ]
   },

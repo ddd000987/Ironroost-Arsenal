@@ -38,14 +38,14 @@ class TurretHeadsVisualsTest {
 
     @Test
     void bundledTurretsReceiveExpectedCustomModelDataStrings() {
-        assertEquals("ironroost:turret/burst", TurretHeads.defaultCustomModelData("burst", "CROSSBOW", ""));
+        assertEquals("ironroost:turret/rapid", TurretHeads.defaultCustomModelData("rapid", "CROSSBOW", ""));
         assertEquals("ironroost:turret/siege", TurretHeads.defaultCustomModelData("siege", "DISPENSER", ""));
         assertEquals("ironroost:turret/healing", TurretHeads.defaultCustomModelData("healing", "GOLDEN_APPLE", ""));
         assertEquals("ironroost:turret/slowness", TurretHeads.defaultCustomModelData("slowness", "BLUE_ICE", ""));
 
         // custom overrides and non-bundled types keep ordinary vanilla fallback
-        assertEquals("", TurretHeads.defaultCustomModelData("burst", "CROSSBOW", "custom:burst_head"));
-        assertEquals("", TurretHeads.defaultCustomModelData("burst", "IRON_BLOCK", ""));
+        assertEquals("", TurretHeads.defaultCustomModelData("rapid", "CROSSBOW", "custom:burst_head"));
+        assertEquals("", TurretHeads.defaultCustomModelData("rapid", "IRON_BLOCK", ""));
         assertEquals("", TurretHeads.defaultCustomModelData("custom_turret", "CROSSBOW", ""));
     }
 
@@ -62,24 +62,24 @@ class TurretHeadsVisualsTest {
     void bundledConfigLoadsExpectedHeadStylesAndRespectsOverrides() throws Exception {
         TestCore tc = new TestCore(dir);
         try {
-            assertEquals("ironroost:turret/burst", tc.core.heads().style(tc.core.types().get("burst")).customModelData());
+            assertEquals("ironroost:turret/rapid", tc.core.heads().style(tc.core.types().get("rapid")).customModelData());
             assertEquals("ironroost:turret/siege", tc.core.heads().style(tc.core.types().get("siege")).customModelData());
             assertEquals("ironroost:turret/healing", tc.core.heads().style(tc.core.types().get("healing")).customModelData());
             assertEquals("ironroost:turret/slowness", tc.core.heads().style(tc.core.types().get("slowness")).customModelData());
 
             // overriding item-model suppresses bundled custom_model_data
-            Path burstFile = tc.platform.dataFolder.resolve("turrets/burst.yml");
+            Path burstFile = tc.platform.dataFolder.resolve("turrets/rapid.yml");
             String original = Files.readString(burstFile);
             Files.writeString(burstFile, original.replace("  item-model: \"\"", "  item-model: \"custom:my_burst\""));
             tc.core.reload();
-            Visuals.HeadStyle overriddenModel = tc.core.heads().style(tc.core.types().get("burst"));
+            Visuals.HeadStyle overriddenModel = tc.core.heads().style(tc.core.types().get("rapid"));
             assertEquals("custom:my_burst", overriddenModel.itemModel());
             assertEquals("", overriddenModel.customModelData());
 
             // overriding base material suppresses bundled custom_model_data
             Files.writeString(burstFile, original.replace("  item: CROSSBOW", "  item: BOW"));
             tc.core.reload();
-            Visuals.HeadStyle overriddenItem = tc.core.heads().style(tc.core.types().get("burst"));
+            Visuals.HeadStyle overriddenItem = tc.core.heads().style(tc.core.types().get("rapid"));
             assertEquals("BOW", overriddenItem.item());
             assertEquals("", overriddenItem.customModelData());
         } finally {
@@ -99,18 +99,18 @@ class TurretHeadsVisualsTest {
         when(platform.nowMillis()).thenAnswer(inv -> now.get());
 
         TurretType burst = mock(TurretType.class);
-        when(burst.id()).thenReturn("burst");
+        when(burst.id()).thenReturn("healing");
         when(burst.attack()).thenReturn("hitscan");
         when(burst.section()).thenReturn(new YamlConfiguration());
 
         TurretRegistry turrets = new TurretRegistry();
         BlockPos pos = new BlockPos("world", 0, 64, 0);
-        Turret turret = new Turret(UUID.randomUUID(), "burst", UUID.randomUUID(), "Alex", pos, 0L, 1, 32,
+        Turret turret = new Turret(UUID.randomUUID(), "healing", UUID.randomUUID(), "Alex", pos, 0L, 1, 32,
                 mock(TargetSettings.class));
         turrets.add(turret);
 
         TypeRegistry types = mock(TypeRegistry.class);
-        when(types.get("burst")).thenReturn(burst);
+        when(types.get("healing")).thenReturn(burst);
 
         TestCore tc = new TestCore(dir);
         try {
@@ -134,7 +134,7 @@ class TurretHeadsVisualsTest {
             assertFalse(heads.isLarge(burst));
             assertSame(from, ctx.barrelEnd(), "the small look");
             YamlConfiguration large = new YamlConfiguration();
-            large.set("head.item", "CROSSBOW");
+            large.set("head.item", "GOLDEN_APPLE");
             large.set("head.height", 1.65);
             large.set("head.scale", 1.0);
             when(burst.section()).thenReturn(large);
@@ -248,6 +248,92 @@ class TurretHeadsVisualsTest {
         } finally {
             tc.core.stop();
         }
+    }
+
+    /** Where the barrels were sent, by a mock server's heads. */
+    private record Move(float yaw, int ticks, float recoil, Visuals.Barrels barrels) { }
+
+    private List<Move> moves(TestCore tc) {
+        List<Move> moves = new ArrayList<>();
+        tc.platform.visuals.onAim = (yaw, ticks, recoil, barrels) -> moves.add(new Move(yaw, ticks, recoil, barrels));
+        return moves;
+    }
+
+    @Test
+    void theTwoBarrelsKickBackInTurnAndShotsLeaveFromTheOneThatFires() {
+        TestCore tc = new TestCore(dir);
+        try {
+            Mocks.TestPlayer bob = Mocks.player(tc.platform, "Bob");
+            Turret turret = tc.placeType(bob, "rapid", new BlockPos("world", 0, 64, 0));
+            TurretType rapid = tc.core.types().get("rapid");
+            LivingEntity target = mock(LivingEntity.class);
+            when(target.getLocation()).thenReturn(new Location(Mocks.WORLD, 0.5, 64.65, 10.5)); // to the south
+            when(target.getHeight()).thenReturn(2.0);
+            Location muzzle = new Location(Mocks.WORLD, 0.5, 65.65, 0.5);
+            var hooks = new tw.sunlittown.turrets.combat.CombatHooks();
+            tc.core.heads().register(hooks);
+            var ctx = new tw.sunlittown.turrets.combat.FireContext(turret, rapid, null, muzzle, List.of(target), null, null,
+                    hooks, null);
+            List<Move> moves = moves(tc);
+
+            assertEquals(0.5 + TurretHeads.BARREL_SIDE, ctx.barrelEnd().getX(), 1e-6, "the left barrel is to the east");
+            assertEquals(0.5 + TurretHeads.BARREL_LENGTH, ctx.barrelEnd().getZ(), 1e-6);
+            tc.core.heads().aimAt(turret, muzzle, target, false);
+            assertEquals(new Visuals.Barrels(TurretHeads.BARREL_KICK, 0f, 0f), moves.getLast().barrels());
+            assertEquals(TurretHeads.BARREL_KICK_TICKS, moves.getLast().ticks());
+            assertEquals(0.5 - TurretHeads.BARREL_SIDE, ctx.barrelEnd().getX(), 1e-6, "the right one is next");
+            tick(tc.core.heads(), TurretHeads.BARREL_KICK_TICKS);
+            assertEquals(Visuals.Barrels.REST, moves.getLast().barrels(), "and slides out again");
+            assertEquals(TurretHeads.BARREL_RETURN_TICKS, moves.getLast().ticks());
+            tc.core.heads().aimAt(turret, muzzle, target, false);
+            assertEquals(new Visuals.Barrels(0f, TurretHeads.BARREL_KICK, 0f), moves.getLast().barrels());
+            // each barrel is back out before it fires again, at the highest level too
+            int fastest = rapid.stats(rapid.maxLevel()).cooldownTicks();
+            assertTrue(TurretHeads.BARREL_KICK_TICKS + TurretHeads.BARREL_RETURN_TICKS <= fastest);
+        } finally {
+            tc.core.stop();
+        }
+    }
+
+    @Test
+    void theRotorSpeedsUpWhileFiringAndRunsDownAfterwards() {
+        TestCore tc = new TestCore(dir);
+        try {
+            Mocks.TestPlayer bob = Mocks.player(tc.platform, "Bob");
+            Turret turret = tc.placeType(bob, "machine_gun", new BlockPos("world", 0, 64, 0));
+            LivingEntity target = mock(LivingEntity.class);
+            when(target.getLocation()).thenReturn(new Location(Mocks.WORLD, 0.5, 64.65, 10.5));
+            when(target.getHeight()).thenReturn(2.0);
+            Location muzzle = new Location(Mocks.WORLD, 0.5, 65.65, 0.5);
+            List<Move> moves = moves(tc);
+            for (int i = 0; i < 30; i++) {
+                if (i % 4 == 0) {
+                    tc.core.heads().aimAt(turret, muzzle, target, false);
+                }
+                tick(tc.core.heads(), 1);
+            }
+            assertEquals(10, moves.size(), "one step every three ticks, however fast it fires");
+            assertEquals(48f, turned(moves, 1) - 48f, 1e-3f, "it speeds up");
+            assertEquals(TurretHeads.SPIN_SPEED * TurretHeads.TRACK_TICKS, turned(moves, 9), 1e-3);
+            assertTrue(TurretHeads.SPIN_SPEED * TurretHeads.TRACK_TICKS < 180, "or the game would turn it the short way back");
+
+            tick(tc.core.heads(), 60);
+            int stopped = moves.size();
+            assertTrue(stopped > 14 && stopped < 28, "it runs down for a while: " + stopped);
+            assertTrue(turned(moves, stopped - 2) < 10, "slower and slower");
+            assertEquals(0f, moves.getLast().recoil(), 0f, "and ends without a shake");
+            float end = moves.getLast().barrels().turned();
+            tick(tc.core.heads(), 30);
+            assertTrue(moves.stream().skip(stopped).allMatch(m -> m.barrels() == null || m.barrels().turned() == end));
+        } finally {
+            tc.core.stop();
+        }
+    }
+
+    /** How far the rotor turned in one step. */
+    private static float turned(List<Move> moves, int step) {
+        float d = moves.get(step).barrels().turned() - moves.get(step - 1).barrels().turned();
+        return d < 0 ? d + 360 : d;
     }
 
     private record AimCall(UUID turret, float yaw, float pitch, int turnTicks, float recoil) {

@@ -1,7 +1,7 @@
 # A drone type. A player gets a drone of a type unlocked (bought with /ir drone buy machine_gun, or unlocked by an admin), summons it
 # with /ir drone activate machine_gun, and it follows them and shoots what they allow (monsters by default).
 # Settings you leave out use their defaults; numbers you leave out come from the weapon (weapons/machine_gun.yml).
-# The numbers are those of the original machine-gun drone.
+# The numbers are those of the original machine-gun drone, with half its damage (see weapons/machine_gun.yml).
 id: machine_gun
 enabled: true
 weapon: machine_gun
@@ -104,8 +104,8 @@ groups:
         max-ammo: 256
         health: 65
         damage:
-          min: 1.5
-          max: 7
+          min: 0.75
+          max: 3.5
           bonus-roll-chance: 0.55
         cooldown-ticks: 2
         wear-every-rounds: 25

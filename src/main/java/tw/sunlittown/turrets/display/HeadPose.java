@@ -1,6 +1,7 @@
 package tw.sunlittown.turrets.display;
 
 import tw.sunlittown.turrets.model.Turret;
+import tw.sunlittown.turrets.platform.Visuals;
 
 import org.bukkit.entity.LivingEntity;
 
@@ -19,6 +20,14 @@ final class HeadPose {
     long targetSeenAt;
     /** The head's tick at which the current sweep started at the turret's facing (in the future while turning back). */
     long sweepStart;
+    /** Two barrels: true when the right one fires next, and the one pushed back now. */
+    boolean rightNext;
+    Visuals.Barrels barrels = Visuals.Barrels.REST;
+    /** A rotor: how fast it turns (degrees a tick), how far it has turned, and the tick of its last shot. */
+    double spin;
+    double turned;
+    long firedAt = Long.MIN_VALUE / 2;
+    boolean shaken;
 
     HeadPose(Turret turret) {
         this.turret = turret;

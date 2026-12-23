@@ -53,6 +53,8 @@ final class BukkitVisuals implements EntityActions, Visuals {
     private final TurretEntities entities;
     private final Map<UUID, HeadStyle> headStyles = new ConcurrentHashMap<>();
     private final Map<UUID, Float> baseYaws = new ConcurrentHashMap<>();
+    /** Where the moving barrels of heads that have some were last put. */
+    private final Map<UUID, Barrels> barrels = new ConcurrentHashMap<>();
     private final Set<UUID> temporary = ConcurrentHashMap.newKeySet();
     private final Set<String> warned = ConcurrentHashMap.newKeySet();
     private tw.sunlittown.ironroost.gun.pack.PackSoundRouter unitSoundRouter;
@@ -447,7 +449,10 @@ final class BukkitVisuals implements EntityActions, Visuals {
     }
 
     private static final TurretEntities.Part[] HEAD_PARTS = {TurretEntities.Part.HEAD, TurretEntities.Part.BASE,
-            TurretEntities.Part.SHELL, TurretEntities.Part.CLICK};
+            TurretEntities.Part.SHELL, TurretEntities.Part.CLICK, TurretEntities.Part.LEFT, TurretEntities.Part.RIGHT,
+            TurretEntities.Part.ROTOR};
+    /** The empty look of nothing at all, which the resource pack fills in for the moving barrels. */
+    static final String NO_LOOK = "minecraft:air";
     static final String BASE_ITEM = "BLUE_ICE";
     /**
      * Players without the pack would see the plain item of the base and the shell, so they are shown this small and this
@@ -475,6 +480,7 @@ final class BukkitVisuals implements EntityActions, Visuals {
     public boolean head(UUID turret, BlockPos pos, HeadStyle style, float facing) {
         if (headEntity(turret) != null && style.equals(headStyles.get(turret))
                 && (!hasBase(style) || baseEntity(turret) != null)
+                && style.moving().stream().allMatch(m -> entities.usable(turret, part(m), ItemDisplay.class) != null)
                 && (!style.large() || (entities.usable(turret, TurretEntities.Part.SHELL, ItemDisplay.class) != null
                         && entities.usable(turret, TurretEntities.Part.CLICK, Interaction.class) != null))) {
             return false;
@@ -488,6 +494,11 @@ final class BukkitVisuals implements EntityActions, Visuals {
         showHead(turret, pos, at, style, item(style.item(), style.itemModel(), style.customModelData()),
                 hasBase(style) ? item(BASE_ITEM, "", style.customModelData() + "_base") : null,
                 style.large() ? item(BASE_ITEM, "", style.customModelData() + "_shell") : null, facing);
+        for (String moving : style.moving()) {
+            ItemStack stack = item(BASE_ITEM, "", style.customModelData() + "_" + moving);
+            stack.editMeta(meta -> meta.setItemModel(NamespacedKey.fromString(NO_LOOK)));
+            showBarrel(turret, pos, at, style, stack, part(moving), facing);
+        }
         return true;
     }
 
@@ -526,6 +537,23 @@ final class BukkitVisuals implements EntityActions, Visuals {
             });
             entities.track(turret, pos, TurretEntities.Part.CLICK, click);
         }
+    }
+
+    static TurretEntities.Part part(String moving) {
+        return TurretEntities.Part.valueOf(moving.toUpperCase(Locale.ROOT));
+    }
+
+    /** A barrel that moves on its own: it turns and tilts with the head. */
+    void showBarrel(UUID turret, BlockPos pos, Location at, HeadStyle style, ItemStack stack, TurretEntities.Part part,
+                    float facing) {
+        ItemDisplay made = at.getWorld().spawn(at, ItemDisplay.class, d -> {
+            d.setPersistent(false);
+            d.setItemStack(stack);
+            d.setBillboard(Display.Billboard.FIXED);
+            entities.mark(d, turret, part);
+            d.setTransformation(headTransformation(facing, 0f, style.scale(), 0f));
+        });
+        entities.track(turret, pos, part, made);
     }
 
     /** A part that doesn't tilt. It is lit like the head: its entity is above the block, only its model is lower. */
@@ -575,12 +603,18 @@ final class BukkitVisuals implements EntityActions, Visuals {
     }
 
     static Transformation headTransformation(float yaw, float pitch, float scale, float recoil) {
+        return headTransformation(yaw, pitch, scale, recoil, 0f);
+    }
+
+    /** {@code turned}: degrees around the barrel's own middle, for a rotor. */
+    static Transformation headTransformation(float yaw, float pitch, float scale, float recoil, float turned) {
         Quaternionf rot = new Quaternionf().rotateY((float) Math.toRadians(-yaw)).rotateX((float) Math.toRadians(pitch));
         float clampedRecoil = Math.max(0f, Math.min(recoil, 0.25f));
         Vector3f translation = clampedRecoil > 0f
                 ? rot.transform(new Vector3f(0f, 0f, -clampedRecoil))
                 : new Vector3f();
-        return new Transformation(translation, rot, new Vector3f(scale), new Quaternionf());
+        return new Transformation(translation, rot, new Vector3f(scale),
+                turned == 0f ? new Quaternionf() : new Quaternionf().rotateZ((float) Math.toRadians(turned)));
     }
 
     @Override
@@ -590,6 +624,11 @@ final class BukkitVisuals implements EntityActions, Visuals {
 
     @Override
     public void aim(UUID turret, float yaw, float pitch, int turnTicks, float recoil) {
+        aim(turret, yaw, pitch, turnTicks, recoil, barrels.getOrDefault(turret, Barrels.REST));
+    }
+
+    @Override
+    public void aim(UUID turret, float yaw, float pitch, int turnTicks, float recoil, Barrels at) {
         ItemDisplay d = headEntity(turret);
         HeadStyle style = headStyles.get(turret);
         if (d == null || style == null) {
@@ -599,6 +638,22 @@ final class BukkitVisuals implements EntityActions, Visuals {
         d.setInterpolationDuration(Math.max(0, turnTicks));
         d.setTransformation(headTransformation(yaw, pitch, style.scale(), recoil));
         turnBase(turret, yaw, style.scale(), Math.max(0, turnTicks));
+        if (style.moving().isEmpty()) {
+            return;
+        }
+        barrels.put(turret, at);
+        for (String moving : style.moving()) {
+            TurretEntities.Part part = part(moving);
+            ItemDisplay barrel = entities.usable(turret, part, ItemDisplay.class);
+            if (barrel == null) {
+                continue;
+            }
+            float back = part == TurretEntities.Part.LEFT ? at.left() : part == TurretEntities.Part.RIGHT ? at.right() : 0f;
+            barrel.setInterpolationDelay(0);
+            barrel.setInterpolationDuration(Math.max(0, turnTicks));
+            barrel.setTransformation(headTransformation(yaw, pitch, style.scale(), recoil + back * style.scale(),
+                    part == TurretEntities.Part.ROTOR ? at.turned() : 0f));
+        }
     }
 
     @Override
@@ -606,6 +661,7 @@ final class BukkitVisuals implements EntityActions, Visuals {
         entities.remove(turret, HEAD_PARTS);
         headStyles.remove(turret);
         baseYaws.remove(turret);
+        barrels.remove(turret);
     }
 
     @Override
@@ -624,6 +680,7 @@ final class BukkitVisuals implements EntityActions, Visuals {
         entities.removeAll(HEAD_PARTS);
         headStyles.clear();
         baseYaws.clear();
+        barrels.clear();
         for (UUID id : Set.copyOf(temporary)) {
             Entity e = Bukkit.getEntity(id);
             if (e != null) {

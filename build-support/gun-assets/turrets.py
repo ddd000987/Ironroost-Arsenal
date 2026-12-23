@@ -1,9 +1,10 @@
 """The large turret models of the optional resource pack; units.py writes them. Python 3, standard library.
 
-Each bundled turret is three models that share one texture (see BukkitVisuals for how they are put together):
+Each bundled turret is three models or more that share one texture (see BukkitVisuals for how they are put together):
   <role>_shell  stands still and hides the turret's block completely
   <role>_base   the turntable and yoke, which only turns sideways
   <role>        the gun, which turns sideways and up and down around the middle of its model
+The rapid-fire turret's barrels and the machine-gun turret's rotor are further models (MOVING), turned with the gun.
 One texture pixel is one sixteenth of a block, as in the game. Every face gets its own painted rectangle.
 """
 import json, math, random, struct, zlib
@@ -16,9 +17,14 @@ SHELL_MIDDLE = 14.4
 BASE_SCALE, BASE_DROP = .25, 1.2
 SHEET = 256
 
-ROLES = dict(burst='edb654', siege='ef783c', healing='67da92', slowness='9cdeff')
-PLATES = dict(burst=('4b5663', '36404b', '7d8b96'), siege=('4a4a50', '34343a', '85837f'),
+ROLES = dict(rapid='edb654', machine_gun='f35e56', siege='ef783c', healing='67da92', slowness='9cdeff')
+PLATES = dict(rapid=('4b5663', '36404b', '7d8b96'), machine_gun=('5a6150', '3d4337', '8f9882'),
+              siege=('4a4a50', '34343a', '85837f'),
               healing=('d5dedb', '8fa19e', 'f6f9f4'), slowness=('5b7690', '3e556d', 'b9d5e6'))
+
+
+# How far the barrels of the rapid-fire turret are from its middle (TurretHeads.BARREL_SIDE * 16).
+RAPID_SIDE = 3.2
 
 
 def rgb(h):
@@ -171,6 +177,9 @@ def shell(paint, role):
             s.box(x * 11.9, 8.2, 0, 2.8, 6.6, 9.4, 'dark', 'edge')
             s.box(x * 11.9, 11.8, 0, 3.2, .8, 9.8, 'accent', 'edge')
             s.box(x * 13.4, 8.2, 0, .5, 1, 4, 'steel', 'edge')
+            if role == 'rapid':
+                for z in (-3.4, -1.1, 1.1, 3.4):                        # the shells in them
+                    s.box(x * 12, 12.6, z, 1.5, 1.5, 1.5, 'brass', 'edge')
     s.box(0, 17.5, 0, 20.4, 1.5, 20.4, 'plate', 'plate')                # deck
     s.octagon(18.6, 16.4, 1.1, 'steel')
     # turned by 45 degrees, so the block stays covered when the turret faces diagonally (last: the sheet keeps its spots)
@@ -192,23 +201,63 @@ def yoke(paint, role):
     return s
 
 
-def burst(g):
-    g.box(0, .2, -1.5, 11, 7.6, 13, 'plate', 'plate')
-    g.box(0, 4.6, -2.5, 8, 1.4, 9, 'light', 'edge')
-    g.box(0, .2, -8.6, 8.4, 5.6, 1.6, 'dark', 'vent')
-    g.box(0, .1, 5.4, 11.8, 6.6, 1.6, 'dark', 'edge')
-    g.box(0, -4, .5, 5, 1.6, 7, 'dark', 'edge')
-    for x in (-3, 3):
-        g.box(x, .1, 8.8, 4.2, 4.2, 5.6, 'dark', 'ribs')                # cooling jacket
-        g.barrel(x, .1, 11.4, 21.1, 2.5)
-        g.box(x, .1, 19.7, 3.5, 3.5, 2.6, 'steel', 'edge')              # muzzle brake
-        g.box(x, .1, 19.7, 3.7, 1, 1.4, 'bore', 'edge')
-        g.box(x, .1, 13.4, 3.1, 3.1, .8, 'accent', 'edge')
-        g.box(x, .1, 21.12, 1.5, 1.5, .1, 'bore', 'flat')
-    g.box(0, 6.6, .4, 3.4, 2.6, 5, 'dark', 'edge')                      # sight
-    g.box(0, 6.7, 3, 2.2, 1.5, .4, 'glow', 'glow')
-    g.box(3.6, 6, -4, 1.6, 1.6, 4, 'brass', 'ribs')                     # belt feed
-    g.box(4.4, 4.2, -4, 2.6, 2.6, 4.4, 'brass', 'ribs', turn=('z', 45))
+def rapid(g):
+    """The body; its two barrels are models of their own (see rapid_barrel)."""
+    g.box(0, .2, -1.5, 13, 8.2, 13, 'plate', 'plate')
+    g.box(0, 5, -2.5, 9, 1.6, 9, 'light', 'edge')
+    g.box(0, .2, -8.6, 9.4, 5.8, 1.6, 'dark', 'vent')
+    g.box(0, .1, 5.4, 13.2, 7.2, 1.6, 'dark', 'edge')
+    g.box(0, -4.3, .5, 6, 1.6, 7, 'dark', 'edge')
+    for x in (-RAPID_SIDE, RAPID_SIDE):
+        g.box(x, .1, 8.7, 5.4, 5.4, 5.4, 'dark', 'ribs')                # the sleeve its barrel slides into
+        g.box(x, .1, 11.2, 5.7, 5.7, 1, 'accent', 'edge')
+        g.box(x, 3.6, 6.4, 1.9, 1.7, 7.6, 'steel', 'edge')              # recoil cylinder
+        g.box(x, 3.6, 10.5, 1.2, 1.1, 1.2, 'accent', 'edge')
+    g.box(0, 7, .4, 3.4, 2.6, 5, 'dark', 'edge')                        # sight
+    g.box(0, 7.1, 3, 2.2, 1.5, .4, 'glow', 'glow')
+    g.pair(4.4, 6.4, -4, 2.2, 2.2, 5.4, 'brass', 'ribs')                # shell feeds
+
+
+def rapid_barrel(x):
+    """One of its barrels. The plugin pushes it back into the sleeve when it fires (TurretHeads.BARREL_KICK)."""
+    def draw(g):
+        g.barrel(x, .1, 4.4, 21.2, 3.5)
+        g.box(x, .1, 13.9, 4.2, 4.2, 1.2, 'steel', 'edge')
+        g.box(x, .1, 19.3, 4.9, 4.9, 3.4, 'steel', 'edge')              # muzzle brake
+        g.box(x, .1, 18.7, 5.1, 1.5, .8, 'bore', 'edge')
+        g.box(x, .1, 20, 5.1, 1.5, .8, 'bore', 'edge')
+        g.box(x, .1, 21.2, 2.5, 2.5, .12, 'bore', 'flat')
+    return draw
+
+
+def machine_gun(g):
+    """The body; the barrels are a model of their own (see machine_gun_rotor)."""
+    g.box(0, 0, -2.2, 10, 7.8, 12, 'plate', 'plate')
+    g.box(0, 4.6, -3, 7, 1.6, 8.4, 'light', 'edge')
+    g.box(0, 0, -8.8, 7.6, 5.4, 1.4, 'dark', 'vent')
+    for n in range(4):                                                  # the eight-sided ring the barrels turn in
+        g.box(0, 0, 4.6, 9.8, 4.06, 1.9 - n * .04, 'dark', 'edge', turn=('z', 45 * n + .01))
+        g.box(0, 0, 5.6, 8.6, 3.56, .8 - n * .04, 'accent', 'edge', turn=('z', 45 * n + .01))
+    g.box(0, -4.6, -.6, 4.6, 2, 7.4, 'dark', 'edge')                    # motor
+    g.box(0, -4.6, 3.3, 3.4, 1.5, .8, 'steel', 'edge')
+    g.box(0, 6.5, -1, 2.6, 2.4, 5, 'dark', 'edge')                      # sight
+    g.box(0, 6.6, 1.6, 1.7, 1.4, .4, 'glow', 'glow')
+    g.box(-5.6, .4, -2.6, 1.6, 5.4, 6, 'dark', 'edge')                  # belt feed
+    g.box(-5.6, 4.2, -2.6, 2.4, 2.4, 3.6, 'brass', 'ribs', turn=('z', 45))
+    g.box(5.5, .3, -2.6, 1.2, 4, 7, 'accent', 'hazard')
+
+
+def machine_gun_rotor(g):
+    """Six barrels around the middle of the model, about which the plugin turns them."""
+    g.box(0, 0, 12.6, 1.7, 1.7, 15.4, 'dark', 'edge')
+    for n in range(6):
+        a = math.radians(60 * n)
+        x, y = 2.55 * math.cos(a), 2.55 * math.sin(a)
+        g.box(x, y, 13, 1.55, 1.55, 16.4, 'black', 'edge', turn=('z', 60 * n))
+        g.box(x, y, 21.2, .8, .8, .12, 'bore', 'flat', turn=('z', 60 * n))
+    for z, d, colour in ((7.6, 1.6, 'steel'), (13.6, .9, 'steel'), (19.2, 1.5, 'accent')):
+        for n, size in enumerate((7.3, 7.24, 7.18)):                    # clamps with twelve sides
+            g.box(0, 0, z, size, size * .52, d - n * .04, colour, 'edge', turn=('z', 60 * n + .01))
 
 
 def siege(g):
@@ -288,17 +337,25 @@ def check(name, parts):
                                              f'{a["from"]}-{a["to"]} and {b["from"]}-{b["to"]}, axis {axis} {side}')
 
 
+# Parts that move on their own, turned with the gun: their names are those of Visuals.HeadStyle.moving().
+MOVING = dict(rapid=dict(left=rapid_barrel(RAPID_SIDE), right=rapid_barrel(-RAPID_SIDE)),
+              machine_gun=dict(rotor=machine_gun_rotor))
+
+
 def models(role):
     """The three models of a turret and the bytes of their texture."""
     paint = Paint(role)
     gun = Shape(paint)
-    dict(burst=burst, siege=siege, healing=healing, slowness=slowness)[role](gun)
+    dict(rapid=rapid, machine_gun=machine_gun, siege=siege, healing=healing, slowness=slowness)[role](gun)
     parts = dict(gun=gun, base=yoke(paint, role), shell=shell(paint, role))
+    for part, draw in MOVING.get(role, {}).items():
+        parts[part] = Shape(paint)
+        draw(parts[part])
     name = 'ironroost:item/turret/' + role
     out = {}
     for part, shape in parts.items():
         check(role + ' ' + part, shape.parts)
-        if part == 'gun':
+        if part == 'gun' or part in MOVING.get(role, {}):
             display = dict(head=dict(translation=[0, 0, 0], scale=[1, 1, 1]), gui=dict(rotation=[24, 145, 0], scale=[.44] * 3))
         else:  # undoes the tiny scale and the drop; the shell's middle is lower than the pivot
             lift = BASE_DROP - (0 if part == 'base' else (PIVOT - SHELL_MIDDLE) / 16)

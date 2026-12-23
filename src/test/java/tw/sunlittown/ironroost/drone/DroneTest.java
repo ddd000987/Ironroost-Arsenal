@@ -36,7 +36,7 @@ class DroneTest {
     // ------------------------------------------------------------------ the type
 
     @Test
-    void theBundledMachineGunHasTheOriginalNumbersAndSharesItsWeaponWithTheExampleTurret() {
+    void theBundledMachineGunHasHalfTheOriginalDamageAndSharesItsWeaponWithTheTurret() {
         DroneWorld w = new DroneWorld(dir);
         ResolvedStats s = w.core.catalog().stats(UnitKind.DRONE, "machine_gun", "default", 1);
         assertEquals(10, s.range());
@@ -45,17 +45,15 @@ class DroneTest {
         assertEquals(50, s.health(0));
         assertEquals(15, s.wearEveryRounds());
         assertEquals(2, s.cooldownTicks());
-        assertEquals(3.5, s.values().damage());
-        assertEquals(5.0, s.values().damageMax());
+        assertEquals(1.75, s.values().damage());
+        assertEquals(2.5, s.values().damageMax());
         assertEquals(0.45, s.values().bonusRollChance());
         assertEquals(1.0, s.values().accuracy(), "chance is a bonus roll, never a hit chance");
         DroneType type = w.drones().type("machine_gun");
         assertTrue(type.targeting().excludedEntityTypes().containsAll(List.of("VILLAGER", "IRON_GOLEM", "SILVERFISH")));
         assertEquals(List.of("light"), w.drones().ammoRules(w.unlock(w.join("P"))).order());
         assertEquals(List.of(), w.core.turrets().problems().stream().filter(p -> p.contains("drones/") || p.contains("machine_gun")).toList());
-        // the example turret (switched off by default) names the same weapon
-        String mg = new String(readBundled("turrets/mg_example.yml"));
-        assertTrue(mg.contains("weapon: machine_gun") && mg.contains("enabled: false"));
+        assertEquals("machine_gun", w.core.turrets().types().get("machine_gun").weapon().id(), "the turret names the same weapon");
     }
 
     static byte[] readBundled(String path) {

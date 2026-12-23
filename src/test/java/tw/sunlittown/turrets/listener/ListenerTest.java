@@ -217,14 +217,19 @@ class ListenerTest {
     @Test
     void aLargeTurretNeedsAnOpenBlockAbove() {
         t.platform.putBlock(TestCore.pos(10, 65, 10), "STONE");
-        assertTrue(placeTurret(bob, at).isCancelled());
+        assertTrue(placeLarge(at).isCancelled());
         assertEquals(t.msg("place.no-room"), bob.lastMessage());
         assertNull(t.core.turrets().at(at));
         t.platform.setAir(TestCore.pos(10, 65, 10));
-        assertFalse(placeTurret(bob, at).isCancelled());
+        assertFalse(placeLarge(at).isCancelled());
         t.platform.putBlock(TestCore.pos(10, 65, 10), "STONE"); // built over later: the turret stays
         t.core.heads().upkeep();
         assertNotNull(t.core.turrets().at(at));
+    }
+
+    private BlockPlaceEvent placeLarge(BlockPos pos) {
+        ItemStack item = t.platform.create(t.core.types().get("siege"), 1);
+        return t.placeBlock(placeEvent(bob, item, pos, Material.CHISELED_POLISHED_BLACKSTONE));
     }
 
     @Test

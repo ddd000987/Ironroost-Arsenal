@@ -3,10 +3,10 @@
 # explains every setting.
 id: siege
 enabled: true
-# Name and description: turret-types.siege in lang/*.yml (see burst.yml to set a fixed text here instead)
+# Name and description: turret-types.siege in lang/*.yml (see rapid.yml to set a fixed text here instead)
 block: CHISELED_POLISHED_BLACKSTONE
 item-model: ""
-# The weapon it fires, from weapons/ (burst, siege, slowness, healing or one of your own). This file can
+# The weapon it fires, from weapons/ (rapid, machine_gun, siege, slowness, healing or one of your own). This file can
 # override any of the weapon's values: its numbers per level below, or a section such as ammo or effects.
 weapon: siege
 permission: ""
@@ -41,7 +41,7 @@ targeting: {}
 ammo:
   starting-ammo: 8
 
-# Stats per level (as in burst.yml). The siege turret adds:
+# Stats per level (as in rapid.yml). The siege turret adds:
 #   splash-radius  blast radius (blocks)
 #   splash-falloff share of damage lost at the edge (0 = the same everywhere, 0.5 = half at the edge)
 #   damage is the damage at the centre; on a miss (accuracy) the bomb lands next to the target and may still hit it
@@ -123,7 +123,7 @@ owner-offline: {}
 placement:
   max-per-player: -1
 
-# Sold on the turret page of /ir shop (see burst.yml)
+# Sold on the turret page of /ir shop (see rapid.yml)
 shop:
   enabled: true
   cost:

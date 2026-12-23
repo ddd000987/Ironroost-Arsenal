@@ -25,13 +25,13 @@ import static org.junit.jupiter.api.Assertions.*;
  * Built-in resource pack validation: every file is listed in {@code index.txt} and {@code CREDITS.md},
  * packaged audio under {@code assets/ironroost/sounds/} is mono Ogg Vorbis, {@code sounds.json} resolves
  * {@code ironroost:} file entries to OGG while allowing vanilla {@code minecraft:} events, textures are valid
- * PNGs, and unit item definitions map all 4 turret and 10 drone models with existing models and textures.
+ * PNGs, and unit item definitions map all 5 turret and 10 drone models with existing models and textures.
  */
 class AssetCreditsTest {
 
     static final Path ROOT = Path.of("src/main/resources/resourcepack");
 
-    private static final List<String> TURRET_IDS = List.of("burst", "healing", "slowness", "siege");
+    private static final List<String> TURRET_IDS = List.of("rapid", "machine_gun", "healing", "slowness", "siege");
     private static final List<String> DRONE_IDS = List.of(
             "faf_missile", "flamethrower", "healing", "laser", "lightning",
             "machine_gun", "mortar", "rocket", "shield_generator", "teleport");
@@ -159,7 +159,13 @@ class AssetCreditsTest {
     @Test
     void unitItemDefinitionsMapAllModelsWithExistingModelsAndTextures() throws Exception {
         Map<String, Map<String, String>> expectedByItem = new LinkedHashMap<>();
-        expectedByItem.put("crossbow", Map.of("ironroost:turret/burst", "ironroost:item/turret/burst"));
+        expectedByItem.put("crossbow", Map.of("ironroost:turret/rapid", "ironroost:item/turret/rapid",
+                "ironroost:turret/machine_gun", "ironroost:item/turret/machine_gun"));
+        Map<String, String> onAir = new LinkedHashMap<>(); // the barrels that move on their own
+        for (String part : List.of("rapid_left", "rapid_right", "machine_gun_rotor")) {
+            onAir.put("ironroost:turret/" + part, "ironroost:item/turret/" + part);
+        }
+        expectedByItem.put("air", onAir);
         expectedByItem.put("golden_apple", Map.of("ironroost:turret/healing", "ironroost:item/turret/healing"));
         Map<String, String> onBlueIce = new LinkedHashMap<>(); // the slowness head and what every turret stands on
         onBlueIce.put("ironroost:turret/slowness", "ironroost:item/turret/slowness");
@@ -227,7 +233,7 @@ class AssetCreditsTest {
             allMapped.putAll(actualCases);
         }
 
-        assertEquals(22, allMapped.size(), "expected 4 turret, 4 turret base, 4 turret shell and 10 drone custom_model_data keys");
+        assertEquals(28, allMapped.size(), "expected 5 turret, 5 turret base, 5 turret shell, 3 barrel and 10 drone custom_model_data keys");
         for (String id : TURRET_IDS) {
             assertUnitModelAndTexture("turret", id);
         }

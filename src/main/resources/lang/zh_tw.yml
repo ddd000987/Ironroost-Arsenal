@@ -1528,18 +1528,18 @@ numbers:
 # display-name/lore，就會改用那裡寫的字（所有人看到的都一樣）。
 # 自己新增的砲塔種類，可以在這裡和其他語系檔加上 turret-types.<id>.name 和 .lore。
 turret-types:
-  mg_example:
-    name: "<white>機槍砲塔"
+  rapid:
+    name: "<aqua>速射砲塔"
     lore:
-      - "<white>高射速的輕型機槍砲塔。"
-      - "<white>放置後右鍵開啟選單。"
-      - "<white>適合：<yellow>遠距離持續壓制目標"
-  burst:
-    name: "<aqua>瞬擊砲塔"
+      - "<white>兩根砲管輪流發射會爆炸的輕型砲彈。"
+      - "<white>爆炸範圍小，不會破壞周圍方塊。"
+      - "<white>適合：<yellow>壓制接連湧上的敵人"
+  machine_gun:
+    name: "<aqua>機槍砲塔"
     lore:
-      - "<white>瞬間命中射程內的敵人。"
-      - "<white>升級後可同時鎖定多個目標。"
-      - "<white>適合：<yellow>穩定泛用的據點防禦"
+      - "<white>六管加特林，瞬間命中射程內的敵人。"
+      - "<white>射速極快，彈藥消耗也很快。"
+      - "<white>適合：<yellow>集中火力打單一目標"
   siege:
     name: "<red>攻城砲塔"
     lore:
@@ -1573,12 +1573,17 @@ ammo-items:
   rifle-round:
     name: "<aqua>步槍彈"
     lore:
-      - "<white>步槍、機槍、瞬擊與機槍砲塔、機槍無人機使用。"
+      - "<white>步槍、機槍、機槍砲塔、機槍無人機使用。"
       - "<white>狙擊槍每發要 4 個。"
   shotgun-shell:
     name: "<aqua>霰彈"
     lore:
       - "<white>霰彈槍使用。"
+      - "<white>一個是一發。"
+  light-shell:
+    name: "<aqua>輕型砲彈"
+    lore:
+      - "<white>速射砲塔使用。"
       - "<white>一個是一發。"
   heavy-shell:
     name: "<aqua>重型砲彈"

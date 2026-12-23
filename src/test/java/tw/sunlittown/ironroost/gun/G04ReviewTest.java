@@ -107,7 +107,7 @@ class G04ReviewTest {
             // The unit selectors have special vanilla fallbacks, checked separately by AssetCreditsTest.
             if (List.of("assets/minecraft/items/crossbow.json", "assets/minecraft/items/dispenser.json",
                     "assets/minecraft/items/golden_apple.json", "assets/minecraft/items/blue_ice.json",
-                    "assets/minecraft/items/player_head.json").contains(path)) {
+                    "assets/minecraft/items/air.json", "assets/minecraft/items/player_head.json").contains(path)) {
                 continue;
             }
             definitions++;

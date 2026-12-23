@@ -1,10 +1,10 @@
 # Healing turret: heals the owner, trusted players and town members nearby, several at a time. Needs no ammo.
 id: healing
 enabled: true
-# Name and description: turret-types.healing in lang/*.yml (see burst.yml to set a fixed text here instead)
+# Name and description: turret-types.healing in lang/*.yml (see rapid.yml to set a fixed text here instead)
 block: SEA_LANTERN
 item-model: ""
-# The weapon it fires, from weapons/ (burst, siege, slowness, healing or one of your own). This file can
+# The weapon it fires, from weapons/ (rapid, machine_gun, siege, slowness, healing or one of your own). This file can
 # override any of the weapon's values: its numbers per level below, or a section such as ammo or effects.
 weapon: healing
 permission: ""
@@ -38,7 +38,7 @@ targeting: {}
 ammo:
   starting-ammo: 0
 
-# Stats per level (as in burst.yml). The healing turret adds:
+# Stats per level (as in rapid.yml). The healing turret adds:
 #   heal per heal (1 = half a heart)
 #   max-targets is how many it heals at once; damage and accuracy are unused
 #   crit-chance lets it sometimes heal more (critical.applies-to-healing in config.yml)
@@ -110,7 +110,7 @@ owner-offline: {}
 placement:
   max-per-player: -1
 
-# Sold on the turret page of /ir shop (see burst.yml)
+# Sold on the turret page of /ir shop (see rapid.yml)
 shop:
   enabled: true
   cost:

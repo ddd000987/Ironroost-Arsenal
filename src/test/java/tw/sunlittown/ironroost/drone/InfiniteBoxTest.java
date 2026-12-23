@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** The bundled six ammo kinds, and the infinite ammo box in turrets and drones. */
 class InfiniteBoxTest {
 
-    static final Set<String> KINDS = Set.of("pistol-round", "rifle-round", "shotgun-shell", "heavy-shell", "rocket",
+    static final Set<String> KINDS = Set.of("light-shell", "pistol-round", "rifle-round", "shotgun-shell", "heavy-shell", "rocket",
             "energy-cell");
     static final BlockPos AT = TestCore.pos(1, 64, -2);
     static final Map<String, Integer> ONE_BOX = Map.of("ammo:infinite-box", 1);
@@ -54,7 +54,7 @@ class InfiniteBoxTest {
     }
 
     @Test
-    void everyBundledWeaponAndGunTakesExactlyOneOfTheSixKinds() {
+    void everyBundledWeaponAndGunTakesExactlyOneOfTheSevenKinds() {
         DroneWorld w = new DroneWorld(dir);
         var ammo = w.core.turrets().ammo();
         assertEquals(KINDS, ammo.catalog().items().keySet());

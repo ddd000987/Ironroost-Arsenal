@@ -122,12 +122,18 @@ No audio was extracted from the game.
 | `assets/ironroost/models/item/drone/rocket.json` | Ironroost contributors, units.py |
 | `assets/ironroost/models/item/drone/shield_generator.json` | Ironroost contributors, units.py |
 | `assets/ironroost/models/item/drone/teleport.json` | Ironroost contributors, units.py |
-| `assets/ironroost/models/item/turret/burst.json` | Ironroost contributors, units.py |
-| `assets/ironroost/models/item/turret/burst_base.json` | Ironroost contributors, units.py |
-| `assets/ironroost/models/item/turret/burst_shell.json` | Ironroost contributors, units.py |
 | `assets/ironroost/models/item/turret/healing.json` | Ironroost contributors, units.py |
 | `assets/ironroost/models/item/turret/healing_base.json` | Ironroost contributors, units.py |
 | `assets/ironroost/models/item/turret/healing_shell.json` | Ironroost contributors, units.py |
+| `assets/ironroost/models/item/turret/machine_gun.json` | Ironroost contributors, units.py |
+| `assets/ironroost/models/item/turret/machine_gun_base.json` | Ironroost contributors, units.py |
+| `assets/ironroost/models/item/turret/machine_gun_rotor.json` | Ironroost contributors, units.py |
+| `assets/ironroost/models/item/turret/machine_gun_shell.json` | Ironroost contributors, units.py |
+| `assets/ironroost/models/item/turret/rapid.json` | Ironroost contributors, units.py |
+| `assets/ironroost/models/item/turret/rapid_base.json` | Ironroost contributors, units.py |
+| `assets/ironroost/models/item/turret/rapid_left.json` | Ironroost contributors, units.py |
+| `assets/ironroost/models/item/turret/rapid_right.json` | Ironroost contributors, units.py |
+| `assets/ironroost/models/item/turret/rapid_shell.json` | Ironroost contributors, units.py |
 | `assets/ironroost/models/item/turret/siege.json` | Ironroost contributors, units.py |
 | `assets/ironroost/models/item/turret/siege_base.json` | Ironroost contributors, units.py |
 | `assets/ironroost/models/item/turret/siege_shell.json` | Ironroost contributors, units.py |
@@ -150,8 +156,6 @@ No audio was extracted from the game.
 | `assets/ironroost/sounds/smg.ogg` | Ironroost sound design (OpenAI Sound and original editing) |
 | `assets/ironroost/sounds/sniper.ogg` | Ironroost sound design (OpenAI Sound and original editing) |
 | `assets/ironroost/sounds/thump.ogg` | Ironroost sound design (OpenAI Sound and original editing) |
-| `assets/ironroost/sounds/unit-burst-hit.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
-| `assets/ironroost/sounds/unit-burst-shoot.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
 | `assets/ironroost/sounds/unit-faf_missile-hit.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
 | `assets/ironroost/sounds/unit-faf_missile-shoot.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
 | `assets/ironroost/sounds/unit-flamethrower-shoot.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
@@ -164,6 +168,8 @@ No audio was extracted from the game.
 | `assets/ironroost/sounds/unit-machine_gun-shoot.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
 | `assets/ironroost/sounds/unit-mortar-hit.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
 | `assets/ironroost/sounds/unit-mortar-shoot.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
+| `assets/ironroost/sounds/unit-rapid-hit.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
+| `assets/ironroost/sounds/unit-rapid-shoot.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
 | `assets/ironroost/sounds/unit-rocket-hit.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
 | `assets/ironroost/sounds/unit-rocket-shoot.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
 | `assets/ironroost/sounds/unit-shield_generator-shoot.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
@@ -184,10 +190,12 @@ No audio was extracted from the game.
 | `assets/ironroost/textures/item/drone/rotor.png.mcmeta` | Ironroost contributors, units.py |
 | `assets/ironroost/textures/item/drone/shield_generator.png` | Ironroost contributors, units.py |
 | `assets/ironroost/textures/item/drone/teleport.png` | Ironroost contributors, units.py |
-| `assets/ironroost/textures/item/turret/burst.png` | Ironroost contributors, units.py |
 | `assets/ironroost/textures/item/turret/healing.png` | Ironroost contributors, units.py |
+| `assets/ironroost/textures/item/turret/machine_gun.png` | Ironroost contributors, units.py |
+| `assets/ironroost/textures/item/turret/rapid.png` | Ironroost contributors, units.py |
 | `assets/ironroost/textures/item/turret/siege.png` | Ironroost contributors, units.py |
 | `assets/ironroost/textures/item/turret/slowness.png` | Ironroost contributors, units.py |
+| `assets/minecraft/items/air.json` | Ironroost contributors, units.py |
 | `assets/minecraft/items/blue_ice.json` | Ironroost contributors, units.py |
 | `assets/minecraft/items/crossbow.json` | Ironroost contributors, units.py |
 | `assets/minecraft/items/dispenser.json` | Ironroost contributors, units.py |

@@ -32,7 +32,7 @@ manages the trusted list, loads ammo, upgrades and repairs it. Drones fly beside
 nearby targets with the same ammo and targeting rules. Since 1.1.0, players can also carry guns, grenades, a knife and
 stims that use the same ammo and protection rules.
 
-**Status: 1.1.0, adds guns.** Everything of 1.0.0 is still there, with 1,775 automated tests. Only part
+**Status: 1.1.0, adds guns.** Everything of 1.0.0 is still there, with 1,782 automated tests. Only part
 of it has been tried on a real server so far, and the guns not yet (see [Known limits](#known-limits)), so try it on a
 test server before a live one.
 
@@ -80,8 +80,11 @@ This guide is written for server owners and needs no programming.
 - **Thirteen bundled weapons** (`weapons/*.yml`). A weapon says how a unit fires: damage, shots per second, accuracy,
   ammo, effects. Turret and drone types name a weapon and can change any of its values.
 - **Five bundled turret types** (one `turrets/*.yml` file each, every value can be changed, 5 levels each). With the
-  resource pack the first four stand about two blocks tall and cover their block; they need an open block above:
-  - **Burst turret** (`burst.yml`, block: lodestone): a basic turret that hits instantly.
+  resource pack they stand about two blocks tall and cover their block; they need an open block above:
+  - **Rapid-fire turret** (`rapid.yml`, block: chiseled tuff bricks): two barrels take turns firing light shells that
+    explode in a small area. With the resource pack each barrel kicks back as it fires.
+  - **Machine-gun turret** (`machine_gun.yml`, block: chiseled deepslate): fires the machine-gun drone's weapon very
+    fast at one target. With the resource pack its six barrels spin while it fires.
   - **Siege turret** (`siege.yml`, block: chiseled polished blackstone): fires a lobbed shell that
     explodes over an area, with less damage towards the edge. It **doesn't break blocks** by default.
   - **Slowness turret** (`slowness.yml`, block: packed ice): applies Slowness, and targets mobs that
@@ -90,8 +93,6 @@ This guide is written for server owners and needs no programming.
     members and pets. Needs no ammo by default.
   - **Custom example** (`example-custom.yml`, disabled by default): a fully commented template to copy
     for a new turret.
-  - **Machine-gun turret** (`mg_example.yml`, block: dispenser, disabled by default): uses the drone's
-    machine-gun weapon, to show that turrets and drones can share a weapon.
 - **One shop** (`/ir shop`): guns, turrets, drones and ammo in four tabs. See
   [Menus and the shop](#menus-and-the-shop).
 - **Menu**: right-click a turret. Turn it on or off, choose targets (players / monsters / animals /
@@ -103,7 +104,7 @@ This guide is written for server owners and needs no programming.
 - **Peacekeeping**: only attacks players who struck first or hold dangerous items; monsters are still
   attacked. See [Peacekeeping](#peacekeeping).
 - **Trusted list**: players on it and their pets are never attacked.
-- **Ammo**: six shared ammo kinds (`ammo.yml`) cover guns, turrets and drones, at one round per item, plus an
+- **Ammo**: seven shared ammo kinds (`ammo.yml`) cover guns, turrets and drones, at one round per item, plus an
   infinite ammo box for ammo bays or player inventories. A turret with no ammo stops firing. Only shots really fired
   are paid for (a miss still is), only whole items of the kind put in come back out, and the rounds a turret starts
   with never do.
@@ -136,7 +137,7 @@ This guide is written for server owners and needs no programming.
 2. Put `Ironroost-1.1.0.jar` in the server's `plugins/` folder.
 3. (Only to charge money for upgrades or repairs) install Vault and an economy plugin too. See the next section.
 4. Restart the server. The first start creates `plugins/Ironroost/` with every config file.
-5. Give yourself a turret to try: `/ir give <your name> turret burst`, place it and right-click it. For a gun:
+5. Give yourself a turret to try: `/ir give <your name> turret rapid`, place it and right-click it. For a gun:
    `/ir give <your name> gun rifle` and `/ir give <your name> ammo rifle-round 60`.
 6. (Optional) Give players `Ironroost-pack-1.1.0.zip` for the gun models and sounds. See
    [The resource pack](#the-resource-pack-gun-models-and-sounds).
@@ -313,7 +314,7 @@ happens to ammo when a turret is removed or destroyed, whether trusted players c
 whether starting ammo comes only with brand-new turret items (`starting-ammo-only-new-items`, on by
 default, so picking a turret up and placing it again doesn't give it again).
 
-The **ammo kinds** are in `ammo.yml`: six shared marked items, each worth 1 round (arrows and TNT are no longer
+The **ammo kinds** are in `ammo.yml`: seven shared marked items, each worth 1 round (arrows and TNT are no longer
 bundled ammo). Special items are recognised by a mark stored on them and their item, never by their name; ordinary
 ammo and item costs only take ordinary items (renamed items, items with lore, a custom model or enchantments, and
 items from other plugins are left alone). You can add kinds.
@@ -321,8 +322,9 @@ items from other plugins are left alone). You can add kinds.
 | Ammo (`ammo.yml`) | Item | Shop | Used by (rounds per shot) |
 | --- | --- | --- | --- |
 | `pistol-round` | Iron nugget | 30 for 9 | Pistol, revolver, SMG (1) |
-| `rifle-round` | Gold nugget | 30 for 15 | Assault rifle, marksman rifle, LMG, burst turret, machine-gun turret/drone (1); sniper rifle (4, via `reload.ammo-per-shot`) |
+| `rifle-round` | Gold nugget | 30 for 15 | Assault rifle, marksman rifle, LMG, machine-gun turret/drone (1); sniper rifle (4, via `reload.ammo-per-shot`) |
 | `shotgun-shell` | Red dye | 10 for 13 | Pump shotgun (1) |
+| `light-shell` | Orange dye | 10 for 12 | Rapid-fire turret (1) |
 | `heavy-shell` | Gray dye | 4 for 12 | Siege turret, mortar drone (1) |
 | `rocket` | Firework rocket | 1 for 10 | Rocket launcher, rocket drone (1); F&F missile drone (2) |
 | `energy-cell` | Prismarine crystals | 10 for 13 | Slowness turret, laser/flamethrower/healing drones (1); lightning/shield drones (2); teleport drone (5; 12 at level 2) |
@@ -506,7 +508,7 @@ changed there. The numbers are those of the original BattleDrones drones (level 
 | `shield_generator` | When something hurts you, it takes 20 to 30 % of the hit, then rests 8 seconds | `energy-cell` (2) |
 | `teleport` | Flies to a target you pick with the controller and brings you there | `energy-cell` (5; 12 at level 2) |
 
-All six ammo kinds are marked items (`/ir give <player> ammo <kind>` or `/ir turret giveammo <player> <kind>` gives
+All seven ammo kinds are marked items (`/ir give <player> ammo <kind>` or `/ir turret giveammo <player> <kind>` gives
 them); an ordinary item of the same
 material doesn't count. A drone pays only for what really happened: a shot fired, a rocket launched, a friend really
 healed, a hit the shield really softened, a teleport that really happened.
@@ -1097,7 +1099,7 @@ them the amount shown in the console.
 | --- | --- |
 | `block`, `item-model` | Looks: block and resource pack model |
 | `display-name`, `lore` | Optional. If set, everyone sees this text whatever their language; if not, the language files' `turret-types.<id>` is used |
-| `weapon` | The weapon from `weapons/` it fires: `burst` (instant hit), `siege` (lobbed shell), `slowness` (potion effect), `healing` (heals), or one of your own |
+| `weapon` | The weapon from `weapons/` it fires: `machine_gun` (instant hit), `rapid` (small exploding shell), `siege` (lobbed shell), `slowness` (potion effect), `healing` (heals), or one of your own |
 | `permission` | Permission needed to place it (empty = `ironroost.turret.place.<id>`) |
 | `damage-type` | Damage type, which affects armor and death messages (for example `minecraft:magic` ignores armor). Comes from the weapon unless set here |
 | `defaults`, `player-can-change`, `allowed-priorities` | Who it targets when placed and whether players can change that |
@@ -1115,8 +1117,8 @@ You can also change the five bundled types by editing their files. To drop one, 
 **Your own weapon.** Copy a file in `weapons/`, change its `id`, pick a `behavior` (`hitscan` instant hit,
 `siege` lobbed shell, `slowness` hit and slow, `healing` heal friends), and set its damage, `cooldown-ticks`,
 `accuracy`, `targeting.max-targets`, `ammo` and `effects`. Damage can also be a range:
-`damage: {min: 3.5, max: 5, bonus-roll-chance: 0.45}` hits for 3.5, and with a 45% chance for a random
-amount up to 5 (accuracy decides whether it hits at all). A turret type or level that sets only part of it,
+`damage: {min: 1.75, max: 2.5, bonus-roll-chance: 0.45}` hits for 1.75, and with a 45% chance for a random
+amount up to 2.5 (accuracy decides whether it hits at all). A turret type or level that sets only part of it,
 such as `damage: {max: 6}`, keeps the rest from the weapon; a plain `damage: 5` is a fixed damage with no roll.
 Then name it in a turret type with
 `weapon: <id>`. One weapon can serve many types, and each type can change any of its values.

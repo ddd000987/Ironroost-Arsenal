@@ -26,7 +26,7 @@ class UpdateFilesTest {
     void newInstallsGetEveryBundledKind(@TempDir Path dir) {
         TestCore t = new TestCore(dir);
         assertEquals(List.of(), t.core.problems());
-        for (String f : List.of("burst", "siege", "slowness", "healing", "example-custom")) {
+        for (String f : List.of("rapid", "machine_gun", "siege", "slowness", "healing", "example-custom")) {
             assertTrue(Files.exists(dir.resolve("turrets/" + f + ".yml")), f);
         }
         assertNotNull(t.core.types().get("siege"));
@@ -38,7 +38,7 @@ class UpdateFilesTest {
     @Test
     void oldInstallsGetTheNewKindsOnceAndDeletedOnesStayDeleted(@TempDir Path dir) throws Exception {
         Files.createDirectories(dir.resolve("turrets"));
-        Files.writeString(dir.resolve("turrets/burst.yml"), bundledText("turrets/burst.yml"));
+        Files.writeString(dir.resolve("turrets/rapid.yml"), bundledText("turrets/rapid.yml"));
         String ammoText = bundledText("ammo.yml");
         String oldConfig;
         // drop the whole energy-cell entry (every line indented under it)

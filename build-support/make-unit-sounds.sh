@@ -44,12 +44,15 @@ render() {
 # 13 Unit Shoot Clips (every weapon has a unique clip)
 # ==============================================================================
 
-# 1. burst: crisp mechanical turret rifle snap (rifle + dry click, tight decay)
-render "unit-burst-shoot.ogg" 0.24 \
-  -i "$SRC/rifle.ogg" -i "$SRC/dry.ogg" \
-  -filter_complex "[0:a]asetrate=48000*1.12,aresample=48000,highpass=f=240,lowpass=f=7500,afade=t=out:st=0.14:d=0.10[a]; \
-                   [1:a]asetrate=48000*1.05,aresample=48000,volume=0.55[b]; \
-                   [a][b]amix=inputs=2:duration=longest:normalize=0"
+# 1. rapid: short, hard light-cannon thump (muzzle crack + thump + quick sub drop); it ends before the next shot
+render "unit-rapid-shoot.ogg" 0.42 \
+  -i "$SRC/thump.ogg" \
+  -f lavfi -i "aevalsrc=sin(2*PI*(165*t-150*t*t))*exp(-t*11):d=0.42:s=48000" \
+  -f lavfi -i "anoisesrc=d=0.42:c=pink:r=48000:s=611" \
+  -filter_complex "[0:a]asetrate=48000*0.98,aresample=48000,lowpass=f=1900,volume=0.9[a]; \
+                   [1:a]volume=0.95[b]; \
+                   [2:a]lowpass=f=3400,aeval='val(0)*exp(-t*26)':c=same,volume=1.1[c]; \
+                   [a][b][c]amix=inputs=3:duration=longest:normalize=0,afade=t=out:st=0.26:d=0.16"
 
 # 2. machine_gun: short, light, rapid-fire autocannon pop (smg + bandpass snap)
 render "unit-machine_gun-shoot.ogg" 0.16 \
@@ -154,13 +157,15 @@ render "unit-shield_generator-shoot.ogg" 0.50 \
 # Unit Hit & Explosion Clips (unit.<weapon>.hit)
 # ==============================================================================
 
-# burst hit: crisp metallic impact ping
-render "unit-burst-hit.ogg" 0.18 \
-  -i "$SRC/dry.ogg" \
-  -f lavfi -i "aevalsrc=(sin(2*PI*1920*t)+0.5*sin(2*PI*3110*t))*exp(-t*22):d=0.18:s=48000" \
-  -filter_complex "[0:a]asetrate=48000*1.35,aresample=48000,volume=0.7[a]; \
-                   [1:a]highpass=f=1200,volume=0.8[b]; \
-                   [a][b]amix=inputs=2:duration=longest:normalize=0"
+# rapid hit (explosion): small, dry shell burst, short enough to follow one another
+render "unit-rapid-hit.ogg" 0.60 \
+  -i "$SRC/thump.ogg" \
+  -f lavfi -i "anoisesrc=d=0.60:c=pink:r=48000:s=612" \
+  -f lavfi -i "aevalsrc=sin(2*PI*(125*t-70*t*t))*exp(-t*7):d=0.60:s=48000" \
+  -filter_complex "[0:a]asetrate=48000*0.82,aresample=48000,lowpass=f=1200,volume=0.75[a]; \
+                   [1:a]lowpass=f=2600,aeval='val(0)*exp(-t*9)':c=same,volume=1.0[b]; \
+                   [2:a]lowpass=f=260,volume=0.8[c]; \
+                   [a][b][c]amix=inputs=3:duration=longest:normalize=0,afade=t=out:st=0.4:d=0.2"
 
 # laser hit: searing plasma sizzle
 render "unit-laser-hit.ogg" 0.24 \

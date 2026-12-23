@@ -208,6 +208,7 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
 
     public FakePlatform(Path dataFolder) {
         this.dataFolder = dataFolder;
+        BurstTurret.install(dataFolder);
         logger.setParent(SHARED_LOGGER);
         logger.setUseParentHandlers(true);
         logger.addHandler(new java.util.logging.Handler() {
@@ -402,6 +403,16 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     /** A drone hit dealt in a player's name. */
     public record DroneHit(LivingEntity target, double amount, Player attacker, String damageType) { }
     public final List<DroneHit> droneHits = new ArrayList<>();
+
+    /** Hits dealt whatever the target's hurt cooldown. */
+    public int steadyHits;
+
+    @Override
+    public tw.sunlittown.ironroost.combat.DamageResult ignoringHurtCooldown(
+            LivingEntity target, java.util.function.Supplier<tw.sunlittown.ironroost.combat.DamageResult> hit) {
+        steadyHits++;
+        return hit.get();
+    }
 
     public tw.sunlittown.ironroost.combat.DamageResult damageBy(LivingEntity target, double amount, Player attacker,
                                                                 Location from, String damageType) {

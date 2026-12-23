@@ -1,10 +1,10 @@
 # Slowness turret: slows what it hits (or gives another potion effect); it does little damage.
 id: slowness
 enabled: true
-# Name and description: turret-types.slowness in lang/*.yml (see burst.yml to set a fixed text here instead)
+# Name and description: turret-types.slowness in lang/*.yml (see rapid.yml to set a fixed text here instead)
 block: PACKED_ICE
 item-model: ""
-# The weapon it fires, from weapons/ (burst, siege, slowness, healing or one of your own). This file can
+# The weapon it fires, from weapons/ (rapid, machine_gun, siege, slowness, healing or one of your own). This file can
 # override any of the weapon's values: its numbers per level below, or a section such as ammo or effects.
 weapon: slowness
 permission: ""
@@ -39,7 +39,7 @@ targeting: {}
 ammo:
   starting-ammo: 32
 
-# Stats per level (as in burst.yml). The slowness turret adds:
+# Stats per level (as in rapid.yml). The slowness turret adds:
 #   slow-seconds   how long the effect lasts
 #   slow-amplifier effect level (0 = I, 1 = II...)
 # Level 1 starts from the weapon's numbers (damage, cooldown-ticks, accuracy and max-targets in weapons/slowness.yml).
@@ -118,7 +118,7 @@ owner-offline: {}
 placement:
   max-per-player: -1
 
-# Sold on the turret page of /ir shop (see burst.yml)
+# Sold on the turret page of /ir shop (see rapid.yml)
 shop:
   enabled: true
   cost:

@@ -40,6 +40,52 @@ class NewAttacksTest {
         return t.platform.hits.stream().filter(h -> h.target() == target).mapToDouble(FakePlatform.Hit::amount).sum();
     }
 
+    // ------------------------------------------------------------------ rapid fire and machine gun
+
+    @Test
+    void rapidFireShellsFlyStraightAtTheTargetAndExplodeInASmallArea() {
+        t.edit("weapons/rapid.yml", "accuracy: 0.95\n", "accuracy: 1.0\n");
+        Turret turret = t.placeType(owner, "rapid", TestCore.pos(0, 64, 0));
+        Zombie aimed = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 10, 64, 0, 20);
+        Zombie near = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 11, 64, 0, 20);
+        Zombie far = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 13, 64, 0, 20);
+        java.util.Collections.addAll(t.platform.entities, aimed, near, far);
+        t.fire();
+        var shell = t.platform.visuals.lobs.getFirst();
+        assertTrue(shell.ticks() <= 6, "a fast shell: " + shell.ticks());
+        assertTrue(shell.arc() < 0.5, "nearly straight");
+        assertTrue(shell.to().getY() > 64.5, "at the middle of the target, not at its feet");
+        assertEquals(127, turret.ammo(), "one light shell");
+        t.platform.visuals.landAll();
+        assertTrue(damageTo(aimed) > 0 && damageTo(near) > 0);
+        assertEquals(0, damageTo(far));
+        assertEquals(t.platform.hits.size(), t.platform.steadyHits, "every hit counts though it fires faster than a hurt lasts");
+    }
+
+    @Test
+    void theMachineGunHitsWithEveryShot() {
+        t.edit("turrets/machine_gun.yml", "    accuracy: 0.85\n", "    accuracy: 1.0\n");
+        t.placeType(owner, "machine_gun", TestCore.pos(0, 64, 0));
+        Zombie zombie = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 8, 64, 0, 20);
+        t.platform.entities.add(zombie);
+        t.fire();
+        t.fire();
+        assertEquals(2, t.platform.hits.size());
+        assertEquals(2, t.platform.steadyHits);
+        assertEquals(java.util.Set.of("minecraft:arrow"), java.util.Set.copyOf(t.platform.damageTypes));
+    }
+
+    @Test
+    void theSiegeTurretsBlastKeepsTheHurtCooldown() {
+        accurate("siege");
+        t.placeType(owner, "siege", TestCore.pos(0, 64, 0));
+        t.platform.entities.add(Mocks.mob(Zombie.class, EntityType.ZOMBIE, 8, 64, 0, 20));
+        t.fire();
+        t.platform.visuals.landAll();
+        assertEquals(1, t.platform.hits.size());
+        assertEquals(0, t.platform.steadyHits, "a slow weapon hits as anything else does");
+    }
+
     // ------------------------------------------------------------------ siege
 
     @Test

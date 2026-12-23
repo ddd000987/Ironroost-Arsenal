@@ -32,7 +32,8 @@ effects:
 
 # Every number here may also be set by a level of the unit file (with the same name).
 homing_missile:
-  speed: 0.2
+  # Blocks per tick (the original flew at 0.2)
+  speed: 0.5
   flight-ticks: 240
   hit-radius: 1.0
   # Explodes where it is when its target dies on the way. A target that left, became a friend or went where it may

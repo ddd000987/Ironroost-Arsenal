@@ -1,6 +1,8 @@
+# Test fixture: a server owner's own instant-hit turret (it was the bundled burst turret up to 1.0).
 # One file per turret type. To make a new type, copy this file, change the file name and the id, then /ir reload.
 # The file name doesn't matter; the id is the type's code (lowercase letters, digits, _ and - only).
 id: burst
+display-name: "<aqua>Burst Turret"
 # false switches this type off for now (placed turrets are kept but don't attack)
 enabled: true
 # The name and description on the item and in menus come from the language files (turret-types.burst in

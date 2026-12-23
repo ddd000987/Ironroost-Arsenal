@@ -8,6 +8,7 @@ import org.bukkit.entity.LivingEntity;
 import tw.sunlittown.turrets.TurretService;
 import tw.sunlittown.turrets.combat.CombatHooks;
 import tw.sunlittown.turrets.combat.FireContext;
+import tw.sunlittown.turrets.combat.SiegeAttack;
 import tw.sunlittown.turrets.config.Merge;
 import tw.sunlittown.turrets.health.TurretHealth;
 import tw.sunlittown.turrets.model.Facing;
@@ -44,7 +45,8 @@ public final class TurretHeads {
 
     /** Bundled turret types and the base head item each bundled custom model targets. */
     static final Map<String, String> BUNDLED_HEAD_ITEMS = Map.of(
-            "burst", "CROSSBOW",
+            "rapid", "CROSSBOW",
+            "machine_gun", "CROSSBOW",
             "siege", "DISPENSER",
             "healing", "GOLDEN_APPLE",
             "slowness", "BLUE_ICE");
@@ -61,6 +63,22 @@ public final class TurretHeads {
     static final float SIEGE_RECOIL = 0.12f;
     /** The longest a head moves back after a shot before it returns, also with a slower {@code turn-ticks}. */
     static final int RECOIL_TICKS = 4;
+    /** How far one of two barrels slides back when it fires (blocks), the ticks that takes, and those back out again. */
+    static final float BARREL_KICK = 0.2f;
+    static final int BARREL_KICK_TICKS = 2;
+    static final int BARREL_RETURN_TICKS = 5;
+    /** How far each of two barrels is from the middle (blocks); RAPID_SIDE / 16 in build-support/gun-assets/turrets.py. */
+    static final double BARREL_SIDE = 0.2;
+    /** The push the whole gun gets from a small barrel's shot. */
+    static final float LIGHT_RECOIL = 0.025f;
+    /** A rotor's full speed (degrees a tick; less than half a turn a step, or it would seem to turn back). */
+    static final double SPIN_SPEED = 48;
+    /** What it gains every step while firing, and the share it keeps every step after that. */
+    static final double SPIN_UP = 16;
+    static final double SPIN_KEEP = 0.72;
+    static final double SPIN_STOP = 2;
+    /** Ticks after a shot in which a rotor still counts as firing. */
+    static final int SPIN_FIRING_TICKS = 6;
     /** How far a large turret's barrel reaches from the point its head turns about, in blocks. */
     static final double BARREL_LENGTH = 1.2;
     static final double LOW_HEALTH_SMOKE_RATIO = 0.25;
@@ -187,14 +205,16 @@ public final class TurretHeads {
         if (ctx.muzzle() == null || ctx.targets().isEmpty() || !isLarge(ctx.type())) {
             return null;
         }
-        Aim aim = aim(ctx.muzzle(), ctx.targets().getFirst(), "siege".equals(ctx.type().attack()));
+        Aim aim = aim(ctx.muzzle(), ctx.targets().getFirst(), lobs(ctx.type()));
         if (aim == null) {
             return null;
         }
         double length = Math.min(BARREL_LENGTH, aim.distance() / 2);
         double y = Math.toRadians(aim.yaw()), p = Math.toRadians(aim.pitch());
-        return ctx.muzzle().clone().add(-Math.sin(y) * Math.cos(p) * length, -Math.sin(p) * length,
-                Math.cos(y) * Math.cos(p) * length);
+        // the left barrel is on the side of the model's x axis, which faces east when the turret faces south
+        double side = !style(ctx.type()).twin() ? 0 : pose(ctx.turret()).rightNext ? -BARREL_SIDE : BARREL_SIDE;
+        return ctx.muzzle().clone().add(-Math.sin(y) * Math.cos(p) * length + Math.cos(y) * side, -Math.sin(p) * length,
+                Math.cos(y) * Math.cos(p) * length + Math.sin(y) * side);
     }
 
     public void register(CombatHooks hooks) {
@@ -205,9 +225,14 @@ public final class TurretHeads {
                 if (!config.enabled() || ctx.targets().isEmpty() || style(ctx.type()) == null) {
                     return;
                 }
-                aimAt(ctx.turret(), ctx.muzzle(), ctx.targets().get(0), "siege".equals(ctx.type().attack()));
+                aimAt(ctx.turret(), ctx.muzzle(), ctx.targets().get(0), lobs(ctx.type()));
             }
         });
+    }
+
+    /** True for a weapon that raises its barrel to lob a bomb, instead of pointing at its target. */
+    private static boolean lobs(TurretType type) {
+        return SiegeAttack.ID.equals(type.attack()) && !SiegeAttack.direct(type);
     }
 
     private record Aim(float yaw, float pitch, double distance) {
@@ -242,6 +267,18 @@ public final class TurretHeads {
         engage(h, target);
         h.yaw = aim.yaw();
         h.pitch = aim.pitch();
+        Visuals.HeadStyle style = style(types.get(t.typeId()));
+        if (style != null && style.rotor()) {
+            h.firedAt = ticks; // spin() shows it, at its own pace: such a gun fires faster than a kick lasts
+            return;
+        }
+        if (style != null && style.twin()) {
+            h.barrels = h.rightNext ? new Visuals.Barrels(0f, BARREL_KICK, 0f) : new Visuals.Barrels(BARREL_KICK, 0f, 0f);
+            h.rightNext = !h.rightNext;
+            recoiling.put(t.id(), BARREL_KICK_TICKS);
+            platform.visuals().aim(t.id(), h.yaw, h.pitch, BARREL_KICK_TICKS, LIGHT_RECOIL, h.barrels);
+            return;
+        }
         recoiling.put(t.id(), recoilTicks());
         platform.visuals().aim(t.id(), h.yaw, h.pitch, config.turnTicks(), lob ? SIEGE_RECOIL : DEFAULT_RECOIL);
     }
@@ -271,7 +308,7 @@ public final class TurretHeads {
         if (target != null && !target.isDead()) {
             TurretType type = types.get(t.typeId());
             Aim aim = type == null ? null : aim(platform.worlds().muzzle(t.pos(), type.muzzleHeight()), target,
-                    "siege".equals(type.attack()));
+                    lobs(type));
             if (aim != null) {
                 engage(h, target);
                 turn(h, aim.yaw(), aim.pitch(), config.turnTicks());
@@ -297,6 +334,35 @@ public final class TurretHeads {
         double phase = (ticks + SWEEP_TICKS - h.sweepStart) / (config.sweepSeconds() * 20);
         float swept = (float) (config.sweepDegrees() / 2 * Math.sin(2 * Math.PI * phase));
         turn(h, wrapYaw(Facing.of(t) + swept), 0f, SWEEP_TICKS);
+    }
+
+    private boolean spinning(HeadPose h) {
+        return h.spin > 0 || ticks - h.firedAt <= SPIN_FIRING_TICKS;
+    }
+
+    /** One step of a rotor: it speeds up while the turret fires and runs down after that. Keeps following the target. */
+    private void spin(HeadPose h) {
+        boolean firing = ticks - h.firedAt <= SPIN_FIRING_TICKS;
+        h.spin = firing ? Math.min(SPIN_SPEED, h.spin + SPIN_UP) : h.spin * SPIN_KEEP;
+        if (h.spin < SPIN_STOP) {
+            h.spin = 0;
+        }
+        h.turned = (h.turned + h.spin * TRACK_TICKS) % 360;
+        h.shaken = firing && !h.shaken;
+        LivingEntity target = locks.apply(h.turret, h.focus);
+        TurretType type = types.get(h.turret.typeId());
+        if (target != null && !target.isDead() && type != null) {
+            Aim aim = aim(platform.worlds().muzzle(h.turret.pos(), type.muzzleHeight()), target, lobs(type));
+            if (aim != null) {
+                engage(h, target);
+                h.yaw = aim.yaw();
+                h.pitch = aim.pitch();
+            }
+        }
+        if (platform.visuals().watched(h.turret.id())) {
+            platform.visuals().aim(h.turret.id(), h.yaw, h.pitch, TRACK_TICKS, h.shaken ? LIGHT_RECOIL : 0f,
+                    new Visuals.Barrels(0f, 0f, (float) h.turned));
+        }
     }
 
     /** Sends a turn worth seeing to whoever can see it. False if it still has to be sent. */
@@ -335,7 +401,11 @@ public final class TurretHeads {
         for (HeadPose h : poses.values()) {
             long slot = ticks + h.offset;
             if (slot % TRACK_TICKS == 0 && !recoiling.containsKey(h.turret.id())) {
-                move(h, slot % SWEEP_TICKS == 0);
+                if (spinning(h)) {
+                    spin(h);
+                } else {
+                    move(h, slot % SWEEP_TICKS == 0);
+                }
             }
         }
     }
@@ -355,7 +425,13 @@ public final class TurretHeads {
         for (UUID id : returning) {
             recoiling.remove(id);
             HeadPose h = poses.get(id);
-            if (h != null) {
+            if (h == null) {
+                continue;
+            }
+            if (h.barrels != Visuals.Barrels.REST) {
+                h.barrels = Visuals.Barrels.REST;
+                platform.visuals().aim(id, h.yaw, h.pitch, BARREL_RETURN_TICKS, 0f, h.barrels);
+            } else {
                 platform.visuals().aim(id, h.yaw, h.pitch, ticks, 0f);
             }
         }

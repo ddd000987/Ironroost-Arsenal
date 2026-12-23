@@ -35,8 +35,11 @@ import java.util.stream.Collectors;
  */
 final class TurretEntities {
 
-    /** The entities one turret can have. CLICK is the invisible box that makes the upper half clickable. */
-    enum Part { TEXT, HEAD, BASE, SHELL, CLICK }
+    /**
+     * The entities one turret can have. CLICK is the invisible box that makes the upper half clickable; LEFT, RIGHT and
+     * ROTOR are barrels that move on their own.
+     */
+    enum Part { TEXT, HEAD, BASE, SHELL, CLICK, LEFT, RIGHT, ROTOR }
 
     static final String ID_KEY = "turret_entity";
     static final String PART_KEY = "turret_part";

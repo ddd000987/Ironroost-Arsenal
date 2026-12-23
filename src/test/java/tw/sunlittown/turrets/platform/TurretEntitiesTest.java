@@ -46,7 +46,7 @@ class TurretEntitiesTest {
     private final BlockPos pos = new BlockPos("world", 10, 64, -3);
     private final UUID turret = UUID.randomUUID();
     private final Holograms.Style style = new Holograms.Style(1.6, "CENTER", false, false, true, 0, 1f, 200, 1f);
-    private final Visuals.HeadStyle head = new Visuals.HeadStyle("STONE", "", "ironroost:turret/burst", 1.3, 0.5f);
+    private final Visuals.HeadStyle head = new Visuals.HeadStyle("STONE", "", "ironroost:turret/healing", 1.3, 0.5f);
 
     /** Every display made or put into the world, removed ones too. */
     private final List<Display> inWorld = new ArrayList<>();

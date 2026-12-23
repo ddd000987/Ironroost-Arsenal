@@ -88,9 +88,9 @@ import java.util.stream.Stream;
  */
 public final class TurretsCore {
 
-    public static final List<String> BUNDLED_TURRETS = List.of("burst.yml", "siege.yml", "slowness.yml", "healing.yml",
-            "example-custom.yml", "mg_example.yml");
-    public static final List<String> BUNDLED_WEAPONS = List.of("burst.yml", "siege.yml", "slowness.yml", "healing.yml",
+    public static final List<String> BUNDLED_TURRETS = List.of("rapid.yml", "machine_gun.yml", "siege.yml", "slowness.yml",
+            "healing.yml", "example-custom.yml");
+    public static final List<String> BUNDLED_WEAPONS = List.of("rapid.yml", "siege.yml", "slowness.yml", "healing.yml",
             "machine_gun.yml", "laser.yml", "flamethrower.yml", "lightning.yml", "rocket.yml", "mortar.yml",
             "faf_missile.yml", "shield_generator.yml", "teleport.yml");
     /** The ten drone types of the original, in the order M08 brought them in after the machine gun. */

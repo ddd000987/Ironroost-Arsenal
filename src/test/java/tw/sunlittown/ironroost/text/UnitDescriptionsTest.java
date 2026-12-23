@@ -81,7 +81,7 @@ class UnitDescriptionsTest {
 
     @Test
     void bothLanguagesHaveAllGunTurretDroneDescriptionsAndStats() {
-        List<String> turrets = List.of("mg_example", "burst", "siege", "slowness", "healing", "poison-example");
+        List<String> turrets = List.of("machine_gun", "rapid", "siege", "slowness", "healing", "poison-example");
         List<String> drones = List.of("machine_gun", "laser", "healing", "flamethrower", "lightning",
                 "rocket", "mortar", "faf_missile", "shield_generator", "teleport");
 

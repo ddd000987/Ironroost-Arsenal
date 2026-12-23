@@ -36,17 +36,19 @@ public final class LegacyAmmo {
         if (Files.exists(folder.resolve("ammo.yml"))) {
             return; // set up already
         }
+        BurstTurret.install(folder);
         write(folder, "ammo.yml", resource("legacy-ammo/ammo.yml"));
         // the bundled kinds count as offered already, so they aren't added to this catalogue
         StringBuilder offered = new StringBuilder();
-        for (String kind : new String[] {"pistol-round", "rifle-round", "shotgun-shell", "heavy-shell", "rocket",
-                "energy-cell"}) {
+        for (String kind : new String[] {"pistol-round", "rifle-round", "shotgun-shell", "light-shell", "heavy-shell",
+                "rocket", "energy-cell"}) {
             offered.append("ammo.yml:items.").append(kind).append('\n');
         }
         write(folder, "data/bundled-list-entries.txt", offered.toString());
         weapon(folder, "burst", "rifle-round", "arrow", "spectral", "shell", "light");
         weapon(folder, "slowness", "energy-cell", "arrow", "spectral", "shell");
         weapon(folder, "siege", "heavy-shell", "shell", "tnt");
+        weapon(folder, "rapid", "light-shell", "shell");
         weapon(folder, "machine_gun", "rifle-round", "light");
         weapon(folder, "laser", "energy-cell", "energy");
         weapon(folder, "flamethrower", "energy-cell", "fuel");

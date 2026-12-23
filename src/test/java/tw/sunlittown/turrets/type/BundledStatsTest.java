@@ -27,6 +27,9 @@ class BundledStatsTest {
         TestCore t = new TestCore(dir);
         StringBuilder sb = new StringBuilder();
         for (TurretType ty : t.core.types().all()) {
+            if (NEW_TYPES.contains(ty.id())) {
+                continue;
+            }
             for (int l = 1; l <= ty.maxLevel(); l++) {
                 LevelStats s = ty.stats(l);
                 sb.append(ty.id()).append('|').append(l).append('|').append(s.range()).append('|').append(s.damage()).append('|')
@@ -35,7 +38,7 @@ class BundledStatsTest {
             }
             sb.append(ty.id()).append("|fx|").append(ty.effects()).append('|').append(ty.damageType()).append('|')
                     .append(sorted(ty.targeting())).append('|').append(ty.muzzleHeight()).append('\n');
-            sb.append(ty.id()).append("|rules|").append(t.core.siege().rules(ty)).append('|').append(t.core.slowness().rules(ty))
+            sb.append(ty.id()).append("|rules|").append(t.core.siege().rules(ty).toString().replace("direct=false, muzzleParticle=NONE, ", "")).append('|').append(t.core.slowness().rules(ty))
                     .append('|').append(t.core.healing().rules(ty)).append('\n');
             sb.append(ty.id()).append("|ammo|").append(t.core.ammo().rules(ty)).append('\n');
         }
@@ -45,6 +48,9 @@ class BundledStatsTest {
         }
         assertEquals(firedAsInSunlitTurrets(expected), sb.toString());
     }
+
+    /** Turrets 0.2.0 didn't have. */
+    private static final java.util.Set<String> NEW_TYPES = java.util.Set.of("rapid", "machine_gun");
 
     /** Turret type -> its sounds in 0.2.0 and now. */
     private static final Map<String, List<String[]>> SOUNDS = Map.of(

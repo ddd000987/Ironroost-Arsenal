@@ -76,8 +76,8 @@ class DronePlayerFeaturesTest {
         assertEquals(11, mg2.range());
         assertEquals(256, mg2.maxAmmo(0), "4 slots x 64");
         assertEquals(65, mg2.health(0));
-        assertEquals(1.5, mg2.values().damage());
-        assertEquals(7.0, mg2.values().damageMax());
+        assertEquals(0.75, mg2.values().damage(), "half the original's: every hit counts now");
+        assertEquals(3.5, mg2.values().damageMax());
         assertEquals(0.55, mg2.values().bonusRollChance());
         assertEquals(25, mg2.wearEveryRounds());
         assertEquals(2, mg2.cooldownTicks());

@@ -69,7 +69,7 @@ Queries read what the server holds in memory and never wait for the database.
 | `unitId` | The unit's permanent id |
 | `owner` | The owning player |
 | `kind` | `UnitView.Kind.TURRET` or `DRONE` |
-| `type` | Its type id, for example `burst` or `machine_gun` |
+| `type` | Its type id, for example `rapid` or `machine_gun` |
 | `level` | Its level (1 or more) |
 | `health`, `maxHealth` | Its health now and its highest health at this level |
 | `ammo`, `capacity` | The rounds it holds and the most it can hold |

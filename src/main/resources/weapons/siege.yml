@@ -2,7 +2,7 @@
 # and may override any value below for their own type, for example a different damage or other ammo.
 # To make a new weapon, copy this file, change the id, then /ir reload.
 id: siege
-# How it fires: hitscan (instant hit), siege (lobbed bomb), slowness (hits and slows), healing (heals friends)
+# How it fires: hitscan (instant hit), siege (a shell that explodes), slowness (hits and slows), healing (heals friends)
 behavior: siege
 damage-type: "minecraft:explosion"
 
@@ -53,6 +53,8 @@ siege:
     allies: true
     owner-pets: true
     all-players: false
+  # true = the gun points straight at its target (see weapons/rapid.yml); false = it is lobbed with the barrel raised
+  direct: false
   # Bomb speed (blocks per tick); higher is faster
   speed: 0.8
   # Shortest and longest flight time (ticks)

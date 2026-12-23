@@ -1,0 +1,92 @@
+# A weapon: what fires and how. Turret files (turrets/) and drone files (drones/) name it with weapon: rapid
+# and may override any value below for their own type, for example a different damage or other ammo.
+# To make a new weapon, copy this file, change the id, then /ir reload.
+id: rapid
+# How it fires: hitscan (instant hit), siege (a shell that explodes), slowness (hits and slows), healing (heals friends)
+behavior: siege
+damage-type: "minecraft:explosion"
+
+# Numbers of level 1 of every unit using this weapon. A unit file's levels can change them;
+# a value a level leaves out is taken from the level before.
+#   damage per hit (1 = half a heart)  cooldown-ticks between shots (20 = 1 second)  accuracy (0 to 1, 1 = never misses)
+damage: 4.0
+cooldown-ticks: 14
+accuracy: 0.95
+# A creature that was just hurt takes no more damage for half a second. true = this weapon's hits still count then (and
+# neither use that time up nor push the creature), which a weapon that fires faster than that needs
+ignore-hurt-cooldown: true
+targeting:
+  # How many targets one shot can hit at once
+  max-targets: 1
+
+# Ammo (has no effect when ammo.enabled in config.yml is false)
+ammo:
+  required: true
+  # The rapid-fire turret takes light shells (codes from ammo.yml)
+  items:
+    - light-shell
+  rounds-per-shot: 1
+
+# Firing sound (the shell draws no line, so particle is unused; hit-sound does nothing, the blast sound is siege.blast below)
+effects:
+  particle: NONE
+  particle-spacing: 0.4
+  shoot-sound: "minecraft:entity.dragon_fireball.explode"
+  shoot-volume: 0.4
+  shoot-pitch: 2.0
+  hit-sound: ""
+  hit-volume: 0.6
+  hit-pitch: 1.0
+
+# Shell settings
+siege:
+  # Who the blast hurts:
+  #   TARGET_ONLY             only the target aimed at
+  #   VALID_TARGETS           whatever this turret would shoot anyway (menu settings, trusted list, peace rules...)
+  #   EVERYONE_EXCEPT_FRIENDS every creature except the friends below (also animals it isn't meant to hit).
+  #                           Players with the bypass permission, in creative or spectator (as targeting says) or
+  #                           protected by peace rules or standing in a no-PvP area are still not hurt
+  splash-hits: VALID_TARGETS
+  # Who isn't hurt with EVERYONE_EXCEPT_FRIENDS
+  friends:
+    owner: true
+    trusted: true
+    same-town: true
+    same-nation: true
+    allies: true
+    owner-pets: true
+    all-players: false
+  # true = the gun points straight at its target and the shell flies there; false = it is lobbed with the barrel raised
+  direct: true
+  # Shell speed (blocks per tick); higher is faster
+  speed: 2.2
+  # Shortest and longest flight time (ticks)
+  min-flight-ticks: 2
+  max-flight-ticks: 20
+  # How many blocks the top of the arc is above a straight line
+  arc-height: 0.15
+  # Most blocks a missed bomb lands away from the target
+  miss-distance: 2
+  # Break blocks where it lands (follows Towny and other protection plugins; blocks protected around turrets stay)
+  break-blocks: false
+  # Block-breaking power (TNT is 4)
+  block-power: 1
+  # Set fire where it lands
+  set-fire: false
+  # The block-breaking explosion also hurts nearby turrets (there is one only with break-blocks or set-fire on)
+  damage-turrets: false
+  # Particle at the muzzle when it fires (NONE = none)
+  muzzle-particle: SMOKE
+  # What the flying shell looks like. item NONE = only the trail particles
+  shell:
+    item: FIRE_CHARGE
+    item-model: ""
+    scale: 0.3
+    trail-particle: SMOKE
+  # Look and sound of the blast (the plugin works out the real damage)
+  blast:
+    particle: EXPLOSION
+    particle-count: 1
+    sound: "minecraft:entity.dragon_fireball.explode"
+    volume: 0.7
+    pitch: 1.6

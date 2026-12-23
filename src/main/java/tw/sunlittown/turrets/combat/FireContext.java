@@ -127,7 +127,12 @@ public record FireContext(Turret turret, TurretType type, LevelStats stats, Loca
         if (dealt > 0) {
             String damageType = hooks.damageType.damageType(type);
             DamageResult[] out = {DamageResult.UNKNOWN};
-            TurretDamage.run(turret, () -> out[0] = damager.damage(target, dealt, type, from, damageType));
+            Runnable hit = () -> out[0] = damager.damage(target, dealt, type, from, damageType);
+            boolean always = type.section() != null && type.section().getBoolean(Damager.IGNORE_HURT_COOLDOWN, false);
+            TurretDamage.run(turret, always ? () -> damager.ignoringHurtCooldown(target, () -> {
+                hit.run();
+                return out[0];
+            }) : hit);
             result = out[0] == null ? DamageResult.UNKNOWN : out[0];
         }
         if (!result.effective()) {

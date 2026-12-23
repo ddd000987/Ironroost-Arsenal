@@ -1531,18 +1531,18 @@ numbers:
 # sets its own display-name/lore (in turrets/*.yml or config.yml) shows that text to everyone instead.
 # For a turret type you add yourself, add turret-types.<id>.name and .lore here (and in any other language file you use).
 turret-types:
-  mg_example:
-    name: "<white>Machine-gun Turret"
+  rapid:
+    name: "<aqua>Rapid-fire Turret"
     lore:
-      - "<white>Rapid-fire light-ammo turret."
-      - "<white>Right-click after placing for its menu."
-      - "<white>Good for: <yellow>long-range suppressive fire"
-  burst:
-    name: "<aqua>Burst Turret"
+      - "<white>Twin barrels fire exploding light shells."
+      - "<white>Small blasts; does not break blocks."
+      - "<white>Good for: <yellow>groups that keep coming"
+  machine_gun:
+    name: "<aqua>Machine-gun Turret"
     lore:
-      - "<white>Hits targets in range instantly."
-      - "<white>Upgrades let it hit more targets at once."
-      - "<white>Good for: <yellow>reliable all-round defense"
+      - "<white>Six spinning barrels fire rifle rounds."
+      - "<white>Very fast, and hungry for ammo."
+      - "<white>Good for: <yellow>shredding single targets"
   siege:
     name: "<red>Siege Turret"
     lore:
@@ -1576,12 +1576,17 @@ ammo-items:
   rifle-round:
     name: "<aqua>Rifle Round"
     lore:
-      - "<white>For rifles, machine guns, burst and machine-gun units."
+      - "<white>For rifles, machine guns, MG turrets and drones."
       - "<white>The sniper rifle uses 4 a round."
   shotgun-shell:
     name: "<aqua>Shotgun Shell"
     lore:
       - "<white>For the shotgun."
+      - "<white>One item is one shot."
+  light-shell:
+    name: "<aqua>Light Shell"
+    lore:
+      - "<white>For rapid-fire turrets."
       - "<white>One item is one shot."
   heavy-shell:
     name: "<aqua>Heavy Shell"
