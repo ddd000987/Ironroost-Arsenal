@@ -1,0 +1,82 @@
+package tw.sunlittown.ironroost.gun.pack;
+
+import com.google.gson.JsonParser;
+import org.bukkit.Material;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.components.CustomModelDataComponent;
+import org.junit.jupiter.api.Test;
+import tw.sunlittown.ironroost.gun.ModelMode;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+class InventoryArtTest {
+    private static Map<String, byte[]> files(String theme, ModelMode mode) {
+        var section = new YamlConfiguration();
+        section.set("theme", theme);
+        var problems = new ArrayList<String>();
+        var settings = PackSettings.read(section, problems);
+        assertTrue(problems.isEmpty());
+        var assets = PackBuilder.builtIn(InventoryArtTest.class.getClassLoader()::getResourceAsStream, settings.theme());
+        var result = PackBuilder.build(assets, Map.of(), settings, mode,
+                List.of(new PackModel("airstrike", "red_dye"), new PackModel("rifle", "iron_hoe")));
+        assertTrue(result.warnings().isEmpty());
+        return result.entries();
+    }
+
+    @Test
+    void bothEditionsHaveIndependentMediaAndMatchingBindings() {
+        var modern = files("modern", ModelMode.CUSTOM_MODEL_DATA);
+        var laser = files("laser", ModelMode.CUSTOM_MODEL_DATA);
+        assertEquals(modern.keySet(), laser.keySet());
+        for (String name : modern.keySet()) {
+            if (name.endsWith(".ogg") || name.endsWith(".png")) {
+                assertFalse(Arrays.equals(modern.get(name), laser.get(name)), name);
+            }
+        }
+        for (var pack : List.of(modern, laser)) {
+            assertNotNull(pack.get("pack.png"));
+            for (InventoryArt art : InventoryArt.values()) {
+                String path = "assets/minecraft/items/" + art.material + ".json";
+                var selector = JsonParser.parseString(new String(pack.get(path), StandardCharsets.UTF_8))
+                        .getAsJsonObject().getAsJsonObject("model");
+                assertTrue(selector.has("fallback"));
+                var cases = selector.getAsJsonArray("cases");
+                assertEquals("ironroost:" + art.path(), cases.get(0).getAsJsonObject().get("when").getAsString());
+                if (art == InventoryArt.SHOTGUN) {
+                    assertEquals("ironroost:airstrike", cases.get(1).getAsJsonObject().get("when").getAsString());
+                }
+                assertNotNull(pack.get("assets/ironroost_gear/models/item/" + art.id + ".json"));
+            }
+        }
+    }
+
+    @Test
+    void markedEquipmentUsesTheSameKeyInBothModes() {
+        var pack = files("laser", ModelMode.ITEM_MODEL);
+        for (InventoryArt art : InventoryArt.values()) {
+            var meta = mock(ItemMeta.class);
+            var cmd = mock(CustomModelDataComponent.class);
+            when(meta.getCustomModelDataComponent()).thenReturn(cmd);
+            var item = Material.valueOf(art.material.toUpperCase(Locale.ROOT));
+            assertTrue(InventoryArt.apply(meta, ModelMode.CUSTOM_MODEL_DATA, art.id, item));
+            verify(cmd).setStrings(List.of("ironroost:" + art.path()));
+            verify(meta).setCustomModelDataComponent(cmd);
+            assertTrue(InventoryArt.apply(meta, ModelMode.ITEM_MODEL, art.id, item));
+            verify(meta).setItemModel(new org.bukkit.NamespacedKey("ironroost", art.path()));
+            assertNotNull(pack.get("assets/ironroost/items/" + art.path() + ".json"));
+        }
+        var custom = mock(ItemMeta.class);
+        assertFalse(InventoryArt.apply(custom, ModelMode.CUSTOM_MODEL_DATA, "ammo/custom", Material.GOLD_NUGGET));
+        assertFalse(InventoryArt.apply(custom, null, "ammo/rifle-round", Material.GOLD_NUGGET));
+        verifyNoInteractions(custom);
+    }
+}

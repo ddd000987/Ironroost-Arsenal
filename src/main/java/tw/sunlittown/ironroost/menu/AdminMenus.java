@@ -264,7 +264,8 @@ final class AdminMenus {
             case "turret" -> {
                 for (TurretType t : turrets.types().all()) {
                     int level = Math.min(g.level(), t.maxLevel());
-                    out.add(gift(icon(s, t.block(), lang().typeName(t), text(spec, "level", g, level)),
+                    out.add(gift(s.menus().icons().gear(icon(s, t.block(), lang().typeName(t), text(spec, "level", g, level)),
+                            "turret/" + t.id(), t.itemModel()),
                             "turret", "give", g.player(), t.id(), amount, Integer.toString(level)));
                 }
             }
@@ -273,8 +274,9 @@ final class AdminMenus {
                 List<AmmoItem> items = new ArrayList<>(catalog.items().values());
                 items.add(catalog.box());
                 for (AmmoItem a : items) {
-                    out.add(gift(s.menus().icons().stack(a.material(), a.itemModel(), 1,
-                                    Lang.noItalic(turrets.ammo().name(a, lang())), text(spec, null, g, 0), a.glow()),
+                    ItemStack icon = s.menus().icons().stack(a.material(), a.itemModel(), 1,
+                                    Lang.noItalic(turrets.ammo().name(a, lang())), text(spec, null, g, 0), a.glow());
+                    out.add(gift(a.custom() ? s.menus().icons().gear(icon, "ammo/" + a.id(), a.itemModel()) : icon,
                             "give", g.player(), "ammo", a.id(), amount));
                 }
             }

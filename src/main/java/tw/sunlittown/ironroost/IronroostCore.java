@@ -51,6 +51,7 @@ public final class IronroostCore {
                 () -> guns.settings().hitSounds());
         if (platform instanceof tw.sunlittown.turrets.platform.BukkitPlatform bp) {
             bp.unitSounds(guns.soundRouter(), this::catalog);
+            bp.inventoryArt(() -> guns.pack().settings().enabled() ? guns.settings().modelMode() : null);
             bp.damageByObserver(gunHitFeedback::onDamageResult);
         }
         guns.friends((owner, other) -> {

@@ -63,8 +63,12 @@ public final class PackBuilder {
 
     /** Reads the built-in files listed in {@link #INDEX} with {@code resource} (a class-path lookup). */
     public static Map<String, byte[]> builtIn(Function<String, InputStream> resource) {
+        return builtIn(resource, PackSettings.Theme.MODERN);
+    }
+
+    public static Map<String, byte[]> builtIn(Function<String, InputStream> resource, PackSettings.Theme theme) {
         Map<String, byte[]> out = new TreeMap<>();
-        byte[] index = read(resource, INDEX);
+        byte[] index = read(resource, theme.root + "index.txt");
         if (index == null) {
             return out;
         }
@@ -73,7 +77,7 @@ public final class PackBuilder {
             if (path.isEmpty() || path.startsWith("#")) {
                 continue;
             }
-            byte[] data = read(resource, RESOURCE_ROOT + path);
+            byte[] data = read(resource, theme.root + path);
             if (data != null) {
                 out.put(path, data);
             }
@@ -99,7 +103,7 @@ public final class PackBuilder {
         try {
             root = overrides.toRealPath(); // the folder itself may be a link the owner made on purpose
         } catch (IOException e) {
-            warnings.add("resourcepack/overrides could not be read (" + e.getMessage() + "); only the built-in files are used");
+            warnings.add("resourcepack/" + overrides.getFileName() + " could not be read (" + e.getMessage() + "); only the built-in files are used");
             return out;
         }
         try (Stream<Path> walk = Files.walk(root)) {
@@ -108,7 +112,7 @@ public final class PackBuilder {
             for (Path f : walk.filter(f -> !f.equals(root)).sorted().toList()) {
                 String path = root.relativize(f).toString().replace('\\', '/');
                 if (Files.isSymbolicLink(f)) {
-                    warnings.add("resourcepack/overrides/" + path + ": skipped, links are not followed (copy the file in instead)");
+                    warnings.add("resourcepack/" + overrides.getFileName() + "/" + path + ": skipped, links are not followed (copy the file in instead)");
                     continue;
                 }
                 if (!Files.isRegularFile(f, LinkOption.NOFOLLOW_LINKS)) {
@@ -118,13 +122,13 @@ public final class PackBuilder {
                     continue; // .DS_Store, .git/… : never part of a pack
                 }
                 if (!PACK_PATH.matcher(path).matches()) {
-                    warnings.add("resourcepack/overrides/" + path + ": skipped, a pack path may only use letters, digits, _ - . and /");
+                    warnings.add("resourcepack/" + overrides.getFileName() + "/" + path + ": skipped, a pack path may only use letters, digits, _ - . and /");
                     continue;
                 }
                 out.put(path, Files.readAllBytes(f));
             }
         } catch (IOException e) {
-            warnings.add("resourcepack/overrides could not be read (" + e.getMessage() + "); only the built-in files are used");
+            warnings.add("resourcepack/" + overrides.getFileName() + " could not be read (" + e.getMessage() + "); only the built-in files are used");
             return new TreeMap<>();
         }
         return out;
@@ -232,7 +236,7 @@ public final class PackBuilder {
                 used.add(m);
             } else if (warned.add(m.model())) {
                 warnings.add("Gun model '" + m.model() + "' has no file " + m.modelFile() + " in the resource pack (add one in "
-                        + "plugins/Ironroost/resourcepack/overrides/); guns using it look like their plain item");
+                        + "plugins/Ironroost/resourcepack/" + settings.theme().overrides + "/); guns using it look like their plain item");
             }
         }
         // Each gun type has its own base item (G05, so players without the pack can tell them apart); in
@@ -265,9 +269,9 @@ public final class PackBuilder {
                 }
             }
             return states;
-        }).forEach((path, json) ->
+        }, files.keySet()).forEach((path, json) ->
                 files.putIfAbsent(path, json.getBytes(StandardCharsets.UTF_8)));
-        files.putIfAbsent("pack.mcmeta", mcmeta(settings.packFormat()).getBytes(StandardCharsets.UTF_8));
+        files.putIfAbsent("pack.mcmeta", mcmeta(settings.packFormat(), settings.theme()).getBytes(StandardCharsets.UTF_8));
         byte[] zip = zip(files);
         return new Result(zip, sha1(zip), List.copyOf(used), List.copyOf(warnings), files);
     }
@@ -276,8 +280,8 @@ public final class PackBuilder {
      * pack.mcmeta. 26.x packs name the range of formats they work with ({@code min_format}/{@code max_format});
      * {@code pack_format} is kept for older clients. 26.4 and 26.4.1 use 104 (plan R10).
      */
-    static String mcmeta(int format) {
-        return "{\n  \"pack\": {\n    \"description\": \"Ironroost guns\",\n    \"pack_format\": " + format
+    static String mcmeta(int format, PackSettings.Theme theme) {
+        return "{\n  \"pack\": {\n    \"description\": \"" + theme.title + "\",\n    \"pack_format\": " + format
                 + ",\n    \"min_format\": " + format + ",\n    \"max_format\": " + format + "\n  }\n}\n";
     }
 

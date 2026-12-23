@@ -54,6 +54,7 @@ public final class IronroostPlugin extends JavaPlugin {
         pm.registerEvents(new tw.sunlittown.ironroost.gun.GunHitFeedbackListener(core.gunHitFeedback()), this);
         pm.registerEvents(new tw.sunlittown.turrets.listener.AmmoBoxListener(this), this);
         if (core.platform() instanceof BukkitPlatform bp) {
+            pm.registerEvents(bp.inventoryArtListener(), this);
             pm.registerEvents(new tw.sunlittown.turrets.listener.DamageMonitor(bp.damageWatch()), this);
             pm.registerEvents(new tw.sunlittown.turrets.listener.SteadyHitListener(bp::heldSteady), this);
             pm.registerEvents(new tw.sunlittown.turrets.listener.TurretEntityListener(bp::entityAddedToWorld), this);

@@ -18,6 +18,11 @@ public interface Icons {
         return icon(material, name, lore, glow);
     }
 
+    /** Apply a bundled inventory look to a display-only button. Never give it a usable item mark. */
+    default ItemStack gear(ItemStack icon, String id, String model) {
+        return icon;
+    }
+
     /** A player head showing that player's skin. */
     ItemStack head(java.util.UUID player, String playerName, Component name, List<Component> lore);
 

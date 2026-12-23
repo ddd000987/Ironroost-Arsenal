@@ -34,6 +34,12 @@ public final class ItemDefinitions {
      */
     public static Map<String, String> files(ModelMode mode, List<PackModel> models,
                                             java.util.function.Function<PackModel, List<String>> states) {
+        return files(mode, models, states, java.util.Set.of());
+    }
+
+    static Map<String, String> files(ModelMode mode, List<PackModel> models,
+                                     java.util.function.Function<PackModel, List<String>> states,
+                                     java.util.Set<String> assets) {
         Map<String, String> out = new TreeMap<>();
         if (mode == ModelMode.ITEM_MODEL) {
             for (PackModel m : models) {
@@ -46,10 +52,23 @@ public final class ItemDefinitions {
         for (PackModel m : models) {
             byMaterial.computeIfAbsent(m.material(), k -> new ArrayList<>()).add(m);
         }
+        // One selector per material. In particular RED_DYE serves both shotgun shells and the marker.
+        Map<String, InventoryArt> gear = new TreeMap<>();
+        for (InventoryArt art : InventoryArt.values()) {
+            if (assets.contains("assets/ironroost/items/" + art.path() + ".json")) {
+                gear.put(art.material, art);
+                byMaterial.computeIfAbsent(art.material, k -> new ArrayList<>());
+            }
+        }
         byMaterial.forEach((material, list) -> {
             StringBuilder sb = new StringBuilder();
             sb.append("{\n  \"model\": {\n    \"type\": \"minecraft:select\",\n    \"property\": \"minecraft:custom_model_data\",\n")
                     .append("    \"index\": 0,\n    \"cases\": [\n");
+            InventoryArt art = gear.get(material);
+            if (art != null) {
+                sb.append("      {\"when\": ").append(json("ironroost:" + art.path())).append(", \"model\": ")
+                        .append(plain("ironroost_gear:item/" + art.id)).append(list.isEmpty() ? "}\n" : "},\n");
+            }
             List<PackModel> sorted = new ArrayList<>(list);
             sorted.sort(java.util.Comparator.comparing(PackModel::model));
             for (int i = 0; i < sorted.size(); i++) {
@@ -58,7 +77,7 @@ public final class ItemDefinitions {
                         .append(model(m, states.apply(m), "      ")).append('}')
                         .append(i + 1 < sorted.size() ? ",\n" : "\n");
             }
-            sb.append("    ],\n    \"fallback\": ").append(plain(vanillaModel(material))).append("\n  },\n")
+            sb.append("    ],\n    \"fallback\": ").append(art == null ? plain(vanillaModel(material)) : art.fallback()).append("\n  },\n")
                     .append("  \"hand_animation_on_swap\": false\n}\n");
             out.put("assets/minecraft/items/" + material + ".json", sb.toString());
         });
@@ -89,7 +108,7 @@ public final class ItemDefinitions {
         return sb.append(indent).append("], \"fallback\": ").append(plain(m.modelId())).append('}').toString();
     }
 
-    private static String plain(String model) {
+    static String plain(String model) {
         return "{\"type\": \"minecraft:model\", \"model\": " + json(model) + "}";
     }
 

@@ -157,9 +157,10 @@ public final class MenuSession {
         String loreKey = lang().has(key + ".lore") ? key + ".lore" : spec.langKey() + ".lore";
         String configured = spec.material(state);
         boolean own = "<item>".equalsIgnoreCase(configured);
-        return menus.icons().stack(own ? item.material() : menus.material(configured, turret),
+        ItemStack icon = menus.icons().stack(own ? item.material() : menus.material(configured, turret),
                 own ? item.itemModel() : null, amount, lang().item(nameKey, placeholders),
                 lang().itemList(loreKey, placeholders), own && item.glow() || spec.glow(state));
+        return own && item.custom() ? menus.icons().gear(icon, "ammo/" + item.id(), item.itemModel()) : icon;
     }
 
     /** Like {@link #icon} but a player's head when the button's material is {@code <head>}. */

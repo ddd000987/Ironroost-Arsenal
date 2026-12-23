@@ -200,11 +200,13 @@ public final class GunMenus {
                         .filter(t -> box ? t.reload().needsAmmo() : t.reload().ammo().contains(kind.id()))
                         .map(t -> !box && t.reload().ammoPerShot() > 1
                                 ? t.id() + " ×" + t.reload().ammoPerShot() : t.id()).toList();
-                ItemStack icon = s.icon(spec, state, kind.material(), extra, "ammo", shop.ammoName(kind),
+                ItemStack button = s.icon(spec, state, kind.material(), extra, "ammo", shop.ammoName(kind),
                         "amount", offer.amount(), "rounds", box
                                 ? tw.sunlittown.turrets.config.LocalText.key("ammo.infinite")
                                 : (long) offer.amount() * kind.rounds(),
                         "guns", takenBy.isEmpty() ? "-" : String.join(", ", takenBy));
+                ItemStack icon = "<item>".equalsIgnoreCase(spec.material(state)) && kind.custom()
+                        ? s.menus().icons().gear(button, "ammo/" + kind.id(), kind.itemModel()) : button;
                 String id = kind.id();
                 out.add(new Button() {
                     public ItemStack icon() { return icon; }

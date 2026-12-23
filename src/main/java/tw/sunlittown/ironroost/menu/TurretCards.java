@@ -132,14 +132,19 @@ final class TurretCards {
 
     /** A turret here ({@code far}: in another world, without distance and direction). */
     ItemStack icon(MenuSession s, ButtonSpec spec, Turret t) {
-        return s.icon(spec, near(s.viewer(), t) ? null : "far", block(core.types().get(t.typeId())), List.of(),
-                describe(s.viewer(), t));
+        return turretIcon(s, spec, near(s.viewer(), t) ? null : "far", core.types().get(t.typeId()), describe(s.viewer(), t));
     }
 
     /** A turret on another server: only what the database's list says about it. */
     ItemStack icon(MenuSession s, ButtonSpec spec, TurretSummary t) {
         TurretType type = core.types().get(t.typeId());
-        return s.icon(spec, "elsewhere", block(type), List.of(), describe(t));
+        return turretIcon(s, spec, "elsewhere", type, describe(t));
+    }
+
+    private ItemStack turretIcon(MenuSession s, ButtonSpec spec, String state, TurretType type, Object[] description) {
+        ItemStack icon = s.icon(spec, state, block(type), List.of(), description);
+        return type != null && "<item>".equalsIgnoreCase(spec.material(state))
+                ? s.menus().icons().gear(icon, "turret/" + type.id(), type.itemModel()) : icon;
     }
 
     Object[] describe(TurretSummary t) {

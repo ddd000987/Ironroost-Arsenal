@@ -14,6 +14,8 @@ import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import tw.sunlittown.ironroost.gun.ModelMode;
+import tw.sunlittown.ironroost.gun.pack.InventoryArt;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.World;
@@ -497,7 +499,17 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
     }
 
     private BukkitDroneBodies droneBodies;
+    private final DroneIcons droneIcons = new DroneIcons(this::resource);
     private BukkitDroneItems droneItems;
+    private java.util.function.Supplier<ModelMode> artMode = () -> ModelMode.CUSTOM_MODEL_DATA;
+
+    public InventoryArtListener inventoryArtListener() {
+        return new InventoryArtListener(plugin, artMode);
+    }
+
+    public void inventoryArt(java.util.function.Supplier<ModelMode> mode) {
+        this.artMode = mode;
+    }
     private final tw.sunlittown.ironroost.gun.BukkitGunPort guns = new tw.sunlittown.ironroost.gun.BukkitGunPort();
 
     @Override
@@ -516,7 +528,7 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
     @Override
     public tw.sunlittown.ironroost.drone.DroneItems droneItems() {
         if (droneItems == null) {
-            droneItems = new BukkitDroneItems(plugin);
+            droneItems = new BukkitDroneItems(plugin, () -> artMode.get());
         }
         return droneItems;
     }
@@ -711,7 +723,9 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
         if (level > 1) {
             meta.getPersistentDataContainer().set(levelKey, PersistentDataType.INTEGER, level);
         }
-        if (type.itemModel() != null && !type.itemModel().isBlank()) {
+        if (type.itemModel() == null || type.itemModel().isBlank()) {
+            InventoryArt.apply(meta, artMode.get(), "turret/" + type.id(), item.getType());
+        } else {
             NamespacedKey model = NamespacedKey.fromString(type.itemModel());
             if (model != null) {
                 meta.setItemModel(model);
@@ -791,6 +805,19 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
     }
 
     @Override
+    public ItemStack gear(ItemStack icon, String id, String model) {
+        if (model != null && !model.isBlank()) {
+            NamespacedKey key = NamespacedKey.fromString(model);
+            if (key != null) {
+                icon.editMeta(meta -> meta.setItemModel(key));
+            }
+        } else {
+            icon.editMeta(meta -> InventoryArt.apply(meta, artMode.get(), id, icon.getType()));
+        }
+        return icon;
+    }
+
+    @Override
     public ItemStack head(UUID player, String playerName, Component name, List<Component> lore) {
         ItemStack item = ItemStack.of(Material.PLAYER_HEAD);
         org.bukkit.inventory.meta.SkullMeta meta = (org.bukkit.inventory.meta.SkullMeta) item.getItemMeta();
@@ -816,6 +843,7 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
             textures.setSkin(java.net.URI.create(texture.trim()).toURL());
             profile.setTextures(textures);
             meta.setOwnerProfile(profile);
+            droneIcons.apply(meta, artMode.get(), texture.trim());
             meta.displayName(name);
             meta.lore(lore);
             if (glow) {
@@ -981,7 +1009,11 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
         if (lore != null && !lore.isEmpty()) {
             meta.lore(lore.stream().map(Lang::noItalic).toList());
         }
-        if (a.itemModel() != null && !a.itemModel().isBlank()) {
+        if (a.itemModel() == null || a.itemModel().isBlank()) {
+            if (a.custom()) {
+                InventoryArt.apply(meta, artMode.get(), "ammo/" + a.id(), item.getType());
+            }
+        } else {
             NamespacedKey model = NamespacedKey.fromString(a.itemModel());
             if (model != null) {
                 meta.setItemModel(model);

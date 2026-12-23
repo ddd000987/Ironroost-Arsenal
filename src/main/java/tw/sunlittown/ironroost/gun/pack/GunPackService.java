@@ -113,11 +113,11 @@ public final class GunPackService {
     private PackBuilder.Result build(PackSettings s, ModelMode mode, List<PackModel> models, java.util.Set<String> muted,
                                      List<String> found) {
         List<String> warnings = new ArrayList<>();
-        Map<String, byte[]> builtIn = PackBuilder.builtIn(platform::resource);
+        Map<String, byte[]> builtIn = PackBuilder.builtIn(platform::resource, s.theme());
         if (builtIn.isEmpty()) {
             warnings.add("The built-in resource pack files are missing from the plugin jar; the pack only has your overrides");
         }
-        Map<String, byte[]> overrides = PackBuilder.overrides(folder().resolve(OVERRIDES), warnings);
+        Map<String, byte[]> overrides = PackBuilder.overrides(folder().resolve(s.theme().overrides), warnings);
         PackBuilder.Result r = PackBuilder.build(builtIn, overrides, s, mode, models, muted);
         warnings.addAll(r.warnings());
         for (String w : warnings) {

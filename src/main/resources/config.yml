@@ -274,6 +274,9 @@ guns:
   # vanilla item (`item.material` in its file) and hear vanilla sounds; guns work the same.
   resource-pack:
     enabled: true
+    # modern uses resourcepack/overrides/, laser uses only resourcepack/overrides-laser/.
+    # Reload with /ir reload. With delivery: url upload the new zip to the configured address too.
+    theme: modern
     # The pack is built at plugins/Ironroost/resourcepack/Ironroost-pack.zip on every start and reload. Files you put in
     # plugins/Ironroost/resourcepack/overrides/ replace the built-in ones with the same path (or add new ones).
     # none = Ironroost sends nothing: merge the zip's files into your own server resource pack (the default, so

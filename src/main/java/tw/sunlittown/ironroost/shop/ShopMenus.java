@@ -186,6 +186,8 @@ public final class ShopMenus {
         lore.addAll(extra);
         String configured = spec.material(state);
         String material = "<item>".equalsIgnoreCase(configured) ? type.block() : configured;
-        return s.menus().icons().icon(material, l.item(nameKey, ph), lore, spec.glow(state));
+        var icons = s.menus().icons();
+        ItemStack icon = icons.icon(material, l.item(nameKey, ph), lore, spec.glow(state));
+        return "<item>".equalsIgnoreCase(configured) ? icons.gear(icon, "turret/" + type.id(), type.itemModel()) : icon;
     }
 }

@@ -12,7 +12,28 @@ import java.util.regex.Pattern;
  * it ({@code model-mode} is read by {@link tw.sunlittown.ironroost.gun.GunSettings}). Wrong values are reported and replaced by the default.
  */
 public record PackSettings(boolean enabled, Delivery delivery, String url, String bind, int port, String publicAddress,
-                           boolean required, int sendDelayTicks, int packFormat, boolean assumeLoaded, SoundMode sounds) {
+                           boolean required, int sendDelayTicks, int packFormat, boolean assumeLoaded, SoundMode sounds, Theme theme) {
+
+    public enum Theme {
+        MODERN("resourcepack/", "overrides", "Ironroost | Field Operations"),
+        LASER("resourcepack-laser/", "overrides-laser", "Ironroost | Prism Array");
+
+        final String root;
+        final String overrides;
+        final String title;
+
+        Theme(String root, String overrides, String title) {
+            this.root = root;
+            this.overrides = overrides;
+            this.title = title;
+        }
+    }
+
+    public PackSettings(boolean enabled, Delivery delivery, String url, String bind, int port, String publicAddress,
+                        boolean required, int sendDelayTicks, int packFormat, boolean assumeLoaded, SoundMode sounds) {
+        this(enabled, delivery, url, bind, port, publicAddress, required, sendDelayTicks, packFormat, assumeLoaded,
+                sounds, Theme.MODERN);
+    }
 
     /**
      * How the guns' sounds reach players with and without the pack ({@code guns.resource-pack.sounds}).
@@ -126,8 +147,16 @@ public record PackSettings(boolean enabled, Delivery delivery, String url, Strin
                     "must be both or per-player; both is used"));
             sounds = SoundMode.BOTH;
         }
+        Theme theme;
+        try {
+            theme = Theme.valueOf(section.getString("theme", "modern").trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException badTheme) {
+            problems.add(ConfigProblems.format(file, at + "theme", section.get("theme"),
+                    "use modern or laser; using laser for an unrecognized theme"));
+            theme = Theme.LASER;
+        }
         return new PackSettings(enabled, delivery, url, bind, port, publicAddress, section.getBoolean("required", d.required()),
-                delay, format, section.getBoolean("assume-loaded", d.assumeLoaded()), sounds);
+                delay, format, section.getBoolean("assume-loaded", d.assumeLoaded()), sounds, theme);
     }
 
     /** True for a base item id Ironroost can name a definition file after ({@code feather}, {@code iron_hoe} …). */
