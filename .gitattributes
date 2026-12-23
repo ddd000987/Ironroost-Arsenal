@@ -1,0 +1,6 @@
+# Text files use LF on every platform: the tests compare and edit bundled files byte for byte, and the asset
+# generators must give identical files everywhere.
+* text=auto eol=lf
+*.png binary
+*.ogg binary
+*.jar binary
