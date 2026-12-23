@@ -1,7 +1,13 @@
 package tw.sunlittown.turrets.platform;
 
+import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
+import io.papermc.paper.registry.data.dialog.ActionButton;
+import io.papermc.paper.registry.data.dialog.DialogBase;
+import io.papermc.paper.registry.data.dialog.action.DialogAction;
+import io.papermc.paper.registry.data.dialog.input.DialogInput;
+import io.papermc.paper.registry.data.dialog.type.DialogType;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
@@ -231,6 +237,38 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
             wallet = VaultWallet.find(plugin.getLogger());
         }
         return wallet;
+    }
+
+    @Override
+    public MenuView shownMenu(Player player) {
+        return player.getOpenInventory().getTopInventory().getHolder(false) instanceof MenuHolder holder ? holder.view() : null;
+    }
+
+    @Override
+    public void askText(Player player, TextPrompt prompt, java.util.function.Consumer<String> answer) {
+        UUID id = player.getUniqueId();
+        java.util.function.Consumer<String> back = text -> sync(() -> {
+            if (Bukkit.getPlayer(id) == player) { // not someone who has left (or joined again) since
+                answer.accept(text);
+            }
+        });
+        var once = net.kyori.adventure.text.event.ClickCallback.Options.builder().uses(1)
+                .lifetime(java.time.Duration.ofMinutes(5)).build();
+        var ok = ActionButton.builder(prompt.ok())
+                .action(DialogAction.customClick((view, who) -> back.accept(view.getText("text")), once)).build();
+        var cancel = ActionButton.builder(prompt.cancel())
+                .action(DialogAction.customClick((view, who) -> back.accept(null), once)).build();
+        Dialog dialog = Dialog.create(f -> f.empty()
+                .base(DialogBase.builder(prompt.title()).inputs(List.of(DialogInput.text("text", prompt.label())
+                        .initial(prompt.initial()).maxLength(TextPrompt.MAX_LENGTH).build())).build())
+                .type(DialogType.confirmation(ok, cancel)));
+        // a click in a menu asks for this: the menu closes first, outside the click event
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (player.isOnline()) {
+                player.closeInventory();
+                player.showDialog(dialog);
+            }
+        });
     }
 
     @Override

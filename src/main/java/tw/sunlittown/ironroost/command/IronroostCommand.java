@@ -31,9 +31,9 @@ public final class IronroostCommand implements TabExecutor {
     public static final List<String> SUBCOMMANDS = List.of("help", "menu", "shop", "turret", "drone", "ammo", "give", "gun", "reload",
             "status", "migrate-storage");
     /** What /ir give can give. */
-    private static final List<String> GIVE_KINDS = List.of("gun", "turret", "drone", "ammo");
-    static final String RELOAD_PERMISSION = "ironroost.turret.command.reload";
-    static final String STATUS_PERMISSION = "ironroost.command.status";
+    public static final List<String> GIVE_KINDS = List.of("gun", "turret", "drone", "ammo");
+    public static final String RELOAD_PERMISSION = "ironroost.turret.command.reload";
+    public static final String STATUS_PERMISSION = "ironroost.command.status";
     /** The optional plugins /ir status reports. */
     public static final List<String> OPTIONAL_PLUGINS = List.of("Vault", "WorldGuard", "Towny", "Lands", "GriefPrevention", "PlaceholderAPI");
     /** Plugins that fight Ironroost's guns for the same keys (plan 7.4): /ir status warns when one is installed. */
@@ -131,7 +131,7 @@ public final class IronroostCommand implements TabExecutor {
     }
 
     /** The permission of the old command that gives this kind: /ir give adds no way around any of them. */
-    private static boolean mayGive(CommandSender s, String kind) {
+    public static boolean mayGive(CommandSender s, String kind) {
         return switch (kind) {
             case "gun" -> s.hasPermission(tw.sunlittown.ironroost.gun.GunsCore.PERM_GIVE);
             case "turret" -> s.hasPermission(TurretCommand.PERM_GIVE);
@@ -255,27 +255,33 @@ public final class IronroostCommand implements TabExecutor {
             lang().send(s, "command.no-permission");
             return;
         }
+        statusLines().forEach(s::sendMessage);
+    }
+
+    /** What /ir status says, a line each. */
+    public List<net.kyori.adventure.text.Component> statusLines() {
+        List<net.kyori.adventure.text.Component> out = new ArrayList<>();
         Lang l = lang();
         Platform platform = core.platform();
-        s.sendMessage(l.get("status.header", "version", platform.pluginVersion()));
+        out.add(l.get("status.header", "version", platform.pluginVersion()));
         StorageService storage = core.turrets().storage();
         if (storage != null) {
             StorageService.Status st = storage.status();
-            s.sendMessage(l.get("status.storage", "where", st.where()));
-            s.sendMessage(l.get("status.server", "server", st.serverId(),
+            out.add(l.get("status.storage", "where", st.where()));
+            out.add(l.get("status.server", "server", st.serverId(),
                     "mode", l.get(st.shared() ? "status.mode-shared" : "status.mode-standalone")));
-            s.sendMessage(st.connected() ? l.get("status.database-ok")
+            out.add(st.connected() ? l.get("status.database-ok")
                     : l.get("status.database-down", "error", st.lastError() == null ? "?" : st.lastError()));
-            s.sendMessage(l.get("status.writes", "count", st.pendingWrites()));
+            out.add(l.get("status.writes", "count", st.pendingWrites()));
             if (st.shared()) {
-                s.sendMessage(l.get("status.leases", "held", st.leasesHeld(), "waiting", st.playersWaiting()));
-                s.sendMessage(l.get("status.servers", "count", st.otherServers()));
-                s.sendMessage(st.configMismatches().isEmpty() ? l.get("status.config-same")
+                out.add(l.get("status.leases", "held", st.leasesHeld(), "waiting", st.playersWaiting()));
+                out.add(l.get("status.servers", "count", st.otherServers()));
+                out.add(st.configMismatches().isEmpty() ? l.get("status.config-same")
                         : l.get("status.config-different", "servers", String.join("; ", st.configMismatches())));
             }
         }
-        s.sendMessage(l.get("status.turrets", "here", core.turrets().turrets().size()));
-        s.sendMessage(l.get("status.drones", "out", core.drones().activeCount(),
+        out.add(l.get("status.turrets", "here", core.turrets().turrets().size()));
+        out.add(l.get("status.drones", "out", core.drones().activeCount(),
                 "state", l.get(core.drones().settings().enabled() ? "status.drones-on" : "status.drones-off")));
         net.kyori.adventure.text.Component plugins = net.kyori.adventure.text.Component.empty();
         boolean first = true;
@@ -286,28 +292,29 @@ public final class IronroostCommand implements TabExecutor {
             first = false;
             plugins = plugins.append(l.get(platform.hasPlugin(name) ? "status.plugin-found" : "status.plugin-missing", "name", name));
         }
-        s.sendMessage(l.get("status.guns", "count", core.guns().registry().types().size(),
+        out.add(l.get("status.guns", "count", core.guns().registry().types().size(),
                 "state", l.get(core.guns().settings().enabled() ? "status.guns-on" : "status.guns-off")));
         java.util.List<String> moneyGuns = core.guns().reloading().moneyGunsWithoutEconomy();
         if (!moneyGuns.isEmpty()) {
-            s.sendMessage(l.get("status.guns-money", "guns", String.join(", ", moneyGuns)));
+            out.add(l.get("status.guns-money", "guns", String.join(", ", moneyGuns)));
         }
         var scoping = core.guns().scoping();
-        s.sendMessage(l.get("status.guns-zoom", "method", l.get("status.zoom-method." + scoping.method().key())));
+        out.add(l.get("status.guns-zoom", "method", l.get("status.zoom-method." + scoping.method().key())));
         java.util.List<String> capped = scoping.cappedGuns();
         if (!capped.isEmpty()) {
-            s.sendMessage(l.get("status.guns-zoom-capped", "guns", String.join(", ", capped)));
+            out.add(l.get("status.guns-zoom-capped", "guns", String.join(", ", capped)));
         }
-        s.sendMessage(l.get("status.plugins", "plugins", plugins));
+        out.add(l.get("status.plugins", "plugins", plugins));
         for (String clash : CLASHING_GUN_PLUGINS) {
             if (platform.hasPlugin(clash)) {
-                s.sendMessage(l.get("status.gun-plugin-clash", "name", clash));
+                out.add(l.get("status.gun-plugin-clash", "name", clash));
             }
         }
         java.util.List<String> missing = core.turrets().protection().missingRequired();
         if (!missing.isEmpty()) {
-            s.sendMessage(l.get("status.protection-required", "plugins", String.join(", ", missing)));
+            out.add(l.get("status.protection-required", "plugins", String.join(", ", missing)));
         }
+        return out;
     }
 
     /** /ir migrate-storage sqlite mysql &lt;server-id&gt;: copies everything from this server's SQLite file to MySQL. */

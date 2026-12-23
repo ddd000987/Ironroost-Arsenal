@@ -22,6 +22,9 @@ import java.util.Map;
  */
 public final class Menus {
 
+    /** The first page (/ir), from which every other one can be reached. */
+    public static final String HOME = "home";
+    /** One turret's page. */
     public static final String MAIN = "main";
     public static final String OPTIONS = "options";
     public static final String CONFIRM_REMOVE = "confirm-remove";
@@ -206,7 +209,18 @@ public final class Menus {
     }
 
     public MenuView build(Player viewer, Turret turret, String page, int pageIndex, String context) {
-        MenuSession session = new MenuSession(this, viewer, turret, pageIndex, context);
+        return build(viewer, turret, page, pageIndex, context, null);
+    }
+
+    /** The title's {@code <player>} on pages about a player, worked out from the page's context. */
+    private final Map<String, java.util.function.Function<String, String>> titlePlayers = new LinkedHashMap<>();
+
+    public void registerTitlePlayer(String page, java.util.function.Function<String, String> playerOf) {
+        titlePlayers.put(page, playerOf);
+    }
+
+    private MenuView build(Player viewer, Turret turret, String page, int pageIndex, String context, MenuStep before) {
+        MenuSession session = new MenuSession(this, viewer, turret, page, pageIndex, context, before);
         ConfigurationSection p = layout.getConfigurationSection(page);
         if (p == null) {
             p = layout.createSection(page);
@@ -215,10 +229,12 @@ public final class Menus {
         Lang lang = session.lang();
         MenuView view = new MenuView(page, lang.get("menu." + page + ".title",
                 "type", type == null ? lang.get("unknown-type", "type", turret == null ? "" : turret.typeId()) : lang.typeName(type),
-                "owner", turret == null ? viewer.getName() : turret.ownerName(), "drone", contextName.apply(context)),
+                "owner", turret == null ? viewer.getName() : turret.ownerName(), "drone", contextName.apply(context),
+                "player", titlePlayers.containsKey(page) ? titlePlayers.get(page).apply(context) : ""),
                 p.getInt("rows", 3), turret);
         view.setPageIndex(pageIndex);
         view.setContext(context);
+        view.setBefore(before);
         String filler = p.getString("filler", "");
         if (filler != null && !filler.isBlank()) {
             view.setFiller(platform.icons().icon(filler, net.kyori.adventure.text.Component.text(" "), List.of(), false));
@@ -282,7 +298,16 @@ public final class Menus {
     }
 
     public void open(Player viewer, Turret turret, String page, int pageIndex, String context) {
-        platform.openMenu(viewer, build(viewer, turret, page, pageIndex, context));
+        open(viewer, turret, page, pageIndex, context, null);
+    }
+
+    void open(Player viewer, Turret turret, String page, int pageIndex, String context, MenuStep before) {
+        platform.openMenu(viewer, build(viewer, turret, page, pageIndex, context, before));
+    }
+
+    /** Draws an open menu again, keeping its way back. */
+    public void redraw(Player viewer, MenuView view) {
+        open(viewer, view.turret(), view.page(), view.pageIndex(), view.context(), view.before());
     }
 
     /** For tests and features: the factories of a page. */

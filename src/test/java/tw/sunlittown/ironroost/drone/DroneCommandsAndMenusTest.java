@@ -60,7 +60,7 @@ class DroneCommandsAndMenusTest {
         click(w, p, 30, false);
         assertEquals("drone-shop", open(w, p).page());
         click(w, p, 31, false);
-        assertEquals("home", open(w, p).page(), "every shop tab goes back to the first page");
+        assertEquals("drones", open(w, p).page(), "back goes to where the shop was opened from");
     }
 
     @Test

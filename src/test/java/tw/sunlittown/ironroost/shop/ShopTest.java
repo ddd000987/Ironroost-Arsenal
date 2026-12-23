@@ -272,7 +272,7 @@ class ShopTest {
         cmd.onCommand(ann.player, command, "ir", new String[0]);
         assertEquals("home", open().page());
         for (int slot = 0; slot < 27; slot++) {
-            boolean used = slot == 11 || slot == 13 || slot == 15 || slot == 22;
+            boolean used = slot == 11 || slot == 13 || slot == 15 || slot == 20 || slot == 22;
             MenuView v = open();
             if (used) {
                 assertNotNull(v.at(slot), "a button at " + slot);

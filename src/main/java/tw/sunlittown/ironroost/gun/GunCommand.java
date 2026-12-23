@@ -84,42 +84,12 @@ public final class GunCommand {
         var pack = guns.pack();
         switch (sub) {
             case "status" -> {
-                var r = pack.report();
-                if (!r.enabled()) {
+                if (!pack.report().enabled()) {
                     lang().send(s, "gun.pack.switched-off");
                     return;
                 }
                 lang().send(s, "gun.pack.status.header");
-                s.sendMessage(lang().get("gun.pack.status.file", "file", "plugins/Ironroost/" + tw.sunlittown.ironroost.gun.pack.GunPackService.FOLDER
-                        + "/" + tw.sunlittown.ironroost.gun.pack.PackBuilder.ZIP_NAME, "size", r.bytes() / 1024 + 1,
-                        "models", r.models()));
-                s.sendMessage(lang().get("gun.pack.status.sha1", "sha1", r.sha1() == null ? "-" : r.sha1()));
-                s.sendMessage(lang().get("gun.pack.status.delivery", "delivery", lang().get("gun.pack.delivery." + r.delivery().key())));
-                switch (r.delivery()) {
-                    case NONE -> s.sendMessage(lang().get("gun.pack.status.none-hint"));
-                    case URL -> s.sendMessage(lang().get("gun.pack.status.url", "url", r.address() == null || r.address().isEmpty() ? "-" : r.address()));
-                    case SELF_HOST -> {
-                        if (r.serving()) {
-                            s.sendMessage(lang().get("gun.pack.status.serving", "port", pack.servingPort(),
-                                    "address", r.address() == null ? lang().get("gun.pack.status.joined-address") : Component.text(r.address())));
-                        } else {
-                            s.sendMessage(lang().get("gun.pack.status.not-serving", "problem", r.serverProblem() == null ? "-" : r.serverProblem()));
-                        }
-                    }
-                }
-                if (r.players().isEmpty()) {
-                    s.sendMessage(lang().get("gun.pack.status.no-players"));
-                }
-                int failed = 0;
-                for (var e : r.players().entrySet()) {
-                    s.sendMessage(lang().get("gun.pack.status.player", "player", e.getKey(), "state", lang().get(e.getValue().langKey())));
-                    if (e.getValue() == tw.sunlittown.ironroost.gun.pack.PackState.FAILED) {
-                        failed++;
-                    }
-                }
-                if (failed > 0 && r.delivery() == tw.sunlittown.ironroost.gun.pack.Delivery.URL) {
-                    s.sendMessage(lang().get("gun.pack.status.url-mismatch"));
-                }
+                packStatus().forEach(s::sendMessage);
             }
             case "rebuild" -> {
                 var r = pack.rebuild();
@@ -138,6 +108,44 @@ public final class GunCommand {
             }
             default -> lang().send(s, "gun.pack.usage", "label", label);
         }
+    }
+
+    /** What {@code /ir gun pack status} says about the pack (while it is switched on), a line each. */
+    public List<Component> packStatus() {
+        var pack = guns.pack();
+        var r = pack.report();
+        List<Component> out = new ArrayList<>();
+        out.add(lang().get("gun.pack.status.file", "file", "plugins/Ironroost/" + tw.sunlittown.ironroost.gun.pack.GunPackService.FOLDER
+                + "/" + tw.sunlittown.ironroost.gun.pack.PackBuilder.ZIP_NAME, "size", r.bytes() / 1024 + 1,
+                "models", r.models()));
+        out.add(lang().get("gun.pack.status.sha1", "sha1", r.sha1() == null ? "-" : r.sha1()));
+        out.add(lang().get("gun.pack.status.delivery", "delivery", lang().get("gun.pack.delivery." + r.delivery().key())));
+        switch (r.delivery()) {
+            case NONE -> out.add(lang().get("gun.pack.status.none-hint"));
+            case URL -> out.add(lang().get("gun.pack.status.url", "url", r.address() == null || r.address().isEmpty() ? "-" : r.address()));
+            case SELF_HOST -> {
+                if (r.serving()) {
+                    out.add(lang().get("gun.pack.status.serving", "port", pack.servingPort(),
+                            "address", r.address() == null ? lang().get("gun.pack.status.joined-address") : Component.text(r.address())));
+                } else {
+                    out.add(lang().get("gun.pack.status.not-serving", "problem", r.serverProblem() == null ? "-" : r.serverProblem()));
+                }
+            }
+        }
+        if (r.players().isEmpty()) {
+            out.add(lang().get("gun.pack.status.no-players"));
+        }
+        int failed = 0;
+        for (var e : r.players().entrySet()) {
+            out.add(lang().get("gun.pack.status.player", "player", e.getKey(), "state", lang().get(e.getValue().langKey())));
+            if (e.getValue() == tw.sunlittown.ironroost.gun.pack.PackState.FAILED) {
+                failed++;
+            }
+        }
+        if (failed > 0 && r.delivery() == tw.sunlittown.ironroost.gun.pack.Delivery.URL) {
+            out.add(lang().get("gun.pack.status.url-mismatch"));
+        }
+        return out;
     }
 
     /** {@code /ir gun pack manual <on|off>}: self-only per-session declaration when {@code delivery: none}. */

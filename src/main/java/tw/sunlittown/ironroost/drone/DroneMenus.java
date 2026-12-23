@@ -15,6 +15,8 @@ import tw.sunlittown.turrets.menu.ButtonSpec;
 import tw.sunlittown.turrets.menu.MenuClick;
 import tw.sunlittown.turrets.menu.MenuSession;
 import tw.sunlittown.turrets.menu.Menus;
+import tw.sunlittown.turrets.menu.Nav;
+import tw.sunlittown.turrets.menu.PlayerPicker;
 import tw.sunlittown.turrets.money.RepairService;
 import tw.sunlittown.turrets.platform.PlayerItems;
 
@@ -40,7 +42,9 @@ public final class DroneMenus {
     public static final String SHOP = "drone-shop";
     public static final String FRIENDS = "drone-friends";
     /** The first page of /ir with no subcommand: turrets, drones and the shop. */
-    public static final String HOME = "home";
+    public static final String HOME = Menus.HOME;
+    /** Online players to add as friends. */
+    public static final String FRIENDS_ADD = "drone-friends-add";
 
     private final DronesCore core;
     private boolean registered;
@@ -69,20 +73,24 @@ public final class DroneMenus {
             return t == null ? (id == null ? "" : id) : core.typeName(t);
         };
         m.register(HOME, "drones", (s, spec) -> link(s, spec, LIST));
-        m.register(HOME, "turrets", this::turretList);
-        m.register(HOME, "close", this::close);
+        m.register(HOME, "close", Nav::close);
+        Nav.register(m, LIST, HOME);
+        Nav.register(m, DRONE, LIST);
+        Nav.register(m, SHOP, HOME); // every shop tab goes back to where the shop was opened from
+        Nav.register(m, FRIENDS, LIST);
+        Nav.register(m, FRIENDS_ADD, FRIENDS);
+        Nav.register(m, AMMO, LIST);
 
         m.registerList(LIST, "entries", this::droneEntries);
         m.register(LIST, "shop", (s, spec) -> link(s, spec, SHOP));
         m.register(LIST, "friends", (s, spec) -> link(s, spec, FRIENDS));
-        m.register(LIST, "close", this::close);
-        m.register(LIST, "prev", (s, spec) -> page(s, spec, -1));
-        m.register(LIST, "next", (s, spec) -> page(s, spec, 1));
+        m.register(LIST, "close", Nav::close);
 
         m.register(DRONE, "info", this::info);
         m.register(DRONE, "activate", this::activate);
         m.register(DRONE, "ammo", this::ammoLink);
         m.register(DRONE, "park", this::park);
+        m.register(DRONE, "move", this::move);
         m.register(DRONE, "load", (s, spec) -> action(s, spec, p -> core.load(p, s.context()), true));
         m.register(DRONE, "unload", (s, spec) -> action(s, spec, p -> core.unload(p, s.context()), true));
         for (TargetCategory c : TargetCategory.values()) {
@@ -91,7 +99,6 @@ public final class DroneMenus {
         m.register(DRONE, "attack-mode", this::attackMode);
         m.register(DRONE, "upgrade", this::upgrade);
         m.register(DRONE, "repair", this::repair);
-        m.register(DRONE, "back", (s, spec) -> link(s, spec, LIST));
 
         m.register(AMMO, "info", this::bayInfo);
         m.registerList(AMMO, "entries", this::bayStacks);
@@ -101,20 +108,19 @@ public final class DroneMenus {
                 p -> mayUse(p) ? core.load(p, s.context()) : null, true));
         m.register(AMMO, "withdraw-all", (s, spec) -> action(s, spec,
                 p -> mayUse(p) ? core.unload(p, s.context()) : null, true));
-        m.register(AMMO, "back", (s, spec) -> link(s, spec, DRONE));
-        m.register(AMMO, "prev", (s, spec) -> page(s, spec, -1));
-        m.register(AMMO, "next", (s, spec) -> page(s, spec, 1));
 
         m.registerList(SHOP, "entries", this::shopEntries);
-        m.register(SHOP, "back", (s, spec) -> link(s, spec, HOME)); // every shop tab goes back to the first page
-        m.register(SHOP, "prev", (s, spec) -> page(s, spec, -1));
-        m.register(SHOP, "next", (s, spec) -> page(s, spec, 1));
 
         m.registerList(FRIENDS, "entries", this::friendEntries);
+        m.register(FRIENDS, "add", (s, spec) -> link(s, spec, FRIENDS_ADD));
+        PlayerPicker.register(m, core.platform(), FRIENDS_ADD, (s, other) -> {
+            PlayerDrones p = session(s);
+            return p != null && !other.getUniqueId().equals(s.viewer().getUniqueId()) && !p.isFriend(other.getUniqueId());
+        }, (s, name) -> {
+            core.tell(s.viewer(), core.trust(s.viewer(), name));
+            s.redraw();
+        });
         m.register(FRIENDS, "info", (s, spec) -> Button.display(s.icon(spec, null)));
-        m.register(FRIENDS, "back", (s, spec) -> link(s, spec, LIST));
-        m.register(FRIENDS, "prev", (s, spec) -> page(s, spec, -1));
-        m.register(FRIENDS, "next", (s, spec) -> page(s, spec, 1));
     }
 
     // ------------------------------------------------------------------ opening
@@ -174,37 +180,6 @@ public final class DroneMenus {
         return new Button() {
             public ItemStack icon() { return icon; }
             public void click(MenuClick c) { s.open(page, s.context()); }
-        };
-    }
-
-    private Button close(MenuSession s, ButtonSpec spec) {
-        ItemStack icon = s.icon(spec, null);
-        return new Button() {
-            public ItemStack icon() { return icon; }
-            public void click(MenuClick c) { core.platform().closeMenu(c.player()); }
-        };
-    }
-
-    private static Button page(MenuSession s, ButtonSpec spec, int dir) {
-        int to = s.pageIndex() + dir;
-        if (to < 0 || to >= s.pages()) {
-            return null;
-        }
-        ItemStack icon = s.icon(spec, null, "page", to + 1, "pages", s.pages());
-        return new Button() {
-            public ItemStack icon() { return icon; }
-            public void click(MenuClick c) { s.open(spec.page(), to); }
-        };
-    }
-
-    private Button turretList(MenuSession s, ButtonSpec spec) {
-        ItemStack icon = s.icon(spec, null);
-        return new Button() {
-            public ItemStack icon() { return icon; }
-            public void click(MenuClick c) {
-                core.platform().closeMenu(c.player());
-                c.player().performCommand("ironroost turret list");
-            }
         };
     }
 
@@ -367,6 +342,21 @@ public final class DroneMenus {
                 s.open(DRONE, s.context());
             }
         };
+    }
+
+    /** Brings a parked drone (or one that never follows) to where the player stands. */
+    private Button move(MenuSession s, ButtonSpec spec) {
+        PlayerDrones p = session(s);
+        Drone d = drone(s);
+        DroneType type = core.type(s.context());
+        if (p == null || d == null || type == null || p.active() == null || p.active().drone() != d
+                || p.active().mode() != ActiveDrone.Mode.PARK && !type.stationary()) {
+            return null;
+        }
+        return Button.of(s.icon(spec, null), c -> {
+            core.tell(c.player(), core.move(c.player()));
+            s.redraw();
+        });
     }
 
     private Button target(MenuSession s, ButtonSpec spec, TargetCategory c) {
@@ -579,7 +569,7 @@ public final class DroneMenus {
     private void put(MenuClick c, int source, int max) {
         String typeId = c.view().context();
         core.tell(c.player(), core.loadFrom(c.player(), typeId, source, max));
-        menus().open(c.player(), null, AMMO, c.view().pageIndex(), typeId);
+        menus().redraw(c.player(), c.view());
     }
 
     /** False (and the menu closes) if the player lost the use of drones while the menu was open. */

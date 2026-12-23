@@ -19,6 +19,7 @@ public final class MenuView {
     private ItemStack filler;
     private int pageIndex;
     private String context;
+    private MenuStep before;
     private final java.util.Set<Integer> baySlots = new java.util.HashSet<>();
 
     public MenuView(String page, Component title, int rows, Turret turret) {
@@ -42,6 +43,9 @@ public final class MenuView {
     /** What else the page is about besides a turret (for drone pages: the drone type), or null. */
     public String context() { return context; }
     public void setContext(String context) { this.context = context; }
+    /** The page the player came from, or null when this one was opened directly. */
+    public MenuStep before() { return before; }
+    public void setBefore(MenuStep before) { this.before = before; }
 
     /** The slots of a bay page's bay: left empty (no filler) when nothing is in them. */
     public void setBaySlots(java.util.Collection<Integer> slots) {

@@ -14,6 +14,7 @@ import tw.sunlittown.turrets.menu.ButtonSpec;
 import tw.sunlittown.turrets.menu.MenuClick;
 import tw.sunlittown.turrets.menu.MenuSession;
 import tw.sunlittown.turrets.menu.Menus;
+import tw.sunlittown.turrets.menu.Nav;
 import tw.sunlittown.turrets.type.TurretType;
 import tw.sunlittown.turrets.upgrade.Cost;
 
@@ -90,9 +91,7 @@ public final class ShopMenus {
             }
         }
         m.registerList(TURRETS, "entries", this::turretEntries);
-        m.register(TURRETS, "back", (s, spec) -> link(s, spec, GunMenus.HOME));
-        m.register(TURRETS, "prev", (s, spec) -> page(s, spec, -1));
-        m.register(TURRETS, "next", (s, spec) -> page(s, spec, 1));
+        Nav.register(m, TURRETS, Menus.HOME);
         m.register(DroneMenus.HOME, "shop", this::homeButton);
     }
 
@@ -107,20 +106,24 @@ public final class ShopMenus {
     /** Opens the shop on {@code tab}, or on the first visible tab when it is null or hidden. */
     public void open(Player p, Tab tab) {
         register();
+        turrets.menus().open(p, null, shown(tab).page(), 0, null);
+    }
+
+    private Tab shown(Tab tab) {
         Tab shown = tab != null && visible(tab) ? tab : null;
         for (Tab t : Tab.values()) {
             if (shown == null && visible(t)) {
                 shown = t;
             }
         }
-        turrets.menus().open(p, null, shown.page(), 0, null);
+        return shown;
     }
 
     private Button homeButton(MenuSession s, ButtonSpec spec) {
         ItemStack icon = s.icon(spec, "all");
         return new Button() {
             public ItemStack icon() { return icon; }
-            public void click(MenuClick c) { open(c.player(), null); }
+            public void click(MenuClick c) { s.open(shown(null).page(), (String) null); }
         };
     }
 
@@ -134,27 +137,7 @@ public final class ShopMenus {
                 s.lang().itemList(key + ".lore"), spec.glow(state));
         return new Button() {
             public ItemStack icon() { return icon; }
-            public void click(MenuClick c) { s.open(tab.page(), (String) null); }
-        };
-    }
-
-    private static Button link(MenuSession s, ButtonSpec spec, String page) {
-        ItemStack icon = s.icon(spec, null);
-        return new Button() {
-            public ItemStack icon() { return icon; }
-            public void click(MenuClick c) { s.open(page, (String) null); }
-        };
-    }
-
-    private static Button page(MenuSession s, ButtonSpec spec, int dir) {
-        int to = s.pageIndex() + dir;
-        if (to < 0 || to >= s.pages()) {
-            return null;
-        }
-        ItemStack icon = s.icon(spec, null, "page", to + 1, "pages", s.pages());
-        return new Button() {
-            public ItemStack icon() { return icon; }
-            public void click(MenuClick c) { s.open(spec.page(), to); }
+            public void click(MenuClick c) { s.replace(tab.page(), null); }
         };
     }
 

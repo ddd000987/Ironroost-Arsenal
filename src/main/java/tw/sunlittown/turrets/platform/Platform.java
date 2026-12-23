@@ -65,6 +65,18 @@ public interface Platform {
 
     void closeMenu(Player player);
 
+    /** The menu page the player has open now, or null. */
+    default MenuView shownMenu(Player player) {
+        return null;
+    }
+
+    /**
+     * Closes the open menu and asks the player to type one line. {@code answer} gets the text, or null when they
+     * cancel, on the main thread; it is never called when they press Escape or leave.
+     */
+    default void askText(Player player, TextPrompt prompt, java.util.function.Consumer<String> answer) {
+    }
+
     /** Runs a task on the main thread on the next server tick (after the event being handled has ended). */
     default void nextTick(Runnable task) {
         sync(task);

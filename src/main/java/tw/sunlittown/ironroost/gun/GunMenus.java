@@ -10,6 +10,7 @@ import tw.sunlittown.turrets.menu.ButtonSpec;
 import tw.sunlittown.turrets.menu.MenuClick;
 import tw.sunlittown.turrets.menu.MenuSession;
 import tw.sunlittown.turrets.menu.Menus;
+import tw.sunlittown.turrets.menu.Nav;
 import tw.sunlittown.turrets.money.RepairService;
 
 import java.util.ArrayList;
@@ -29,7 +30,7 @@ public final class GunMenus {
     public static final String GUNS = "gun-shop";
     public static final String AMMO = "ammo-shop";
     /** The first page of /ir (the drone part's page). */
-    public static final String HOME = "home";
+    public static final String HOME = Menus.HOME;
 
     private final GunsCore core;
     private boolean registered;
@@ -53,56 +54,21 @@ public final class GunMenus {
         }
         registered = true;
         Menus m = menus();
-        m.register(HOME, "guns", (s, spec) -> core.settings().enabled() ? link(s, spec, GUNS) : null);
+        m.register(HOME, "guns", (s, spec) -> core.settings().enabled() ? Nav.link(s, spec, GUNS) : null);
 
         m.registerList(GUNS, "entries", this::gunEntries);
-        m.register(GUNS, "ammo", (s, spec) -> link(s, spec, AMMO));
+        m.register(GUNS, "ammo", (s, spec) -> Nav.link(s, spec, AMMO));
         m.register(GUNS, "repair", this::repair);
-        m.register(GUNS, "back", (s, spec) -> link(s, spec, HOME));
-        m.register(GUNS, "prev", (s, spec) -> page(s, spec, -1));
-        m.register(GUNS, "next", (s, spec) -> page(s, spec, 1));
+        Nav.register(m, GUNS, HOME);
 
         m.registerList(AMMO, "entries", this::ammoEntries);
-        m.register(AMMO, "back", this::ammoBack);
-        m.register(AMMO, "prev", (s, spec) -> page(s, spec, -1));
-        m.register(AMMO, "next", (s, spec) -> page(s, spec, 1));
+        Nav.register(m, AMMO, HOME);
     }
 
     /** /ir gun shop: the guns for sale. */
     public void openShop(Player p) {
         register();
         menus().open(p, null, GUNS, 0, null);
-    }
-
-    // ------------------------------------------------------------------ shared buttons
-
-    private static Button link(MenuSession s, ButtonSpec spec, String page) {
-        ItemStack icon = s.icon(spec, null);
-        return new Button() {
-            public ItemStack icon() { return icon; }
-            public void click(MenuClick c) { s.open(page, s.context()); }
-        };
-    }
-
-    private static Button page(MenuSession s, ButtonSpec spec, int dir) {
-        int to = s.pageIndex() + dir;
-        if (to < 0 || to >= s.pages()) {
-            return null;
-        }
-        ItemStack icon = s.icon(spec, null, "page", to + 1, "pages", s.pages());
-        return new Button() {
-            public ItemStack icon() { return icon; }
-            public void click(MenuClick c) { s.open(spec.page(), to); }
-        };
-    }
-
-    /** Every shop tab goes back to the first page (the texts' state "main" says so, not "back to the guns"). */
-    private Button ammoBack(MenuSession s, ButtonSpec spec) {
-        ItemStack icon = s.icon(spec, "main");
-        return new Button() {
-            public ItemStack icon() { return icon; }
-            public void click(MenuClick c) { s.open(HOME, s.context()); }
-        };
     }
 
     // ------------------------------------------------------------------ guns
@@ -157,12 +123,17 @@ public final class GunMenus {
         String loreKey = lang().has(key + ".lore") ? key + ".lore" : spec.langKey() + ".lore";
         lore.addAll(lang().itemList(loreKey, ph));
         lore.addAll(extra);
-        Component name = lang().item(nameKey, ph);
-        ItemStack icon = core.port().icon(look, name, lore, spec.glow(state));
+        return gunIcon(type, lang().item(nameKey, ph), lore, spec.glow(state));
+    }
+
+    /** An icon that looks like the gun. */
+    public ItemStack gunIcon(GunType type, Component name, List<Component> lore, boolean glow) {
+        GunLook look = core.look(type);
+        ItemStack icon = core.port().icon(look, name, lore, glow);
         if (icon != null) {
             return icon;
         }
-        return core.platform().icons().icon(look.material(), name, lore, spec.glow(state));
+        return core.platform().icons().icon(look.material(), name, lore, glow);
     }
 
     /** Repairs the gun in hand; its icon says what that gives and costs (or why not). Hidden when wear is off. */

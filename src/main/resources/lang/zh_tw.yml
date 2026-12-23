@@ -188,7 +188,7 @@ menu:
       name: "<green>加人"
       lore:
         - "<white>從線上玩家裡挑人加進名單。"
-        - "<white>不在線上的人請用 /武裝 砲塔 信任 <玩家>。"
+        - "<white>不在線上的人可以輸入名字。"
     info:
       name: "<white>信任名單 <yellow><count>/<max></yellow>"
       lore:
@@ -211,7 +211,11 @@ menu:
     back:
       name: "<white>返回信任名單"
       lore: []
-
+    by-name:
+      name: "<green>輸入名字"
+      lore:
+        - "<white>玩家不在線上時，"
+        - "<white>點一下打他的名字。"
   ammo:
     title: "<dark_gray>砲塔彈藥"
     info:
@@ -339,7 +343,7 @@ menu:
     turrets:
       name: "<aqua>你的砲塔"
       lore:
-        - "<white>在聊天欄列出你的砲塔。"
+        - "<white>列出你的每座砲塔和座標。"
     drones:
       name: "<aqua>你的無人機"
       lore:
@@ -355,6 +359,14 @@ menu:
         - "<white>購買槍械與子彈、修理手上的槍。"
     close:
       name: "<red>關閉"
+    settings:
+      name: "<yellow>設定"
+      lore:
+        - "<white>一次設定全部砲塔、信任名單、好友和材質包。"
+    admin:
+      name: "<light_purple>管理"
+      lore:
+        - "<white>給東西、管理所有人的砲塔和無人機、重新載入。"
   drones:
     title: "<dark_gray>你的無人機"
     entries:
@@ -506,6 +518,10 @@ menu:
           - "<white>左鍵：下一個，右鍵：上一個。"
     back:
       name: "<yellow>返回"
+    move:
+      name: "<yellow>移到我這裡"
+      lore:
+        - "<white>把停著的無人機移到你站的地方。"
   drone-ammo:
     title: "<dark_gray>無人機彈藥：<drone>"
     info:
@@ -652,9 +668,6 @@ menu:
       none:
         name: "<white>沒有販售的子彈"
         lore: []
-    back:
-      main:
-        name: "<yellow>返回"
     prev:
       name: "<yellow>上一頁"
       lore:
@@ -672,7 +685,6 @@ menu:
     info:
       name: "<aqua>好友名單"
       lore:
-        - "<white>新增好友：<yellow>/無人機 信任 <玩家>"
         - "<white>你的無人機不會攻擊好友。"
     back:
       name: "<yellow>返回"
@@ -684,6 +696,10 @@ menu:
       name: "<yellow>下一頁"
       lore:
         - "<white>第 <yellow><page>/<pages></yellow> 頁"
+    add:
+      name: "<green>加好友"
+      lore:
+        - "<white>從線上玩家裡挑，或輸入名字。"
   shop-tabs:
     guns:
       name: "<aqua>槍械"
@@ -726,6 +742,480 @@ menu:
       name: "<yellow>下一頁"
       lore:
         - "<white>第 <yellow><page>/<pages></yellow> 頁"
+  # The pages of the first page's buttons and the admin pages. nav: is shared by every page without its own text
+  nav:
+    back:
+      name: "<yellow>返回"
+      lore:
+        - "<white>回到上一個頁面。"
+    home:
+      name: "<aqua>主選單"
+      lore:
+        - "<white>回到第一頁。"
+    prev:
+      name: "<yellow>上一頁"
+      lore:
+        - "<white>第 <yellow><page>/<pages></yellow> 頁"
+    next:
+      name: "<yellow>下一頁"
+      lore:
+        - "<white>第 <yellow><page>/<pages></yellow> 頁"
+  turrets:
+    title: "<dark_gray>你的砲塔"
+    entries:
+      name: "<type>"
+      lore:
+        - "<white>狀態：<state>　<white>等級：<yellow><level>/<max_level>"
+        - "<white>血量：<health>"
+        - "<white>彈藥：<ammo>"
+        - ""
+        - "<white>世界：<yellow><world>"
+        - "<white>座標：<yellow><x> <y> <z>"
+        - "<white>距離：<yellow><distance></yellow> 格（<direction>）"
+        - ""
+        - "<yellow>點一下</yellow> <white>把座標傳到聊天欄"
+      far:
+        name: "<type>"
+        lore:
+          - "<white>狀態：<state>　<white>等級：<yellow><level>/<max_level>"
+          - "<white>血量：<health>"
+          - "<white>彈藥：<ammo>"
+          - ""
+          - "<white>世界：<yellow><world>"
+          - "<white>座標：<yellow><x> <y> <z>"
+          - ""
+          - "<yellow>點一下</yellow> <white>把座標傳到聊天欄"
+      elsewhere:
+        name: "<type>"
+        lore:
+          - "<white>等級：<yellow><level>/<max_level>"
+          - ""
+          - "<white>伺服器：<yellow><server>"
+          - "<white>世界：<yellow><world>"
+          - "<white>座標：<yellow><x> <y> <z>"
+          - ""
+          - "<yellow>點一下</yellow> <white>把座標傳到聊天欄"
+      none:
+        name: "<white>你還沒有砲塔"
+        lore:
+          - "<white>到商店買一座吧。"
+    shop:
+      name: "<green>砲塔商店"
+      lore: []
+  settings:
+    title: "<dark_gray>設定"
+    all-status:
+      name: "<white>全部砲塔：<state>"
+      lore:
+        - "<white>你的 <yellow><count></yellow> 座砲塔裡有 <yellow><on></yellow> 座開著。"
+        - "<white>關掉的砲塔不會攻擊任何東西。"
+        - "<yellow>點一下</yellow> <white>一次全部切換"
+    all-target-players:
+      name: "<white>全部砲塔攻擊玩家：<state>"
+      lore:
+        - "<white>你的 <yellow><count></yellow> 座砲塔裡有 <yellow><on></yellow> 座開著。"
+        - "<yellow>點一下</yellow> <white>一次全部切換"
+    all-target-monsters:
+      name: "<white>全部砲塔攻擊怪物：<state>"
+      lore:
+        - "<white>你的 <yellow><count></yellow> 座砲塔裡有 <yellow><on></yellow> 座開著。"
+        - "<yellow>點一下</yellow> <white>一次全部切換"
+    all-target-animals:
+      name: "<white>全部砲塔攻擊動物：<state>"
+      lore:
+        - "<white>你的 <yellow><count></yellow> 座砲塔裡有 <yellow><on></yellow> 座開著。"
+        - "<yellow>點一下</yellow> <white>一次全部切換"
+    all-target-others:
+      name: "<white>全部砲塔攻擊其他生物：<state>"
+      lore:
+        - "<white>你的 <yellow><count></yellow> 座砲塔裡有 <yellow><on></yellow> 座開著。"
+        - "<white>村民、鐵魔像等。"
+        - "<yellow>點一下</yellow> <white>一次全部切換"
+    all-peacekeeping:
+      name: "<white>全部砲塔維和模式：<state>"
+      lore:
+        - "<white>你的 <yellow><count></yellow> 座砲塔裡有 <yellow><on></yellow> 座開著。"
+        - "<white>打開後，只打先動手的玩家和拿危險物品的玩家。"
+        - "<yellow>點一下</yellow> <white>一次全部切換"
+    trust:
+      name: "<aqua>砲塔信任名單"
+      lore:
+        - "<white>名單上的人不會被你的砲塔打。"
+        - "<white>一次加到你的全部砲塔。"
+    friends:
+      name: "<aqua>無人機好友名單"
+      lore:
+        - "<white>你的無人機不會攻擊好友。"
+    pack:
+      name: "<white>槍械材質包：<state>"
+      lore: []
+      "on":
+        name: "<white>槍械材質包：<green>已安裝"
+        lore:
+          - "<white>你會看到槍械的模型。"
+          - "<yellow>點一下</yellow> <white>改成沒有安裝"
+      "off":
+        name: "<white>槍械材質包：<red>沒有安裝"
+        lore:
+          - "<white>槍械會顯示成一般物品。"
+          - "<yellow>點一下</yellow> <white>改成已經安裝"
+      sent:
+        name: "<white>槍械材質包：<state>"
+        lore:
+          - "<white>進伺服器時會自動傳給你。"
+  trust-all:
+    title: "<dark_gray>你的砲塔信任的人"
+    entries:
+      name: "<yellow><player>"
+      lore:
+        - "<white>在 <yellow><on>/<count></yellow> 座砲塔的名單上"
+        - "<red>點一下從所有砲塔移除"
+      none:
+        name: "<white>還沒有信任的人"
+        lore: []
+    info:
+      name: "<aqua>砲塔信任名單"
+      lore:
+        - "<white>名單上的人不會被你的砲塔打。"
+        - "<white>只想改一座時，右鍵那座砲塔。"
+        - "<white>之後新放的砲塔要再加一次。"
+    add:
+      name: "<green>加人"
+      lore:
+        - "<white>一次加到你的全部砲塔。"
+  trust-all-add:
+    title: "<dark_gray>全部砲塔都信任誰？"
+    entries:
+      name: "<yellow><player>"
+      lore:
+        - "<green>點一下加到全部砲塔"
+    by-name:
+      name: "<green>輸入名字"
+      lore:
+        - "<white>玩家不在線上時，"
+        - "<white>點一下打他的名字。"
+  drone-friends-add:
+    title: "<dark_gray>加無人機好友"
+    entries:
+      name: "<yellow><player>"
+      lore:
+        - "<green>點一下加為好友"
+    by-name:
+      name: "<green>輸入名字"
+      lore:
+        - "<white>玩家不在線上時，"
+        - "<white>點一下打他的名字。"
+  admin:
+    title: "<dark_gray>管理"
+    more-lines: "<gray>還有 <count> 行，點一下在聊天欄看全部。"
+    give:
+      name: "<green>給玩家東西"
+      lore:
+        - "<white>槍械、砲塔、無人機、彈藥。"
+    turrets:
+      name: "<aqua>所有砲塔"
+      lore:
+        - "<white>傳送、移除、改等級／彈藥／血量。"
+    drones:
+      name: "<aqua>玩家的無人機"
+      lore:
+        - "<white>解鎖、上鎖、改等級和群組。"
+    pardon:
+      name: "<yellow>赦免玩家"
+      lore:
+        - "<white>維和模式的砲塔和無人機不再追打他。"
+    prune:
+      name: "<yellow>清除殘留的無人機"
+      lore:
+        - "<white>移除沒有主人的無人機本體。"
+        - "<yellow>點一下</yellow> <white>立刻清除"
+    status:
+      name: "<aqua>插件狀態"
+      lore: []
+    pack:
+      name: "<aqua>槍械材質包"
+      lore: []
+      "off":
+        name: "<white>槍械材質包"
+        lore:
+          - "<white>設定檔裡關閉了材質包。"
+    rebuild:
+      name: "<yellow>重建材質包"
+      lore:
+        - "<white>改過 resourcepack 資料夾後用。"
+    reload:
+      name: "<yellow>重新載入"
+      lore:
+        - "<white>重新讀取設定、選單和語言檔。"
+        - "<yellow>點一下</yellow> <white>立刻載入"
+  admin-give-player:
+    title: "<dark_gray>要給誰？"
+    entries:
+      name: "<yellow><player>"
+      lore:
+        - "<green>點一下選他"
+  admin-give:
+    title: "<dark_gray>給 <player>"
+    kind-gun:
+      name: "<aqua>槍械"
+      lore: []
+    kind-turret:
+      name: "<aqua>砲塔"
+      lore: []
+    kind-drone:
+      name: "<aqua>無人機"
+      lore: []
+    kind-ammo:
+      name: "<aqua>彈藥"
+      lore: []
+    entries:
+      name: "<white>物品"
+      lore:
+        - "<yellow>點一下</yellow> <white>給 <yellow><player></yellow> <yellow><amount></yellow> 個"
+      level:
+        name: "<white>物品"
+        lore:
+          - "<white>等級：<yellow><level>"
+          - "<yellow>點一下</yellow> <white>給 <yellow><player></yellow> <yellow><amount></yellow> 個"
+      drone:
+        name: "<white>無人機"
+        lore:
+          - "<yellow>點一下</yellow> <white>替 <yellow><player></yellow> 解鎖"
+    amount:
+      name: "<white>數量：<yellow><amount>"
+      lore:
+        - "<yellow>左鍵</yellow> <white>多一點　<yellow>右鍵</yellow> <white>少一點"
+    level:
+      name: "<white>砲塔等級：<yellow><level>"
+      lore:
+        - "<white>超過該種砲塔最高級時，就給最高級。"
+        - "<yellow>左鍵</yellow> <white>加一級　<yellow>右鍵</yellow> <white>減一級"
+    controller:
+      name: "<yellow>無人機控制器"
+      lore:
+        - "<yellow>點一下</yellow> <white>給 <yellow><player></yellow> 一個"
+  admin-turrets:
+    title: "<dark_gray>所有砲塔"
+    entries:
+      name: "<type>"
+      lore:
+        - "<white>主人：<yellow><owner>"
+        - "<white>狀態：<state>　<white>等級：<yellow><level>/<max_level>"
+        - "<white>血量：<health>"
+        - "<white>彈藥：<ammo>"
+        - ""
+        - "<white>世界：<yellow><world>"
+        - "<white>座標：<yellow><x> <y> <z>"
+        - "<white>距離：<yellow><distance></yellow> 格（<direction>）"
+        - ""
+        - "<yellow>點一下</yellow> <white>管理這座砲塔"
+      far:
+        name: "<type>"
+        lore:
+          - "<white>主人：<yellow><owner>"
+          - "<white>狀態：<state>　<white>等級：<yellow><level>/<max_level>"
+          - "<white>血量：<health>"
+          - "<white>彈藥：<ammo>"
+          - ""
+          - "<white>世界：<yellow><world>"
+          - "<white>座標：<yellow><x> <y> <z>"
+          - ""
+          - "<yellow>點一下</yellow> <white>管理這座砲塔"
+      elsewhere:
+        name: "<type>"
+        lore:
+          - "<white>主人：<yellow><owner>"
+          - "<white>等級：<yellow><level>/<max_level>"
+          - ""
+          - "<white>伺服器：<yellow><server>"
+          - "<white>世界：<yellow><world>"
+          - "<white>座標：<yellow><x> <y> <z>"
+      none:
+        name: "<white>沒有砲塔"
+        lore: []
+    owners:
+      name: "<aqua>只看某個玩家的"
+      lore: []
+  admin-owners:
+    title: "<dark_gray>看誰的砲塔？"
+    entries:
+      name: "<yellow><player>"
+      lore:
+        - "<white>砲塔：<yellow><count></yellow> 座"
+  admin-turret:
+    title: "<dark_gray>管理砲塔：<type>"
+    info:
+      name: "<type>"
+      lore:
+        - "<white>主人：<yellow><owner>"
+        - "<white>狀態：<state>　<white>等級：<yellow><level>/<max_level>"
+        - "<white>血量：<health>"
+        - "<white>彈藥：<ammo>"
+        - ""
+        - "<white>世界：<yellow><world>"
+        - "<white>座標：<yellow><x> <y> <z>"
+        - "<white>距離：<yellow><distance></yellow> 格（<direction>）"
+      far:
+        name: "<type>"
+        lore:
+          - "<white>主人：<yellow><owner>"
+          - "<white>狀態：<state>　<white>等級：<yellow><level>/<max_level>"
+          - "<white>血量：<health>"
+          - "<white>彈藥：<ammo>"
+          - ""
+          - "<white>世界：<yellow><world>"
+          - "<white>座標：<yellow><x> <y> <z>"
+    open:
+      name: "<yellow>打開這座砲塔的選單"
+      lore:
+        - "<white>設定、信任名單、彈倉和升級。"
+    tp:
+      name: "<aqua>傳送過去"
+      lore: []
+    level:
+      name: "<white>等級：<yellow><level>/<max_level>"
+      lore:
+        - "<yellow>左鍵</yellow> <white>加一級　<yellow>右鍵</yellow> <white>減一級"
+        - "<yellow>Shift+點擊</yellow> <white>輸入等級"
+    ammo:
+      name: "<white>彈藥：<yellow><ammo>/<max>"
+      lore:
+        - "<yellow>左鍵</yellow> <white>補滿　<yellow>右鍵</yellow> <white>清空"
+        - "<yellow>Shift+點擊</yellow> <white>輸入發數"
+    health:
+      name: "<white>血量：<yellow><health>/<max>"
+      lore:
+        - "<yellow>點一下</yellow> <white>補滿"
+        - "<yellow>Shift+點擊</yellow> <white>輸入血量"
+    remove:
+      name: "<red>移除砲塔"
+      lore:
+        - "<white>會先問你確不確定。"
+  admin-confirm:
+    title: "<dark_red>確定嗎？"
+    confirm:
+      name: "<green>確定"
+      lore: []
+      remove:
+        name: "<green>確定移除 <type>"
+        lore:
+          - "<white>主人：<yellow><owner>"
+          - "<gray>位置：<white><world> <yellow><x> <y> <z>"
+          - "<red>砲塔不會還給主人。"
+      rebuild:
+        name: "<green>確定重建材質包"
+        lore:
+          - "<white>內容有變的話，會重新傳給線上的玩家。"
+    cancel:
+      name: "<red>取消"
+      lore: []
+  admin-drone-player:
+    title: "<dark_gray>管理誰的無人機？"
+    entries:
+      name: "<yellow><player>"
+      lore:
+        - "<green>點一下選他"
+    by-name:
+      name: "<green>輸入名字"
+      lore:
+        - "<white>玩家不在線上時，"
+        - "<white>點一下打他的名字。"
+  admin-drones:
+    title: "<dark_gray><player> 的無人機"
+    entries:
+      name: "<white>無人機"
+      lore: []
+      unlocked:
+        name: "<white>無人機"
+        lore:
+          - "<green>已解鎖　<white>等級：<yellow><level>/<max_level>"
+          - "<yellow>點一下</yellow> <white>管理"
+      locked:
+        name: "<white>無人機"
+        lore:
+          - "<red>未解鎖"
+          - "<yellow>點一下</yellow> <white>管理"
+      unknown:
+        name: "<white>無人機"
+        lore:
+          - "<white>玩家不在這裡，看不到現在的狀態，"
+          - "<white>但還是可以修改。"
+          - "<yellow>點一下</yellow> <white>管理"
+      gone:
+        name: "<red>這種無人機已經不在了"
+        lore: []
+    group:
+      name: "<white>群組：<yellow><group>"
+      lore:
+        - "<white>實際使用：<yellow><effective>"
+        - "<yellow>點一下</yellow> <white>更換"
+      unknown:
+        name: "<white>更換群組"
+        lore: []
+  admin-drone:
+    title: "<dark_gray><player> 的無人機"
+    info:
+      name: "<white>無人機"
+      lore: []
+      unlocked:
+        name: "<white>無人機"
+        lore:
+          - "<green>已解鎖　<white>等級：<yellow><level>/<max_level>"
+      locked:
+        name: "<white>無人機"
+        lore:
+          - "<red>未解鎖"
+      unknown:
+        name: "<white>無人機"
+        lore:
+          - "<white>玩家不在這裡，看不到現在的狀態，"
+          - "<white>但還是可以修改。"
+      gone:
+        name: "<red>這種無人機已經不在了"
+        lore: []
+    unlock:
+      name: "<green>解鎖"
+      lore:
+        - "<white>免費送給這個玩家。"
+    lock:
+      name: "<red>上鎖"
+      lore:
+        - "<white>玩家不能再用；等級和彈藥會保留。"
+    level:
+      name: "<white>等級：<yellow><level>/<max_level>"
+      lore:
+        - "<yellow>左鍵</yellow> <white>加一級　<yellow>右鍵</yellow> <white>減一級"
+        - "<yellow>Shift+點擊</yellow> <white>輸入等級"
+      unknown:
+        name: "<white>設定等級"
+        lore:
+          - "<yellow>點一下</yellow> <white>輸入等級（最高 <yellow><max_level></yellow>）"
+  admin-groups:
+    title: "<dark_gray><player> 的無人機群組"
+    entries:
+      name: "<yellow><group>"
+      lore:
+        - "<green>點一下換成這個群組"
+      "on":
+        name: "<yellow><group>"
+        lore:
+          - "<white>現在的群組"
+    by-name:
+      name: "<green>輸入群組名稱"
+      lore:
+        - "<white>清單裡沒有的群組。"
+  admin-pardon:
+    title: "<dark_gray>赦免誰？"
+    entries:
+      name: "<yellow><player>"
+      lore:
+        - "<green>點一下赦免"
+    by-name:
+      name: "<green>輸入名字"
+      lore:
+        - "<white>玩家不在線上時，"
+        - "<white>點一下打他的名字。"
+
 item:
   # 升級過的砲塔物品上多一行，寫著它的等級
   level-line: "<aqua>等級 <level>"
@@ -1604,3 +2094,48 @@ gun-types:
       - "<white>三連發射手步槍，可切換半自動。"
       - "<white>子彈可穿透兩個目標繼續造成傷害。"
       - "<white>適合：<yellow>中遠距離精準射擊與穿透"
+
+# What the menus say (the lists of turrets, the settings page) and the windows that ask for a line of text
+direction:
+  n: "北方"
+  ne: "東北方"
+  e: "東方"
+  se: "東南方"
+  s: "南方"
+  sw: "西南方"
+  w: "西方"
+  nw: "西北方"
+  here: "就在這裡"
+turret-list:
+  where-near: "<type><white> 在 <yellow><world> <x> <y> <z></yellow>，距離 <yellow><distance></yellow> 格（<direction>）。"
+  where: "<type><white> 在 <yellow><world> <x> <y> <z></yellow>。"
+  where-elsewhere: "<type><white> 在伺服器 <yellow><server></yellow> 的 <yellow><world> <x> <y> <z></yellow>。"
+settings:
+  state:
+    "on": "<green>開啟"
+    "off": "<red>關閉"
+    mixed: "<yellow>部分開啟"
+    none: "<gray>沒有砲塔可以改"
+  no-turrets: "<red>你在這個伺服器沒有可以改的砲塔。"
+  all-done: "<green>已經把 <yellow><count></yellow> 座砲塔改成 <state><green>。"
+  trusted: "<green>已經把 <yellow><player></yellow> 加到 <yellow><count></yellow> 座砲塔的信任名單。"
+  untrusted: "<green>已經把 <yellow><player></yellow> 從 <yellow><count></yellow> 座砲塔的信任名單移除。"
+  trusted-full: "<red>有 <yellow><count></yellow> 座砲塔的信任名單滿了（最多 <yellow><max></yellow> 人），沒有加進去。"
+prompt:
+  ok: "確定"
+  cancel: "取消"
+  player:
+    title: "輸入玩家名字"
+    label: "玩家名字"
+  level:
+    title: "設定等級"
+    label: "等級"
+  rounds:
+    title: "設定彈藥"
+    label: "發數"
+  health:
+    title: "設定血量"
+    label: "血量，或輸入 full 補滿"
+  group:
+    title: "輸入群組名稱"
+    label: "群組（小寫英文、數字、- 和 _）"

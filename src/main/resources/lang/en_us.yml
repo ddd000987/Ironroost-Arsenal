@@ -187,7 +187,7 @@ menu:
       name: "<green>Add a player"
       lore:
         - "<white>Pick from the players online."
-        - "<white>For offline players use /ir turret trust <yellow><player></yellow>."
+        - "<white>Or type the name of someone who isn't online."
     info:
       name: "<white>Trusted <yellow><count>/<max></yellow>"
       lore:
@@ -210,7 +210,11 @@ menu:
     back:
       name: "<white>Back to the trusted list"
       lore: []
-
+    by-name:
+      name: "<green>Type a name"
+      lore:
+        - "<white>For a player who isn't online:"
+        - "<white>click and type their name."
   ammo:
     title: "<dark_gray>Turret ammo"
     info:
@@ -338,7 +342,7 @@ menu:
     turrets:
       name: "<aqua>Your turrets"
       lore:
-        - "<white>Lists your turrets in chat."
+        - "<white>All your turrets and where they stand."
     drones:
       name: "<aqua>Your drones"
       lore:
@@ -354,6 +358,16 @@ menu:
         - "<white>Buy guns and ammo, repair your gun."
     close:
       name: "<red>Close"
+    settings:
+      name: "<yellow>Settings"
+      lore:
+        - "<white>All your turrets at once, trusted players,"
+        - "<white>friends and the resource pack."
+    admin:
+      name: "<light_purple>Admin"
+      lore:
+        - "<white>Give things, manage everyone's turrets and"
+        - "<white>drones, reload."
   drones:
     title: "<dark_gray>Your drones"
     entries:
@@ -505,6 +519,10 @@ menu:
           - "<white>Left click: next, right click: previous."
     back:
       name: "<yellow>Back"
+    move:
+      name: "<yellow>Move it here"
+      lore:
+        - "<white>Brings the parked drone to where you stand."
   drone-ammo:
     title: "<dark_gray>Drone ammo: <drone>"
     info:
@@ -651,9 +669,6 @@ menu:
       none:
         name: "<white>No ammo for sale"
         lore: []
-    back:
-      main:
-        name: "<yellow>Back"
     prev:
       name: "<yellow>Previous page"
       lore:
@@ -671,7 +686,6 @@ menu:
     info:
       name: "<aqua>Friends list"
       lore:
-        - "<white>Add a friend: <yellow>/drone trust <player>"
         - "<white>Your drones never shoot your friends."
     back:
       name: "<yellow>Back"
@@ -683,6 +697,10 @@ menu:
       name: "<yellow>Next page"
       lore:
         - "<white>Page <yellow><page>/<pages></yellow>"
+    add:
+      name: "<green>Add a friend"
+      lore:
+        - "<white>Pick from the players online, or type a name."
   shop-tabs:
     guns:
       name: "<aqua>Guns"
@@ -725,6 +743,482 @@ menu:
       name: "<yellow>Next page"
       lore:
         - "<white>Page <yellow><page>/<pages></yellow>"
+  # The pages of the first page's buttons and the admin pages. nav: is shared by every page without its own text
+  nav:
+    back:
+      name: "<yellow>Back"
+      lore:
+        - "<white>To the page you came from."
+    home:
+      name: "<aqua>Main menu"
+      lore:
+        - "<white>To the first page."
+    prev:
+      name: "<yellow>Previous page"
+      lore:
+        - "<white>Page <yellow><page>/<pages></yellow>"
+    next:
+      name: "<yellow>Next page"
+      lore:
+        - "<white>Page <yellow><page>/<pages></yellow>"
+  turrets:
+    title: "<dark_gray>Your turrets"
+    entries:
+      name: "<type>"
+      lore:
+        - "<white>State: <state>  <white>Level: <yellow><level>/<max_level>"
+        - "<white>Health: <health>"
+        - "<white>Ammo: <ammo>"
+        - ""
+        - "<white>World: <yellow><world>"
+        - "<white>Coordinates: <yellow><x> <y> <z>"
+        - "<white>Distance: <yellow><distance></yellow> blocks (<direction>)"
+        - ""
+        - "<yellow>Click</yellow> <white>to write the place in the chat"
+      far:
+        name: "<type>"
+        lore:
+          - "<white>State: <state>  <white>Level: <yellow><level>/<max_level>"
+          - "<white>Health: <health>"
+          - "<white>Ammo: <ammo>"
+          - ""
+          - "<white>World: <yellow><world>"
+          - "<white>Coordinates: <yellow><x> <y> <z>"
+          - ""
+          - "<yellow>Click</yellow> <white>to write the place in the chat"
+      elsewhere:
+        name: "<type>"
+        lore:
+          - "<white>Level: <yellow><level>/<max_level>"
+          - ""
+          - "<white>Server: <yellow><server>"
+          - "<white>World: <yellow><world>"
+          - "<white>Coordinates: <yellow><x> <y> <z>"
+          - ""
+          - "<yellow>Click</yellow> <white>to write the place in the chat"
+      none:
+        name: "<white>You have no turrets"
+        lore:
+          - "<white>Buy one in the shop."
+    shop:
+      name: "<green>Turret shop"
+      lore: []
+  settings:
+    title: "<dark_gray>Settings"
+    all-status:
+      name: "<white>All turrets: <state>"
+      lore:
+        - "<white>On for <yellow><on></yellow> of your <yellow><count></yellow> turrets."
+        - "<white>A turret that is off attacks nothing."
+        - "<yellow>Click</yellow> <white>to switch them all"
+    all-target-players:
+      name: "<white>All turrets shoot players: <state>"
+      lore:
+        - "<white>On for <yellow><on></yellow> of your <yellow><count></yellow> turrets."
+        - "<yellow>Click</yellow> <white>to switch them all"
+    all-target-monsters:
+      name: "<white>All turrets shoot monsters: <state>"
+      lore:
+        - "<white>On for <yellow><on></yellow> of your <yellow><count></yellow> turrets."
+        - "<yellow>Click</yellow> <white>to switch them all"
+    all-target-animals:
+      name: "<white>All turrets shoot animals: <state>"
+      lore:
+        - "<white>On for <yellow><on></yellow> of your <yellow><count></yellow> turrets."
+        - "<yellow>Click</yellow> <white>to switch them all"
+    all-target-others:
+      name: "<white>All turrets shoot other mobs: <state>"
+      lore:
+        - "<white>On for <yellow><on></yellow> of your <yellow><count></yellow> turrets."
+        - "<white>Villagers, iron golems and so on."
+        - "<yellow>Click</yellow> <white>to switch them all"
+    all-peacekeeping:
+      name: "<white>All turrets peacekeeping: <state>"
+      lore:
+        - "<white>On for <yellow><on></yellow> of your <yellow><count></yellow> turrets."
+        - "<white>When on, only players who attack first or hold"
+        - "<white>something dangerous are shot."
+        - "<yellow>Click</yellow> <white>to switch them all"
+    trust:
+      name: "<aqua>Players your turrets trust"
+      lore:
+        - "<white>Your turrets never shoot them."
+        - "<white>Adds them to all your turrets at once."
+    friends:
+      name: "<aqua>Drone friends"
+      lore:
+        - "<white>Your drones never shoot your friends."
+    pack:
+      name: "<white>Gun resource pack: <state>"
+      lore: []
+      "on":
+        name: "<white>Gun resource pack: <green>installed"
+        lore:
+          - "<white>You see the guns' models."
+          - "<yellow>Click</yellow> <white>if you don't have it"
+      "off":
+        name: "<white>Gun resource pack: <red>not installed"
+        lore:
+          - "<white>Guns look like ordinary items."
+          - "<yellow>Click</yellow> <white>if you have it"
+      sent:
+        name: "<white>Gun resource pack: <state>"
+        lore:
+          - "<white>The server sends it when you join."
+  trust-all:
+    title: "<dark_gray>Players your turrets trust"
+    entries:
+      name: "<yellow><player>"
+      lore:
+        - "<white>Trusted by <yellow><on>/<count></yellow> turrets"
+        - "<red>Click to take them off every list"
+      none:
+        name: "<white>Nobody yet"
+        lore: []
+    info:
+      name: "<aqua>Trusted players"
+      lore:
+        - "<white>Your turrets never shoot them."
+        - "<white>To change one turret only, right click it."
+        - "<white>Turrets placed later need them added again."
+    add:
+      name: "<green>Add a player"
+      lore:
+        - "<white>To all your turrets at once."
+  trust-all-add:
+    title: "<dark_gray>Who should every turret trust?"
+    entries:
+      name: "<yellow><player>"
+      lore:
+        - "<green>Click to add to all your turrets"
+    by-name:
+      name: "<green>Type a name"
+      lore:
+        - "<white>For a player who isn't online:"
+        - "<white>click and type their name."
+  drone-friends-add:
+    title: "<dark_gray>Add a drone friend"
+    entries:
+      name: "<yellow><player>"
+      lore:
+        - "<green>Click to add as a friend"
+    by-name:
+      name: "<green>Type a name"
+      lore:
+        - "<white>For a player who isn't online:"
+        - "<white>click and type their name."
+  admin:
+    title: "<dark_gray>Admin"
+    more-lines: "<gray><count> more lines; click to see all in the chat."
+    give:
+      name: "<green>Give things"
+      lore:
+        - "<white>Guns, turrets, drones and ammo."
+    turrets:
+      name: "<aqua>All turrets"
+      lore:
+        - "<white>Teleport, remove, set level, ammo and health."
+    drones:
+      name: "<aqua>Players' drones"
+      lore:
+        - "<white>Unlock, lock, set level and group."
+    pardon:
+      name: "<yellow>Pardon a player"
+      lore:
+        - "<white>Peacekeeping turrets and drones forget"
+        - "<white>that they attacked someone."
+    prune:
+      name: "<yellow>Remove leftover drones"
+      lore:
+        - "<white>Removes drone bodies without an owner."
+        - "<yellow>Click</yellow> <white>to do it now"
+    status:
+      name: "<aqua>Plugin status"
+      lore: []
+    pack:
+      name: "<aqua>Gun resource pack"
+      lore: []
+      "off":
+        name: "<white>Gun resource pack"
+        lore:
+          - "<white>Switched off in config.yml."
+    rebuild:
+      name: "<yellow>Rebuild the resource pack"
+      lore:
+        - "<white>After changing files in resourcepack."
+    reload:
+      name: "<yellow>Reload"
+      lore:
+        - "<white>Reads the settings, menus and languages again."
+        - "<yellow>Click</yellow> <white>to do it now"
+  admin-give-player:
+    title: "<dark_gray>Give to whom?"
+    entries:
+      name: "<yellow><player>"
+      lore:
+        - "<green>Click to pick"
+  admin-give:
+    title: "<dark_gray>Give to <player>"
+    kind-gun:
+      name: "<aqua>Guns"
+      lore: []
+    kind-turret:
+      name: "<aqua>Turrets"
+      lore: []
+    kind-drone:
+      name: "<aqua>Drones"
+      lore: []
+    kind-ammo:
+      name: "<aqua>Ammo"
+      lore: []
+    entries:
+      name: "<white>Item"
+      lore:
+        - "<yellow>Click</yellow> <white>to give <yellow><player></yellow> <yellow><amount>"
+      level:
+        name: "<white>Item"
+        lore:
+          - "<white>Level: <yellow><level>"
+          - "<yellow>Click</yellow> <white>to give <yellow><player></yellow> <yellow><amount>"
+      drone:
+        name: "<white>Drone"
+        lore:
+          - "<yellow>Click</yellow> <white>to unlock it for <yellow><player>"
+    amount:
+      name: "<white>Amount: <yellow><amount>"
+      lore:
+        - "<yellow>Left click</yellow> <white>more  <yellow>right click</yellow> <white>less"
+    level:
+      name: "<white>Turret level: <yellow><level>"
+      lore:
+        - "<white>A type with fewer levels is given at its highest."
+        - "<yellow>Left click</yellow> <white>+1  <yellow>right click</yellow> <white>-1"
+    controller:
+      name: "<yellow>Drone controller"
+      lore:
+        - "<yellow>Click</yellow> <white>to give <yellow><player></yellow> one"
+  admin-turrets:
+    title: "<dark_gray>All turrets"
+    entries:
+      name: "<type>"
+      lore:
+        - "<white>Owner: <yellow><owner>"
+        - "<white>State: <state>  <white>Level: <yellow><level>/<max_level>"
+        - "<white>Health: <health>"
+        - "<white>Ammo: <ammo>"
+        - ""
+        - "<white>World: <yellow><world>"
+        - "<white>Coordinates: <yellow><x> <y> <z>"
+        - "<white>Distance: <yellow><distance></yellow> blocks (<direction>)"
+        - ""
+        - "<yellow>Click</yellow> <white>to manage it"
+      far:
+        name: "<type>"
+        lore:
+          - "<white>Owner: <yellow><owner>"
+          - "<white>State: <state>  <white>Level: <yellow><level>/<max_level>"
+          - "<white>Health: <health>"
+          - "<white>Ammo: <ammo>"
+          - ""
+          - "<white>World: <yellow><world>"
+          - "<white>Coordinates: <yellow><x> <y> <z>"
+          - ""
+          - "<yellow>Click</yellow> <white>to manage it"
+      elsewhere:
+        name: "<type>"
+        lore:
+          - "<white>Owner: <yellow><owner>"
+          - "<white>Level: <yellow><level>/<max_level>"
+          - ""
+          - "<white>Server: <yellow><server>"
+          - "<white>World: <yellow><world>"
+          - "<white>Coordinates: <yellow><x> <y> <z>"
+      none:
+        name: "<white>No turrets"
+        lore: []
+    owners:
+      name: "<aqua>One player's turrets"
+      lore: []
+  admin-owners:
+    title: "<dark_gray>Whose turrets?"
+    entries:
+      name: "<yellow><player>"
+      lore:
+        - "<white>Turrets: <yellow><count>"
+  admin-turret:
+    title: "<dark_gray>Manage turret: <type>"
+    info:
+      name: "<type>"
+      lore:
+        - "<white>Owner: <yellow><owner>"
+        - "<white>State: <state>  <white>Level: <yellow><level>/<max_level>"
+        - "<white>Health: <health>"
+        - "<white>Ammo: <ammo>"
+        - ""
+        - "<white>World: <yellow><world>"
+        - "<white>Coordinates: <yellow><x> <y> <z>"
+        - "<white>Distance: <yellow><distance></yellow> blocks (<direction>)"
+      far:
+        name: "<type>"
+        lore:
+          - "<white>Owner: <yellow><owner>"
+          - "<white>State: <state>  <white>Level: <yellow><level>/<max_level>"
+          - "<white>Health: <health>"
+          - "<white>Ammo: <ammo>"
+          - ""
+          - "<white>World: <yellow><world>"
+          - "<white>Coordinates: <yellow><x> <y> <z>"
+    open:
+      name: "<yellow>Open the turret's menu"
+      lore:
+        - "<white>Settings, trusted players, ammo bay and upgrades."
+    tp:
+      name: "<aqua>Teleport to it"
+      lore: []
+    level:
+      name: "<white>Level: <yellow><level>/<max_level>"
+      lore:
+        - "<yellow>Left click</yellow> <white>+1  <yellow>right click</yellow> <white>-1"
+        - "<yellow>Shift + click</yellow> <white>to type a level"
+    ammo:
+      name: "<white>Ammo: <yellow><ammo>/<max>"
+      lore:
+        - "<yellow>Left click</yellow> <white>fill  <yellow>right click</yellow> <white>empty"
+        - "<yellow>Shift + click</yellow> <white>to type the rounds"
+    health:
+      name: "<white>Health: <yellow><health>/<max>"
+      lore:
+        - "<yellow>Click</yellow> <white>to fill"
+        - "<yellow>Shift + click</yellow> <white>to type the health"
+    remove:
+      name: "<red>Remove the turret"
+      lore:
+        - "<white>Asks you first."
+  admin-confirm:
+    title: "<dark_red>Are you sure?"
+    confirm:
+      name: "<green>Yes"
+      lore: []
+      remove:
+        name: "<green>Remove <type>"
+        lore:
+          - "<white>Owner: <yellow><owner>"
+          - "<gray>At: <white><world> <yellow><x> <y> <z>"
+          - "<red>The owner doesn't get it back."
+      rebuild:
+        name: "<green>Rebuild the resource pack"
+        lore:
+          - "<white>If it changed, it is sent to the players online again."
+    cancel:
+      name: "<red>Cancel"
+      lore: []
+  admin-drone-player:
+    title: "<dark_gray>Whose drones?"
+    entries:
+      name: "<yellow><player>"
+      lore:
+        - "<green>Click to pick"
+    by-name:
+      name: "<green>Type a name"
+      lore:
+        - "<white>For a player who isn't online:"
+        - "<white>click and type their name."
+  admin-drones:
+    title: "<dark_gray><player>'s drones"
+    entries:
+      name: "<white>Drone"
+      lore: []
+      unlocked:
+        name: "<white>Drone"
+        lore:
+          - "<green>Unlocked  <white>Level: <yellow><level>/<max_level>"
+          - "<yellow>Click</yellow> <white>to manage it"
+      locked:
+        name: "<white>Drone"
+        lore:
+          - "<red>Locked"
+          - "<yellow>Click</yellow> <white>to manage it"
+      unknown:
+        name: "<white>Drone"
+        lore:
+          - "<white>The player isn't here, so its state isn't"
+          - "<white>known, but it can still be changed."
+          - "<yellow>Click</yellow> <white>to manage it"
+      gone:
+        name: "<red>This drone type is gone"
+        lore: []
+    group:
+      name: "<white>Group: <yellow><group>"
+      lore:
+        - "<white>In use: <yellow><effective>"
+        - "<yellow>Click</yellow> <white>to change it"
+      unknown:
+        name: "<white>Change the group"
+        lore: []
+  admin-drone:
+    title: "<dark_gray><player>'s drone"
+    info:
+      name: "<white>Drone"
+      lore: []
+      unlocked:
+        name: "<white>Drone"
+        lore:
+          - "<green>Unlocked  <white>Level: <yellow><level>/<max_level>"
+      locked:
+        name: "<white>Drone"
+        lore:
+          - "<red>Locked"
+      unknown:
+        name: "<white>Drone"
+        lore:
+          - "<white>The player isn't here, so its state isn't"
+          - "<white>known, but it can still be changed."
+      gone:
+        name: "<red>This drone type is gone"
+        lore: []
+    unlock:
+      name: "<green>Unlock"
+      lore:
+        - "<white>Gives it to the player for free."
+    lock:
+      name: "<red>Lock"
+      lore:
+        - "<white>The player can't use it; its level and ammo are kept."
+    level:
+      name: "<white>Level: <yellow><level>/<max_level>"
+      lore:
+        - "<yellow>Left click</yellow> <white>+1  <yellow>right click</yellow> <white>-1"
+        - "<yellow>Shift + click</yellow> <white>to type a level"
+      unknown:
+        name: "<white>Set the level"
+        lore:
+          - "<yellow>Click</yellow> <white>to type a level (up to <yellow><max_level></yellow>)"
+  admin-groups:
+    title: "<dark_gray><player>'s drone group"
+    entries:
+      name: "<yellow><group>"
+      lore:
+        - "<green>Click to use this group"
+      "on":
+        name: "<yellow><group>"
+        lore:
+          - "<white>The group now"
+    by-name:
+      name: "<green>Type a group"
+      lore:
+        - "<white>One that isn't in the list."
+  admin-pardon:
+    title: "<dark_gray>Pardon whom?"
+    entries:
+      name: "<yellow><player>"
+      lore:
+        - "<green>Click to pardon"
+    by-name:
+      name: "<green>Type a name"
+      lore:
+        - "<white>For a player who isn't online:"
+        - "<white>click and type their name."
+
 item:
   # An extra line on upgraded turret items, showing their level
   level-line: "<aqua>Level <level>"
@@ -1604,3 +2098,48 @@ gun-types:
       - "<white>3-round burst rifle with semi-auto switch."
       - "<white>Bullets pierce through two targets."
       - "<white>Good for: <yellow>mid-to-long range lined-up foes"
+
+# What the menus say (the lists of turrets, the settings page) and the windows that ask for a line of text
+direction:
+  n: "north"
+  ne: "northeast"
+  e: "east"
+  se: "southeast"
+  s: "south"
+  sw: "southwest"
+  w: "west"
+  nw: "northwest"
+  here: "right here"
+turret-list:
+  where-near: "<type><white> is at <yellow><world> <x> <y> <z></yellow>, <yellow><distance></yellow> blocks away (<direction>)."
+  where: "<type><white> is at <yellow><world> <x> <y> <z></yellow>."
+  where-elsewhere: "<type><white> is on the server <yellow><server></yellow> at <yellow><world> <x> <y> <z></yellow>."
+settings:
+  state:
+    "on": "<green>on"
+    "off": "<red>off"
+    mixed: "<yellow>some on"
+    none: "<gray>no turrets to change"
+  no-turrets: "<red>You have no turrets to change on this server."
+  all-done: "<green>Set <yellow><count></yellow> turrets to <state><green>."
+  trusted: "<green>Added <yellow><player></yellow> to the trusted list of <yellow><count></yellow> turrets."
+  untrusted: "<green>Took <yellow><player></yellow> off the trusted list of <yellow><count></yellow> turrets."
+  trusted-full: "<red>The trusted list of <yellow><count></yellow> turrets is full (<yellow><max></yellow> players), so they weren't added there."
+prompt:
+  ok: "OK"
+  cancel: "Cancel"
+  player:
+    title: "Type a player's name"
+    label: "Player name"
+  level:
+    title: "Set the level"
+    label: "Level"
+  rounds:
+    title: "Set the ammo"
+    label: "Rounds"
+  health:
+    title: "Set the health"
+    label: "Health, or full"
+  group:
+    title: "Type a group"
+    label: "Group (lowercase letters, digits, - and _)"

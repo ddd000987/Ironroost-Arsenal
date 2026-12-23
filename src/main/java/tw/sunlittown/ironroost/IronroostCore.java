@@ -34,6 +34,7 @@ public final class IronroostCore {
     private final tw.sunlittown.ironroost.gun.GunsCore guns;
     private final tw.sunlittown.ironroost.shop.TurretShop turretShop;
     private final tw.sunlittown.ironroost.shop.ShopMenus shopMenus;
+    private final tw.sunlittown.ironroost.menu.MainMenus mainMenus;
     private final tw.sunlittown.ironroost.gun.GunHitFeedback gunHitFeedback;
     private final UnitPorts units = new UnitPorts();
     private Runnable clockTask;
@@ -67,6 +68,7 @@ public final class IronroostCore {
         }); // guns can shoot drones down, counted as the drones count any hit (G07)
         this.turretShop = new tw.sunlittown.ironroost.shop.TurretShop(turrets);
         this.shopMenus = new tw.sunlittown.ironroost.shop.ShopMenus(turrets, drones, guns, turretShop);
+        this.mainMenus = new tw.sunlittown.ironroost.menu.MainMenus(this);
         units.register(new TurretAdapter(turrets));
         units.register(new tw.sunlittown.ironroost.drone.DroneAdapter(drones));
         apiEvents();
@@ -139,6 +141,7 @@ public final class IronroostCore {
         drones.start();
         guns.start();
         shopMenus.register();
+        mainMenus.register();
         feedbackTask = platform.repeat(gunHitFeedback::flush, 1);
         running = true;
         StorageService storage = turrets.storage();
@@ -273,6 +276,11 @@ public final class IronroostCore {
     /** The shop with its tabs. */
     public tw.sunlittown.ironroost.shop.ShopMenus shopMenus() {
         return shopMenus;
+    }
+
+    /** The first page's lists, settings and admin pages. */
+    public tw.sunlittown.ironroost.menu.MainMenus mainMenus() {
+        return mainMenus;
     }
 
     /** Private attacker hit, headshot, and kill feedback for hand-held guns. */

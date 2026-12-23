@@ -43,6 +43,7 @@ public final class RuleButtons {
         menus.register(TRUSTED, "add", (s, spec) -> r.trustedEnabled() ? DefaultButtons.link(s, spec, TRUSTED_ADD) : null);
         menus.register(TRUSTED, "back", (s, spec) -> DefaultButtons.link(s, spec, Menus.OPTIONS));
         menus.registerList(TRUSTED_ADD, "entries", r::addEntries);
+        menus.register(TRUSTED_ADD, "by-name", r::addByName);
         menus.register(TRUSTED_ADD, "back", (s, spec) -> DefaultButtons.link(s, spec, TRUSTED));
         for (String page : List.of(TRUSTED, TRUSTED_ADD)) {
             menus.register(page, "prev", (s, spec) -> pageButton(s, spec, page, -1));
@@ -172,6 +173,25 @@ public final class RuleButtons {
             });
         }
         return out;
+    }
+
+    /** Adds someone who isn't online, by the name typed. */
+    private Button addByName(MenuSession s, ButtonSpec spec) {
+        if (!trustedEnabled()) {
+            return null;
+        }
+        return Button.of(s.icon(spec, null), c -> PlayerPicker.ask(s, platform, "player", "", name -> {
+            if (!stillThere(s, s.viewer()) || !mayEditTrusted(s.viewer(), s.turret())) {
+                return;
+            }
+            Platform.KnownPlayer who = platform.knownPlayer(name);
+            if (who == null) {
+                menus.lang().send(s.viewer(), "command.player-unknown", "player", name);
+            } else {
+                addTrusted(s.viewer(), s.turret(), who.id(), who.name());
+            }
+            s.redraw();
+        }));
     }
 
     /** Adds a player to a turret's trusted list, telling the player who asked. Shared with the command. */

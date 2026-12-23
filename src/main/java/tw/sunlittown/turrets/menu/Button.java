@@ -9,6 +9,13 @@ public interface Button {
 
     void click(MenuClick click);
 
+    static Button of(ItemStack icon, java.util.function.Consumer<MenuClick> onClick) {
+        return new Button() {
+            public ItemStack icon() { return icon; }
+            public void click(MenuClick click) { onClick.accept(click); }
+        };
+    }
+
     /** A button that only shows something. */
     static Button display(ItemStack icon) {
         return new Button() {

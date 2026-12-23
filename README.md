@@ -32,7 +32,7 @@ manages the trusted list, loads ammo, upgrades and repairs it. Drones fly beside
 nearby targets with the same ammo and targeting rules. Since 1.1.0, players can also carry guns, grenades, a knife and
 stims that use the same ammo and protection rules.
 
-**Status: 1.1.0, adds guns.** Everything of 1.0.0 is still there, with 1,753 automated tests. Only part
+**Status: 1.1.0, adds guns.** Everything of 1.0.0 is still there, with 1,775 automated tests. Only part
 of it has been tried on a real server so far, and the guns not yet (see [Known limits](#known-limits)), so try it on a
 test server before a live one.
 
@@ -440,14 +440,28 @@ different states (for example `material-on` / `material-off`, `material-max`, `m
 
 ## Menus and the shop
 
-Players need very few commands: `/ir` (the menu), `/ir shop`, `/drone` (their drone) and `/ir turret` (their
-turrets).
+Players need one command: `/ir`. Everything else is in its menus (`/ir shop` and `/drone` are shortcuts into them).
+Every page has a **back** button, which goes to the page you came from, and a **main menu** button.
 
-**The first page** (`/ir`) has one way into each thing: your turrets (they are listed in chat), your drones, the
-shop, and close.
+**The first page** (`/ir`) leads to:
+
+- **Your turrets**: every turret you have, with its world and coordinates, how far away it is and in which direction,
+  its level, health and ammo. The nearest come first, then other worlds, then other servers sharing the database. A
+  click writes the place in the chat, so you can still read it on the way. A turret's own menu opens by right-clicking
+  its block.
+- **Your drones**: bring one out, or open its page.
+- **The shop**.
+- **Settings**: switch all your turrets on or off, change what they all shoot, or have them all trust a player, at
+  once; your drone friends; and whether you have the guns' resource pack.
+- **Admin**, for those who may use something on it: give guns, turrets, drones and ammo; every player's turrets
+  (teleport, remove, level, ammo, health); players' drones (unlock, lock, level, group); pardon a player; the
+  plugin's status, the resource pack and reload. Each button needs the permission of the command that does the same.
+
+Where a player who isn't online can be picked, a button asks for the name. Only `/ir migrate-storage` (console) has
+no button.
 
 **The shop** (`/ir shop`, or the shop button) has four tabs along the top. The open one glows, and the back button
-goes to the first page.
+goes to where you opened the shop from.
 
 | Tab | Command | Sells | Price set in |
 | --- | --- | --- | --- |
@@ -509,7 +523,7 @@ level). `groups:` in a type file gives a group its own levels. A player is in th
 `/ir drone group <player> <group>`, or in a group listed in config.yml `drones.permission-groups` whose
 `ironroost.drone.group.<group>` permission they have; a type without that group uses its `default` group.
 
-**Menus.** `/ir` on its own opens the main menu: your turrets, your drones and the shop. On your drones' page a left
+**Menus.** Your drones are on [the main menu](#menus-and-the-shop) (`/ir`). On their page a left
 click brings a drone out or puts it away, and a right click opens its page (ammo bay, upgrade, repair, targets,
 attack mode). Sneaking and right-clicking your own drone opens its page too. `/drone` (or `/ir drone`) goes
 straight to the page of the drone you are using: the one out, else the one you used last, else your first one, else
@@ -812,7 +826,7 @@ the third table still work as before; menus do the same things.
 
 | Command | Use | Permission (default) |
 | --- | --- | --- |
-| `/ir` or `/ir menu` | Open the main menu (turrets, drones, shop) | everyone |
+| `/ir` or `/ir menu` | Open the main menu, which leads to everything else | everyone |
 | `/ir shop [guns\|turrets\|drones\|ammo]` | Open the shop, on that tab (no tab = the first one) | everyone; buying has its own permissions |
 | `/drone` or `/ir drone` | Open the page of the drone in use (`/drone …` = `/ir drone …`) | `ironroost.drone.use` (everyone) |
 | `/ir turret` | List your turrets (from the console: the turret help) | `ironroost.turret.command.list` (everyone) |

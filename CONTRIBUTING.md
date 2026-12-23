@@ -20,7 +20,7 @@ Some machines default to an older JDK: point `JAVA_HOME` at JDK 25 before runnin
 
 ## Tests
 
-`mvn test` runs only the tests (1,753 at the time of writing). They run on a simulated server
+`mvn test` runs only the tests (1,775 at the time of writing). They run on a simulated server
 (`testkit/FakePlatform`), not a real Paper server, with SQLite in a temporary folder.
 
 The tests tagged `mysql` (63 at the time of writing) need a real MySQL or MariaDB server and only run with
@@ -207,7 +207,7 @@ Source: `src/main/java/`.
   `DroneBuyEvent`/`UnitUpgradeEvent` are fired last so a cancelled event takes nothing. `DroneAdmin` makes admin edits
   (unlock, lock, level, group) for online players in memory and for offline players in the database (with the
   revision check, retried once on `STALE`; refused while another server holds the player's lease). `DroneMenus` adds
-  the pages `home`, `drones`, `drone`, `drone-shop`, `drone-friends` to `menus.yml` through the shared `Menus` (a page
+  the pages `home`, `drones`, `drone`, `drone-shop`, `drone-friends`, `drone-friends-add` to `menus.yml` through the shared `Menus` (a page
   can carry a context: the drone type). `PlayerDrones.group()` is the saved group, else the first
   `drones.permission-groups` entry the player has permission for. Level numbers live in `drones/*.yml` under
   `groups.<group>.levels.N`; any number there that isn't a known stat stays as a level extra that a weapon reads with
@@ -260,6 +260,14 @@ Source: `src/main/java/`.
   Clicks in the player's own inventory use `Menus.registerInventoryClick(page, ...)`. Lists with one entry
   per slot use `Menus.registerList(page, id, ListButtonFactory)` with a range such as `slots: "0-44"` in
   `menus.yml`, and are paged automatically (`MenuSession.pageIndex()`).
+- Moving between pages: an open menu remembers the pages the player came through (`MenuStep`).
+  `MenuSession.open` goes on to another page, `back` returns to where the player came from, `replace` swaps the page
+  without a step (the shop's tabs) and `redraw` draws it again. `Nav.register(menus, page, parent)` adds the `back`,
+  `home`, `prev` and `next` buttons; their texts are `menu.nav` unless the page has its own. `PlayerPicker` is a page
+  that picks a player, and `Platform.askText` asks for a line of text (a dialog).
+- The lists and settings of everything a player has are in `ironroost/menu/MainMenus`, the admin pages in
+  `AdminMenus`. An admin button runs the `/ir` command that does the same, so permissions, checks and messages stay in
+  one place. `TurretCards` draws a turret in a list and reads the other servers' turrets in the background.
 - Rules: all in `rule/`. `RuleBook` reads the rule sections of `config.yml` and per-type overrides
   (`TypeRules`) and hooks them in: target rules `trusted`(70), `towny`(75), `peacekeeping`(80); fire gates
   `owner-offline`, `world`; placement rules `world`, `towny`, `limit`, `spacing`; access rule `trusted`.

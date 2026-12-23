@@ -322,6 +322,15 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     public void hold(Player p, String item, boolean offHand) { held.put(p.getUniqueId() + (offHand ? ":off" : ":main"), item); }
     public void openMenu(Player p, MenuView view) { openMenus.put(p, view); }
     public void closeMenu(Player p) { openMenus.remove(p); }
+    public MenuView shownMenu(Player p) { return openMenus.get(p); }
+    /** The last window that asked a player to type something, and where the answer goes. */
+    public tw.sunlittown.turrets.platform.TextPrompt asked;
+    public java.util.function.Consumer<String> answer;
+    public void askText(Player p, tw.sunlittown.turrets.platform.TextPrompt prompt, java.util.function.Consumer<String> to) {
+        openMenus.remove(p);
+        asked = prompt;
+        answer = to;
+    }
     public void teleport(Player p, BlockPos pos) { teleports.add(p.getName() + "->" + pos); }
 
     // WorldBridge
