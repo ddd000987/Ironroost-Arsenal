@@ -1232,6 +1232,7 @@ gun:
     repair: "<yellow>/<label> repair</yellow> <gray>修理手上的槍"
     ammo: "<yellow>/<label> ammo <玩家> <子彈> [數量]</yellow> <gray>給予子彈物品"
     pack: "<yellow>/<label> pack [status|rebuild]</yellow> <gray>槍械資源包：誰有載入，或重新產生"
+    pack-manual: "<yellow>/<label> pack manual <on|off></yellow> <gray>告知伺服器你本次連線是否已在本機載入資源包"
   list:
     none: "<gray>還沒有設定任何槍（在 guns/ 加檔案）。"
     header: "<gold>槍械（<count> 種）："
@@ -1298,6 +1299,11 @@ gun:
     fallback: "<gray>你沒有載入槍械資源包：槍會顯示成普通物品、聽到原版音效，其他功能都一樣。"
     switched-off: "<gray>槍械資源包已關閉（config.yml 的 guns.resource-pack.enabled）。"
     usage: "<red>用法：/<label> pack [status|rebuild]"
+    manual:
+      usage: "<red>用法：/<label> pack manual <on|off>"
+      delivery-not-none: "<red>只有在伺服器的送包方式為 delivery: none 時，才能手動設定資源包狀態。"
+      "on": "<green>已為本次連線開啟手動資源包模式：支援的效果將播放資源包音效。"
+      "off": "<yellow>已為本次連線關閉手動資源包模式：將播放原版備援音效。"
     rebuilt: "<green>資源包已重新產生（SHA-1 <sha1>），已重新送給 <count> 位玩家。"
     unchanged: "<gray>資源包內容沒變，沒有重新送出。"
     delivery:

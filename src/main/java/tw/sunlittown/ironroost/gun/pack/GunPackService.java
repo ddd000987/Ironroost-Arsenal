@@ -56,6 +56,7 @@ public final class GunPackService {
     private final LongSupplier now;
     private java.util.Set<String> muted = java.util.Set.of();
     private final Map<UUID, PackState> states = new ConcurrentHashMap<>();
+    private final Map<UUID, Boolean> manualLoaded = new ConcurrentHashMap<>();
     private final Map<UUID, Long> due = new LinkedHashMap<>();
     private final Set<UUID> told = new HashSet<>();
     private volatile PackSettings settings = PackSettings.defaults();
@@ -138,6 +139,9 @@ public final class GunPackService {
         muted = p.muted();
         built = p.built();
         warnedNoAddress = false;
+        if (beforeDelivery != settings.delivery() || !settings.enabled()) {
+            manualLoaded.clear();
+        }
         if (built != null) {
             try {
                 PackBuilder.write(zipFile(), built.bytes());
@@ -251,6 +255,7 @@ public final class GunPackService {
 
     public void playerJoined(Player p) {
         states.put(p.getUniqueId(), PackState.NOT_SENT);
+        manualLoaded.remove(p.getUniqueId());
         told.remove(p.getUniqueId());
         if (sending()) {
             due.put(p.getUniqueId(), now.getAsLong() + settings.sendDelayTicks());
@@ -259,6 +264,7 @@ public final class GunPackService {
 
     public void playerLeft(UUID player) {
         states.remove(player);
+        manualLoaded.remove(player);
         due.remove(player);
         told.remove(player);
     }
@@ -385,18 +391,74 @@ public final class GunPackService {
         return states.getOrDefault(player, PackState.NOT_SENT);
     }
 
+    /** True when players may voluntarily declare a local pack for this session ({@code delivery: none} and enabled). */
+    public boolean manualAllowed() {
+        return settings.enabled() && settings.delivery() == Delivery.NONE;
+    }
+
+    /**
+     * Records a player's per-session declaration that they loaded ({@code true}) or did not load ({@code false}) the
+     * local pack. Only accepted when {@link #manualAllowed()} is true.
+     */
+    public boolean setManualLoaded(UUID player, boolean loaded) {
+        if (player == null || !manualAllowed()) {
+            return false;
+        }
+        manualLoaded.put(player, loaded);
+        return true;
+    }
+
+    /** The player's current manual declaration, or {@code null} when undeclared or when delivery is not {@code none}. */
+    public Boolean manualLoaded(UUID player) {
+        if (player == null || !manualAllowed()) {
+            return null;
+        }
+        return manualLoaded.get(player);
+    }
+
+    /**
+     * True when this player is confirmed to have the pack loaded: via {@link PackState#LOADED} under automatic
+     * delivery, or via an explicit per-session manual {@code on} declaration under {@code delivery: none}.
+     */
+    public boolean hasConfirmedPack(UUID player) {
+        if (player == null || !settings.enabled() || built == null) {
+            return false;
+        }
+        if (settings.delivery() == Delivery.NONE) {
+            return Boolean.TRUE.equals(manualLoaded.get(player));
+        }
+        return states.get(player) == PackState.LOADED;
+    }
+
+    /** True when at least one player currently has a confirmed pack (loaded via delivery, or manually declared on). */
+    public boolean anyConfirmedPack() {
+        if (!settings.enabled() || built == null) {
+            return false;
+        }
+        if (settings.delivery() == Delivery.NONE) {
+            return manualLoaded.containsValue(Boolean.TRUE);
+        }
+        return states.containsValue(PackState.LOADED);
+    }
+
     /**
      * Whether this player hears the pack's sounds ({@code pack-sounds}) instead of the vanilla ones. With
-     * {@code delivery: none} Ironroost can't know, so it goes by {@code assume-loaded}.
+     * {@code delivery: none}, an explicit manual declaration wins; otherwise it goes by {@code assume-loaded}.
      */
     public boolean usesPackSounds(UUID player) {
         if (!settings.enabled() || built == null) {
             return false;
         }
         if (settings.delivery() == Delivery.NONE) {
+            if (player != null) {
+                Boolean declared = manualLoaded.get(player);
+                if (declared != null) {
+                    return declared;
+                }
+            }
             return settings.assumeLoaded();
         }
-        return states.get(player) == PackState.LOADED;
+        return player != null && states.get(player) == PackState.LOADED;
     }
 
     /**
@@ -413,7 +475,7 @@ public final class GunPackService {
             return false;
         }
         if (settings.delivery() == Delivery.NONE) {
-            return settings.assumeLoaded();
+            return settings.assumeLoaded() || manualLoaded.containsValue(Boolean.TRUE);
         }
         return states.containsValue(PackState.LOADED);
     }

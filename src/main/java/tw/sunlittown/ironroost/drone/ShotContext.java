@@ -5,6 +5,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.MemoryConfiguration;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.util.Vector;
 import tw.sunlittown.ironroost.combat.DamageResult;
 import tw.sunlittown.ironroost.drone.weapon.DroneShot;
 import tw.sunlittown.ironroost.target.Categorizer;
@@ -31,6 +32,9 @@ import java.util.random.RandomGenerator;
  */
 final class ShotContext implements DroneShot {
 
+    /** Steps a projectile takes from where it is seen to start to its real path. */
+    private static final int SEEN_JOIN_STEPS = 5;
+
     private final DronesCore core;
     private final PlayerDrones pilot;
     private final ActiveDrone drone;
@@ -41,6 +45,7 @@ final class ShotContext implements DroneShot {
     private final DroneSpend spend;
     private final long generation;
     private final DroneDamage.Source source;
+    private Vector seenOffset;
 
     ShotContext(DronesCore core, PlayerDrones pilot, ActiveDrone drone, DroneType type, ResolvedStats stats, Location muzzle,
                 List<LivingEntity> targets, DroneSpend spend) {
@@ -69,6 +74,23 @@ final class ShotContext implements DroneShot {
     public int level() { return drone.drone().level(); }
     public StatValues values() { return stats.values(); }
     public Location muzzle() { return muzzle.clone(); }
+
+    /** Where the shot is seen to start: the front of the drone's body, or the muzzle once it has none. */
+    private Location seenMuzzle() {
+        DroneBodies.Body body = drone.body();
+        Location front = body == null || !body.valid() ? null : body.front();
+        return front == null || !Flight.sameWorld(front, muzzle) ? muzzle : front;
+    }
+
+    @Override
+    public Location seenAt(Location at, int step) {
+        if (seenOffset == null) {
+            seenOffset = seenMuzzle().toVector().subtract(muzzle.toVector());
+        }
+        double left = 1 - (double) step / SEEN_JOIN_STEPS;
+        return left <= 0 ? at : at.clone().add(seenOffset.clone().multiply(left));
+    }
+
     public List<LivingEntity> targets() { return targets; }
     public RandomGenerator random() { return core.random(); }
 
@@ -190,11 +212,11 @@ final class ShotContext implements DroneShot {
     }
 
     public void shootEffect() {
-        core.platform().effects().shoot(type.effects(), type.file(), muzzle);
+        core.platform().effects().shoot(type.effects(), type.file(), seenMuzzle());
     }
 
     public void beam(LivingEntity target, boolean hit) {
-        core.platform().effects().beam(type.effects(), type.file(), muzzle, target, hit);
+        core.platform().effects().beam(type.effects(), type.file(), seenMuzzle(), target, hit);
     }
 
     public String damageType() { return type.damageType(); }

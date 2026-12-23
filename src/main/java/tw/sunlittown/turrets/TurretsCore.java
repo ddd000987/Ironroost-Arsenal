@@ -146,6 +146,7 @@ public final class TurretsCore {
     private Runnable stopAutosave = () -> { };
     private Runnable stopDisplays = () -> { };
     private Runnable stopUpkeep = () -> { };
+    private Runnable stopHeads = () -> { };
     private Runnable stopStorage = () -> { };
     private List<String> problems = List.of();
     private volatile List<String> reloadErrors = List.of();
@@ -593,6 +594,7 @@ public final class TurretsCore {
         ticker = new TurretTicker(platform, turrets, types, weapons, selector, hooks, random,
                 settings.scanIntervalTicks(), settings.idleScanIntervalTicks(), settings.removeWhenBlockMissing(),
                 this::blockMissing, clock, ownsClock, runtimes);
+        stopHeads = platform.repeat(heads::tick, 1); // before the ticker: a shot's kick counts from the next tick
         stopTicker = platform.repeat(ticker, 1);
         stopAutosave = platform.repeat(() -> {
             rules.tidy();
@@ -623,6 +625,7 @@ public final class TurretsCore {
         stopAutosave.run();
         stopDisplays.run();
         stopUpkeep.run();
+        stopHeads.run();
     }
 
     private void blockMissing(Turret t) {

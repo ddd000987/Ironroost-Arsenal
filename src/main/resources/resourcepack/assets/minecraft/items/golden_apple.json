@@ -1,0 +1,20 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "cases": [
+      {
+        "when": "ironroost:turret/healing",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/turret/healing"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "minecraft:item/golden_apple"
+    }
+  }
+}

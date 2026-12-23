@@ -29,9 +29,10 @@ class PackagingTest {
         }
     }
 
-    /** The text files under {@code root}: the resource pack's textures (PNG) are binary and have no names to look for. */
+    /** The text files under {@code root}: the resource pack's textures (PNG) and sounds (Ogg) are binary and have no names to look for. */
     static List<Path> textSources(String root) throws Exception {
-        return sources(root).stream().filter(f -> !f.getFileName().toString().endsWith(".png")).toList();
+        return sources(root).stream().filter(f -> !f.getFileName().toString().endsWith(".png")
+                && !f.getFileName().toString().endsWith(".ogg")).toList();
     }
 
     @Test

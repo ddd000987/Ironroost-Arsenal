@@ -184,6 +184,9 @@ guns:
   # explosion; chests and other blocks with contents never break; each gun file says whether and when the blocks
   # come back (explosion.block-damage.regenerate). Blocks waiting to come back are put back when the server stops.
   block-damage: false
+  # A short sound only the shooter hears when a shot hurts someone, hits the head or kills. Players without the resource
+  # pack hear vanilla sounds for it (an arrow hit, an experience orb). false = no such sounds for anyone
+  hit-sounds: true
   # The most gun projectiles in the air on the whole server at once (more shots wait); keeps the server fast
   max-projectiles-in-air: 200
   # How bullets hurt (every gun). A hit does (the gun's damage.base + its dropoff at the distance flown) x rate, where

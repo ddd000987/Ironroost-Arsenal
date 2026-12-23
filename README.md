@@ -379,7 +379,8 @@ the language files.
 ### `animations`: turning heads
 A "head" on top of the turret turns towards its target. Turning speed, idle turning, and how far the
 siege turret raises its head to fire. Turning this off removes the head. The head's item and size are
-`head` in `turrets/*.yml`.
+`head` in `turrets/*.yml`. The bundled heads of the resource pack stand on a base that only turns sideways, made for
+the `height` and `scale` in those files.
 
 ### `drones`: drones on this server
 Whether drones can be summoned here (`enabled`; players keep their drones on other servers either way), which worlds
@@ -395,8 +396,9 @@ sound. See [Drones](#drones).
 
 ### `guns`: hand-held weapons
 
-Guns on or off, friendly fire, explosions breaking blocks, the most slow projectiles in the air, how hits hurt by
-body part, repairs, holding two guns, how scopes zoom, and the resource pack. See [Guns](#guns).
+Guns on or off, friendly fire, the sound shooters hear on a hit (`hit-sounds`, on by default), explosions breaking
+blocks, the most slow projectiles in the air, how hits hurt by body part, repairs, holding two guns, how scopes zoom,
+and the resource pack. See [Guns](#guns).
 
 ### `menus.yml`
 For each menu page, each button's slot (`slot`, from 0, 9 per row), item (`material`), icons for
@@ -572,8 +574,16 @@ firing at 0 and is never destroyed; players repair it in the shop or with `/ir g
 
 ### The resource pack (gun models and sounds)
 
-Ironroost builds a resource pack with an original model for every bundled weapon and its own gun sound names
-(picked from vanilla sounds for now; the pack has no recordings of its own):
+The optional pack adds models for 16 handheld weapons, four turret heads and ten drones, plus original mono
+Vorbis effects. Use a vanilla client with the default `custom-model-data` mode. No client mod is required.
+The opt-in `item-model` mode leaves unit heads in their vanilla form and requires the pack for custom gun models.
+
+With manual installation and `delivery: none`, run `/ir gun pack manual on` after loading the pack each session
+to hear enhanced unit and hit cues. Use `/ir gun pack manual off` after removing it. This setting affects only you.
+The default `sounds: both` continues to let the installed pack select firearm sounds. For automatic delivery,
+keep `required: false` and use `sounds: per-player` to route sounds by the actual download result.
+
+The server writes the pack to
 `plugins/Ironroost/resourcepack/Ironroost-pack.zip`, made again on every start and `/ir reload`. The same pack is
 attached to each release as `Ironroost-pack-<version>.zip`.
 

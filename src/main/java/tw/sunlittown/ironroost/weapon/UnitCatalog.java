@@ -25,6 +25,7 @@ public final class UnitCatalog {
 
     private final long version;
     private final Map<String, WeaponDef> weapons;
+    private final Map<String, String> weaponByFile = new HashMap<>();
     private final Map<UnitKind, Map<String, UnitTypeDef>> types = new EnumMap<>(UnitKind.class);
     private final Map<Key, List<ResolvedStats>> stats = new HashMap<>();
 
@@ -35,6 +36,9 @@ public final class UnitCatalog {
             types.put(kind, new HashMap<>());
         }
         for (UnitTypeDef t : unitTypes) {
+            if (t.file() != null && t.weapon() != null) {
+                weaponByFile.putIfAbsent(t.file(), t.weapon().id());
+            }
             if (types.get(t.kind()).putIfAbsent(t.id(), t) != null) {
                 throw new IllegalArgumentException("two " + t.kind() + " types called " + t.id());
             }
@@ -53,6 +57,11 @@ public final class UnitCatalog {
     /** Counts up by one with every load that is put in use. */
     public long version() {
         return version;
+    }
+
+    /** Resolves the weapon used by a unit file without scanning the catalog on every shot. */
+    public String weaponIdForFile(String file) {
+        return weaponByFile.get(file);
     }
 
     public Map<String, WeaponDef> weapons() {

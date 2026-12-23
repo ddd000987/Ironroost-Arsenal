@@ -202,6 +202,10 @@ public final class GunListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onSlotChange(PlayerItemHeldEvent e) {
+        if (e.getPreviousSlot() == e.getNewSlot()) {
+            guns.inHand(e.getPlayer());
+            return;
+        }
         guns.slotChanged(e.getPlayer(), e.getNewSlot());
     }
 

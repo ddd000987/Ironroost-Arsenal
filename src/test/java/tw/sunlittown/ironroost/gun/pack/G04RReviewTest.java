@@ -153,7 +153,7 @@ class G04RReviewTest {
                 }
             }
         }
-        assertEquals(16, models - stateModels, "rifle, pistol, smg, shotgun, sniper, lmg, grenade, rocket launcher, and G07's eight weapons");
+        assertEquals(16 + 4 + 4 + 10, models - stateModels, "sixteen handheld models, four turret heads with a base each and ten drone bodies");
         assertEquals(37, stateModels, "G07b: four states for each of the nine guns that stay in the hand, sprint for the knife");
     }
 
@@ -185,6 +185,12 @@ class G04RReviewTest {
                 .getAsJsonObject().getAsJsonObject("display");
         for (String same : new String[] {"gui", "ground", "fixed"}) {
             assertEquals(parentDisplay.get(same), display.get(same), name + ": the " + same + " pose is the gun's own");
+        }
+        for (JsonObject hands : List.of(display, parentDisplay)) {
+            for (String view : List.of("firstperson", "thirdperson")) {
+                assertEquals(hands.get(view + "_righthand"), hands.get(view + "_lefthand"),
+                        name + ": the game itself mirrors the left hand's " + view + " pose, so both have the same numbers");
+            }
         }
         for (var pose : display.entrySet()) {
             JsonObject o = pose.getValue().getAsJsonObject();

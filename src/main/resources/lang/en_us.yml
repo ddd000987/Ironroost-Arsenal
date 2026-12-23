@@ -1232,6 +1232,7 @@ gun:
     repair: "<yellow>/<label> repair</yellow> <gray>repair the gun in your hand"
     ammo: "<yellow>/<label> ammo <player> <ammo> [amount]</yellow> <gray>give ammo items"
     pack: "<yellow>/<label> pack [status|rebuild]</yellow> <gray>the guns' resource pack: who has it, or build it again"
+    pack-manual: "<yellow>/<label> pack manual <on|off></yellow> <gray>tell the server whether you loaded the resource pack locally (this session)"
   list:
     none: "<gray>No guns are set up yet (add files to guns/)."
     header: "<gold>Guns (<count>):"
@@ -1298,6 +1299,11 @@ gun:
     fallback: "<gray>You're playing without the guns' resource pack: guns look like plain items and use vanilla sounds. Everything else works the same."
     switched-off: "<gray>The guns' resource pack is switched off (config.yml guns.resource-pack.enabled)."
     usage: "<red>Use: /<label> pack [status|rebuild]"
+    manual:
+      usage: "<red>Use: /<label> pack manual <on|off>"
+      delivery-not-none: "<red>Manual resource pack mode is only available when the server uses delivery: none."
+      "on": "<green>Manual resource pack mode on for this session: you will hear pack sounds for supported effects."
+      "off": "<yellow>Manual resource pack mode off for this session: you will hear vanilla fallback sounds."
     rebuilt: "<green>Resource pack rebuilt (SHA-1 <sha1>). Sent again to <count> player(s)."
     unchanged: "<gray>The resource pack is unchanged; nothing was sent again."
     delivery:

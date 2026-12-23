@@ -47,7 +47,7 @@ write down anything that feels wrong and what happened.
    - reloads (Q): it tips up and rolls towards P;
    - fires the magazine empty: it is held lower and canted;
    - each pose ends when the state ends, and there is no hand bob for P. Note whether any pose looks wrong (the poses
-     are first tries: the numbers are in `build-support/gun-assets/generate.py`, `STATE_POSES`).
+     are first tries: the numbers are in `build-support/gun-assets/generate.py`, `state_poses`).
 10. **Third person.** Q watches P do the same: P's arm pose changes a little in each state.
 11. **Without the pack.** Q (no pack) sprints and stops with a pistol: the hand bobs at every change (this is why the
     setting is off by default). Note how often it bothers.

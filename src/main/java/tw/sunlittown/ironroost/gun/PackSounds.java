@@ -37,7 +37,10 @@ public record PackSounds(Map<String, List<ShotEffects.Sound>> byEffect) {
             for (String effect : EFFECTS) {
                 String path = "effects." + effect + ".pack-sounds";
                 if (in.has(path)) {
-                    out.put(effect, ShotEffects.sounds(in, path));
+                    List<ShotEffects.Sound> sounds = ShotEffects.sounds(in, path);
+                    if (!sounds.isEmpty()) {
+                        out.put(effect, List.copyOf(sounds));
+                    }
                 }
             }
             return out.isEmpty() ? NONE : new PackSounds(out);

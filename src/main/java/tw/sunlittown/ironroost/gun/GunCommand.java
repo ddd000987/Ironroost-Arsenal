@@ -59,6 +59,10 @@ public final class GunCommand {
                 || s.hasPermission(GunRepair.PERM_REPAIR);
     }
 
+    private static boolean mayUseManualPack(CommandSender s) {
+        return s instanceof Player && (s.hasPermission(GunsCore.PERM_USE) || s.hasPermission(PERM_PACK));
+    }
+
     private void help(CommandSender s, String label) {
         lang().send(s, "gun.help.header");
         if (s.hasPermission(GunsCore.PERM_LIST)) {
@@ -79,15 +83,26 @@ public final class GunCommand {
         if (s.hasPermission(PERM_PACK)) {
             s.sendMessage(lang().get("gun.help.pack", "label", label));
         }
+        if (mayUseManualPack(s) && guns.pack().manualAllowed()) {
+            s.sendMessage(lang().get("gun.help.pack-manual", "label", label));
+        }
     }
 
-    /** {@code /ir gun pack [status|rebuild]} (plan 6.6). */
+    /** {@code /ir gun pack [status|rebuild|manual <on|off>]} (plan 6.6; P05/P06 manual routing). */
     private void pack(CommandSender s, String label, String[] args) {
-        if (!s.hasPermission(PERM_PACK)) {
-            lang().send(s, "command.no-permission");
+        String sub = args.length == 0 ? (s.hasPermission(PERM_PACK) ? "status" : "") : args[0].toLowerCase(Locale.ROOT);
+        if (sub.equals("manual")) {
+            packManual(s, label, args);
             return;
         }
-        String sub = args.length == 0 ? "status" : args[0].toLowerCase(Locale.ROOT);
+        if (!s.hasPermission(PERM_PACK)) {
+            if (sub.isEmpty() && mayUseManualPack(s) && guns.pack().manualAllowed()) {
+                lang().send(s, "gun.pack.manual.usage", "label", label);
+            } else {
+                lang().send(s, "command.no-permission");
+            }
+            return;
+        }
         var pack = guns.pack();
         switch (sub) {
             case "status" -> {
@@ -144,6 +159,41 @@ public final class GunCommand {
                 }
             }
             default -> lang().send(s, "gun.pack.usage", "label", label);
+        }
+    }
+
+    /** {@code /ir gun pack manual <on|off>}: self-only per-session declaration when {@code delivery: none}. */
+    private void packManual(CommandSender s, String label, String[] args) {
+        if (!(s instanceof Player p)) {
+            lang().send(s, "command.players-only");
+            return;
+        }
+        if (!s.hasPermission(GunsCore.PERM_USE) && !s.hasPermission(PERM_PACK)) {
+            lang().send(s, "command.no-permission");
+            return;
+        }
+        var pack = guns.pack();
+        if (!pack.settings().enabled()) {
+            lang().send(s, "gun.pack.switched-off");
+            return;
+        }
+        if (pack.settings().delivery() != tw.sunlittown.ironroost.gun.pack.Delivery.NONE) {
+            lang().send(s, "gun.pack.manual.delivery-not-none");
+            return;
+        }
+        if (args.length != 2) {
+            lang().send(s, "gun.pack.manual.usage", "label", label);
+            return;
+        }
+        String value = args[1].toLowerCase(Locale.ROOT);
+        if (value.equals("on")) {
+            pack.setManualLoaded(p.getUniqueId(), true);
+            lang().send(s, "gun.pack.manual.on");
+        } else if (value.equals("off")) {
+            pack.setManualLoaded(p.getUniqueId(), false);
+            lang().send(s, "gun.pack.manual.off");
+        } else {
+            lang().send(s, "gun.pack.manual.usage", "label", label);
         }
     }
 
@@ -283,12 +333,14 @@ public final class GunCommand {
     }
 
     public List<String> onTabComplete(CommandSender s, String[] args) {
+        boolean packAdmin = s.hasPermission(PERM_PACK);
+        boolean packManual = mayUseManualPack(s) && guns.pack().manualAllowed();
         if (args.length <= 1) {
             String typed = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
             List<String> out = new ArrayList<>();
             for (String sub : SUBCOMMANDS) {
                 if (sub.equals("give") && !s.hasPermission(GunsCore.PERM_GIVE) || sub.equals("list") && !s.hasPermission(GunsCore.PERM_LIST)
-                        || sub.equals("pack") && !s.hasPermission(PERM_PACK) || sub.equals("ammo") && !s.hasPermission(PERM_GIVE_AMMO)
+                        || sub.equals("pack") && !(packAdmin || packManual) || sub.equals("ammo") && !s.hasPermission(PERM_GIVE_AMMO)
                         || sub.equals("shop") && !s.hasPermission(GunShop.PERM_SHOP)
                         || sub.equals("repair") && !s.hasPermission(GunRepair.PERM_REPAIR)) {
                     continue;
@@ -299,9 +351,24 @@ public final class GunCommand {
             }
             return out;
         }
-        if (args[0].equalsIgnoreCase("pack") && s.hasPermission(PERM_PACK)) {
-            String typed = args[1].toLowerCase(Locale.ROOT);
-            return args.length == 2 ? List.of("status", "rebuild").stream().filter(x -> x.startsWith(typed)).toList() : List.of();
+        if (args[0].equalsIgnoreCase("pack") && (packAdmin || packManual)) {
+            if (args.length == 2) {
+                String typed = args[1].toLowerCase(Locale.ROOT);
+                List<String> subs = new ArrayList<>();
+                if (packAdmin) {
+                    subs.add("status");
+                    subs.add("rebuild");
+                }
+                if (packManual) {
+                    subs.add("manual");
+                }
+                return subs.stream().filter(x -> x.startsWith(typed)).toList();
+            }
+            if (args.length == 3 && args[1].equalsIgnoreCase("manual") && packManual) {
+                String typed = args[2].toLowerCase(Locale.ROOT);
+                return List.of("on", "off").stream().filter(x -> x.startsWith(typed)).toList();
+            }
+            return List.of();
         }
         if (args[0].equalsIgnoreCase("ammo") && s.hasPermission(PERM_GIVE_AMMO)) {
             String last = args[args.length - 1].toLowerCase(Locale.ROOT);

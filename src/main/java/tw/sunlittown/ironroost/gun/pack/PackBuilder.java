@@ -196,6 +196,12 @@ public final class PackBuilder {
                                ModelMode mode, List<PackModel> models, Set<String> muted) {
         List<String> warnings = new ArrayList<>();
         Map<String, byte[]> files = new TreeMap<>(builtIn);
+        // Explicit item-model mode leaves vanilla item definitions to the server owner.
+        if (mode == ModelMode.ITEM_MODEL) {
+            for (String base : List.of("crossbow", "dispenser", "golden_apple", "blue_ice", "player_head")) {
+                files.remove("assets/minecraft/items/" + base + ".json");
+            }
+        }
         files.putAll(overrides);
         files.remove("index.txt");
 

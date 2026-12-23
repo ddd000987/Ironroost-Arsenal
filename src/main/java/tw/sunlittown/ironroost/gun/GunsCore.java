@@ -65,6 +65,29 @@ public final class GunsCore {
             "marksman-rifle.yml"   // G07
     );
 
+    /** Bundled firearm ids eligible for subtle pack mechanism cues (equip and unmuted action fallbacks). */
+    public static final java.util.Set<String> BUNDLED_FIREARM_IDS = java.util.Set.of(
+            "rifle",
+            "pistol",
+            "smg",
+            "shotgun",
+            "sniper",
+            "lmg",
+            "rocket-launcher",
+            "revolver",
+            "marksman-rifle"
+    );
+
+    /** Subtle private pack-only equip cue for confirmed packed listeners. */
+    public static final tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue EQUIP_CUE =
+            new tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue("ironroost:mechanism.equip", 0.35f, 1.0f);
+    /** Packed action-open cue routed via {@code playUnmuted} when a bundled gun configures vanilla action-open without explicit pack-sounds. */
+    public static final tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue ACTION_OPEN_CUE =
+            new tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue("ironroost:mechanism.open", 0.5f, 1.0f);
+    /** Packed action-close cue routed via {@code playUnmuted} when a bundled gun configures vanilla action-close without explicit pack-sounds. */
+    public static final tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue ACTION_CLOSE_CUE =
+            new tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue("ironroost:mechanism.close", 0.5f, 1.0f);
+
     /** What a pressed key comes to: left to the server and the rest of the plugin, or taken by the gun. */
     public enum Input {
         PASS,
@@ -95,6 +118,7 @@ public final class GunsCore {
     private final GunScoping scoping;
     private final GunExplosions explosions;
     private final tw.sunlittown.ironroost.gun.pack.GunPackService pack;
+    private final tw.sunlittown.ironroost.gun.pack.PackSoundRouter soundRouter;
     private final GunShop shop = new GunShop(this);
     private final GunRepair repair = new GunRepair(this);
     private final GunMenus menus = new GunMenus(this);
@@ -116,6 +140,7 @@ public final class GunsCore {
         this.reloading = new GunReloading(this, new tw.sunlittown.ironroost.gun.reload.PlatformAmmoPouch(platform,
                 turrets.ammo(), turrets::money));
         this.pack = new tw.sunlittown.ironroost.gun.pack.GunPackService(platform, turrets::lang, clock::now);
+        this.soundRouter = new tw.sunlittown.ironroost.gun.pack.PackSoundRouter(platform, pack);
         this.scoping = new GunScoping(this);
         registerParts();
         registerHandlers();
@@ -240,6 +265,8 @@ public final class GunsCore {
     public GunScoping scoping() { return scoping; }
     /** Ironroost's resource pack for the guns (G04R). */
     public tw.sunlittown.ironroost.gun.pack.GunPackService pack() { return pack; }
+    /** Shared sound routing between resource-pack cues and vanilla fallbacks. */
+    public tw.sunlittown.ironroost.gun.pack.PackSoundRouter soundRouter() { return soundRouter; }
     public GunShop shop() { return shop; }
     public GunRepair repair() { return repair; }
     public GunMenus menus() { return menus; }
@@ -635,39 +662,61 @@ public final class GunsCore {
      * has no pack sounds) the vanilla sounds play the usual way, as one sound in the world.
      */
     public void sound(GunType type, String effect, org.bukkit.Location at, List<ShotEffects.Sound> vanilla) {
-        PackSounds ps = type.part(PackSounds.class);
+        PackSounds ps = type == null ? null : type.part(PackSounds.class);
         List<ShotEffects.Sound> packed = ps == null ? null : ps.of(effect);
-        if (packed != null && pack.bothSounds()) {
-            // both to everyone: a game without the pack doesn't know the pack sound, and the pack silences the vanilla
-            // one, so each player hears exactly one of them (plan 6.6; guns.resource-pack.sounds: both)
-            for (ShotEffects.Sound s : vanilla) {
-                platform.visuals().sound(at, s.name(), s.volume(), s.pitch());
-            }
-            for (ShotEffects.Sound s : packed) {
-                platform.visuals().sound(at, s.name(), s.volume(), s.pitch());
-            }
-            return;
-        }
-        if (packed == null || !pack.anyPackSounds()) {
-            for (ShotEffects.Sound s : vanilla) {
-                platform.visuals().sound(at, s.name(), s.volume(), s.pitch());
-            }
-            return;
-        }
-        for (Player p : platform.onlinePlayers()) {
-            org.bukkit.Location where = p.getLocation();
-            if (where == null || where.getWorld() != at.getWorld()) {
-                continue;
-            }
-            List<ShotEffects.Sound> chosen = pack.usesPackSounds(p.getUniqueId()) ? packed : vanilla;
-            double d2 = where.distanceSquared(at);
-            for (ShotEffects.Sound s : chosen) {
-                double range = 16 * Math.max(1.0, s.volume()); // how far the client hears a sound of this volume
-                if (d2 <= range * range) {
-                    p.playSound(at, s.name(), s.volume(), s.pitch());
-                }
+        if (packed == null && type != null) {
+            tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue mechanism = defaultActionPackSound(type, effect, vanilla);
+            if (mechanism != null) {
+                soundRouter.playUnmuted(at, toCues(vanilla), List.of(mechanism));
+                return;
             }
         }
+        soundRouter.play(at, toCues(vanilla), toCues(packed));
+    }
+
+    /** True for bundled firearm types (not melee, injection, or consumed throwables). */
+    static boolean isBundledFirearm(GunType type) {
+        return type != null
+                && BUNDLED_FIREARM_IDS.contains(type.id())
+                && !consumed(type)
+                && !MeleeSpec.of(type).enabled()
+                && !InjectionSpec.of(type).enabled();
+    }
+
+    /**
+     * Default packed action cue for bundled firearms that configure vanilla {@code effects.action-open.sounds} or
+     * {@code effects.action-close.sounds} without an explicit {@code pack-sounds} key (including explicit empty lists).
+     */
+    static tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue defaultActionPackSound(
+            GunType type, String effect, List<ShotEffects.Sound> vanilla) {
+        if (vanilla == null || vanilla.isEmpty() || !isBundledFirearm(type)) {
+            return null;
+        }
+        tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue cue;
+        if ("action-open".equals(effect)) {
+            cue = ACTION_OPEN_CUE;
+        } else if ("action-close".equals(effect)) {
+            cue = ACTION_CLOSE_CUE;
+        } else {
+            return null;
+        }
+        org.bukkit.configuration.ConfigurationSection cfg = type.settings();
+        String base = "effects." + effect;
+        if (cfg == null || !cfg.contains(base + ".sounds", true) || cfg.contains(base + ".pack-sounds", true)) {
+            return null;
+        }
+        return cue;
+    }
+
+    private static List<tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue> toCues(List<ShotEffects.Sound> sounds) {
+        if (sounds == null || sounds.isEmpty()) {
+            return List.of();
+        }
+        List<tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue> out = new ArrayList<>(sounds.size());
+        for (ShotEffects.Sound s : sounds) {
+            out.add(new tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue(s.name(), s.volume(), s.pitch()));
+        }
+        return out;
     }
 
     // ------------------------------------------------------------------ the gun in hand
@@ -1030,10 +1079,18 @@ public final class GunsCore {
 
     /** The player selects another hotbar slot: the gun before is written back, the new one (if any) taken in hand. */
     public void slotChanged(Player p, int newSlot) {
-        if (!running) {
+        if (!running || p == null) {
             return;
         }
-        inHandAt(p, newSlot);
+        GunHolder before = holders.get(p.getUniqueId());
+        UUID previousGunId = before != null && before.holding() ? before.gunId() : null;
+        int previousSlot = before != null && before.holding() ? before.slot() : -1;
+        Held held = inHandAt(p, newSlot);
+        if (held != null && settings.enabled() && !p.isDead() && p.getGameMode() != GameMode.SPECTATOR
+                && (previousSlot != held.slot() || !held.stack().gunId().equals(previousGunId))
+                && isBundledFirearm(held.type())) {
+            soundRouter.playPrivateConfirmed(p, EQUIP_CUE);
+        }
     }
 
     /**

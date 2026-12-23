@@ -328,6 +328,7 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
 ### `animations`：轉頭動畫
 砲塔上面有一個會轉向目標的「頭」。轉頭速度、沒目標時要不要慢慢轉、攻城砲塔射擊時抬多高。
 整個關掉的話砲塔上面就沒有頭。頭用什麼物品、多大在 `turrets/*.yml` 的 `head`。
+材質包內建的砲塔頭下面有一個只會左右轉的底盤，是依這些檔案預設的 `height` 和 `scale` 做的。
 
 ### `drones`：這台伺服器的無人機
 這台伺服器能不能叫出無人機（`enabled`；關掉時玩家的無人機在其他伺服器照常能用）、哪些世界可以放出無人機、
@@ -340,7 +341,8 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
 
 ### `guns`：手持武器
 
-槍械開關、友軍傷害、爆炸破壞方塊、空中慢速投射物上限、打到不同部位的傷害、修理、雙持、瞄準鏡怎麼放大，以及資源包。
+槍械開關、友軍傷害、射手打中時聽到的提示音（`hit-sounds`，預設開啟）、爆炸破壞方塊、空中慢速投射物上限、
+打到不同部位的傷害、修理、雙持、瞄準鏡怎麼放大，以及資源包。
 見[槍械](#槍械)。
 
 ### `menus.yml`
@@ -495,7 +497,16 @@ AX-50、MG34、RPG-7 和 Grenade。每個數值（傷害、射速、擴散、後
 
 ### 資源包（槍的模型和音效）
 
-Ironroost 會產生一個資源包，裡面有每把內建武器的原創模型和槍聲（目前是挑選過的原版音效，資源包沒有自己錄的聲音）：`plugins/Ironroost/resourcepack/Ironroost-pack.zip`，
+選用資源包包含 16 款手持武器、4 款砲塔頭部、10 款無人機模型和原創單聲道 Vorbis 音效。
+使用預設的 `custom-model-data` 模式即可，原版客戶端不需安裝模組。
+選用 `item-model` 模式時，砲塔和無人機保留原版外觀，槍械模型則需要資源包。
+
+伺服器使用 `delivery: none` 時，手動載入資源包的玩家每次登入後可輸入 `/ir gun pack manual on`，
+開啟砲塔、無人機與命中提示的專屬音效。移除資源包後用 `/ir gun pack manual off` 關閉，設定只影響自己。
+預設的 `sounds: both` 仍由客戶端資源包選擇槍聲。伺服器自動發送時，可搭配 `required: false` 和
+`sounds: per-player`，讓玩家自由拒絕，並依照實際載入結果分流。
+
+伺服器產生的資源包位於`plugins/Ironroost/resourcepack/Ironroost-pack.zip`，
 每次開服和 `/ir reload` 都會重新產生。每次發版也會附上同一個包 `Ironroost-pack-<版本>.zip`。
 
 **由玩家自己安裝。** 預設（`delivery: none`）Ironroost 不送資源包，也不開任何連接埠。把 zip 給玩家，玩家在 Minecraft 裡打開

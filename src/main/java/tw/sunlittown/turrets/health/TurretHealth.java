@@ -1,5 +1,6 @@
 package tw.sunlittown.turrets.health;
 
+import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -37,6 +38,9 @@ import java.util.random.RandomGenerator;
 public final class TurretHealth {
 
     public static final String KEY = "damage";
+    static final String DESTROY_SPARK_PARTICLE = "ELECTRIC_SPARK";
+    static final int DESTROY_SPARK_COUNT = 6;
+    static final double DESTROY_SPARK_SPREAD = 0.35;
 
     public enum Cause { PLAYER, PROJECTILE, EXPLOSION, OTHER }
 
@@ -258,8 +262,12 @@ public final class TurretHealth {
         service.forget(t);
         platform.worlds().setAir(pos);
         if (r.destroyEffect()) {
-            platform.visuals().blast(platform.worlds().muzzle(pos, 0.5), 1.5,
+            Location at = platform.worlds().muzzle(pos, 0.5);
+            platform.visuals().blast(at, 1.5,
                     new Visuals.BlastStyle("EXPLOSION", 1, r.destroySound(), 1f, 1f));
+            if (at != null) {
+                platform.visuals().particle(at, DESTROY_SPARK_PARTICLE, DESTROY_SPARK_COUNT, DESTROY_SPARK_SPREAD);
+            }
         }
         if (type != null && !gone && r.dropItem() && (r.dropChance() >= 1 || random.nextDouble() < r.dropChance())) {
             int level = r.keepLevel() ? t.level() : 1;

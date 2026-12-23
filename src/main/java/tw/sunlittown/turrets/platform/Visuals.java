@@ -49,7 +49,14 @@ public interface Visuals {
     void number(Location at, Component text, NumberStyle style, Collection<? extends Player> viewers);
 
     /** The turning part on top of a turret. */
-    record HeadStyle(String item, String itemModel, double height, float scale) {
+    record HeadStyle(String item, String itemModel, String customModelData, double height, float scale) {
+        public HeadStyle(String item, String itemModel, double height, float scale) {
+            this(item, itemModel, "", height, scale);
+        }
+
+        public HeadStyle {
+            customModelData = customModelData == null ? "" : customModelData;
+        }
     }
 
     /** Makes sure the turret's head is there and looks like this. */
@@ -57,6 +64,11 @@ public interface Visuals {
 
     /** Turns the head to face a direction over some ticks. */
     void aim(UUID turret, float yaw, float pitch, int turnTicks);
+
+    /** Turns the head to face a direction over some ticks, with an optional backward recoil offset in blocks. */
+    default void aim(UUID turret, float yaw, float pitch, int turnTicks, float recoil) {
+        aim(turret, yaw, pitch, turnTicks);
+    }
 
     void removeHead(UUID turret);
 

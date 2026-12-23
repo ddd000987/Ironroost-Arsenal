@@ -3,13 +3,18 @@ package tw.sunlittown.ironroost.gun;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import org.bukkit.Location;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tw.sunlittown.ironroost.IronroostCore;
 import tw.sunlittown.ironroost.gun.pack.PackBuilder;
+import tw.sunlittown.turrets.testkit.Mocks;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -28,9 +33,43 @@ class PackSoundsBothTest {
     @TempDir
     Path dir;
 
+    private final List<IronroostCore> started = new ArrayList<>();
+
+    @AfterEach
+    void stopCores() {
+        Throwable failure = null;
+        for (int i = started.size() - 1; i >= 0; i--) {
+            try {
+                started.get(i).stop();
+            } catch (Throwable t) {
+                if (failure == null) {
+                    failure = t;
+                } else {
+                    failure.addSuppressed(t);
+                }
+            }
+        }
+        started.clear();
+        if (failure instanceof RuntimeException e) {
+            throw e;
+        }
+        if (failure instanceof Error e) {
+            throw e;
+        }
+    }
+
+    private GunWorld start(String... resourcePack) {
+        return track(PackWorld.start(dir, resourcePack));
+    }
+
+    private GunWorld track(GunWorld w) {
+        started.add(w.core);
+        return w;
+    }
+
     @Test
     void bothSoundsPlayToEveryoneByDefaultEvenWithDeliveryNone() {
-        GunWorld w = PackWorld.start(dir, "delivery: none");
+        GunWorld w = start("delivery: none");
         assertTrue(w.guns().pack().bothSounds(), "sounds: both is the default");
         Mocks_ann ann = new Mocks_ann(w);
         w.platform.visuals.sounds.clear();
@@ -51,7 +90,7 @@ class PackSoundsBothTest {
 
     @Test
     void thePackSilencesExactlyTheBundledFallbacksAndAllAreRare() {
-        GunWorld w = PackWorld.start(dir, "delivery: none");
+        GunWorld w = start("delivery: none");
         Map<String, byte[]> files = w.guns().pack().built().entries();
         byte[] mute = files.get(PackBuilder.MUTE_FILE);
         assertNotNull(mute, "assets/minecraft/sounds.json is in the pack");
@@ -81,7 +120,7 @@ class PackSoundsBothTest {
 
     @Test
     void aCommonFallbackIsWarnedAbout() {
-        GunWorld w = PackWorldWith.gun(dir, "loud.yml", """
+        GunWorld w = track(PackWorldWith.gun(dir, "loud.yml", """
                 shoot:
                   mode: semi
                 reload:
@@ -90,21 +129,21 @@ class PackSoundsBothTest {
                   shoot:
                     sounds: ["entity.generic.explode 1 1"]
                     pack-sounds: ["ironroost:gun.rifle.shoot 1 1"]
-                """);
+                """));
         assertTrue(w.platform.warnings.stream().anyMatch(m -> m.contains("minecraft:entity.generic.explode")
                 && m.contains("hear both")), w.platform.warnings.toString());
     }
 
     @Test
     void perPlayerSoundsSilenceNothing() {
-        GunWorld w = PackWorld.start(dir, "delivery: none", "sounds: per-player");
+        GunWorld w = start("delivery: none", "sounds: per-player");
         assertFalse(w.guns().pack().bothSounds());
         assertNull(w.guns().pack().built().entries().get(PackBuilder.MUTE_FILE));
     }
 
     @Test
     void eachBundledGunHasItsOwnVanillaItemAndNoneIsAFeather() {
-        GunWorld w = PackWorld.start(dir, "delivery: none");
+        GunWorld w = start("delivery: none");
         Set<String> seen = new HashSet<>();
         for (String id : List.of("rifle", "pistol", "smg", "shotgun", "sniper", "lmg", "grenade", "rocket-launcher")) {
             String m = w.type(id).item().material();
@@ -115,9 +154,61 @@ class PackSoundsBothTest {
 
     @Test
     void theBundledFallbackSoundsAreTheRareOnes() {
-        GunWorld w = PackWorld.start(dir, "delivery: none");
+        GunWorld w = start("delivery: none");
         Set<String> used = GunsCore.fallbackSounds(w.guns().registry().all());
         assertEquals(new TreeSet<>(PackBuilder.RARE_FALLBACKS), used);
+    }
+
+    @Test
+    void emptyPackSoundsPlaysVanillaAndDoesNotMuteFallbackInBothMode() {
+        GunWorld w = track(PackWorldWith.only(dir, new String[] {"empty-pack.yml", """
+                shoot:
+                  mode: semi
+                reload:
+                  ammo: none
+                effects:
+                  shoot:
+                    sounds: ["entity.zombie.attack_iron_door 1 1"]
+                    pack-sounds: []
+                """}));
+        assertTrue(w.guns().pack().bothSounds());
+        assertEquals(Set.of(), GunsCore.fallbackSounds(w.guns().registry().all()));
+        assertNull(w.guns().pack().built().entries().get(PackBuilder.MUTE_FILE),
+                "empty pack-sounds must not mark its vanilla fallback for muting");
+        GunType gun = w.type("empty-pack");
+        w.platform.visuals.sounds.clear();
+        w.guns().sound(gun, "shoot", new Location(Mocks.WORLD, 1, 64, 1), gun.part(ShotEffects.class).shoot());
+        assertEquals(List.of("minecraft:entity.zombie.attack_iron_door"), w.platform.visuals.sounds);
+    }
+
+    @Test
+    void emptyPackSoundsDoesNotAddFallbackToGeneratedMuteFileAlongsidePackedGun() {
+        GunWorld w = track(PackWorldWith.only(dir,
+                new String[] {"empty-pack.yml", """
+                        shoot:
+                          mode: semi
+                        reload:
+                          ammo: none
+                        effects:
+                          shoot:
+                            sounds: ["entity.zombie.attack_iron_door 1 1"]
+                            pack-sounds: []
+                        """},
+                new String[] {"packed.yml", """
+                        shoot:
+                          mode: semi
+                        reload:
+                          ammo: none
+                        effects:
+                          shoot:
+                            sounds: ["entity.wither.shoot 1 1"]
+                            pack-sounds: ["ironroost:gun.rifle.shoot 1 1"]
+                        """}));
+        assertEquals(Set.of("minecraft:entity.wither.shoot"), GunsCore.fallbackSounds(w.guns().registry().all()));
+        byte[] mute = w.guns().pack().built().entries().get(PackBuilder.MUTE_FILE);
+        assertNotNull(mute);
+        JsonObject json = JsonParser.parseString(new String(mute, StandardCharsets.UTF_8)).getAsJsonObject();
+        assertEquals(Set.of("entity.wither.shoot"), json.keySet());
     }
 
     /** {@link PackWorld} with one extra gun file. */
@@ -130,6 +221,16 @@ class PackSoundsBothTest {
                 throw new java.io.UncheckedIOException(e);
             }
             return new GunWorld(dir, java.util.List.<String[]>of(new String[] {file, text}), true);
+        }
+
+        static GunWorld only(Path dir, String[]... guns) {
+            try {
+                Files.createDirectories(dir);
+                Files.writeString(dir.resolve("config.yml"), "config-version: 1\nguns:\n  resource-pack:\n    delivery: none\n");
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            return new GunWorld(dir, java.util.List.of(guns), false);
         }
     }
 }

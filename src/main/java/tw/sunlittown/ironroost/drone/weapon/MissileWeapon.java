@@ -105,7 +105,7 @@ abstract class MissileWeapon implements DroneWeapon {
             }
             at = next;
             if (trail != null && !trail.isBlank() && !trail.equalsIgnoreCase("NONE")) {
-                shot.visuals().particle(at, trail, 2, 0.05);
+                shot.visuals().particle(shot.seenAt(at, tick), trail, 2, 0.05);
             }
             UUID owner = shot.owner() == null ? null : shot.owner().getUniqueId();
             for (LivingEntity e : shot.nearby(at, hitRadius)) {

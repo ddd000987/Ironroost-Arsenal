@@ -2,6 +2,7 @@ package tw.sunlittown.ironroost.drone;
 
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -41,8 +42,10 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.random.RandomGenerator;
 
@@ -68,6 +71,19 @@ public final class DronesCore {
     public static final String PERM_TARGET_PLAYERS = "ironroost.drone.target.players";
     public static final String PERM_GROUP = "ironroost.drone.group.";
     public static final String PERM_BYPASS_LIMIT = "ironroost.drone.bypass.limit";
+
+    /** Bundled drone types that carry {@code ironroost:drone/<id>} custom model data on {@code PLAYER_HEAD} helmets. */
+    static final Set<String> BUNDLED_DRONE_MODELS = Set.of(
+            "faf_missile", "flamethrower", "healing", "laser", "lightning",
+            "machine_gun", "mortar", "rocket", "shield_generator", "teleport");
+
+    static final double LOW_HEALTH_SMOKE_RATIO = 0.25;
+    static final String LOW_HEALTH_SMOKE_PARTICLE = "SMOKE";
+    static final int LOW_HEALTH_SMOKE_COUNT = 2;
+    static final double LOW_HEALTH_SMOKE_SPREAD = 0.15;
+    static final String DESTROY_SPARK_PARTICLE = "ELECTRIC_SPARK";
+    static final int DESTROY_SPARK_COUNT = 6;
+    static final double DESTROY_SPARK_SPREAD = 0.35;
 
     private final Platform platform;
     private final TurretsCore turrets;
@@ -360,6 +376,7 @@ public final class DronesCore {
                 if (a != null) {
                     regenerate(s, a);
                     warn(s, a);
+                    lowHealthSmoke(s, a);
                 }
             } catch (RuntimeException e) {
                 platform.logger().warning("Error in the drone upkeep of " + s.name() + ": " + e);
@@ -396,6 +413,24 @@ public final class DronesCore {
             return; // only while it has nothing to shoot
         }
         a.drone().setDamageTaken(a.drone().damageTaken() - amount); // never below 0, so never above the maximum
+    }
+
+    private void lowHealthSmoke(PlayerDrones s, ActiveDrone a) {
+        if (a.dying() || !a.body().valid()) {
+            return;
+        }
+        Drone d = a.drone();
+        if (d.damageTaken() <= 0) {
+            return;
+        }
+        double max = maxHealth(s, d);
+        double health = d.health(max);
+        if (health > 0 && health < max * LOW_HEALTH_SMOKE_RATIO) {
+            Location at = a.body().middle();
+            if (at != null) {
+                platform.visuals().particle(at, LOW_HEALTH_SMOKE_PARTICLE, LOW_HEALTH_SMOKE_COUNT, LOW_HEALTH_SMOKE_SPREAD);
+            }
+        }
     }
 
     // ------------------------------------------------------------------ players arriving and leaving
@@ -648,7 +683,52 @@ public final class DronesCore {
     private DroneBodies.Look look(DroneType type, Player owner, PlayerDrones s, Drone d) {
         DroneType.Look l = type.look(s.group(), d.level());
         Component name = l.name().isBlank() ? null : Lang.parse(l.name(), "player", owner.getName(), "level", d.level());
-        return new DroneBodies.Look(l.headTexture(), l.headMaterial(), name);
+        String customModelData = resolveCustomModelData(type, s.group(), d.level(), l);
+        return new DroneBodies.Look(l.headTexture(), l.headMaterial(), name, customModelData);
+    }
+
+    static String resolveCustomModelData(DroneType type, String group, int level, DroneType.Look look) {
+        if (type == null || look == null) {
+            return "";
+        }
+        String explicit = explicitCustomModelData(type, group, level);
+        if (explicit != null) {
+            return explicit;
+        }
+        boolean isPlayerHead = (look.headTexture() != null && !look.headTexture().isBlank())
+                || look.headMaterial() == null || look.headMaterial().isBlank()
+                || "PLAYER_HEAD".equalsIgnoreCase(look.headMaterial().trim());
+        if (!isPlayerHead) {
+            return "";
+        }
+        String id = type.id() == null ? "" : type.id().toLowerCase(Locale.ROOT);
+        return BUNDLED_DRONE_MODELS.contains(id) ? "ironroost:drone/" + id : "";
+    }
+
+    private static String explicitCustomModelData(DroneType type, String group, int level) {
+        ConfigurationSection settings = type.def().settings();
+        if (settings == null) {
+            return null;
+        }
+        String value = null;
+        ConfigurationSection base = settings.getConfigurationSection("appearance");
+        if (base != null && base.contains("custom-model-data")) {
+            value = base.getString("custom-model-data", "");
+        }
+        String g = group == null ? ResolvedStats.DEFAULT_GROUP : group;
+        ConfigurationSection lv = DronePrices.levelsSection(settings, g);
+        if (lv == null && !ResolvedStats.DEFAULT_GROUP.equals(g)) {
+            lv = DronePrices.levelsSection(settings, ResolvedStats.DEFAULT_GROUP);
+        }
+        if (lv != null) {
+            for (int i = 1; i <= level; i++) {
+                ConfigurationSection a = lv.getConfigurationSection(i + ".appearance");
+                if (a != null && a.contains("custom-model-data")) {
+                    value = a.getString("custom-model-data", "");
+                }
+            }
+        }
+        return value;
     }
 
     /** The name of a drone type in this language ({@code drone-types.<id>.name}, else its id). */
@@ -963,8 +1043,12 @@ public final class DronesCore {
         if (s.active() == a) {
             DroneSettings.Feedback f = settings.feedback();
             if (f.destroyEffect()) { // looks and sounds only, like a destroyed turret: nothing really explodes
-                platform.visuals().blast(a.body().eye(), 1.5,
+                Location at = a.body().middle();
+                platform.visuals().blast(at, 1.5,
                         new Visuals.BlastStyle("EXPLOSION", 1, f.destroySound(), 1f, 1f));
+                if (at != null) {
+                    platform.visuals().particle(at, DESTROY_SPARK_PARTICLE, DESTROY_SPARK_COUNT, DESTROY_SPARK_SPREAD);
+                }
             }
             retract(s, null);
         }
@@ -1215,7 +1299,7 @@ public final class DronesCore {
             rest(shieldReady, a.drone().id(), clock.now() + Math.max(0, sh.stats().cooldownTicks()));
             DroneType type = type(a.drone().typeId());
             if (type != null) {
-                platform.effects().shoot(type.effects(), type.file(), a.body().eye());
+                platform.effects().shoot(type.effects(), type.file(), a.body().front());
             }
             lang().send(victim, "drone.shield.blocked", "percent", Long.toString(Math.round(sh.share() * 100)));
         }

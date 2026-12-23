@@ -14,8 +14,18 @@ import java.util.function.BiPredicate;
  */
 public interface DroneBodies {
 
-    /** How a drone looks. {@code headTexture} is a skin texture URL or empty; {@code material} is used without one. */
-    record Look(String headTexture, String material, Component name) {
+    /**
+     * How a drone looks. {@code headTexture} is a skin texture URL or empty; {@code material} is used without one;
+     * {@code customModelData} is an optional {@code custom_model_data} string applied when wearing {@code PLAYER_HEAD}.
+     */
+    record Look(String headTexture, String material, Component name, String customModelData) {
+        public Look(String headTexture, String material, Component name) {
+            this(headTexture, material, name, "");
+        }
+
+        public Look {
+            customModelData = customModelData == null ? "" : customModelData;
+        }
     }
 
     /** The plugin's mark on a body. */
@@ -29,6 +39,16 @@ public interface DroneBodies {
 
         /** The point it shoots from and looks from. */
         Location eye();
+
+        /** The middle of what players see of it, for effects on the drone itself. */
+        default Location middle() {
+            return eye();
+        }
+
+        /** Where its shots are seen to start. Only effects use this; hits and lines of sight start at {@link #eye}. */
+        default Location front() {
+            return eye();
+        }
 
         /** False once it is gone from the world (removed, its chunk unloaded …). */
         boolean valid();

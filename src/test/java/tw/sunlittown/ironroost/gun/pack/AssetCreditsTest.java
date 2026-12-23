@@ -1,27 +1,40 @@
 package tw.sunlittown.ironroost.gun.pack;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * G04R (plan 6.6, "素材與授權"): every file of the built-in resource pack is listed in CREDITS.md with where it came
- * from, the jar's file list matches the folder, and the pack ships no sound files of its own.
+ * Built-in resource pack validation: every file is listed in {@code index.txt} and {@code CREDITS.md},
+ * packaged audio under {@code assets/ironroost/sounds/} is mono Ogg Vorbis, {@code sounds.json} resolves
+ * {@code ironroost:} file entries to OGG while allowing vanilla {@code minecraft:} events, textures are valid
+ * PNGs, and unit item definitions map all 4 turret and 10 drone models with existing models and textures.
  */
 class AssetCreditsTest {
 
     static final Path ROOT = Path.of("src/main/resources/resourcepack");
+
+    private static final List<String> TURRET_IDS = List.of("burst", "healing", "slowness", "siege");
+    private static final List<String> DRONE_IDS = List.of(
+            "faf_missile", "flamethrower", "healing", "laser", "lightning",
+            "machine_gun", "mortar", "rocket", "shield_generator", "teleport");
 
     static List<String> files() throws Exception {
         try (Stream<Path> walk = Files.walk(ROOT)) {
@@ -56,14 +69,29 @@ class AssetCreditsTest {
     }
 
     @Test
-    void thePackShipsNoSoundFilesAndOnlyPngTextures() throws Exception {
+    void packagedAudioIsMonoOggVorbisAndOnlyPngTextures() throws Exception {
+        List<String> oggFiles = new ArrayList<>();
         for (String f : files()) {
-            String lower = f.toLowerCase();
-            assertFalse(lower.endsWith(".ogg") || lower.endsWith(".wav") || lower.endsWith(".mp3"),
-                    f + ": 1.1.0 only points at the player's own game sounds (plan 6.6)");
-            if (f.contains("/textures/")) {
-                assertTrue(lower.endsWith(".png"), f);
+            String lower = f.toLowerCase(Locale.ROOT);
+            assertFalse(lower.endsWith(".wav") || lower.endsWith(".mp3"),
+                    f + ": packaged audio must be mono Ogg Vorbis (.ogg), not wav/mp3");
+            if (lower.endsWith(".ogg")) {
+                assertTrue(f.startsWith("assets/ironroost/sounds/"),
+                        f + ": .ogg files must live under assets/ironroost/sounds/");
+                oggFiles.add(f);
             }
+            if (f.startsWith("assets/ironroost/sounds/")) {
+                assertTrue(lower.endsWith(".ogg"),
+                        f + ": only .ogg files are allowed under assets/ironroost/sounds/");
+            }
+            if (f.contains("/textures/")) {
+                assertTrue(lower.endsWith(".png") || lower.endsWith(".png.mcmeta")
+                        && Files.isRegularFile(ROOT.resolve(f.substring(0, f.length() - ".mcmeta".length()))), f);
+            }
+        }
+        assertFalse(oggFiles.isEmpty(), "expected packaged mono Ogg Vorbis files under assets/ironroost/sounds/");
+        for (String f : oggFiles) {
+            assertMonoOggVorbis(f, Files.readAllBytes(ROOT.resolve(f)));
         }
     }
 
@@ -84,14 +112,40 @@ class AssetCreditsTest {
     }
 
     @Test
-    void soundsOnlyPointAtSoundEvents() throws Exception {
+    void soundsResolveIronroostFilesToOggAndAllowVanillaEvents() throws Exception {
         JsonObject sounds = JsonParser.parseString(Files.readString(ROOT.resolve("assets/ironroost/sounds.json"),
                 StandardCharsets.UTF_8)).getAsJsonObject();
         for (var e : sounds.entrySet()) {
-            for (var s : e.getValue().getAsJsonObject().getAsJsonArray("sounds")) {
-                JsonObject o = s.getAsJsonObject();
-                assertEquals("event", o.get("type").getAsString(), e.getKey() + " plays a vanilla sound event, no file");
-                assertTrue(o.get("name").getAsString().startsWith("minecraft:"), e.getKey());
+            JsonArray entries = e.getValue().getAsJsonObject().getAsJsonArray("sounds");
+            assertNotNull(entries, e.getKey() + ": missing sounds array");
+            assertFalse(entries.isEmpty(), e.getKey() + ": empty sounds array");
+            for (JsonElement s : entries) {
+                String type;
+                String name;
+                if (s.isJsonPrimitive()) {
+                    type = "file";
+                    name = s.getAsString();
+                } else {
+                    JsonObject o = s.getAsJsonObject();
+                    type = o.has("type") ? o.get("type").getAsString() : "file";
+                    name = o.get("name").getAsString();
+                }
+                if ("event".equals(type)) {
+                    assertTrue(name.startsWith("minecraft:"),
+                            e.getKey() + ": event sound must reference a vanilla minecraft: event, got " + name);
+                } else if ("file".equals(type)) {
+                    assertTrue(name.startsWith("ironroost:"),
+                            e.getKey() + ": file sound must use the ironroost: namespace, got " + name);
+                    String soundPath = name.substring("ironroost:".length());
+                    assertFalse(soundPath.isBlank() || soundPath.startsWith("/") || soundPath.contains("..")
+                                    || soundPath.endsWith(".ogg"),
+                            e.getKey() + ": invalid ironroost sound path " + name);
+                    Path ogg = ROOT.resolve("assets/ironroost/sounds/" + soundPath + ".ogg");
+                    assertTrue(Files.isRegularFile(ogg),
+                            e.getKey() + ": missing OGG file assets/ironroost/sounds/" + soundPath + ".ogg");
+                } else {
+                    fail(e.getKey() + ": unsupported sound type '" + type + "'");
+                }
             }
         }
         for (String gun : List.of("rifle", "pistol", "smg", "shotgun", "sniper", "lmg")) {
@@ -102,8 +156,122 @@ class AssetCreditsTest {
     }
 
     @Test
+    void unitItemDefinitionsMapAllModelsWithExistingModelsAndTextures() throws Exception {
+        Map<String, Map<String, String>> expectedByItem = new LinkedHashMap<>();
+        expectedByItem.put("crossbow", Map.of("ironroost:turret/burst", "ironroost:item/turret/burst"));
+        expectedByItem.put("golden_apple", Map.of("ironroost:turret/healing", "ironroost:item/turret/healing"));
+        Map<String, String> onBlueIce = new LinkedHashMap<>(); // the slowness head and what every turret stands on
+        onBlueIce.put("ironroost:turret/slowness", "ironroost:item/turret/slowness");
+        for (String id : TURRET_IDS) {
+            onBlueIce.put("ironroost:turret/" + id + "_base", "ironroost:item/turret/" + id + "_base");
+        }
+        expectedByItem.put("blue_ice", onBlueIce);
+        expectedByItem.put("dispenser", Map.of("ironroost:turret/siege", "ironroost:item/turret/siege"));
+
+        Map<String, String> expectedDrones = new LinkedHashMap<>();
+        for (String id : DRONE_IDS) {
+            expectedDrones.put("ironroost:drone/" + id, "ironroost:item/drone/" + id);
+        }
+        expectedByItem.put("player_head", expectedDrones);
+
+        Map<String, String> allMapped = new LinkedHashMap<>();
+        for (var entry : expectedByItem.entrySet()) {
+            String rel = "assets/minecraft/items/" + entry.getKey() + ".json";
+            Path file = ROOT.resolve(rel);
+            assertTrue(Files.isRegularFile(file), "missing item definition: " + rel);
+
+            JsonObject root = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
+            JsonObject model = root.getAsJsonObject("model");
+            assertNotNull(model, rel + ": missing model object");
+            assertTrue(isMinecraftId(model.get("type").getAsString(), "select"),
+                    rel + ": model.type must be minecraft:select");
+            assertTrue(isMinecraftId(model.get("property").getAsString(), "custom_model_data"),
+                    rel + ": model.property must be minecraft:custom_model_data");
+            if (model.has("index")) {
+                assertEquals(0, model.get("index").getAsInt(), rel + ": custom_model_data index must be 0");
+            }
+
+            JsonElement fallbackEl = model.get("fallback");
+            assertNotNull(fallbackEl, rel + ": select must define a fallback");
+            assertTrue(fallbackEl.isJsonObject(), rel + ": fallback must be a JSON object");
+            JsonObject fallback = fallbackEl.getAsJsonObject();
+            assertTrue(fallback.has("type") && !fallback.get("type").getAsString().isBlank(),
+                    rel + ": fallback must have a non-blank type");
+
+            JsonArray cases = model.getAsJsonArray("cases");
+            assertNotNull(cases, rel + ": missing cases array");
+            Map<String, String> actualCases = new LinkedHashMap<>();
+            for (JsonElement caseEl : cases) {
+                JsonObject c = caseEl.getAsJsonObject();
+                JsonObject target = c.getAsJsonObject("model");
+                assertNotNull(target, rel + ": case missing model object");
+                assertTrue(isMinecraftId(target.get("type").getAsString(), "model"),
+                        rel + ": case model.type must be minecraft:model");
+                String targetModel = target.get("model").getAsString();
+
+                JsonElement whenEl = c.get("when");
+                assertNotNull(whenEl, rel + ": case missing when");
+                if (whenEl.isJsonArray()) {
+                    for (JsonElement keyEl : whenEl.getAsJsonArray()) {
+                        String key = keyEl.getAsString();
+                        assertNull(actualCases.put(key, targetModel), rel + ": duplicate case key " + key);
+                    }
+                } else {
+                    String key = whenEl.getAsString();
+                    assertNull(actualCases.put(key, targetModel), rel + ": duplicate case key " + key);
+                }
+            }
+            assertEquals(entry.getValue(), actualCases, rel + ": custom_model_data cases mismatch");
+            allMapped.putAll(actualCases);
+        }
+
+        assertEquals(18, allMapped.size(), "expected 4 turret, 4 turret base and 10 drone custom_model_data keys");
+        for (String id : TURRET_IDS) {
+            assertUnitModelAndTexture("turret", id);
+        }
+        for (String id : DRONE_IDS) {
+            assertUnitModelAndTexture("drone", id);
+        }
+    }
+
+    @Test
     void theAssetGeneratorIsInTheRepository() {
         assertTrue(Files.isRegularFile(Path.of("build-support/gun-assets/generate.py")),
                 "CREDITS.md says the models and textures come from this script");
+    }
+
+    private static void assertMonoOggVorbis(String file, byte[] b) {
+        assertTrue(b.length >= 27, file + ": truncated Ogg page header");
+        assertEquals("OggS", new String(b, 0, 4, StandardCharsets.US_ASCII), file + ": missing OggS capture pattern");
+        assertEquals(0, b[4], file + ": unsupported Ogg stream version");
+        assertTrue((b[5] & 0x02) != 0, file + ": first Ogg page must set BOS flag");
+        int pageSegments = b[26] & 0xFF;
+        assertTrue(pageSegments > 0, file + ": Ogg page has no segments");
+        int vorbisOffset = 27 + pageSegments;
+        assertTrue(b.length >= vorbisOffset + 30, file + ": truncated Vorbis identification header");
+        assertEquals(1, b[vorbisOffset] & 0xFF, file + ": first packet must be Vorbis identification header");
+        assertEquals("vorbis", new String(b, vorbisOffset + 1, 6, StandardCharsets.US_ASCII),
+                file + ": missing Vorbis header signature");
+        ByteBuffer vorbis = ByteBuffer.wrap(b, vorbisOffset + 7, 9).order(ByteOrder.LITTLE_ENDIAN);
+        assertEquals(0, vorbis.getInt(), file + ": unsupported Vorbis version");
+        int channels = vorbis.get() & 0xFF;
+        assertEquals(1, channels, file + ": packaged sound must be mono (1 channel)");
+        long sampleRate = Integer.toUnsignedLong(vorbis.getInt());
+        assertTrue(sampleRate > 0, file + ": invalid Vorbis sample rate");
+    }
+
+    private static void assertUnitModelAndTexture(String kind, String id) throws Exception {
+        String modelRel = "assets/ironroost/models/item/" + kind + "/" + id + ".json";
+        Path modelFile = ROOT.resolve(modelRel);
+        assertTrue(Files.isRegularFile(modelFile), "missing unit model: " + modelRel);
+        assertTrue(JsonParser.parseString(Files.readString(modelFile, StandardCharsets.UTF_8)).isJsonObject(),
+                modelRel + ": model must be a JSON object");
+
+        String textureRel = "assets/ironroost/textures/item/" + kind + "/" + id + ".png";
+        assertTrue(Files.isRegularFile(ROOT.resolve(textureRel)), "missing unit texture: " + textureRel);
+    }
+
+    private static boolean isMinecraftId(String value, String name) {
+        return name.equals(value) || ("minecraft:" + name).equals(value);
     }
 }

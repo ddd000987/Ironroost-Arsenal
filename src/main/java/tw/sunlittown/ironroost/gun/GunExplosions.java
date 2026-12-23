@@ -458,6 +458,8 @@ public final class GunExplosions {
         for (ShotEffects.Particle p : ex.particles()) {
             core.platform().visuals().particle(where, p.name(), p.count(), p.spread());
         }
+        double accentDamage = ex.damage() > 0 ? ex.damage() : shot.damage().base();
+        GunVisualEffects.explosionAccent(GunVisualEffects.emitter(core.platform().visuals()), where, ex, accentDamage);
         if (type != null) {
             core.sound(type, "explode", where, ex.explodeSounds());
         } else {

@@ -28,6 +28,12 @@ class G04ReviewTest {
 
     @TempDir
     Path dir;
+    private GunWorld active;
+
+    @org.junit.jupiter.api.AfterEach
+    void stopCore() {
+        if (active != null) active.core.stop();
+    }
 
     /**
      * Paper calls PluginDisableEvent before it switches the plugin off, so PacketEvents still says it is enabled there.
@@ -37,6 +43,7 @@ class G04ReviewTest {
     @Test
     void packetEventsInItsDisableEventEndsTheZoomsAndIsNotPickedAgain() {
         ShotWorld s = new ShotWorld(dir);
+        active = s.w;
         s.w.port().packetEvents = true;
         s.w.core.turrets().reload();
         assertEquals(ZoomMethod.PACKETEVENTS, s.w.guns().scoping().method());
@@ -75,6 +82,7 @@ class G04ReviewTest {
     @Test
     void theBundledPackIsAValid264PackWithEachGunsVanillaItemAsFallback() throws Exception {
         GunWorld w = PackWorld.start(dir, "delivery: none");
+        active = w;
         PackBuilder.Result built = w.guns().pack().built();
         String dump = System.getProperty("ironroost.dumpPack");
         if (dump != null && !dump.isBlank()) {
@@ -94,6 +102,12 @@ class G04ReviewTest {
         int definitions = 0;
         for (String path : files.keySet()) {
             if (!path.startsWith("assets/minecraft/items/")) {
+                continue;
+            }
+            // The unit selectors have special vanilla fallbacks, checked separately by AssetCreditsTest.
+            if (List.of("assets/minecraft/items/crossbow.json", "assets/minecraft/items/dispenser.json",
+                    "assets/minecraft/items/golden_apple.json", "assets/minecraft/items/blue_ice.json",
+                    "assets/minecraft/items/player_head.json").contains(path)) {
                 continue;
             }
             definitions++;

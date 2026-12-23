@@ -22,6 +22,7 @@ import org.bukkit.entity.TextDisplay;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.components.CustomModelDataComponent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
@@ -34,6 +35,7 @@ import org.joml.Vector3f;
 import tw.sunlittown.turrets.model.BlockPos;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -50,6 +52,9 @@ final class BukkitVisuals implements EntityActions, Visuals {
     private final NamespacedKey headKey;
     private final Map<UUID, UUID> heads = new ConcurrentHashMap<>();
     private final Map<UUID, HeadStyle> headStyles = new ConcurrentHashMap<>();
+    /** The part of a bundled head that stands on the block and only turns sideways. */
+    private final Map<UUID, UUID> bases = new ConcurrentHashMap<>();
+    private final Map<UUID, Float> baseYaws = new ConcurrentHashMap<>();
     private final Set<UUID> temporary = ConcurrentHashMap.newKeySet();
     private final Set<String> warned = ConcurrentHashMap.newKeySet();
 
@@ -222,23 +227,50 @@ final class BukkitVisuals implements EntityActions, Visuals {
     }
 
     private ItemStack item(String material, String itemModel) {
+        return item(material, itemModel, "");
+    }
+
+    private ItemStack item(String material, String itemModel, String customModelData) {
         Material m = material == null ? null : Material.matchMaterial(material.trim());
+        boolean fallback = false;
         if (m == null || !m.isItem() || m.isAir()) {
             if (material != null && !material.equalsIgnoreCase("NONE")) {
                 warnOnce("item " + material, "Item '" + material + "' doesn't exist, using STONE");
             }
             m = Material.STONE;
+            fallback = true;
         }
         ItemStack item = new ItemStack(m);
-        if (itemModel != null && !itemModel.isBlank()) {
-            NamespacedKey key = NamespacedKey.fromString(itemModel.trim().toLowerCase(Locale.ROOT));
+        String cmd = fallback ? "" : customModelData;
+        if ((itemModel != null && !itemModel.isBlank()) || (cmd != null && !cmd.isBlank())) {
             ItemMeta meta = item.getItemMeta();
-            if (key != null && meta != null) {
-                meta.setItemModel(key);
+            if (applyItemLook(meta, itemModel, cmd)) {
                 item.setItemMeta(meta);
             }
         }
         return item;
+    }
+
+    /** Applies an explicit {@code item_model} override or else a {@code custom_model_data} string to item meta. */
+    static boolean applyItemLook(ItemMeta meta, String itemModel, String customModelData) {
+        if (meta == null) {
+            return false;
+        }
+        if (itemModel != null && !itemModel.isBlank()) {
+            NamespacedKey key = NamespacedKey.fromString(itemModel.trim().toLowerCase(Locale.ROOT));
+            if (key != null) {
+                meta.setItemModel(key);
+                return true;
+            }
+            return false;
+        }
+        if (customModelData != null && !customModelData.isBlank()) {
+            CustomModelDataComponent cmd = meta.getCustomModelDataComponent();
+            cmd.setStrings(List.of(customModelData.trim()));
+            meta.setCustomModelDataComponent(cmd);
+            return true;
+        }
+        return false;
     }
 
     @Override
@@ -393,15 +425,33 @@ final class BukkitVisuals implements EntityActions, Visuals {
         }, style.lifetimeTicks() + 1L);
     }
 
+    /** The bundled heads (custom model data) that have a base in the pack, under the same name with {@code _base}. */
+    static final Set<String> HEADS_WITH_BASE = Set.of("ironroost:turret/burst", "ironroost:turret/siege",
+            "ironroost:turret/healing", "ironroost:turret/slowness");
+    static final String BASE_ITEM = "BLUE_ICE";
+    /**
+     * Players without the pack would see the base's plain item, so it is shown this small and this far down (both as
+     * shares of the head's scale), inside the turret's own block. The base models undo both
+     * (build-support/gun-assets/units.py).
+     */
+    static final float BASE_SCALE = 0.25f;
+    static final float BASE_DROP = 1.2f;
+    /** Turns smaller than this many degrees aren't sent for the base. */
+    static final float BASE_MIN_TURN = 0.5f;
+
     private ItemDisplay headEntity(UUID turret) {
-        UUID id = heads.get(turret);
+        return display(heads.get(turret));
+    }
+
+    private static ItemDisplay display(UUID id) {
         Entity e = id == null ? null : Bukkit.getEntity(id);
         return e instanceof ItemDisplay d && d.isValid() ? d : null;
     }
 
     @Override
     public void head(UUID turret, BlockPos pos, HeadStyle style) {
-        if (headEntity(turret) != null && style.equals(headStyles.get(turret))) {
+        if (headEntity(turret) != null && style.equals(headStyles.get(turret))
+                && (!hasBase(style) || display(bases.get(turret)) != null)) {
             return;
         }
         removeHead(turret);
@@ -410,7 +460,12 @@ final class BukkitVisuals implements EntityActions, Visuals {
             return;
         }
         Location at = new Location(w, pos.x() + 0.5, pos.y() + style.height(), pos.z() + 0.5);
-        ItemStack stack = item(style.item(), style.itemModel());
+        showHead(turret, at, style, item(style.item(), style.itemModel(), style.customModelData()),
+                hasBase(style) ? item(BASE_ITEM, "", style.customModelData() + "_base") : null);
+    }
+
+    void showHead(UUID turret, Location at, HeadStyle style, ItemStack stack, ItemStack baseStack) {
+        World w = at.getWorld();
         ItemDisplay made = w.spawn(at, ItemDisplay.class, d -> {
             d.setPersistent(false);
             d.setItemStack(stack);
@@ -421,24 +476,82 @@ final class BukkitVisuals implements EntityActions, Visuals {
         });
         heads.put(turret, made.getUniqueId());
         headStyles.put(turret, style);
+        if (baseStack != null) {
+            ItemDisplay base = w.spawn(at, ItemDisplay.class, d -> {
+                d.setPersistent(false);
+                d.setItemStack(baseStack);
+                d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
+                d.setBillboard(Display.Billboard.FIXED);
+                d.getPersistentDataContainer().set(headKey, PersistentDataType.STRING, turret.toString());
+                d.setTransformation(baseTransformation(0f, style.scale()));
+            });
+            bases.put(turret, base.getUniqueId());
+            baseYaws.put(turret, 0f);
+        }
+    }
+
+    /** True for a bundled head whose base's plain item ends up inside the turret's block, where nobody sees it. */
+    static boolean hasBase(HeadStyle style) {
+        double at = style.height() - BASE_DROP * style.scale();
+        return (style.itemModel() == null || style.itemModel().isBlank())
+                && HEADS_WITH_BASE.contains(style.customModelData()) && at >= 0.1 && at <= 0.9;
+    }
+
+    static Transformation baseTransformation(float yaw, float scale) {
+        return new Transformation(new Vector3f(0f, -BASE_DROP * scale, 0f),
+                new Quaternionf().rotateY((float) Math.toRadians(-yaw)), new Vector3f(BASE_SCALE * scale), new Quaternionf());
+    }
+
+    private void turnBase(UUID turret, float yaw, float scale, int turnTicks) {
+        Float before = baseYaws.get(turret);
+        if (before != null && Math.abs(yaw - before) < BASE_MIN_TURN) {
+            return; // recoil and shots at a target that stands still don't move it
+        }
+        ItemDisplay base = display(bases.get(turret));
+        if (base == null) {
+            return;
+        }
+        baseYaws.put(turret, yaw);
+        base.setInterpolationDelay(0);
+        base.setInterpolationDuration(turnTicks);
+        base.setTransformation(baseTransformation(yaw, scale));
+    }
+
+    static Transformation headTransformation(float yaw, float pitch, float scale, float recoil) {
+        Quaternionf rot = new Quaternionf().rotateY((float) Math.toRadians(-yaw)).rotateX((float) Math.toRadians(pitch));
+        float clampedRecoil = Math.max(0f, Math.min(recoil, 0.25f));
+        Vector3f translation = clampedRecoil > 0f
+                ? rot.transform(new Vector3f(0f, 0f, -clampedRecoil))
+                : new Vector3f();
+        return new Transformation(translation, rot, new Vector3f(scale), new Quaternionf());
     }
 
     @Override
     public void aim(UUID turret, float yaw, float pitch, int turnTicks) {
+        aim(turret, yaw, pitch, turnTicks, 0f);
+    }
+
+    @Override
+    public void aim(UUID turret, float yaw, float pitch, int turnTicks, float recoil) {
         ItemDisplay d = headEntity(turret);
         HeadStyle style = headStyles.get(turret);
         if (d == null || style == null) {
             return;
         }
-        Quaternionf rot = new Quaternionf().rotateY((float) Math.toRadians(-yaw)).rotateX((float) Math.toRadians(pitch));
         d.setInterpolationDelay(0);
         d.setInterpolationDuration(Math.max(0, turnTicks));
-        d.setTransformation(new Transformation(new Vector3f(), rot, new Vector3f(style.scale()), new Quaternionf()));
+        d.setTransformation(headTransformation(yaw, pitch, style.scale(), recoil));
+        turnBase(turret, yaw, style.scale(), Math.max(0, turnTicks));
     }
 
     @Override
     public void removeHead(UUID turret) {
         ItemDisplay d = headEntity(turret);
+        ItemDisplay base = display(bases.remove(turret));
+        baseYaws.remove(turret);
+        if (base != null) {
+            base.remove();
+        }
         heads.remove(turret);
         headStyles.remove(turret);
         if (d != null) {

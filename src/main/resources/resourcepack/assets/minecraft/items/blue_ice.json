@@ -1,0 +1,48 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "cases": [
+      {
+        "when": "ironroost:turret/burst_base",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/turret/burst_base"
+        }
+      },
+      {
+        "when": "ironroost:turret/siege_base",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/turret/siege_base"
+        }
+      },
+      {
+        "when": "ironroost:turret/healing_base",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/turret/healing_base"
+        }
+      },
+      {
+        "when": "ironroost:turret/slowness",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/turret/slowness"
+        }
+      },
+      {
+        "when": "ironroost:turret/slowness_base",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/turret/slowness_base"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "minecraft:block/blue_ice"
+    }
+  }
+}

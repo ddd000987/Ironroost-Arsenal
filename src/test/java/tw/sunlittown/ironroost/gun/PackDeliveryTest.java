@@ -2,6 +2,7 @@ package tw.sunlittown.ironroost.gun;
 
 import net.kyori.adventure.resource.ResourcePackInfo;
 import net.kyori.adventure.resource.ResourcePackRequest;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tw.sunlittown.ironroost.IronroostCore;
@@ -14,6 +15,7 @@ import tw.sunlittown.turrets.testkit.Mocks;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.SplittableRandom;
@@ -26,11 +28,54 @@ class PackDeliveryTest {
     @TempDir
     Path dir;
 
+    private final List<IronroostCore> started = new ArrayList<>();
+
     static final String URL = "https://files.example.com/Ironroost-pack.zip";
+
+    @AfterEach
+    void stopCores() {
+        Throwable failure = null;
+        for (int i = started.size() - 1; i >= 0; i--) {
+            try {
+                started.get(i).stop();
+            } catch (Throwable t) {
+                if (failure == null) {
+                    failure = t;
+                } else {
+                    failure.addSuppressed(t);
+                }
+            }
+        }
+        started.clear();
+        if (failure instanceof RuntimeException e) {
+            throw e;
+        }
+        if (failure instanceof Error e) {
+            throw e;
+        }
+    }
+
+    private GunWorld start(String... resourcePack) {
+        return track(PackWorld.start(dir, resourcePack));
+    }
+
+    private GunWorld start(boolean opensPorts, String... resourcePack) {
+        return track(PackWorld.start(dir, opensPorts, resourcePack));
+    }
+
+    private GunWorld track(GunWorld w) {
+        started.add(w.core);
+        return w;
+    }
+
+    private IronroostCore track(IronroostCore core) {
+        started.add(core);
+        return core;
+    }
 
     @Test
     void thePackIsBuiltInThePluginFolderOnStart() throws Exception {
-        GunWorld w = PackWorld.start(dir, "delivery: none");
+        GunWorld w = start("delivery: none");
         Path zip = dir.resolve("resourcepack").resolve(PackBuilder.ZIP_NAME);
         assertTrue(Files.isRegularFile(zip));
         GunPackService pack = w.guns().pack();
@@ -39,7 +84,7 @@ class PackDeliveryTest {
         assertEquals(16, pack.built().models().size(), "the eight guns of G02 to G05 and the eight weapons of G07 are bundled, each with its model");
         w.core.stop();
         long written = Files.getLastModifiedTime(zip).toMillis();
-        IronroostCore again = new IronroostCore(w.platform, new SplittableRandom(1));
+        IronroostCore again = track(new IronroostCore(w.platform, new SplittableRandom(1)));
         again.start();
         assertEquals(pack.built().sha1Hex(), again.guns().pack().built().sha1Hex(), "a restart gives the same SHA-1: no new download");
         assertEquals(written, Files.getLastModifiedTime(zip).toMillis(), "and the file is not rewritten");
@@ -48,7 +93,7 @@ class PackDeliveryTest {
 
     @Test
     void urlDeliverySendsTheOwnersAddressAfterTheDelay() {
-        GunWorld w = PackWorld.start(dir, "delivery: url", "url: " + URL, "send-delay-ticks: 5");
+        GunWorld w = start("delivery: url", "url: " + URL, "send-delay-ticks: 5");
         Mocks.TestPlayer ann = PackWorld.join(w, "Ann", "play.example.com");
         w.ticks(4);
         assertEquals(List.of(), PackWorld.sent(ann), "not before the delay");
@@ -71,7 +116,7 @@ class PackDeliveryTest {
 
     @Test
     void requiredIsPassedToTheClient() {
-        GunWorld w = PackWorld.start(dir, "delivery: url", "url: " + URL, "required: true", "send-delay-ticks: 0");
+        GunWorld w = start("delivery: url", "url: " + URL, "required: true", "send-delay-ticks: 0");
         Mocks.TestPlayer ann = PackWorld.join(w, "Ann", null);
         w.tick();
         assertTrue(PackWorld.sent(ann).get(0).required());
@@ -79,7 +124,7 @@ class PackDeliveryTest {
 
     @Test
     void urlDeliveryWithoutAnAddressSendsNothingAndSaysSo() {
-        GunWorld w = PackWorld.start(dir, "delivery: url", "url: \"\"", "send-delay-ticks: 0");
+        GunWorld w = start("delivery: url", "url: \"\"", "send-delay-ticks: 0");
         assertTrue(w.core.turrets().problems().stream().anyMatch(p -> p.contains("guns.resource-pack.url")),
                 w.core.turrets().problems().toString());
         Mocks.TestPlayer ann = PackWorld.join(w, "Ann", null);
@@ -89,7 +134,7 @@ class PackDeliveryTest {
 
     @Test
     void noneDeliverySendsNothing() {
-        GunWorld w = PackWorld.start(dir, "delivery: none", "send-delay-ticks: 0");
+        GunWorld w = start("delivery: none", "send-delay-ticks: 0");
         Mocks.TestPlayer ann = PackWorld.join(w, "Ann", "play.example.com");
         w.ticks(3);
         assertEquals(List.of(), PackWorld.sent(ann));
@@ -101,20 +146,30 @@ class PackDeliveryTest {
     void theShippedDefaultSendsNothingAndOpensNoPort() throws Exception {
         assertEquals(Delivery.NONE, tw.sunlittown.ironroost.gun.pack.PackSettings.defaults().delivery(),
                 "a public plugin must not open a port on a stranger's server by itself (plan 6.6, 14)");
+        assertFalse(tw.sunlittown.ironroost.gun.pack.PackSettings.defaults().assumeLoaded());
+        assertEquals(tw.sunlittown.ironroost.gun.pack.PackSettings.SoundMode.BOTH,
+                tw.sunlittown.ironroost.gun.pack.PackSettings.defaults().sounds());
         org.bukkit.configuration.file.YamlConfiguration shipped = new org.bukkit.configuration.file.YamlConfiguration();
         try (var in = getClass().getClassLoader().getResourceAsStream("config.yml")) {
             shipped.loadFromString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
         }
         assertEquals("none", shipped.getString("guns.resource-pack.delivery"), "config.yml ships delivery: none");
+        assertEquals("both", shipped.getString("guns.resource-pack.sounds"), "config.yml ships sounds: both");
+        assertFalse(shipped.getBoolean("guns.resource-pack.assume-loaded", true), "config.yml ships assume-loaded: false");
         // a real server (ports allowed) with only the shipped settings
-        GunWorld w = PackWorld.start(dir, true, "send-delay-ticks: 0");
+        GunWorld w = start(true, "send-delay-ticks: 0");
         try {
             assertEquals(Delivery.NONE, w.guns().pack().settings().delivery());
+            assertFalse(w.guns().pack().settings().assumeLoaded());
+            assertEquals(tw.sunlittown.ironroost.gun.pack.PackSettings.SoundMode.BOTH, w.guns().pack().settings().sounds());
+            assertTrue(w.guns().pack().bothSounds());
             assertEquals(-1, w.guns().pack().servingPort(), "no web server");
             assertNull(w.guns().pack().report().serverProblem());
             Mocks.TestPlayer ann = PackWorld.join(w, "Ann", "play.example.com");
             w.ticks(3);
             assertEquals(List.of(), PackWorld.sent(ann));
+            assertFalse(w.guns().pack().usesPackSounds(ann.id));
+            assertFalse(w.guns().pack().anyPackSounds());
             assertNotNull(w.guns().pack().built(), "the zip is still built, for the owner to merge or host");
         } finally {
             w.core.stop();
@@ -126,7 +181,7 @@ class PackDeliveryTest {
         try (var socket = new java.net.ServerSocket(0)) {
             int port = socket.getLocalPort();
             socket.close(); // free: the pack's web server takes it
-            GunWorld w = PackWorld.start(dir, true, "delivery: self-host", "self-host:", "  bind: 127.0.0.1", "  port: " + port, "send-delay-ticks: 0");
+            GunWorld w = start(true, "delivery: self-host", "self-host:", "  bind: 127.0.0.1", "  port: " + port, "send-delay-ticks: 0");
             try {
                 assertEquals(Delivery.SELF_HOST, w.guns().pack().settings().delivery());
                 assertEquals(port, w.guns().pack().servingPort());
@@ -145,7 +200,7 @@ class PackDeliveryTest {
 
     @Test
     void aPublicAddressWinsOverTheJoinedAddress() {
-        GunWorld w = PackWorld.start(dir, true, "delivery: self-host", "self-host:", "  bind: 127.0.0.1", "  port: " + freePort(),
+        GunWorld w = start(true, "delivery: self-host", "self-host:", "  bind: 127.0.0.1", "  port: " + freePort(),
                 "  public-address: http://packs.example.com:9000/", "send-delay-ticks: 0");
         try {
             Mocks.TestPlayer ann = PackWorld.join(w, "Ann", "play.example.com");
@@ -159,7 +214,7 @@ class PackDeliveryTest {
 
     @Test
     void anIpv6JoinAddressGetsBrackets() {
-        GunWorld w = PackWorld.start(dir, true, "delivery: self-host", "self-host:", "  bind: 127.0.0.1", "  port: " + freePort(), "send-delay-ticks: 0");
+        GunWorld w = start(true, "delivery: self-host", "self-host:", "  bind: 127.0.0.1", "  port: " + freePort(), "send-delay-ticks: 0");
         try {
             Mocks.TestPlayer ann = PackWorld.join(w, "Ann", "2001:db8::1");
             w.tick();
@@ -171,7 +226,7 @@ class PackDeliveryTest {
 
     @Test
     void aJoinAddressWithAModMarkerOrJunkIsCleanedOrRefused() {
-        GunWorld w = PackWorld.start(dir, true, "delivery: self-host", "self-host:", "  bind: 127.0.0.1", "  port: " + freePort(), "send-delay-ticks: 0");
+        GunWorld w = start(true, "delivery: self-host", "self-host:", "  bind: 127.0.0.1", "  port: " + freePort(), "send-delay-ticks: 0");
         try {
             Mocks.TestPlayer ann = PackWorld.join(w, "Ann", "play.example.com\0FML3\0");
             Mocks.TestPlayer bob = PackWorld.join(w, "Bob", "evil.example/steal?x=");
@@ -187,7 +242,7 @@ class PackDeliveryTest {
 
     @Test
     void withoutAnyAddressNothingIsSentAndTheOwnerIsTold() {
-        GunWorld w = PackWorld.start(dir, true, "delivery: self-host", "self-host:", "  bind: 127.0.0.1", "  port: " + freePort(), "send-delay-ticks: 0");
+        GunWorld w = start(true, "delivery: self-host", "self-host:", "  bind: 127.0.0.1", "  port: " + freePort(), "send-delay-ticks: 0");
         try {
             Mocks.TestPlayer ann = PackWorld.join(w, "Ann", null);
             w.tick();
@@ -200,7 +255,7 @@ class PackDeliveryTest {
 
     @Test
     void rebuildingAfterAChangeSendsTheNewPackToThoseWhoHadIt() throws Exception {
-        GunWorld w = PackWorld.start(dir, "delivery: url", "url: " + URL, "send-delay-ticks: 0");
+        GunWorld w = start("delivery: url", "url: " + URL, "send-delay-ticks: 0");
         Mocks.TestPlayer ann = PackWorld.join(w, "Ann", null);
         Mocks.TestPlayer bob = PackWorld.join(w, "Bob", null);
         w.tick();
@@ -230,7 +285,7 @@ class PackDeliveryTest {
 
     @Test
     void aReloadThatChangesThePackResendsItToo() throws Exception {
-        GunWorld w = PackWorld.start(dir, "delivery: url", "url: " + URL, "send-delay-ticks: 0");
+        GunWorld w = start("delivery: url", "url: " + URL, "send-delay-ticks: 0");
         Mocks.TestPlayer ann = PackWorld.join(w, "Ann", null);
         w.tick();
         w.guns().pack().statusChanged(ann.player, GunPackService.PACK_ID,
@@ -245,7 +300,7 @@ class PackDeliveryTest {
 
     @Test
     void aReloadSendsAgainToThoseWhoseDownloadFailedButNotToThoseWhoDeclined() {
-        GunWorld w = PackWorld.start(dir, "delivery: url", "url: " + URL, "send-delay-ticks: 0");
+        GunWorld w = start("delivery: url", "url: " + URL, "send-delay-ticks: 0");
         Mocks.TestPlayer ann = PackWorld.join(w, "Ann", null);
         Mocks.TestPlayer bob = PackWorld.join(w, "Bob", null);
         Mocks.TestPlayer cat = PackWorld.join(w, "Cat", null);
@@ -264,7 +319,7 @@ class PackDeliveryTest {
 
     @Test
     void gunsSwitchedOffSendNothing() {
-        GunWorld w = PackWorld.start(dir, "delivery: url", "url: " + URL, "send-delay-ticks: 0");
+        GunWorld w = start("delivery: url", "url: " + URL, "send-delay-ticks: 0");
         try {
             String text = Files.readString(dir.resolve("config.yml"));
             text = text.contains("\n  enabled: true") ? text.replaceFirst("\n  enabled: true", "\n  enabled: false")
@@ -282,7 +337,7 @@ class PackDeliveryTest {
 
     @Test
     void theStatusCommandShowsTheSha1TheWayAndEachPlayer() {
-        GunWorld w = PackWorld.start(dir, "delivery: url", "url: " + URL, "send-delay-ticks: 0");
+        GunWorld w = start("delivery: url", "url: " + URL, "send-delay-ticks: 0");
         Mocks.TestPlayer admin = Mocks.admin(w.platform, "Ada").with(GunCommand.PERM_PACK);
         w.guns().playerJoined(admin.player);
         w.tick();

@@ -20,7 +20,7 @@ Some machines default to an older JDK: point `JAVA_HOME` at JDK 25 before runnin
 
 ## Tests
 
-`mvn test` runs only the tests (1,521 at the time of writing). They run on a simulated server
+`mvn test` runs only the tests (1,594 at the time of writing). They run on a simulated server
 (`testkit/FakePlatform`), not a real Paper server, with SQLite in a temporary folder.
 
 The tests tagged `mysql` (63 at the time of writing) need a real MySQL or MariaDB server and only run with
@@ -127,7 +127,10 @@ Source: `src/main/java/`.
   `GET /Ironroost-pack.zip`) and tracks each player's answer for `/ir gun pack status` and per-player sounds.
   The models and textures are original and are written by `build-support/gun-assets/generate.py`
   (`python3 build-support/gun-assets/generate.py src/main/resources/resourcepack`; running it again gives the same
-  bytes). Add a new weapon's model there, list every new file in `index.txt` and credit it in
+  bytes), the turret heads and drone bodies by `build-support/gun-assets/units.py` (no arguments; it stops when two boxes
+  of a model would flicker on the same plane). A bundled turret is two displays: the head, which turns both ways, and
+  the base it stands on (`<type>_base`), which only turns sideways. Left hand poses have the same numbers as right hand
+  ones, because the game mirrors them itself. Add a new weapon's model there, list every new file in `index.txt` and credit it in
   `resourcepack/CREDITS.md`; `AssetCreditsTest` checks all three agree.
 - `tw/sunlittown/ironroost/weapon/`: weapons and unit types, shared by turrets and drones. `WeaponRegistry`
   holds the behaviors (registered once: `hitscan`, `siege`, `slowness`, `healing`) and the weapons read from

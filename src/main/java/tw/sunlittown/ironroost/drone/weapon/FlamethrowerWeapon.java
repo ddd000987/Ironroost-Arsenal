@@ -107,7 +107,7 @@ public final class FlamethrowerWeapon implements DroneWeapon {
             }
             at = next;
             if (particle != null && !particle.isBlank() && !particle.equalsIgnoreCase("NONE")) {
-                shot.visuals().particle(at, particle, 3, 0.1);
+                shot.visuals().particle(shot.seenAt(at, steps), particle, 3, 0.1);
             }
             return false;
         }

@@ -70,6 +70,47 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
     private TownBridge towns;
     private RegionBridge regions;
     private Wallet wallet;
+    private tw.sunlittown.ironroost.gun.pack.PackSoundRouter unitSoundRouter;
+    private java.util.function.Supplier<tw.sunlittown.ironroost.weapon.UnitCatalog> unitCatalog;
+    private DamageByObserver damageByObserver;
+
+    /** Observes the final outcome of a player-attributed {@link #damageBy} call. */
+    @FunctionalInterface
+    public interface DamageByObserver {
+        void onDamageBy(UUID attacker, UUID target, tw.sunlittown.ironroost.combat.DamageResult result);
+    }
+
+    /**
+     * Bundled default {@code effects.shoot-sound} values for each of the 13 bundled {@code weapons/*.yml} ids
+     * (including bundled {@code drones/healing.yml}'s override). Custom shoot sounds and custom weapons are left untouched.
+     */
+    private static final Map<String, Set<String>> BUNDLED_UNIT_SHOOT_SOUNDS = Map.ofEntries(
+            Map.entry("burst", Set.of("minecraft:entity.arrow.shoot")),
+            Map.entry("faf_missile", Set.of("minecraft:entity.firework_rocket.launch")),
+            Map.entry("flamethrower", Set.of("minecraft:item.firecharge.use")),
+            Map.entry("healing", Set.of("minecraft:block.amethyst_block.chime", "minecraft:entity.guardian.death")),
+            Map.entry("laser", Set.of("minecraft:entity.guardian.death")),
+            Map.entry("lightning", Set.of("minecraft:entity.lightning_bolt.thunder")),
+            Map.entry("machine_gun", Set.of("minecraft:entity.firework_rocket.blast")),
+            Map.entry("mortar", Set.of("minecraft:entity.generic.explode")),
+            Map.entry("rocket", Set.of("minecraft:entity.firework_rocket.launch")),
+            Map.entry("shield_generator", Set.of("minecraft:entity.experience_orb.pickup")),
+            Map.entry("siege", Set.of("minecraft:entity.generic.explode")),
+            Map.entry("slowness", Set.of("minecraft:entity.snowball.throw")),
+            Map.entry("teleport", Set.of("minecraft:entity.enderman.teleport"))
+    );
+
+    /** Wires resource-pack routing for bundled turret and drone firing sounds. */
+    public void unitSounds(tw.sunlittown.ironroost.gun.pack.PackSoundRouter router,
+                           java.util.function.Supplier<tw.sunlittown.ironroost.weapon.UnitCatalog> catalog) {
+        this.unitSoundRouter = router;
+        this.unitCatalog = catalog;
+    }
+
+    /** Wires an observer notified after every player-attributed {@link #damageBy} call finishes. */
+    public void damageByObserver(DamageByObserver observer) {
+        this.damageByObserver = observer;
+    }
 
     public BukkitPlatform(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -369,7 +410,12 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
         try {
             target.damage(amount, source.build());
             ended = true;
-            return damageWatch.end(target.isDead() || target.getHealth() <= 0);
+            tw.sunlittown.ironroost.combat.DamageResult result = damageWatch.end(target.isDead() || target.getHealth() <= 0);
+            DamageByObserver obs = damageByObserver;
+            if (obs != null && attacker != null) {
+                obs.onDamageBy(attacker.getUniqueId(), target.getUniqueId(), result);
+            }
+            return result;
         } finally {
             if (!ended) {
                 damageWatch.end(false);
@@ -448,14 +494,69 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
 
     @Override
     public void shoot(TurretType type, Location muzzle) {
-        shoot(type.effects(), "turrets/" + type.id(), muzzle);
+        String weaponId = type != null && type.weapon() != null ? type.weapon().id() : null;
+        playUnitShoot(weaponId, type == null ? null : type.effects(), muzzle);
     }
 
     @Override
     public void shoot(TurretType.Effects e, String where, Location muzzle) {
-        if (muzzle.getWorld() != null) {
-            visuals.play(muzzle.getWorld(), muzzle, e.shootSound(), e.shootVolume(), e.shootPitch());
+        playUnitShoot(resolveWeaponId(where), e, muzzle);
+    }
+
+    private void playUnitShoot(String weaponId, TurretType.Effects e, Location muzzle) {
+        if (e == null || muzzle == null || muzzle.getWorld() == null) {
+            return;
         }
+        String sound = e.shootSound();
+        if (sound == null || sound.isBlank()) {
+            return;
+        }
+        tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue packed = bundledUnitShootCue(weaponId, e);
+        tw.sunlittown.ironroost.gun.pack.PackSoundRouter router = unitSoundRouter;
+        if (packed != null && router != null && NamespacedKey.fromString(sound) != null) {
+            router.playUnmuted(muzzle,
+                    new tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue(sound, e.shootVolume(), e.shootPitch()),
+                    packed);
+            return;
+        }
+        visuals.play(muzzle.getWorld(), muzzle, sound, e.shootVolume(), e.shootPitch());
+    }
+
+    private String resolveWeaponId(String where) {
+        if (where == null || where.isBlank() || unitCatalog == null) {
+            return null;
+        }
+        tw.sunlittown.ironroost.weapon.UnitCatalog cat = unitCatalog.get();
+        if (cat == null) {
+            return null;
+        }
+        return cat.weaponIdForFile(where);
+    }
+
+    /**
+     * Returns the bundled pack firing cue ({@code ironroost:unit.<weapon_id>.shoot}) when {@code weaponId} is one of
+     * the 13 bundled weapons and {@code e.shootSound()} still matches its bundled vanilla default, or {@code null} to
+     * preserve custom configurations.
+     */
+    static tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue bundledUnitShootCue(String weaponId, TurretType.Effects e) {
+        if (weaponId == null || e == null || e.shootSound() == null || e.shootSound().isBlank()) {
+            return null;
+        }
+        String id = weaponId.trim().toLowerCase(Locale.ROOT);
+        Set<String> defaults = BUNDLED_UNIT_SHOOT_SOUNDS.get(id);
+        if (defaults == null) {
+            return null;
+        }
+        String normalized = normalizeSoundKey(e.shootSound());
+        if (!defaults.contains(normalized)) {
+            return null;
+        }
+        return new tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue("ironroost:unit." + id + ".shoot", e.shootVolume(), 1.0f);
+    }
+
+    private static String normalizeSoundKey(String sound) {
+        String s = sound.trim().toLowerCase(Locale.ROOT);
+        return s.indexOf(':') >= 0 ? s : "minecraft:" + s;
     }
 
     @Override

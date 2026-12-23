@@ -8,6 +8,7 @@ so running it again gives byte-identical files. No outside images, models or tex
 Usage: python3 build-support/gun-assets/generate.py src/main/resources/resourcepack
 """
 import json
+import math
 import struct
 import sys
 import zlib
@@ -86,7 +87,7 @@ SHAPES = {
         box([7.5, 9, -6], [8.5, 10, 4], "barrel"),
         box([7.75, 10, -4], [8.25, 11.5, -3], "highlight"),
         box([7, 8.5, 0], [9, 10.5, 4], "furniture"),
-        box([7.5, 10.5, 0], [8.5, 11, 5], "barrel"),
+        box([7.5, 10.5, 0], [8.5, 11, 4], "barrel"),
         box([7, 8, 4], [9, 11, 14], "receiver"),
         box([7.25, 4, 7], [8.75, 8, 10], "accent"),
         box([7.25, 2, 8], [8.75, 4, 11], "accent"),
@@ -134,6 +135,7 @@ SHAPES = {
         box([7.4, 6.5, 7], [8.6, 8.5, 9.5], "accent"),
         box([7.4, 5, 12], [8.6, 8.5, 14], "furniture"),
         box([7.25, 7, 14], [8.75, 10.5, 24], "furniture"),
+        box([7.3, 8.4, 12.9], [8.7, 10.4, 14.1], "furniture"),
     ],
     "lmg": [
         box([7.7, 9.7, -10], [8.3, 10.3, -8], "barrel"),
@@ -143,8 +145,9 @@ SHAPES = {
         box([5.5, 7, 6], [7.2, 9.5, 9], "accent"),
         box([7.4, 5, 11], [8.6, 8.5, 13], "furniture"),
         box([7.3, 7.5, 13], [8.7, 10.5, 21], "furniture"),
-        box([6.8, 5.5, -6], [7.2, 9.4, -5.5], "highlight"),
-        box([8.8, 5.5, -6], [9.2, 9.4, -5.5], "highlight"),
+        box([6.7, 9.1, -6.15], [9.3, 9.65, -5.35], "barrel"),
+        box([6.8, 5.5, -6], [7.2, 9.3, -5.5], "highlight"),
+        box([8.8, 5.5, -6], [9.2, 9.3, -5.5], "highlight"),
     ],
     # G05: a round fragmentation grenade (stacked boxes for the body), its fuze, lever and pin ring
     "grenade": [
@@ -179,9 +182,12 @@ SHAPES = {
     # G07: a syringe: needle, a glass barrel with the dose inside, finger flange and plunger
     "stim": [
         box([7.9, 9.15, -5], [8.1, 9.35, 0], "highlight"),
-        box([7.25, 8.5, 0], [8.75, 10, 10], "receiver"),
-        box([7.4, 8.65, 2], [8.6, 9.85, 8], "accent"),
-        box([6, 8.75, 9.5], [10, 9.75, 10], "furniture"),
+        box([7.25, 8.5, 0], [8.75, 10, 2], "receiver"),
+        box([7.35, 8.6, 2], [8.65, 9.9, 6.5], "accent"),
+        box([7.35, 8.6, 6.5], [8.65, 9.9, 8.5], "receiver"),
+        box([7.25, 8.5, 8.5], [8.75, 10, 10], "receiver"),
+        box([7.22, 9.05, 1.9], [8.78, 9.3, 8.6], "highlight"),
+        box([6, 8.75, 9.5], [10, 9.75, 10.1], "furniture"),
         box([7.75, 9, 10], [8.25, 9.5, 13], "barrel"),
         box([7, 8.25, 13], [9, 10.25, 13.75], "furniture"),
     ],
@@ -247,15 +253,110 @@ SHAPES = {
     ],
 }
 
-DISPLAY = {
-    "thirdperson_righthand": {"rotation": [0, 0, 0], "translation": [0, 3, 1], "scale": [0.55, 0.55, 0.55]},
-    "thirdperson_lefthand": {"rotation": [0, 0, 0], "translation": [0, 3, 1], "scale": [0.55, 0.55, 0.55]},
-    "firstperson_righthand": {"rotation": [0, 0, 0], "translation": [-1, 2.5, -1], "scale": [0.7, 0.7, 0.7]},
-    "firstperson_lefthand": {"rotation": [0, 0, 0], "translation": [1, 2.5, -1], "scale": [0.7, 0.7, 0.7]},
-    "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.4, 0.4, 0.4]},
-    "gui": {"rotation": [20, 90, 0], "translation": [0, 0, 0], "scale": [0.42, 0.42, 0.42]},
-    "fixed": {"rotation": [0, 90, 0], "translation": [0, 0, 0], "scale": [0.5, 0.5, 0.5]},
-}
+# A short collar, recessed bore and contrasting witness mark at the open end.
+for gun, z, y, radius in [
+    ("pistol", 1, 10, .42), ("revolver", -1, 10.1, .5), ("smg", -1, 9.5, .58),
+    ("rifle", -6, 9.5, .62), ("shotgun", -8, 10, .59), ("sniper", -13, 10, .67),
+    ("lmg", -10, 10, .51), ("marksman-rifle", -10, 10, .7)
+]:
+    r = radius
+    SHAPES[gun].extend([
+        box([8-r, y-r, z-.25], [8+r, y+r, z+.46], "receiver"),
+        box([8-r*.65, y-r*.65, z-.31], [8+r*.65, y+r*.65, z-.25], "barrel"),
+        box([8-r, y-r, z+.48], [8+r, y+r, z+.6], "highlight"),
+    ])
+
+# Gripping surfaces and reinforcing bands are part of the same mesh as the receiver.
+for gun, z, y, span, n, pitch in [
+    ("rifle", .2, 9.5, 1.07, 4, .96), ("shotgun", -2.9, 9, .82, 5, .8),
+    ("marksman-rifle", -2.8, 9.7, .85, 6, 1.12), ("lmg", -4, 10, .66, 6, 1.2),
+    ("rocket-launcher", 9, 10, 1.16, 4, 2.75)
+]:
+    for i in range(n):
+        a = z+i*pitch
+        SHAPES[gun].append(box([8-span, y-span, a], [8+span, y+span, a+.21], "accent"))
+
+for gun, z, y in [("pistol", 7.7, 10), ("smg", 9, 9.5), ("revolver", 4.35, 10)]:
+    for i in range(4):
+        a = z+i*.47
+        SHAPES[gun].append(box([7.02, y-.54, a], [8.98, y+.54, a+.18], "barrel"))
+
+for gun, z, y, h in [("rifle", 22, 7, 10.5), ("sniper", 24, 7, 10.5),
+                     ("lmg", 21, 7.5, 10.5), ("shotgun",21,6.5,10), ("marksman-rifle",22,7,10.5)]:
+    SHAPES[gun].append(box([7.15,y-.2,z],[8.85,h+.15,z+.65],"barrel"))
+
+for gun, front, back, y in [("sniper", 2.5, 12.5, 11.8), ("marksman-rifle", 4, 11, 11.7)]:
+    for z in (front, back):
+        SHAPES[gun].append(box([7.21,y-.79,z-.23],[8.79,y+.79,z+.23],"barrel"))
+        SHAPES[gun].append(box([7.47,y-.53,z-.26],[8.53,y+.53,z+.26],"highlight"))
+    SHAPES[gun].append(box([7.6,y+.44,7],[8.4,y+1.05,8],"receiver"))
+
+for i in range(4):
+    z=6.1+i*.68
+    SHAPES["lmg"].append(box([5.8,9.5,z],[7.2,9.86,z+.41],"highlight"))
+SHAPES["rocket-launcher"].extend([
+    box([6.48,8.48,21],[9.52,11.52,22.25],"accent"),
+    box([6.86,8.86,22.25],[9.14,11.14,22.32],"barrel"),
+    box([6.15,10.3,4.1],[7.1,11.1,5],"receiver"),
+])
+
+# Where the hand holds each item (model y and z), for the third person poses.
+GRIPS = {"rifle": (6.6, 13), "pistol": (5.5, 8.75), "smg": (5.5, 7.25), "shotgun": (6.8, 12), "sniper": (7, 13),
+         "lmg": (6.8, 12), "rocket-launcher": (7, 7), "revolver": (6.2, 10.25), "marksman-rifle": (6.8, 12.25),
+         "knife": (9.65, 8), "stim": (9.25, 9)}
+# The highest point of the sights or scope: aiming puts it right under the crosshair, so nothing covers the target.
+SIGHTS = {"rifle": 11.75, "pistol": 11.5, "smg": 11.75, "shotgun": 11, "sniper": 12.85, "lmg": 11.4,
+          "rocket-launcher": 13, "revolver": 11.6, "marksman-rifle": 12.75}
+# Vanilla puts a first person item .56 blocks to the side of the screen's middle and .52 below it.
+HAND_X, HAND_Y = .56 * 16, .52 * 16
+THIRD_SCALE = .55
+
+
+def pose(rotation, translation, scale):
+    return {"rotation": rotation, "translation": [round(n, 3) for n in translation], "scale": [scale] * 3}
+
+
+def turned(point, rotation):
+    """A point turned the way the game turns a display pose (z first, then y, then x)."""
+    x, y, z = point
+    a, b, c = map(math.radians, rotation)
+    x, y = x * math.cos(c) - y * math.sin(c), x * math.sin(c) + y * math.cos(c)
+    x, z = x * math.cos(b) + z * math.sin(b), z * math.cos(b) - x * math.sin(b)
+    y, z = y * math.cos(a) - z * math.sin(a), y * math.sin(a) + z * math.cos(a)
+    return x, y, z
+
+
+def held(name, tilt, roll=0):
+    """Third person: the grip in the hand. Without a tilt the barrel runs down the arm; 72 is level for an idle arm."""
+    y, z = GRIPS[name]
+    x, y, z = turned((0, (y - 8) * THIRD_SCALE, (z - 8) * THIRD_SCALE), (tilt, 0, roll))
+    return pose([tilt, 0, roll], [-x, .6 - y, -.5 - z], THIRD_SCALE)
+
+
+def fitted(name, turn, size=15, largest=1.3):
+    """The inventory icon: as large as its slot allows, and in its middle."""
+    points = [turned([n - 8 for n in (x, y, z)], turn) for part in SHAPES[name]
+              for x in (part["from"][0], part["to"][0]) for y in (part["from"][1], part["to"][1])
+              for z in (part["from"][2], part["to"][2])]
+    low, high = ([f(p[i] for p in points) for i in (0, 1)] for f in (min, max))
+    scale = round(min(largest, size / max(h - l for l, h in zip(low, high))), 3)
+    return pose(turn, [-(l + h) / 2 * scale for l, h in zip(low, high)] + [0], scale)
+
+
+def both_hands(view, hand):
+    """The same numbers for both hands: the game itself mirrors them (x, and the y and z turns) for the left one."""
+    return {view + "_righthand": hand, view + "_lefthand": hand}
+
+
+def display(name):
+    third = held(name, 66) if name in GRIPS else pose([72, 0, 0], [0, 1.5, 1.5], THIRD_SCALE)
+    return {
+        **both_hands("thirdperson", third),
+        **both_hands("firstperson", pose([0, 0, 0], [-1, 2.5, -1], .7)),
+        "ground": pose([0, 0, 0], [0, 2, 0], .4),
+        "gui": fitted(name, [20, 90, 0] if name in GRIPS else [20, 135, 0]),
+        "fixed": pose([0, 90, 0], [0, 0, 0], .5),
+    }
 
 
 def model(name):
@@ -264,7 +365,7 @@ def model(name):
         "credit": "Original model made for Ironroost (GPL-3.0), see CREDITS.md",
         "textures": {"0": tex, "particle": tex},
         "elements": SHAPES[name],
-        "display": DISPLAY,
+        "display": display(name),
     }
 
 
@@ -274,26 +375,16 @@ def model(name):
 # the hand poses change, so the inventory icon, a dropped gun and an item frame look the same in every state.
 # The poses are first tries and are not yet checked on a real client (see docs/real-server-test-g07b.md).
 
-def mirrored(pose):
-    """The left hand's pose for a right hand's: x moves and y/z turns flip."""
-    r, t = pose["rotation"], pose["translation"]
-    return {"rotation": [r[0], -r[1], -r[2]], "translation": [-t[0], t[1], t[2]], "scale": pose["scale"]}
+def state_poses(name, state):
+    """First and third person pose of one state."""
+    if state == "aim":  # the sights come to the middle of the screen, a little closer
+        return (pose([0, 0, 0], [-HAND_X, HAND_Y - (SIGHTS[name] - 8) * .75 - .15, 1.5], .75), held(name, 76))
+    if state == "reload":  # the gun tips up and rolls towards the player, as if the magazine well were turned to them
+        return pose([28, -12, -32], [-2.5, 1.5, -1], .7), held(name, 96, -20)
+    if state == "empty":  # a little lower and canted, the way someone looks at a gun that just clicked
+        return pose([-6, 0, -14], [-1, 1.5, -1], .7), held(name, 52, -10)
+    return pose([-32, 38, 12], [1, 0, 0], .7), held(name, 25)  # sprint: the muzzle points down and across the body
 
-
-STATE_POSES = {
-    # aiming down the sights: the gun comes to the middle of the screen, a little closer
-    "aim": {"firstperson_righthand": {"rotation": [0, 0, 0], "translation": [-8.5, 5, 1.5], "scale": [0.75, 0.75, 0.75]},
-            "thirdperson_righthand": {"rotation": [-8, 0, 0], "translation": [0, 4, 1], "scale": [0.55, 0.55, 0.55]}},
-    # reloading: the gun tips up and rolls towards the player, as if the magazine well were turned to them
-    "reload": {"firstperson_righthand": {"rotation": [28, -12, -32], "translation": [-2.5, 1.5, -1], "scale": [0.7, 0.7, 0.7]},
-               "thirdperson_righthand": {"rotation": [30, 0, -20], "translation": [0, 3, 1], "scale": [0.55, 0.55, 0.55]}},
-    # empty: held a little lower and canted, the way someone looks at a gun that just clicked
-    "empty": {"firstperson_righthand": {"rotation": [-6, 0, -14], "translation": [-1, 1.5, -1], "scale": [0.7, 0.7, 0.7]},
-              "thirdperson_righthand": {"rotation": [-10, 0, -10], "translation": [0, 2.5, 1], "scale": [0.55, 0.55, 0.55]}},
-    # sprinting: the muzzle points down and across the body
-    "sprint": {"firstperson_righthand": {"rotation": [-32, 38, 12], "translation": [1, 0, 0], "scale": [0.7, 0.7, 0.7]},
-               "thirdperson_righthand": {"rotation": [-45, 0, 0], "translation": [0, 1.5, 2], "scale": [0.55, 0.55, 0.55]}},
-}
 
 # Which guns get which state models: every gun that stays in the hand (not the ones used up when thrown or used);
 # the knife only runs (it has no magazine to reload or empty and no scope).
@@ -304,16 +395,12 @@ STATE_MODELS["knife"] = ["sprint"]
 
 
 def state_model(name, state):
-    pose = STATE_POSES[state]
-    display = dict(DISPLAY)
-    display["firstperson_righthand"] = pose["firstperson_righthand"]
-    display["firstperson_lefthand"] = mirrored(pose["firstperson_righthand"])
-    display["thirdperson_righthand"] = pose["thirdperson_righthand"]
-    display["thirdperson_lefthand"] = mirrored(pose["thirdperson_righthand"])
+    first, third = state_poses(name, state)
+    poses = {**display(name), **both_hands("firstperson", first), **both_hands("thirdperson", third)}
     return {
         "credit": "Original model made for Ironroost (GPL-3.0), see CREDITS.md",
         "parent": "ironroost:item/gun/" + name,
-        "display": display,
+        "display": poses,
     }
 
 
@@ -322,14 +409,14 @@ def main(out):
     for name in SHAPES:
         m = out / "assets/ironroost/models/item/gun" / (name + ".json")
         m.parent.mkdir(parents=True, exist_ok=True)
-        m.write_text(json.dumps(model(name), indent=2) + "\n", encoding="utf-8")
+        m.write_text(json.dumps(model(name), indent=2) + "\n", encoding="utf-8", newline="\n")
         t = out / "assets/ironroost/textures/item/gun" / (name + ".png")
         t.parent.mkdir(parents=True, exist_ok=True)
         t.write_bytes(texture(name))
     for name, states in STATE_MODELS.items():
         for state in states:
             m = out / "assets/ironroost/models/item/gun" / (name + "_" + state + ".json")
-            m.write_text(json.dumps(state_model(name, state), indent=2) + "\n", encoding="utf-8")
+            m.write_text(json.dumps(state_model(name, state), indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

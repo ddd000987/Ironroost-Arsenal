@@ -39,6 +39,14 @@ public interface DroneShot {
     /** Where the drone shoots from, as it was when the action started. */
     Location muzzle();
 
+    /**
+     * Where a projectile is seen on its way: it leaves the drone's visible front and joins its real path, which starts
+     * at {@link #muzzle}, within a few steps. For particles only.
+     */
+    default Location seenAt(Location at, int step) {
+        return at;
+    }
+
     /** What the loop chose for this action. */
     List<LivingEntity> targets();
 

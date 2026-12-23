@@ -75,6 +75,11 @@ public final class GunFiring {
     private final List<HitReport> recent = new ArrayList<>();
     private GunCombatSettings settings = GunCombatSettings.DEFAULTS;
     private BiPredicate<UUID, UUID> friends = (a, b) -> false;
+    private final java.util.Map<UUID, Integer> autoShots = new java.util.HashMap<>();
+    private final java.util.Map<Long, Integer> tracerBullets = new java.util.HashMap<>();
+    private int flyingImpactsThisTick;
+    private int activeShotImpactCount;
+    private int activeShotImpactRemaining;
 
     private final BulletFlights.Events<Shot> events = new BulletFlights.Events<>() {
         public void launched(Bullet<Shot> b) {
@@ -86,6 +91,19 @@ public final class GunFiring {
 
         public void moved(Bullet<Shot> b, Bullet.Step step) {
             trail(b.world(), step.from(), step.to(), b.spec().trail());
+            Integer tracerLeft = tracerBullets.get(b.id());
+            if (tracerLeft != null && tracerLeft > 0) {
+                double stepLen = step.from().distance(step.to());
+                double prior = Math.max(0.0, b.travelled() - stepLen);
+                int used = GunVisualEffects.autoTracerSegment(visualEmitter(), b.world(), step.from(), step.to(), prior,
+                        Math.min(tracerLeft, GunVisualEffects.MAX_FLYING_TRACER_POINTS_PER_TICK));
+                int remain = tracerLeft - used;
+                if (remain <= 0) {
+                    tracerBullets.remove(b.id());
+                } else {
+                    tracerBullets.put(b.id(), remain);
+                }
+            }
             if (b.spec().look() == ProjectileSpec.Look.ITEM) {
                 core.port().moveBullet(b.id(), step.to());
             }
@@ -100,6 +118,7 @@ public final class GunFiring {
         }
 
         public void gone(Bullet<Shot> b) {
+            tracerBullets.remove(b.id());
             if (b.spec().look() == ProjectileSpec.Look.ITEM) {
                 core.port().hideBullet(b.id());
             }
@@ -185,6 +204,7 @@ public final class GunFiring {
 
     /** One tick: held automatic guns and bursts fire, and the bullets in the air move. */
     void tick(Collection<? extends Player> online, long now) {
+        flyingImpactsThisTick = 0;
         for (Player p : List.copyOf(online)) { // a shot may get someone kicked, which changes the server's list
             GunHolder mainHand = core.holderIfAny(p.getUniqueId());
             if (mainHand == null) {
@@ -370,6 +390,8 @@ public final class GunFiring {
             core.platform().visuals().particle(eye.clone().add(eye.getDirection().multiply(0.6)), s.name(), s.count(),
                     s.spread());
         }
+        GunVisualEffects.muzzleAndEjection(visualEmitter(), eye, h.hand(), type, fx, explosive, melee.enabled(),
+                injection.enabled(), thrown.consumeItem());
         if (injection.enabled()) {
             inject(p, injection, healBy); // the item was used up above; nothing is fired (G07)
             return true;
@@ -386,16 +408,36 @@ public final class GunFiring {
             core.scoping().afterShot(p, h, type);
             return true;
         }
-        for (int i = 0; i < fire.projectilesPerShot(); i++) {
-            Vector dir = Spread.direction(eye.getYaw(), eye.getPitch(), spread, random);
-            if (explosive) {
-                core.explosions().launch(p, type, blast, shot, eye, dir, settings.maxProjectiles(), flights.flying());
-            } else if (spec.hitscan()) {
-                hitscan(shot, eye.getWorld(), origin, dir, spec, blast);
-            } else {
-                flights.launch(new Bullet<>(flights.nextId(), eye.getWorld(), p.getUniqueId(), origin, dir, spec, shot),
-                        events);
+        boolean autoTracer = false;
+        if (!explosive && stack.mode() == FireMode.AUTO && GunVisualEffects.trailEnabled(spec.trail())) {
+            int n = autoShots.merge(p.getUniqueId(), 1, Integer::sum);
+            autoTracer = GunVisualEffects.shouldEmitAutoTracer(stack.mode(), spec.trail(), n);
+        }
+        int pellets = fire.projectilesPerShot();
+        activeShotImpactCount = pellets > 1 ? GunVisualEffects.PELLET_BLOCK_IMPACT_COUNT
+                : GunVisualEffects.SINGLE_BLOCK_IMPACT_COUNT;
+        activeShotImpactRemaining = pellets > 1 ? GunVisualEffects.MAX_PELLET_IMPACTS_PER_SHOT
+                : Math.min(3, 1 + spec.ricochet());
+        try {
+            for (int i = 0; i < pellets; i++) {
+                Vector dir = Spread.direction(eye.getYaw(), eye.getPitch(), spread, random);
+                if (explosive) {
+                    core.explosions().launch(p, type, blast, shot, eye, dir, settings.maxProjectiles(), flights.flying());
+                } else if (spec.hitscan()) {
+                    hitscan(shot, eye.getWorld(), origin, dir, spec, blast, autoTracer && i == 0);
+                } else {
+                    Bullet<Shot> bullet = new Bullet<>(flights.nextId(), eye.getWorld(), p.getUniqueId(), origin, dir, spec, shot);
+                    if (autoTracer && i == 0) {
+                        tracerBullets.put(bullet.id(), GunVisualEffects.MAX_TRACER_POINTS);
+                    }
+                    if (!flights.launch(bullet, events)) {
+                        tracerBullets.remove(bullet.id());
+                    }
+                }
             }
+        } finally {
+            activeShotImpactCount = 0;
+            activeShotImpactRemaining = 0;
         }
         core.scoping().afterShot(p, h, type); // scope.unscope-after-shot, after the scoped spread was used (G04)
         return true;
@@ -407,19 +449,25 @@ public final class GunFiring {
      * shot goes off at the first thing it hits (G05).
      */
     private void hitscan(Shot shot, World world, Vector origin, Vector direction, ProjectileSpec spec,
-                         tw.sunlittown.ironroost.gun.explode.ExplosionSpec blast) {
+                         tw.sunlittown.ironroost.gun.explode.ExplosionSpec blast, boolean autoTracer) {
         Vector from = origin.clone();
         Vector dir = direction.clone();
         double left = spec.range();
         double flown = 0;
         int pierced = 0;
         int ricochets = 0;
+        int tracerBudget = autoTracer ? GunVisualEffects.MAX_TRACER_POINTS : 0;
         Shot now = shot;
         java.util.Set<UUID> passed = new java.util.HashSet<>();
         for (int guard = 0; left > 0 && guard < 64; guard++) {
             BulletHit hit = world().trace(world, from, dir, left, spec.size(), shot.shooter(), passed);
             double distance = hit == null ? left : Math.max(0, Math.min(left, hit.along()));
-            trail(world, from, from.clone().add(dir.clone().multiply(distance)), spec.trail());
+            Vector segmentEnd = from.clone().add(dir.clone().multiply(distance));
+            trail(world, from, segmentEnd, spec.trail());
+            if (tracerBudget > 0 && ricochets == 0) {
+                tracerBudget -= GunVisualEffects.autoTracerSegment(visualEmitter(), world, from, segmentEnd, flown,
+                        tracerBudget);
+            }
             if (hit == null) {
                 return;
             }
@@ -634,6 +682,34 @@ public final class GunFiring {
         if (amount > 0) {
             core.turrets().shotAt(GunsCore.blockHit(shot.world(), hit.point(), hit.face(), direction), shooter, amount);
         }
+        GunType type = core.registry().get(shot.gunType());
+        if (GunVisualEffects.blockImpactEnabled(type)) {
+            int count = claimBlockImpactCount(type);
+            if (count > 0) {
+                GunVisualEffects.blockImpact(visualEmitter(), shot.world(), hit, direction, count);
+            }
+        }
+    }
+
+    private int claimBlockImpactCount(GunType type) {
+        if (activeShotImpactCount > 0) {
+            if (activeShotImpactRemaining <= 0) {
+                return 0;
+            }
+            activeShotImpactRemaining--;
+            return activeShotImpactCount;
+        }
+        if (flyingImpactsThisTick >= GunVisualEffects.MAX_FLYING_IMPACTS_PER_TICK) {
+            return 0;
+        }
+        flyingImpactsThisTick++;
+        return type.shoot().fire().projectilesPerShot() > 1
+                ? GunVisualEffects.PELLET_BLOCK_IMPACT_COUNT
+                : GunVisualEffects.SINGLE_BLOCK_IMPACT_COUNT;
+    }
+
+    private GunVisualEffects.Emitter visualEmitter() {
+        return GunVisualEffects.emitter(core.platform().visuals());
     }
 
     /**
@@ -729,11 +805,15 @@ public final class GunFiring {
     }
 
     void removeShooter(UUID shooter) {
+        autoShots.remove(shooter);
         flights.removeShooter(shooter, events);
     }
 
     /** Ends what the players' guns were doing and removes every bullet (the plugin stops). */
     void stopAll() {
+        autoShots.clear();
+        tracerBullets.clear();
+        flyingImpactsThisTick = 0;
         flights.clear(events);
         recent.clear();
     }

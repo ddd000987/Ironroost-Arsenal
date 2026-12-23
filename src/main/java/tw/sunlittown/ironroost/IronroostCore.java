@@ -32,8 +32,10 @@ public final class IronroostCore {
     private final TurretsCore turrets;
     private final DronesCore drones;
     private final tw.sunlittown.ironroost.gun.GunsCore guns;
+    private final tw.sunlittown.ironroost.gun.GunHitFeedback gunHitFeedback;
     private final UnitPorts units = new UnitPorts();
     private Runnable clockTask;
+    private Runnable feedbackTask;
     private boolean running;
     private long joins;
 
@@ -42,6 +44,12 @@ public final class IronroostCore {
         this.turrets = new TurretsCore(platform, random, clock, false);
         this.drones = new DronesCore(platform, turrets, clock, random);
         this.guns = new tw.sunlittown.ironroost.gun.GunsCore(platform, turrets, clock, random);
+        this.gunHitFeedback = new tw.sunlittown.ironroost.gun.GunHitFeedback(platform, guns.soundRouter(),
+                () -> guns.settings().hitSounds());
+        if (platform instanceof tw.sunlittown.turrets.platform.BukkitPlatform bp) {
+            bp.unitSounds(guns.soundRouter(), this::catalog);
+            bp.damageByObserver(gunHitFeedback::onDamageResult);
+        }
         guns.friends((owner, other) -> {
             tw.sunlittown.ironroost.drone.PlayerDrones pd = drones.player(owner);
             return pd != null && pd.isFriend(other);
@@ -100,6 +108,11 @@ public final class IronroostCore {
             startRest();
         } catch (RuntimeException | Error e) {
             running = false;
+            if (feedbackTask != null) {
+                cleanUp(feedbackTask);
+                feedbackTask = null;
+            }
+            gunHitFeedback.clear();
             cleanUp(guns::abortStart);
             cleanUp(drones::stop);
             cleanUp(turrets::abortStart);
@@ -121,6 +134,7 @@ public final class IronroostCore {
     private void startRest() {
         drones.start();
         guns.start();
+        feedbackTask = platform.repeat(gunHitFeedback::flush, 1);
         running = true;
         StorageService storage = turrets.storage();
         storage.leases().addListener(new PlayerLeases.Listener() {
@@ -179,6 +193,7 @@ public final class IronroostCore {
      * until it runs out, so the next server waits for them as long as it can (plan 8.2 step 5).
      */
     public void playerLeft(UUID player) {
+        gunHitFeedback.playerLeft(player);
         StorageService storage = turrets.storage();
         if (running && storage != null) {
             var s = drones.player(player);
@@ -208,6 +223,11 @@ public final class IronroostCore {
             return;
         }
         running = false;
+        if (feedbackTask != null) {
+            feedbackTask.run();
+            feedbackTask = null;
+        }
+        gunHitFeedback.clear();
         guns.stop(); // magazines onto the items while the players are still here
         drones.stop();
         turrets.stop();
@@ -238,6 +258,11 @@ public final class IronroostCore {
     /** The hand-held guns (Ironroost 1.1). */
     public tw.sunlittown.ironroost.gun.GunsCore guns() {
         return guns;
+    }
+
+    /** Private attacker hit, headshot, and kill feedback for hand-held guns. */
+    public tw.sunlittown.ironroost.gun.GunHitFeedback gunHitFeedback() {
+        return gunHitFeedback;
     }
 
     /** Every kind of unit through one contract (turrets; drones reach the shared services directly). */
