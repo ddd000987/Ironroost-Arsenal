@@ -55,7 +55,7 @@ class ShootModeTest {
         assertEquals(11, smg.shoot().fire().shotsPerSecond());
         assertTrue(rifle.shoot().fire().projectile().hitscan(), "80 blocks a second hits at once");
         assertEquals(10.2, rifle.part(tw.sunlittown.ironroost.gun.damage.DamageSpec.class).base(), 1e-9);
-        assertEquals("Assault Rifle", tw.sunlittown.turrets.config.Lang.plain(s.w.guns().name(rifle)),
+        assertEquals("Auto Weapon", tw.sunlittown.turrets.config.Lang.plain(s.w.guns().name(rifle)),
                 "the name comes from the language file");
         assertFalse(s.w.guns().look(rifle).lore().isEmpty(), "and the line of description");
     }

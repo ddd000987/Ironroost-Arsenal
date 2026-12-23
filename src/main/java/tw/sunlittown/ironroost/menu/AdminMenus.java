@@ -300,7 +300,7 @@ final class AdminMenus {
 
     private ItemStack droneIcon(DroneType t, List<Component> lore, boolean glow) {
         DroneType.Look look = t.look("default", 1);
-        return core.platform().icons().textured(look.headTexture(), look.headMaterial(),
+        return core.platform().icons().drone(t.id(), look.headTexture(), look.headMaterial(),
                 Lang.noItalic(core.drones().typeName(t)), lore, glow);
     }
 

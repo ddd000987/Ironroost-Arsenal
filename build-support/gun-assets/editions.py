@@ -764,6 +764,8 @@ None added.
         origin="editions.py / original geometry and pixel art"
         if path.endswith(".ogg") or path.endswith("sounds.json"):
             origin="synthesis.py / original procedural sound design (mono Vorbis)"
+        elif "/lang/" in path:
+            origin="hand-written names and lore (not generated; this script only lists it)"
         elif "/items/" in path:
             origin="editions.py / model bindings"
             if path.endswith("/player_head.json"):

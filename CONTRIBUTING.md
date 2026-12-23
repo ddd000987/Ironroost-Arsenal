@@ -20,7 +20,7 @@ Some machines default to an older JDK: point `JAVA_HOME` at JDK 25 before runnin
 
 ## Tests
 
-`mvn test` runs only the tests (1,775 at the time of writing). They run on a simulated server
+`mvn test` runs only the tests (1,796 at the time of writing). They run on a simulated server
 (`testkit/FakePlatform`), not a real Paper server, with SQLite in a temporary folder.
 
 The tests tagged `mysql` (63 at the time of writing) need a real MySQL or MariaDB server and only run with
@@ -53,7 +53,7 @@ own tests:
 | M05 | One ammo ledger for turrets and drones |
 | M06 | Targeting, protection hooks (WorldGuard, Towny, Lands, GriefPrevention) and hit resolution |
 | M07 | Machine gun drone, end to end |
-| M08 | The other nine drones of the original (laser, healing, mortar, F&F missile and shield; flamethrower, lightning, rocket and teleport are no longer bundled, only their behaviors) |
+| M08 | The other nine drones of the original (laser, healing, mortar, F&F missile and shield; flamethrower, lightning, rocket and teleport were removed later) |
 | M09 | Shop, upgrades, menus, commands, Vault costs, PlaceholderAPI, public API |
 | M10 | Integration, documentation and the 1.0 release |
 
@@ -122,15 +122,20 @@ Source: `src/main/java/`.
     off hand, which makes the game hold both arms out; it is never a real item. `AmmoBar` maps magazine rounds onto the item's durability bar
     (`guns.ammo-bar`), `GunRepair` handles `guns.durability.enabled` and `guns.repair.price-share`, and
     `AmmoLot` handles `reload.ammo-per-shot`.
-- `tw/sunlittown/ironroost/gun/pack/`: the gun resource pack. `PackBuilder` builds `Ironroost-pack.zip` from the
-  files under `src/main/resources/resourcepack/` (listed in its `index.txt`), then the server's `overrides/`, then the
+- `tw/sunlittown/ironroost/gun/pack/`: the gun resource pack. `PackBuilder` builds `Ironroost-pack-<style>.zip` for
+  each `PackStyle`: the bundled ones are listed in `pack-styles.yml` (a folder such as `resourcepack-laser/` with its
+  `index.txt`), the owner's are folders under `resourcepack/styles/`. On top come the server's `overrides/`, then the
   generated `pack.mcmeta` and item definitions (`ItemDefinitions`, every one with `hand_animation_on_swap: false`).
   `UnitSounds` maps the 13 bundled turret and drone weapons' shoot, hit and blast sounds to rare vanilla fallbacks so
   `sounds: both` routes them without any player command.
-  Entries are sorted with a fixed time, so the same files always give the same SHA-1. `GunPackService` builds it on
-  start and reload, sends it (`url`, or `self-host` through `SelfHostServer`, which only answers
+  Entries are sorted with a fixed time, so the same files always give the same SHA-1. `GunPackService` builds them on
+  start and reload, sends the one `theme` names (`url`, or `self-host` through `SelfHostServer`, which only answers
   `GET /Ironroost-pack.zip`) and tracks each player's answer for `/ir gun pack status` and per-player sounds.
-  The models and textures are original and are written by `build-support/gun-assets/generate.py`
+  Names and lore: `Lang` sends the keys of `gun-types`, `ammo-items`, `turret-types` and `drone-types` as translatable
+  text `ironroost.<key>` with the server's neutral text as fallback; each style has them in
+  `assets/ironroost/lang/*.json` (`PackContractTest` keeps all files in step). `build-support/gun-assets/EDITIONS.md`
+  says how the styles' files are made.
+  The first models and textures were written by `build-support/gun-assets/generate.py`
   (`python3 build-support/gun-assets/generate.py src/main/resources/resourcepack`; running it again gives the same
   bytes), the turret heads and drone bodies by `build-support/gun-assets/units.py` (no arguments; it stops when two boxes
   of a model would flicker on the same plane; the large turrets are in `turrets.py` next to it). A bundled turret is
@@ -162,8 +167,8 @@ Source: `src/main/java/`.
   the random numbers are drawn in the same order for both, so the same seed gives the same volley.
 - `tw/sunlittown/ironroost/drone/` (M07): drones. `DronesCore` wires them (types from the shared `UnitCatalog`,
   sessions, upkeep, summon/retract, controller actions, ammo exchange, admin unlock); `DroneTicker` runs every tick
-  on the shared `GameClock`: owner checks, flight (`Flight`, the BattleDrones movement with a real path check from the
-  drone to each waypoint), and firing through the shared `TargetPolicy`/`TargetFinder` with `AmmoLedger`
+  on the shared `GameClock`: owner checks, flight (`Flight`: a spot beside the owner, or a circle around a pursued target with a path check
+  before each step), and firing through the shared `TargetPolicy`/`TargetFinder` with `AmmoLedger`
   reserve/commit, like `TurretTicker`. Drones keep their own `RuntimeTable` (the turret upkeep forgets every id that
   isn't a turret); a new `ActiveDrone` generation starts on every summon or relocation, and a shot whose generation
   ended hits nothing. `DroneShooter` is a drone as a `Shooter`; its trusted list is the player's drone friends list.
@@ -177,7 +182,7 @@ Source: `src/main/java/`.
   out and false once the player puts it away or it is destroyed, so a crash brings it back on the next join.
   Damage is dealt by `Damager.damageBy` with the owner as the attacker (protection plugins, kill credit and mob anger
   all see the owner) inside `DroneDamage.run`, so `DroneDamage.current()` tells listeners a hit came from a drone.
-  The server side is `turrets/platform/BukkitDroneBodies` (a small invisible armor stand wearing a textured head, not
+  The server side is `turrets/platform/BukkitDroneBodies` (a small invisible armor stand with an item display or a head, not
   saved with the chunk, tagged with unit id, generation and owner) and `BukkitDroneItems` (the controller).
   `DroneCommand` is `/ir drone` (with `AttackMode`: `auto`, `peacekeeping`, `guard`; `GuardDuty` and `GuardMemory`
   track recent fights for `drones.guard.forget-seconds`), `DroneListener` the events. Tests: `drone/DroneTest`, `drone/FirstScenarioTest` and
@@ -186,12 +191,12 @@ Source: `src/main/java/`.
   is the drone side of a behavior and is attached to the behavior's id in the shared `WeaponRegistry`
   (`WeaponRegistry.attach`; `DroneWeapons.registerAll` is called by `TurretsCore`): `hitscan` (machine gun, shares the
   turrets' behavior and the `Hitscan` algorithm), `laser`, `healing` (shares the healing turret's behavior),
-  `flamethrower`, `lightning`, `rocket`, `mortar`, `homing_missile`, `shield` and `teleport`. `DroneTicker` finds the
+  `mortar`, `homing_missile` (both fly a `BlastProjectile`) and `shield`. `DroneTicker` finds the
   weapon by the drone's behavior and gives it a `DroneShot` (`drone/ShotContext`): the targets, the level's numbers
   (`number(behavior, key, fallback)` reads a level extra, then the behavior's section), and the only ways to act
   (`strike` in the owner's name, `heal`, `mayHit` to check a victim again where a shot lands, `launch` a projectile).
   A weapon never pays, wears or kills: it calls `fired()` per action that really happened and `drone/DroneSpend`
-  (the one payment path, also used by the shield and the teleport) reserves rounds first, commits exactly the
+  (the one payment path, also used by the shield) reserves rounds first, commits exactly the
   actions that happened, gives the rest back and wears the drone by the rounds really used (`DronesCore.wear`, the
   only wear and death). Projectiles (`DroneShot.Projectile`, flown by `drone/DroneProjectiles` once a tick) keep only
   the unit id and generation that fired them and are dropped once that drone is put away, destroyed or moved; their
@@ -199,7 +204,7 @@ Source: `src/main/java/`.
   server's explosion for damage; `break-blocks`/`set-fire` make one inside `TurretExplosion.run`, whose entity damage
   the listeners cancel. The shield works from `DroneListener.onOwnerHurt` (HIGH: takes its share, reserves) and
   `onOwnerHurtDone` (MONITOR: pays only if the hit wasn't cancelled). Tests: `drone/DroneWeaponsTest` (every weapon)
-  and `drone/WeaponMatrixTest` (14 unit types × normal, no ammo, infinite, target gone, removed, restart).
+  and `drone/WeaponMatrixTest` (10 unit types × normal, no ammo, infinite, target gone, removed, restart).
 - Players' side of drones (M09), in `drone/`: `DronePrices` reads a type's shop price, level prices (per group, with
   an optional permission per level) and action prices (`costs:` park, pursue, swap), all as the shared
   `upgrade/Cost` (items or Vault money; `MoneyCost.collect` pays an optional income account). `DroneTrade` is buying,
@@ -211,9 +216,8 @@ Source: `src/main/java/`.
   can carry a context: the drone type). `PlayerDrones.group()` is the saved group, else the first
   `drones.permission-groups` entry the player has permission for. Level numbers live in `drones/*.yml` under
   `groups.<group>.levels.N`; any number there that isn't a known stat stays as a level extra that a weapon reads with
-  `DroneShot.number` (regen, rounds per shot, splash radius…). The levels of the original drones come from the
-  BattleDrones history (commit `e8aa3da`, the last one with levels before they were removed). Tests:
-  `drone/DronePlayerFeaturesTest`, `drone/DroneCommandsAndMenusTest`, `drone/TeleportTargetsTest`.
+  `DroneShot.number` (regen, rounds per shot, splash radius…). Tests:
+  `drone/DronePlayerFeaturesTest`, `drone/DroneCommandsAndMenusTest`.
 - Public API (M09), `tw/sunlittown/ironroost/api/`: `IronroostApi` (a Bukkit service registered by `IronroostPlugin`,
   implemented by `IronroostApiImpl`), `UnitView`, the events in `api/event` and addon weapons in `api/weapon`
   (`CustomDroneWeapon`, `WeaponShot`; `AddonWeapon` wraps one as an internal `DroneWeapon`). Nothing outside the
@@ -426,8 +430,8 @@ Source: `src/main/java/`.
    classes in it, the MIT licence text of WeaponMechanics and MechanicsCore under `licenses/`, and every resource pack
    file credited in `CREDITS.md`.
 4. Try the jar on a test server with the checklists in `docs/real-server-test-*.md`.
-5. Tag `v<version>` and create a GitHub release with the jar and the resource pack (`Ironroost-pack-<version>.zip`,
-   the zip the plugin builds with the default settings) attached. Write the changes in the release notes
+5. Tag `v<version>` and create a GitHub release with the jar and the resource packs (`Ironroost-pack-<style>-<version>.zip`,
+   the zips the plugin builds with the default settings) attached. Write the changes in the release notes
    themselves, not only a link: English in the top half, Traditional Chinese in the bottom half
    (`docs/release-notes/` keeps each version's notes).
 6. `docs/release-checklist.md` is the plan's pre-release checklist (section 11.1), filled in for the last release.

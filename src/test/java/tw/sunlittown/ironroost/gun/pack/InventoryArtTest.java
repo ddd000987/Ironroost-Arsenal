@@ -25,7 +25,8 @@ class InventoryArtTest {
         var problems = new ArrayList<String>();
         var settings = PackSettings.read(section, problems);
         assertTrue(problems.isEmpty());
-        var assets = PackBuilder.builtIn(InventoryArtTest.class.getClassLoader()::getResourceAsStream, settings.theme());
+        java.util.function.Function<String, java.io.InputStream> jar = InventoryArtTest.class.getClassLoader()::getResourceAsStream;
+        var assets = PackBuilder.builtIn(jar, PackStyle.bundled(jar).get(settings.theme()));
         var result = PackBuilder.build(assets, Map.of(), settings, mode,
                 List.of(new PackModel("airstrike", "red_dye"), new PackModel("rifle", "iron_hoe")));
         assertTrue(result.warnings().isEmpty());
@@ -42,7 +43,7 @@ class InventoryArtTest {
                 assertFalse(Arrays.equals(modern.get(name), laser.get(name)), name);
             }
         }
-        for (var pack : List.of(modern, laser)) {
+        for (var pack : List.of(modern, laser, files("arcane", ModelMode.CUSTOM_MODEL_DATA))) {
             assertNotNull(pack.get("pack.png"));
             for (InventoryArt art : InventoryArt.values()) {
                 String path = "assets/minecraft/items/" + art.material + ".json";
@@ -78,5 +79,27 @@ class InventoryArtTest {
         assertFalse(InventoryArt.apply(custom, ModelMode.CUSTOM_MODEL_DATA, "ammo/custom", Material.GOLD_NUGGET));
         assertFalse(InventoryArt.apply(custom, null, "ammo/rifle-round", Material.GOLD_NUGGET));
         verifyNoInteractions(custom);
+    }
+
+    @Test
+    void bundledDronesShowTheirModelOnAPlainPlayerHead() {
+        var pack = files("laser", ModelMode.ITEM_MODEL);
+        var heads = new String(files("modern", ModelMode.CUSTOM_MODEL_DATA).get("assets/minecraft/items/player_head.json"),
+                StandardCharsets.UTF_8);
+        for (String id : List.of("faf_missile", "healing", "laser", "machine_gun", "mortar", "shield_generator")) {
+            var meta = mock(ItemMeta.class);
+            var cmd = mock(CustomModelDataComponent.class);
+            when(meta.getCustomModelDataComponent()).thenReturn(cmd);
+            assertTrue(InventoryArt.apply(meta, ModelMode.CUSTOM_MODEL_DATA, "drone/" + id, Material.PLAYER_HEAD));
+            verify(cmd).setStrings(List.of("ironroost:drone/" + id));
+            assertTrue(InventoryArt.apply(meta, ModelMode.ITEM_MODEL, "drone/" + id, Material.PLAYER_HEAD));
+            verify(meta).setItemModel(new org.bukkit.NamespacedKey("ironroost", "drone/" + id));
+            assertNotNull(pack.get("assets/ironroost/items/drone/" + id + ".json"), id);
+            assertTrue(heads.contains("ironroost:drone/" + id), id);
+        }
+        var other = mock(ItemMeta.class);
+        assertFalse(InventoryArt.apply(other, ModelMode.ITEM_MODEL, "drone/flamethrower", Material.PLAYER_HEAD), "a custom type");
+        assertFalse(InventoryArt.apply(other, ModelMode.ITEM_MODEL, "drone/laser", Material.IRON_BLOCK), "another head material");
+        verifyNoInteractions(other);
     }
 }

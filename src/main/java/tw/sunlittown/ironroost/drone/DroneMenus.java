@@ -238,8 +238,8 @@ public final class DroneMenus {
         lore.addAll(buttonLore);
         lore.addAll(extra);
         DroneType.Look look = type == null ? new DroneType.Look("", "PLAYER_HEAD", "") : type.look(group, level);
-        return core.platform().icons().textured(look.headTexture(), look.headMaterial(), lang().item(nameKey, ph), lore,
-                spec.glow(state));
+        return core.platform().icons().drone(type == null ? "" : type.id(), look.headTexture(), look.headMaterial(),
+                lang().item(nameKey, ph), lore, spec.glow(state));
     }
 
     private Object[] stats(PlayerDrones s, Drone d, DroneType type) {

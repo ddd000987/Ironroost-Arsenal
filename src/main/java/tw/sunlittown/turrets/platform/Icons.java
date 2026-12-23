@@ -33,4 +33,13 @@ public interface Icons {
     default ItemStack textured(String texture, String material, Component name, List<Component> lore, boolean glow) {
         return icon(material, name, lore, glow);
     }
+
+    /**
+     * A drone type's head: its own skin, or, with a plain player head, the resource pack's model of a bundled type.
+     */
+    default ItemStack drone(String type, String texture, String material, Component name, List<Component> lore,
+                            boolean glow) {
+        ItemStack icon = textured(texture, material, name, lore, glow);
+        return texture == null || texture.isBlank() ? gear(icon, "drone/" + type, null) : icon;
+    }
 }

@@ -38,11 +38,11 @@ class PlaceholderTest {
 
         r.hold("rifle");
         assertEquals("rifle", v.value(ann, "gun"));
-        assertEquals("Assault Rifle", v.value(ann, "gun_name"));
+        assertEquals("Auto Weapon", v.value(ann, "gun_name"));
         assertEquals("30", v.value(ann, "gun_ammo_left"));
         assertEquals("30", v.value(ann, "gun_magazine"));
         assertFalse(v.value(ann, "gun_ammo_type").isEmpty(), "the loaded kind's name");
-        assertEquals("automatic", v.value(ann, "gun_mode"));
+        assertEquals("auto", v.value(ann, "gun_mode"));
         assertEquals("false", v.value(ann, "gun_reloading"));
         assertEquals("3000", v.value(ann, "gun_durability"), "the rifle starts unworn at 3000");
         assertEquals("3000", v.value(ann, "gun_durability_max"));

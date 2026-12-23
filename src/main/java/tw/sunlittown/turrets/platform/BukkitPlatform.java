@@ -489,7 +489,6 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
     }
 
     private BukkitDroneBodies droneBodies;
-    private final DroneIcons droneIcons = new DroneIcons(this::resource);
     private BukkitDroneItems droneItems;
     private java.util.function.Supplier<ModelMode> artMode = () -> ModelMode.CUSTOM_MODEL_DATA;
 
@@ -833,7 +832,6 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
             textures.setSkin(java.net.URI.create(texture.trim()).toURL());
             profile.setTextures(textures);
             meta.setOwnerProfile(profile);
-            droneIcons.apply(meta, artMode.get(), texture.trim());
             meta.displayName(name);
             meta.lore(lore);
             if (glow) {

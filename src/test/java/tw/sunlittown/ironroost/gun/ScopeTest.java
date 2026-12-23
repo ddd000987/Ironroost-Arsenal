@@ -329,14 +329,14 @@ class ScopeTest {
         doAnswer(i -> out.add(Lang.plain(i.getArgument(0)))).when(console).sendMessage(any(Component.class));
         cmd.onCommand(console, null, "ir", new String[] {"status"});
         String all = String.join("\n", out);
-        assertTrue(all.contains("Scopes zoom: by slowing the player down"), all);
+        assertTrue(all.contains("Aim zoom: by slowing the player down"), all);
         assertTrue(all.contains("sniper (1.5, 4→1.82, 10→1.82)"), all);
         s.w.port().packetEvents = true;
         s.w.core.turrets().reload();
         out.clear();
         cmd.onCommand(console, null, "ir", new String[] {"status"});
         all = String.join("\n", out);
-        assertTrue(all.contains("Scopes zoom: through PacketEvents"), all);
+        assertTrue(all.contains("Aim zoom: through PacketEvents"), all);
         assertFalse(all.contains("zoom less than set"), all);
     }
 

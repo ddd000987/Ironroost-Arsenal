@@ -76,7 +76,7 @@ class PackDeliveryTest {
     @Test
     void thePackIsBuiltInThePluginFolderOnStart() throws Exception {
         GunWorld w = start("delivery: none");
-        Path zip = dir.resolve("resourcepack").resolve(PackBuilder.ZIP_NAME);
+        Path zip = dir.resolve("resourcepack").resolve(PackBuilder.zipName("modern"));
         assertTrue(Files.isRegularFile(zip));
         GunPackService pack = w.guns().pack();
         assertEquals(HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-1").digest(Files.readAllBytes(zip))),

@@ -30,9 +30,9 @@ import java.util.zip.ZipOutputStream;
 import tw.sunlittown.ironroost.gun.ModelMode;
 
 /**
- * Builds {@code Ironroost-pack.zip} (plan 6.6): the built-in files packed in the plugin jar under
- * {@code resourcepack/}, then the server owner's {@code overrides/} folder (a file with the same path replaces the
- * built-in one, others are added), then the generated {@code pack.mcmeta} and item definitions unless an override
+ * Builds the zip of one {@link PackStyle} (plan 6.6), {@code Ironroost-pack-<style>.zip}: the built-in files packed in
+ * the plugin jar (for the modern style under {@code resourcepack/}), then the server owner's files (a style folder, the
+ * {@code overrides/} folder: a file with the same path replaces the built-in one, others are added), then the generated {@code pack.mcmeta} and item definitions unless an override
  * already has them. Entries are sorted and carry a fixed time, so the same files always give the same zip and the
  * same SHA-1, and players don't download it again after a restart.
  */
@@ -44,13 +44,17 @@ public final class PackBuilder {
     public static final String RESOURCE_ROOT = "resourcepack/";
     /** The list of built-in files (one path per line, relative to {@link #RESOURCE_ROOT}). */
     public static final String INDEX = RESOURCE_ROOT + "index.txt";
-    public static final String ZIP_NAME = "Ironroost-pack.zip";
     /** The time on every zip entry: any fixed value works, this one is easy to recognise. */
     static final LocalDateTime ENTRY_TIME = LocalDateTime.of(2026, 1, 1, 0, 0);
     private static final Pattern MODEL_ID = Pattern.compile("[a-z0-9_./-]{1,64}");
     private static final Pattern PACK_PATH = Pattern.compile("[A-Za-z0-9_.\\-/]+");
 
     private PackBuilder() {
+    }
+
+    /** The file a style's pack is written to. */
+    public static String zipName(String style) {
+        return "Ironroost-pack-" + style + ".zip";
     }
 
     /** The result of {@link #build}: the zip's content and what went into it. */
@@ -63,12 +67,17 @@ public final class PackBuilder {
 
     /** Reads the built-in files listed in {@link #INDEX} with {@code resource} (a class-path lookup). */
     public static Map<String, byte[]> builtIn(Function<String, InputStream> resource) {
-        return builtIn(resource, PackSettings.Theme.MODERN);
+        return read(resource, RESOURCE_ROOT, new TreeMap<>());
     }
 
-    public static Map<String, byte[]> builtIn(Function<String, InputStream> resource, PackSettings.Theme theme) {
-        Map<String, byte[]> out = new TreeMap<>();
-        byte[] index = read(resource, theme.root + "index.txt");
+    /** The built-in files of a bundled style. */
+    public static Map<String, byte[]> builtIn(Function<String, InputStream> resource, PackStyle style) {
+        return read(resource, style.root(), new TreeMap<>());
+    }
+
+    private static Map<String, byte[]> read(Function<String, InputStream> resource, String root,
+                                            Map<String, byte[]> out) {
+        byte[] index = read(resource, root + "index.txt");
         if (index == null) {
             return out;
         }
@@ -77,7 +86,7 @@ public final class PackBuilder {
             if (path.isEmpty() || path.startsWith("#")) {
                 continue;
             }
-            byte[] data = read(resource, theme.root + path);
+            byte[] data = read(resource, root + path);
             if (data != null) {
                 out.put(path, data);
             }
@@ -95,6 +104,11 @@ public final class PackBuilder {
 
     /** The server owner's files under {@code overrides} (none when the folder isn't there), paths with '/'. */
     public static Map<String, byte[]> overrides(Path overrides, List<String> warnings) {
+        return overrides(overrides, overrides == null ? "" : String.valueOf(overrides.getFileName()), warnings);
+    }
+
+    /** As {@link #overrides(Path, List)}; {@code label} is the folder's path under {@code resourcepack/} in warnings. */
+    static Map<String, byte[]> overrides(Path overrides, String label, List<String> warnings) {
         Map<String, byte[]> out = new TreeMap<>();
         if (overrides == null || !Files.isDirectory(overrides)) {
             return out;
@@ -103,7 +117,7 @@ public final class PackBuilder {
         try {
             root = overrides.toRealPath(); // the folder itself may be a link the owner made on purpose
         } catch (IOException e) {
-            warnings.add("resourcepack/" + overrides.getFileName() + " could not be read (" + e.getMessage() + "); only the built-in files are used");
+            warnings.add("resourcepack/" + label + " could not be read (" + e.getMessage() + "); only the built-in files are used");
             return out;
         }
         try (Stream<Path> walk = Files.walk(root)) {
@@ -112,7 +126,7 @@ public final class PackBuilder {
             for (Path f : walk.filter(f -> !f.equals(root)).sorted().toList()) {
                 String path = root.relativize(f).toString().replace('\\', '/');
                 if (Files.isSymbolicLink(f)) {
-                    warnings.add("resourcepack/" + overrides.getFileName() + "/" + path + ": skipped, links are not followed (copy the file in instead)");
+                    warnings.add("resourcepack/" + label + "/" + path + ": skipped, links are not followed (copy the file in instead)");
                     continue;
                 }
                 if (!Files.isRegularFile(f, LinkOption.NOFOLLOW_LINKS)) {
@@ -122,13 +136,13 @@ public final class PackBuilder {
                     continue; // .DS_Store, .git/… : never part of a pack
                 }
                 if (!PACK_PATH.matcher(path).matches()) {
-                    warnings.add("resourcepack/" + overrides.getFileName() + "/" + path + ": skipped, a pack path may only use letters, digits, _ - . and /");
+                    warnings.add("resourcepack/" + label + "/" + path + ": skipped, a pack path may only use letters, digits, _ - . and /");
                     continue;
                 }
                 out.put(path, Files.readAllBytes(f));
             }
         } catch (IOException e) {
-            warnings.add("resourcepack/" + overrides.getFileName() + " could not be read (" + e.getMessage() + "); only the built-in files are used");
+            warnings.add("resourcepack/" + label + " could not be read (" + e.getMessage() + "); only the built-in files are used");
             return new TreeMap<>();
         }
         return out;
@@ -202,6 +216,18 @@ public final class PackBuilder {
      */
     public static Result build(Map<String, byte[]> builtIn, Map<String, byte[]> overrides, PackSettings settings,
                                ModelMode mode, List<PackModel> models, Set<String> muted) {
+        Map<String, PackStyle> bundled = PackStyle.bundled(PackBuilder.class.getClassLoader()::getResourceAsStream);
+        PackStyle style = bundled.getOrDefault(settings.theme(), bundled.get(PackStyle.DEFAULT));
+        return build(builtIn, overrides, settings, style, Set.of(), mode, models, muted);
+    }
+
+    /**
+     * Builds the pack of {@code style}; no warning is given for a model file in {@code reported}, which the style
+     * has already been warned about.
+     */
+    static Result build(Map<String, byte[]> builtIn, Map<String, byte[]> overrides, PackSettings settings,
+                        PackStyle style, Set<String> reported, ModelMode mode, List<PackModel> models,
+                        Set<String> muted) {
         List<String> warnings = new ArrayList<>();
         Map<String, byte[]> files = new TreeMap<>(builtIn);
         // Explicit item-model mode leaves vanilla item definitions to the server owner.
@@ -234,9 +260,9 @@ public final class PackBuilder {
         for (PackModel m : wanted) {
             if (files.containsKey(m.modelFile())) {
                 used.add(m);
-            } else if (warned.add(m.model())) {
+            } else if (!reported.contains(m.modelFile()) && warned.add(m.model())) {
                 warnings.add("Gun model '" + m.model() + "' has no file " + m.modelFile() + " in the resource pack (add one in "
-                        + "plugins/Ironroost/resourcepack/" + settings.theme().overrides + "/); guns using it look like their plain item");
+                        + "plugins/Ironroost/resourcepack/" + style.overrides() + "/); guns using it look like their plain item");
             }
         }
         // Each gun type has its own base item (G05, so players without the pack can tell them apart); in
@@ -271,7 +297,7 @@ public final class PackBuilder {
             return states;
         }, files.keySet()).forEach((path, json) ->
                 files.putIfAbsent(path, json.getBytes(StandardCharsets.UTF_8)));
-        files.putIfAbsent("pack.mcmeta", mcmeta(settings.packFormat(), settings.theme()).getBytes(StandardCharsets.UTF_8));
+        files.putIfAbsent("pack.mcmeta", mcmeta(settings.packFormat(), style.title()).getBytes(StandardCharsets.UTF_8));
         byte[] zip = zip(files);
         return new Result(zip, sha1(zip), List.copyOf(used), List.copyOf(warnings), files);
     }
@@ -280,8 +306,8 @@ public final class PackBuilder {
      * pack.mcmeta. 26.x packs name the range of formats they work with ({@code min_format}/{@code max_format});
      * {@code pack_format} is kept for older clients. 26.4 and 26.4.1 use 104 (plan R10).
      */
-    static String mcmeta(int format, PackSettings.Theme theme) {
-        return "{\n  \"pack\": {\n    \"description\": \"" + theme.title + "\",\n    \"pack_format\": " + format
+    static String mcmeta(int format, String title) {
+        return "{\n  \"pack\": {\n    \"description\": " + new com.google.gson.JsonPrimitive(title) + ",\n    \"pack_format\": " + format
                 + ",\n    \"min_format\": " + format + ",\n    \"max_format\": " + format + "\n  }\n}\n";
     }
 

@@ -6,6 +6,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import tw.sunlittown.ironroost.gun.ModelMode;
 
 import java.util.List;
+import java.util.Set;
 
 /** Inventory models shared by the stack factories, menu buttons and pack selectors. */
 public enum InventoryArt {
@@ -23,6 +24,10 @@ public enum InventoryArt {
     ICE("turret/slowness", "packed_ice"),
     SIEGE("turret/siege", "chiseled_polished_blackstone"),
     CONTROLLER("controller", "golden_axe");
+
+    /** The bundled drone types: the pack has a model for each, shown on a plain player head. */
+    private static final Set<String> DRONES = Set.of("drone/faf_missile", "drone/healing", "drone/laser",
+            "drone/machine_gun", "drone/mortar", "drone/shield_generator");
 
     final String id;
     final String material;
@@ -50,18 +55,22 @@ public enum InventoryArt {
         }
         for (InventoryArt art : values()) {
             if (art.id.equals(id)) {
-                if (mode == ModelMode.ITEM_MODEL) {
-                    meta.setItemModel(new NamespacedKey("ironroost", art.path()));
-                } else if (art.material.equalsIgnoreCase(material.name())) {
-                    var cmd = meta.getCustomModelDataComponent();
-                    cmd.setStrings(List.of("ironroost:" + art.path()));
-                    meta.setCustomModelDataComponent(cmd);
-                } else {
-                    return false;
-                }
-                return true;
+                return look(meta, mode, art.path(), art.material, material);
             }
         }
-        return false;
+        return DRONES.contains(id) && material == Material.PLAYER_HEAD && look(meta, mode, id, "player_head", material);
+    }
+
+    private static boolean look(ItemMeta meta, ModelMode mode, String path, String base, Material material) {
+        if (mode == ModelMode.ITEM_MODEL) {
+            meta.setItemModel(new NamespacedKey("ironroost", path));
+        } else if (base.equalsIgnoreCase(material.name())) {
+            var cmd = meta.getCustomModelDataComponent();
+            cmd.setStrings(List.of("ironroost:" + path));
+            meta.setCustomModelDataComponent(cmd);
+        } else {
+            return false;
+        }
+        return true;
     }
 }

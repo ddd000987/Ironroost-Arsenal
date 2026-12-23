@@ -52,7 +52,7 @@ class AmmoPerShotTest {
         r.ammo("rifle-round", 3);
         assertEquals(GunReloading.Start.NO_AMMO,
                 r.w.guns().reloading().start(r.ann.player, r.holder(), r.w.type("big"), r.memory(), r.w.now()));
-        assertTrue(r.lastBar().contains("4 × Rifle Round"), r.lastBar());
+        assertTrue(r.lastBar().contains("4 × Standard Ammo"), r.lastBar());
         assertEquals(3, r.carried("rifle-round"));
     }
 

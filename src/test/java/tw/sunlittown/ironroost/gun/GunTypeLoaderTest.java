@@ -276,6 +276,6 @@ class GunTypeLoaderTest {
         var admin = tw.sunlittown.turrets.testkit.Mocks.admin(w.platform, "Op").with("ironroost.command.status");
         new tw.sunlittown.ironroost.command.IronroostCommand(w.core, new tw.sunlittown.turrets.command.TurretCommand(w.core.turrets()))
                 .onCommand(admin.player, null, "ir", new String[] {"status"});
-        assertTrue(admin.messages.stream().anyMatch(m -> m.contains("Guns: 2 types")), admin.messages.toString());
+        assertTrue(admin.messages.stream().anyMatch(m -> m.contains("Weapons: 2 types")), admin.messages.toString());
     }
 }

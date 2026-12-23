@@ -200,27 +200,27 @@ class UnitDescriptionsTest {
         List<String> knife = plain(core.guns().look(core.guns().registry().get("knife")).lore());
         assertTrue(knife.stream().anyMatch(s -> s.startsWith("Damage:")), knife.toString());
         assertTrue(knife.stream().anyMatch(s -> s.equals("Range: 3 blocks")), knife.toString());
-        assertFalse(knife.stream().anyMatch(s -> s.startsWith("Magazine:")), knife.toString());
+        assertFalse(knife.stream().anyMatch(s -> s.startsWith("Capacity:")), knife.toString());
         assertFalse(knife.stream().anyMatch(s -> s.startsWith("Ammo:")), knife.toString());
 
         // Grenade: damage, radius, fuse; no magazine or ammo
         List<String> grenade = plain(core.guns().look(core.guns().registry().get("grenade")).lore());
         assertTrue(grenade.stream().anyMatch(s -> s.equals("Damage: 19")), grenade.toString());
         assertTrue(grenade.stream().anyMatch(s -> s.startsWith("Radius:")), grenade.toString());
-        assertTrue(grenade.stream().anyMatch(s -> s.equals("Fuse: 3s")), grenade.toString());
-        assertFalse(grenade.stream().anyMatch(s -> s.startsWith("Magazine:")), grenade.toString());
+        assertTrue(grenade.stream().anyMatch(s -> s.equals("Delay: 3s")), grenade.toString());
+        assertFalse(grenade.stream().anyMatch(s -> s.startsWith("Capacity:")), grenade.toString());
 
         // Flashbang: radius and fuse, NO damage
         List<String> flash = plain(core.guns().look(core.guns().registry().get("flashbang")).lore());
         assertFalse(flash.stream().anyMatch(s -> s.startsWith("Damage:")), flash.toString());
         assertTrue(flash.stream().anyMatch(s -> s.equals("Radius: 8 blocks")), flash.toString());
-        assertTrue(flash.stream().anyMatch(s -> s.equals("Fuse: 2s")), flash.toString());
+        assertTrue(flash.stream().anyMatch(s -> s.equals("Delay: 2s")), flash.toString());
 
         // Stim: heal only, no damage/magazine/ammo
         List<String> stim = plain(core.guns().look(core.guns().registry().get("stim")).lore());
         assertTrue(stim.stream().anyMatch(s -> s.equals("Heal: 8")), stim.toString());
         assertFalse(stim.stream().anyMatch(s -> s.startsWith("Damage:")), stim.toString());
-        assertFalse(stim.stream().anyMatch(s -> s.startsWith("Magazine:")), stim.toString());
+        assertFalse(stim.stream().anyMatch(s -> s.startsWith("Capacity:")), stim.toString());
 
         // Healing turret: heal, no damage, no ammo
         TurretType healing = core.turrets().types().get("healing");
@@ -270,8 +270,8 @@ class UnitDescriptionsTest {
         List<String> expectedDrone = plain(core.drones().droneDescription(mg, "default", 1));
         core.shopMenus().open(ann.player, ShopMenus.Tab.DRONES);
         MenuView droneView = platform.openMenus.get(ann.player);
-        List<String> shopDroneLore = findShopEntryLore(droneView, "Machine Gun Drone");
-        assertNotNull(shopDroneLore, "Machine Gun Drone is in drone shop");
+        List<String> shopDroneLore = findShopEntryLore(droneView, "Auto Drone");
+        assertNotNull(shopDroneLore, "Auto Drone is in drone shop");
         assertEquals(expectedDrone, shopDroneLore.subList(0, expectedDrone.size()),
                 "drone shop starts with the drone description block");
         assertTrue(shopDroneLore.size() > expectedDrone.size(), "price/buy lines follow the description");

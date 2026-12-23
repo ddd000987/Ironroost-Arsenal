@@ -116,7 +116,7 @@ public final class GunCommand {
         var r = pack.report();
         List<Component> out = new ArrayList<>();
         out.add(lang().get("gun.pack.status.file", "file", "plugins/Ironroost/" + tw.sunlittown.ironroost.gun.pack.GunPackService.FOLDER
-                + "/" + tw.sunlittown.ironroost.gun.pack.PackBuilder.ZIP_NAME, "size", r.bytes() / 1024 + 1,
+                + "/" + pack.zipFile().getFileName(), "size", r.bytes() / 1024 + 1,
                 "models", r.models()));
         out.add(lang().get("gun.pack.status.sha1", "sha1", r.sha1() == null ? "-" : r.sha1()));
         out.add(lang().get("gun.pack.status.delivery", "delivery", lang().get("gun.pack.delivery." + r.delivery().key())));

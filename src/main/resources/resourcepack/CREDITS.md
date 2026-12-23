@@ -38,6 +38,8 @@ None added.
 | `assets/ironroost/items/gear/turret/rapid.json` | editions.py / model bindings |
 | `assets/ironroost/items/gear/turret/siege.json` | editions.py / model bindings |
 | `assets/ironroost/items/gear/turret/slowness.json` | editions.py / model bindings |
+| `assets/ironroost/lang/en_us.json` | hand-written names and lore (not generated; this script only lists it) |
+| `assets/ironroost/lang/zh_tw.json` | hand-written names and lore (not generated; this script only lists it) |
 | `assets/ironroost/models/item/drone/faf_missile.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/drone/healing.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/drone/laser.json` | editions.py / original geometry and pixel art |

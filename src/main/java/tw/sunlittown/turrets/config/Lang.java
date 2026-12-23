@@ -2,15 +2,20 @@ package tw.sunlittown.turrets.config;
 
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.format.Style;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.configuration.file.YamlConfiguration;
 import tw.sunlittown.turrets.type.TurretType;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * The texts of one language, read from {@code lang/<code>.yml}. Texts use MiniMessage. Values passed in as
@@ -19,10 +24,17 @@ import java.util.List;
  * <p>
  * A key missing from the server's file is looked up in the bundled file of the same language, then in the
  * fallback language (English), so a half-translated file still works.
+ * <p>
+ * The names and lore of guns, ammo, turrets and drones are sent as translatable text: a player's resource pack may
+ * say what they read, and without one they read the text from the file.
  */
 public final class Lang {
 
     private static final MiniMessage MM = MiniMessage.miniMessage();
+    /** The names and lore a resource pack may replace with its own texts. */
+    private static final Pattern PACK_TEXT =
+            Pattern.compile("(gun-types|ammo-items|turret-types|drone-types)\\.[^.]+\\.(name|lore)");
+    private static final Pattern SECTION_CODE = Pattern.compile("(?i)§[0-9a-fk-orx]");
 
     private final String code;
     private final List<YamlConfiguration> chain;
@@ -75,7 +87,8 @@ public final class Lang {
 
     /** A text with placeholders given as name, value, name, value… */
     public Component get(String key, Object... placeholders) {
-        return parse(raw(key), resolve(placeholders));
+        Component text = parse(raw(key), resolve(placeholders));
+        return PACK_TEXT.matcher(key).matches() && has(key) ? packText(key, text) : text;
     }
 
     /** Like {@link #get} but without italics, for item names and lore. */
@@ -86,10 +99,66 @@ public final class Lang {
     public List<Component> itemList(String key, Object... placeholders) {
         Object[] ph = resolve(placeholders);
         List<Component> out = new ArrayList<>();
+        boolean packed = PACK_TEXT.matcher(key).matches();
         for (String line : rawList(key)) {
-            out.add(noItalic(parse(line, ph)));
+            Component text = parse(line, ph);
+            out.add(noItalic(packed ? packText(key + "." + (out.size() + 1), text) : text));
         }
         return out;
+    }
+
+    /**
+     * A text a resource pack may replace: a translatable component with the key {@code ironroost.<key>}, whose
+     * fallback (what a player without such a pack reads) is the server's own text. A text of one style keeps it on the
+     * component, so a pack's text has it too. A line of several styles carries them as section codes in the fallback,
+     * over the style of its first part.
+     */
+    private static Component packText(String key, Component text) {
+        List<TextComponent> parts = new ArrayList<>();
+        if (!flatten(text, Style.empty(), parts)) {
+            return text; // holds something a fallback string can't carry
+        }
+        Style base = parts.isEmpty() ? Style.empty() : parts.getFirst().style();
+        if (parts.stream().anyMatch(p -> p.color() == null)) {
+            base = base.color(null);
+        }
+        StringBuilder fallback = new StringBuilder();
+        Style last = base;
+        for (TextComponent part : parts) {
+            if (!part.style().equals(last)) {
+                last = part.style();
+                fallback.append(codes(last, base));
+            }
+            fallback.append(part.content());
+        }
+        return Component.translatable("ironroost." + key).fallback(fallback.toString()).style(base);
+    }
+
+    /** Adds the pieces of a text with their whole style; false when a part of it is not plain text. */
+    private static boolean flatten(Component c, Style inherited, List<TextComponent> out) {
+        if (!(c instanceof TextComponent t)) {
+            return false;
+        }
+        Style style = inherited.merge(t.style());
+        if (!t.content().isEmpty()) {
+            out.add(Component.text(t.content(), style));
+        }
+        for (Component child : t.children()) {
+            if (!flatten(child, style, out)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The section codes that switch a fallback line to {@code style}; {@code §r} goes back to the component's own. */
+    private static String codes(Style style, Style base) {
+        if (style.equals(base)) {
+            return "§r";
+        }
+        String marked = LegacyComponentSerializer.legacySection().serialize(Component.text("_", style));
+        String codes = marked.substring(0, marked.indexOf('_'));
+        return style.color() == null ? "§r" + codes : codes;
     }
 
     /** One line of MiniMessage text (for example from {@link #rawList}) with this language's placeholders. */
@@ -169,8 +238,9 @@ public final class Lang {
         return c.decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
     }
 
-    /** Text with all formatting removed, for logs and tests. */
+    /** Text with all formatting removed, for placeholders, logs and tests. */
     public static String plain(Component c) {
-        return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(c);
+        String text = PlainTextComponentSerializer.plainText().serialize(c);
+        return text.indexOf('§') < 0 ? text : SECTION_CODE.matcher(text).replaceAll("");
     }
 }

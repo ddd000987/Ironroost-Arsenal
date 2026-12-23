@@ -240,7 +240,7 @@ class AmmoTest {
         assertNull(v.at(FIRST));
         List<String> lore = t.platform.iconOf(v.at(4).icon()).lore();
         assertTrue(lore.stream().anyMatch(l -> l.endsWith("come out): 1")), lore.toString());
-        assertTrue(lore.stream().anyMatch(l -> l.contains("spectral_arrow") && l.contains("2 rounds")), lore.toString());
+        assertTrue(lore.stream().anyMatch(l -> l.contains("spectral_arrow") && l.contains("2 shots")), lore.toString());
     }
 
     @Test

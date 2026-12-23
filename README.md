@@ -33,7 +33,7 @@ manages the trusted list, loads ammo, upgrades and repairs it. Drones fly beside
 nearby targets with the same ammo and targeting rules. Since 1.1.0, players can also carry guns, grenades and
 stims that use the same ammo and protection rules.
 
-**Status: 1.1.0, adds guns.** Everything of 1.0.0 is still there, with 1,775 automated tests. Only part
+**Status: 1.1.0, adds guns.** Everything of 1.0.0 is still there, with 1,796 automated tests. Only part
 of it has been tried on a real server so far, and the guns not yet (see [Known limits](#known-limits)), so try it on a
 test server before a live one.
 
@@ -183,7 +183,7 @@ Everything is in `plugins/Ironroost/`:
 | `turrets/*.yml` | One file per turret type: block, the weapon it uses, stats per level, upgrade costs. It can change any value of its weapon |
 | `drones/*.yml` | One file per drone type: look, flight, the weapon it uses, targets it never shoots, health, wear, what happens when it is destroyed, stats per level |
 | `guns/*.yml` | One file per hand-held weapon: item, fire modes, spread, recoil, magazine and reload, scope, damage, explosion, sounds, shop price. See [Guns](#guns) |
-| `resourcepack/` | The gun resource pack Ironroost builds (`Ironroost-pack.zip`) and `overrides/` for your own files |
+| `resourcepack/` | The resource packs Ironroost builds, one per style (`Ironroost-pack-<style>.zip`), `overrides/` for your own files and `styles/` for styles of your own |
 | `data/ironroost.db` | Placed turrets and other data (SQLite; see [Storage and several servers](#storage-and-several-servers)). **Don't edit by hand** |
 
 After editing any file, run `/ir reload` in game. There is no need to restart. Turrets already placed
@@ -416,9 +416,8 @@ without the pack see the block with the head's item on top.
 ### `drones`: drones on this server
 Whether drones can be summoned here (`enabled`; players keep their drones on other servers either way), which worlds
 they may be out in, whether a drone that was out comes back when its owner joins (`resume-on-join`), how often hits on a
-drone count (`hit-cooldown-ticks`), the drone controller item (material, reach, durability per action) and the rings a
-pursuing drone flies around its target (a `stationary` drone can't be sent in pursuit, nor can one with a `teleport` weapon unless
-it's parked, since it already flies to its target; nothing is charged). Also: how many drones may be out at once (`max-out`), groups given by
+drone count (`hit-cooldown-ticks`), the drone controller item (material, reach, durability per action).
+A `stationary` drone can't be sent in pursuit; nothing is charged then. Also: how many drones may be out at once (`max-out`), groups given by
 permission (`permission-groups`), the swap-hands key (`hotkey`), health and ammo warnings (`warnings`), the kill
 message, whether new drones start in peacekeeping mode (`peacekeeping-default`), how long guard mode remembers a
 fight (`guard.forget-seconds`, default `15`) and drone repairs (`repair`). The hit sound
@@ -493,8 +492,7 @@ ever handed out free by mistake. A disabled turret type, or one without `shop:`,
 
 A drone is a small flying head that stays beside its owner and works on nearby targets. Each drone type has its own
 file in `drones/` (looks, flight, health, numbers per level) and names a weapon in `weapons/`; every value can be
-changed there. The numbers are those of the original BattleDrones drones (level 1). Its flamethrower, lightning, rocket and
-teleport drones are not bundled; weapons of your own can still use those behaviors.
+changed there. How a drone keeps its place beside you and circles a target it pursues is under `flight:` in its file.
 
 | Drone (`drones/`) | What it does | Ammo (`ammo.yml`, per shot) |
 |---|---|---|
@@ -515,7 +513,7 @@ in the type file's `shop:` section (100 by default, paid through Vault; without 
 work). An admin can also give one with `/ir give <player> drone <type>`, for offline players too: the change is
 written to the database. A player who is online on another server is changed on that server.
 
-**Levels and groups.** Each type has the levels of the original BattleDrones files (2 to 4). `/ir drone upgrade
+**Levels and groups.** Each type has 2 to 4 levels. `/ir drone upgrade
 [type]`, or the upgrade button on the drone's menu page, pays for the next level (1000, 2000 and 3000 by default).
 Every level can change any number and the drone's head, and can need a permission of its own (`permission:` under the
 level). `groups:` in a type file gives a group its own levels. A player is in the group an admin set with
@@ -573,10 +571,9 @@ uses a little durability.
   kills are credited to the owner, and mobs it hits turn on the owner.
 - `/ir drone trust <player>` puts someone on your drone friends list: your drones never shoot them or their pets,
   and the healing drone heals them.
-- Rockets, mortar shells and missiles deal the plugin's own damage where they explode, to everyone the drone may hurt
+- Mortar shells and missiles deal the plugin's own damage where they explode, to everyone the drone may hurt
   there (checked again at the blast). The server's own explosion is only used when `break-blocks` or `set-fire` is
-  turned on in the weapon file, and then it hurts nobody. The F&F missile now deals 1 to 6 damage within 3 blocks
-  this way; the original did its damage with the server's explosion.
+  turned on in the weapon file, and then it hurts nobody.
 
 ## Guns
 
@@ -676,9 +673,20 @@ merged server packs with `delivery: none`, set `guns.resource-pack.assume-loaded
 as having the pack (live ammo bars, and pack sounds under `sounds: per-player`). For automatic delivery, keep
 `required: false` and use `sounds: per-player` to route sounds by the actual download result.
 
-The server writes the pack to
-`plugins/Ironroost/resourcepack/Ironroost-pack.zip`, made again on every start and `/ir reload`. The same pack is
-attached to each release as `Ironroost-pack-<version>.zip`.
+**Styles.** The pack comes in styles that look, sound and read differently; the weapons work the same in all of them.
+`modern` is present-day military gear, `laser` is futuristic energy weapons, `arcane` is magic staffs, crystals and familiars. The server writes one zip per style,
+`plugins/Ironroost/resourcepack/Ironroost-pack-<style>.zip`, again on every start and `/ir reload`; each release has
+them attached too. Every player can install the style they like.
+
+**Names come from the pack.** The server itself only uses neutral names such as "Auto Weapon" or "Standard Ammo".
+A pack replaces the names and descriptions of weapons, ammo, turrets and drones in menus, messages and on items, in the
+language each player set in Minecraft (English and Traditional Chinese are included): the same item reads "Assault
+Rifle" with `modern` and "Pulse Rifle" with `laser`. You can change the neutral texts in `lang/`. A `display-name` or
+`lore` you set in a weapon, turret, drone or ammo file is shown to everyone as written, whatever pack they have. Placeholders and
+other plugins that only take plain text get the neutral names.
+
+**A style of your own** is a folder `plugins/Ironroost/resourcepack/styles/<id>/` with pack files and a `style.yml`
+(`title`, and `based-on: modern` to fill in whatever the folder lacks). It gets its own zip on the next `/ir reload`.
 
 **Players install it themselves.** By default (`delivery: none`) Ironroost sends no pack and opens no port. Give
 players the zip; each one puts it in Minecraft: **Options → Resource Packs → Open Pack Folder**, drops the zip there,
@@ -686,13 +694,14 @@ and moves *Ironroost* to the selected packs. The guns are built for players with
 without it:
 
 - Players without the pack see each weapon as a different vanilla item (an iron hoe for the assault rifle, a stone hoe
-  for the pistol, a fire charge for the grenade and so on) and hear vanilla sounds.
+  for the pistol, a fire charge for the grenade and so on), read the neutral names and hear vanilla sounds.
 - Players with the pack see the gun models and hear the pack's gun sounds. With `sounds: both` (the default) both
   sounds are played and the pack silences the rare vanilla sounds the guns borrow, so each player hears one or the
   other. Players with the pack stop hearing those few vanilla sounds anywhere (a zombie hitting an iron door, the
   dragon's fireball, vault shutters, a witch's throw, the wither firing a skull).
 
-Other ways to deliver it (`guns.resource-pack` in `config.yml`):
+Other ways to deliver it (`guns.resource-pack` in `config.yml`; `theme` is the style the server sends). A pack the server
+sends lies above the player's own packs, so everyone gets that style:
 
 | `delivery` | What happens |
 | --- | --- |
@@ -700,8 +709,8 @@ Other ways to deliver it (`guns.resource-pack` in `config.yml`):
 | `url` | You upload the zip where players can download it directly and set `url`; it is sent to players when they join |
 | `self-host` | Ironroost serves the zip from a small web server on `self-host.port` (8163); open that port, and behind Velocity or BungeeCord set `public-address` |
 
-Files you put in `plugins/Ironroost/resourcepack/overrides/` replace the pack's files with the same path, or add new
-ones. `/ir gun pack status` shows the zip, its SHA-1 and, when Ironroost sends the pack, whether each player loaded
+Files you put in `plugins/Ironroost/resourcepack/overrides/` replace the files of `modern` with the same path, or add new
+ones; `overrides-laser/` and `overrides-<style>/` do that for the other styles. `/ir gun pack status` shows the zip, its SHA-1 and, when Ironroost sends the pack, whether each player loaded
 it; `/ir gun pack rebuild` builds it again (and sends the new one when it changed).
 
 **Aiming pose** (`guns.aim-pose`, on by default). While you aim, others (and you in F5) see you hold the gun out in
@@ -1177,7 +1186,7 @@ things. There is no API for adding turret weapons yet. The full reference, with 
 - BattleDrones permissions don't carry over either. The table below lists the closest Ironroost permission for each.
 
 **What changes for players and server owners coming from BattleDrones**
-- The flamethrower, lightning, rocket and teleport drones are not bundled any more.
+- There are no flamethrower, lightning, rocket and teleport drones, and weapon files can't use those behaviors.
 - The drones that used to fire without paying for it (laser, mortar, F&F missile, shield) now really use ammo, and only for what really happened.
 - Wear works as the drone files say: every `wear-every-rounds` rounds take one health point.
 - Range and protection are checked the same way for every shot: a drone never shoots past its range, through walls or

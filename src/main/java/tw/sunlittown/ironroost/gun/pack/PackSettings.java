@@ -12,27 +12,12 @@ import java.util.regex.Pattern;
  * it ({@code model-mode} is read by {@link tw.sunlittown.ironroost.gun.GunSettings}). Wrong values are reported and replaced by the default.
  */
 public record PackSettings(boolean enabled, Delivery delivery, String url, String bind, int port, String publicAddress,
-                           boolean required, int sendDelayTicks, int packFormat, boolean assumeLoaded, SoundMode sounds, Theme theme) {
-
-    public enum Theme {
-        MODERN("resourcepack/", "overrides", "Ironroost | Field Operations"),
-        LASER("resourcepack-laser/", "overrides-laser", "Ironroost | Prism Array");
-
-        final String root;
-        final String overrides;
-        final String title;
-
-        Theme(String root, String overrides, String title) {
-            this.root = root;
-            this.overrides = overrides;
-            this.title = title;
-        }
-    }
+                           boolean required, int sendDelayTicks, int packFormat, boolean assumeLoaded, SoundMode sounds, String theme) {
 
     public PackSettings(boolean enabled, Delivery delivery, String url, String bind, int port, String publicAddress,
                         boolean required, int sendDelayTicks, int packFormat, boolean assumeLoaded, SoundMode sounds) {
         this(enabled, delivery, url, bind, port, publicAddress, required, sendDelayTicks, packFormat, assumeLoaded,
-                sounds, Theme.MODERN);
+                sounds, PackStyle.DEFAULT);
     }
 
     /**
@@ -97,6 +82,11 @@ public record PackSettings(boolean enabled, Delivery delivery, String url, Strin
         String file = "config.yml";
         String at = PATH + ".";
         boolean enabled = section.getBoolean("enabled", d.enabled());
+        // which styles there are is only known when the pack is built (GunPackService), so it is checked there
+        String theme = section.getString("theme", d.theme()).trim().toLowerCase(Locale.ROOT);
+        if (theme.isEmpty()) {
+            theme = d.theme();
+        }
 
         Delivery delivery = Delivery.of(section.getString("delivery", d.delivery().key()));
         if (delivery == null) {
@@ -107,7 +97,8 @@ public record PackSettings(boolean enabled, Delivery delivery, String url, Strin
         String url = section.getString("url", "").trim();
         if (delivery == Delivery.URL && enabled && !url.toLowerCase(Locale.ROOT).matches("https?://.+")) {
             problems.add(ConfigProblems.format(file, at + "url", url,
-                    "must be the http:// or https:// address where you uploaded Ironroost-pack.zip; nothing is sent until it is set"));
+                    "must be the http:// or https:// address where you uploaded " + PackBuilder.zipName(theme)
+                            + "; nothing is sent until it is set"));
         }
         String bind = section.getString("self-host.bind", d.bind()).trim();
         if (bind.isEmpty()) {
@@ -146,14 +137,6 @@ public record PackSettings(boolean enabled, Delivery delivery, String url, Strin
             problems.add(ConfigProblems.format(file, at + "sounds", section.get("sounds"),
                     "must be both or per-player; both is used"));
             sounds = SoundMode.BOTH;
-        }
-        Theme theme;
-        try {
-            theme = Theme.valueOf(section.getString("theme", "modern").trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException badTheme) {
-            problems.add(ConfigProblems.format(file, at + "theme", section.get("theme"),
-                    "use modern or laser; using laser for an unrecognized theme"));
-            theme = Theme.LASER;
         }
         return new PackSettings(enabled, delivery, url, bind, port, publicAddress, section.getBoolean("required", d.required()),
                 delay, format, section.getBoolean("assume-loaded", d.assumeLoaded()), sounds, theme);

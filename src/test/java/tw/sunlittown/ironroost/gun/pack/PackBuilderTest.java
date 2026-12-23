@@ -58,13 +58,13 @@ class PackBuilderTest {
         assertArrayEquals(a.bytes(), b.bytes(), "the order the guns come in changes nothing");
         assertEquals(a.sha1Hex(), b.sha1Hex());
         assertEquals(40, a.sha1Hex().length());
-        Path zip = dir.resolve("resourcepack").resolve(PackBuilder.ZIP_NAME);
+        Path zip = dir.resolve("resourcepack").resolve(PackBuilder.zipName("modern"));
         assertTrue(PackBuilder.write(zip, a.bytes()));
         long written = Files.getLastModifiedTime(zip).toMillis();
         assertFalse(PackBuilder.write(zip, b.bytes()), "the same content is not written again");
         assertEquals(written, Files.getLastModifiedTime(zip).toMillis());
         assertArrayEquals(a.bytes(), Files.readAllBytes(zip));
-        assertFalse(Files.exists(zip.resolveSibling(PackBuilder.ZIP_NAME + ".tmp")));
+        assertFalse(Files.exists(zip.resolveSibling(PackBuilder.zipName("modern") + ".tmp")));
     }
 
     @Test

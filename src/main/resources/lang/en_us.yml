@@ -222,11 +222,11 @@ menu:
       bay:
         lore:
           - "<white>Uses <yellow><per_shot></yellow> per target it fires at."
-          - "<white>Rounds not shown below (they can't come out): <yellow><loose>"
+          - "<white>Ammo not shown below (it can't come out): <yellow><loose>"
           - "<white>Put ammo in: click or drag it onto the bay, or shift-click it in your inventory."
           - "<gray>Page <page>/<pages>"
           - "<white>Takes:"
-      kind: "<white>- <yellow><ammo></yellow> (<yellow><rounds></yellow> rounds each)"
+      kind: "<white>- <yellow><ammo></yellow> (<yellow><rounds></yellow> shots each)"
       infinite:
         name: "<light_purple>Ammo: infinite"
         lore:
@@ -249,7 +249,7 @@ menu:
           - "<yellow>Click</yellow> <white>take it out"
       stack:
         lore:
-          - "<white>One is worth <yellow><rounds></yellow> rounds"
+          - "<white>One is worth <yellow><rounds></yellow> shots"
           - ""
           - "<yellow>Left</yellow> <white>take this stack  <yellow>Right</yellow> <white>take half"
           - "<yellow>Shift-click</yellow> <white>take all of this kind"
@@ -351,11 +351,11 @@ menu:
       all:
         name: "<green>Shop"
         lore:
-          - "<white>Guns, turrets, drones and ammo."
+          - "<white>Weapons, turrets, drones and ammo."
     guns:
-      name: "<aqua>Gun shop"
+      name: "<aqua>Weapon shop"
       lore:
-        - "<white>Buy guns and ammo, repair your gun."
+        - "<white>Buy weapons and ammo, repair your weapon."
     close:
       name: "<red>Close"
     settings:
@@ -529,11 +529,11 @@ menu:
       name: "<white>Ammo: <yellow><total>/<max></yellow>"
       lore:
         - "<white>Uses <yellow><per_shot></yellow> per action."
-        - "<white>Rounds not shown below (they can't come out): <yellow><loose>"
+        - "<white>Ammo not shown below (it can't come out): <yellow><loose>"
         - "<white>Put ammo in: click or drag it onto the bay, or shift-click it in your inventory."
         - "<gray>Page <page>/<pages>"
         - "<white>Takes:"
-      kind: "<white>- <yellow><ammo></yellow> (<yellow><rounds></yellow> rounds each)"
+      kind: "<white>- <yellow><ammo></yellow> (<yellow><rounds></yellow> shots each)"
       infinite:
         name: "<light_purple>Ammo: infinite"
         lore:
@@ -550,7 +550,7 @@ menu:
           - "<yellow>Click</yellow> <white>take it out"
       stack:
         lore:
-          - "<white>One is worth <yellow><rounds></yellow> rounds"
+          - "<white>One is worth <yellow><rounds></yellow> shots"
           - ""
           - "<yellow>Left</yellow> <white>take this stack  <yellow>Right</yellow> <white>take half"
           - "<yellow>Shift-click</yellow> <white>take all of this kind"
@@ -606,7 +606,7 @@ menu:
       lore:
         - "<white>Page <yellow><page>/<pages></yellow>"
   gun-shop:
-    title: "<dark_gray>Gun shop"
+    title: "<dark_gray>Weapon shop"
     entries:
       name: "<gun>"
       lore:
@@ -623,7 +623,7 @@ menu:
     ammo:
       name: "<aqua>Ammo"
       lore:
-        - "<white>Buy ammo for guns (turrets and drones take some too)."
+        - "<white>Buy ammo for weapons (turrets and drones take some too)."
     repair:
       name: "<yellow>Repair <gun>"
       lore:
@@ -641,7 +641,7 @@ menu:
       none:
         name: "<white>Repair"
         lore:
-          - "<white>Hold a gun that wears out to repair it here."
+          - "<white>Hold a weapon that wears out to repair it here."
     back:
       name: "<yellow>Back"
     prev:
@@ -657,14 +657,14 @@ menu:
     entries:
       name: "<amount> × <ammo>"
       lore:
-        - "<white>Rounds: <yellow><rounds>"
-        - "<white>Guns: <yellow><guns>"
+        - "<white>Shots: <yellow><rounds>"
+        - "<white>Weapons: <yellow><guns>"
         - "<yellow>Click to buy. <white>Price:"
       denied:
         name: "<amount> × <ammo>"
         lore:
-          - "<white>Rounds: <yellow><rounds>"
-          - "<white>Guns: <yellow><guns>"
+          - "<white>Shots: <yellow><rounds>"
+          - "<white>Weapons: <yellow><guns>"
           - "<white>Price:"
       none:
         name: "<white>No ammo for sale"
@@ -703,9 +703,9 @@ menu:
         - "<white>Pick from the players online, or type a name."
   shop-tabs:
     guns:
-      name: "<aqua>Guns"
+      name: "<aqua>Weapons"
       lore:
-        - "<white>Buy guns and repair yours."
+        - "<white>Buy weapons and repair yours."
     turrets:
       name: "<aqua>Turrets"
       lore:
@@ -717,7 +717,7 @@ menu:
     ammo:
       name: "<aqua>Ammo"
       lore:
-        - "<white>Ammo for guns, turrets and drones."
+        - "<white>Ammo for weapons, turrets and drones."
   turret-shop:
     title: "<dark_gray>Turret shop"
     entries:
@@ -849,20 +849,20 @@ menu:
       lore:
         - "<white>Your drones never shoot your friends."
     pack:
-      name: "<white>Gun resource pack: <state>"
+      name: "<white>Weapon resource pack: <state>"
       lore: []
       "on":
-        name: "<white>Gun resource pack: <green>installed"
+        name: "<white>Weapon resource pack: <green>installed"
         lore:
-          - "<white>You see the guns' models."
+          - "<white>You see the weapons' models."
           - "<yellow>Click</yellow> <white>if you don't have it"
       "off":
-        name: "<white>Gun resource pack: <red>not installed"
+        name: "<white>Weapon resource pack: <red>not installed"
         lore:
-          - "<white>Guns look like ordinary items."
+          - "<white>Weapons look like ordinary items."
           - "<yellow>Click</yellow> <white>if you have it"
       sent:
-        name: "<white>Gun resource pack: <state>"
+        name: "<white>Weapon resource pack: <state>"
         lore:
           - "<white>The server sends it when you join."
   trust-all:
@@ -913,7 +913,7 @@ menu:
     give:
       name: "<green>Give things"
       lore:
-        - "<white>Guns, turrets, drones and ammo."
+        - "<white>Weapons, turrets, drones and ammo."
     turrets:
       name: "<aqua>All turrets"
       lore:
@@ -936,10 +936,10 @@ menu:
       name: "<aqua>Plugin status"
       lore: []
     pack:
-      name: "<aqua>Gun resource pack"
+      name: "<aqua>Weapon resource pack"
       lore: []
       "off":
-        name: "<white>Gun resource pack"
+        name: "<white>Weapon resource pack"
         lore:
           - "<white>Switched off in config.yml."
     rebuild:
@@ -960,7 +960,7 @@ menu:
   admin-give:
     title: "<dark_gray>Give to <player>"
     kind-gun:
-      name: "<aqua>Guns"
+      name: "<aqua>Weapons"
       lore: []
     kind-turret:
       name: "<aqua>Turrets"
@@ -1084,7 +1084,7 @@ menu:
       name: "<white>Ammo: <yellow><ammo>/<max>"
       lore:
         - "<yellow>Left click</yellow> <white>fill  <yellow>right click</yellow> <white>empty"
-        - "<yellow>Shift + click</yellow> <white>to type the rounds"
+        - "<yellow>Shift + click</yellow> <white>to type the amount"
     health:
       name: "<white>Health: <yellow><health>/<max>"
       lore:
@@ -1232,13 +1232,13 @@ ammo:
   no-withdraw: "<red>You can't take ammo out of this turret."
   none-carried: "<red>You don't carry any <ammo><red>."
   none-carried-any: "<red>You don't carry any ammo this turret can use."
-  full: "<white>The turret is full (<yellow><max></yellow> rounds)."
-  deposited: "<green>Put in <yellow><amount></yellow> × <ammo><green> (<yellow><rounds></yellow> rounds); now <yellow><total>/<max></yellow>."
+  full: "<white>The turret is full (<yellow><max></yellow> shots)."
+  deposited: "<green>Put in <yellow><amount></yellow> × <ammo><green> (<yellow><rounds></yellow> shots); now <yellow><total>/<max></yellow>."
   deposited-all: "<green>Put in <yellow><amount></yellow> ammo items; now <yellow><total>/<max></yellow>."
   nothing-to-withdraw: "<white>There is no <ammo><white> in the turret that can come out."
   nothing-to-withdraw-any: "<white>There is no ammo in the turret that can come out."
-  withdrawn: "<green>Took out <yellow><amount></yellow> × <ammo><green>; <yellow><total></yellow> rounds left."
-  withdrawn-all: "<green>Took out <yellow><amount></yellow> ammo items; <yellow><total></yellow> rounds left."
+  withdrawn: "<green>Took out <yellow><amount></yellow> × <ammo><green>; <yellow><total></yellow> shots left."
+  withdrawn-all: "<green>Took out <yellow><amount></yellow> ammo items; <yellow><total></yellow> shots left."
   empty-notice: "<white>Your turret at <yellow><world> <x> <y> <z></yellow> (id <yellow><id></yellow>) is out of ammo."
   busy: "<white>The turret is busy right now; try again in a moment."
   waiting-save: "<white>The database isn't saving right now. You get the ammo once that is saved."
@@ -1306,7 +1306,7 @@ command:
   player-unknown: "<red>No player named <yellow><player></yellow> has played here."
   unknown-ammo: "<red>No ammo called <yellow><ammo></yellow>. Ammo: <yellow><list>"
   bad-level: "<red>The level must be a whole number from 1 to <yellow><max></yellow>."
-  bad-rounds: "<red>The rounds must be a whole number from 0 to <yellow><max></yellow>."
+  bad-rounds: "<red>The ammo count must be a whole number from 0 to <yellow><max></yellow>."
   bad-health: "<red>The health must be a number above 0 and at most <yellow><max></yellow>, or full."
 
 usage:
@@ -1326,18 +1326,18 @@ usage:
 
 root-ammo:
   header: "<aqua>Ammo kinds (ammo.yml):"
-  line: "<yellow><id></yellow> <white>– <item> <white>(<material>), <yellow><rounds></yellow> round(s) each"
+  line: "<yellow><id></yellow> <white>– <item> <white>(<material>), <yellow><rounds></yellow> shot(s) each"
   give: "<white>Give ammo with <yellow>/<label> turret giveammo <player> <ammo> [amount]</yellow>."
 root-help:
   header: "<aqua>Ironroost commands:"
   menu: "<yellow>/<label></yellow> <white>the menu (turrets, drones, shop)"
-  shop-tabs: "<yellow>/<label> shop</yellow> <white>the shop (guns, turrets, drones, ammo)"
+  shop-tabs: "<yellow>/<label> shop</yellow> <white>the shop (weapons, turrets, drones, ammo)"
   turret-mine: "<yellow>/<label> turret</yellow> <white>your turrets"
   drone-mine: "<yellow>/drone</yellow> <white>your drone"
   help: "<yellow>/<label> help</yellow> <white>this list"
   turret: "<yellow>/<label> turret help</yellow> <white>turret commands"
   give: "<yellow>/<label> give <player> <gun|turret|drone|ammo> <name> [amount]</yellow> <white>give something to a player"
-  gun-pack: "<yellow>/<label> gun pack</yellow> <white>the guns' resource pack"
+  gun-pack: "<yellow>/<label> gun pack</yellow> <white>the weapons' resource pack"
   drone: "<yellow>/<label> drone help</yellow> <white>drone commands"
   reload: "<yellow>/<label> reload</yellow> <white>reload the settings and language files"
   status: "<yellow>/<label> status</yellow> <white>version, storage, other servers and optional plugins"
@@ -1369,7 +1369,7 @@ setlevel:
   done: "<green>Turret <yellow><id></yellow> is now level <yellow><level></yellow>."
 
 setammo:
-  done: "<green>Turret <yellow><id></yellow> now has <yellow><ammo>/<max></yellow> rounds."
+  done: "<green>Turret <yellow><id></yellow> now has <yellow><ammo>/<max></yellow> ammo."
   no-ammo: "<red>This turret type doesn't use ammo."
 
 types:
@@ -1399,7 +1399,7 @@ info:
     - "<white>Location: <yellow><world> <x> <y> <z>"
     - "<white>Players <players>  <white>Monsters <monsters>  <white>Animals <animals>  <white>Others <others>"
     - "<white>Attack first: <yellow><priority>"
-  ammo: "<yellow><ammo>/<max></yellow> rounds"
+  ammo: "<yellow><ammo>/<max></yellow> shots"
   ammo-none: "<white>no ammo needed"
   health: "<yellow><health>/<max></yellow>"
   health-none: "<white>can't be destroyed"
@@ -1427,18 +1427,18 @@ status:
   drones: "<white>Drones: <yellow><out></yellow><white> out on this server (<state><white>)"
   drones-on: "<green>on"
   drones-off: "<red>off"
-  guns: "<white>Guns: <yellow><count></yellow><white> types (<state><white>)"
+  guns: "<white>Weapons: <yellow><count></yellow><white> types (<state><white>)"
   guns-on: "<green>on"
   guns-off: "<red>off"
-  guns-money: "<red>Money can't be paid (no economy plugin, or money.enabled is false): these guns load with money and can't be reloaded: <yellow><guns>"
-  guns-zoom: "<white>Scopes zoom: <method>"
-  guns-zoom-capped: "<white>These scopes zoom less than set with this zoom method (level→what it gives): <yellow><guns>"
+  guns-money: "<red>Money can't be paid (no economy plugin, or money.enabled is false): these weapons load with money and can't be reloaded: <yellow><guns>"
+  guns-zoom: "<white>Aim zoom: <method>"
+  guns-zoom-capped: "<white>These weapons zoom less than set with this zoom method (level→what it gives): <yellow><guns>"
   zoom-method:
     attribute: "<yellow>by slowing the player down</yellow><white> (at most about 1.8x; install PacketEvents for up to 10x without slowdown)"
     walkspeed: "<yellow>with the walk speed</yellow><white> (no slowdown)"
     packetevents: "<yellow>through PacketEvents</yellow><white> (no slowdown, up to 10x)"
     auto: "<white>auto"
-  gun-plugin-clash: "<red><name> is installed too: it and Ironroost's guns both use the same keys. Use one of them."
+  gun-plugin-clash: "<red><name> is installed too: it and Ironroost's weapons both use the same keys. Use one of them."
   plugins: "<white>Optional plugins: <yellow><plugins>"
   plugin-found: "<green><name>"
   plugin-missing: "<white><name> (not found)"
@@ -1530,23 +1530,26 @@ numbers:
 # Names and descriptions of the bundled turret types and custom ammo items. A turret type or ammo item that
 # sets its own display-name/lore (in turrets/*.yml or config.yml) shows that text to everyone instead.
 # For a turret type you add yourself, add turret-types.<id>.name and .lore here (and in any other language file you use).
+# turret-types, ammo-items, drone-types and gun-types: a player with an Ironroost resource pack reads the pack's text;
+# the text here is what players without a pack read. To show your own text to everyone, set display-name / lore in the
+# type, ammo or weapon file.
 turret-types:
   rapid:
     name: "<aqua>Rapid-fire Turret"
     lore:
-      - "<white>Twin barrels fire exploding light shells."
+      - "<white>Twin barrels fire small blast shots."
       - "<white>Small blasts; does not break blocks."
       - "<white>Good for: <yellow>groups that keep coming"
   machine_gun:
-    name: "<aqua>Machine-gun Turret"
+    name: "<aqua>Auto Turret"
     lore:
-      - "<white>Six spinning barrels fire rifle rounds."
+      - "<white>Six spinning barrels hit foes instantly."
       - "<white>Very fast, and hungry for ammo."
       - "<white>Good for: <yellow>shredding single targets"
   siege:
     name: "<red>Siege Turret"
     lore:
-      - "<white>Lobs arcing bombs with splash damage."
+      - "<white>Lobs arcing charges with splash damage."
       - "<white>Does not break blocks by default."
       - "<white>Good for: <yellow>clearing groups of enemies"
   slowness:
@@ -1569,51 +1572,51 @@ turret-types:
       - "<white>Good for: <yellow>wearing down tough foes"
 ammo-items:
   pistol-round:
-    name: "<aqua>Pistol Round"
+    name: "<aqua>Light Ammo"
     lore:
-      - "<white>For the pistol, revolver and submachine gun."
-      - "<white>One item is one round."
+      - "<white>For light, rapid and ricochet weapons."
+      - "<white>One item is one shot."
   rifle-round:
-    name: "<aqua>Rifle Round"
+    name: "<aqua>Standard Ammo"
     lore:
-      - "<white>For rifles, machine guns, MG turrets and drones."
-      - "<white>The sniper rifle uses 4 a round."
+      - "<white>For auto/piercing weapons, auto turrets and drones."
+      - "<white>The long-range weapon uses several a shot."
   shotgun-shell:
-    name: "<aqua>Shotgun Shell"
+    name: "<aqua>Scatter Ammo"
     lore:
-      - "<white>For the shotgun."
+      - "<white>For the scatter weapon."
       - "<white>One item is one shot."
   light-shell:
-    name: "<aqua>Light Shell"
+    name: "<aqua>Small Blast Ammo"
     lore:
       - "<white>For rapid-fire turrets."
       - "<white>One item is one shot."
   heavy-shell:
-    name: "<aqua>Heavy Shell"
+    name: "<aqua>Large Blast Ammo"
     lore:
-      - "<white>For siege turrets and mortar drones."
+      - "<white>For siege turrets and lobber drones."
       - "<white>One item is one shot."
   rocket:
-    name: "<aqua>Rocket"
+    name: "<aqua>Propelled Ammo"
     lore:
-      - "<white>For the rocket launcher: one item is one shot."
-      - "<white>Also for missile drones."
+      - "<white>For the blast launcher: one item is one shot."
+      - "<white>Homing drones use several a shot."
   energy-cell:
     name: "<aqua>Energy Cell"
     lore:
       - "<white>For slowness turrets and laser and healing drones."
-      - "<white>Also for shield drones."
+      - "<white>Shield drones use several a hit."
   infinite-box:
     name: "<aqua>Infinite Ammo Box"
     lore:
       - "<white>In an ammo bay: that turret or drone never runs out."
-      - "<white>In your inventory: your guns reload without ammo."
+      - "<white>In your inventory: your weapons reload without ammo."
 
 drone-types:
   machine_gun:
-    name: "<aqua>Machine Gun Drone"
+    name: "<aqua>Auto Drone"
     lore:
-      - "<white>Fires a rapid stream of rifle rounds."
+      - "<white>Fires a rapid stream of standard ammo."
       - "<white>Follows you and tracks targets fast."
       - "<white>Good for: <yellow>steady close-range support"
   laser:
@@ -1629,15 +1632,15 @@ drone-types:
       - "<white>Prioritizes whoever is most hurt."
       - "<white>Good for: <yellow>staying alive in long fights"
   mortar:
-    name: "<aqua>Mortar Drone"
+    name: "<aqua>Lobber Drone"
     lore:
-      - "<white>Lobs high-arc shells from long range."
+      - "<white>Lobs high-arc charges from long range."
       - "<white>Explodes on impact; can disorient players."
-      - "<white>Good for: <yellow>shelling enemies behind cover"
+      - "<white>Good for: <yellow>hitting enemies behind cover"
   faf_missile:
-    name: "<aqua>F&F Missile Drone"
+    name: "<aqua>Homing Drone"
     lore:
-      - "<white>Fires homing missiles that chase targets."
+      - "<white>Fires homing shots that chase targets."
       - "<white>Explodes on impact for splash damage."
       - "<white>Good for: <yellow>hunting fast or distant foes"
   shield_generator:
@@ -1677,8 +1680,8 @@ drone:
   busy: "<white>The drone is firing; try again in a moment."
   ammo-full: "<white>The drone can't take any more ammo."
   no-ammo-carried: "<white>You carry no ammo this drone takes."
-  loaded: "<green>Put <yellow><items></yellow> item(s) in (<yellow><rounds></yellow> rounds). <white>Ammo: <yellow><total>/<max></yellow>"
-  loaded-full: "<green>Put <yellow><items></yellow> item(s) in (<yellow><rounds></yellow> rounds); <yellow>that is all that fits. <white>Ammo: <yellow><total>/<max></yellow>"
+  loaded: "<green>Put <yellow><items></yellow> item(s) in (<yellow><rounds></yellow> shots). <white>Ammo: <yellow><total>/<max></yellow>"
+  loaded-full: "<green>Put <yellow><items></yellow> item(s) in (<yellow><rounds></yellow> shots); <yellow>that is all that fits. <white>Ammo: <yellow><total>/<max></yellow>"
   not-accepted: "<red>This drone doesn't take that as ammo."
   inventory-full: "<red>Your inventory is full."
   nothing-to-unload: "<white>There is nothing that can be taken out."
@@ -1835,50 +1838,50 @@ drone:
     lock: "<white>Use <yellow>/<label> lock <player> <type></yellow>."
     controller: "<white>Use <yellow>/<label> controller [player]</yellow>."
 
-# Hand-held guns (/ir gun). Each gun's name and description are in its guns/ file; gun-types.<id>.name is used for a
-# gun whose file sets no display-name.
+# Hand-held weapons (/ir gun). Each weapon's name and description are in its guns/ file; gun-types.<id>.name is used for a
+# weapon whose file sets no display-name.
 gun:
-  disabled: "<red>Guns are switched off on this server."
+  disabled: "<red>Weapons are switched off on this server."
   no-permission: "<red>You may not use <gun><red>."
   player-offline: "<yellow><player></yellow> is not online."
-  unknown: "<red>There is no gun '<gun>'. Guns: <guns>"
+  unknown: "<red>There is no weapon '<gun>'. Weapons: <guns>"
   help:
-    header: "<aqua>Ironroost gun commands:"
+    header: "<aqua>Ironroost weapon commands:"
     ammo: "<yellow>/<label> ammo <player> <ammo> [amount]</yellow> <white>give ammo items"
-    pack: "<yellow>/<label> pack [status|rebuild]</yellow> <white>the guns' resource pack: who has it, or build it again"
+    pack: "<yellow>/<label> pack [status|rebuild]</yellow> <white>the weapons' resource pack: who has it, or build it again"
     pack-manual: "<yellow>/<label> pack manual <on|off></yellow> <white>tell the server whether you loaded the resource pack locally (this session)"
   list:
-    none: "<white>No guns are set up yet (add files to guns/)."
-    header: "<aqua>Guns (<count>):"
-    line: "<white>- <yellow><id></yellow>: <name> <white>(magazine <yellow><magazine></yellow>, ammo <ammo>) <state>"
+    none: "<white>No weapons are set up yet (add files to guns/)."
+    header: "<aqua>Weapons (<count>):"
+    line: "<white>- <yellow><id></yellow>: <name> <white>(capacity <yellow><magazine></yellow>, ammo <ammo>) <state>"
     open: ""
     locked: "<red>(not for you)"
   give:
     usage: "<red>Use: /<label> give <yellow><player></yellow> <gun> [amount]"
     bad-amount: "<red>'<yellow><amount></yellow>' is not an amount from 1 to <yellow><max></yellow>."
-    failed: "<red>The gun item could not be made on this server."
+    failed: "<red>The weapon item could not be made on this server."
     given: "<green>Gave <yellow><amount></yellow> × <gun><green> to <yellow><player></yellow>."
     received: "<green>You got <yellow><amount></yellow> × <gun><green>."
   dual:
-    started: "<white>Two guns: <yellow>right click</yellow> fires <main><white>, <yellow>left click</yellow> fires <off><white>; no aiming."
+    started: "<white>Two weapons: <yellow>right click</yellow> fires <main><white>, <yellow>left click</yellow> fires <off><white>; no aiming."
   empty: "<red>Empty: <yellow><gun></yellow> needs reloading."
   heal-blocked: "<red>You can't heal right now: <yellow><gun></yellow> wasn't used."
   mode:
     switched: "<white>Fire mode: <yellow><mode>"
-    semi: "semi-automatic"
+    semi: "single"
     burst: "burst"
-    auto: "automatic"
+    auto: "auto"
   reload:
     started: "<white>Reloading <yellow><gun></yellow>..."
     done: "<green>Reloaded: <white><yellow><rounds>/<magazine></yellow>"
-    full: "<white>The magazine is already full."
+    full: "<white>It is already fully loaded."
     busy: "<white>Wait until the reload is done."
-    no-ammo: "<red>You have no <ammo><red> for this gun."
-    not-enough: "<red>A round of this gun takes <yellow><amount></yellow> × <ammo><red>; you don't have that many."
-    no-ammo-any: "<red>You have no ammo this gun takes."
-    no-room: "<white>One <ammo><white> is worth more rounds than fit in the magazine now."
-    no-money: "<red>A round costs <yellow><price></yellow>, and you can't afford one."
-    no-economy: "<red>This gun loads with money, but money can't be paid on this server right now."
+    no-ammo: "<red>You have no <ammo><red> for this weapon."
+    not-enough: "<red>A shot of this weapon takes <yellow><amount></yellow> × <ammo><red>; you don't have that many."
+    no-ammo-any: "<red>You have no ammo this weapon takes."
+    no-room: "<white>One <ammo><white> is worth more shots than fit in the weapon now."
+    no-money: "<red>A shot costs <yellow><price></yellow>, and you can't afford one."
+    no-economy: "<red>This weapon loads with money, but money can't be paid on this server right now."
     switched: "<white>Ammo: <yellow><ammo>"
     switched-back: "<white>Ammo: <yellow><ammo></yellow> <white>(<yellow><amount></yellow> × <old><white> back in your inventory)"
   broken: "<red><gun><red> is worn out: repair it with <yellow>/ir gun repair</yellow>."
@@ -1890,7 +1893,7 @@ gun:
     received: "<green>You got <yellow><amount></yellow> × <ammo><green>."
   shop:
     free: "<green>free"
-    disabled: "<red>Guns are switched off on this server."
+    disabled: "<red>Weapons are switched off on this server."
     unknown: "<red>There is nothing called '<item>' in the shop."
     not-sold: "<red><item><red> is not for sale."
     no-permission: "<red>You may not buy <item><red>."
@@ -1899,21 +1902,21 @@ gun:
     failed: "<red><item><red> could not be made on this server; nothing was paid."
     bought: "<green>Bought <yellow><amount></yellow> × <item><green>."
   repair:
-    disabled: "<red>Guns are switched off on this server."
-    wear-disabled: "<white>Gun wear is switched off on this server; no repair is needed."
-    no-gun: "<red>Hold the gun to repair in your main hand."
+    disabled: "<red>Weapons are switched off on this server."
+    wear-disabled: "<white>Weapon wear is switched off on this server; no repair is needed."
+    no-gun: "<red>Hold the weapon to repair in your main hand."
     never-wears: "<white><gun><white> never wears out."
     switched-off: "<red>Repairing <gun><red> is switched off on this server."
     full: "<white><gun><white> is not worn."
-    no-permission: "<red>You may not repair guns."
+    no-permission: "<red>You may not repair weapons."
     payment-unavailable: "<red>Repairs cost money and this server can't take money now (no economy plugin)."
     cant-afford: "<red>You can't afford to repair <gun><red> (<yellow><price></yellow>)."
     done: "<green>Repaired <gun><green>: <yellow><durability>/<max></yellow> <white>(<yellow><price></yellow>)"
     done-partial: "<white>Repaired <gun><white> as far as your money went: <yellow><durability>/<max></yellow> <white>(<yellow><price></yellow>)"
   pack:
-    prompt: "<aqua>This server's guns have their own models and sounds.</aqua> <white>Without the pack they look like plain items and work the same."
-    fallback: "<white>You're playing without the guns' resource pack: guns look like plain items and use vanilla sounds. Everything else works the same."
-    switched-off: "<white>The guns' resource pack is switched off (config.yml guns.resource-pack.enabled)."
+    prompt: "<aqua>This server's weapons have their own models and sounds.</aqua> <white>Without the pack they look like plain items and work the same."
+    fallback: "<white>You're playing without the weapons' resource pack: weapons look like plain items and use vanilla sounds. Everything else works the same."
+    switched-off: "<white>The weapons' resource pack is switched off (config.yml guns.resource-pack.enabled)."
     usage: "<red>Use: /<label> pack [status|rebuild]"
     manual:
       usage: "<red>Use: /<label> pack manual <on|off>"
@@ -1927,8 +1930,8 @@ gun:
       url: "url (players download it from your address)"
       self-host: "self-host (Ironroost serves it)"
     status:
-      header: "<aqua>Guns' resource pack:"
-      file: "<white>File: <yellow><file></yellow> (<size> KB, <models> gun model(s))"
+      header: "<aqua>Weapons' resource pack:"
+      file: "<white>File: <yellow><file></yellow> (<size> KB, <models> weapon model(s))"
       sha1: "<white>SHA-1: <yellow><sha1>"
       delivery: "<white>Sent by: <yellow><delivery>"
       none-hint: "<white>Ironroost sends nothing. Put the zip's files into your server pack; set assume-loaded: true if every player has them."
@@ -1936,7 +1939,7 @@ gun:
       url-mismatch: "<white>Some players failed to load the pack. Check that the file at the address is the current one (same SHA-1)."
       serving: "<white>Serving on port <yellow><port></yellow> at <yellow><address>"
       joined-address: "the address each player joined with"
-      not-serving: "<red>Not serving: <problem>. Players see the guns as plain items."
+      not-serving: "<red>Not serving: <problem>. Players see the weapons as plain items."
       no-players: "<white>No players online."
       player: "<white>- <yellow><player></yellow>: <state>"
     state:
@@ -1955,19 +1958,19 @@ turret-shop:
   cant-afford: "<red>You can't afford <item><red>. Price: <yellow><price></yellow>"
   failed: "<red><item><red> could not be made on this server; nothing was paid."
   bought: "<green>Bought <item><green>."
-# Live stat lines appended under gun, turret and drone descriptions (numbers come from the loaded config)
+# Live stat lines appended under weapon, turret and drone descriptions (numbers come from the loaded config)
 unit-stats:
   damage: "<white>Damage: <yellow><damage></yellow>"
-  damage-head: "<white>Damage: <yellow><damage></yellow> <white>(head <yellow>x<head></yellow><white>)"
+  damage-head: "<white>Damage: <yellow><damage></yellow> <white>(head hit <yellow>x<head></yellow><white>)"
   heal: "<white>Heal: <yellow><amount></yellow>"
   shield: "<white>Shield: <yellow><amount></yellow>"
   slowness: "<white>Slowness: <yellow>Lv.<level></yellow> <white>(<yellow><seconds>s</yellow><white>)"
   radius: "<white>Radius: <yellow><radius></yellow> <white>blocks"
-  fuse: "<white>Fuse: <yellow><seconds>s</yellow>"
+  fuse: "<white>Delay: <yellow><seconds>s</yellow>"
   range: "<white>Range: <yellow><range></yellow> <white>blocks"
   fire-rate: "<white>Fire rate: <yellow><rate>/s</yellow>"
   fire-interval: "<white>Fire interval: <yellow><seconds>s</yellow>"
-  magazine: "<white>Magazine: <yellow><size></yellow>"
+  magazine: "<white>Capacity: <yellow><size></yellow>"
   ammo: "<white>Ammo: <yellow><ammo></yellow>"
   ammo-per-shot: "<white>Ammo: <yellow><ammo></yellow> <white>(<yellow><count></yellow><white>/shot)"
   ammo-any: "<yellow>any"
@@ -1976,91 +1979,91 @@ unit-stats:
   durability-item: "<white>Durability: <yellow><current> / <max></yellow>"
   durability-shop: "<white>Durability: <yellow><max></yellow>"
   firing-wear: "<white>Firing wear: <yellow>1</yellow> <white>HP / <yellow><rounds></yellow> <white>shots"
-# Names and descriptions of the bundled guns, used when the gun's file sets no display-name (or lore)
+# Names and descriptions of the bundled weapons, used when the weapon's file (guns/) sets no display-name (or lore)
 gun-types:
   rifle:
-    name: "<aqua>Assault Rifle"
+    name: "<aqua>Auto Weapon"
     lore:
-      - "<white>Full-auto rifle with semi-auto switch."
-      - "<white>Strong upward kick; aim to tighten spread."
+      - "<white>Auto fire with a single-shot switch."
+      - "<white>Climbs while firing; aim to tighten spread."
       - "<white>Good for: <yellow>mid-range all-round combat"
   pistol:
-    name: "<aqua>Pistol"
+    name: "<aqua>Light Weapon"
     lore:
-      - "<white>Semi-auto sidearm with heavy headshots."
-      - "<white>Can be dual-wielded in both hands."
+      - "<white>Single-shot backup with heavy head hits."
+      - "<white>Can be used one in each hand."
       - "<white>Good for: <yellow>quick backup and precision shots"
   smg:
-    name: "<aqua>Submachine Gun"
+    name: "<aqua>Rapid Weapon"
     lore:
-      - "<white>Fast automatic fire with wide spread."
-      - "<white>Press F to switch to 3-round burst."
+      - "<white>Very fast auto fire with a wide spread."
+      - "<white>Press F to switch to 3-shot burst."
       - "<white>Good for: <yellow>fast close-quarters fights"
   shotgun:
-    name: "<aqua>Pump Shotgun"
+    name: "<aqua>Scatter Weapon"
     lore:
-      - "<white>Fires a wide spread of pellets per shot."
-      - "<white>Loads shell by shell; fire to interrupt."
+      - "<white>Each shot spreads into many hits."
+      - "<white>Loads one at a time; fire to interrupt."
       - "<white>Good for: <yellow>devastating close-range bursts"
   sniper:
-    name: "<aqua>Sniper Rifle"
+    name: "<aqua>Long-range Weapon"
     lore:
-      - "<white>Lever-action rifle with 3-step zoom."
-      - "<white>Leaves the scope after every shot."
+      - "<white>Slow single shots with 3-step zoom."
+      - "<white>Stops aiming after every shot."
       - "<white>Good for: <yellow>long-range high-value targets"
   lmg:
-    name: "<aqua>Light Machine Gun"
+    name: "<aqua>Heavy Auto Weapon"
     lore:
-      - "<white>Full-auto machine gun with a huge belt."
+      - "<white>Auto fire with a huge ammo supply."
       - "<white>High sustained fire, but slow to reload."
       - "<white>Good for: <yellow>suppressing crowds and lanes"
   grenade:
-    name: "<aqua>Hand Grenade"
+    name: "<aqua>Blast Orb"
     lore:
       - "<white>Right-click to throw; bounces and rolls."
-      - "<white>Explodes after its fuse and ignites foes."
+      - "<white>Explodes after a delay and ignites foes."
       - "<white>Good for: <yellow>flushing enemies out of cover"
   rocket-launcher:
-    name: "<aqua>Rocket Launcher"
+    name: "<aqua>Blast Launcher"
     lore:
-      - "<white>Fires a single rocket that blasts on hit."
+      - "<white>Fires one charge that blasts on hit."
       - "<white>Blast reaches past thin cover and ignites."
       - "<white>Good for: <yellow>heavy anti-group firepower"
   stim:
-    name: "<aqua>Stim Injection"
+    name: "<aqua>Healing Dose"
     lore:
       - "<white>Right-click to heal and boost recovery."
       - "<white>Grants brief regen and speed when hurt."
       - "<white>Good for: <yellow>emergency healing mid-fight"
   flashbang:
-    name: "<aqua>Flashbang"
+    name: "<aqua>Flash Orb"
     lore:
-      - "<white>Thrown flash that bounces before popping."
+      - "<white>Thrown orb that bounces, then flashes."
       - "<white>Blinds, slows and disorients exposed foes."
       - "<white>Good for: <yellow>breaching rooms safely"
   cluster-grenade:
-    name: "<aqua>Cluster Grenade"
+    name: "<aqua>Split Blast Orb"
     lore:
-      - "<white>Thrown grenade that bounces and blasts."
-      - "<white>Scatters five bomblets across the area."
+      - "<white>Thrown orb that bounces and blasts."
+      - "<white>Scatters five smaller orbs across the area."
       - "<white>Good for: <yellow>blanketing wide open areas"
   airstrike:
-    name: "<aqua>Airstrike Marker"
+    name: "<aqua>Barrage Marker"
     lore:
-      - "<white>Throw to mark a target zone for planes."
-      - "<white>Two waves of bombs rain down; stay clear."
-      - "<white>Good for: <yellow>bombarding open ground"
+      - "<white>Throw to mark a zone for a sky barrage."
+      - "<white>Two waves rain down; stay clear."
+      - "<white>Good for: <yellow>striking open ground"
   revolver:
-    name: "<aqua>Revolver"
+    name: "<aqua>Ricochet Weapon"
     lore:
-      - "<white>Heavy sidearm; shots ricochet once off walls."
-      - "<white>Loads round by round; can be dual-wielded."
+      - "<white>Heavy hitter; shots bounce once off walls."
+      - "<white>Loads one at a time; use one in each hand."
       - "<white>Good for: <yellow>bank shots and hard hits"
   marksman-rifle:
-    name: "<aqua>Marksman Rifle"
+    name: "<aqua>Piercing Weapon"
     lore:
-      - "<white>3-round burst rifle with semi-auto switch."
-      - "<white>Bullets pierce through two targets."
+      - "<white>3-shot burst with a single-shot switch."
+      - "<white>Shots pierce through two targets."
       - "<white>Good for: <yellow>mid-to-long range lined-up foes"
 
 # What the menus say (the lists of turrets, the settings page) and the windows that ask for a line of text
@@ -2100,7 +2103,7 @@ prompt:
     label: "Level"
   rounds:
     title: "Set the ammo"
-    label: "Rounds"
+    label: "Ammo"
   health:
     title: "Set the health"
     label: "Health, or full"

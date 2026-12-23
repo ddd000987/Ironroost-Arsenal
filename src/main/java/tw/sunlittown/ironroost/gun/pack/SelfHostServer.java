@@ -17,7 +17,8 @@ import java.util.function.Supplier;
 public final class SelfHostServer {
 
     /** The one path served. */
-    public static final String PATH = "/" + PackBuilder.ZIP_NAME;
+    /** The address's path; it stays the same whichever style is sent. */
+    public static final String PATH = "/Ironroost-pack.zip";
 
     /** How long one request may take, sending the zip included, before its connection is closed. */
     private static final Duration LIMIT = Duration.ofMinutes(5);

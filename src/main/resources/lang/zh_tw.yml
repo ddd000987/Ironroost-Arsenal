@@ -71,9 +71,9 @@ menu:
           - "<white>這種砲塔已經從設定檔移除，所以不會攻擊。"
           - "<gray>編號：<id>"
     ammo:
-      name: "<white>彈倉：<yellow><total>/<max></yellow>"
+      name: "<white>彈藥槽：<yellow><total>/<max></yellow>"
       lore:
-        - "<white>打開彈倉。"
+        - "<white>打開彈藥槽。"
     options:
       name: "<yellow>設定"
       lore:
@@ -224,7 +224,7 @@ menu:
         lore:
           - "<white>每射擊一個目標用 <yellow><per_shot></yellow> 發。"
           - "<white>下面沒顯示的彈藥（拿不出來）：<yellow><loose></yellow> 發"
-          - "<white>放入彈藥：拿著點一下或拖到彈倉，或在背包裡 Shift+點擊。"
+          - "<white>放入彈藥：拿著點一下或拖到彈藥槽，或在背包裡 Shift+點擊。"
           - "<gray>第 <page>/<pages> 頁"
           - "<white>可用彈藥："
       kind: "<white>- <yellow><ammo></yellow>（每個 <yellow><rounds></yellow> 發）"
@@ -352,11 +352,11 @@ menu:
       all:
         name: "<green>商店"
         lore:
-          - "<white>槍械、砲塔、無人機與彈藥。"
+          - "<white>武器、砲塔、無人機與彈藥。"
     guns:
-      name: "<aqua>槍械商店"
+      name: "<aqua>武器商店"
       lore:
-        - "<white>購買槍械與子彈、修理手上的槍。"
+        - "<white>購買武器與彈藥、修理手上的武器。"
     close:
       name: "<red>關閉"
     settings:
@@ -431,9 +431,9 @@ menu:
         lore:
           - "<white>價格：<yellow><price></yellow>"
     ammo:
-      name: "<white>彈倉：<yellow><total>/<max></yellow>"
+      name: "<white>彈藥槽：<yellow><total>/<max></yellow>"
       lore:
-        - "<white>打開彈倉。"
+        - "<white>打開彈藥槽。"
     load:
       name: "<green>裝填彈藥"
       lore:
@@ -529,7 +529,7 @@ menu:
       lore:
         - "<white>每次行動用 <yellow><per_shot></yellow> 發。"
         - "<white>下面沒顯示的彈藥（拿不出來）：<yellow><loose></yellow> 發"
-        - "<white>放入彈藥：拿著點一下或拖到彈倉，或在背包裡 Shift+點擊。"
+        - "<white>放入彈藥：拿著點一下或拖到彈藥槽，或在背包裡 Shift+點擊。"
         - "<gray>第 <page>/<pages> 頁"
         - "<white>可用彈藥："
       kind: "<white>- <yellow><ammo></yellow>（每個 <yellow><rounds></yellow> 發）"
@@ -605,7 +605,7 @@ menu:
       lore:
         - "<white>第 <yellow><page>/<pages></yellow> 頁"
   gun-shop:
-    title: "<dark_gray>槍械商店"
+    title: "<dark_gray>武器商店"
     entries:
       name: "<gun>"
       lore:
@@ -617,12 +617,12 @@ menu:
           - ""
           - "<white>價格："
       none:
-        name: "<white>沒有販售的槍械"
+        name: "<white>沒有販售的武器"
         lore: []
     ammo:
-      name: "<aqua>子彈"
+      name: "<aqua>彈藥"
       lore:
-        - "<white>購買槍用子彈（砲塔和無人機也吃其中幾種）。"
+        - "<white>購買武器用的彈藥（砲塔和無人機也吃其中幾種）。"
     repair:
       name: "<yellow>修理 <gun>"
       lore:
@@ -640,7 +640,7 @@ menu:
       none:
         name: "<white>修理"
         lore:
-          - "<white>手上拿著會磨損的槍，就能在這裡修理。"
+          - "<white>手上拿著會磨損的武器，就能在這裡修理。"
     back:
       name: "<yellow>返回"
     prev:
@@ -652,21 +652,21 @@ menu:
       lore:
         - "<white>第 <yellow><page>/<pages></yellow> 頁"
   ammo-shop:
-    title: "<dark_gray>子彈商店"
+    title: "<dark_gray>彈藥商店"
     entries:
       name: "<amount> × <ammo>"
       lore:
         - "<white>發數：<yellow><rounds>"
-        - "<white>適用槍械：<yellow><guns>"
+        - "<white>適用武器：<yellow><guns>"
         - "<yellow>點擊購買。<white>價格："
       denied:
         name: "<amount> × <ammo>"
         lore:
           - "<white>發數：<yellow><rounds>"
-          - "<white>適用槍械：<yellow><guns>"
+          - "<white>適用武器：<yellow><guns>"
           - "<white>價格："
       none:
-        name: "<white>沒有販售的子彈"
+        name: "<white>沒有販售的彈藥"
         lore: []
     prev:
       name: "<yellow>上一頁"
@@ -702,9 +702,9 @@ menu:
         - "<white>從線上玩家裡挑，或輸入名字。"
   shop-tabs:
     guns:
-      name: "<aqua>槍械"
+      name: "<aqua>武器"
       lore:
-        - "<white>購買槍械、修理手上的槍。"
+        - "<white>購買武器、修理手上的武器。"
     turrets:
       name: "<aqua>砲塔"
       lore:
@@ -716,7 +716,7 @@ menu:
     ammo:
       name: "<aqua>彈藥"
       lore:
-        - "<white>槍械、砲塔與無人機用的彈藥。"
+        - "<white>武器、砲塔與無人機用的彈藥。"
   turret-shop:
     title: "<dark_gray>砲塔商店"
     entries:
@@ -847,20 +847,20 @@ menu:
       lore:
         - "<white>你的無人機不會攻擊好友。"
     pack:
-      name: "<white>槍械材質包：<state>"
+      name: "<white>武器材質包：<state>"
       lore: []
       "on":
-        name: "<white>槍械材質包：<green>已安裝"
+        name: "<white>武器材質包：<green>已安裝"
         lore:
-          - "<white>你會看到槍械的模型。"
+          - "<white>你會看到武器的模型。"
           - "<yellow>點一下</yellow> <white>改成沒有安裝"
       "off":
-        name: "<white>槍械材質包：<red>沒有安裝"
+        name: "<white>武器材質包：<red>沒有安裝"
         lore:
-          - "<white>槍械會顯示成一般物品。"
+          - "<white>武器會顯示成一般物品。"
           - "<yellow>點一下</yellow> <white>改成已經安裝"
       sent:
-        name: "<white>槍械材質包：<state>"
+        name: "<white>武器材質包：<state>"
         lore:
           - "<white>進伺服器時會自動傳給你。"
   trust-all:
@@ -911,7 +911,7 @@ menu:
     give:
       name: "<green>給玩家東西"
       lore:
-        - "<white>槍械、砲塔、無人機、彈藥。"
+        - "<white>武器、砲塔、無人機、彈藥。"
     turrets:
       name: "<aqua>所有砲塔"
       lore:
@@ -933,10 +933,10 @@ menu:
       name: "<aqua>插件狀態"
       lore: []
     pack:
-      name: "<aqua>槍械材質包"
+      name: "<aqua>武器材質包"
       lore: []
       "off":
-        name: "<white>槍械材質包"
+        name: "<white>武器材質包"
         lore:
           - "<white>設定檔裡關閉了材質包。"
     rebuild:
@@ -957,7 +957,7 @@ menu:
   admin-give:
     title: "<dark_gray>給 <player>"
     kind-gun:
-      name: "<aqua>槍械"
+      name: "<aqua>武器"
       lore: []
     kind-turret:
       name: "<aqua>砲塔"
@@ -1068,7 +1068,7 @@ menu:
     open:
       name: "<yellow>打開這座砲塔的選單"
       lore:
-        - "<white>設定、信任名單、彈倉和升級。"
+        - "<white>設定、信任名單、彈藥槽和升級。"
     tp:
       name: "<aqua>傳送過去"
       lore: []
@@ -1328,13 +1328,13 @@ root-ammo:
 root-help:
   header: "<aqua>Ironroost 指令："
   menu: "<yellow>/武裝</yellow> <white>主選單（砲塔、無人機、商店）"
-  shop-tabs: "<yellow>/武裝 商店</yellow> <white>商店（槍械、砲塔、無人機、彈藥）"
+  shop-tabs: "<yellow>/武裝 商店</yellow> <white>商店（武器、砲塔、無人機、彈藥）"
   turret-mine: "<yellow>/武裝 砲塔</yellow> <white>你的砲塔清單"
   drone-mine: "<yellow>/無人機</yellow> <white>你的無人機"
   help: "<yellow>/武裝 說明</yellow> <white>這份清單"
   turret: "<yellow>/武裝 砲塔 說明</yellow> <white>砲塔指令"
   give: "<yellow>/武裝 給予 <玩家> <槍械|砲塔|無人機|彈藥> <名稱> [數量]</yellow> <white>給玩家東西"
-  gun-pack: "<yellow>/武裝 槍械 材質包</yellow> <white>槍械的材質包"
+  gun-pack: "<yellow>/武裝 槍械 材質包</yellow> <white>武器的材質包"
   drone: "<yellow>/無人機 說明</yellow> <white>無人機指令"
   reload: "<yellow>/武裝 重新載入</yellow> <white>重新載入設定與語言檔"
   status: "<yellow>/武裝 狀態</yellow> <white>版本、儲存方式、其他伺服器與選配插件"
@@ -1390,7 +1390,7 @@ list:
 
 info:
   header: "<aqua>砲塔 <yellow><id>"
-  block-gone: "<red>這座砲塔的方塊曾經不見，所以不再開火，拆掉時也不會退回任何東西。管理員可用 /武裝 砲塔 移除 <yellow><id></yellow> 移除。"
+  block-gone: "<red>這座砲塔的方塊曾經不見，所以不再發射，拆掉時也不會退回任何東西。管理員可用 /武裝 砲塔 移除 <yellow><id></yellow> 移除。"
   lines:
     - "<white>種類：<type>"
     - "<white>主人：<yellow><owner>"
@@ -1428,18 +1428,18 @@ status:
   drones: "<white>無人機：這台伺服器出動中 <yellow><out></yellow><white> 台（<state><white>）"
   drones-on: "<green>開啟"
   drones-off: "<red>關閉"
-  guns: "<white>槍械：<yellow><count></yellow><white> 種（<state><white>）"
+  guns: "<white>武器：<yellow><count></yellow><white> 種（<state><white>）"
   guns-on: "<green>開啟"
   guns-off: "<red>關閉"
-  guns-money: "<red>無法用金錢付款（沒有經濟插件，或 money.enabled 是 false）：這些槍用金錢裝彈，現在無法換彈：<yellow><guns>"
+  guns-money: "<red>無法用金錢付款（沒有經濟插件，或 money.enabled 是 false）：這些武器用金錢裝彈，現在無法換彈：<yellow><guns>"
   guns-zoom: "<white>瞄準縮放：<method>"
-  guns-zoom-capped: "<white>用目前的縮放方式，這些槍的瞄準倍率會比設定的小（設定→實際）：<yellow><guns>"
+  guns-zoom-capped: "<white>用目前的縮放方式，這些武器的瞄準倍率會比設定的小（設定→實際）：<yellow><guns>"
   zoom-method:
     attribute: "<yellow>降低移動速度</yellow><white>（最多約 1.8 倍；裝 PacketEvents 可到 10 倍且不減速）"
     walkspeed: "<yellow>用走路速度</yellow><white>（不減速）"
     packetevents: "<yellow>透過 PacketEvents</yellow><white>（不減速，最多 10 倍）"
     auto: "<white>自動"
-  gun-plugin-clash: "<red>同時裝了 <name>：它和 Ironroost 的槍械會搶同樣的按鍵，請只留一個。"
+  gun-plugin-clash: "<red>同時裝了 <name>：它和 Ironroost 的武器會搶同樣的按鍵，請只留一個。"
   plugins: "<white>選配插件：<yellow><plugins>"
   plugin-found: "<green><name>"
   plugin-missing: "<white><name>（未偵測到）"
@@ -1527,25 +1527,27 @@ numbers:
 # 內建砲塔種類和特製彈藥的名字、說明。如果某種砲塔或彈藥在 turrets/*.yml 或 config.yml 裡自己寫了
 # display-name/lore，就會改用那裡寫的字（所有人看到的都一樣）。
 # 自己新增的砲塔種類，可以在這裡和其他語系檔加上 turret-types.<id>.name 和 .lore。
+# turret-types、ammo-items、drone-types、gun-types 這四區：裝了 Ironroost 資源包的玩家看到的是資源包裡的文字，
+# 這裡的字是沒裝資源包時看到的。要讓所有人都看到你的字，請在種類、彈藥或武器的設定檔填 display-name / lore。
 turret-types:
   rapid:
     name: "<aqua>速射砲塔"
     lore:
-      - "<white>兩根砲管輪流發射會爆炸的輕型砲彈。"
+      - "<white>兩根砲管輪流發射小型爆裂彈藥。"
       - "<white>爆炸範圍小，不會破壞周圍方塊。"
       - "<white>適合：<yellow>壓制接連湧上的敵人"
   machine_gun:
-    name: "<aqua>機槍砲塔"
+    name: "<aqua>連射砲塔"
     lore:
-      - "<white>六管加特林，瞬間命中射程內的敵人。"
+      - "<white>六根旋轉砲管瞬間命中射程內的敵人。"
       - "<white>射速極快，彈藥消耗也很快。"
       - "<white>適合：<yellow>集中火力打單一目標"
   siege:
     name: "<red>攻城砲塔"
     lore:
-      - "<white>拋射炸彈造成範圍爆炸傷害。"
+      - "<white>拋射爆裂彈藥造成範圍爆炸傷害。"
       - "<white>預設不會破壞周圍方塊。"
-      - "<white>適合：<yellow>轟炸成群進攻的敵人"
+      - "<white>適合：<yellow>打擊成群進攻的敵人"
   slowness:
     name: "<aqua>緩速砲塔"
     lore:
@@ -1566,51 +1568,51 @@ turret-types:
       - "<white>適合：<yellow>消耗高血量敵人的戰力"
 ammo-items:
   pistol-round:
-    name: "<aqua>手槍彈"
+    name: "<aqua>輕型彈藥"
     lore:
-      - "<white>手槍、左輪手槍和衝鋒槍使用。"
+      - "<white>輕型、高速和彈射武器使用。"
       - "<white>一個是一發。"
   rifle-round:
-    name: "<aqua>步槍彈"
+    name: "<aqua>標準彈藥"
     lore:
-      - "<white>步槍、機槍、機槍砲塔、機槍無人機使用。"
-      - "<white>狙擊槍每發要 4 個。"
+      - "<white>連射、穿透武器與連射砲塔、無人機使用。"
+      - "<white>遠程武器每發會用掉多個。"
   shotgun-shell:
-    name: "<aqua>霰彈"
+    name: "<aqua>散射彈藥"
     lore:
-      - "<white>霰彈槍使用。"
+      - "<white>散射武器使用。"
       - "<white>一個是一發。"
   light-shell:
-    name: "<aqua>輕型砲彈"
+    name: "<aqua>小型爆裂彈藥"
     lore:
       - "<white>速射砲塔使用。"
       - "<white>一個是一發。"
   heavy-shell:
-    name: "<aqua>重型砲彈"
+    name: "<aqua>大型爆裂彈藥"
     lore:
-      - "<white>攻城砲塔和迫擊砲無人機使用。"
+      - "<white>攻城砲塔和拋射無人機使用。"
       - "<white>一個是一發。"
   rocket:
-    name: "<aqua>火箭彈"
+    name: "<aqua>推進彈藥"
     lore:
-      - "<white>火箭筒使用，一個是一發。"
-      - "<white>追蹤飛彈無人機也使用。"
+      - "<white>爆破發射器使用，一個是一發。"
+      - "<white>追蹤無人機每次會用掉多個。"
   energy-cell:
     name: "<aqua>能量電池"
     lore:
       - "<white>緩速砲塔，以及雷射、治療無人機使用。"
-      - "<white>護盾無人機也使用。"
+      - "<white>護盾無人機每次會用掉多個。"
   infinite-box:
     name: "<aqua>無限彈藥盒"
     lore:
-      - "<white>放進彈倉：那座砲塔或無人機彈藥用不完。"
-      - "<white>放在背包：你的槍換彈不消耗彈藥。"
+      - "<white>放進彈藥槽：那座砲塔或無人機彈藥用不完。"
+      - "<white>放在背包：你的武器換彈不消耗彈藥。"
 
 drone-types:
   machine_gun:
-    name: "<aqua>機槍無人機"
+    name: "<aqua>連射無人機"
     lore:
-      - "<white>以極高射速連續發射步槍彈。"
+      - "<white>以極高射速連續發射標準彈藥。"
       - "<white>緊跟在你身邊快速鎖定敵人。"
       - "<white>適合：<yellow>近距離穩定火力支援"
   laser:
@@ -1626,15 +1628,15 @@ drone-types:
       - "<white>優先照顧傷勢最重的夥伴。"
       - "<white>適合：<yellow>長時間作戰的續航支援"
   mortar:
-    name: "<aqua>迫擊砲無人機"
+    name: "<aqua>拋射無人機"
     lore:
-      - "<white>遠距離拋射高拋物線迫擊砲彈。"
+      - "<white>遠距離以高拋物線拋射爆裂彈藥。"
       - "<white>落地範圍爆炸，有機率使玩家暈眩。"
-      - "<white>適合：<yellow>越過掩體轟炸遠方敵人"
+      - "<white>適合：<yellow>越過掩體打擊遠方敵人"
   faf_missile:
-    name: "<aqua>追蹤飛彈無人機"
+    name: "<aqua>追蹤無人機"
     lore:
-      - "<white>發射會自動追蹤目標的導引飛彈。"
+      - "<white>發射會自動追蹤目標的推進彈藥。"
       - "<white>命中後引發範圍爆炸傷害。"
       - "<white>適合：<yellow>追擊遠處或高速移動目標"
   shield_generator:
@@ -1832,61 +1834,61 @@ drone:
     lock: "<white>請用 <yellow>/無人機 鎖定 <玩家> <種類></yellow>。"
     controller: "<white>請用 <yellow>/無人機 控制器 [玩家]</yellow>。"
 
-# 手持槍械（/ir gun）。每把槍的名稱與說明寫在它的 guns/ 檔案裡；檔案沒設 display-name 時才用 gun-types.<id>.name。
+# 手持武器（/ir gun）。每件武器的名稱與說明寫在它的 guns/ 檔案裡；檔案沒設 display-name 時才用 gun-types.<id>.name。
 gun:
-  disabled: "<red>這個伺服器關閉了槍械。"
+  disabled: "<red>這個伺服器關閉了武器。"
   no-permission: "<red>你不能使用 <gun><red>。"
   player-offline: "<yellow><player></yellow> 不在線上。"
-  unknown: "<red>沒有「<gun>」這把槍。現有的槍：<guns>"
+  unknown: "<red>沒有「<gun>」這件武器。現有的武器：<guns>"
   help:
-    header: "<aqua>Ironroost 槍械指令："
-    ammo: "<yellow>/武裝 槍械 給子彈 <玩家> <子彈> [數量]</yellow> <white>給予子彈物品"
-    pack: "<yellow>/武裝 槍械 材質包 [狀態|重建]</yellow> <white>槍械資源包：誰有載入，或重新產生"
+    header: "<aqua>Ironroost 武器指令："
+    ammo: "<yellow>/武裝 槍械 給子彈 <玩家> <彈藥> [數量]</yellow> <white>給予彈藥物品"
+    pack: "<yellow>/武裝 槍械 材質包 [狀態|重建]</yellow> <white>武器資源包：誰有載入，或重新產生"
     pack-manual: "<yellow>/武裝 槍械 材質包 <開|關></yellow> <white>告知伺服器你本次連線是否已在本機載入資源包"
   list:
-    none: "<white>還沒有設定任何槍（在 guns/ 加檔案）。"
-    header: "<aqua>槍械（<count> 種）："
-    line: "<white>- <yellow><id></yellow>：<name> <white>（彈匣 <yellow><magazine></yellow>、子彈 <ammo>）<state>"
+    none: "<white>還沒有設定任何武器（在 guns/ 加檔案）。"
+    header: "<aqua>武器（<count> 種）："
+    line: "<white>- <yellow><id></yellow>：<name> <white>（容量 <yellow><magazine></yellow>、彈藥 <ammo>）<state>"
     open: ""
     locked: "<red>（你不能用）"
   give:
-    usage: "<red>用法：/武裝 槍械 給予 <玩家> <槍> [數量]"
+    usage: "<red>用法：/武裝 槍械 給予 <玩家> <武器> [數量]"
     bad-amount: "<red>「<yellow><amount></yellow>」不是 1 到 <yellow><max></yellow> 之間的數量。"
-    failed: "<red>這個伺服器做不出槍的物品。"
-    given: "<green>已給 <yellow><player> <amount></yellow> 把 <gun><green>。"
-    received: "<green>你拿到 <yellow><amount></yellow> 把 <gun><green>。"
+    failed: "<red>這個伺服器做不出武器物品。"
+    given: "<green>已給 <yellow><player> <amount></yellow> 件 <gun><green>。"
+    received: "<green>你拿到 <yellow><amount></yellow> 件 <gun><green>。"
   dual:
-    started: "<white>雙持：<yellow>右鍵</yellow>開 <main><white>，<yellow>左鍵</yellow>開 <off><white>；雙持時不能瞄準。"
-  empty: "<red>沒子彈了：<yellow><gun></yellow> 需要換彈。"
+    started: "<white>雙持：<yellow>右鍵</yellow>發射 <main><white>，<yellow>左鍵</yellow>發射 <off><white>；雙持時不能瞄準。"
+  empty: "<red>沒彈藥了：<yellow><gun></yellow> 需要換彈。"
   heal-blocked: "<red>現在不能回血：<yellow><gun></yellow> 沒有用掉。"
   mode:
     switched: "<white>射擊模式：<yellow><mode>"
-    semi: "半自動"
+    semi: "單發"
     burst: "連發"
-    auto: "全自動"
+    auto: "自動"
   reload:
     started: "<white>正在換彈：<yellow><gun></yellow>..."
     done: "<green>換彈完成：<white><yellow><rounds>/<magazine></yellow>"
-    full: "<white>彈匣已經是滿的。"
+    full: "<white>彈藥已經是滿的。"
     busy: "<white>等換彈完成再試。"
-    no-ammo: "<red>你身上沒有這把槍用的 <ammo><red>。"
-    not-enough: "<red>這把槍一發要 <yellow><amount></yellow> 個 <ammo><red>，你身上的不夠。"
-    no-ammo-any: "<red>你身上沒有這把槍能用的子彈。"
-    no-room: "<white>一個 <ammo><white> 的發數比彈匣現在的空位還多。"
+    no-ammo: "<red>你身上沒有這件武器用的 <ammo><red>。"
+    not-enough: "<red>這件武器一發要 <yellow><amount></yellow> 個 <ammo><red>，你身上的不夠。"
+    no-ammo-any: "<red>你身上沒有這件武器能用的彈藥。"
+    no-room: "<white>一個 <ammo><white> 的發數比武器現在的空位還多。"
     no-money: "<red>一發要 <yellow><price></yellow>，你的錢不夠。"
-    no-economy: "<red>這把槍用金錢裝彈，但伺服器現在無法用金錢付款。"
-    switched: "<white>子彈：<yellow><ammo>"
-    switched-back: "<white>子彈：<yellow><ammo></yellow> <white>（<yellow><amount></yellow> 個 <old><white> 已放回背包）"
+    no-economy: "<red>這件武器用金錢裝彈，但伺服器現在無法用金錢付款。"
+    switched: "<white>彈藥：<yellow><ammo>"
+    switched-back: "<white>彈藥：<yellow><ammo></yellow> <white>（<yellow><amount></yellow> 個 <old><white> 已放回背包）"
   broken: "<red><gun><red> 已經磨損到不能用：用 <yellow>/武裝 槍械 修理</yellow> 修理。"
-  broke: "<red><gun><red> 剛剛磨損到不能用，修理後才能再開火。"
+  broke: "<red><gun><red> 剛剛磨損到不能用，修理後才能再發射。"
   ammo:
-    usage: "<red>用法：/武裝 槍械 給子彈 <玩家> <子彈> [數量]"
-    unknown: "<red>沒有叫做「<ammo>」的子彈。子彈種類：<kinds>"
+    usage: "<red>用法：/武裝 槍械 給子彈 <玩家> <彈藥> [數量]"
+    unknown: "<red>沒有叫做「<ammo>」的彈藥。彈藥種類：<kinds>"
     given: "<green>已給 <yellow><player> <amount></yellow> × <ammo><green>。"
     received: "<green>你收到 <yellow><amount></yellow> × <ammo><green>。"
   shop:
     free: "<green>免費"
-    disabled: "<red>這個伺服器關閉了槍械。"
+    disabled: "<red>這個伺服器關閉了武器。"
     unknown: "<red>商店裡沒有「<item>」。"
     not-sold: "<red><item><red> 沒有販售。"
     no-permission: "<red>你不能購買 <item><red>。"
@@ -1895,21 +1897,21 @@ gun:
     failed: "<red>這個伺服器做不出 <item><red>，沒有扣任何東西。"
     bought: "<green>已購買 <yellow><amount></yellow> × <item><green>。"
   repair:
-    disabled: "<red>這個伺服器關閉了槍械。"
-    wear-disabled: "<white>這個伺服器關閉了槍械磨損，不需要修理。"
-    no-gun: "<red>請把要修理的槍拿在主手。"
+    disabled: "<red>這個伺服器關閉了武器。"
+    wear-disabled: "<white>這個伺服器關閉了武器磨損，不需要修理。"
+    no-gun: "<red>請把要修理的武器拿在主手。"
     never-wears: "<white><gun><white> 不會磨損。"
     switched-off: "<red>這個伺服器沒有開放修理 <gun><red>。"
     full: "<white><gun><white> 沒有磨損。"
-    no-permission: "<red>你不能修理槍械。"
+    no-permission: "<red>你不能修理武器。"
     payment-unavailable: "<red>修理要花錢，但這個伺服器現在不能收錢（沒有經濟插件）。"
     cant-afford: "<red>你付不起修理 <gun><red> 的費用（<yellow><price></yellow>）。"
     done: "<green>已修理 <gun><green>：<yellow><durability>/<max></yellow> <white>（<yellow><price></yellow>）"
     done-partial: "<white>錢只夠修一部分，已修理 <gun><white>：<yellow><durability>/<max></yellow> <white>（<yellow><price></yellow>）"
   pack:
-    prompt: "<aqua>這個伺服器的槍有自己的模型和音效。</aqua> <white>不載入的話槍會顯示成普通物品，功能一樣。"
-    fallback: "<white>你沒有載入槍械資源包：槍會顯示成普通物品、聽到原版音效，其他功能都一樣。"
-    switched-off: "<white>槍械資源包已關閉（config.yml 的 guns.resource-pack.enabled）。"
+    prompt: "<aqua>這個伺服器的武器有自己的模型和音效。</aqua> <white>不載入的話武器會顯示成普通物品，功能一樣。"
+    fallback: "<white>你沒有載入武器資源包：武器會顯示成普通物品、聽到原版音效，其他功能都一樣。"
+    switched-off: "<white>武器資源包已關閉（config.yml 的 guns.resource-pack.enabled）。"
     usage: "<red>用法：/武裝 槍械 材質包 [狀態|重建]"
     manual:
       usage: "<red>用法：/武裝 槍械 材質包 <開|關>"
@@ -1923,8 +1925,8 @@ gun:
       url: "url（玩家從你設定的網址下載）"
       self-host: "self-host（由 Ironroost 自己提供下載）"
     status:
-      header: "<aqua>槍械資源包："
-      file: "<white>檔案：<yellow><file></yellow>（<size> KB，<models> 個槍模型）"
+      header: "<aqua>武器資源包："
+      file: "<white>檔案：<yellow><file></yellow>（<size> KB，<models> 個武器模型）"
       sha1: "<white>SHA-1：<yellow><sha1>"
       delivery: "<white>送包方式：<yellow><delivery>"
       none-hint: "<white>Ironroost 不送包。請把 zip 裡的檔案放進你的伺服器資源包；確定每位玩家都有的話，設定 assume-loaded: true。"
@@ -1932,7 +1934,7 @@ gun:
       url-mismatch: "<white>有玩家載入失敗。請確認網址上的檔案是目前這一版（SHA-1 相同）。"
       serving: "<white>正在提供下載：連接埠 <yellow><port></yellow>，網址 <yellow><address>"
       joined-address: "每位玩家連線時用的位址"
-      not-serving: "<red>沒有提供下載：<problem>。玩家會看到槍顯示成普通物品。"
+      not-serving: "<red>沒有提供下載：<problem>。玩家會看到武器顯示成普通物品。"
       no-players: "<white>沒有玩家在線上。"
       player: "<white>- <yellow><player></yellow>：<state>"
     state:
@@ -1951,19 +1953,19 @@ turret-shop:
   cant-afford: "<red>你付不起<item><red>。價格：<yellow><price></yellow>"
   failed: "<red><item><red> 無法在這個伺服器製作，沒有扣款。"
   bought: "<green>已購買<item><green>。"
-# 槍械、砲塔與無人機說明下方的即時數值區塊（數字皆從目前設定讀取）
+# 武器、砲塔與無人機說明下方的即時數值區塊（數字皆從目前設定讀取）
 unit-stats:
   damage: "<white>傷害：<yellow><damage></yellow>"
-  damage-head: "<white>傷害：<yellow><damage></yellow> <white>（爆頭 <yellow>x<head></yellow><white>）"
+  damage-head: "<white>傷害：<yellow><damage></yellow> <white>（命中頭部 <yellow>x<head></yellow><white>）"
   heal: "<white>治療：<yellow><amount></yellow>"
   shield: "<white>護盾減傷：<yellow><amount></yellow>"
   slowness: "<white>緩速：<yellow><level> 級</yellow> <white>（<yellow><seconds> 秒</yellow><white>）"
   radius: "<white>爆炸半徑：<yellow><radius></yellow> <white>格"
-  fuse: "<white>引信：<yellow><seconds></yellow> <white>秒"
+  fuse: "<white>倒數：<yellow><seconds></yellow> <white>秒"
   range: "<white>射程：<yellow><range></yellow> <white>格"
   fire-rate: "<white>射速：<yellow><rate></yellow> <white>發/秒"
   fire-interval: "<white>射擊間隔：<yellow><seconds></yellow> <white>秒"
-  magazine: "<white>彈匣：<yellow><size></yellow>"
+  magazine: "<white>彈藥量：<yellow><size></yellow>"
   ammo: "<white>彈藥：<yellow><ammo></yellow>"
   ammo-per-shot: "<white>彈藥：<yellow><ammo></yellow> <white>（每發 <yellow><count></yellow><white> 個）"
   ammo-any: "<yellow>任意彈藥"
@@ -1971,92 +1973,92 @@ unit-stats:
   health: "<white>血量：<yellow><health></yellow>"
   durability-item: "<white>耐久：<yellow><current> / <max></yellow>"
   durability-shop: "<white>耐久：<yellow><max></yellow>"
-  firing-wear: "<white>開火磨損：每用 <yellow><rounds></yellow> <white>發扣 <yellow>1</yellow> <white>點血"
-# 內建槍的名稱與說明：槍檔沒設 display-name（或 lore）時使用
+  firing-wear: "<white>發射磨損：每用 <yellow><rounds></yellow> <white>發扣 <yellow>1</yellow> <white>點血"
+# 內建武器的名稱與說明：武器檔（guns/）沒設 display-name（或 lore）時使用
 gun-types:
   rifle:
-    name: "<aqua>突擊步槍"
+    name: "<aqua>連射武器"
     lore:
-      - "<white>可切換全自動與半自動的步槍。"
-      - "<white>上跳後座力明顯，瞄準可縮減散佈。"
+      - "<white>可切換自動與單發的連射武器。"
+      - "<white>連射時準心明顯上移，瞄準可縮減散佈。"
       - "<white>適合：<yellow>中距離泛用戰鬥"
   pistol:
-    name: "<aqua>手槍"
+    name: "<aqua>輕型武器"
     lore:
-      - "<white>半自動副武器，爆頭倍率極高。"
-      - "<white>支援雙手持槍同時射擊。"
-      - "<white>適合：<yellow>近戰補槍與精準點射"
+      - "<white>單發副武器，命中頭部傷害極高。"
+      - "<white>支援雙手各持一件同時發射。"
+      - "<white>適合：<yellow>近身支援與精準點射"
   smg:
-    name: "<aqua>衝鋒槍"
+    name: "<aqua>高速武器"
     lore:
-      - "<white>射速極快但散佈較大的衝鋒槍。"
+      - "<white>射速極快但散佈較大的高速武器。"
       - "<white>按 F 可切換為三連發模式。"
       - "<white>適合：<yellow>近距離高機動突擊"
   shotgun:
-    name: "<aqua>泵動霰彈槍"
+    name: "<aqua>散射武器"
     lore:
-      - "<white>每次開火射出多顆散佈彈丸。"
-      - "<white>逐顆裝填，開槍可隨時中斷換彈。"
+      - "<white>每次發射朝前方散出多道攻擊。"
+      - "<white>逐發裝填，發射可隨時中斷換彈。"
       - "<white>適合：<yellow>近距離一擊重創敵人"
   sniper:
-    name: "<aqua>狙擊槍"
+    name: "<aqua>遠程武器"
     lore:
-      - "<white>槓桿槍機狙擊槍，支援三段瞄準縮放。"
-      - "<white>每開一槍會自動退出瞄準。"
-      - "<white>適合：<yellow>遠距離精準狙殺目標"
+      - "<white>單發遠程武器，支援三段瞄準縮放。"
+      - "<white>每次發射後會自動退出瞄準。"
+      - "<white>適合：<yellow>遠距離精準打擊要害目標"
   lmg:
-    name: "<aqua>輕機槍"
+    name: "<aqua>重型連射武器"
     lore:
-      - "<white>大容量全自動輕機槍，火力持久。"
+      - "<white>大容量自動連射武器，火力持久。"
       - "<white>持續壓制力強，但換彈時間較長。"
       - "<white>適合：<yellow>封鎖通道與壓制群敵"
   grenade:
-    name: "<aqua>手榴彈"
+    name: "<aqua>爆裂球"
     lore:
       - "<white>右鍵丟出，落地後會彈跳滾動。"
-      - "<white>引信結束後爆炸並附帶點燃效果。"
+      - "<white>倒數結束後爆炸並附帶點燃效果。"
       - "<white>適合：<yellow>逼出躲在掩體後的敵人"
   rocket-launcher:
-    name: "<aqua>火箭筒"
+    name: "<aqua>爆破發射器"
     lore:
-      - "<white>單發裝填火箭筒，命中即刻引爆。"
+      - "<white>單發裝填的發射器，命中即刻引爆。"
       - "<white>爆炸附帶火焰且不易被薄掩體擋下。"
-      - "<white>適合：<yellow>重型範圍轟炸與破陣"
+      - "<white>適合：<yellow>重型範圍打擊與破陣"
   stim:
-    name: "<aqua>急救針"
+    name: "<aqua>治療劑"
     lore:
-      - "<white>右鍵注射立即回血並獲得再生與加速。"
+      - "<white>右鍵使用立即回血並獲得再生與加速。"
       - "<white>滿血時不會誤觸消耗。"
       - "<white>適合：<yellow>交戰中的緊急自救回血"
   flashbang:
-    name: "<aqua>閃光彈"
+    name: "<aqua>閃光球"
     lore:
       - "<white>丟出彈跳後爆閃，不造成直接傷害。"
       - "<white>使視野內目標失明、暈眩並緩速。"
       - "<white>適合：<yellow>攻堅進場前干擾敵人"
   cluster-grenade:
-    name: "<aqua>集束手榴彈"
+    name: "<aqua>分裂爆裂球"
     lore:
-      - "<white>丟出彈跳引爆後再散出五顆子炸彈。"
-      - "<white>連續二次轟炸涵蓋大片區域。"
+      - "<white>丟出彈跳引爆後再散出五顆小爆裂球。"
+      - "<white>連續二次爆炸涵蓋大片區域。"
       - "<white>適合：<yellow>大範圍清場與封鎖走位"
   airstrike:
-    name: "<aqua>空襲標記"
+    name: "<aqua>轟擊標記"
     lore:
-      - "<white>丟出標記點呼叫兩波空襲轟炸。"
-      - "<white>炸彈不分敵我，丟出後記得遠離。"
-      - "<white>適合：<yellow>轟炸開闊地帶的敵軍"
+      - "<white>丟出標記點呼叫兩波高空轟擊。"
+      - "<white>轟擊不分敵我，丟出後記得遠離。"
+      - "<white>適合：<yellow>打擊開闊地帶的敵軍"
   revolver:
-    name: "<aqua>左輪手槍"
+    name: "<aqua>彈射武器"
     lore:
-      - "<white>重火力左輪，子彈撞牆會反彈一次。"
-      - "<white>逐發裝填，並支援雙手持槍。"
+      - "<white>重火力武器，攻擊撞牆會反彈一次。"
+      - "<white>逐發裝填，並支援雙手持用。"
       - "<white>適合：<yellow>轉角反彈射擊與高傷點射"
   marksman-rifle:
-    name: "<aqua>精確射手步槍"
+    name: "<aqua>穿透武器"
     lore:
-      - "<white>三連發射手步槍，可切換半自動。"
-      - "<white>子彈可穿透兩個目標繼續造成傷害。"
+      - "<white>三連發穿透武器，可切換單發。"
+      - "<white>攻擊可穿透兩個目標繼續造成傷害。"
       - "<white>適合：<yellow>中遠距離精準射擊與穿透"
 
 # What the menus say (the lists of turrets, the settings page) and the windows that ask for a line of text

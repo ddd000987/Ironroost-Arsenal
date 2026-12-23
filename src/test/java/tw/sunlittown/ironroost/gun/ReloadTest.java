@@ -65,7 +65,7 @@ class ReloadTest {
         r.setItemMagazine(0);
         assertEquals(GunReloading.Start.NO_AMMO,
                 r.w.guns().reloading().start(r.ann.player, r.holder(), r.w.type("rifle"), r.memory(), r.w.now()));
-        assertTrue(r.lastBar().contains("Rifle Round"), r.lastBar());
+        assertTrue(r.lastBar().contains("Standard Ammo"), r.lastBar());
         assertFalse(r.holder().reloading());
         r.ammo("rifle-round", 12);
         r.reloadKey();
@@ -114,7 +114,7 @@ class ReloadTest {
         r.ticks(100);
         assertEquals(0, r.item().magazine());
         assertFalse(r.holder().reloading(), "the reload ends");
-        assertTrue(r.ann.bars.stream().anyMatch(b -> b.contains("no Rifle Round")), r.ann.bars.toString());
+        assertTrue(r.ann.bars.stream().anyMatch(b -> b.contains("no Standard Ammo")), r.ann.bars.toString());
     }
 
     @Test

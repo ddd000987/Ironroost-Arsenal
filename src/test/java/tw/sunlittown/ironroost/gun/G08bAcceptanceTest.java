@@ -177,7 +177,7 @@ class G08bAcceptanceTest {
         new GunCommand(w.guns()).onCommand(admin.player, null, "ir gun", new String[] {"pack", "rebuild"});
         String sha = w.guns().pack().built().sha1Hex();
         assertNotEquals(before, sha);
-        Path zip = dir.resolve("resourcepack").resolve(PackBuilder.ZIP_NAME);
+        Path zip = dir.resolve("resourcepack").resolve(PackBuilder.zipName("modern"));
         assertEquals(sha, HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(Files.readAllBytes(zip))),
                 "the zip for the owner to hand out is the new one");
         assertTrue(admin.messages.stream().anyMatch(m -> m.contains(sha)), admin.messages.toString());

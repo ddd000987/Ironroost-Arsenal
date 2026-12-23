@@ -5,6 +5,7 @@ import net.kyori.adventure.resource.ResourcePackRequest;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerResourcePackStatusEvent;
+import tw.sunlittown.ironroost.config.ConfigProblems;
 import tw.sunlittown.ironroost.gun.ModelMode;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.platform.Platform;
@@ -26,8 +27,9 @@ import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 /**
- * Ironroost's gun resource pack at run time (plan 6.6): builds {@code plugins/Ironroost/resourcepack/Ironroost-pack.zip}
- * on start and reload, serves it ({@code self-host}) or points players at it ({@code url}), sends it a little after
+ * Ironroost's gun resource pack at run time (plan 6.6): on start, reload and rebuild it writes every
+ * {@link PackStyle} to {@code plugins/Ironroost/resourcepack/Ironroost-pack-<style>.zip}; the style config.yml's
+ * {@code theme} names it serves ({@code self-host}) or points players at ({@code url}) and sends a little after
  * they join, keeps each player's answer, and says per player whether the guns' pack sounds or vanilla sounds play.
  * The pack is added next to any other server pack (it has its own fixed id and never replaces the others).
  */
@@ -37,12 +39,25 @@ public final class GunPackService {
     public static final UUID PACK_ID = UUID.nameUUIDFromBytes("ironroost:guns-resource-pack".getBytes(StandardCharsets.UTF_8));
     public static final String FOLDER = "resourcepack";
     public static final String OVERRIDES = "overrides";
+    /** The one zip of versions before styles had their own; it is removed so nobody uploads it by mistake. */
+    private static final String OLD_ZIP = "Ironroost-pack.zip";
 
-    /** What {@link #prepare} worked out, put in use by {@link #apply}. */
-    public record Prepared(PackSettings settings, ModelMode mode, List<PackModel> models, PackBuilder.Result built,
-                           java.util.Set<String> muted) {
-        public Prepared(PackSettings settings, ModelMode mode, List<PackModel> models, PackBuilder.Result built) {
-            this(settings, mode, models, built, java.util.Set.of());
+    /** What {@link #prepare} worked out, put in use by {@link #apply}: the pack of each style, none when off. */
+    public record Prepared(PackSettings settings, ModelMode mode, List<PackModel> models,
+                           Map<String, PackBuilder.Result> styles, java.util.Set<String> muted) {
+        /** True when config.yml's theme is one of the styles; when it isn't, no pack is sent. */
+        boolean known() {
+            return styles.containsKey(settings.theme());
+        }
+
+        /** The id of the style in use: the theme, or the default one standing in for an unknown theme. */
+        String style() {
+            return known() ? settings.theme() : PackStyle.DEFAULT;
+        }
+
+        /** The pack of the style in use (null when switched off). */
+        PackBuilder.Result built() {
+            return styles.get(style());
         }
     }
 
@@ -63,6 +78,10 @@ public final class GunPackService {
     private ModelMode mode = ModelMode.CUSTOM_MODEL_DATA;
     private List<PackModel> models = List.of();
     private volatile PackBuilder.Result built;
+    private Map<String, PackBuilder.Result> styles = Map.of();
+    private String style = PackStyle.DEFAULT;
+    /** False while config.yml names a theme there is no style for: nothing is sent then. */
+    private boolean known = true;
     private SelfHostServer server;
     private String serverProblem;
     private boolean warnedNoAddress;
@@ -78,14 +97,15 @@ public final class GunPackService {
         return platform.dataFolder().resolve(FOLDER);
     }
 
+    /** The zip of the style in use. */
     public Path zipFile() {
-        return folder().resolve(PackBuilder.ZIP_NAME);
+        return folder().resolve(PackBuilder.zipName(style));
     }
 
     // ------------------------------------------------------------------ building
 
     /**
-     * Reads the settings and builds the pack in memory, with the other files of a start or reload: problems and the
+     * Reads the settings and builds the packs in memory, with the other files of a start or reload: problems and the
      * build's warnings go to {@code found}. Nothing is written or sent until {@link #apply}.
      */
     public Prepared prepare(org.bukkit.configuration.ConfigurationSection section, ModelMode mode, List<PackModel> models,
@@ -104,30 +124,48 @@ public final class GunPackService {
         java.util.Set<String> muted = next.sounds() == PackSettings.SoundMode.BOTH ? java.util.Set.copyOf(fallbacks)
                 : java.util.Set.of();
         if (!next.enabled()) {
-            return new Prepared(next, mode, models, null, muted);
+            return new Prepared(next, mode, models, Map.of(), muted);
         }
-        PackBuilder.Result result = build(next, mode, models, muted, found);
-        return new Prepared(next, mode, models, result, muted);
+        Prepared p = new Prepared(next, mode, models, build(next, mode, models, muted, found), muted);
+        if (!p.known()) {
+            found.add(ConfigProblems.format("config.yml", PackSettings.PATH + ".theme", next.theme(),
+                    "is not a pack style (there are " + String.join(", ", p.styles().keySet()) + "); no pack is sent"));
+        }
+        return p;
     }
 
-    private PackBuilder.Result build(PackSettings s, ModelMode mode, List<PackModel> models, java.util.Set<String> muted,
-                                     List<String> found) {
+    /** The pack of every style. A model a gun lacks is reported for the style in use only. */
+    private Map<String, PackBuilder.Result> build(PackSettings s, ModelMode mode, List<PackModel> models,
+                                                  java.util.Set<String> muted, List<String> found) {
         List<String> warnings = new ArrayList<>();
-        Map<String, byte[]> builtIn = PackBuilder.builtIn(platform::resource, s.theme());
-        if (builtIn.isEmpty()) {
+        Map<String, PackStyle> all = PackStyle.all(platform::resource, folder(), warnings);
+        Map<String, Map<String, byte[]>> builtIn = new LinkedHashMap<>();
+        all.values().stream().filter(PackStyle::bundled)
+                .forEach(b -> builtIn.put(b.id(), PackBuilder.builtIn(platform::resource, b)));
+        if (builtIn.values().stream().anyMatch(Map::isEmpty)) {
             warnings.add("The built-in resource pack files are missing from the plugin jar; the pack only has your overrides");
         }
-        Map<String, byte[]> overrides = PackBuilder.overrides(folder().resolve(s.theme().overrides), warnings);
-        PackBuilder.Result r = PackBuilder.build(builtIn, overrides, s, mode, models, muted);
-        warnings.addAll(r.warnings());
-        for (String w : warnings) {
-            found.add("Resource pack: " + w);
+        String used = all.containsKey(s.theme()) ? s.theme() : PackStyle.DEFAULT;
+        Map<String, PackBuilder.Result> out = new LinkedHashMap<>();
+        for (PackStyle style : all.values()) {
+            PackStyle.Layers files = style.layers(all, builtIn, folder(), warnings);
+            java.util.Set<String> missing = style.missing(all, files, builtIn, mode);
+            if (!missing.isEmpty()) {
+                warnings.add(style.missingWarning(missing));
+            }
+            PackBuilder.Result r = PackBuilder.build(files.builtIn(), files.owner(), s, style, missing, mode, models, muted);
+            if (style.id().equals(used)) {
+                warnings.addAll(r.warnings());
+            }
+            out.put(style.id(), r);
         }
-        return r;
+        // a folder several styles are based on is read once for each: say what is wrong with it once
+        warnings.stream().distinct().forEach(w -> found.add("Resource pack: " + w));
+        return out;
     }
 
     /**
-     * Puts a prepared pack in use: writes the zip (only when it changed), starts, moves or stops the web server, and
+     * Puts prepared packs in use: writes the zips (only those that changed), starts, moves or stops the web server, and
      * sends the new pack to everyone who had the old one when its SHA-1 changed.
      */
     public void apply(Prepared p) {
@@ -138,17 +176,14 @@ public final class GunPackService {
         models = List.copyOf(p.models());
         muted = p.muted();
         built = p.built();
+        styles = p.styles();
+        style = p.style();
+        known = !p.settings().enabled() || p.known();
         warnedNoAddress = false;
         if (beforeDelivery != settings.delivery() || !settings.enabled()) {
             manualLoaded.clear();
         }
-        if (built != null) {
-            try {
-                PackBuilder.write(zipFile(), built.bytes());
-            } catch (IOException e) {
-                platform.logger().warning("Could not write " + zipFile() + " (" + e.getMessage() + "); the pack is still served from memory");
-            }
-        }
+        write();
         server();
         if (!sending()) {
             due.clear();
@@ -166,20 +201,39 @@ public final class GunPackService {
         }
     }
 
+    private void write() {
+        styles.forEach((id, pack) -> {
+            Path zip = folder().resolve(PackBuilder.zipName(id));
+            try {
+                PackBuilder.write(zip, pack.bytes());
+            } catch (IOException e) {
+                platform.logger().warning("Could not write " + zip + " (" + e.getMessage() + "); the pack is still served from memory");
+            }
+        });
+        if (!styles.isEmpty()) {
+            try {
+                java.nio.file.Files.deleteIfExists(folder().resolve(OLD_ZIP));
+            } catch (IOException e) {
+                platform.logger().warning("Could not remove the old " + OLD_ZIP + " (" + e.getMessage() + ")");
+            }
+        }
+    }
+
     /** {@code /ir gun pack rebuild}: builds again from the files (the overrides may have changed). Returns the warnings. */
     public RebuildResult rebuild() {
         if (!settings.enabled()) {
             return new RebuildResult(false, false, List.of(), 0);
         }
         List<String> warnings = new ArrayList<>();
-        PackBuilder.Result r = build(settings, mode, models, muted, warnings);
-        boolean changed = built == null || !built.sha1Hex().equals(r.sha1Hex());
+        Prepared next = new Prepared(settings, mode, models, build(settings, mode, models, muted, warnings), muted);
+        boolean sent = built == null || !built.sha1Hex().equals(next.built().sha1Hex());
+        boolean changed = sent || !sha1s(styles).equals(sha1s(next.styles()));
         int resent = 0;
         if (changed) {
-            List<UUID> had = states.entrySet().stream()
+            List<UUID> had = !sent ? List.of() : states.entrySet().stream()
                     .filter(e -> e.getValue() != PackState.NOT_SENT && e.getValue() != PackState.DECLINED)
                     .map(Map.Entry::getKey).toList();
-            apply(new Prepared(settings, mode, models, r, muted));
+            apply(next);
             if (sending()) {
                 for (UUID id : had) {
                     if (platform.player(id) != null && states.get(id) == PackState.SENT) {
@@ -191,11 +245,17 @@ public final class GunPackService {
         return new RebuildResult(true, changed, warnings, resent);
     }
 
+    private static Map<String, String> sha1s(Map<String, PackBuilder.Result> packs) {
+        Map<String, String> out = new LinkedHashMap<>();
+        packs.forEach((id, pack) -> out.put(id, pack.sha1Hex()));
+        return out;
+    }
+
     public record RebuildResult(boolean enabled, boolean changed, List<String> warnings, int resent) {
     }
 
     private void server() {
-        boolean want = active && settings.enabled() && settings.delivery() == Delivery.SELF_HOST && built != null;
+        boolean want = active && settings.enabled() && settings.delivery() == Delivery.SELF_HOST && built != null && known;
         if (server != null && (!want || !server.listensOn(settings.bind(), settings.port()))) {
             server.stop();
             server = null;
@@ -223,7 +283,7 @@ public final class GunPackService {
                         : e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
                 platform.logger().warning("config.yml guns.resource-pack.self-host: could not listen on " + settings.bind() + ":"
                         + settings.port() + " (" + serverProblem + "). The pack is not sent; players see the guns as plain items."
-                        + " Free the port or pick another, use delivery: url, or merge the zip into your own pack (delivery: none)");
+                        + " Free the port or pick another, use delivery: url, or let players install the zip themselves (delivery: none)");
             }
         }
     }
@@ -232,7 +292,7 @@ public final class GunPackService {
 
     /** True when Ironroost sends the pack itself (url, or self-host with the server running). */
     public boolean sending() {
-        if (!active || !settings.enabled() || built == null) {
+        if (!active || !settings.enabled() || built == null || !known) {
             return false;
         }
         return switch (settings.delivery()) {

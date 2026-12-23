@@ -19,6 +19,8 @@ assets/ironroost/items/gear/turret/machine_gun.json
 assets/ironroost/items/gear/turret/rapid.json
 assets/ironroost/items/gear/turret/siege.json
 assets/ironroost/items/gear/turret/slowness.json
+assets/ironroost/lang/en_us.json
+assets/ironroost/lang/zh_tw.json
 assets/ironroost/models/item/drone/faf_missile.json
 assets/ironroost/models/item/drone/healing.json
 assets/ironroost/models/item/drone/laser.json

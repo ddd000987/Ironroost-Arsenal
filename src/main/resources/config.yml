@@ -256,20 +256,33 @@ guns:
     method: auto
     # Scopes that ask for night vision (scope.night-vision in a gun file) get it while zoomed; false switches it off
     night-vision: true
-  # Ironroost's resource pack with the gun models and sounds. Players without it see each gun's own
-  # vanilla item (`item.material` in its file) and hear vanilla sounds; guns work the same.
+  # Ironroost's resource packs: the models, sounds and names of the weapons. A player without one sees each weapon's
+  # own vanilla item (`item.material` in its file), hears vanilla sounds and reads the neutral names from lang/;
+  # everything works the same.
   resource-pack:
     enabled: true
-    # modern uses resourcepack/overrides/, laser uses only resourcepack/overrides-laser/.
-    # Reload with /ir reload. With delivery: url upload the new zip to the configured address too.
+    # Every start, reload and /ir gun pack rebuild writes each style as its own zip,
+    # plugins/Ironroost/resourcepack/Ironroost-pack-<style>.zip. The bundled styles are modern, laser and arcane. Add your
+    # own as a folder plugins/Ironroost/resourcepack/styles/<id>/ (id: lower case letters, digits, _ and -) holding
+    # pack files and a style.yml:
+    #   title: "My pack"
+    #   based-on: modern     # fills in what the folder lacks; leave out for a style that has everything itself
+    # Files in plugins/Ironroost/resourcepack/overrides/ replace those of modern with the same path (or add new
+    # ones); overrides-laser/ and overrides-<id>/ do the same for the other styles.
+    # A pack's names and lore (assets/ironroost/lang/*.json) replace the texts of lang/ for that player, in the
+    # language of their game. A name you set in a type, gun or ammo file (display-name, lore) stays as written.
+    #
+    # Players can simply install the zip of the style they like. A pack the server sends lies above the player's
+    # own packs, so while the server sends one, its style and its names are what they get.
+    #
+    # theme: the style the server itself sends (delivery: url or self-host). Reload with /ir reload.
     theme: modern
-    # The pack is built at plugins/Ironroost/resourcepack/Ironroost-pack.zip on every start and reload. Files you put in
-    # plugins/Ironroost/resourcepack/overrides/ replace the built-in ones with the same path (or add new ones).
-    # none = Ironroost sends nothing: merge the zip's files into your own server resource pack (the default, so
-    #        installing Ironroost never opens a port by itself);
-    # url = you upload the zip somewhere players can download it directly (set url, upload again after every change);
-    # self-host = Ironroost serves the zip itself from a small web server on self-host.port (open that TCP port on
-    #        your host; behind a proxy such as Velocity also set public-address). Change the line below to
+    # none = Ironroost sends nothing: give players the zip of the style they like, or merge its files into your own
+    #        server resource pack (the default, so installing Ironroost never opens a port by itself);
+    # url = you upload the theme's zip somewhere players can download it directly (set url, upload again after every
+    #        change);
+    # self-host = Ironroost serves the theme's zip itself from a small web server on self-host.port (open that TCP
+    #        port on your host; behind a proxy such as Velocity also set public-address). Change the line below to
     #        "delivery: self-host" to use it.
     delivery: none
     url: ""
