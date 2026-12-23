@@ -1,6 +1,7 @@
 package tw.sunlittown.ironroost.drone;
 
 import org.bukkit.Location;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import tw.sunlittown.ironroost.ammo.AmmoLedger;
@@ -127,7 +128,7 @@ public final class DroneTicker implements Runnable {
             if (a.mode() == ActiveDrone.Mode.PURSUE) {
                 a.setMode(ActiveDrone.Mode.FOLLOW); // its target is gone: back to its owner
             }
-            next = Flight.follow(head, owner.getLocation(), type.flight(), a.course());
+            next = Flight.follow(head, owner.getLocation(), onGround(owner), type.flight(), a.course());
         }
         if (target != null) {
             next = Flight.facing(next, tw.sunlittown.ironroost.target.Aim.point(target));
@@ -138,6 +139,12 @@ public final class DroneTicker implements Runnable {
         if (!sameSpot(head, next)) {
             body.move(next); // a parked drone with nothing to face isn't teleported onto itself every tick
         }
+    }
+
+    /** Whether the player, or what they ride, stands on something. */
+    private static boolean onGround(Player p) {
+        Entity carrier = p.getVehicle();
+        return (carrier != null ? carrier : (Entity) p).isOnGround();
     }
 
     static boolean sameSpot(Location a, Location b) {

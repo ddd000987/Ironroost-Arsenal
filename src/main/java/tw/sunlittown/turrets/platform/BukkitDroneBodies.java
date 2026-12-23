@@ -1,5 +1,6 @@
 package tw.sunlittown.turrets.platform;
 
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -37,8 +38,9 @@ import java.util.logging.Logger;
 /**
  * Drone bodies on a real server: an armour stand the server aims at and moves. For bundled
  * {@code PLAYER_HEAD} custom-model-data drones, the visual head is rendered with a single non-persistent
- * {@link ItemDisplay} (bypassing client {@code CustomHeadLayer} skull rendering) while the stand keeps targeting,
- * hitboxes and nameplates; custom/non-bundled drones keep wearing their head directly. Neither entity is saved
+ * {@link ItemDisplay} (bypassing client {@code CustomHeadLayer} skull rendering) while the stand keeps targeting and
+ * hitboxes; custom/non-bundled drones keep wearing their head directly. The name is always on the entity that shows the
+ * head: clients move a stand and a display at different paces, so a name on the other one would trail behind. Neither entity is saved
  * with its chunk, so a crash leaves nothing behind, and both carry the plugin's mark (unit id, generation, owner) so
  * only entities the plugin can prove it made are removed.
  */
@@ -104,12 +106,13 @@ public final class BukkitDroneBodies implements DroneBodies {
             return null;
         }
         boolean useDisplay = usesItemDisplay(look, headItem);
-        ArmorStand stand = spawnStand(w, at, tag, look, useDisplay ? null : headItem);
+        ArmorStand stand = spawnStand(w, at, tag, useDisplay ? null : look.name(), useDisplay ? null : headItem);
         if (!useDisplay) {
             return new StandBody(stand);
         }
-        ItemDisplay display = spawnDisplay(w, stand, at, tag, headItem);
+        ItemDisplay display = spawnDisplay(w, stand, at, tag, look.name(), headItem);
         if (display == null) {
+            showName(stand, look.name());
             equipHelmet(stand, headItem);
             return new StandBody(stand);
         }
@@ -117,11 +120,11 @@ public final class BukkitDroneBodies implements DroneBodies {
     }
 
     /**
-     * The armour stand that is the drone for the server: marked with {@code tag} ({@link #mark}), named as {@code look}
-     * says, and wearing {@code headItem} when it isn't null. All of it is set before the stand is in the world, so nobody
+     * The armour stand that is the drone for the server: marked with {@code tag} ({@link #mark}), and showing {@code name}
+     * and wearing {@code headItem} when they aren't null. All of it is set before the stand is in the world, so nobody
      * ever sees, saves or touches a plain one. It isn't a marker: players must be able to hit it.
      */
-    private ArmorStand spawnStand(World world, Location at, Tag tag, Look look, ItemStack headItem) {
+    private ArmorStand spawnStand(World world, Location at, Tag tag, Component name, ItemStack headItem) {
         return world.spawn(at, ArmorStand.class, stand -> {
             mark(stand, tag);
             stand.setPersistent(false);
@@ -136,15 +139,21 @@ public final class BukkitDroneBodies implements DroneBodies {
             stand.setSilent(true);
             stand.setCanPickupItems(false);
             stand.setDisabledSlots(LOCKED_SLOTS);
-            stand.customName(look.name());
-            stand.setCustomNameVisible(look.name() != null);
+            showName(stand, name);
             if (headItem != null) {
                 equipHelmet(stand, headItem);
             }
         });
     }
 
-    private ItemDisplay spawnDisplay(World world, ArmorStand stand, Location fallbackAt, Tag tag, ItemStack headItem) {
+    private static void showName(Entity entity, Component name) {
+        entity.customName(name);
+        entity.setCustomNameVisible(name != null);
+    }
+
+    /** The head, with the name over it: a display is as high as the stand's eyes, so the name is where the stand's was. */
+    private ItemDisplay spawnDisplay(World world, ArmorStand stand, Location fallbackAt, Tag tag, Component name,
+                                     ItemStack headItem) {
         Location displayAt = displayLocation(stand);
         if (displayAt == null || displayAt.getWorld() == null) {
             return null;
@@ -162,6 +171,7 @@ public final class BukkitDroneBodies implements DroneBodies {
                 d.setInterpolationDelay(0);
                 d.setInterpolationDuration(DISPLAY_INTERPOLATION_DURATION);
                 d.setTransformation(StandBody.displayTransformation(initialYaw, 0.0, 0.0));
+                showName(d, name);
                 mark(d, tag);
             });
         } catch (RuntimeException e) {

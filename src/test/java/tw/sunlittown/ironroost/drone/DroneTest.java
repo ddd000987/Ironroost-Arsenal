@@ -477,7 +477,7 @@ class DroneTest {
         assertEquals(here, Flight.facing(here, there), "nor in another world");
         Zombie z = Mocks.mob(Zombie.class, org.bukkit.entity.EntityType.ZOMBIE, 1, 2, 3, 20);
         for (Location next : List.of(
-                Flight.follow(here, here.clone(), Flight.Settings.DEFAULTS, new Flight.Course()),
+                Flight.follow(here, here.clone(), true, Flight.Settings.DEFAULTS, new Flight.Course()),
                 Flight.pursue(here, z, Flight.Settings.DEFAULTS, new Flight.Course(), (a, b) -> true))) {
             assertTrue(Double.isFinite(next.lengthSquared()), next.toString());
             assertSame(here.getWorld(), next.getWorld());

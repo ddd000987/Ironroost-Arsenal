@@ -15,7 +15,8 @@ import java.util.List;
  *
  * <p>Following: the drone has a spot beside its owner, fixed to the way they face. Each tick it closes a share of the
  * gap to that spot. The spot itself swings around the owner when they turn, and the drone slides around their body
- * rather than through it. Pursuing: the drone keeps a circle around its target and flies along it; a way that isn't
+ * rather than through it. It keeps the height of the ground they stand on, not of their feet: while they hop about it
+ * flies on level, and a step up or down only moves it gently. Pursuing: the drone keeps a circle around its target and flies along it; a way that isn't
  * clear is tried the other way round, then upwards, and otherwise it waits.
  */
 public final class Flight {
@@ -34,6 +35,15 @@ public final class Flight {
     private static final double MAX_LAG = 4;
     /** Nearer to its spot than this, the drone is there and rests. */
     private static final double THERE = 0.01;
+
+    /** An owner in the air this close to the height they left the ground at (blocks) is only jumping. */
+    private static final double JUMP = 1.35;
+    /** An owner in the air who stays at one height for this many ticks is treated as standing there. */
+    private static final int HOVER_TICKS = 10;
+    /** The share of a change of ground the drone's height takes over each tick … */
+    private static final double LEVELLING = 0.3;
+    /** … and how far it may be behind an owner who really flies or falls (blocks). */
+    private static final double MAX_LEVEL_LAG = 0.4;
 
     /** From the drone's own position up to its head, which must fit through wherever it flies. */
     private static final double HEAD = 0.9;
@@ -123,6 +133,12 @@ public final class Flight {
         /** Following: where the owner was a tick ago (null at first), and the direction the drone's spot goes by. */
         private Vector ownerWas;
         private double heading;
+        /** Following: the height of the ground the owner is taken to be on, and how much of it the drone took over. */
+        private double ground;
+        private double level;
+        /** Following: true while the owner flies or falls, and for how many ticks they have kept their height. */
+        private boolean aloft;
+        private int hovering;
         /** Pursuing: which way round it circles (1 or -1), and the ticks it still waits for a clear way. */
         private int way = 1;
         private int wait;
@@ -150,8 +166,12 @@ public final class Flight {
         return owner.clone().add(-cos * s.side() + sin * s.behind(), s.height(), -sin * s.side() - cos * s.behind());
     }
 
-    /** Where a drone at {@code drone} is one tick later while it keeps its owner company. */
-    public static Location follow(Location drone, Location owner, Settings settings, Course course) {
+    /**
+     * Where a drone at {@code drone} is one tick later while it keeps its owner company.
+     *
+     * @param grounded whether the owner stands on something
+     */
+    public static Location follow(Location drone, Location owner, boolean grounded, Settings settings, Course course) {
         if (!Worlds.same(drone, owner)) {
             return drone.clone();
         }
@@ -159,14 +179,17 @@ public final class Flight {
         double ownerMoved = 0;
         if (course.ownerWas == null) {
             course.heading = owner.getYaw();
+            course.ground = course.level = owner.getY();
         } else {
             ownerMoved = ownerNow.distance(course.ownerWas);
             double turn = Math.IEEEremainder(owner.getYaw() - course.heading, 360);
             course.heading += Math.abs(turn) < 0.5 ? turn : clamp(turn * settings.smoothing(), SWING);
+            level(owner.getY(), grounded, course);
         }
         course.ownerWas = ownerNow;
 
         Location next = spot(owner, course.heading, settings);
+        next.setY(course.level + settings.height());
         Vector way = next.toVector().subtract(drone.toVector());
         double gap = way.length();
         if (gap > THERE) {
@@ -181,6 +204,21 @@ public final class Flight {
         next.setYaw(owner.getYaw());
         next.setPitch(owner.getPitch());
         return next;
+    }
+
+    /** Works out the height the drone goes by for an owner whose feet are at {@code y} now. */
+    private static void level(double y, boolean grounded, Course course) {
+        course.hovering = Math.abs(y - course.ownerWas.getY()) < 0.01 ? course.hovering + 1 : 0;
+        if (grounded || course.hovering >= HOVER_TICKS) {
+            course.aloft = false;
+            course.ground = y;
+        } else if (course.aloft || Math.abs(y - course.ground) > JUMP) {
+            course.aloft = true;
+            course.ground = y;
+        }
+        double gap = course.ground - course.level;
+        double rest = gap * (1 - LEVELLING);
+        course.level = course.ground - (course.aloft ? clamp(rest, MAX_LEVEL_LAG) : rest);
     }
 
     /** Moves a point inside the owner's body out to its edge, and on around them towards the drone's spot. */

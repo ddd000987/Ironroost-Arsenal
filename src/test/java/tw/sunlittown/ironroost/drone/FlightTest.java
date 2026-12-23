@@ -111,7 +111,7 @@ class FlightTest {
             // and on their right
             Location look = at(0, 0, 0, yaw + 90);
             assertTrue(look.getDirection().dot(drone.toVector().subtract(owner.toVector()).setY(0)) > 0.7, "yaw " + yaw);
-            Location next = Flight.follow(drone, owner, Settings.DEFAULTS, new Course());
+            Location next = Flight.follow(drone, owner, true, Settings.DEFAULTS, new Course());
             assertEquals(0, next.distance(drone), 0.02, "it is there already");
             assertEquals(owner.getYaw(), next.getYaw());
         }
@@ -131,9 +131,9 @@ class FlightTest {
         Location drone = at(12, 70, 3, 0);
         Course course = new Course();
         for (int i = 0; i < 60; i++) {
-            drone = Flight.follow(drone, owner, Settings.DEFAULTS, course);
+            drone = Flight.follow(drone, owner, true, Settings.DEFAULTS, course);
         }
-        assertEquals(drone, Flight.follow(drone, owner, Settings.DEFAULTS, course), "it doesn't creep on for ever");
+        assertEquals(drone, Flight.follow(drone, owner, true, Settings.DEFAULTS, course), "it doesn't creep on for ever");
         assertEquals(0, drone.distance(Flight.spawnPoint(owner, false, Settings.DEFAULTS)), 0.02);
     }
 
@@ -149,7 +149,7 @@ class FlightTest {
                 Course course = new Course();
                 for (int i = 0; i < 40; i++) {
                     owner.add(owner.getDirection().multiply(speeds[k][0])).add(0, speeds[k][1], 0);
-                    drone = Flight.follow(drone, owner, Settings.DEFAULTS, course);
+                    drone = Flight.follow(drone, owner, false, Settings.DEFAULTS, course);
                     finite(drone);
                     assertFalse(inside(drone, owner));
                     assertTrue(drone.distance(owner) < most[k], "speed " + speeds[k][0] + "/" + speeds[k][1] + ": " + drone.distance(owner));
@@ -158,16 +158,73 @@ class FlightTest {
         }
     }
 
+    /** The owner's feet above the ground in each tick of an ordinary jump. */
+    private static final double[] JUMP = {0.42, 0.7532, 1.0013, 1.1661, 1.2492, 1.2522, 1.1768, 1.0244, 0.7967, 0.4952, 0.1213, 0};
+
+    @Test
+    void itFliesOnLevelWhileItsOwnerRunsAndJumps() {
+        Location owner = at(0, 64, 0, 0);
+        Location drone = Flight.spawnPoint(owner, false, Settings.DEFAULTS);
+        Course course = new Course();
+        double height = drone.getY();
+        drone = Flight.follow(drone, owner, true, Settings.DEFAULTS, course);
+        for (int i = 0; i < 10 * JUMP.length; i++) {
+            double up = JUMP[i % JUMP.length];
+            owner.add(0, 0, 0.33).setY(64 + up);
+            drone = Flight.follow(drone, owner, up == 0, Settings.DEFAULTS, course);
+            assertEquals(height, drone.getY(), 1e-9, "tick " + i);
+            assertTrue(sideways(drone, owner) < 3, "it still keeps up");
+            assertFalse(inside(drone, owner));
+        }
+    }
+
+    @Test
+    void itTakesAStepGently() {
+        for (double step : new double[]{0.5, 1, -1}) {
+            Location owner = at(0, 64, 0, 0);
+            Location drone = Flight.spawnPoint(owner, false, Settings.DEFAULTS);
+            Course course = new Course();
+            double start = drone.getY();
+            drone = Flight.follow(drone, owner, true, Settings.DEFAULTS, course);
+            owner.setY(64 + step);
+            for (int i = 0; i < 40; i++) {
+                double before = drone.getY();
+                drone = Flight.follow(drone, owner, true, Settings.DEFAULTS, course);
+                assertTrue(Math.abs(drone.getY() - before) < 0.25, "step " + step + ", tick " + i);
+                assertTrue((drone.getY() - before) * step >= 0, "straight there, not to and fro");
+            }
+            assertEquals(start + step, drone.getY(), 0.03);
+        }
+    }
+
+    @Test
+    void itGoesAlongWithAnOwnerWhoReallyFliesAndStopsThere() {
+        Location owner = at(0, 64, 0, 0);
+        Location drone = Flight.spawnPoint(owner, false, Settings.DEFAULTS);
+        Course course = new Course();
+        drone = Flight.follow(drone, owner, true, Settings.DEFAULTS, course);
+        for (int i = 0; i < 60; i++) {
+            owner.add(0, 0.375, 0); // straight up, as in creative mode
+            drone = Flight.follow(drone, owner, false, Settings.DEFAULTS, course);
+            assertTrue(drone.distance(owner) < 3, "tick " + i + ": " + drone.distance(owner));
+        }
+        owner.add(0, 0.9, 0);
+        for (int i = 0; i < 60; i++) {
+            drone = Flight.follow(drone, owner, false, Settings.DEFAULTS, course);
+        }
+        assertEquals(owner.getY() + Settings.DEFAULTS.height(), drone.getY(), 0.03, "level with an owner who hovers");
+    }
+
     @Test
     void itGoesAroundAnOwnerWhoTurnsOrStandsInItsWay() {
         for (int turn = -180; turn <= 180; turn += 20) {
             Location owner = at(0, 64, 0, 0);
             Location drone = Flight.spawnPoint(owner, false, Settings.DEFAULTS);
             Course course = new Course();
-            drone = Flight.follow(drone, owner, Settings.DEFAULTS, course);
+            drone = Flight.follow(drone, owner, true, Settings.DEFAULTS, course);
             owner.setYaw(turn);
             for (int i = 0; i < 60; i++) {
-                drone = Flight.follow(drone, owner, Settings.DEFAULTS, course);
+                drone = Flight.follow(drone, owner, true, Settings.DEFAULTS, course);
                 assertFalse(inside(drone, owner), "turn " + turn + ", tick " + i + ": " + drone);
             }
             assertEquals(0, drone.distance(Flight.spawnPoint(owner, false, Settings.DEFAULTS)), 0.1, "turn " + turn);
@@ -180,7 +237,7 @@ class FlightTest {
             Location drone = at(Math.cos(a) * 9, 65, Math.sin(a) * 9, 0);
             Course course = new Course();
             for (int i = 0; i < 60; i++) {
-                Location next = Flight.follow(drone, owner, Settings.DEFAULTS, course);
+                Location next = Flight.follow(drone, owner, true, Settings.DEFAULTS, course);
                 assertFalse(inside(next, owner), "from " + side + ": " + next);
                 assertTrue(next.distance(drone) < 1.5, "it flies back, it doesn't jump");
                 drone = next;
@@ -288,11 +345,11 @@ class FlightTest {
         drone = here.clone();
         course = new Course();
         for (int i = 0; i < 20; i++) {
-            drone = Flight.follow(drone, here, Settings.DEFAULTS, course);
+            drone = Flight.follow(drone, here, true, Settings.DEFAULTS, course);
             finite(drone);
             assertFalse(inside(drone, here), "it moves out of them at once");
         }
-        assertEquals(here, Flight.follow(here, there, Settings.DEFAULTS, new Course()));
+        assertEquals(here, Flight.follow(here, there, true, Settings.DEFAULTS, new Course()));
         where[0] = there;
         assertEquals(here, Flight.pursue(here, z, Settings.DEFAULTS, new Course(), (a, b) -> true));
         assertEquals(at(1, 2, 3, 40), here, "a location given to it never changes");

@@ -165,10 +165,12 @@ class BukkitDroneBodiesTest {
         assertTrue(body.valid());
         assertEquals(stand.getUniqueId(), body.entityId());
 
-        // the stand has the name and the tag and isn't saved, without a helmet or passengers
+        // the stand has the tag and isn't saved, without a helmet or passengers; the display, which players see, has the name
         verify(stand).setPersistent(false);
-        verify(stand).customName(look.name());
-        verify(stand).setCustomNameVisible(true);
+        verify(stand, never()).customName(look.name());
+        verify(stand, never()).setCustomNameVisible(true);
+        verify(display).customName(look.name());
+        verify(display).setCustomNameVisible(true);
         verify(equipment, never()).setHelmet(any());
         verify(stand, never()).addPassenger(any());
 
@@ -216,6 +218,30 @@ class BukkitDroneBodiesTest {
                 }
             }
         }
+    }
+
+    @Test
+    void withoutItsDisplayTheStandWearsTheHeadAndTheName() {
+        World world = mock(World.class);
+        when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
+        Location spawnAt = new Location(world, 0, 64, 0, 0f, 0f);
+        ArmorStand stand = mockStand(spawnAt, spawnAt.clone().add(0, 0.9875, 0));
+        when(world.spawn(eq(spawnAt), eq(ArmorStand.class), ArgumentMatchers.<Consumer<? super ArmorStand>>any()))
+                .thenAnswer(inv -> {
+                    Consumer<ArmorStand> fn = inv.getArgument(2);
+                    fn.accept(stand);
+                    return stand;
+                });
+        when(world.spawn(any(Location.class), eq(ItemDisplay.class), ArgumentMatchers.<Consumer<? super ItemDisplay>>any()))
+                .thenThrow(new IllegalStateException("no display"));
+        ItemStack headItem = mock(ItemStack.class);
+        when(headItem.getType()).thenReturn(Material.PLAYER_HEAD);
+        DroneBodies.Look look = new DroneBodies.Look("https://textures.minecraft.net/texture/abc",
+                "PLAYER_HEAD", Component.text("MG Drone"), "ironroost:drone/machine_gun");
+        assertNotNull(newBodies().spawnWithHead(new DroneBodies.Tag(UUID.randomUUID(), 1L, UUID.randomUUID()), spawnAt, look, headItem));
+        verify(stand.getEquipment()).setHelmet(same(headItem));
+        verify(stand).customName(look.name());
+        verify(stand).setCustomNameVisible(true);
     }
 
     @Test
