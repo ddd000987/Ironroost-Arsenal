@@ -80,6 +80,7 @@ class G07aReviewTest {
 
     @Test
     void aStickyGrenadeLetsGoOfSomeoneWhoGoesToAnotherWorld() {
+        tw.sunlittown.turrets.testkit.RetiredUnits.guns(dir);
         BlastWorld b = new BlastWorld(dir, List.of());
         LivingEntity zombie = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 0, 64, 4, 20);
         Location[] at = {new Location(Mocks.WORLD, 0, 64, 4, 180, 0)};

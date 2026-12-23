@@ -41,7 +41,7 @@ render() {
 }
 
 # ==============================================================================
-# 13 Unit Shoot Clips (every weapon has a unique clip)
+# 9 Unit Shoot Clips (every weapon has a unique clip)
 # ==============================================================================
 
 # 1. rapid: short, hard light-cannon thump (muzzle crack + thump + quick sub drop); it ends before the next shot
@@ -78,14 +78,7 @@ render "unit-mortar-shoot.ogg" 0.50 \
                    [1:a]volume=0.75[b]; \
                    [a][b]amix=inputs=2:duration=longest:normalize=0"
 
-# 5. rocket: fiery rocket ignition + rushing whoosh (rocket-launcher + jet)
-render "unit-rocket-shoot.ogg" 0.75 \
-  -i "$SRC/rocket-launcher.ogg" -i "$SRC/jet.ogg" \
-  -filter_complex "[0:a]atrim=start=0.02:end=0.77,asetpts=PTS-STARTPTS,lowpass=f=3400,volume=0.9[a]; \
-                   [1:a]asetrate=48000*0.92,aresample=48000,bandpass=f=900:t=h:w=1400,volume=0.65[b]; \
-                   [a][b]amix=inputs=2:duration=longest:normalize=0,afade=t=out:st=0.55:d=0.20"
-
-# 6. faf_missile: guided missile lock chirp + sharp high thruster hiss
+# 5. faf_missile: guided missile lock chirp + sharp high thruster hiss
 render "unit-faf_missile-shoot.ogg" 0.65 \
   -i "$SRC/jet.ogg" \
   -f lavfi -i "aevalsrc='(lt(t,0.045)*sin(2*PI*1680*t)+gte(t,0.045)*lt(t,0.095)*sin(2*PI*2240*t))*exp(-t*10)':d=0.12:s=48000" \
@@ -95,15 +88,7 @@ render "unit-faf_missile-shoot.ogg" 0.65 \
                    [2:a]highpass=f=2200,aeval='val(0)*exp(-t*4.5)':c=same,volume=0.55[c]; \
                    [a][b][c]amix=inputs=3:duration=longest:normalize=0,afade=t=out:st=0.45:d=0.20"
 
-# 7. flamethrower: roaring flame jet with fast crackle flicker
-render "unit-flamethrower-shoot.ogg" 0.50 \
-  -i "$SRC/jet.ogg" \
-  -f lavfi -i "anoisesrc=d=0.50:c=brown:r=48000:s=307" \
-  -filter_complex "[0:a]asetrate=48000*1.15,aresample=48000,bandpass=f=1200:t=h:w=1800,tremolo=f=24:d=0.45[a]; \
-                   [1:a]bandpass=f=650:t=h:w=900,aeval='val(0)*exp(-t*3.5)':c=same,volume=0.8[b]; \
-                   [a][b]amix=inputs=2:duration=longest:normalize=0,afade=t=out:st=0.35:d=0.15"
-
-# 8. laser: focused sci-fi downward FM zap + crisp beam harmonic
+# 6. laser: focused sci-fi downward FM zap + crisp beam harmonic
 render "unit-laser-shoot.ogg" 0.36 \
   -i "$SRC/beam.ogg" \
   -f lavfi -i "aevalsrc=(sin(2*PI*(2600*t-2900*t*t))+0.4*sin(2*PI*(5200*t-5800*t*t)))*exp(-t*9.5):d=0.36:s=48000" \
@@ -111,17 +96,7 @@ render "unit-laser-shoot.ogg" 0.36 \
                    [1:a]highpass=f=400,volume=0.95[b]; \
                    [a][b]amix=inputs=2:duration=longest:normalize=0"
 
-# 9. lightning: high-voltage electric arc crack + static snap
-render "unit-lightning-shoot.ogg" 0.52 \
-  -i "$SRC/dry.ogg" \
-  -f lavfi -i "anoisesrc=d=0.52:c=white:r=48000:s=409" \
-  -f lavfi -i "aevalsrc=(sin(2*PI*180*t)+0.6*sin(2*PI*540*t)+0.4*sin(2*PI*900*t))*exp(-t*6.5):d=0.52:s=48000" \
-  -filter_complex "[0:a]asetrate=48000*1.5,aresample=48000,volume=0.8[a]; \
-                   [1:a]highpass=f=1600,aeval='val(0)*(0.35+0.65*abs(sin(2*PI*38*t)))*exp(-t*5.5)':c=same,volume=0.85[b]; \
-                   [2:a]bandpass=f=500:t=h:w=700,volume=0.45[c]; \
-                   [a][b][c]amix=inputs=3:duration=longest:normalize=0"
-
-# 10. slowness: crystalline frost pulse + icy air shimmer
+# 7. slowness: crystalline frost pulse + icy air shimmer
 render "unit-slowness-shoot.ogg" 0.44 \
   -i "$SRC/pulse.ogg" \
   -f lavfi -i "aevalsrc=(sin(2*PI*1950*t)+0.7*sin(2*PI*2930*t)+0.4*sin(2*PI*4120*t))*exp(-t*7.2)*(0.6+0.4*sin(2*PI*28*t)):d=0.44:s=48000" \
@@ -129,15 +104,7 @@ render "unit-slowness-shoot.ogg" 0.44 \
                    [1:a]highpass=f=1500,volume=0.85[b]; \
                    [a][b]amix=inputs=2:duration=longest:normalize=0"
 
-# 11. teleport: phase-warp rising-then-falling resonant swoosh
-render "unit-teleport-shoot.ogg" 0.56 \
-  -i "$SRC/beam.ogg" \
-  -f lavfi -i "aevalsrc=sin(2*PI*(240*t+1400*t*t-1600*t*t*t)+1.8*sin(2*PI*18*t))*exp(-t*3.6):d=0.56:s=48000" \
-  -filter_complex "[0:a]atrim=start=0.03:end=0.59,asetpts=PTS-STARTPTS,asetrate=48000*0.62,aresample=48000,bandpass=f=700:t=h:w=1000,volume=0.55[a]; \
-                   [1:a]lowpass=f=3200,volume=0.9[b]; \
-                   [a][b]amix=inputs=2:duration=longest:normalize=0"
-
-# 12. healing: warm harmonic major-triad restorative chime
+# 8. healing: warm harmonic major-triad restorative chime
 render "unit-healing-shoot.ogg" 0.48 \
   -i "$SRC/pulse.ogg" \
   -f lavfi -i "aevalsrc=(sin(2*PI*523.25*t)+0.75*sin(2*PI*659.25*t)+0.65*sin(2*PI*783.99*t)+0.4*sin(2*PI*1046.5*t))*exp(-t*5.5):d=0.48:s=48000" \
@@ -145,7 +112,7 @@ render "unit-healing-shoot.ogg" 0.48 \
                    [1:a]lowpass=f=4000,volume=0.95[b]; \
                    [a][b]amix=inputs=2:duration=longest:normalize=0"
 
-# 13. shield_generator: resonant energy barrier hum/deflect
+# 9. shield_generator: resonant energy barrier hum/deflect
 render "unit-shield_generator-shoot.ogg" 0.50 \
   -i "$SRC/beam.ogg" \
   -f lavfi -i "aevalsrc=(sin(2*PI*310*t+0.5*sin(2*PI*14*t))+0.7*sin(2*PI*465*t)+0.45*sin(2*PI*620*t))*exp(-t*4.5):d=0.50:s=48000" \
@@ -208,16 +175,6 @@ render "unit-mortar-hit.ogg" 1.05 \
                    [2:a]lowpass=f=260,volume=0.75[c]; \
                    [a][b][c]amix=inputs=3:duration=longest:normalize=0"
 
-# rocket hit (explosion): sharp concussive warhead blast
-render "unit-rocket-hit.ogg" 0.95 \
-  -i "$SRC/shotgun.ogg" \
-  -f lavfi -i "anoisesrc=d=0.95:c=pink:r=48000:s=603" \
-  -f lavfi -i "aevalsrc=sin(2*PI*(145*t-52*t*t))*exp(-t*3.8):d=0.95:s=48000" \
-  -filter_complex "[0:a]asetrate=48000*0.76,aresample=48000,lowpass=f=2400,volume=0.8[a]; \
-                   [1:a]lowpass=f=2200,aeval='val(0)*exp(-t*3.4)':c=same,volume=0.85[b]; \
-                   [2:a]lowpass=f=320,volume=0.75[c]; \
-                   [a][b][c]amix=inputs=3:duration=longest:normalize=0"
-
 # faf_missile hit (explosion): high-energy guided missile detonation with bright crack
 render "unit-faf_missile-hit.ogg" 0.98 \
   -i "$SRC/sniper.ogg" \
@@ -228,12 +185,4 @@ render "unit-faf_missile-hit.ogg" 0.98 \
                    [2:a]lowpass=f=280,volume=0.8[c]; \
                    [a][b][c]amix=inputs=3:duration=longest:normalize=0"
 
-# lightning hit (explosion): thunderous electric blast
-render "unit-lightning-hit.ogg" 0.80 \
-  -f lavfi -i "anoisesrc=d=0.80:c=white:r=48000:s=605" \
-  -f lavfi -i "aevalsrc=(sin(2*PI*(95*t-30*t*t))+0.45*sin(2*PI*240*t))*exp(-t*4.0):d=0.80:s=48000" \
-  -filter_complex "[0:a]bandpass=f=2100:t=h:w=3200,aeval='val(0)*(0.4+0.6*abs(sin(2*PI*29*t)))*exp(-t*4.2)':c=same,volume=0.85[a]; \
-                   [1:a]lowpass=f=600,volume=0.8[b]; \
-                   [a][b]amix=inputs=2:duration=longest:normalize=0"
-
-echo "Generated all 22 unit sound clips in $SRC"
+echo "Generated all 16 unit sound clips in $SRC"

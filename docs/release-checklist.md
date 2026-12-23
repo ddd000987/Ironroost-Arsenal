@@ -10,7 +10,7 @@ in the history of this file (`git log docs/release-checklist.md`).
   gone). Both READMEs say 1.1.0 in the title and the install step.
 - [ ] **Clean build.** To be run again for the release: `mvn -B clean verify` with JDK 25, and once with `-Pmysql` against a
   real MariaDB. The last full record (1,521 tests, and 1,584 with MariaDB 10.11.14, all passing) is from before the large
-  turrets, bays, shop, shared ammo, attack modes and wear; the automated suite has 1,782 tests now.
+  turrets, bays, shop, shared ammo, attack modes and wear; the automated suite has 1,776 tests now.
 - [x] **The jar.** `Ironroost-1.1.0.jar` (1,683,877 bytes, 907 entries) has one `plugin.yml` (version `1.1.0`, main
   `tw.sunlittown.ironroost.IronroostPlugin`, softdepend Vault, Towny, WorldGuard, Lands, GriefPrevention,
   PlaceholderAPI, packetevents; loadbefore HuskSync), only `tw/sunlittown/**` classes, and the bundled files

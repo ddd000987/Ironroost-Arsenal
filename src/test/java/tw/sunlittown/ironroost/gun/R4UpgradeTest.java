@@ -79,7 +79,7 @@ class R4UpgradeTest {
         assertTrue(problems.remove("menus.yml drone: attack-mode and peacekeeping are both in slot 24"), problems.toString());
         assertEquals(new TreeSet<>(fresh.core.turrets().problems()), problems,
                 "the update brings no problem a new install doesn't have");
-        assertEquals(16, updated.guns().registry().all().size());
+        assertEquals(14, updated.guns().registry().all().size());
         assertEquals(fresh.guns().registry().all().size(), updated.guns().registry().all().size());
         for (String kind : AmmoUpgradeTest.GUN_KINDS) {
             assertTrue(onDisk(old, "ammo.yml").isConfigurationSection("items." + kind + ".shop"), kind + " with its shop price");

@@ -298,6 +298,7 @@ class RepairTest {
 
     @Test
     void knifeWearsOnePerStabAndBundledDefaultsMatch() {
+        tw.sunlittown.turrets.testkit.RetiredUnits.guns(dir);
         world();
         assertEquals(1500, w.guns().maxDurability(w.type("pistol")));
         assertEquals(1000, w.guns().maxDurability(w.type("revolver")));
@@ -321,6 +322,7 @@ class RepairTest {
 
     @Test
     void theItemsShowTheAmmoBarOfTheirType() {
+        tw.sunlittown.turrets.testkit.RetiredUnits.guns(dir);
         world();
         assertEquals(50, w.port().ammoBarSizes.applyAsInt("wear"), "the port knows each type's magazine for the bar");
         assertEquals(30, w.port().ammoBarSizes.applyAsInt("rifle"));

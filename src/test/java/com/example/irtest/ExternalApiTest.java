@@ -102,8 +102,8 @@ class ExternalApiTest {
         assertEquals("standalone", addon.api.serverId());
 
         platform.wallet.set(p.player, 5000);
-        addon.banned.add("rocket");
-        assertFalse(core.drones().buy(p.player, "rocket").ok());
+        addon.banned.add("mortar");
+        assertFalse(core.drones().buy(p.player, "mortar").ok());
         assertTrue(core.drones().buy(p.player, "machine_gun").ok());
         addon.maxLevel = 1;
         assertFalse(core.drones().upgrade(p.player, "machine_gun").ok());
@@ -124,7 +124,7 @@ class ExternalApiTest {
         assertEquals(UnitView.Kind.TURRET, addon.api.unit(turret.id()).orElseThrow().kind());
         assertTrue(core.turrets().service().pickUp(p.player, turret));
 
-        assertEquals(List.of("loaded 0", "buy-refused rocket", "buy machine_gun", "upgrade machine_gun 2", "upgrade machine_gun 2",
+        assertEquals(List.of("loaded 0", "buy-refused mortar", "buy machine_gun", "upgrade machine_gun 2", "upgrade machine_gun 2",
                 "place healing", "remove healing"), addon.heard, "a cancelled upgrade is heard by later handlers only when they ask");
     }
 

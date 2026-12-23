@@ -14,28 +14,24 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * Bundled resource-pack sound mappings for the 13 built-in turret and drone weapons: shoot cues, hit cues, and
+ * Bundled resource-pack sound mappings for the 9 built-in turret and drone weapons: shoot cues, hit cues, and
  * explosion/blast cues, all paired with rare vanilla fallbacks from {@link PackBuilder#RARE_FALLBACKS} so that
  * {@link PackSettings.SoundMode#BOTH} routes them without requiring any player command while preserving custom admin
  * sound overrides untouched.
  */
 public final class UnitSounds {
 
-    /** Bundled default {@code effects.shoot-sound} for each of the 13 built-in {@code weapons/*.yml} ids. */
+    /** Bundled default {@code effects.shoot-sound} for each of the 9 built-in {@code weapons/*.yml} ids. */
     public static final Map<String, String> BUNDLED_SHOOT = Map.ofEntries(
             Map.entry("rapid", "minecraft:entity.dragon_fireball.explode"),
             Map.entry("faf_missile", "minecraft:entity.wither.shoot"),
-            Map.entry("flamethrower", "minecraft:entity.wither.shoot"),
             Map.entry("healing", "minecraft:entity.illusioner.prepare_mirror"),
             Map.entry("laser", "minecraft:entity.illusioner.cast_spell"),
-            Map.entry("lightning", "minecraft:entity.illusioner.prepare_blindness"),
             Map.entry("machine_gun", "minecraft:entity.zombie.attack_iron_door"),
             Map.entry("mortar", "minecraft:entity.dragon_fireball.explode"),
-            Map.entry("rocket", "minecraft:entity.wither.shoot"),
             Map.entry("shield_generator", "minecraft:entity.illusioner.cast_spell"),
             Map.entry("siege", "minecraft:entity.dragon_fireball.explode"),
-            Map.entry("slowness", "minecraft:entity.witch.throw"),
-            Map.entry("teleport", "minecraft:entity.illusioner.mirror_move")
+            Map.entry("slowness", "minecraft:entity.witch.throw")
     );
 
     /** Bundled default {@code effects.hit-sound} for built-in weapons with an audible beam/impact hit sound. */
@@ -48,10 +44,8 @@ public final class UnitSounds {
     /** Bundled default {@code <behavior>.blast.sound} for built-in explosive weapons. */
     public static final Map<String, String> BUNDLED_BLAST = Map.of(
             "faf_missile", "minecraft:entity.dragon_fireball.explode",
-            "lightning", "minecraft:entity.dragon_fireball.explode",
             "mortar", "minecraft:entity.dragon_fireball.explode",
             "rapid", "minecraft:entity.dragon_fireball.explode",
-            "rocket", "minecraft:entity.dragon_fireball.explode",
             "siege", "minecraft:entity.dragon_fireball.explode"
     );
 

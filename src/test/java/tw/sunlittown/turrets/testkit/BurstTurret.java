@@ -24,7 +24,7 @@ public final class BurstTurret {
         write(folder, "weapons/burst.yml");
     }
 
-    private static void write(Path folder, String file) {
+    static void write(Path folder, String file) {
         Path path = folder.resolve(file);
         if (Files.exists(path)) {
             return;

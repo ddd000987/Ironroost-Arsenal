@@ -1593,13 +1593,13 @@ ammo-items:
   rocket:
     name: "<aqua>火箭彈"
     lore:
-      - "<white>火箭筒和火箭無人機使用。"
+      - "<white>火箭筒使用，一個是一發。"
       - "<white>追蹤飛彈無人機每次用 2 個。"
   energy-cell:
     name: "<aqua>能量電池"
     lore:
-      - "<white>緩速砲塔，以及雷射、火焰、治療無人機使用。"
-      - "<white>閃電、護盾、傳送無人機也用它。"
+      - "<white>緩速砲塔，以及雷射、治療無人機使用。"
+      - "<white>護盾無人機每次用 2 個。"
   infinite-box:
     name: "<aqua>無限彈藥盒"
     lore:
@@ -1625,24 +1625,6 @@ drone-types:
       - "<white>自動治療你、好友與寵物。"
       - "<white>優先照顧傷勢最重的夥伴。"
       - "<white>適合：<yellow>長時間作戰的續航支援"
-  flamethrower:
-    name: "<aqua>火焰無人機"
-    lore:
-      - "<white>噴射近距離烈焰灼燒敵人。"
-      - "<white>命中時有機率點燃目標。"
-      - "<white>適合：<yellow>近身壓制與持續燃燒"
-  lightning:
-    name: "<aqua>閃電無人機"
-    lore:
-      - "<white>降下雷擊造成小範圍傷害。"
-      - "<white>有機率引發爆炸、燃燒與負面狀態。"
-      - "<white>適合：<yellow>高傷害的爆發打擊"
-  rocket:
-    name: "<aqua>火箭無人機"
-    lore:
-      - "<white>發射直線飛行的爆炸火箭。"
-      - "<white>命中造成範圍傷害且不破壞方塊。"
-      - "<white>適合：<yellow>中距離範圍火力支援"
   mortar:
     name: "<aqua>迫擊砲無人機"
     lore:
@@ -1661,12 +1643,6 @@ drone-types:
       - "<white>受擊時自動替你吸收部分傷害。"
       - "<white>每次擋傷後需要短暫冷卻充能。"
       - "<white>適合：<yellow>降低突發爆發傷害風險"
-  teleport:
-    name: "<aqua>傳送無人機"
-    lore:
-      - "<white>用控制器鎖定目標後自動飛近。"
-      - "<white>抵達範圍後將你傳送到目標上方。"
-      - "<white>適合：<yellow>快速拉近距離或側翼突襲"
 drone:
   disabled: "<red>這台伺服器不能使用無人機。"
   syncing: "<white>你的無人機資料還在同步，請稍後再試。"
@@ -2051,12 +2027,6 @@ gun-types:
       - "<white>單發裝填火箭筒，命中即刻引爆。"
       - "<white>爆炸附帶火焰且不易被薄掩體擋下。"
       - "<white>適合：<yellow>重型範圍轟炸與破陣"
-  knife:
-    name: "<aqua>戰鬥刀"
-    lore:
-      - "<white>左鍵近距離刺擊，不消耗彈藥。"
-      - "<white>從目標背後攻擊造成雙倍傷害。"
-      - "<white>適合：<yellow>近身偷襲與無聲補刀"
   stim:
     name: "<aqua>急救針"
     lore:
@@ -2081,12 +2051,6 @@ gun-types:
       - "<white>丟出標記點呼叫兩波空襲轟炸。"
       - "<white>炸彈不分敵我，丟出後記得遠離。"
       - "<white>適合：<yellow>轟炸開闊地帶的敵軍"
-  semtex:
-    name: "<aqua>黏性手榴彈"
-    lore:
-      - "<white>丟出後直接黏在方塊或目標身上。"
-      - "<white>不會彈跳，引信結束後立即引爆。"
-      - "<white>適合：<yellow>精準黏附移動中的敵人"
   revolver:
     name: "<aqua>左輪手槍"
     lore:

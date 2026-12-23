@@ -156,6 +156,7 @@ class P04MechanismSoundsTest {
 
     @Test
     void equipSoundDoesNotRepeatOnTickReloadJoinWriteBackOrSameSlotAndSkipsNonFirearmsAndCustomIds() {
+        tw.sunlittown.turrets.testkit.RetiredUnits.guns(dir.resolve("norepeat"));
         GunWorld w = startWithGuns(dir.resolve("norepeat"), List.<String[]>of(new String[] {"custom-rifle.yml", """
                 config-version: 2
                 shoot:
@@ -373,7 +374,7 @@ class P04MechanismSoundsTest {
 
         // 6. Regular gun shoot and BOTH muting are completely unchanged
         GunWorld defaultWorld = start(dir.resolve("defaults"), "delivery: none", "sounds: both");
-        assertEquals(new TreeSet<>(PackBuilder.RARE_FALLBACKS),
+        assertEquals(PackWorld.bundledFallbacks(),
                 GunsCore.fallbackSounds(defaultWorld.guns().registry().all(), defaultWorld.core.catalog()));
         byte[] mute = defaultWorld.guns().pack().built().entries().get(PackBuilder.MUTE_FILE);
         assertNotNull(mute);

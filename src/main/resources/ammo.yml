@@ -75,7 +75,7 @@ items:
       amount: 4
       cost:
         money: 12
-  # The rocket launcher, the rocket drone and the fire-and-forget missile drone (2 a shot)
+  # The rocket launcher and the fire-and-forget missile drone (2 a shot)
   rocket:
     material: FIREWORK_ROCKET
     custom: true
@@ -86,7 +86,7 @@ items:
       amount: 1
       cost:
         money: 10
-  # Slowness turrets; laser, lightning, flamethrower, healing, shield and teleport drones
+  # Slowness turrets; laser, healing and shield drones
   energy-cell:
     material: PRISMARINE_CRYSTALS
     custom: true

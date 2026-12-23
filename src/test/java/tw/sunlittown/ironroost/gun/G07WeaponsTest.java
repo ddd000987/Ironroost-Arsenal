@@ -27,6 +27,7 @@ class G07WeaponsTest {
     Path dir;
 
     BlastWorld world(String... gunsConfig) {
+        tw.sunlittown.turrets.testkit.RetiredUnits.guns(dir);
         return new BlastWorld(dir, List.of(gunsConfig));
     }
 

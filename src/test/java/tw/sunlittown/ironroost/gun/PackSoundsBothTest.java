@@ -102,7 +102,7 @@ class PackSoundsBothTest {
             assertEquals(0, ev.getAsJsonArray("sounds").size(), "replaced by no sound at all");
             muted.add("minecraft:" + e.getKey());
         }
-        assertEquals(new TreeSet<>(PackBuilder.RARE_FALLBACKS), muted, "every bundled fallback, and nothing else");
+        assertEquals(PackWorld.bundledFallbacks(), muted, "every bundled fallback, and nothing else");
         assertTrue(w.platform.warnings.stream().noneMatch(m -> m.contains("hear both")), w.platform.warnings.toString());
     }
 
@@ -156,7 +156,7 @@ class PackSoundsBothTest {
     void theBundledFallbackSoundsAreTheRareOnes() {
         GunWorld w = start("delivery: none");
         Set<String> used = GunsCore.fallbackSounds(w.guns().registry().all(), w.core.catalog());
-        assertEquals(new TreeSet<>(PackBuilder.RARE_FALLBACKS), used);
+        assertEquals(PackWorld.bundledFallbacks(), used);
     }
 
     @Test

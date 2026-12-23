@@ -47,6 +47,8 @@ class UnitDescriptionsTest {
     @BeforeEach
     void setUp() {
         platform = new FakePlatform(dir);
+        tw.sunlittown.turrets.testkit.RetiredUnits.guns(dir);
+        tw.sunlittown.turrets.testkit.RetiredUnits.drones(dir);
         core = new IronroostCore(platform, new SplittableRandom(1));
         gunPort = (FakeGunPort) core.guns().port();
         core.start();
@@ -82,8 +84,7 @@ class UnitDescriptionsTest {
     @Test
     void bothLanguagesHaveAllGunTurretDroneDescriptionsAndStats() {
         List<String> turrets = List.of("machine_gun", "rapid", "siege", "slowness", "healing", "poison-example");
-        List<String> drones = List.of("machine_gun", "laser", "healing", "flamethrower", "lightning",
-                "rocket", "mortar", "faf_missile", "shield_generator", "teleport");
+        List<String> drones = List.of("machine_gun", "laser", "healing", "mortar", "faf_missile", "shield_generator");
 
         for (String code : List.of("en_us", "zh_tw")) {
             YamlConfiguration y = bundled("lang/" + code + ".yml");

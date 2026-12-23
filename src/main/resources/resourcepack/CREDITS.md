@@ -23,15 +23,12 @@ drawn from a small colour palette, written by `build-support/gun-assets/generate
 | `assets/ironroost/models/item/gun/lmg.json` | Light machine gun model |
 | `assets/ironroost/models/item/gun/grenade.json` | Hand grenade model |
 | `assets/ironroost/models/item/gun/rocket-launcher.json` | Rocket launcher model |
-| `assets/ironroost/models/item/gun/knife.json` | Combat knife model |
 | `assets/ironroost/models/item/gun/stim.json` | Stim injection model |
 | `assets/ironroost/models/item/gun/flashbang.json` | Flashbang model |
 | `assets/ironroost/models/item/gun/cluster-grenade.json` | Cluster grenade model |
 | `assets/ironroost/models/item/gun/airstrike.json` | Airstrike marker model |
-| `assets/ironroost/models/item/gun/semtex.json` | Sticky grenade model |
 | `assets/ironroost/models/item/gun/revolver.json` | Revolver model |
 | `assets/ironroost/models/item/gun/marksman-rifle.json` | Marksman rifle model |
-| `assets/ironroost/models/item/gun/knife_sprint.json` | Combat knife held carried sprinting (same model, another hand pose; G07b state model) |
 | `assets/ironroost/models/item/gun/lmg_aim.json` | Light machine gun held aimed (same model, another hand pose; G07b state model) |
 | `assets/ironroost/models/item/gun/lmg_raised.json` | Light machine gun aimed with both arms out (same model, another hand pose) |
 | `assets/ironroost/models/item/gun/lmg_empty.json` | Light machine gun held empty (same model, another hand pose; G07b state model) |
@@ -85,12 +82,10 @@ drawn from a small colour palette, written by `build-support/gun-assets/generate
 | `assets/ironroost/textures/item/gun/lmg.png` | Light machine gun texture |
 | `assets/ironroost/textures/item/gun/grenade.png` | Hand grenade texture |
 | `assets/ironroost/textures/item/gun/rocket-launcher.png` | Rocket launcher texture |
-| `assets/ironroost/textures/item/gun/knife.png` | Combat knife texture |
 | `assets/ironroost/textures/item/gun/stim.png` | Stim injection texture |
 | `assets/ironroost/textures/item/gun/flashbang.png` | Flashbang texture |
 | `assets/ironroost/textures/item/gun/cluster-grenade.png` | Cluster grenade texture |
 | `assets/ironroost/textures/item/gun/airstrike.png` | Airstrike marker texture |
-| `assets/ironroost/textures/item/gun/semtex.png` | Sticky grenade texture |
 | `assets/ironroost/textures/item/gun/revolver.png` | Revolver texture |
 | `assets/ironroost/textures/item/gun/marksman-rifle.png` | Marksman rifle texture |
 | `assets/ironroost/sounds.json` | Ironroost sound events with original clips and references to vanilla events |
@@ -113,15 +108,11 @@ No audio was extracted from the game.
 | File | Source |
 | --- | --- |
 | `assets/ironroost/models/item/drone/faf_missile.json` | Ironroost contributors, units.py |
-| `assets/ironroost/models/item/drone/flamethrower.json` | Ironroost contributors, units.py |
 | `assets/ironroost/models/item/drone/healing.json` | Ironroost contributors, units.py |
 | `assets/ironroost/models/item/drone/laser.json` | Ironroost contributors, units.py |
-| `assets/ironroost/models/item/drone/lightning.json` | Ironroost contributors, units.py |
 | `assets/ironroost/models/item/drone/machine_gun.json` | Ironroost contributors, units.py |
 | `assets/ironroost/models/item/drone/mortar.json` | Ironroost contributors, units.py |
-| `assets/ironroost/models/item/drone/rocket.json` | Ironroost contributors, units.py |
 | `assets/ironroost/models/item/drone/shield_generator.json` | Ironroost contributors, units.py |
-| `assets/ironroost/models/item/drone/teleport.json` | Ironroost contributors, units.py |
 | `assets/ironroost/models/item/turret/healing.json` | Ironroost contributors, units.py |
 | `assets/ironroost/models/item/turret/healing_base.json` | Ironroost contributors, units.py |
 | `assets/ironroost/models/item/turret/healing_shell.json` | Ironroost contributors, units.py |
@@ -158,38 +149,28 @@ No audio was extracted from the game.
 | `assets/ironroost/sounds/thump.ogg` | Ironroost sound design (OpenAI Sound and original editing) |
 | `assets/ironroost/sounds/unit-faf_missile-hit.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
 | `assets/ironroost/sounds/unit-faf_missile-shoot.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
-| `assets/ironroost/sounds/unit-flamethrower-shoot.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
 | `assets/ironroost/sounds/unit-healing-hit.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
 | `assets/ironroost/sounds/unit-healing-shoot.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
 | `assets/ironroost/sounds/unit-laser-hit.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
 | `assets/ironroost/sounds/unit-laser-shoot.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
-| `assets/ironroost/sounds/unit-lightning-hit.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
-| `assets/ironroost/sounds/unit-lightning-shoot.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
 | `assets/ironroost/sounds/unit-machine_gun-shoot.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
 | `assets/ironroost/sounds/unit-mortar-hit.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
 | `assets/ironroost/sounds/unit-mortar-shoot.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
 | `assets/ironroost/sounds/unit-rapid-hit.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
 | `assets/ironroost/sounds/unit-rapid-shoot.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
-| `assets/ironroost/sounds/unit-rocket-hit.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
-| `assets/ironroost/sounds/unit-rocket-shoot.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
 | `assets/ironroost/sounds/unit-shield_generator-shoot.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
 | `assets/ironroost/sounds/unit-siege-hit.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
 | `assets/ironroost/sounds/unit-siege-shoot.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
 | `assets/ironroost/sounds/unit-slowness-hit.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
 | `assets/ironroost/sounds/unit-slowness-shoot.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
-| `assets/ironroost/sounds/unit-teleport-shoot.ogg` | Ironroost sound design (synthesised or remixed from the clips above with ffmpeg) |
 | `assets/ironroost/textures/item/drone/faf_missile.png` | Ironroost contributors, units.py |
-| `assets/ironroost/textures/item/drone/flamethrower.png` | Ironroost contributors, units.py |
 | `assets/ironroost/textures/item/drone/healing.png` | Ironroost contributors, units.py |
 | `assets/ironroost/textures/item/drone/laser.png` | Ironroost contributors, units.py |
-| `assets/ironroost/textures/item/drone/lightning.png` | Ironroost contributors, units.py |
 | `assets/ironroost/textures/item/drone/machine_gun.png` | Ironroost contributors, units.py |
 | `assets/ironroost/textures/item/drone/mortar.png` | Ironroost contributors, units.py |
-| `assets/ironroost/textures/item/drone/rocket.png` | Ironroost contributors, units.py |
 | `assets/ironroost/textures/item/drone/rotor.png` | Ironroost contributors, units.py |
 | `assets/ironroost/textures/item/drone/rotor.png.mcmeta` | Ironroost contributors, units.py |
 | `assets/ironroost/textures/item/drone/shield_generator.png` | Ironroost contributors, units.py |
-| `assets/ironroost/textures/item/drone/teleport.png` | Ironroost contributors, units.py |
 | `assets/ironroost/textures/item/turret/healing.png` | Ironroost contributors, units.py |
 | `assets/ironroost/textures/item/turret/machine_gun.png` | Ironroost contributors, units.py |
 | `assets/ironroost/textures/item/turret/rapid.png` | Ironroost contributors, units.py |

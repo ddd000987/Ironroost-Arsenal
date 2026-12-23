@@ -45,7 +45,7 @@ import static org.mockito.Mockito.*;
 /**
  * Bundled turret and drone firing, hit and explosion sound routing through {@link PackSoundRouter#play} in
  * {@link BukkitPlatform} and {@link BukkitVisuals}: works in {@code sounds: both} even under {@code delivery: none}
- * without any player command, preserves custom sound/weapon configurations, and validates all 13 bundled weapons'
+ * without any player command, preserves custom sound/weapon configurations, and validates all bundled weapons'
  * rare fallbacks and distinct pack clips.
  */
 class BukkitPlatformUnitSoundTest {
@@ -63,16 +63,15 @@ class BukkitPlatformUnitSoundTest {
         }
     }
 
-    private static final List<String> ALL_13_WEAPONS = List.of(
-            "rapid", "faf_missile", "flamethrower", "healing", "laser", "lightning",
-            "machine_gun", "mortar", "rocket", "shield_generator", "siege", "slowness", "teleport"
+    private static final List<String> ALL_WEAPONS = List.of(
+            "rapid", "faf_missile", "healing", "laser", "machine_gun", "mortar", "shield_generator", "siege", "slowness"
     );
 
     private static final Path PACK_ROOT = Path.of("src/main/resources/resourcepack");
 
     @Test
-    void allThirteenBundledWeaponsYmlResolveToUnitPackCue() throws Exception {
-        for (String id : ALL_13_WEAPONS) {
+    void allBundledWeaponsYmlResolveToUnitPackCue() throws Exception {
+        for (String id : ALL_WEAPONS) {
             Path yml = Path.of("src/main/resources/weapons/" + id + ".yml");
             assertTrue(Files.exists(yml), "missing bundled weapon file: " + yml);
             YamlConfiguration cfg = YamlConfiguration.loadConfiguration(yml.toFile());
@@ -103,7 +102,7 @@ class BukkitPlatformUnitSoundTest {
                 PACK_ROOT.resolve("assets/ironroost/sounds.json"), StandardCharsets.UTF_8)).getAsJsonObject();
         Map<String, String> shootClipOwner = new HashMap<>();
 
-        for (String id : ALL_13_WEAPONS) {
+        for (String id : ALL_WEAPONS) {
             Path yml = Path.of("src/main/resources/weapons/" + id + ".yml");
             YamlConfiguration cfg = YamlConfiguration.loadConfiguration(yml.toFile());
             TurretType.Effects fx = TurretType.Effects.read(cfg.getConfigurationSection("effects"));

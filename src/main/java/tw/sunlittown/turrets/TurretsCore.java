@@ -91,12 +91,10 @@ public final class TurretsCore {
     public static final List<String> BUNDLED_TURRETS = List.of("rapid.yml", "machine_gun.yml", "siege.yml", "slowness.yml",
             "healing.yml", "example-custom.yml");
     public static final List<String> BUNDLED_WEAPONS = List.of("rapid.yml", "siege.yml", "slowness.yml", "healing.yml",
-            "machine_gun.yml", "laser.yml", "flamethrower.yml", "lightning.yml", "rocket.yml", "mortar.yml",
-            "faf_missile.yml", "shield_generator.yml", "teleport.yml");
-    /** The ten drone types of the original, in the order M08 brought them in after the machine gun. */
+            "machine_gun.yml", "laser.yml", "mortar.yml", "faf_missile.yml", "shield_generator.yml");
+    /** The bundled drone types; the behaviors of the original's other four are still there for types of one's own. */
     public static final List<String> BUNDLED_DRONES = List.of("machine_gun.yml", "laser.yml", "healing.yml",
-            "flamethrower.yml", "lightning.yml", "rocket.yml", "mortar.yml", "faf_missile.yml", "shield_generator.yml",
-            "teleport.yml");
+            "mortar.yml", "faf_missile.yml", "shield_generator.yml");
     public static final List<String> BUNDLED_LANGS = List.of("en_us", "zh_tw");
 
     private final Platform platform;

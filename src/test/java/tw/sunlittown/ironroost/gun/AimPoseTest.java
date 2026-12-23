@@ -143,6 +143,7 @@ class AimPoseTest {
         r.hold("pistol");
         r.tick();
         assertTrue(r.w.port().stillArms.contains(r.memory().gunId()));
+        tw.sunlittown.turrets.testkit.RetiredUnits.guns(dir);
         ReloadWorld knife = new ReloadWorld(dir);
         knife.hold("knife");
         knife.tick();

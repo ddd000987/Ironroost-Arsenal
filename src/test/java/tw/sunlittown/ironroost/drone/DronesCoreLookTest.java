@@ -14,14 +14,13 @@ import static org.junit.jupiter.api.Assertions.*;
 class DronesCoreLookTest {
 
     private static final List<String> BUNDLED_DRONES = List.of(
-            "faf_missile", "flamethrower", "healing", "laser", "lightning",
-            "machine_gun", "mortar", "rocket", "shield_generator", "teleport");
+            "faf_missile", "healing", "laser", "machine_gun", "mortar", "shield_generator");
 
     @TempDir
     Path dir;
 
     @Test
-    void allTenBundledDronesCarryExpectedCustomModelDataAndRetainSkinsAndNames() {
+    void allBundledDronesCarryExpectedCustomModelDataAndRetainSkinsAndNames() {
         DroneWorld w = new DroneWorld(dir);
         try {
             Mocks.TestPlayer p = w.join("Alex");

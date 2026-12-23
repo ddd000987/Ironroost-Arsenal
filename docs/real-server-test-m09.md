@@ -50,8 +50,8 @@ a **test** server. Each step says what to look for; record anything that looks w
     already has `/st`, the console says it was skipped and that plugin's `/st` still works.
 15. **Network turret list** (only with MySQL and two servers): `/ir turret list network` on one server lists the
     other server's turrets with its server name.
-16. **Teleport and hidden players.** With the teleport drone, try to pick a player in spectator mode, and one hidden
-    by a vanish plugin: neither can be picked or teleported to.
+16. **Hidden players.** With the drone controller, try to pick a player in spectator mode, and one hidden
+    by a vanish plugin: neither can be picked.
 17. **Ammo rates (careful, on a test server).** Load 2 `heavy-shell` items into a siege turret, stop the server, change
     `heavy-shell` to `rounds: 2` in `ammo.yml`, start: the console says the ammo rounds were changed; the turret holds
     4 rounds and gives back at most 2 `heavy-shell` items.

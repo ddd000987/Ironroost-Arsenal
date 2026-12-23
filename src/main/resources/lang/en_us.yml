@@ -1596,13 +1596,13 @@ ammo-items:
   rocket:
     name: "<aqua>Rocket"
     lore:
-      - "<white>For the rocket launcher and rocket drones."
+      - "<white>For the rocket launcher: one item is one shot."
       - "<white>Missile drones use 2 a shot."
   energy-cell:
     name: "<aqua>Energy Cell"
     lore:
-      - "<white>For slowness turrets and laser, flame and healing drones."
-      - "<white>Also lightning, shield and teleport drones."
+      - "<white>For slowness turrets and laser and healing drones."
+      - "<white>Shield drones use 2 a hit."
   infinite-box:
     name: "<aqua>Infinite Ammo Box"
     lore:
@@ -1628,24 +1628,6 @@ drone-types:
       - "<white>Heals you, your friends and pets."
       - "<white>Prioritizes whoever is most hurt."
       - "<white>Good for: <yellow>staying alive in long fights"
-  flamethrower:
-    name: "<aqua>Flamethrower Drone"
-    lore:
-      - "<white>Sprays a close-range stream of fire."
-      - "<white>Can ignite targets it hits."
-      - "<white>Good for: <yellow>burning down nearby mobs"
-  lightning:
-    name: "<aqua>Lightning Drone"
-    lore:
-      - "<white>Calls down lightning with splash damage."
-      - "<white>Can ignite, blast, or weaken players."
-      - "<white>Good for: <yellow>heavy single-strike bursts"
-  rocket:
-    name: "<aqua>Rocket Drone"
-    lore:
-      - "<white>Launches rockets that explode on hit."
-      - "<white>Deals splash damage without breaking blocks."
-      - "<white>Good for: <yellow>mid-range explosive support"
   mortar:
     name: "<aqua>Mortar Drone"
     lore:
@@ -1664,12 +1646,6 @@ drone-types:
       - "<white>Absorbs part of a hit you take."
       - "<white>Recharges on a cooldown after blocking."
       - "<white>Good for: <yellow>soaking sudden burst damage"
-  teleport:
-    name: "<aqua>Teleport Drone"
-    lore:
-      - "<white>Mark a target with a drone controller."
-      - "<white>Flies close and teleports you above it."
-      - "<white>Good for: <yellow>closing distance or flanking"
 drone:
   disabled: "<red>Drones can't be used on this server."
   syncing: "<white>Your drone data is still being synced, try again in a moment."
@@ -2055,12 +2031,6 @@ gun-types:
       - "<white>Fires a single rocket that blasts on hit."
       - "<white>Blast reaches past thin cover and ignites."
       - "<white>Good for: <yellow>heavy anti-group firepower"
-  knife:
-    name: "<aqua>Combat Knife"
-    lore:
-      - "<white>Left-click to stab at close range."
-      - "<white>Deals double damage from behind."
-      - "<white>Good for: <yellow>silent finishers and backstabs"
   stim:
     name: "<aqua>Stim Injection"
     lore:
@@ -2085,12 +2055,6 @@ gun-types:
       - "<white>Throw to mark a target zone for planes."
       - "<white>Two waves of bombs rain down; stay clear."
       - "<white>Good for: <yellow>bombarding open ground"
-  semtex:
-    name: "<aqua>Sticky Grenade"
-    lore:
-      - "<white>Sticks to the first block or mob it hits."
-      - "<white>Explodes on a short fuse without bouncing."
-      - "<white>Good for: <yellow>tagging moving targets"
   revolver:
     name: "<aqua>Revolver"
     lore:

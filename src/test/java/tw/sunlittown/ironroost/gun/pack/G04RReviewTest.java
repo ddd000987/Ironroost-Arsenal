@@ -153,9 +153,9 @@ class G04RReviewTest {
                 }
             }
         }
-        assertEquals(16 + 5 * 3 + 3 + 10, models - stateModels,
-                "sixteen handheld models, five turrets of three parts each, their three moving barrels and ten drone bodies");
-        assertEquals(46, stateModels, "five states for each of the nine guns that stay in the hand, sprint for the knife");
+        assertEquals(14 + 5 * 3 + 3 + 6, models - stateModels,
+                "fourteen handheld models, five turrets of three parts each, their three moving barrels and six drone bodies");
+        assertEquals(45, stateModels, "five states for each of the nine guns that stay in the hand");
     }
 
     @Test

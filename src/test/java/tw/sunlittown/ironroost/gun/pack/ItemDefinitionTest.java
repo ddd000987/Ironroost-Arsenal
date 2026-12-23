@@ -132,12 +132,10 @@ class ItemDefinitionTest {
         Map<String, byte[]> builtIn = PackBuilder.builtIn(ItemDefinitionTest.class.getClassLoader()::getResourceAsStream);
         Map<String, byte[]> overrides = Map.of("assets/ironroost/models/item/gun/grenade_sprint.json",
                 "{\"parent\": \"ironroost:item/gun/grenade\"}".getBytes(StandardCharsets.UTF_8));
-        List<PackModel> models = List.of(new PackModel("knife", "iron_sword"), new PackModel("grenade", "fire_charge"),
+        List<PackModel> models = List.of(new PackModel("grenade", "fire_charge"),
                 new PackModel("pistol", "stone_hoe"));
         PackBuilder.Result plain = PackBuilder.build(builtIn, Map.of(), PackSettings.defaults(), ModelMode.ITEM_MODEL, models);
-        String knife = text(plain, "assets/ironroost/items/gun/knife.json");
         String pistol = text(plain, "assets/ironroost/items/gun/pistol.json");
-        assertTrue(knife.contains("knife_sprint") && !knife.contains("knife_aim"), "the knife has only a running pose");
         assertFalse(text(plain, "assets/ironroost/items/gun/grenade.json").contains("\"index\": 1"), "a grenade has none");
         for (String state : ModelMode.STATES) {
             assertTrue(pistol.contains("ironroost:item/gun/pistol_" + state), state);

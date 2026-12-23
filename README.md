@@ -21,7 +21,7 @@ English | [繁體中文](README.zh-TW.md)
 > - Rewritten for Paper 26.4 without server internals (NMS), Kotlin or packets; zooming further than about 1.8x uses
 >   PacketEvents only if you install it.
 > - Its own config files (`guns/*.yml`, one file per weapon); WeaponMechanics' files can't be used as they are.
-> - Sixteen bundled weapons with original models and an Ironroost resource pack that players install themselves.
+> - Fourteen bundled weapons with original models and an Ironroost resource pack that players install themselves.
 > - Not brought over: image spread patterns, experience as ammo, WeaponMechanics' own commands, database, statistics,
 >   API and events (Ironroost has four gun events of its own), and WorldGuard custom flags.
 
@@ -29,10 +29,10 @@ A turret and drone plugin for Paper 26.4 servers. Players place a turret block a
 targets in range on its own. Right-clicking a turret opens its menu, where the owner chooses whether it
 attacks players, monsters, animals or other mobs, who it attacks first, turns peacekeeping on or off,
 manages the trusted list, loads ammo, upgrades and repairs it. Drones fly beside their owner and shoot
-nearby targets with the same ammo and targeting rules. Since 1.1.0, players can also carry guns, grenades, a knife and
+nearby targets with the same ammo and targeting rules. Since 1.1.0, players can also carry guns, grenades and
 stims that use the same ammo and protection rules.
 
-**Status: 1.1.0, adds guns.** Everything of 1.0.0 is still there, with 1,782 automated tests. Only part
+**Status: 1.1.0, adds guns.** Everything of 1.0.0 is still there, with 1,776 automated tests. Only part
 of it has been tried on a real server so far, and the guns not yet (see [Known limits](#known-limits)), so try it on a
 test server before a live one.
 
@@ -70,14 +70,13 @@ This guide is written for server owners and needs no programming.
 
 ## Features
 
-- **Ten drone types** (`drones/*.yml`): machine gun, laser, healing, flamethrower, lightning, rocket, mortar,
-  F&F missile, shield generator and teleport. A drone follows its owner and, by default, attacks monsters in range;
+- **Six drone types** (`drones/*.yml`): machine gun, laser, healing, mortar, F&F missile and shield generator. A drone follows its owner and, by default, attacks monsters in range;
   it can be parked, aimed by hand with a drone controller, or sent after a target. See [Drones](#drones).
-- **Sixteen hand-held weapons** (`guns/*.yml`, new in 1.1.0): assault rifle, pistol, revolver, submachine gun, shotgun,
-  marksman rifle, sniper rifle, machine gun, rocket launcher, four kinds of grenade, an airstrike marker, a knife and a
+- **Fourteen hand-held weapons** (`guns/*.yml`, new in 1.1.0): assault rifle, pistol, revolver, submachine gun, shotgun,
+  marksman rifle, sniper rifle, machine gun, rocket launcher, three kinds of grenade, an airstrike marker and a
   stim. Fire modes, recoil, scopes, reloading, head and leg hits, pistols in both hands, a gun shop and a resource pack
   with original models. See [Guns](#guns).
-- **Thirteen bundled weapons** (`weapons/*.yml`). A weapon says how a unit fires: damage, shots per second, accuracy,
+- **Nine bundled weapons** (`weapons/*.yml`). A weapon says how a unit fires: damage, shots per second, accuracy,
   ammo, effects. Turret and drone types name a weapon and can change any of its values.
 - **Five bundled turret types** (one `turrets/*.yml` file each, every value can be changed, 5 levels each). With the
   resource pack they stand about two blocks tall and cover their block; they need an open block above:
@@ -326,8 +325,8 @@ items from other plugins are left alone). You can add kinds.
 | `shotgun-shell` | Red dye | 10 for 13 | Pump shotgun (1) |
 | `light-shell` | Orange dye | 10 for 12 | Rapid-fire turret (1) |
 | `heavy-shell` | Gray dye | 4 for 12 | Siege turret, mortar drone (1) |
-| `rocket` | Firework rocket | 1 for 10 | Rocket launcher, rocket drone (1); F&F missile drone (2) |
-| `energy-cell` | Prismarine crystals | 10 for 13 | Slowness turret, laser/flamethrower/healing drones (1); lightning/shield drones (2); teleport drone (5; 12 at level 2) |
+| `rocket` | Firework rocket | 1 for 10 | Rocket launcher (1); F&F missile drone (2) |
+| `energy-cell` | Prismarine crystals | 10 for 13 | Slowness turret, laser/healing drones (1); shield drone (2) |
 
 **Infinite ammo box** (`infinite-box` in `ammo.yml`, a glowing ender chest that can't be placed or crafted with):
 give it with `/ir give <player> ammo infinite-box` (or `/ir turret giveammo <player> infinite-box`). Placed in a
@@ -417,7 +416,7 @@ without the pack see the block with the head's item on top.
 Whether drones can be summoned here (`enabled`; players keep their drones on other servers either way), which worlds
 they may be out in, whether a drone that was out comes back when its owner joins (`resume-on-join`), how often hits on a
 drone count (`hit-cooldown-ticks`), the drone controller item (material, reach, durability per action) and the rings a
-pursuing drone flies around its target (a `stationary` drone can't be sent in pursuit, nor can a teleport drone unless
+pursuing drone flies around its target (a `stationary` drone can't be sent in pursuit, nor can one with a `teleport` weapon unless
 it's parked, since it already flies to its target; nothing is charged). Also: how many drones may be out at once (`max-out`), groups given by
 permission (`permission-groups`), the swap-hands key (`hotkey`), health and ammo warnings (`warnings`), the kill
 message, whether new drones start in peacekeeping mode (`peacekeeping-default`), how long guard mode remembers a
@@ -493,25 +492,22 @@ ever handed out free by mistake. A disabled turret type, or one without `shop:`,
 
 A drone is a small flying head that stays beside its owner and works on nearby targets. Each drone type has its own
 file in `drones/` (looks, flight, health, numbers per level) and names a weapon in `weapons/`; every value can be
-changed there. The numbers are those of the original BattleDrones drones (level 1).
+changed there. The numbers are those of the original BattleDrones drones (level 1). Its flamethrower, lightning, rocket and
+teleport drones are not bundled; weapons of your own can still use those behaviors.
 
 | Drone (`drones/`) | What it does | Ammo (`ammo.yml`, per shot) |
 |---|---|---|
 | `machine_gun` | Fast instant shots at one target | `rifle-round` (1) |
 | `laser` | An instant laser beam every second or so | `energy-cell` (1) |
 | `healing` | Heals you, your drone friends and your pets (the most hurt first); never attacks | `energy-cell` (1) |
-| `flamethrower` | A jet of flame that flies at the target and may set it alight | `energy-cell` (1) |
-| `lightning` | A bolt on the target; the discharge also hits those standing right next to it | `energy-cell` (2) |
-| `rocket` | A rocket that flies straight and explodes where it hits | `rocket` (1) |
 | `mortar` | A shell in a high arc to where the target stood; may shell-shock players | `heavy-shell` (1) |
 | `faf_missile` | A missile that follows its target and explodes on it | `rocket` (2) |
 | `shield_generator` | When something hurts you, it takes 20 to 30 % of the hit, then rests 8 seconds | `energy-cell` (2) |
-| `teleport` | Flies to a target you pick with the controller and brings you there | `energy-cell` (5; 12 at level 2) |
 
 All seven ammo kinds are marked items (`/ir give <player> ammo <kind>` or `/ir turret giveammo <player> <kind>` gives
 them); an ordinary item of the same
-material doesn't count. A drone pays only for what really happened: a shot fired, a rocket launched, a friend really
-healed, a hit the shield really softened, a teleport that really happened.
+material doesn't count. A drone pays only for what really happened: a shot fired, a missile launched, a friend really
+healed, a hit the shield really softened.
 
 **Getting one.** Players buy drone types on the drones tab of the shop (`/ir shop drones`) at the price
 in the type file's `shop:` section (100 by default, paid through Vault; without an economy plugin only item prices
@@ -554,8 +550,7 @@ the drones tab of the shop. `/drone <subcommand>` is the same as `/ir drone <sub
    `/ir drone load`. `/ir drone unload` takes whole items back out. A drone with no ammo stops working.
 2. `/ir drone activate <type>` summons it. It follows you, attacks monsters within range and only attacks players if
    you turn that on with `/ir drone target players on` (and PvP is allowed there). The healing drone looks for hurt
-   friends instead, the shield generator waits for something to hurt you, and the teleport drone waits for you to pick
-   a target with the controller (no need to switch to aiming by hand).
+   friends instead, and the shield generator waits for something to hurt you.
 3. `/ir drone park` leaves it hovering where it is; run it again to have it follow you. `/ir drone deactivate` puts it
    away. A parked drone stays put when you upgrade it, but follows you again if you teleport far (16 blocks or more) or
    to another world, or if the chunk it is in unloads.
@@ -569,7 +564,7 @@ uses a little durability.
 - Other players can hit a drone where PvP is allowed (by hand, with arrows and other projectiles, and with guns). Each
   hit that counts plays a sound and floats the damage above the drone, and a drone that is destroyed bursts with an
   explosion you can see and hear (looks only: nothing is damaged). It heals slowly, and every few rounds it uses wear it down by
-  one point (`wear-every-rounds`: 15 for the machine gun, 1 for lightning, 0 for teleport). At zero health it is destroyed: by default it goes back to level 1, has to be unlocked again and its
+  one point (`wear-every-rounds`: 15 for the machine gun). At zero health it is destroyed: by default it goes back to level 1, has to be unlocked again and its
   ammo is lost (`dead:` in the type file).
 - A drone goes away when its owner leaves, dies or enters a world drones aren't allowed in. With `resume-on-join` it
   comes back when the owner joins again, also on another server that shares the database.
@@ -584,7 +579,7 @@ uses a little durability.
 
 ## Guns
 
-New in 1.1.0. Players can carry hand-held guns, grenades, a knife and stim injections. Each one is an item with its
+New in 1.1.0. Players can carry hand-held guns, grenades and stim injections. Each one is an item with its
 own file in `guns/`, and its rounds are kept on the item itself, so nothing about guns is stored in the database. The
 guns use the same ammo list (`ammo.yml`), protection rules, shop menu and money settings as turrets and drones.
 
@@ -603,10 +598,8 @@ guns use the same ammo list (`ammo.yml`), protection rules, shop menu and money 
 | Rocket Launcher (`rocket-launcher`) | A rocket that explodes where it lands | 1 | `rocket` | 100 |
 | Hand Grenade (`grenade`) | Thrown; bounces and goes off after a fuse | one per item | none | — |
 | Cluster Grenade (`cluster-grenade`) | Thrown; throws out small bombs that go off a second later | one per item | none | — |
-| Sticky Grenade (`semtex`) | Sticks to the first block or creature it hits and goes off 2.5 seconds after the throw | one per item | none | — |
 | Flashbang (`flashbang`) | Thrown; blinds and dazes everyone who can see the blast, for longer the closer they are. No damage | one per item | none | — |
 | Airstrike Marker (`airstrike`) | Thrown; calls in two waves of bombs around where it lands | one per item | none | — |
-| Combat Knife (`knife`) | Stabs what is right in front of you (3 blocks), twice as hard from behind | — | none | 1000 |
 | Stim Injection (`stim`) | Heals you at once and gives a short regeneration and speed; nothing happens at full health | one per item | none | — |
 
 The numbers of the rifle, pistol, submachine gun, shotgun, sniper rifle, machine gun, rocket launcher and grenade come
@@ -621,8 +614,8 @@ settings they had (see [Where the files are](#where-the-files-are-and-how-to-edi
 | Key | With a gun |
 | --- | --- |
 | Right click | Fire (hold it for automatic fire); throw a grenade; use a stim |
-| Left click | Aim down the scope (click again to zoom out; the sniper rifle zooms in three steps); stab with the knife |
-| Drop key (Q) | Reload. Grenades, the knife and stims have no reload, so Q drops them as usual |
+| Left click | Aim down the scope (click again to zoom out; the sniper rifle zooms in three steps) |
+| Drop key (Q) | Reload. Grenades and stims have no reload, so Q drops them as usual |
 | Swap-hands key (F) | Switch fire mode, only on guns with more than one (assault rifle, submachine gun, marksman rifle) |
 
 Each weapon file can move these to other keys (`shoot.trigger`, `scope.trigger`, `reload.trigger`,
@@ -656,7 +649,7 @@ economy plugin; without them the money prices can't be paid and item prices stil
 (`enabled`, `whole-amounts`, `income-account`).
 
 **Ammo bar.** A gun item's durability bar shows rounds left in the magazine (full green when full, empty when empty;
-items without a magazine such as throwables, knife and stim show no bar). `guns.ammo-bar.enabled` (default `true`)
+items without a magazine such as throwables and stim show no bar). `guns.ammo-bar.enabled` (default `true`)
 switches it; `update-ticks` (default `1`) and `update-ticks-without-pack` (default `20`, to avoid hand bobbing)
 control how often it updates while firing. With `delivery: none` and a merged server pack, set
 `guns.resource-pack.assume-loaded: true` so everyone gets live updates.
@@ -671,7 +664,7 @@ file can override this with `repair-price:`, and guns without a shop money price
 
 ### The resource pack (gun models and sounds)
 
-The optional pack adds models for 16 handheld weapons, four turret heads and ten drones, plus original mono
+The optional pack adds models for 14 handheld weapons, five turrets and six drones, plus original mono
 Vorbis effects. Use a vanilla client with the default `custom-model-data` mode. No client mod is required.
 The opt-in `item-model` mode leaves unit heads in their vanilla form and requires the pack for custom gun models.
 
@@ -713,10 +706,10 @@ it; `/ir gun pack rebuild` builds it again (and sends the new one when it change
 **Aiming pose** (`guns.aim-pose`, on by default). While you aim, others (and you in F5) see you hold the gun out in
 front with both hands, like a loaded crossbow. Your own first person view stays the same, and an item in your off hand
 isn't shown until you stop aiming. The gun then uses the pack's `<model>_raised` model; a gun model of your own needs one
-too. Clicking with a gun no longer swings your arm (a knife still stabs).
+too. Clicking with a gun no longer swings your arm (a melee weapon of your own still does).
 
 **Models that change with what you're doing** (`state-models`, off by default). With it on, the gun in hand shows
-another model while it is being reloaded, aimed (only with `aim-pose: false`), empty or carried sprinting (the pack has 37 of these for the bundled
+another model while it is being reloaded, aimed (only with `aim-pose: false`), empty or carried sprinting (the pack has 36 of these for the bundled
 weapons). It is off because each change rewrites the item in hand, and players without the pack then see their hand
 bob every time. Turn it on if every player has the pack. `model-mode: item-model` gives guns the pack's model directly,
 so players without the pack see a missing-model cube; keep the default `custom-model-data` unless the pack is
@@ -748,7 +741,7 @@ slows the player down a little to zoom (at most about 1.8x, so the sniper rifle'
   and drones use. Scoreboard teams aren't checked by Ironroost. Guns never hurt players where PvP is off, through the
   same protection hooks as turrets; a grenade or rocket fired from a no-PvP area hurts no player wherever it lands.
 - **Guns against turrets**: a bullet that hits a turret block counts as a projectile (`health.from-projectiles`, with
-  the gun's own damage while `arrows-use-own-damage` is on), a knife as a hit by hand (`health.from-players`), and a
+  the gun's own damage while `arrows-use-own-damage` is on), a melee weapon as a hit by hand (`health.from-players`), and a
   blast that does damage as an explosion (`health.from-explosions`), whether or not it breaks blocks. All count in the
   shooter's name, so `health.who-can-damage` spares the owner's own turrets and peacekeeping turrets remember the attack.
 - **Explosions don't break blocks** unless you turn on `guns.block-damage`. Then a block only breaks where the thrower
@@ -1183,16 +1176,15 @@ things. There is no API for adding turret weapons yet. The full reference, with 
 - BattleDrones permissions don't carry over either. The table below lists the closest Ironroost permission for each.
 
 **What changes for players and server owners coming from BattleDrones**
-- The seven drones that used to fire without paying for it (laser, flamethrower, lightning, rocket, mortar, F&F missile,
-  shield) now really use ammo, and only for what really happened.
+- The flamethrower, lightning, rocket and teleport drones are not bundled any more.
+- The drones that used to fire without paying for it (laser, mortar, F&F missile, shield) now really use ammo, and only for what really happened.
 - Wear works as the drone files say: every `wear-every-rounds` rounds take one health point.
 - Range and protection are checked the same way for every shot: a drone never shoots past its range, through walls or
   at someone a protection plugin protects, also when aimed by hand.
 - BattleDrones' own coins are gone: prices are Vault money, items, or both.
 - Old drone items, controllers, coins and permissions no longer work; there is a new drone controller
   (`/ir drone controller`).
-- Rockets, mortar shells and missiles deal the plugin's own explosion damage, the lightning's explosion is only a visual,
-  and the teleport drone doesn't wear down (it used to lose health on every tick).
+- Mortar shells and missiles deal the plugin's own explosion damage.
 
 | BattleDrones permission | Ironroost | Note |
 | --- | --- | --- |
@@ -1248,7 +1240,7 @@ things. There is no API for adding turret weapons yet. The full reference, with 
   unreachable, or the server froze) and another server takes that id meanwhile, the first one warns once in the console
   and carries on; version checks keep the two from overwriting each other's data, but give each server its own id.
 - How busy the homing missile drone is on a large server (it checks its target every tick) hasn't been measured.
-- How rockets, mortar shells, missiles, flame jets, lightning, the shield and the teleport look and feel in the game
+- How mortar shells, missiles and the shield look and feel in the game
   hasn't been seen yet. Projectiles in the air are shown with particles only (no flying head).
 - The Towny, WorldGuard, Lands, GriefPrevention and Vault (economy) hooks were only tested with simulated data or
   stand-ins of their APIs, not on a server with those plugins installed.

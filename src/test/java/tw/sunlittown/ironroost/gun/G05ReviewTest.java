@@ -127,7 +127,7 @@ class G05ReviewTest {
         assertEquals("IRON_SHOVEL", w.type("shotgun").item().material());
         assertTrue(Files.readString(dir.resolve("guns/rifle.yml")).contains("config-version: 3"), "saved");
         assertTrue(Files.readString(dir.resolve("guns/shotgun.yml")).contains("material: iron_shovel"), "saved");
-        assertEquals(new TreeSet<>(PackBuilder.RARE_FALLBACKS), muted(w));
+        assertEquals(PackWorld.bundledFallbacks(), muted(w));
         assertTrue(w.platform.warnings.stream().noneMatch(m -> m.contains("hear both")), w.platform.warnings.toString());
     }
 
@@ -148,7 +148,7 @@ class G05ReviewTest {
         Set<String> muted = muted(w);
         assertFalse(muted.contains("minecraft:entity.generic.explode"),
                 "creepers and TNT would go silent for every player with the pack");
-        assertEquals(new TreeSet<>(PackBuilder.RARE_FALLBACKS), muted, "the bundled guns' rare ones still are");
+        assertEquals(PackWorld.bundledFallbacks(), muted, "the bundled guns' rare ones still are");
         assertTrue(w.platform.warnings.stream().anyMatch(m -> m.contains("minecraft:entity.generic.explode")
                 && m.contains("hear both")), w.platform.warnings.toString());
     }

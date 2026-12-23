@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Built-in resource pack validation: every file is listed in {@code index.txt} and {@code CREDITS.md},
  * packaged audio under {@code assets/ironroost/sounds/} is mono Ogg Vorbis, {@code sounds.json} resolves
  * {@code ironroost:} file entries to OGG while allowing vanilla {@code minecraft:} events, textures are valid
- * PNGs, and unit item definitions map all 5 turret and 10 drone models with existing models and textures.
+ * PNGs, and unit item definitions map all 5 turret and 6 drone models with existing models and textures.
  */
 class AssetCreditsTest {
 
@@ -33,8 +33,7 @@ class AssetCreditsTest {
 
     private static final List<String> TURRET_IDS = List.of("rapid", "machine_gun", "healing", "slowness", "siege");
     private static final List<String> DRONE_IDS = List.of(
-            "faf_missile", "flamethrower", "healing", "laser", "lightning",
-            "machine_gun", "mortar", "rocket", "shield_generator", "teleport");
+            "faf_missile", "healing", "laser", "machine_gun", "mortar", "shield_generator");
 
     static List<String> files() throws Exception {
         try (Stream<Path> walk = Files.walk(ROOT)) {
@@ -233,7 +232,7 @@ class AssetCreditsTest {
             allMapped.putAll(actualCases);
         }
 
-        assertEquals(28, allMapped.size(), "expected 5 turret, 5 turret base, 5 turret shell, 3 barrel and 10 drone custom_model_data keys");
+        assertEquals(24, allMapped.size(), "expected 5 turret, 5 turret base, 5 turret shell, 3 barrel and 6 drone custom_model_data keys");
         for (String id : TURRET_IDS) {
             assertUnitModelAndTexture("turret", id);
         }

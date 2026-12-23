@@ -12,13 +12,6 @@
         }
       },
       {
-        "when": "ironroost:drone/rocket",
-        "model": {
-          "type": "minecraft:model",
-          "model": "ironroost:item/drone/rocket"
-        }
-      },
-      {
         "when": "ironroost:drone/faf_missile",
         "model": {
           "type": "minecraft:model",
@@ -40,20 +33,6 @@
         }
       },
       {
-        "when": "ironroost:drone/lightning",
-        "model": {
-          "type": "minecraft:model",
-          "model": "ironroost:item/drone/lightning"
-        }
-      },
-      {
-        "when": "ironroost:drone/flamethrower",
-        "model": {
-          "type": "minecraft:model",
-          "model": "ironroost:item/drone/flamethrower"
-        }
-      },
-      {
         "when": "ironroost:drone/healing",
         "model": {
           "type": "minecraft:model",
@@ -65,13 +44,6 @@
         "model": {
           "type": "minecraft:model",
           "model": "ironroost:item/drone/shield_generator"
-        }
-      },
-      {
-        "when": "ironroost:drone/teleport",
-        "model": {
-          "type": "minecraft:model",
-          "model": "ironroost:item/drone/teleport"
         }
       }
     ],

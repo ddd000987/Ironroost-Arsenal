@@ -20,7 +20,7 @@ Some machines default to an older JDK: point `JAVA_HOME` at JDK 25 before runnin
 
 ## Tests
 
-`mvn test` runs only the tests (1,782 at the time of writing). They run on a simulated server
+`mvn test` runs only the tests (1,776 at the time of writing). They run on a simulated server
 (`testkit/FakePlatform`), not a real Paper server, with SQLite in a temporary folder.
 
 The tests tagged `mysql` (63 at the time of writing) need a real MySQL or MariaDB server and only run with
@@ -53,7 +53,7 @@ own tests:
 | M05 | One ammo ledger for turrets and drones |
 | M06 | Targeting, protection hooks (WorldGuard, Towny, Lands, GriefPrevention) and hit resolution |
 | M07 | Machine gun drone, end to end |
-| M08 | The other nine drones (laser, healing, flamethrower, lightning, rocket, mortar, F&F missile, shield, teleport) |
+| M08 | The other nine drones of the original (laser, healing, mortar, F&F missile and shield; flamethrower, lightning, rocket and teleport are no longer bundled, only their behaviors) |
 | M09 | Shop, upgrades, menus, commands, Vault costs, PlaceholderAPI, public API |
 | M10 | Integration, documentation and the 1.0 release |
 

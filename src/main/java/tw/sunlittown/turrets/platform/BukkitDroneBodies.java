@@ -55,15 +55,11 @@ public final class BukkitDroneBodies implements DroneBodies {
     /** Bundled {@code PLAYER_HEAD} custom model data keys rendered via {@link ItemDisplay}. */
     static final Set<String> BUNDLED_CUSTOM_MODEL_DATA = Set.of(
             "ironroost:drone/faf_missile",
-            "ironroost:drone/flamethrower",
             "ironroost:drone/healing",
             "ironroost:drone/laser",
-            "ironroost:drone/lightning",
             "ironroost:drone/machine_gun",
             "ironroost:drone/mortar",
-            "ironroost:drone/rocket",
-            "ironroost:drone/shield_generator",
-            "ironroost:drone/teleport");
+            "ironroost:drone/shield_generator");
 
     /**
      * The display is set up for the vanilla player head, which is what players without the resource pack see: with the

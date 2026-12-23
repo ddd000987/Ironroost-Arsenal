@@ -122,6 +122,7 @@ class AmmoBarTest {
 
     @Test
     void itemsWithoutMagazineShowNoBar() {
+        tw.sunlittown.turrets.testkit.RetiredUnits.guns(dir);
         GunWorld w = new GunWorld(dir, java.util.List.of(), true);
         var ann = w.join("Ann");
         for (String id : new String[] {"grenade", "cluster-grenade", "flashbang", "semtex", "airstrike", "knife", "stim"}) {

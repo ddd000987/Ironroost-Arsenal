@@ -5,12 +5,12 @@ import turrets
 
 ROOT = Path(__file__).resolve().parents[2] / 'src/main/resources/resourcepack/assets'
 TURRETS = dict(rapid='crossbow', machine_gun='crossbow', siege='dispenser', healing='golden_apple', slowness='blue_ice')
-DRONES = 'machine_gun rocket faf_missile mortar laser lightning flamethrower healing shield_generator teleport'.split()
+DRONES = 'machine_gun faf_missile mortar laser healing shield_generator'.split()
 # Drone displays use the FIXED item transform at BukkitDroneBodies.DISPLAY_SCALE, sized for the vanilla player head.
 # The bodies are drawn at half a block per 16 units, so their own transform takes the rest of that scale back out.
 DRONE_DISPLAY_SCALE = .89
 DRONE_SCALE = .5
-ACCENTS = 'edb654 ff7840 ffae48 ef783c f35e56 52cdf7 ff7544 67da92 5598ff b989ff'.split()
+ACCENTS = 'edb654 ffae48 ef783c f35e56 67da92 5598ff'.split()
 
 def emit(path, obj):
     path = ROOT / path
@@ -121,19 +121,18 @@ def build(role, accent):
         for x in (-1.3,1.3):barrel(x,-3.8,7,7,1.1)
         box(0,4,-3,2,2,2,5)
         box(0,-3.6,-2.6,2.6,1.6,2.4,5)
-    if role in ('rocket','faf_missile'):
+    if role=='faf_missile':
         pair(5.5,-2,1,4,4.5,9.8,2)
         pair(5.5,-2,6,3.6,4,.4,0)
-        for y in ([-2] if role=='rocket' else [-3,-1]):
+        for y in (-3,-1):
             pair(5.5,y,6.6,1.6,1.6,1,5)
             pair(5.5,y,7.35,1,1,.6,4)
         pair(5.5,-2,-4.1,2.4,2.4,.5,5)
-        if role=='faf_missile':
-            box(0,-3.9,.5,3.4,1.8,3.4,2)
-            box(0,-5,.5,2,.8,2,5)
-            box(0,4,0,.8,3,.8,0)
-            box(0,5.5,0,8,2,1,3)
-            box(0,5.5,.6,6,.6,.3,5)
+        box(0,-3.9,.5,3.4,1.8,3.4,2)
+        box(0,-5,.5,2,.8,2,5)
+        box(0,4,0,.8,3,.8,0)
+        box(0,5.5,0,8,2,1,3)
+        box(0,5.5,.6,6,.6,.3,5)
     if role=='mortar':
         box(0,4,-1,6,3,6,0)
         box(0,6,-1,5,5,5,2)
@@ -147,33 +146,19 @@ def build(role, accent):
         box(0,-3.8,1.2,2.6,1.6,9,2)
         box(0,-4.8,1,1.2,.5,7.6,5)
         box(0,0,-5.8,3,2,.7,5)
-    if role=='lightning':
-        pair(3.3,2,4,1.5,6,2,0)
-        for h in (2,3.5,5):pair(3.3,h,4,3,.7,3.2,5)
-        pair(3.3,6,4,1,1,1,6)
-        for h,w in ((-3.6,4.4),(-4.7,3.4),(-5.8,2.4)):box(0,h,0,w,.6,w,5)
-        box(0,-4.8,0,1.2,3.8,1.2,0)
-        box(0,-6.9,0,1,.6,1,6)
-    if role=='flamethrower':
-        pair(4,-2,-1.1,3.2,4,9,5)
-        for z in (-4,2):pair(4,-2,z,3.6,4.4,.8,0)
-        barrel(0,-3.5,5,7,2.4)
-        box(0,-4.8,8.75,1,1,.6,6)
     if role=='healing':
         box(0,0,5.9,7.2,6,2,2)
         cross(0,0,7.13)
         pair(4,1,2,1.5,2,6,5)
         box(0,-3.6,0,5,1,5,5)
-    if role in ('shield_generator','teleport'):
+    if role=='shield_generator':
         for x in (-4,4):
             box(x,-2,6,1.5,7,1.5,5)
             box(x,-5.5,6,2.5,1.5,2.5,3)
         box(0,-3.8,6,3,3,3,5)
         box(0,-3.8,7.6,1,1,.5,6)
-        if role=='shield_generator':
-            box(0,-6.5,6,7,1,2,3)
-            box(0,3.65,0,7,1,7.2,5)
-        else:pair(3,4,0,1,4,1,5)
+        box(0,-6.5,6,7,1,2,3)
+        box(0,3.65,0,7,1,7.2,5)
     textures['rotor']='ironroost:item/drone/rotor'
     path=ROOT/('ironroost/textures/'+tex+'.png')
     path.parent.mkdir(parents=True,exist_ok=True)

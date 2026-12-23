@@ -37,6 +37,7 @@ public final class LegacyAmmo {
             return; // set up already
         }
         BurstTurret.install(folder);
+        RetiredUnits.drones(folder);
         write(folder, "ammo.yml", resource("legacy-ammo/ammo.yml"));
         // the bundled kinds count as offered already, so they aren't added to this catalogue
         StringBuilder offered = new StringBuilder();

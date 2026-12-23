@@ -601,7 +601,7 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
 
     /**
      * Returns the bundled pack firing cue ({@code ironroost:unit.<weapon_id>.shoot}) when {@code weaponId} is one of
-     * the 13 bundled weapons and {@code e.shootSound()} still matches its bundled rare vanilla default, or {@code null}
+     * the 9 bundled weapons and {@code e.shootSound()} still matches its bundled rare vanilla default, or {@code null}
      * to preserve custom configurations.
      */
     static tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue bundledUnitShootCue(String weaponId, TurretType.Effects e) {

@@ -31,12 +31,10 @@ PALETTES = {
     "grenade": {"barrel": (60, 62, 58), "receiver": (78, 92, 54), "furniture": (64, 76, 44), "accent": (120, 120, 112), "highlight": (196, 172, 84)},
     "rocket-launcher": {"barrel": (70, 84, 56), "receiver": (58, 70, 46), "furniture": (90, 60, 36), "accent": (104, 110, 98), "highlight": (170, 170, 170)},
     # G07: melee, injection, the other throwables and two more guns
-    "knife":   {"barrel": (168, 172, 178), "receiver": (120, 124, 130), "furniture": (44, 40, 36), "accent": (86, 84, 80), "highlight": (220, 224, 228)},
     "stim":    {"barrel": (150, 150, 156), "receiver": (196, 210, 214), "furniture": (58, 120, 160), "accent": (190, 48, 48), "highlight": (230, 230, 236)},
     "flashbang": {"barrel": (74, 76, 80), "receiver": (150, 152, 140), "furniture": (96, 98, 92), "accent": (60, 62, 66), "highlight": (214, 196, 92)},
     "cluster-grenade": {"barrel": (64, 66, 60), "receiver": (110, 70, 40), "furniture": (88, 56, 32), "accent": (150, 104, 52), "highlight": (196, 172, 84)},
     "airstrike": {"barrel": (64, 64, 70), "receiver": (178, 46, 38), "furniture": (130, 34, 30), "accent": (84, 84, 90), "highlight": (226, 222, 210)},
-    "semtex":  {"barrel": (60, 60, 64), "receiver": (196, 172, 120), "furniture": (64, 64, 68), "accent": (44, 44, 48), "highlight": (200, 56, 44)},
     "revolver": {"barrel": (58, 60, 66), "receiver": (92, 94, 100), "furniture": (104, 62, 34), "accent": (76, 78, 84), "highlight": (180, 180, 184)},
     "marksman-rifle": {"barrel": (48, 50, 52), "receiver": (96, 88, 70), "furniture": (120, 108, 82), "accent": (40, 42, 44), "highlight": (160, 160, 160)},
 }
@@ -171,14 +169,6 @@ SHAPES = {
         box([6.5, 11, 4], [7, 12.5, 6], "highlight"),
         box([6.25, 12, 3.5], [7, 13, 4.5], "highlight"),
     ],
-    # G07: a combat knife with its blade forward, a guard, a grip and a pommel
-    "knife": [
-        box([7.75, 9, -6], [8.25, 10.5, 4], "barrel"),
-        box([7.8, 8.75, -5], [8.2, 9, 3], "highlight"),
-        box([7, 8.5, 4], [9, 11, 4.75], "accent"),
-        box([7.4, 8.9, 4.75], [8.6, 10.4, 11], "furniture"),
-        box([7.25, 8.75, 11], [8.75, 10.6, 12], "accent"),
-    ],
     # G07: a syringe: needle, a glass barrel with the dose inside, finger flange and plunger
     "stim": [
         box([7.9, 9.15, -5], [8.1, 9.35, 0], "highlight"),
@@ -217,14 +207,6 @@ SHAPES = {
         box([7, 10, 7], [9, 11, 9], "barrel"),
         box([7.5, 11, 7.5], [8.5, 11.5, 8.5], "accent"),
         box([8.6, 11, 7.6], [8.9, 15, 7.9], "barrel"),
-    ],
-    # G07: a putty charge wrapped in tape, with its detonator, a red light and wires
-    "semtex": [
-        box([5.5, 4, 6], [10.5, 7.5, 10], "receiver"),
-        box([5.25, 4.5, 7.5], [10.75, 7, 8.5], "furniture"),
-        box([7, 7.5, 7], [9, 8.75, 9], "accent"),
-        box([7.6, 8.75, 7.6], [8.4, 9.25, 8.4], "highlight"),
-        box([6, 7.5, 8.75], [6.5, 8.5, 9.25], "highlight"),
     ],
     # G07: a revolver: barrel, cylinder, frame, a slanted grip, hammer and sight
     "revolver": [
@@ -303,7 +285,7 @@ SHAPES["rocket-launcher"].extend([
 # Where the hand holds each item (model y and z), for the third person poses.
 GRIPS = {"rifle": (6.6, 13), "pistol": (5.5, 8.75), "smg": (5.5, 7.25), "shotgun": (6.8, 12), "sniper": (7, 13),
          "lmg": (6.8, 12), "rocket-launcher": (7, 7), "revolver": (6.2, 10.25), "marksman-rifle": (6.8, 12.25),
-         "knife": (9.65, 8), "stim": (9.25, 9)}
+         "stim": (9.25, 9)}
 # The highest point of the sights or scope: aiming puts it right under the crosshair, so nothing covers the target.
 SIGHTS = {"rifle": 11.75, "pistol": 11.5, "smg": 11.75, "shotgun": 11, "sniper": 12.85, "lmg": 11.4,
           "rocket-launcher": 13, "revolver": 11.6, "marksman-rifle": 12.75}
@@ -397,12 +379,10 @@ RAISED_TILT, RAISED_TURN = 90 - math.degrees(1.5), -math.degrees(.6)
 RAISED_GRIPS = {"rocket-launcher": (8, 13)}
 
 
-# Which guns get which state models: every gun that stays in the hand (not the ones used up when thrown or used);
-# the knife only runs (it has no magazine to reload or empty and no scope).
+# Which guns get which state models: every gun that stays in the hand (not the ones used up when thrown or used).
 STATE_MODELS = {name: ["reload", "aim", "raised", "empty", "sprint"]
                 for name in ("rifle", "pistol", "smg", "shotgun", "sniper", "lmg", "rocket-launcher", "revolver",
                              "marksman-rifle")}
-STATE_MODELS["knife"] = ["sprint"]
 
 
 def state_model(name, state):

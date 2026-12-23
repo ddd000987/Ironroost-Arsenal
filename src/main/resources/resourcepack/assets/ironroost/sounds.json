@@ -507,38 +507,6 @@
       }
     ]
   },
-  "gun.semtex.throw": {
-    "sounds": [
-      {
-        "name": "minecraft:entity.slime.squish_small",
-        "type": "event",
-        "pitch": 1.2,
-        "volume": 0.8
-      }
-    ]
-  },
-  "gun.semtex.explode": {
-    "sounds": [
-      {
-        "name": "minecraft:entity.generic.explode",
-        "type": "event",
-        "pitch": 0.9,
-        "volume": 1.0
-      },
-      {
-        "name": "minecraft:entity.generic.explode",
-        "type": "event",
-        "pitch": 0.95,
-        "volume": 1.0
-      },
-      {
-        "name": "minecraft:entity.generic.explode",
-        "type": "event",
-        "pitch": 1.0,
-        "volume": 1.0
-      }
-    ]
-  },
   "gun.revolver.shoot": {
     "sounds": [
       {
@@ -753,50 +721,6 @@
       }
     ]
   },
-  "unit.rocket.shoot": {
-    "sounds": [
-      {
-        "name": "ironroost:unit-rocket-shoot",
-        "type": "file",
-        "pitch": 0.968,
-        "volume": 0.74
-      },
-      {
-        "name": "ironroost:unit-rocket-shoot",
-        "type": "file",
-        "pitch": 1,
-        "volume": 0.74
-      },
-      {
-        "name": "ironroost:unit-rocket-shoot",
-        "type": "file",
-        "pitch": 1.036,
-        "volume": 0.74
-      }
-    ]
-  },
-  "unit.rocket.hit": {
-    "sounds": [
-      {
-        "name": "ironroost:unit-rocket-hit",
-        "type": "file",
-        "pitch": 0.968,
-        "volume": 0.82
-      },
-      {
-        "name": "ironroost:unit-rocket-hit",
-        "type": "file",
-        "pitch": 1,
-        "volume": 0.82
-      },
-      {
-        "name": "ironroost:unit-rocket-hit",
-        "type": "file",
-        "pitch": 1.036,
-        "volume": 0.82
-      }
-    ]
-  },
   "unit.faf_missile.shoot": {
     "sounds": [
       {
@@ -885,28 +809,6 @@
       }
     ]
   },
-  "unit.flamethrower.shoot": {
-    "sounds": [
-      {
-        "name": "ironroost:unit-flamethrower-shoot",
-        "type": "file",
-        "pitch": 0.968,
-        "volume": 0.58
-      },
-      {
-        "name": "ironroost:unit-flamethrower-shoot",
-        "type": "file",
-        "pitch": 1,
-        "volume": 0.58
-      },
-      {
-        "name": "ironroost:unit-flamethrower-shoot",
-        "type": "file",
-        "pitch": 1.036,
-        "volume": 0.58
-      }
-    ]
-  },
   "unit.laser.shoot": {
     "sounds": [
       {
@@ -951,50 +853,6 @@
       }
     ]
   },
-  "unit.lightning.shoot": {
-    "sounds": [
-      {
-        "name": "ironroost:unit-lightning-shoot",
-        "type": "file",
-        "pitch": 0.968,
-        "volume": 0.72
-      },
-      {
-        "name": "ironroost:unit-lightning-shoot",
-        "type": "file",
-        "pitch": 1,
-        "volume": 0.72
-      },
-      {
-        "name": "ironroost:unit-lightning-shoot",
-        "type": "file",
-        "pitch": 1.036,
-        "volume": 0.72
-      }
-    ]
-  },
-  "unit.lightning.hit": {
-    "sounds": [
-      {
-        "name": "ironroost:unit-lightning-hit",
-        "type": "file",
-        "pitch": 0.968,
-        "volume": 0.78
-      },
-      {
-        "name": "ironroost:unit-lightning-hit",
-        "type": "file",
-        "pitch": 1,
-        "volume": 0.78
-      },
-      {
-        "name": "ironroost:unit-lightning-hit",
-        "type": "file",
-        "pitch": 1.036,
-        "volume": 0.78
-      }
-    ]
-  },
   "unit.slowness.shoot": {
     "sounds": [
       {
@@ -1036,28 +894,6 @@
         "type": "file",
         "pitch": 1.036,
         "volume": 0.62
-      }
-    ]
-  },
-  "unit.teleport.shoot": {
-    "sounds": [
-      {
-        "name": "ironroost:unit-teleport-shoot",
-        "type": "file",
-        "pitch": 0.968,
-        "volume": 0.72
-      },
-      {
-        "name": "ironroost:unit-teleport-shoot",
-        "type": "file",
-        "pitch": 1,
-        "volume": 0.72
-      },
-      {
-        "name": "ironroost:unit-teleport-shoot",
-        "type": "file",
-        "pitch": 1.036,
-        "volume": 0.72
       }
     ]
   },

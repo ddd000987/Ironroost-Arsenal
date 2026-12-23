@@ -144,12 +144,12 @@ class G04ReviewTest {
                 }
             }
         }
-        assertEquals(16, definitions, "one definition per gun, each on its own base item");
+        assertEquals(14, definitions, "one definition per gun, each on its own base item");
         assertEquals(new TreeSet<>(List.of("ironroost:lmg", "ironroost:pistol", "ironroost:rifle", "ironroost:shotgun",
                 "ironroost:sniper", "ironroost:smg", "ironroost:grenade", "ironroost:rocket-launcher",
                 // G07
-                "ironroost:knife", "ironroost:stim", "ironroost:flashbang", "ironroost:cluster-grenade",
-                "ironroost:airstrike", "ironroost:semtex", "ironroost:revolver", "ironroost:marksman-rifle")), guns,
+                "ironroost:stim", "ironroost:flashbang", "ironroost:cluster-grenade",
+                "ironroost:airstrike", "ironroost:revolver", "ironroost:marksman-rifle")), guns,
                 "every bundled gun, sniper, lmg, grenade and rocket launcher included, and G07's weapons");
         for (String t : textures) {
             String path = t.contains(":") ? t.replace(":", "/textures/") : "minecraft/textures/" + t;

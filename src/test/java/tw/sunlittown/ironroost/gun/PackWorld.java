@@ -16,6 +16,13 @@ import static org.mockito.Mockito.*;
 /** A {@link GunWorld} with the bundled guns and a {@code guns.resource-pack} section written before it starts. */
 final class PackWorld {
 
+    /** The rare vanilla events the bundled units play; {@code mirror_move} is only there for an owner's own units. */
+    static java.util.TreeSet<String> bundledFallbacks() {
+        java.util.TreeSet<String> rare = new java.util.TreeSet<>(tw.sunlittown.ironroost.gun.pack.PackBuilder.RARE_FALLBACKS);
+        rare.remove("minecraft:entity.illusioner.mirror_move");
+        return rare;
+    }
+
     static GunWorld start(Path dir, String... resourcePack) {
         return start(dir, false, resourcePack);
     }

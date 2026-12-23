@@ -120,7 +120,7 @@ platform modules (`mechanicscore-platforms`, 6,503 lines) and hooks (`mechanicsc
 | `weapon/info/WeaponConverter.java` | 134 | Skip | — | turns plain items that look like a weapon (same type, name, lore, enchantments or model data) into that weapon |
 | `weapon/info/WeaponInfoDisplay.java` | 353 | Port | G01 |  |
 | `weapon/info/WeaponItemSerializer.java` | 96 | Port | G01 |  |
-| `weapon/melee/MeleeHandler.java` | 211 | Rewrite | G07 | `MeleeSpec`, `GunFiring`; uses the shared damage and protection path; bundled `knife` |
+| `weapon/melee/MeleeHandler.java` | 211 | Rewrite | G07 | `MeleeSpec`, `GunFiring`; uses the shared damage and protection path; no bundled weapon uses it |
 | `weapon/placeholders/PAmmoAvailable.java` | 33 | Rewrite | G06 | into `IronroostExpansion` |
 | `weapon/placeholders/PAmmoLeft.java` | 29 | Rewrite | G06 | into `IronroostExpansion` |
 | `weapon/placeholders/PAmmoType.java` | 34 | Rewrite | G06 | into `IronroostExpansion` |
@@ -145,7 +145,7 @@ platform modules (`mechanicscore-platforms`, 6,503 lines) and hooks (`mechanicsc
 | `weapon/projectile/weaponprojectile/Projectile.java` | 182 | Port | G02 | bullet visuals use Display entities or particles instead of NMS fake entities |
 | `weapon/projectile/weaponprojectile/ProjectileSettings.java` | 341 | Port | G02 | bullet visuals use Display entities or particles instead of NMS fake entities |
 | `weapon/projectile/weaponprojectile/StickedData.java` | 61 | Rewrite | G07 | folded into `Explosive`'s stuck state |
-| `weapon/projectile/weaponprojectile/Sticky.java` | 75 | Port | G07 | `ThrowSpec` sticky throws; bundled `semtex` |
+| `weapon/projectile/weaponprojectile/Sticky.java` | 75 | Port | G07 | `ThrowSpec` sticky throws; no bundled weapon uses it |
 | `weapon/projectile/weaponprojectile/Through.java` | 100 | Port | G07 | bullets go through creatures (`ProjectileSpec`); bundled `marksman-rifle` |
 | `weapon/projectile/weaponprojectile/WeaponProjectile.java` | 527 | Port | G02 | bullet visuals use Display entities or particles instead of NMS fake entities |
 | `weapon/reload/ChainTask.java` | 64 | Port | G03 |  |
