@@ -348,9 +348,9 @@ public final class AmmoService {
 
     /**
      * Puts up to {@code maxItems} items of one kind from the player's inventory into a unit: as many as the player
-     * has, as asked, and as fit whole under the capacity, never part of an item. If {@code slot} is 0 or more, only
-     * that slot is used (and only if it really holds that kind). The items are taken first, then exactly their
-     * rounds are added.
+     * has, as asked, and as fit whole under the capacity, never part of an item. If {@code slot} is 0 or more (or
+     * {@link PlayerItems#CURSOR}), only that slot (or the cursor) is used, and only if it really holds that kind. The
+     * items are taken first, then exactly their rounds are added.
      */
     public Exchange depositInto(Player p, AmmoAccount acc, long capacity, AmmoRules r, AmmoItem a, long maxItems, int slot) {
         AmmoLedger.Outcome can = AmmoLedger.canDeposit(acc, a, capacity, r, catalog);
@@ -359,8 +359,9 @@ public final class AmmoService {
         }
         PlayerItems inv = platform.inventories();
         PlayerItems.ItemMatch match = PlayerItems.ItemMatch.of(a);
+        boolean oneSlot = slot >= 0 || slot == PlayerItems.CURSOR;
         int have;
-        if (slot >= 0) {
+        if (oneSlot) {
             PlayerItems.Stack s = inv.slot(p, slot);
             have = match.matches(s) ? s.amount() : 0;
         } else {
@@ -373,7 +374,7 @@ public final class AmmoService {
         if (want <= 0) {
             return Exchange.of(AmmoLedger.Outcome.FULL);
         }
-        int taken = slot >= 0 ? inv.takeSlot(p, slot, want) : inv.take(p, match, want);
+        int taken = oneSlot ? inv.takeSlot(p, slot, want) : inv.take(p, match, want);
         if (taken <= 0) {
             return Exchange.of(AmmoLedger.Outcome.NONE);
         }
@@ -485,7 +486,8 @@ public final class AmmoService {
 
     /**
      * Puts up to {@code maxItems} of one kind from the player's inventory into the turret. If {@code slot}
-     * is 0 or more, only that slot is used. Tells the player what happened. Returns the items put in.
+     * is 0 or more (or {@link PlayerItems#CURSOR}), only that slot is used. Tells the player what happened. Returns the
+     * items put in.
      */
     public int deposit(Player p, Turret t, AmmoItem a, int maxItems, int slot) {
         TurretType type = types.get(t.typeId());

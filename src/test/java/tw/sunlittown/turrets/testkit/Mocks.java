@@ -140,7 +140,7 @@ public final class Mocks {
             "ironroost.turret.use", "ironroost.turret.place", "ironroost.turret.place.all",
             "ironroost.turret.command.help", "ironroost.turret.command.types", "ironroost.turret.command.list",
             "ironroost.turret.command.info", "ironroost.turret.command.trust", "ironroost.turret.command.untrust",
-            "ironroost.turret.command.trusted", "ironroost.turret.upgrade", "ironroost.turret.repair",
+            "ironroost.turret.command.trusted", "ironroost.turret.shop.all", "ironroost.turret.upgrade", "ironroost.turret.repair",
             "ironroost.drone.use", "ironroost.drone.type.all", "ironroost.drone.target.players", "ironroost.drone.shop.all",
             "ironroost.drone.upgrade", "ironroost.drone.repair",
             "ironroost.gun.use", "ironroost.gun.type.all", "ironroost.gun.command.list",
@@ -157,7 +157,7 @@ public final class Mocks {
         TestPlayer t = player(platform, name);
         t.with("ironroost.admin", "ironroost.turret.command.give", "ironroost.turret.command.tp",
                 "ironroost.turret.command.remove", "ironroost.turret.command.reload", "ironroost.turret.command.list.others",
-                "ironroost.turret.command.giveammo", "ironroost.turret.command.setlevel", "ironroost.turret.command.setammo",
+                "ironroost.turret.command.giveammo", "ironroost.turret.command.setlevel", "ironroost.turret.command.setammo", "ironroost.turret.command.sethealth", "ironroost.turret.command.pardon",
                 "ironroost.turret.ammo.infinite.toggle", "ironroost.drone.command.unlock", "ironroost.drone.command.controller",
                 "ironroost.drone.command.setlevel", "ironroost.drone.command.group", "ironroost.drone.command.list.others",
                 "ironroost.drone.command.prune", "ironroost.drone.bypass.limit", "ironroost.gun.command.give");

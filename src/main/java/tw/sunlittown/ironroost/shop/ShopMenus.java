@@ -1,0 +1,191 @@
+package tw.sunlittown.ironroost.shop;
+
+import net.kyori.adventure.text.Component;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import tw.sunlittown.ironroost.drone.DroneMenus;
+import tw.sunlittown.ironroost.drone.DronesCore;
+import tw.sunlittown.ironroost.gun.GunMenus;
+import tw.sunlittown.ironroost.gun.GunsCore;
+import tw.sunlittown.turrets.TurretsCore;
+import tw.sunlittown.turrets.config.Lang;
+import tw.sunlittown.turrets.menu.Button;
+import tw.sunlittown.turrets.menu.ButtonSpec;
+import tw.sunlittown.turrets.menu.MenuClick;
+import tw.sunlittown.turrets.menu.MenuSession;
+import tw.sunlittown.turrets.menu.Menus;
+import tw.sunlittown.turrets.type.TurretType;
+import tw.sunlittown.turrets.upgrade.Cost;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * The one shop: four tabs (guns, turrets, drones, ammo), each a page of its own with the same tab buttons. This class
+ * owns the tab buttons, the turret page and the home page's shop button; the other pages' contents are built by
+ * {@link GunMenus} and {@link DroneMenus}. The tab of a feature that is switched off is hidden.
+ */
+public final class ShopMenus {
+
+    /** The turret page. */
+    public static final String TURRETS = "turret-shop";
+
+    public enum Tab {
+        GUNS(GunMenus.GUNS),
+        TURRETS(ShopMenus.TURRETS),
+        DRONES(DroneMenus.SHOP),
+        AMMO(GunMenus.AMMO);
+
+        private final String page;
+
+        Tab(String page) {
+            this.page = page;
+        }
+
+        public String page() {
+            return page;
+        }
+
+        /** The word {@code /ir shop} takes for it, also the end of its button id. */
+        public String key() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+
+        /** The tab named by a command argument, or null. */
+        public static Tab parse(String word) {
+            for (Tab t : values()) {
+                if (t.key().equalsIgnoreCase(word)) {
+                    return t;
+                }
+            }
+            return null;
+        }
+    }
+
+    private final TurretsCore turrets;
+    private final DronesCore drones;
+    private final GunsCore guns;
+    private final TurretShop turretShop;
+    private boolean registered;
+
+    public ShopMenus(TurretsCore turrets, DronesCore drones, GunsCore guns, TurretShop turretShop) {
+        this.turrets = turrets;
+        this.drones = drones;
+        this.guns = guns;
+        this.turretShop = turretShop;
+    }
+
+    /** Puts the shop's buttons into the menu system (once). */
+    public void register() {
+        if (registered) {
+            return;
+        }
+        registered = true;
+        Menus m = turrets.menus();
+        for (Tab page : Tab.values()) {
+            for (Tab tab : Tab.values()) {
+                m.register(page.page(), "tab-" + tab.key(), (s, spec) -> tabButton(s, spec, tab));
+            }
+        }
+        m.registerList(TURRETS, "entries", this::turretEntries);
+        m.register(TURRETS, "back", (s, spec) -> link(s, spec, GunMenus.HOME));
+        m.register(TURRETS, "prev", (s, spec) -> page(s, spec, -1));
+        m.register(TURRETS, "next", (s, spec) -> page(s, spec, 1));
+        m.register(DroneMenus.HOME, "shop", this::homeButton);
+    }
+
+    public boolean visible(Tab tab) {
+        return switch (tab) {
+            case GUNS -> guns.settings().enabled();
+            case DRONES -> drones.settings().enabled();
+            default -> true;
+        };
+    }
+
+    /** Opens the shop on {@code tab}, or on the first visible tab when it is null or hidden. */
+    public void open(Player p, Tab tab) {
+        register();
+        Tab shown = tab != null && visible(tab) ? tab : null;
+        for (Tab t : Tab.values()) {
+            if (shown == null && visible(t)) {
+                shown = t;
+            }
+        }
+        turrets.menus().open(p, null, shown.page(), 0, null);
+    }
+
+    private Button homeButton(MenuSession s, ButtonSpec spec) {
+        ItemStack icon = s.icon(spec, "all");
+        return new Button() {
+            public ItemStack icon() { return icon; }
+            public void click(MenuClick c) { open(c.player(), null); }
+        };
+    }
+
+    private Button tabButton(MenuSession s, ButtonSpec spec, Tab tab) {
+        if (!visible(tab)) {
+            return null;
+        }
+        String state = spec.page().equals(tab.page()) ? "on" : null;
+        String key = "menu.shop-tabs." + tab.key();
+        ItemStack icon = s.menus().icons().icon(spec.material(state), s.lang().item(key + ".name"),
+                s.lang().itemList(key + ".lore"), spec.glow(state));
+        return new Button() {
+            public ItemStack icon() { return icon; }
+            public void click(MenuClick c) { s.open(tab.page(), (String) null); }
+        };
+    }
+
+    private static Button link(MenuSession s, ButtonSpec spec, String page) {
+        ItemStack icon = s.icon(spec, null);
+        return new Button() {
+            public ItemStack icon() { return icon; }
+            public void click(MenuClick c) { s.open(page, (String) null); }
+        };
+    }
+
+    private static Button page(MenuSession s, ButtonSpec spec, int dir) {
+        int to = s.pageIndex() + dir;
+        if (to < 0 || to >= s.pages()) {
+            return null;
+        }
+        ItemStack icon = s.icon(spec, null, "page", to + 1, "pages", s.pages());
+        return new Button() {
+            public ItemStack icon() { return icon; }
+            public void click(MenuClick c) { s.open(spec.page(), to); }
+        };
+    }
+
+    private List<Button> turretEntries(MenuSession s, ButtonSpec spec) {
+        List<Button> out = new ArrayList<>();
+        Player viewer = s.viewer();
+        for (Map.Entry<String, List<Cost>> e : turretShop.offers().entrySet()) {
+            TurretType type = turrets.types().get(e.getKey());
+            if (type == null || !TurretShop.mayBuy(viewer, type.id())) {
+                continue;
+            }
+            TurretShop.Answer denied = turretShop.denial(viewer, type);
+            String state = denied == null ? null : "denied";
+            List<Component> extra = new ArrayList<>(turretShop.describe(viewer, e.getValue()));
+            if (denied != null) {
+                extra.add(Lang.noItalic(turrets.lang().get("turret-shop." + denied.key(), denied.placeholders())));
+            }
+            ItemStack icon = s.icon(spec, state, type.block(), extra, "type", Lang.typeLabel(type),
+                    "max_level", type.maxLevel());
+            String id = type.id();
+            out.add(new Button() {
+                public ItemStack icon() { return icon; }
+                public void click(MenuClick c) {
+                    turretShop.tell(c.player(), turretShop.buy(c.player(), id));
+                    s.open(TURRETS, s.pageIndex());
+                }
+            });
+        }
+        if (out.isEmpty()) {
+            out.add(Button.display(s.icon(spec, "none")));
+        }
+        return out;
+    }
+}

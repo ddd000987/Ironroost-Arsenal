@@ -115,12 +115,16 @@ No audio was extracted from the game.
 | `assets/ironroost/models/item/drone/teleport.json` | Ironroost contributors, units.py |
 | `assets/ironroost/models/item/turret/burst.json` | Ironroost contributors, units.py |
 | `assets/ironroost/models/item/turret/burst_base.json` | Ironroost contributors, units.py |
+| `assets/ironroost/models/item/turret/burst_shell.json` | Ironroost contributors, units.py |
 | `assets/ironroost/models/item/turret/healing.json` | Ironroost contributors, units.py |
 | `assets/ironroost/models/item/turret/healing_base.json` | Ironroost contributors, units.py |
+| `assets/ironroost/models/item/turret/healing_shell.json` | Ironroost contributors, units.py |
 | `assets/ironroost/models/item/turret/siege.json` | Ironroost contributors, units.py |
 | `assets/ironroost/models/item/turret/siege_base.json` | Ironroost contributors, units.py |
+| `assets/ironroost/models/item/turret/siege_shell.json` | Ironroost contributors, units.py |
 | `assets/ironroost/models/item/turret/slowness.json` | Ironroost contributors, units.py |
 | `assets/ironroost/models/item/turret/slowness_base.json` | Ironroost contributors, units.py |
+| `assets/ironroost/models/item/turret/slowness_shell.json` | Ironroost contributors, units.py |
 | `assets/ironroost/sounds/beam.ogg` | Ironroost sound design (OpenAI Sound and original editing) |
 | `assets/ironroost/sounds/dry.ogg` | Ironroost sound design (OpenAI Sound and original editing) |
 | `assets/ironroost/sounds/jet.ogg` | Ironroost sound design (OpenAI Sound and original editing) |

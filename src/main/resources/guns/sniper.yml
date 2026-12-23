@@ -1,12 +1,12 @@
 # Sniper rifle (Ironroost, bundled). Numbers from WeaponMechanics' AX-50 (MIT, see NOTICE). The name and the line of
 # description come from the language file (gun-types.sniper); set display-name and item.lore here to use your own.
-config-version: 2
+config-version: 3
 item:
   material: diamond_hoe   # what players without the resource pack see (each gun its own, so they can be told apart)
   model: sniper       # model id in Ironroost's resource pack; "" = no model
 shoot:
   trigger: right-click
-  deny-when: [swimming, sprinting]
+  deny-when: [swimming]
   mode: semi
   modes: [semi]
   delay-between-shots: 20     # ticks at least between shots
@@ -20,6 +20,7 @@ shoot:
     sneaking: 0.5
     zooming: 0.25             # very accurate through the scope
     in-midair: 1.5
+    sprinting: 1.5
   recoil:                     # how a shot kicks the view (degrees; x = right, y = up)
     mean-x: 0.0
     mean-y: 4.0

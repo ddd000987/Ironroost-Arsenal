@@ -14,6 +14,7 @@ import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.HumanEntity;
+import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -23,7 +24,6 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.components.CustomModelDataComponent;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -49,18 +49,20 @@ final class BukkitVisuals implements EntityActions, Visuals {
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
     private final JavaPlugin plugin;
-    private final NamespacedKey headKey;
-    private final Map<UUID, UUID> heads = new ConcurrentHashMap<>();
+    /** Holds the head and base entities (and the floating texts). */
+    private final TurretEntities entities;
     private final Map<UUID, HeadStyle> headStyles = new ConcurrentHashMap<>();
-    /** The part of a bundled head that stands on the block and only turns sideways. */
-    private final Map<UUID, UUID> bases = new ConcurrentHashMap<>();
     private final Map<UUID, Float> baseYaws = new ConcurrentHashMap<>();
     private final Set<UUID> temporary = ConcurrentHashMap.newKeySet();
     private final Set<String> warned = ConcurrentHashMap.newKeySet();
 
     BukkitVisuals(JavaPlugin plugin) {
+        this(plugin, new TurretEntities(plugin));
+    }
+
+    BukkitVisuals(JavaPlugin plugin, TurretEntities entities) {
         this.plugin = plugin;
-        this.headKey = new NamespacedKey(plugin, "turret_head");
+        this.entities = entities;
     }
 
     private void warnOnce(String key, String message) {
@@ -425,14 +427,13 @@ final class BukkitVisuals implements EntityActions, Visuals {
         }, style.lifetimeTicks() + 1L);
     }
 
-    /** The bundled heads (custom model data) that have a base in the pack, under the same name with {@code _base}. */
-    static final Set<String> HEADS_WITH_BASE = Set.of("ironroost:turret/burst", "ironroost:turret/siege",
-            "ironroost:turret/healing", "ironroost:turret/slowness");
+    private static final TurretEntities.Part[] HEAD_PARTS = {TurretEntities.Part.HEAD, TurretEntities.Part.BASE,
+            TurretEntities.Part.SHELL, TurretEntities.Part.CLICK};
     static final String BASE_ITEM = "BLUE_ICE";
     /**
-     * Players without the pack would see the base's plain item, so it is shown this small and this far down (both as
-     * shares of the head's scale), inside the turret's own block. The base models undo both
-     * (build-support/gun-assets/units.py).
+     * Players without the pack would see the plain item of the base and the shell, so they are shown this small and this
+     * far down (both as shares of the head's scale), inside the turret's own block. Their models undo both
+     * (build-support/gun-assets/turrets.py).
      */
     static final float BASE_SCALE = 0.25f;
     static final float BASE_DROP = 1.2f;
@@ -440,18 +441,23 @@ final class BukkitVisuals implements EntityActions, Visuals {
     static final float BASE_MIN_TURN = 0.5f;
 
     private ItemDisplay headEntity(UUID turret) {
-        return display(heads.get(turret));
+        return entities.usable(turret, TurretEntities.Part.HEAD, ItemDisplay.class);
     }
 
-    private static ItemDisplay display(UUID id) {
-        Entity e = id == null ? null : Bukkit.getEntity(id);
-        return e instanceof ItemDisplay d && d.isValid() ? d : null;
+    /** The box that takes clicks on the upper half of a large turret: its side and height, on top of the block. */
+    static final float CLICK_SIDE = 1f;
+    static final float CLICK_HEIGHT = 1.1f;
+
+    private ItemDisplay baseEntity(UUID turret) {
+        return entities.usable(turret, TurretEntities.Part.BASE, ItemDisplay.class);
     }
 
     @Override
     public void head(UUID turret, BlockPos pos, HeadStyle style) {
         if (headEntity(turret) != null && style.equals(headStyles.get(turret))
-                && (!hasBase(style) || display(bases.get(turret)) != null)) {
+                && (!hasBase(style) || baseEntity(turret) != null)
+                && (!style.large() || (entities.usable(turret, TurretEntities.Part.SHELL, ItemDisplay.class) != null
+                        && entities.usable(turret, TurretEntities.Part.CLICK, Interaction.class) != null))) {
             return;
         }
         removeHead(turret);
@@ -460,41 +466,66 @@ final class BukkitVisuals implements EntityActions, Visuals {
             return;
         }
         Location at = new Location(w, pos.x() + 0.5, pos.y() + style.height(), pos.z() + 0.5);
-        showHead(turret, at, style, item(style.item(), style.itemModel(), style.customModelData()),
-                hasBase(style) ? item(BASE_ITEM, "", style.customModelData() + "_base") : null);
+        showHead(turret, pos, at, style, item(style.item(), style.itemModel(), style.customModelData()),
+                hasBase(style) ? item(BASE_ITEM, "", style.customModelData() + "_base") : null,
+                style.large() ? item(BASE_ITEM, "", style.customModelData() + "_shell") : null);
     }
 
-    void showHead(UUID turret, Location at, HeadStyle style, ItemStack stack, ItemStack baseStack) {
+    void showHead(UUID turret, BlockPos pos, Location at, HeadStyle style, ItemStack stack, ItemStack baseStack,
+                  ItemStack shellStack) {
         World w = at.getWorld();
+        removeHead(turret);
         ItemDisplay made = w.spawn(at, ItemDisplay.class, d -> {
             d.setPersistent(false);
             d.setItemStack(stack);
             d.setBillboard(Display.Billboard.FIXED);
-            d.getPersistentDataContainer().set(headKey, PersistentDataType.STRING, turret.toString());
+            entities.mark(d, turret, TurretEntities.Part.HEAD);
             d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(),
                     new Vector3f(style.scale()), new Quaternionf()));
         });
-        heads.put(turret, made.getUniqueId());
+        entities.track(turret, pos, TurretEntities.Part.HEAD, made);
         headStyles.put(turret, style);
         if (baseStack != null) {
-            ItemDisplay base = w.spawn(at, ItemDisplay.class, d -> {
-                d.setPersistent(false);
-                d.setItemStack(baseStack);
-                d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
-                d.setBillboard(Display.Billboard.FIXED);
-                d.getPersistentDataContainer().set(headKey, PersistentDataType.STRING, turret.toString());
-                d.setTransformation(baseTransformation(0f, style.scale()));
-            });
-            bases.put(turret, base.getUniqueId());
+            standing(turret, pos, at, style, baseStack, TurretEntities.Part.BASE);
             baseYaws.put(turret, 0f);
         }
+        if (shellStack != null) {
+            standing(turret, pos, at, style, shellStack, TurretEntities.Part.SHELL);
+            Location top = new Location(w, pos.x() + 0.5, pos.y() + 1.0, pos.z() + 0.5);
+            Interaction click = w.spawn(top, Interaction.class, i -> {
+                i.setPersistent(false);
+                i.setInteractionWidth(CLICK_SIDE);
+                i.setInteractionHeight(CLICK_HEIGHT);
+                i.setResponsive(true);
+                entities.mark(i, turret, TurretEntities.Part.CLICK);
+            });
+            entities.track(turret, pos, TurretEntities.Part.CLICK, click);
+        }
+    }
+
+    /** A part that doesn't tilt. It is lit like the head: its entity is above the block, only its model is lower. */
+    private void standing(UUID turret, BlockPos pos, Location at, HeadStyle style, ItemStack stack, TurretEntities.Part part) {
+        ItemDisplay made = at.getWorld().spawn(at, ItemDisplay.class, d -> {
+            d.setPersistent(false);
+            d.setItemStack(stack);
+            d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
+            d.setBillboard(Display.Billboard.FIXED);
+            entities.mark(d, turret, part);
+            d.setTransformation(baseTransformation(0f, style.scale()));
+        });
+        entities.track(turret, pos, part, made);
+    }
+
+    @Override
+    public UUID turretOf(Entity entity) {
+        return entities.turretOf(entity);
     }
 
     /** True for a bundled head whose base's plain item ends up inside the turret's block, where nobody sees it. */
     static boolean hasBase(HeadStyle style) {
         double at = style.height() - BASE_DROP * style.scale();
         return (style.itemModel() == null || style.itemModel().isBlank())
-                && HEADS_WITH_BASE.contains(style.customModelData()) && at >= 0.1 && at <= 0.9;
+                && HeadStyle.BUNDLED.contains(style.customModelData()) && at >= 0.1 && at <= 0.9;
     }
 
     static Transformation baseTransformation(float yaw, float scale) {
@@ -507,7 +538,7 @@ final class BukkitVisuals implements EntityActions, Visuals {
         if (before != null && Math.abs(yaw - before) < BASE_MIN_TURN) {
             return; // recoil and shots at a target that stands still don't move it
         }
-        ItemDisplay base = display(bases.get(turret));
+        ItemDisplay base = baseEntity(turret);
         if (base == null) {
             return;
         }
@@ -546,24 +577,27 @@ final class BukkitVisuals implements EntityActions, Visuals {
 
     @Override
     public void removeHead(UUID turret) {
-        ItemDisplay d = headEntity(turret);
-        ItemDisplay base = display(bases.remove(turret));
-        baseYaws.remove(turret);
-        if (base != null) {
-            base.remove();
-        }
-        heads.remove(turret);
+        entities.remove(turret, HEAD_PARTS);
         headStyles.remove(turret);
-        if (d != null) {
-            d.remove();
-        }
+        baseYaws.remove(turret);
+    }
+
+    @Override
+    public void forgetTurret(UUID turret, BlockPos pos) {
+        removeHead(turret);
+        entities.forget(turret, pos);
+    }
+
+    @Override
+    public void tidy(UUID turret, BlockPos pos) {
+        entities.reconcile(turret, pos);
     }
 
     @Override
     public void removeAllHeads() {
-        for (UUID turret : Set.copyOf(heads.keySet())) {
-            removeHead(turret);
-        }
+        entities.removeAll(HEAD_PARTS);
+        headStyles.clear();
+        baseYaws.clear();
         for (UUID id : Set.copyOf(temporary)) {
             Entity e = Bukkit.getEntity(id);
             if (e != null) {

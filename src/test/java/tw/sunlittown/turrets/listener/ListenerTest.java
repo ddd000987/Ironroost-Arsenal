@@ -12,6 +12,9 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.DragType;
+import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -27,6 +30,7 @@ import tw.sunlittown.turrets.menu.MenuView;
 import tw.sunlittown.turrets.menu.Menus;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Turret;
+import tw.sunlittown.turrets.testkit.MenuEvents;
 import tw.sunlittown.turrets.testkit.Mocks;
 import tw.sunlittown.turrets.testkit.TestCore;
 
@@ -209,6 +213,43 @@ class ListenerTest {
     }
 
     @Test
+    void aLargeTurretNeedsAnOpenBlockAbove() {
+        t.platform.putBlock(TestCore.pos(10, 65, 10), "STONE");
+        assertTrue(placeTurret(bob, at).isCancelled());
+        assertEquals(t.msg("place.no-room"), bob.lastMessage());
+        assertNull(t.core.turrets().at(at));
+        t.platform.setAir(TestCore.pos(10, 65, 10));
+        assertFalse(placeTurret(bob, at).isCancelled());
+        t.platform.putBlock(TestCore.pos(10, 65, 10), "STONE"); // built over later: the turret stays
+        t.core.heads().upkeep();
+        assertNotNull(t.core.turrets().at(at));
+    }
+
+    @Test
+    void clicksOnTheUpperHalfCountAsClicksOnTheTurret() {
+        placeTurret(bob, at);
+        Turret turret = t.core.turrets().at(at);
+        var upper = mock(org.bukkit.entity.Interaction.class);
+        t.platform.visuals.upperHalves.put(upper, turret.id());
+
+        var off = new org.bukkit.event.player.PlayerInteractEntityEvent(bob.player, upper, EquipmentSlot.OFF_HAND);
+        t.listener.onInteractUpperHalf(off);
+        assertTrue(off.isCancelled());
+        assertNull(t.platform.openMenus.get(bob.player), "one click opens it once");
+        t.listener.onInteractUpperHalf(new org.bukkit.event.player.PlayerInteractEntityEvent(bob.player, upper, EquipmentSlot.HAND));
+        assertEquals(Menus.MAIN, t.platform.openMenus.get(bob.player).page());
+
+        Mocks.TestPlayer eve = Mocks.player(t.platform, "Eve");
+        t.listener.onInteractUpperHalf(new org.bukkit.event.player.PlayerInteractEntityEvent(eve.player, upper, EquipmentSlot.HAND));
+        assertNull(t.platform.openMenus.get(eve.player));
+
+        var other = new org.bukkit.event.player.PlayerInteractEntityEvent(bob.player,
+                mock(org.bukkit.entity.Interaction.class), EquipmentSlot.HAND);
+        t.listener.onInteractUpperHalf(other);
+        assertFalse(other.isCancelled(), "another plugin's entity");
+    }
+
+    @Test
     void rightClickOpensTheMenuForTheOwnerOnly() {
         placeTurret(bob, at);
         PlayerInteractEvent e = rightClick(bob, at, EquipmentSlot.HAND);
@@ -251,6 +292,170 @@ class ListenerTest {
         when(click.getRawSlot()).thenReturn(22); // close button
         t.listener.onMenuClick(click);
         verify(click).setCancelled(true);
+        assertNull(t.platform.openMenus.get(bob.player));
+    }
+
+    // ------------------------------------------------------------------ the ammo bay
+
+    static final int BAY = 9;
+
+    /** Bob's turret (32 free rounds of 256) with its ammo page open. */
+    private Turret openBay() {
+        placeTurret(bob, at);
+        Turret turret = t.core.turrets().at(at);
+        t.core.menus().open(bob.player, turret, "ammo");
+        return turret;
+    }
+
+    private MenuEvents events() {
+        return new MenuEvents(t.platform, t.listener, bob);
+    }
+
+    private int arrows() {
+        return t.platform.carried(bob.player, "ARROW", null);
+    }
+
+    @Test
+    void theCursorPutsAmmoIntoTheBay() {
+        Turret turret = openBay();
+        assertNull(events().view().at(BAY), "nothing stored, so the bay is empty");
+        assertTrue(events().view().isBay(BAY));
+        assertFalse(events().view().isBay(4));
+        t.platform.putCursor(bob.player, "ARROW", null, 20);
+        assertTrue(events().click(BAY + 5, ClickType.RIGHT), "cancelled: the menu never holds real items");
+        assertEquals(33, turret.ammo(), "right click puts in one");
+        assertEquals(19, t.platform.onCursor(bob.player));
+        assertTrue(events().click(BAY, ClickType.LEFT), "a click on a stored stack puts the cursor in too");
+        assertEquals(52, turret.ammo(), "left click puts in the rest");
+        assertEquals(0, t.platform.onCursor(bob.player));
+        assertEquals(20, turret.ammoAccount().get("arrow"));
+        assertEquals(20, t.platform.iconAmounts.get(events().view().at(BAY).icon()));
+    }
+
+    @Test
+    void onlyWhatFitsGoesInAndTheRestStaysOnTheCursor() {
+        Turret turret = openBay();
+        t.core.ammo().setByCommand(turret, 250);
+        t.platform.putCursor(bob.player, "ARROW", null, 10);
+        events().click(BAY, ClickType.LEFT);
+        assertEquals(256, turret.ammo());
+        assertEquals(4, t.platform.onCursor(bob.player));
+        assertEquals(t.msg("ammo.full", "max", 256), bob.lastMessage());
+        events().click(BAY, ClickType.RIGHT);
+        assertEquals(4, t.platform.onCursor(bob.player));
+        assertEquals(256, turret.ammo());
+    }
+
+    @Test
+    void otherItemsOnTheCursorStayThere() {
+        Turret turret = openBay();
+        t.platform.putCursor(bob.player, "DIRT", null, 7);
+        events().click(BAY, ClickType.LEFT);
+        assertEquals(t.msg("ammo.not-accepted"), bob.lastMessage());
+        events().click(BAY, ClickType.RIGHT);
+        t.platform.putCursor(bob.player, "IRON_NUGGET", null, 7); // the custom ammo's material without its mark
+        events().click(BAY, ClickType.LEFT);
+        assertEquals(7, t.platform.onCursor(bob.player));
+        assertEquals(32, turret.ammo());
+    }
+
+    @Test
+    void aCursorThatChangedMeanwhileGivesOnlyWhatIsReallyThere() {
+        Turret turret = openBay();
+        events().click(BAY, ClickType.LEFT); // nothing on the cursor any more, and nothing stored to take
+        assertEquals(32, turret.ammo());
+        t.platform.putCursor(bob.player, "ARROW", null, 8);
+        events().drag(DragType.EVEN, BAY, BAY + 1);
+        t.platform.cursors.clear(); // put down again before the drag's next tick
+        t.platform.putItem(bob.player, 0, "ARROW", null, 8);
+        t.platform.runNextTick();
+        assertEquals(32, turret.ammo());
+        assertEquals(8, arrows());
+        assertTrue(bob.received.isEmpty());
+    }
+
+    @Test
+    void draggingOverTheBayPutsTheCursorInAfterTheEvent() {
+        Turret turret = openBay();
+        t.platform.putCursor(bob.player, "ARROW", null, 20);
+        assertTrue(events().drag(DragType.SINGLE, BAY + 3, BAY + 4), "right button: the stack, not one a slot");
+        assertEquals(20, t.platform.onCursor(bob.player), "nothing is taken while the server may still undo it");
+        t.platform.runNextTick();
+        assertEquals(0, t.platform.onCursor(bob.player));
+        t.platform.putCursor(bob.player, "ARROW", null, 3);
+        assertTrue(events().drag(DragType.EVEN, BAY, BAY + 1, 90));
+        t.platform.runNextTick();
+        assertEquals(0, t.platform.onCursor(bob.player));
+        assertEquals(55, turret.ammo());
+
+        t.platform.putCursor(bob.player, "ARROW", null, 5);
+        assertTrue(events().drag(DragType.EVEN, 0, 1), "menu slots outside the bay: refused");
+        assertFalse(events().drag(DragType.EVEN, 54, 55), "only the player's own inventory: theirs to do");
+        t.platform.runNextTick();
+        assertEquals(5, t.platform.onCursor(bob.player));
+        assertEquals(55, turret.ammo());
+    }
+
+    @Test
+    void shiftClickingInYourInventoryPutsThatStackIn() {
+        Turret turret = openBay();
+        t.platform.putItem(bob.player, 3, "ARROW", null, 20);
+        t.platform.putItem(bob.player, 4, "ARROW", null, 30);
+        t.platform.putItem(bob.player, 5, "DIRT", null, 30);
+        assertTrue(events().clickOwn(3, ClickType.SHIFT_LEFT));
+        assertEquals(52, turret.ammo(), "that stack only");
+        assertEquals(30, arrows());
+        assertTrue(events().clickOwn(5, ClickType.SHIFT_RIGHT));
+        assertEquals(t.msg("ammo.not-accepted"), bob.lastMessage());
+        assertEquals(30, t.platform.carried(bob.player, "DIRT", null));
+        t.edit("config.yml", "click-inventory-to-deposit: true", "click-inventory-to-deposit: false");
+        assertTrue(events().clickOwn(4, ClickType.SHIFT_LEFT), "still cancelled");
+        assertEquals(30, arrows());
+        assertEquals(52, turret.ammo());
+    }
+
+    @Test
+    void onlyPlainClicksInYourOwnInventoryGoThrough() {
+        Turret turret = openBay();
+        t.core.ammo().deposit(bob.player, turret, t.core.ammo().catalog().get("arrow"), 0, -1);
+        t.platform.putItem(bob.player, 0, "ARROW", null, 10);
+        t.platform.putItem(bob.player, 1, "ARROW", null, 10);
+        t.core.ammo().deposit(bob.player, turret, t.core.ammo().catalog().get("arrow"), 10, 0);
+        t.core.menus().open(bob.player, turret, "ammo");
+        t.platform.putCursor(bob.player, "ARROW", null, 4);
+
+        assertFalse(events().clickOwn(1, ClickType.LEFT));
+        assertFalse(events().clickOwn(1, ClickType.RIGHT));
+        assertTrue(events().clickOwn(1, ClickType.LEFT, InventoryAction.COLLECT_TO_CURSOR));
+        for (ClickType type : List.of(ClickType.DOUBLE_CLICK, ClickType.NUMBER_KEY, ClickType.SWAP_OFFHAND, ClickType.DROP,
+                ClickType.CONTROL_DROP, ClickType.MIDDLE, ClickType.CREATIVE, ClickType.UNKNOWN)) {
+            assertTrue(events().clickOwn(1, type), type + " in the inventory");
+            assertTrue(events().click(BAY, type), type + " on the bay");
+            assertTrue(events().click(51, type), type + " on a button");
+        }
+        t.platform.cursors.clear();
+        for (ClickType type : List.of(ClickType.DOUBLE_CLICK, ClickType.NUMBER_KEY, ClickType.SWAP_OFFHAND, ClickType.DROP)) {
+            assertTrue(events().click(BAY, type), type + " on a stored stack");
+        }
+        assertEquals(42, turret.ammo(), "none of them moved anything");
+        assertEquals(10, arrows());
+        assertTrue(bob.received.isEmpty());
+
+        t.core.menus().open(bob.player, turret, "main");
+        assertTrue(events().clickOwn(1, ClickType.LEFT), "other pages keep cancelling everything");
+        assertTrue(events().drag(DragType.EVEN, 60, 61));
+    }
+
+    @Test
+    void aTurretGoneWhileTheBayIsOpenTakesNothing() {
+        Turret turret = openBay();
+        MenuView open = events().view();
+        t.core.service().pickUp(bob.player, turret);
+        t.platform.openMenus.put(bob.player, open);
+        t.platform.putCursor(bob.player, "ARROW", null, 4);
+        events().click(BAY, ClickType.LEFT);
+        assertEquals(4, t.platform.onCursor(bob.player));
+        assertEquals(t.msg("menu.turret-gone"), bob.lastMessage());
         assertNull(t.platform.openMenus.get(bob.player));
     }
 

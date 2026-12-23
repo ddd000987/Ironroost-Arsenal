@@ -1,13 +1,18 @@
 package tw.sunlittown.ironroost.drone;
 
 import org.bukkit.entity.Zombie;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.DragType;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import tw.sunlittown.turrets.listener.TurretListener;
+import tw.sunlittown.turrets.menu.MenuView;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.platform.PlayerItems;
 import tw.sunlittown.turrets.testkit.FakePlatform;
+import tw.sunlittown.turrets.testkit.MenuEvents;
 import tw.sunlittown.turrets.testkit.Mocks;
 import tw.sunlittown.turrets.testkit.TestCore;
 
@@ -49,6 +54,12 @@ class AmmoConservationSequenceTest {
     @MethodSource("seeds")
     void theRoundsAPlayerOwnsAreNeverCreated(long seed) {
         new Run(dir.resolve("s" + seed), seed).go(100);
+    }
+
+    @ParameterizedTest
+    @MethodSource("seeds")
+    void theAmmoBaysNeverCreateOrLoseAmmo(long seed) {
+        new Run(dir.resolve("bay" + seed), seed).bays(150);
     }
 
     /** One random sequence. */
@@ -114,6 +125,121 @@ class AmmoConservationSequenceTest {
                 owned = now;
             }
             w.core.stop();
+        }
+
+        /** Random clicks, drags and shift-clicks on the turret's and the drone's bay: the count never changes. */
+        void bays(int count) {
+            put(12);
+            sweep();
+            MenuEvents menu = new MenuEvents(w.platform, new TurretListener(w.core.turrets()), p);
+            long owned = owned();
+            for (int i = 0; i < count; i++) {
+                String before = parts();
+                long given = externallyGiven;
+                long beforeBoxes = boxes() + w.platform.onCursor(p.player);
+                String step = bayStep(menu);
+                if (externallyGiven != given) {
+                    owned += (boxes() + w.platform.onCursor(p.player) - beforeBoxes) * ROUNDS_PER_BOX;
+                }
+                steps.add(step + "   [" + before + " -> " + parts() + "]");
+                w.platform.runNextTick();
+                for (int t = 0; t < 3; t++) {
+                    w.tick();
+                }
+                sweep();
+                long now = owned() + (long) w.platform.onCursor(p.player) * ROUNDS_PER_BOX;
+                check(now == owned, step + " changed the count by " + (now - owned));
+                owned = now;
+            }
+            w.core.stop();
+        }
+
+        private String bayStep(MenuEvents menu) {
+            int op = random.nextInt(12);
+            if (menu.view() == null || op == 0) {
+                if (random.nextBoolean() && turret() != null) {
+                    w.core.turrets().menus().open(p.player, turret(), "ammo");
+                    return "open the turret's bay";
+                }
+                w.drones().menus().openDrone(p.player, "machine_gun");
+                menu.click(14, ClickType.LEFT);
+                return "open the drone's bay";
+            }
+            String page = menu.view().page();
+            int bay = 9 + random.nextInt(2);
+            int slot = random.nextInt(2);
+            // most of the time something is on the cursor, as after picking it up in the inventory
+            String took = op >= 2 && op <= 6 && random.nextInt(3) > 0 ? pickUp() : "";
+            switch (op) {
+                case 1 -> {
+                    if (w.platform.onCursor(p.player) > 0) {
+                        int n = w.platform.onCursor(p.player);
+                        w.platform.cursors.remove(p.id);
+                        put(n);
+                        return page + ": put the cursor down";
+                    }
+                    if (boxes() < 200) {
+                        put(1 + random.nextInt(4));
+                        externallyGiven++;
+                    }
+                    return "more ammo from outside";
+                }
+                case 2 -> {
+                    menu.click(bay, ClickType.LEFT);
+                    return page + ": " + took + "left on " + bay;
+                }
+                case 3 -> {
+                    menu.click(bay, ClickType.RIGHT);
+                    return page + ": " + took + "right on " + bay;
+                }
+                case 4 -> {
+                    menu.drag(random.nextBoolean() ? DragType.SINGLE : DragType.EVEN, bay);
+                    return page + ": " + took + "drag over " + bay;
+                }
+                case 5 -> {
+                    menu.click(bay, ClickType.DOUBLE_CLICK);
+                    menu.clickOwn(slot, ClickType.DOUBLE_CLICK);
+                    return page + ": " + took + "double clicks";
+                }
+                case 6 -> {
+                    // the same click twice before the page is drawn again, as a fast clicker sends it
+                    MenuView open = menu.view();
+                    menu.click(bay, ClickType.LEFT);
+                    w.platform.openMenus.put(p.player, open);
+                    menu.click(bay, ClickType.LEFT);
+                    return page + ": " + took + "two clicks on " + bay;
+                }
+                case 7 -> {
+                    menu.clickOwn(slot, ClickType.SHIFT_LEFT);
+                    return page + ": shift-click " + slot;
+                }
+                case 8 -> {
+                    menu.click(bay, ClickType.SHIFT_LEFT);
+                    return page + ": shift on " + bay;
+                }
+                case 9 -> {
+                    menu.click(47, ClickType.LEFT);
+                    return page + ": put all in";
+                }
+                default -> {
+                    menu.click(51, ClickType.LEFT);
+                    return page + ": take all out";
+                }
+            }
+        }
+
+        /** Moves a few items from the inventory to the cursor, if it is empty. */
+        private String pickUp() {
+            for (int slot = 0; slot <= 35 && w.platform.onCursor(p.player) == 0; slot++) {
+                PlayerItems.Stack s = w.platform.slot(p.player, slot);
+                if (s != null) {
+                    int n = 1 + random.nextInt(Math.min(6, s.amount()));
+                    w.platform.takeSlot(p.player, slot, n);
+                    w.platform.putCursor(p.player, s.material(), s.ammoId(), n);
+                    return "pick up " + n + ", ";
+                }
+            }
+            return "";
         }
 
         String step(int op) {

@@ -137,6 +137,8 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     }
     public final Map<UUID, FakeHologram> holograms = new HashMap<>();
     public int hologramsMade;
+    /** Positions of the taken-away turrets whose texts were to be swept. */
+    public final List<BlockPos> forgottenTexts = new ArrayList<>();
     /** The block each player is looking at (for the "looking" display mode). */
     public final Map<UUID, BlockPos> looking = new HashMap<>();
 
@@ -324,6 +326,7 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     public int blockChecks;
     public boolean isBlock(BlockPos pos, String material) { blockChecks++; return material.equals(blocks.get(pos)); }
     public void setAir(BlockPos pos) { blocks.remove(pos); }
+    public boolean isOpen(BlockPos pos) { return !blocks.containsKey(pos); }
     public Location muzzle(BlockPos pos, double height) { return new Location(Mocks.WORLD, pos.x() + 0.5, pos.y() + height, pos.z() + 0.5); }
 
     /** How often the plugin asked for nearby entities (each target search asks once). */
@@ -543,6 +546,16 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
         return item;
     }
 
+    /** How many items each stack icon shows. */
+    public final Map<ItemStack, Integer> iconAmounts = new IdentityHashMap<>();
+
+    @Override
+    public ItemStack stack(String material, String itemModel, int amount, Component name, List<Component> lore, boolean glow) {
+        ItemStack item = icon(material, name, lore, glow);
+        iconAmounts.put(item, amount);
+        return item;
+    }
+
     public Icon iconOf(ItemStack item) { return icons.get(item); }
 
     public ItemStack head(UUID player, String playerName, Component name, List<Component> lore) {
@@ -554,7 +567,13 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     /** The name and lore written on each turret or ammo item, as plain text. */
     public final Map<ItemStack, List<String>> itemTexts = new IdentityHashMap<>();
 
+    /** When true, turret items can't be made (to test that a purchase is paid back). */
+    public boolean failTurretItems;
+
     public ItemStack create(TurretType type, int amount, int level, Component name, List<Component> lore) {
+        if (failTurretItems) {
+            return null;
+        }
         ItemStack item = create(type, amount);
         if (level > 1) {
             itemLevels.put(item, level);
@@ -571,6 +590,33 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     public final java.util.Set<ItemStack> usedItems = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
     public ItemStack markUsed(ItemStack item) { if (item != null) usedItems.add(item); return item; }
     public boolean isUsed(ItemStack item) { return item != null && usedItems.contains(item); }
+
+    /** What each player holds on their cursor in an open menu. */
+    public final Map<UUID, Stack> cursors = new HashMap<>();
+    /** Work waiting for the next server tick, run by {@link #runNextTick}. */
+    public final List<Runnable> nextTicks = new ArrayList<>();
+
+    @Override
+    public void nextTick(Runnable task) {
+        nextTicks.add(task);
+    }
+
+    public void runNextTick() {
+        List<Runnable> run = new ArrayList<>(nextTicks);
+        nextTicks.clear();
+        run.forEach(Runnable::run);
+    }
+
+    /** Puts items on a player's cursor. ammoId null means a plain item. */
+    public void putCursor(Player p, String material, String ammoId, int amount) {
+        cursors.put(p.getUniqueId(), new Stack(material, ammoId, amount, ammoId != null));
+    }
+
+    /** How many items are on a player's cursor. */
+    public int onCursor(Player p) {
+        Stack s = cursors.get(p.getUniqueId());
+        return s == null ? 0 : s.amount();
+    }
 
     // Player inventories
     private Map<Integer, Stack> inv(Player p) { return inventories.computeIfAbsent(p.getUniqueId(), k -> new HashMap<>()); }
@@ -589,11 +635,17 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
         return n;
     }
 
-    public Stack slot(Player p, int slot) { return inv(p).get(slot); }
+    public Stack slot(Player p, int slot) { return slot == CURSOR ? cursors.get(p.getUniqueId()) : inv(p).get(slot); }
 
     public int takeSlot(Player p, int slot, int max) {
-        Stack s = inv(p).get(slot);
+        Stack s = slot(p, slot);
         if (s == null || max <= 0) return 0;
+        if (slot == CURSOR) {
+            int n = Math.min(max, s.amount());
+            if (n == s.amount()) cursors.remove(p.getUniqueId());
+            else cursors.put(p.getUniqueId(), new Stack(s.material(), s.ammoId(), s.amount() - n, s.tagged(), s.badMark()));
+            return n;
+        }
         int n = Math.min(max, s.amount());
         if (n == s.amount()) inv(p).remove(slot);
         else inv(p).put(slot, new Stack(s.material(), s.ammoId(), s.amount() - n, s.tagged(), s.badMark()));
@@ -702,6 +754,7 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     }
 
     public void remove(UUID turret) { holograms.remove(turret); }
+    public void forget(UUID turret, BlockPos pos) { forgottenTexts.add(pos); remove(turret); }
     public void removeAll() { holograms.clear(); }
 
     public void show(UUID turret, Player player, boolean visible) {

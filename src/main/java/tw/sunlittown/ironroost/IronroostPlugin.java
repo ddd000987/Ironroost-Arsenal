@@ -1,6 +1,7 @@
 package tw.sunlittown.ironroost;
 
 import org.bukkit.command.PluginCommand;
+import org.bukkit.command.TabExecutor;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 import tw.sunlittown.ironroost.command.IronroostCommand;
@@ -8,6 +9,7 @@ import tw.sunlittown.turrets.command.TurretCommand;
 import tw.sunlittown.turrets.listener.CombatListener;
 import tw.sunlittown.turrets.listener.RuleListener;
 import tw.sunlittown.turrets.listener.TurretListener;
+import tw.sunlittown.turrets.menu.MenuHolder;
 import tw.sunlittown.turrets.platform.BukkitPlatform;
 
 import java.util.Arrays;
@@ -51,6 +53,7 @@ public final class IronroostPlugin extends JavaPlugin {
         pm.registerEvents(new tw.sunlittown.ironroost.gun.GunHitFeedbackListener(core.gunHitFeedback()), this);
         if (core.platform() instanceof BukkitPlatform bp) {
             pm.registerEvents(new tw.sunlittown.turrets.listener.DamageMonitor(bp.damageWatch()), this);
+            pm.registerEvents(new tw.sunlittown.turrets.listener.TurretEntityListener(bp::entityAddedToWorld), this);
         }
         IronroostCommand command = new IronroostCommand(core, new TurretCommand(core.turrets()),
                 new tw.sunlittown.ironroost.drone.DroneCommand(core.drones()));
@@ -58,6 +61,12 @@ public final class IronroostPlugin extends JavaPlugin {
         if (c != null) {
             c.setExecutor(command);
             c.setTabCompleter(command);
+        }
+        PluginCommand drone = getCommand("drone");
+        if (drone != null) {
+            TabExecutor shortcut = command.shortcut("drone");
+            drone.setExecutor(shortcut);
+            drone.setTabCompleter(shortcut);
         }
         registerAliases(command);
         IronroostApiImpl api = new IronroostApiImpl(core);
@@ -100,19 +109,22 @@ public final class IronroostPlugin extends JavaPlugin {
         var plan = tw.sunlittown.ironroost.command.CommandAliases.plan(config.getConfigurationSection("command-aliases"),
                 name -> map.getCommand(name) != null || declared.contains(name), warnings);
         warnings.forEach(getLogger()::warning);
-        plan.forEach((alias, sub) -> map.register("ironroost", new org.bukkit.command.Command(alias,
-                "Shortcut for /ir " + sub, "/" + alias + " help", List.of()) {
-            @Override
-            public boolean execute(org.bukkit.command.CommandSender sender, String label, String[] args) {
-                return root.onCommand(sender, this, "ir", tw.sunlittown.ironroost.command.CommandAliases.expand(sub, args));
-            }
+        plan.forEach((alias, sub) -> {
+            TabExecutor shortcut = root.shortcut(sub);
+            map.register("ironroost", new org.bukkit.command.Command(alias, "Shortcut for /ir " + sub,
+                    "/" + alias + " help", List.of()) {
+                @Override
+                public boolean execute(org.bukkit.command.CommandSender sender, String label, String[] args) {
+                    return shortcut.onCommand(sender, this, label, args);
+                }
 
-            @Override
-            public List<String> tabComplete(org.bukkit.command.CommandSender sender, String alias, String[] args) {
-                List<String> out = root.onTabComplete(sender, this, "ir", tw.sunlittown.ironroost.command.CommandAliases.expand(sub, args));
-                return out == null ? List.of() : out;
-            }
-        }));
+                @Override
+                public List<String> tabComplete(org.bukkit.command.CommandSender sender, String alias, String[] args) {
+                    List<String> out = shortcut.onTabComplete(sender, this, alias, args);
+                    return out == null ? List.of() : out;
+                }
+            });
+        });
         if (!plan.isEmpty()) {
             getLogger().info("Command shortcuts: /" + String.join(", /", plan.keySet()));
         }
@@ -120,11 +132,20 @@ public final class IronroostPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        closeMenus(); // nothing protects an open menu once the plugin is off, and its icons look like real items
         getServer().getServicesManager().unregisterAll(this);
         // it stays registered across /papi reload (persist), so it would answer for a plugin that is off
         placeholders.remove(getLogger());
         if (core != null) {
             core.stop();
+        }
+    }
+
+    private void closeMenus() {
+        for (org.bukkit.entity.Player p : getServer().getOnlinePlayers()) {
+            if (p.getOpenInventory().getTopInventory().getHolder(false) instanceof MenuHolder) {
+                p.closeInventory();
+            }
         }
     }
 

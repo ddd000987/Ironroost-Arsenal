@@ -1,9 +1,14 @@
 package tw.sunlittown.ironroost.drone;
 
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.DragType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tw.sunlittown.turrets.listener.TurretListener;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Turret;
+import tw.sunlittown.turrets.platform.PlayerItems;
+import tw.sunlittown.turrets.testkit.MenuEvents;
 import tw.sunlittown.turrets.testkit.Mocks;
 
 import java.nio.file.Files;
@@ -221,4 +226,79 @@ class HeldAmmoTest {
         assertEquals(2, light(w, p), "the change is kept on disk for the next start, so the ammo goes out now");
         assertTrue(Files.exists(dir.resolve("data").resolve("pending-writes.dat")));
     }
+    @Test
+    void aDroneBayMovesNothingWhileItsWritesFail() throws Exception {
+        DroneWorld w = new DroneWorld(dir);
+        Mocks.TestPlayer p = w.join("Pilot");
+        Drone d = loadedDrone(w, p);
+        long rounds = d.ammo().total();
+        breakWrites(w);
+        w.drones().load(p.player, null); // nothing to put in, but the drone is saved and that fails
+        w.give(d, "light", 1);
+        rounds = d.ammo().total();
+        w.drones().saveAll();
+        later(w);
+        w.platform.putCursor(p.player, "IRON_NUGGET", "light", 3);
+        w.giveLight(p, 1, 2);
+        assertEquals("storage-busy", w.drones().loadFrom(p.player, "machine_gun", PlayerItems.CURSOR, 3).key());
+        assertEquals("storage-busy", w.drones().loadFrom(p.player, "machine_gun", 1, 2).key());
+        assertEquals("storage-busy", w.drones().unload(p.player, "machine_gun", w.light(), 1).key());
+        assertEquals(3, w.platform.onCursor(p.player));
+        assertEquals(2, w.platform.carried(p.player, "IRON_NUGGET", "light"));
+        assertEquals(rounds, d.ammo().total());
+        assertEquals(0, light(w, p));
+        mendWrites(w);
+        later(w);
+        later(w);
+        assertEquals("loaded", w.drones().loadFrom(p.player, "machine_gun", PlayerItems.CURSOR, 1).key());
+        assertEquals(2, w.platform.onCursor(p.player));
+        assertEquals("unloading", w.drones().unload(p.player, "machine_gun", w.light(), 2).key());
+        later(w);
+        assertEquals(2, light(w, p));
+        assertEquals(rounds - 32, d.ammo().total());
+    }
+
+    @Test
+    void theDroneBayPutsInAndTakesOut() {
+        DroneWorld w = new DroneWorld(dir);
+        Mocks.TestPlayer p = w.join("Pilot");
+        Drone d = w.unlock(p);
+        MenuEvents menu = new MenuEvents(w.platform, new TurretListener(w.core.turrets()), p);
+        w.drones().menus().openDrone(p.player, "machine_gun");
+        menu.click(14, ClickType.LEFT);
+        assertEquals("drone-ammo", menu.view().page());
+
+        w.platform.putCursor(p.player, "IRON_NUGGET", "light", 3);
+        menu.click(9, ClickType.RIGHT);
+        assertEquals(32, d.ammo().total(), "one box");
+        menu.drag(DragType.EVEN, 9, 10);
+        assertEquals(2, w.platform.onCursor(p.player), "not during the event");
+        w.platform.runNextTick();
+        assertEquals(0, w.platform.onCursor(p.player));
+        assertEquals(96, d.ammo().total());
+        w.platform.putCursor(p.player, "IRON_NUGGET", null, 5);
+        menu.click(9, ClickType.LEFT);
+        assertEquals(5, w.platform.onCursor(p.player), "plain nuggets are no ammo");
+
+        w.platform.cursors.clear();
+        w.platform.putItem(p.player, 2, "IRON_NUGGET", "light", 9);
+        menu.clickOwn(2, ClickType.SHIFT_LEFT);
+        long max = w.drones().capacity(w.drones().player(p.id), d);
+        assertEquals(max / 32 * 32, d.ammo().total(), "only what fits");
+        assertEquals(9 - (max / 32 - 3), w.platform.carried(p.player, "IRON_NUGGET", "light"));
+        assertTrue(p.messages.stream().anyMatch(m -> m.contains("that is all that fits")), p.messages.toString());
+
+        int stored = w.platform.iconAmounts.get(menu.view().at(9).icon());
+        menu.click(9, ClickType.RIGHT);
+        later(w);
+        assertEquals((stored + 1) / 2, light(w, p), "half");
+        menu.click(9, ClickType.SHIFT_LEFT);
+        later(w);
+        assertEquals(stored, light(w, p), "all of the kind");
+        assertEquals(0, d.ammo().total());
+        assertNull(menu.view().at(9));
+        menu.click(49, ClickType.LEFT);
+        assertEquals("drone", menu.view().page());
+    }
+
 }

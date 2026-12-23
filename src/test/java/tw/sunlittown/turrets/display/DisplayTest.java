@@ -50,7 +50,7 @@ class DisplayTest {
         assertTrue(s.contains("Burst Turret"), s);
         assertTrue(s.contains("Lv.1"), s);
         assertTrue(s.contains("32/256"), s);
-        assertEquals(1.6, h.style.height(), 1e-9);
+        assertEquals(1.6 + TurretDisplays.LARGE_RAISE, h.style.height(), 1e-9, "above the gun of a large turret");
     }
 
     @Test
@@ -80,6 +80,24 @@ class DisplayTest {
         tick();
         t.core.service().forget(turret);
         assertNull(text());
+    }
+
+    @Test
+    void takingATurretAwaySweepsAroundItAlsoWhenNoTextWasShown() {
+        assertNull(text(), "nothing shown yet");
+        t.core.service().forget(turret);
+        assertEquals(java.util.List.of(at), t.platform.forgottenTexts);
+        assertEquals(java.util.List.of(at), t.platform.visuals.forgotten);
+    }
+
+    @Test
+    void theUpkeepChecksLoadedTurretsForLeftovers() {
+        t.platform.unloadedChunks.add("world:0:0");
+        t.platform.runRepeating();
+        assertTrue(t.platform.visuals.tidied.isEmpty(), "not in an unloaded chunk");
+        t.platform.unloadedChunks.clear();
+        t.platform.runRepeating();
+        assertEquals(java.util.List.of(at), t.platform.visuals.tidied);
     }
 
     @Test
@@ -159,6 +177,16 @@ class DisplayTest {
         t.platform.looking.remove(bob.id);
         tick();
         assertTrue(text().shownTo.isEmpty());
+    }
+
+    @Test
+    void lookingModeCountsTheUpperHalfOfALargeTurret() {
+        t.edit("config.yml", "show-when: ALWAYS", "show-when: LOOKING");
+        var upper = org.mockito.Mockito.mock(org.bukkit.entity.Interaction.class);
+        t.platform.visuals.upperHalves.put(upper, t.core.turrets().at(at).id());
+        org.mockito.Mockito.when(bob.player.getTargetEntity(org.mockito.ArgumentMatchers.anyInt())).thenReturn(upper);
+        tick();
+        assertEquals(Set.of(bob.id), text().shownTo);
     }
 
     @Test

@@ -126,6 +126,28 @@ class TurretHeadsVisualsTest {
             when(target.getLocation()).thenReturn(new Location(Mocks.WORLD, 0.5, 65.3, 10.5));
             when(target.getHeight()).thenReturn(2.0);
 
+            // shots of the large look leave from the barrel's end, never past half the way
+            tw.sunlittown.turrets.combat.CombatHooks hooks = new tw.sunlittown.turrets.combat.CombatHooks();
+            heads.register(hooks);
+            Location from = new Location(Mocks.WORLD, 0.5, 65.65, 0.5);
+            var ctx = new tw.sunlittown.turrets.combat.FireContext(turret, burst, null, from, List.of(target), null, null,
+                    hooks, null);
+            assertFalse(heads.isLarge(burst));
+            assertSame(from, ctx.barrelEnd(), "the small look");
+            YamlConfiguration large = new YamlConfiguration();
+            large.set("head.item", "CROSSBOW");
+            large.set("head.height", 1.65);
+            large.set("head.scale", 1.0);
+            when(burst.section()).thenReturn(large);
+            heads.load(cfg, List.of(burst), new ArrayList<>());
+            assertTrue(heads.isLarge(burst));
+            assertEquals(TurretHeads.BARREL_LENGTH, ctx.barrelEnd().distance(from), 1e-6);
+            assertTrue(ctx.barrelEnd().getZ() > 1.6, "towards the target");
+            assertEquals(65.65, from.getY(), 0, "the muzzle itself stays");
+            when(target.getLocation()).thenReturn(new Location(Mocks.WORLD, 0.5, 64.65, 1.5));
+            assertEquals(0.5, ctx.barrelEnd().distance(from), 1e-6);
+            when(target.getLocation()).thenReturn(new Location(Mocks.WORLD, 0.5, 65.3, 10.5));
+
             Location muzzle = new Location(Mocks.WORLD, 0.5, 65.3, 0.5);
             heads.aimAt(turret, muzzle, target, false);
             assertEquals(1, visuals.aims.size());

@@ -129,7 +129,7 @@ public final class SiegeAttack implements AttackBehavior {
             return 0;
         }
         Rules r = rules(ctx.type());
-        ctx.effects().shoot(ctx.type(), ctx.muzzle());
+        ctx.effects().shoot(ctx.type(), ctx.barrelEnd());
         int onTarget = 0;
         for (LivingEntity target : ctx.targets()) {
             boolean hit = ctx.stats().accuracy() >= 1.0 || ctx.random().nextDouble() < ctx.stats().accuracy();
@@ -146,7 +146,7 @@ public final class SiegeAttack implements AttackBehavior {
             int ticks = (int) Math.round(Math.max(r.minFlightTicks(), Math.min(r.maxFlightTicks(), distance / r.speed())));
             final Location at = land;
             Impact impact = new Impact(ctx.nextProjectile());
-            visuals.lob(ctx.muzzle().clone(), at, ticks, r.arcHeight(), r.shell(), () -> land(ctx, r, target, at, impact));
+            visuals.lob(ctx.barrelEnd().clone(), at, ticks, r.arcHeight(), r.shell(), () -> land(ctx, r, target, at, impact));
             ctx.fired(); // paid for once launched, however many it hits where it lands
         }
         return onTarget;

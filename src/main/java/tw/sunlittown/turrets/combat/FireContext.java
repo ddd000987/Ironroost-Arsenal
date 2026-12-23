@@ -63,6 +63,15 @@ public record FireContext(Turret turret, TurretType type, LevelStats stats, Loca
         }
     }
 
+    /**
+     * Where a shot is seen to leave from: the end of a large turret's barrel, else the muzzle. Only for effects; sight,
+     * range and damage always use {@link #muzzle()}.
+     */
+    public Location barrelEnd() {
+        Location end = hooks.barrelEnd.apply(this);
+        return end == null ? muzzle : end;
+    }
+
     /** Shots really fired so far in this volley. */
     public int shotsFired() {
         return volley.fired;

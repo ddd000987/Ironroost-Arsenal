@@ -34,6 +34,16 @@ public final class FakeVisuals implements Visuals {
     public final Map<UUID, HeadStyle> heads = new HashMap<>();
     public final Map<UUID, float[]> aims = new HashMap<>();
     public int headsMade;
+    /** The entities standing for the clickable upper half of a turret. */
+    public final Map<org.bukkit.entity.Entity, UUID> upperHalves = new HashMap<>();
+
+    public UUID turretOf(org.bukkit.entity.Entity entity) {
+        return upperHalves.get(entity);
+    }
+
+    /** Positions of the taken-away turrets, and of the turrets checked for leftovers. */
+    public final List<BlockPos> forgotten = new ArrayList<>();
+    public final List<BlockPos> tidied = new ArrayList<>();
     /** Run during an explosion (e.g. a listener's reaction). */
     public Runnable duringExplosion;
 
@@ -82,5 +92,7 @@ public final class FakeVisuals implements Visuals {
 
     public void aim(UUID turret, float yaw, float pitch, int turnTicks) { aims.put(turret, new float[]{yaw, pitch}); }
     public void removeHead(UUID turret) { heads.remove(turret); aims.remove(turret); }
+    public void forgetTurret(UUID turret, BlockPos pos) { forgotten.add(pos); removeHead(turret); }
+    public void tidy(UUID turret, BlockPos pos) { tidied.add(pos); }
     public void removeAllHeads() { heads.clear(); aims.clear(); }
 }

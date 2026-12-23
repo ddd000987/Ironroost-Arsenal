@@ -80,7 +80,7 @@ class BukkitVisualsHeadTest {
         assertEquals(-1f, ahead.x(), 1e-5f, "yaw 90 faces -X");
         assertEquals(0f, ahead.y(), 1e-5f);
 
-        for (String head : BukkitVisuals.HEADS_WITH_BASE) {
+        for (String head : Visuals.HeadStyle.BUNDLED) {
             var file = java.nio.file.Path.of("src/main/resources/resourcepack/assets/ironroost/models/item/"
                     + head.substring("ironroost:".length()) + "_base.json");
             var fixed = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(file)).getAsJsonObject()
@@ -89,6 +89,83 @@ class BukkitVisualsHeadTest {
             float up = fixed.getAsJsonArray("translation").get(1).getAsFloat();
             assertEquals(0.5f, base.getScale().x() * scale, 1e-5f, head + " is as large as its head");
             assertEquals(0f, base.getTranslation().y() + up / 16f * base.getScale().y(), 1e-5f, head + " turns about the same point");
+        }
+    }
+
+    @Test
+    void theLargeModelsCoverTheBlockAndStandOnTheGround() throws Exception {
+        float large = Visuals.HeadStyle.LARGE_SCALE;
+        Transformation shell = BukkitVisuals.baseTransformation(0f, large);
+        for (String head : Visuals.HeadStyle.BUNDLED) {
+            var style = new Visuals.HeadStyle("STONE", "", head, Visuals.HeadStyle.LARGE_HEIGHT, large);
+            assertTrue(style.large() && BukkitVisuals.hasBase(style), head);
+            var file = java.nio.file.Path.of("src/main/resources/resourcepack/assets/ironroost/models/item/"
+                    + head.substring("ironroost:".length()) + "_shell.json");
+            var model = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(file)).getAsJsonObject();
+            var fixed = model.getAsJsonObject("display").getAsJsonObject("fixed");
+            double size = shell.getScale().y() * fixed.getAsJsonArray("scale").get(1).getAsDouble();
+            double middle = Visuals.HeadStyle.LARGE_HEIGHT + shell.getTranslation().y()
+                    + fixed.getAsJsonArray("translation").get(1).getAsDouble() / 16 * shell.getScale().y();
+            double bottom = 9, side = 9, top = -9;
+            for (var e : model.getAsJsonArray("elements")) {
+                var from = e.getAsJsonObject().getAsJsonArray("from");
+                var to = e.getAsJsonObject().getAsJsonArray("to");
+                bottom = Math.min(bottom, middle + (from.get(1).getAsDouble() - 8) / 16 * size);
+                if (from.get(0).getAsDouble() < 0 && from.get(2).getAsDouble() < 0 && to.get(0).getAsDouble() > 16
+                        && to.get(2).getAsDouble() > 16) {
+                    top = Math.max(top, middle + (to.get(1).getAsDouble() - 8) / 16 * size);
+                    side = Math.min(side, (to.get(0).getAsDouble() - from.get(0).getAsDouble()) / 16 * size);
+                }
+            }
+            assertEquals(0, bottom, 0.02, head + " stands on the ground");
+            assertTrue(top > 1.01 && side > 1.01, head + " hides the whole block: " + top + " high, " + side + " wide");
+        }
+        assertFalse(new Visuals.HeadStyle("STONE", "", "ironroost:turret/burst", 1.3, 0.5f).large(), "the small look");
+        assertFalse(new Visuals.HeadStyle("STONE", "own:head", "ironroost:turret/burst", 1.65, 1f).large());
+        assertFalse(new Visuals.HeadStyle("STONE", "", "", 1.65, 1f).large(), "a plain item has no shell");
+    }
+
+    @Test
+    void aLargeTurretHasAShellAndAClickableUpperHalf() {
+        UUID turret = UUID.randomUUID();
+        org.bukkit.plugin.java.JavaPlugin plugin = mock(org.bukkit.plugin.java.JavaPlugin.class);
+        when(plugin.getName()).thenReturn("ironroost");
+        when(plugin.namespace()).thenReturn("ironroost");
+        ItemDisplay head = display(), base = display(), shell = display();
+        org.bukkit.entity.Interaction click = mock(org.bukkit.entity.Interaction.class);
+        when(click.isValid()).thenReturn(true);
+        when(click.getUniqueId()).thenReturn(UUID.randomUUID());
+        var data = mock(org.bukkit.persistence.PersistentDataContainer.class);
+        when(click.getPersistentDataContainer()).thenReturn(data);
+        when(data.get(new org.bukkit.NamespacedKey(plugin, TurretEntities.ID_KEY),
+                org.bukkit.persistence.PersistentDataType.STRING)).thenReturn(turret.toString());
+        when(data.get(new org.bukkit.NamespacedKey(plugin, TurretEntities.PART_KEY),
+                org.bukkit.persistence.PersistentDataType.STRING)).thenReturn("CLICK");
+        World world = mock(World.class);
+        when(world.spawn(any(Location.class), eq(ItemDisplay.class), any(java.util.function.Consumer.class)))
+                .thenReturn(head, base, shell);
+        when(world.spawn(any(Location.class), eq(org.bukkit.entity.Interaction.class), any(java.util.function.Consumer.class)))
+                .thenReturn(click);
+        try (var bukkit = mockStatic(org.bukkit.Bukkit.class)) {
+            bukkit.when(() -> org.bukkit.Bukkit.getWorld("world")).thenReturn(world);
+            BukkitVisuals visuals = new BukkitVisuals(plugin);
+            var style = new Visuals.HeadStyle("STONE", "", "ironroost:turret/burst", 1.65, 1f);
+            var pos = new tw.sunlittown.turrets.model.BlockPos("world", 0, 64, 0);
+            visuals.showHead(turret, pos, new Location(world, 0.5, 65.65, 0.5), style,
+                    mock(org.bukkit.inventory.ItemStack.class), mock(org.bukkit.inventory.ItemStack.class),
+                    mock(org.bukkit.inventory.ItemStack.class));
+            visuals.head(turret, pos, style); // everything is there, so nothing more is made
+            verify(world, times(3)).spawn(any(Location.class), eq(ItemDisplay.class), any(java.util.function.Consumer.class));
+            assertEquals(turret, visuals.turretOf(click));
+            assertNull(visuals.turretOf(mock(org.bukkit.entity.Interaction.class,
+                    withSettings().defaultAnswer(RETURNS_DEEP_STUBS))), "somebody else's");
+
+            visuals.aim(turret, 40f, 30f, 4, 0f);
+            verify(shell, never()).setTransformation(any(Transformation.class));
+            visuals.removeHead(turret);
+            verify(shell).remove();
+            verify(click).remove();
+            assertNull(visuals.turretOf(click), "not a turret's any more");
         }
     }
 
@@ -114,15 +191,11 @@ class BukkitVisualsHeadTest {
         when(world.spawn(any(Location.class), eq(ItemDisplay.class), any(java.util.function.Consumer.class))).thenReturn(head, base);
         try (var bukkit = mockStatic(org.bukkit.Bukkit.class)) {
             bukkit.when(() -> org.bukkit.Bukkit.getWorld("world")).thenReturn(world);
-            for (ItemDisplay d : List.of(head, base)) {
-                UUID id = d.getUniqueId();
-                bukkit.when(() -> org.bukkit.Bukkit.getEntity(id)).thenReturn(d);
-            }
             BukkitVisuals visuals = new BukkitVisuals(plugin);
             var style = new Visuals.HeadStyle("STONE", "", "ironroost:turret/burst", 1.3, 0.5f);
             var pos = new tw.sunlittown.turrets.model.BlockPos("world", 0, 64, 0);
-            visuals.showHead(turret, new Location(world, 0.5, 65.3, 0.5), style,
-                    mock(org.bukkit.inventory.ItemStack.class), mock(org.bukkit.inventory.ItemStack.class));
+            visuals.showHead(turret, pos, new Location(world, 0.5, 65.3, 0.5), style,
+                    mock(org.bukkit.inventory.ItemStack.class), mock(org.bukkit.inventory.ItemStack.class), null);
             visuals.head(turret, pos, style); // both are there, so nothing more is made
             verify(world, times(2)).spawn(any(Location.class), eq(ItemDisplay.class), any(java.util.function.Consumer.class));
 

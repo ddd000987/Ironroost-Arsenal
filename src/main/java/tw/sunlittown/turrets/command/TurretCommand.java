@@ -1,15 +1,14 @@
 package tw.sunlittown.turrets.command;
 
-import org.bukkit.block.Block;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
+import tw.sunlittown.turrets.LookedAt;
 import tw.sunlittown.turrets.TurretsCore;
 import tw.sunlittown.ironroost.ammo.AmmoItem;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.config.LocalText;
-import tw.sunlittown.turrets.listener.TurretListener;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.type.TurretType;
 
@@ -19,17 +18,33 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
-/** /ir turret (under /ironroost, alias /ir): help, give, giveammo, types, list, info, tp, remove, setlevel, setammo, sethealth, trust… reload. */
+/**
+ * /ir turret (under /ironroost, alias /ir): help, give, giveammo, types, list, info, tp, remove, setlevel, setammo,
+ * sethealth, trust… reload. Without arguments a player gets the list of their turrets, the console the help. Help and
+ * tab completion offer only {@link #SHOWN}; the others still work.
+ */
 public final class TurretCommand implements TabExecutor {
 
     public static final List<String> SUBCOMMANDS = List.of("help", "give", "giveammo", "types", "list", "info", "tp", "remove",
             "setlevel", "setammo", "sethealth", "trust", "untrust", "trusted", "pardon", "reload");
+    /** The subcommands help and tab completion offer (to those who may use them); menus do the rest for players. */
+    public static final List<String> SHOWN = List.of("types", "list", "info", "tp", "remove", "setlevel", "setammo",
+            "sethealth", "pardon");
+    /** The subcommands of {@link #SHOWN} players don't get by default: who has one is shown the turret help line. */
+    private static final List<String> ADMIN = List.of("tp", "remove", "setlevel", "setammo", "sethealth", "pardon");
     private static final String P = "ironroost.turret.command.";
+    public static final String PERM_GIVE = P + "give";
+    public static final String PERM_GIVE_AMMO = P + "giveammo";
 
     private final TurretsCore core;
 
     public TurretCommand(TurretsCore core) {
         this.core = core;
+    }
+
+    /** True if the sender has a turret command of an admin's. */
+    public static boolean anyAdmin(CommandSender s) {
+        return ADMIN.stream().anyMatch(sub -> s.hasPermission(P + sub));
     }
 
     /** The server's language (the same for whoever runs the command). */
@@ -39,7 +54,8 @@ public final class TurretCommand implements TabExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        String sub = args.length == 0 ? "help" : args[0].toLowerCase(Locale.ROOT);
+        String sub = args.length > 0 ? args[0].toLowerCase(Locale.ROOT)
+                : sender instanceof Player && sender.hasPermission(P + "list") ? "list" : "help";
         if (!SUBCOMMANDS.contains(sub)) {
             lang(sender).send(sender, "command.unknown", "label", label);
             return true;
@@ -72,11 +88,41 @@ public final class TurretCommand implements TabExecutor {
 
     private void help(CommandSender s, String label) {
         lang(s).send(s, "help.header");
-        for (String sub : SUBCOMMANDS) {
+        if (s instanceof Player && s.hasPermission(P + "list")) {
+            s.sendMessage(lang(s).get("help.mine", "label", label));
+        }
+        for (String sub : SHOWN) {
             if (s.hasPermission(P + sub)) {
-                s.sendMessage(lang(s).get("help." + sub, "label", label));
+                s.sendMessage(lang(s).get(helpKey(sub), "label", label));
             }
         }
+    }
+
+    /** The language key of a shown subcommand's help line. */
+    public static String helpKey(String sub) {
+        return "help." + (takesLookedAt(sub) ? sub + "-looked" : sub);
+    }
+
+    /** True for the subcommands whose turret id may be left out when a value follows: {@code setlevel [id] <level>}. */
+    private static boolean takesLookedAt(String sub) {
+        return sub.equals("setlevel") || sub.equals("setammo") || sub.equals("sethealth");
+    }
+
+    /**
+     * {@code <sub> [id] <value>}: the turret named by the id, or with one argument the one looked at; the value is the
+     * last of the two. Null (the sender has been told why) if there is no such turret or no value.
+     */
+    private Change change(CommandSender s, String label, String[] args, String sub) {
+        if (args.length < 2) {
+            lang(s).send(s, "usage." + sub + "-looked", "label", label);
+            return null;
+        }
+        boolean named = args.length >= 3;
+        Turret t = find(s, label, named ? new String[]{sub, args[1]} : new String[]{sub}, sub + "-looked");
+        return t == null ? null : new Change(t, args[named ? 2 : 1]);
+    }
+
+    private record Change(Turret turret, String value) {
     }
 
     private void give(CommandSender s, String label, String[] args) {
@@ -172,19 +218,16 @@ public final class TurretCommand implements TabExecutor {
         }
     }
 
-    /** /ir turret setlevel <id> <level> */
+    /** /ir turret setlevel [id] <level> */
     private void setLevel(CommandSender s, String label, String[] args) {
-        if (args.length < 3) {
-            lang(s).send(s, "usage.setlevel", "label", label);
+        Change c = change(s, label, args, "setlevel");
+        if (c == null) {
             return;
         }
-        Turret t = find(s, label, new String[]{args[0], args[1]}, "setlevel");
-        if (t == null) {
-            return;
-        }
+        Turret t = c.turret();
         TurretType type = core.types().get(t.typeId());
         int max = type == null ? 1 : type.maxLevel();
-        int level = parseInt(args[2]);
+        int level = parseInt(c.value());
         if (level < 1 || level > max) {
             lang(s).send(s, "command.bad-level", "max", max);
             return;
@@ -193,16 +236,13 @@ public final class TurretCommand implements TabExecutor {
         lang(s).send(s, "setlevel.done", "id", t.shortId(), "level", t.level());
     }
 
-    /** /ir turret setammo <id> <rounds> */
+    /** /ir turret setammo [id] <rounds> */
     private void setAmmo(CommandSender s, String label, String[] args) {
-        if (args.length < 3) {
-            lang(s).send(s, "usage.setammo", "label", label);
+        Change c = change(s, label, args, "setammo");
+        if (c == null) {
             return;
         }
-        Turret t = find(s, label, new String[]{args[0], args[1]}, "setammo");
-        if (t == null) {
-            return;
-        }
+        Turret t = c.turret();
         TurretType type = core.types().get(t.typeId());
         if (type == null || !core.ammo().needsAmmo(type)) {
             lang(s).send(s, "setammo.no-ammo");
@@ -211,7 +251,7 @@ public final class TurretCommand implements TabExecutor {
         long cap = core.ammo().capacity(t, type);
         long rounds;
         try {
-            rounds = Long.parseLong(args[2]);
+            rounds = Long.parseLong(c.value());
         } catch (NumberFormatException e) {
             rounds = -1;
         }
@@ -226,16 +266,13 @@ public final class TurretCommand implements TabExecutor {
         lang(s).send(s, "setammo.done", "id", t.shortId(), "ammo", t.ammo(), "max", cap);
     }
 
-    /** /ir turret sethealth <id> <health|full> */
+    /** /ir turret sethealth [id] <health|full> */
     private void setHealth(CommandSender s, String label, String[] args) {
-        if (args.length < 3) {
-            lang(s).send(s, "usage.sethealth", "label", label);
+        Change c = change(s, label, args, "sethealth");
+        if (c == null) {
             return;
         }
-        Turret t = find(s, label, new String[]{args[0], args[1]}, "sethealth");
-        if (t == null) {
-            return;
-        }
+        Turret t = c.turret();
         TurretType type = core.types().get(t.typeId());
         if (type == null || !core.health().enabled(type)) {
             lang(s).send(s, "sethealth.no-health");
@@ -243,11 +280,11 @@ public final class TurretCommand implements TabExecutor {
         }
         double max = core.health().max(t, type);
         double value;
-        if (args[2].equalsIgnoreCase("full") || args[2].equalsIgnoreCase("max")) {
+        if (c.value().equalsIgnoreCase("full") || c.value().equalsIgnoreCase("max")) {
             value = max;
         } else {
             try {
-                value = Double.parseDouble(args[2]);
+                value = Double.parseDouble(c.value());
             } catch (NumberFormatException e) {
                 value = -1;
             }
@@ -390,8 +427,7 @@ public final class TurretCommand implements TabExecutor {
             return null;
         }
         if (s instanceof Player p) {
-            Block b = p.getTargetBlockExact(6);
-            Turret t = b == null ? null : core.turrets().at(TurretListener.pos(b));
+            Turret t = LookedAt.turret(core.platform(), core.turrets(), p, 6);
             if (t == null) {
                 lang(s).send(s, "command.look-at-turret");
             }
@@ -611,7 +647,7 @@ public final class TurretCommand implements TabExecutor {
     public List<String> onTabComplete(CommandSender s, Command command, String label, String[] args) {
         List<String> out = new ArrayList<>();
         if (args.length == 1) {
-            for (String sub : SUBCOMMANDS) {
+            for (String sub : SHOWN) {
                 if (s.hasPermission(P + sub)) {
                     out.add(sub);
                 }
@@ -653,6 +689,16 @@ public final class TurretCommand implements TabExecutor {
             for (Turret t : core.turrets().all()) {
                 if (all || t.owner().equals(self)) {
                     out.add(t.shortId());
+                }
+            }
+            // without an id the value comes first, for the turret looked at
+            if (args[0].equalsIgnoreCase("sethealth")) {
+                out.add("full");
+            } else if (args[0].equalsIgnoreCase("setlevel") && s instanceof Player p) {
+                Turret looked = LookedAt.turret(core.platform(), core.turrets(), p, 6);
+                TurretType type = looked == null ? null : core.types().get(looked.typeId());
+                for (int i = 1; type != null && i <= type.maxLevel(); i++) {
+                    out.add(String.valueOf(i));
                 }
             }
         } else if (args.length == 2 && args[0].equalsIgnoreCase("list") && s.hasPermission(P + "list.others")) {

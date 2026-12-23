@@ -65,12 +65,16 @@ assets/ironroost/models/item/gun/sniper_sprint.json
 assets/ironroost/models/item/gun/stim.json
 assets/ironroost/models/item/turret/burst.json
 assets/ironroost/models/item/turret/burst_base.json
+assets/ironroost/models/item/turret/burst_shell.json
 assets/ironroost/models/item/turret/healing.json
 assets/ironroost/models/item/turret/healing_base.json
+assets/ironroost/models/item/turret/healing_shell.json
 assets/ironroost/models/item/turret/siege.json
 assets/ironroost/models/item/turret/siege_base.json
+assets/ironroost/models/item/turret/siege_shell.json
 assets/ironroost/models/item/turret/slowness.json
 assets/ironroost/models/item/turret/slowness_base.json
+assets/ironroost/models/item/turret/slowness_shell.json
 assets/ironroost/sounds.json
 assets/ironroost/sounds/beam.ogg
 assets/ironroost/sounds/dry.ogg

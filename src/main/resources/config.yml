@@ -597,7 +597,8 @@ ammo:
   return-on-break: true
   # Drop the ammo put in when a turret is destroyed
   drop-on-destroy: true
-  # With the ammo page open, clicking ammo in your inventory puts it in (right-click puts in 1)
+  # With an ammo bay open (turret or drone), shift-clicking ammo in your inventory puts that stack in. Ammo picked up onto
+  # the cursor can always be clicked or dragged into the bay
   click-inventory-to-deposit: true
   # Players who can open this turret's menu (trusted list, admins...) can put ammo in too
   trusted-can-deposit: true
@@ -683,7 +684,7 @@ display:
   update-interval-ticks: 10
   # Hide it for switched-off turrets
   hide-when-off: false
-  # Height above the bottom of the block (blocks)
+  # Height above the bottom of the block (blocks). It floats 1.2 blocks higher over the large bundled turrets
   height: 1.6
   # How the text turns: CENTER always faces the player, VERTICAL turns sideways only, HORIZONTAL up and down only, FIXED doesn't turn
   billboard: CENTER

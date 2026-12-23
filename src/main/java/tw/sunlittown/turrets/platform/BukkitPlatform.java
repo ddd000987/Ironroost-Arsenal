@@ -61,10 +61,9 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
     private final NamespacedKey ammoKey;
     private final NamespacedKey levelKey;
     private final NamespacedKey usedKey;
-    private final NamespacedKey hologramKey;
+    /** Every display entity of the placed turrets: the floating texts here, heads and bases in the visuals. */
+    private final TurretEntities turretEntities;
     private final BukkitVisuals visuals;
-    /** Turret id → its text display entity id. */
-    private final Map<UUID, UUID> holograms = new ConcurrentHashMap<>();
     private final Map<String, DamageType> damageTypes = new ConcurrentHashMap<>();
     private final Set<String> warned = ConcurrentHashMap.newKeySet();
     private TownBridge towns;
@@ -118,8 +117,13 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
         this.ammoKey = new NamespacedKey(plugin, AMMO_KEY);
         this.levelKey = new NamespacedKey(plugin, TURRET_LEVEL_KEY);
         this.usedKey = new NamespacedKey(plugin, TURRET_USED_KEY);
-        this.hologramKey = new NamespacedKey(plugin, HOLOGRAM_KEY);
-        this.visuals = new BukkitVisuals(plugin);
+        this.turretEntities = new TurretEntities(plugin);
+        this.visuals = new BukkitVisuals(plugin, turretEntities);
+    }
+
+    /** An entity came into the world; a turret's display entity that nobody holds any more is removed. */
+    public void entityAddedToWorld(org.bukkit.entity.Entity entity) {
+        turretEntities.added(entity);
     }
 
     // ------------------------------------------------------------------ Platform
@@ -147,6 +151,13 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
             Bukkit.getScheduler().runTaskAsynchronously(plugin, task);
         } else {
             task.run();
+        }
+    }
+
+    @Override
+    public void nextTick(Runnable task) {
+        if (plugin.isEnabled()) {
+            Bukkit.getScheduler().runTask(plugin, task);
         }
     }
 
@@ -263,7 +274,9 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
         inv.clear();
         if (view.filler() != null) {
             for (int i = 0; i < view.size(); i++) {
-                inv.setItem(i, view.filler());
+                if (!view.isBay(i)) {
+                    inv.setItem(i, view.filler());
+                }
             }
         }
         for (Map.Entry<Integer, Button> e : view.buttons().entrySet()) {
@@ -338,6 +351,12 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
         if (w != null) {
             w.getBlockAt(pos.x(), pos.y(), pos.z()).setType(Material.AIR);
         }
+    }
+
+    @Override
+    public boolean isOpen(BlockPos pos) {
+        World w = Bukkit.getWorld(pos.world());
+        return w == null || w.getBlockAt(pos.x(), pos.y(), pos.z()).isPassable();
     }
 
     @Override
@@ -699,6 +718,22 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
     }
 
     @Override
+    public ItemStack stack(String material, String itemModel, int amount, Component name, List<Component> lore,
+                           boolean glow) {
+        ItemStack item = icon(material, name, lore, glow);
+        if (itemModel != null && !itemModel.isBlank()) {
+            NamespacedKey model = NamespacedKey.fromString(itemModel);
+            if (model != null) {
+                ItemMeta meta = item.getItemMeta();
+                meta.setItemModel(model);
+                item.setItemMeta(meta);
+            }
+        }
+        item.setAmount(Math.max(1, Math.min(99, amount)));
+        return item;
+    }
+
+    @Override
     public ItemStack head(UUID player, String playerName, Component name, List<Component> lore) {
         ItemStack item = ItemStack.of(Material.PLAYER_HEAD);
         org.bukkit.inventory.meta.SkullMeta meta = (org.bukkit.inventory.meta.SkullMeta) item.getItemMeta();
@@ -782,11 +817,17 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
 
     @Override
     public Stack slot(Player p, int slot) {
+        if (slot == CURSOR) {
+            return describe(p.getItemOnCursor());
+        }
         return usable(slot) ? describe(p.getInventory().getItem(slot)) : null;
     }
 
     @Override
     public int takeSlot(Player p, int slot, int max) {
+        if (slot == CURSOR) {
+            return takeCursor(p, max);
+        }
         if (!usable(slot) || max <= 0) {
             return 0;
         }
@@ -797,6 +838,21 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
         int n = Math.min(max, item.getAmount());
         item.setAmount(item.getAmount() - n);
         p.getInventory().setItem(slot, item.getAmount() <= 0 ? null : item);
+        return n;
+    }
+
+    private static int takeCursor(Player p, int max) {
+        ItemStack item = p.getItemOnCursor();
+        if (max <= 0 || item == null || item.isEmpty()) {
+            return 0;
+        }
+        int n = Math.min(max, item.getAmount());
+        ItemStack left = null;
+        if (n < item.getAmount()) {
+            left = item.clone();
+            left.setAmount(item.getAmount() - n);
+        }
+        p.setItemOnCursor(left);
         return n;
     }
 
@@ -905,12 +961,7 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
     // ------------------------------------------------------------------ Holograms
 
     private org.bukkit.entity.TextDisplay display(UUID turret) {
-        UUID e = holograms.get(turret);
-        if (e == null) {
-            return null;
-        }
-        org.bukkit.entity.Entity entity = Bukkit.getEntity(e);
-        return entity instanceof org.bukkit.entity.TextDisplay d && d.isValid() ? d : null;
+        return turretEntities.usable(turret, TurretEntities.Part.TEXT, org.bukkit.entity.TextDisplay.class);
     }
 
     @Override
@@ -924,11 +975,12 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
             d.text(text);
             return false;
         }
+        remove(turret); // one that can't be used any more goes before its successor is made
         Location at = new Location(w, pos.x() + 0.5, pos.y() + style.height(), pos.z() + 0.5);
         org.bukkit.entity.TextDisplay made = w.spawn(at, org.bukkit.entity.TextDisplay.class, n -> {
             n.setPersistent(false);
             n.setVisibleByDefault(visibleToAll);
-            n.getPersistentDataContainer().set(hologramKey, PersistentDataType.STRING, turret.toString());
+            turretEntities.mark(n, turret, TurretEntities.Part.TEXT);
             n.text(text);
             n.setBillboard(org.bukkit.entity.Display.Billboard.valueOf(style.billboard()));
             n.setShadowed(style.shadow());
@@ -944,29 +996,29 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
                         new org.joml.AxisAngle4f(), new org.joml.Vector3f(style.scale()), new org.joml.AxisAngle4f()));
             }
         });
-        holograms.put(turret, made.getUniqueId());
+        turretEntities.track(turret, pos, TurretEntities.Part.TEXT, made);
         return true;
     }
 
     @Override
     public void remove(UUID turret) {
-        org.bukkit.entity.TextDisplay d = display(turret);
-        holograms.remove(turret);
-        if (d != null) {
-            d.remove();
-        }
+        turretEntities.remove(turret, TurretEntities.Part.TEXT);
+    }
+
+    @Override
+    public void forget(UUID turret, BlockPos pos) {
+        turretEntities.forget(turret, pos);
     }
 
     @Override
     public void removeAll() {
-        for (UUID turret : List.copyOf(holograms.keySet())) {
-            remove(turret);
-        }
+        turretEntities.removeAll(TurretEntities.Part.TEXT);
     }
 
     @Override
     public void show(UUID turret, Player player, boolean visible) {
-        org.bukkit.entity.TextDisplay d = display(turret);
+        // also one that can't be used right now: the server remembers who sees it for when it is back
+        org.bukkit.entity.Entity d = turretEntities.held(turret, TurretEntities.Part.TEXT);
         if (d == null) {
             return;
         }

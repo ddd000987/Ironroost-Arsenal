@@ -1,6 +1,7 @@
 """Generate the optional Ironroost unit models and their vanilla item selectors. Python 3, standard library."""
 import json, math, random, zlib, struct
 from pathlib import Path
+import turrets
 
 ROOT = Path(__file__).resolve().parents[2] / 'src/main/resources/resourcepack/assets'
 TURRETS = dict(burst='crossbow', siege='dispenser', healing='golden_apple', slowness='blue_ice')
@@ -9,12 +10,7 @@ DRONES = 'machine_gun rocket faf_missile mortar laser lightning flamethrower hea
 # The bodies are drawn at half a block per 16 units, so their own transform takes the rest of that scale back out.
 DRONE_DISPLAY_SCALE = .89
 DRONE_SCALE = .5
-# A turret stands on its own display, which only turns sideways. Players without the pack get a tiny block of blue ice
-# inside the turret's own block instead; the model undoes that scale and drop (BukkitVisuals.BASE_SCALE, BASE_DROP).
-BASE_SCALE, BASE_DROP = .25, 1.2
-# The top of the turret's block below the middle of the head, for head heights of 1.3 and scales of .5 and .45.
-BASE_BOTTOM = dict(burst=-9.6, siege=-9.6, healing=-10.667, slowness=-10.667)
-ACCENTS = 'edb654 ef783c 67da92 9cdeff edb654 ff7840 ffae48 ef783c f35e56 52cdf7 ff7544 67da92 5598ff b989ff'.split()
+ACCENTS = 'edb654 ff7840 ffae48 ef783c f35e56 52cdf7 ff7544 67da92 5598ff b989ff'.split()
 
 def emit(path, obj):
     path = ROOT / path
@@ -75,10 +71,9 @@ def check_overlaps(name, parts):
                     if not any(c['from'][u]<p[0]<c['to'][u] and c['from'][v]<p[1]<c['to'][v] for c in covers):
                         raise SystemExit(f'{name}: boxes {parts.index(a)} and {i} share a visible {face} face')
 
-def build(group, role, accent, base=False):
+def build(role, accent):
     parts=[]
-    turret = group == 'turret'
-    tex='item/'+group+'/'+role
+    tex='item/drone/'+role
     textures=dict(skin='ironroost:'+tex,particle='ironroost:'+tex)
     def box(x,y,z,w,h,d,c):
         # Local positive Z points to the muzzle. ItemDisplay applies a half-turn around Y.
@@ -102,66 +97,25 @@ def build(group, role, accent, base=False):
     def cross(x,y,z):
         box(x,y,z,3,1,.38,5)
         box(x,y,z,1,3,.4,5)
-    if base:
-        # The plate reaches a little into the block, so it never floats above it.
-        bottom=BASE_BOTTOM[role]
-        ring=bottom+2.6
-        box(0,bottom+.6,0,15,2.4,13,0)
-        box(0,bottom+2.2,0,12.4,.9,11,3)
-        box(0,(ring-5)/2,0,7,-5-ring,7,1)
-        pair(6.75,(ring+1.9)/2,0,1.5,1.9-ring,4.6,2)
-        pair(6.7,bottom+3.4,0,2.2,1.8,7.4,1)
-        pair(7.6,0,0,.5,2.4,2.4,5)
-        check_overlaps(role+' base',parts)
-        # Its display has no turns up or down, so this pose only has to undo the tiny scale and the drop.
-        emit('ironroost/models/'+tex+'_base.json',dict(credit='Ironroost contributors, GPL-3.0',textures=textures,elements=parts,
-             display=dict(fixed=dict(translation=[0,round(BASE_DROP/BASE_SCALE*16,3),0],scale=[1/BASE_SCALE]*3))))
-        return
-    if turret:
-        box(0,-3.4,0,9.8,1.2,8.8,1)
-        pair(5.4,.2,-1,1,5,8,1)
-        box(0,.5,-1,10,7,11,2)
-        box(0,4.25,-2,8,.6,7,1)
-        for i in range(4):box(0,4.65,-4+i*1.5,5,.3,.75,0)
-        box(0,2.9,4.65,4,1.4,.5,0)
-        box(0,2.9,5,2.8,.7,.3,5)
-    else:
-        box(0,0,0,10,5,11,1)
-        box(0,2,0,8,2,9,2)
-        box(0,0,5.6,7,2,1,0)
-        box(0,0,6.2,4,.8,.4,5)
-        box(-1.3,0,6.42,.9,.6,.1,6)
-        box(0,-2.6,0,7,1.2,7,0)
-        pair(6.2,1,0,3,1.5,6,3)
-        pair(8,.9,0,2,2.5,8,1)
-        for z in (-4,4):
-            pair(9,1,z,4.5,2,4.5,0)
-            pair(9,2,z,3.5,.5,3.5,3)
-            pair(9,2.45,z,1.6,.55,1.6,5)
-            for x in (-9,9):
-                # The blades are one flat plane with an animated texture, so they cost the server nothing.
-                parts.append(dict(**{'from':[5-x,10.99,5-z]},to=[11-x,10.99,11-z],
-                                  faces={k:dict(uv=[0,0,16,16],texture='#rotor') for k in ('up','down')}))
-            pair(9,.1,z,3,.5,3,5)
-        for i in (-2,0,2):box(i,3.1,-2,1,.35,3,0)
-        pair(3,-1,-5.7,1.4,1,.5,5)
-    if role=='burst':
-        for x in (-2.55,2.55):
-            box(x,0,5,4,4,4,1)
-            barrel(x,0,10,9,2.2)
-        box(0,5.4,1,4,1.8,3,2)
-        box(0,5.4,2.6,3,.8,.4,5)
-    if role=='siege':
-        box(0,0,6,8,7,5,1)
-        barrel(0,0,10,9,5)
-        pair(3.6,0,8,1,4,4,5)
-        for z in (11.6,13.5):box(0,0,z,7,6.7,1,2)
-    if role=='slowness':
-        for x in (-3,3):
-            box(x,0,7,3,5,6,0)
-            box(x,0,10,2,4,5,5)
-            box(x,0,12.8,1,2,1,4)
-        box(0,0,6,2,2,4,4)
+    box(0,0,0,10,5,11,1)
+    box(0,2,0,8,2,9,2)
+    box(0,0,5.6,7,2,1,0)
+    box(0,0,6.2,4,.8,.4,5)
+    box(-1.3,0,6.42,.9,.6,.1,6)
+    box(0,-2.6,0,7,1.2,7,0)
+    pair(6.2,1,0,3,1.5,6,3)
+    pair(8,.9,0,2,2.5,8,1)
+    for z in (-4,4):
+        pair(9,1,z,4.5,2,4.5,0)
+        pair(9,2,z,3.5,.5,3.5,3)
+        pair(9,2.45,z,1.6,.55,1.6,5)
+        for x in (-9,9):
+            # The blades are one flat plane with an animated texture, so they cost the server nothing.
+            parts.append(dict(**{'from':[5-x,10.99,5-z]},to=[11-x,10.99,11-z],
+                              faces={k:dict(uv=[0,0,16,16],texture='#rotor') for k in ('up','down')}))
+        pair(9,.1,z,3,.5,3,5)
+    for i in (-2,0,2):box(i,3.1,-2,1,.35,3,0)
+    pair(3,-1,-5.7,1.4,1,.5,5)
     if role=='machine_gun':
         box(0,-3.6,2,5,2.5,6,2)
         for x in (-1.3,1.3):barrel(x,-3.8,7,7,1.1)
@@ -206,11 +160,10 @@ def build(group, role, accent, base=False):
         barrel(0,-3.5,5,7,2.4)
         box(0,-4.8,8.75,1,1,.6,6)
     if role=='healing':
-        z=7 if turret else 6.9
-        box(0,0,z-1,7.2,6,2,2)
-        cross(0,0,z+.23)
+        box(0,0,5.9,7.2,6,2,2)
+        cross(0,0,7.13)
         pair(4,1,2,1.5,2,6,5)
-        if not turret:box(0,-3.6,0,5,1,5,5)
+        box(0,-3.6,0,5,1,5,5)
     if role in ('shield_generator','teleport'):
         for x in (-4,4):
             box(x,-2,6,1.5,7,1.5,5)
@@ -221,12 +174,12 @@ def build(group, role, accent, base=False):
             box(0,-6.5,6,7,1,2,3)
             box(0,3.65,0,7,1,7.2,5)
         else:pair(3,4,0,1,4,1,5)
-    if not turret: textures['rotor']='ironroost:item/drone/rotor'
+    textures['rotor']='ironroost:item/drone/rotor'
     path=ROOT/('ironroost/textures/'+tex+'.png')
     path.parent.mkdir(parents=True,exist_ok=True)
     path.write_bytes(palette(role,accent))
     display={'head':dict(translation=[0,5,0],scale=[1.1]*3),'gui':dict(rotation=[24,145,0],scale=[.57]*3)}
-    if not turret: display['fixed']=dict(scale=[round(DRONE_SCALE/DRONE_DISPLAY_SCALE,4)]*3)
+    display['fixed']=dict(scale=[round(DRONE_SCALE/DRONE_DISPLAY_SCALE,4)]*3)
     check_overlaps(role,parts)
     emit('ironroost/models/'+tex+'.json',dict(credit='Ironroost contributors, GPL-3.0',textures=textures,elements=parts,display=display))
 
@@ -252,14 +205,15 @@ def main():
     selections={}
     def select(item,key):
         selections.setdefault(item,[]).append(dict(when='ironroost:'+key,model=model_of('ironroost:item/'+key)))
-    units=[('turret',k,v) for k,v in TURRETS.items()]+[('drone',k,'player_head') for k in DRONES]
-    for (kind,name,item),accent in zip(units,ACCENTS,strict=True):
-        build(kind,name,accent)
-        key=kind+'/'+name
-        select(item,key)
-        if kind=='turret':
-            build(kind,name,accent,base=True)
-            select('blue_ice',key+'_base')
+    for role,item in TURRETS.items():
+        made,sheet=turrets.models(role)
+        for name,shape in made.items():
+            emit('ironroost/models/item/turret/'+name+'.json',shape)
+            select(item if name==role else 'blue_ice','turret/'+name)
+        (ROOT/('ironroost/textures/item/turret/'+role+'.png')).write_bytes(sheet)
+    for name,accent in zip(DRONES,ACCENTS,strict=True):
+        build(name,accent)
+        select('player_head','drone/'+name)
     sheet='ironroost/textures/item/drone/rotor.png'
     (ROOT/sheet).write_bytes(rotor())
     emit(sheet+'.mcmeta',dict(animation=dict(width=16,height=16,frametime=1)))

@@ -2,7 +2,7 @@
 # planes in, and two waves of bombs drop around it two seconds later. The explosion below is each bomb's. The name and
 # the line of description come from the language file (gun-types.airstrike); set display-name and item.lore here to
 # use your own.
-config-version: 2
+config-version: 3
 item:
   material: red_dye        # what players without the resource pack see (each weapon its own, so they can be told apart)
   model: airstrike

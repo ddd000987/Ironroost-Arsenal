@@ -27,6 +27,8 @@ public final class DroneCommand implements TabExecutor {
     /** Subcommands for players' own drones (each needs ironroost.drone.use). */
     static final List<String> PLAYER_SUBS = List.of("menu", "activate", "deactivate", "park", "move", "load", "unload", "info",
             "trust", "untrust", "trusted", "target", "peacekeeping", "shop", "buy", "upgrade", "repair");
+    /** The subcommands help and tab completion offer (to those who may use them); menus do the rest for players. */
+    static final List<String> SHOWN = List.of("lock", "setlevel", "group", "list", "prune", "controller");
     public static final String PERM_UNLOCK = "ironroost.drone.command.unlock";
     public static final String PERM_SETLEVEL = "ironroost.drone.command.setlevel";
     public static final String PERM_GROUP = "ironroost.drone.command.group";
@@ -41,13 +43,20 @@ public final class DroneCommand implements TabExecutor {
         this.drones = drones;
     }
 
+    /** True if the sender has a drone command of an admin's. */
+    public static boolean anyAdmin(CommandSender s) {
+        return List.of(PERM_UNLOCK, PERM_SETLEVEL, PERM_GROUP, PERM_LIST_OTHERS, PERM_PRUNE, PERM_CONTROLLER)
+                .stream().anyMatch(s::hasPermission);
+    }
+
     private Lang lang() {
         return drones.lang();
     }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        String sub = args.length == 0 ? "help" : args[0].toLowerCase(Locale.ROOT);
+        // without arguments a player gets their drone's page (""), the console the help
+        String sub = args.length == 0 ? (sender instanceof Player ? "" : "help") : args[0].toLowerCase(Locale.ROOT);
         String[] rest = Arrays.copyOfRange(args, Math.min(1, args.length), args.length);
         switch (sub) {
             case "unlock", "lock", "setlevel", "group" -> admin(sender, sub, rest, label);
@@ -72,29 +81,13 @@ public final class DroneCommand implements TabExecutor {
 
     private void help(CommandSender s, String label) {
         lang().send(s, "drone.help.header");
-        if (s.hasPermission(DronesCore.PERM_USE)) {
-            for (String line : List.of("menu", "activate", "deactivate", "park", "move", "load", "unload", "info", "trust", "target",
-                    "peacekeeping", "shop", "upgrade", "repair")) {
-                s.sendMessage(lang().get("drone.help." + line, "label", label));
+        if (s instanceof Player && s.hasPermission(DronesCore.PERM_USE)) {
+            s.sendMessage(lang().get("drone.help.page", "label", label));
+        }
+        for (String sub : SHOWN) {
+            if (allowed(s, sub)) {
+                s.sendMessage(lang().get("drone.help." + sub, "label", label));
             }
-        }
-        if (s.hasPermission(PERM_UNLOCK)) {
-            s.sendMessage(lang().get("drone.help.unlock", "label", label));
-        }
-        if (s.hasPermission(PERM_SETLEVEL)) {
-            s.sendMessage(lang().get("drone.help.setlevel", "label", label));
-        }
-        if (s.hasPermission(PERM_GROUP)) {
-            s.sendMessage(lang().get("drone.help.group", "label", label));
-        }
-        if (allowed(s, "list")) {
-            s.sendMessage(lang().get("drone.help.list", "label", label));
-        }
-        if (s.hasPermission(PERM_PRUNE)) {
-            s.sendMessage(lang().get("drone.help.prune", "label", label));
-        }
-        if (s.hasPermission(PERM_CONTROLLER)) {
-            s.sendMessage(lang().get("drone.help.controller", "label", label));
         }
     }
 
@@ -109,6 +102,10 @@ public final class DroneCommand implements TabExecutor {
             case "upgrade" -> drones.upgrade(p, type);
             case "repair" -> drones.repair(p, type);
             case "peacekeeping" -> peacekeeping(p, rest);
+            case "" -> {
+                drones.menus().openInUse(p);
+                yield DronesCore.Answer.ok("none", new Object[0]);
+            }
             case "menu" -> {
                 drones.menus().openMain(p);
                 yield DronesCore.Answer.ok("none", new Object[0]);
@@ -327,7 +324,7 @@ public final class DroneCommand implements TabExecutor {
     public List<String> onTabComplete(CommandSender s, Command command, String label, String[] args) {
         if (args.length <= 1) {
             String prefix = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
-            return SUBCOMMANDS.stream().filter(c -> c.startsWith(prefix)).filter(c -> allowed(s, c)).toList();
+            return SHOWN.stream().filter(c -> c.startsWith(prefix)).filter(c -> allowed(s, c)).toList();
         }
         String sub = args[0].toLowerCase(Locale.ROOT);
         String last = args[args.length - 1].toLowerCase(Locale.ROOT);

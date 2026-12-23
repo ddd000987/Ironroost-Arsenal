@@ -185,9 +185,30 @@ class ShootModeTest {
         s.pull();
         assertEquals(7, s.rounds(), "reloading");
         s.holder().setReloading(false, 0);
+        when(s.ann.player.isSwimming()).thenReturn(true);
+        s.pull();
+        assertEquals(7, s.rounds(), "the pistol's deny-when has swimming");
+    }
+
+    @Test
+    void everyBundledGunFiresWhileSprintingButStraysMore() {
+        ShotWorld s = new ShotWorld(dir);
+        int guns = 0;
+        for (GunType type : s.w.guns().registry().types()) {
+            if (!type.settings().contains("shoot.recoil")) {
+                continue; // thrown, stabbed or injected
+            }
+            guns++;
+            assertNull(type.shoot().circumstances().blockedBy(java.util.Set.of(GunSituation.SPRINTING)), type.id());
+            assertEquals(GunSituation.SWIMMING, type.shoot().circumstances().blockedBy(java.util.Set.of(GunSituation.SWIMMING)), type.id());
+            var spread = type.shoot().fire().spread();
+            assertEquals(1.5, spread.multipliers().get(GunSituation.SPRINTING), 1e-9, type.id());
+        }
+        assertEquals(9, guns);
+        s.hold("pistol");
         when(s.ann.player.isSprinting()).thenReturn(true);
         s.pull();
-        assertEquals(7, s.rounds(), "the pistol's deny-when has sprinting");
+        assertEquals(6, s.rounds());
     }
 
     @Test

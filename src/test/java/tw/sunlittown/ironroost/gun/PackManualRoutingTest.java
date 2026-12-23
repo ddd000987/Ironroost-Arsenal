@@ -144,7 +144,7 @@ class PackManualRoutingTest {
 
         bob.messages.clear();
         cmd.onCommand(bob.player, null, "ir gun", new String[] {"pack", "manual"});
-        assertTrue(bob.lastMessage().contains("用法：/ir gun pack manual <on|off>"), bob.lastMessage());
+        assertTrue(bob.lastMessage().contains("用法：/武裝 槍械 材質包 <開|關>"), bob.lastMessage());
     }
 
     @Test

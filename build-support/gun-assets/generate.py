@@ -89,8 +89,8 @@ SHAPES = {
         box([7, 8.5, 0], [9, 10.5, 4], "furniture"),
         box([7.5, 10.5, 0], [8.5, 11, 4], "barrel"),
         box([7, 8, 4], [9, 11, 14], "receiver"),
-        box([7.25, 4, 7], [8.75, 8, 10], "accent"),
-        box([7.25, 2, 8], [8.75, 4, 11], "accent"),
+        box([7.25, 4, 7], [8.75, 8, 10], "accent"),  # the magazine curves towards the muzzle
+        box([7.25, 2, 6], [8.75, 4, 9], "accent"),
         box([7.25, 5, 12], [8.75, 8, 14], "furniture"),
         box([7.25, 7, 14], [8.75, 10.5, 22], "furniture"),
         box([7.75, 11, 11], [8.25, 11.75, 12.5], "highlight"),

@@ -208,7 +208,39 @@ class GunShopTest {
         assertTrue(w.guns().shop().buyAmmo(ann.player, "rifle-round").ok());
         assertEquals(30, w.platform.receivedTotals(ann).get("ammo:rifle-round"));
         assertEquals(45, w.platform.wallet.balance(ann.player), 1e-9);
-        assertEquals("not-sold", w.guns().shop().buyAmmo(ann.player, "arrow").key(), "a kind without shop: isn't sold");
+    }
+
+    @Test
+    void aPriceWrittenAsOneNumberIsNeverFree() throws IOException {
+        GunWorld w = world();
+        for (String f : new String[] {"ammo.yml items.arrow.shop.cost", "guns/rifle.yml shop.cost", "drones/laser.yml shop.cost"}) {
+            java.nio.file.Path file = dir.resolve(f.split(" ")[0]);
+            YamlConfiguration y = YamlConfiguration.loadConfiguration(file.toFile());
+            y.set(f.split(" ")[1], 150);
+            y.save(file.toFile());
+        }
+        w.core.turrets().reload();
+        Mocks.TestPlayer ann = w.join("Ann");
+        w.platform.wallet.set(ann.player, 1000);
+        assertFalse(w.guns().shop().buyAmmo(ann.player, "arrow").ok());
+        assertFalse(w.guns().shop().buyGun(ann.player, "rifle").ok());
+        assertFalse(w.core.drones().buy(ann.player, "laser").ok());
+        assertEquals(1000, w.platform.wallet.balance(ann.player), 1e-9);
+        assertEquals(3, w.core.turrets().problems().stream().filter(e -> e.contains("write money:")).count(),
+                () -> String.valueOf(w.core.turrets().problems()));
+    }
+
+    @Test
+    void aKindWithoutAPriceIsNotSold() throws IOException {
+        GunWorld w = world();
+        YamlConfiguration ammo = YamlConfiguration.loadConfiguration(dir.resolve("ammo.yml").toFile());
+        ammo.set("items.arrow.shop", null);
+        ammo.save(dir.resolve("ammo.yml").toFile());
+        w.core.turrets().reload();
+        Mocks.TestPlayer ann = w.join("Ann");
+        w.platform.wallet.set(ann.player, 100);
+        assertEquals("not-sold", w.guns().shop().buyAmmo(ann.player, "arrow").key());
+        assertEquals(100, w.platform.wallet.balance(ann.player), 1e-9);
     }
 
     @Test
@@ -221,10 +253,14 @@ class GunShopTest {
         Mocks.TestPlayer ann = w.join("Ann");
         w.platform.wallet.set(ann.player, 1000);
         assertEquals("disabled", w.guns().shop().buyGun(ann.player, "rifle").key());
-        assertEquals("disabled", w.guns().shop().buyAmmo(ann.player, "rifle-round").key());
         new GunCommand(w.guns()).onCommand(ann.player, null, "ir gun", new String[] {"shop"});
         assertNull(w.platform.openMenus.get(ann.player));
         assertEquals(1000, w.platform.wallet.balance(ann.player), 1e-9);
+        assertTrue(w.platform.receivedTotals(ann).isEmpty());
+        // ammo is for turrets and drones too: still sold, and still paid for
+        assertEquals("bought", w.guns().shop().buyAmmo(ann.player, "rifle-round").key());
+        assertTrue(w.platform.wallet.balance(ann.player) < 1000);
+        assertEquals(30, w.platform.receivedTotals(ann).get("ammo:rifle-round"));
     }
 
     // ------------------------------------------------------------------ the menus
@@ -253,18 +289,18 @@ class GunShopTest {
         assertTrue(w.platform.wallet.balance(ann.player) < 1000);
         assertEquals(GunMenus.GUNS, open(w, ann).page(), "the page stays open");
 
-        click(w, ann, 30);
+        click(w, ann, 7); // the ammo tab
         assertEquals(GunMenus.AMMO, open(w, ann).page());
         double before = w.platform.wallet.balance(ann.player);
         click(w, ann, 10);
-        assertEquals(before - 10, w.platform.wallet.balance(ann.player), 1e-9, "the first kind sold: 30 pistol rounds");
-        assertEquals(30, w.platform.receivedTotals(ann).get("ammo:pistol-round"), "in ammo.yml's order");
-        click(w, ann, 31);
-        assertEquals(GunMenus.GUNS, open(w, ann).page(), "back to the guns");
+        assertEquals(before - 10, w.platform.wallet.balance(ann.player), 1e-9, "the first kind sold: 32 arrows");
+        assertEquals(32, w.platform.receivedTotals(ann).get("ARROW"), "in ammo.yml's order");
+        click(w, ann, 1);
+        assertEquals(GunMenus.GUNS, open(w, ann).page(), "back to the guns by their tab");
         click(w, ann, 31);
         assertEquals("home", open(w, ann).page(), "back to the first page of /ir");
-        click(w, ann, 16);
-        assertEquals(GunMenus.GUNS, open(w, ann).page(), "the first page leads to the gun shop");
+        click(w, ann, 15);
+        assertEquals(GunMenus.GUNS, open(w, ann).page(), "the first page leads to the shop, on the guns");
     }
 
     @Test

@@ -60,7 +60,9 @@ class G05ReviewTest {
         assertEquals("feather", old.getString("item.material"), "the test file is the G04 rifle");
         List<String> problems = new ArrayList<>();
         assertTrue(GunFiles.upgrade("rifle.yml", old, bundled("rifle.yml"), problems));
-        assertEquals(2, old.getInt("config-version"));
+        assertEquals(3, old.getInt("config-version"));
+        assertEquals(List.of("swimming"), old.getStringList("shoot.deny-when"), "version 3: guns fire while sprinting");
+        assertEquals(1.5, old.getDouble("shoot.spread.sprinting"));
         assertEquals("iron_hoe", old.getString("item.material"));
         assertEquals(List.of("entity.zombie.attack_iron_door 1.0 1.3"), old.getStringList("effects.shoot.sounds"));
         assertEquals(List.of("block.vault.insert_item_fail 0.6 1.6"), old.getStringList("effects.empty.sounds"));
@@ -70,6 +72,17 @@ class G05ReviewTest {
                 "the bundled line's comment comes with it");
         assertTrue(problems.isEmpty(), problems.toString());
         assertFalse(GunFiles.upgrade("rifle.yml", old, bundled("rifle.yml"), problems), "nothing more the second time");
+    }
+
+    @Test
+    void aV2FileOnlyLosesTheOldSprintRuleWhereTheOwnerLeftIt() throws Exception {
+        YamlConfiguration v2 = yaml("config-version: 2\nshoot:\n  deny-when: [swimming, sprinting]\n");
+        assertTrue(GunFiles.upgrade("rifle.yml", v2, bundled("rifle.yml"), new ArrayList<>()));
+        assertEquals(List.of("swimming"), v2.getStringList("shoot.deny-when"));
+
+        YamlConfiguration mine = yaml("config-version: 2\nshoot:\n  deny-when: [sprinting]\n");
+        assertTrue(GunFiles.upgrade("rifle.yml", mine, bundled("rifle.yml"), new ArrayList<>()));
+        assertEquals(List.of("sprinting"), mine.getStringList("shoot.deny-when"), "the owner's own rule");
     }
 
     @Test
@@ -101,7 +114,7 @@ class G05ReviewTest {
         // the owner's own gun file only gets its version
         YamlConfiguration own = yaml("config-version: 1\nitem:\n  material: feather\n");
         assertTrue(GunFiles.upgrade("own.yml", own, null, new ArrayList<>()));
-        assertEquals(2, own.getInt("config-version"));
+        assertEquals(3, own.getInt("config-version"));
         assertEquals("feather", own.getString("item.material"));
     }
 
@@ -112,7 +125,7 @@ class G05ReviewTest {
         w.core.turrets().reload();
         assertEquals("IRON_HOE", w.type("rifle").item().material());
         assertEquals("IRON_SHOVEL", w.type("shotgun").item().material());
-        assertTrue(Files.readString(dir.resolve("guns/rifle.yml")).contains("config-version: 2"), "saved");
+        assertTrue(Files.readString(dir.resolve("guns/rifle.yml")).contains("config-version: 3"), "saved");
         assertTrue(Files.readString(dir.resolve("guns/shotgun.yml")).contains("material: iron_shovel"), "saved");
         assertEquals(new TreeSet<>(PackBuilder.RARE_FALLBACKS), muted(w));
         assertTrue(w.platform.warnings.stream().noneMatch(m -> m.contains("hear both")), w.platform.warnings.toString());

@@ -22,15 +22,16 @@ import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * /ironroost (alias /ir): the one command. {@code /ir turret ...} runs the turret commands, {@code /ir reload}
- * reloads everything, {@code /ir status} shows the version, storage and other servers, {@code /ir migrate-storage}
- * copies the data from SQLite to MySQL, and {@code /ir help} lists what the sender may use. Drone commands join in
- * a later milestone.
+ * /ironroost (alias /ir): the one command. Players need {@code /ir} (the menu), {@code /ir shop}, {@code /ir turret}
+ * and {@code /ir drone}; admins {@code /ir give}, {@code /ir reload}, {@code /ir status} and, on the console,
+ * {@code /ir migrate-storage}. {@code /ir help} and tab completion offer these; the older subcommands still work.
  */
 public final class IronroostCommand implements TabExecutor {
 
-    public static final List<String> SUBCOMMANDS = List.of("help", "menu", "turret", "drone", "gun", "shop", "ammo", "reload", "status",
-            "migrate-storage");
+    public static final List<String> SUBCOMMANDS = List.of("help", "menu", "shop", "turret", "drone", "ammo", "give", "gun", "reload",
+            "status", "migrate-storage");
+    /** What /ir give can give. */
+    private static final List<String> GIVE_KINDS = List.of("gun", "turret", "drone", "ammo");
     static final String RELOAD_PERMISSION = "ironroost.turret.command.reload";
     static final String STATUS_PERMISSION = "ironroost.command.status";
     /** The optional plugins /ir status reports. */
@@ -83,7 +84,8 @@ public final class IronroostCommand implements TabExecutor {
                     help(sender, label);
                 }
             }
-            case "shop" -> drone.onCommand(sender, command, label + " drone", new String[] {"shop"});
+            case "shop" -> shop(sender, rest(args));
+            case "give" -> give(sender, command, label, rest(args));
             case "ammo" -> ammo(sender, label);
             case "turret", "turrets" -> turret.onCommand(sender, command, label + " turret", rest(args));
             case "drone", "drones" -> drone.onCommand(sender, command, label + " drone", rest(args));
@@ -96,8 +98,92 @@ public final class IronroostCommand implements TabExecutor {
         return true;
     }
 
+    /** A command of its own that stands for {@code /ir <sub>} (/drone and the config.yml shortcuts). */
+    public TabExecutor shortcut(String sub) {
+        return new TabExecutor() {
+            @Override
+            public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+                if (sub.equals("drone")) {
+                    return drone.onCommand(sender, command, "drone", args); // its texts say /drone, not /ir drone
+                }
+                return IronroostCommand.this.onCommand(sender, command, "ir", CommandAliases.expand(sub, args));
+            }
+
+            @Override
+            public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
+                return IronroostCommand.this.onTabComplete(sender, command, "ir",
+                        CommandAliases.expand(sub, args.length == 0 ? new String[] {""} : args));
+            }
+        };
+    }
+
     private Lang lang() {
         return core.turrets().lang();
+    }
+
+    /** /ir shop [guns|turrets|drones|ammo]: that tab of the shop, else the first one there is. */
+    private void shop(CommandSender s, String[] args) {
+        if (s instanceof org.bukkit.entity.Player p) {
+            core.shopMenus().open(p, args.length == 0 ? null : tw.sunlittown.ironroost.shop.ShopMenus.Tab.parse(args[0]));
+        } else {
+            lang().send(s, "command.players-only");
+        }
+    }
+
+    /** The permission of the old command that gives this kind: /ir give adds no way around any of them. */
+    private static boolean mayGive(CommandSender s, String kind) {
+        return switch (kind) {
+            case "gun" -> s.hasPermission(tw.sunlittown.ironroost.gun.GunsCore.PERM_GIVE);
+            case "turret" -> s.hasPermission(TurretCommand.PERM_GIVE);
+            case "drone" -> s.hasPermission(tw.sunlittown.ironroost.drone.DroneCommand.PERM_UNLOCK);
+            case "ammo" -> s.hasPermission(TurretCommand.PERM_GIVE_AMMO)
+                    || s.hasPermission(tw.sunlittown.ironroost.gun.GunCommand.PERM_GIVE_AMMO);
+            default -> false;
+        };
+    }
+
+    private static boolean mayGiveSomething(CommandSender s) {
+        return GIVE_KINDS.stream().anyMatch(k -> mayGive(s, k));
+    }
+
+    /**
+     * /ir give &lt;player&gt; &lt;gun|turret|drone|ammo&gt; &lt;name&gt; [amount]: runs the old command of that kind (/ir gun give,
+     * /ir turret give, /ir drone unlock, /ir turret giveammo or /ir gun ammo), with its checks and messages.
+     */
+    private void give(CommandSender s, Command command, String label, String[] args) {
+        String kind = args.length < 2 ? "" : args[1].toLowerCase(Locale.ROOT);
+        boolean known = GIVE_KINDS.contains(kind);
+        if (!mayGiveSomething(s) || known && !mayGive(s, kind)) {
+            lang().send(s, "command.no-permission");
+            return;
+        }
+        // a drone is unlocked, not counted
+        if (!known || args.length < 3 || args.length > (kind.equals("drone") ? 3 : 4)) {
+            lang().send(s, "root-give.usage", "label", label);
+            return;
+        }
+        String[] old = args.clone(); // becomes the old command's: <subcommand> <player> <name> [amount]
+        old[1] = args[0];
+        switch (kind) {
+            case "gun" -> {
+                old[0] = "give";
+                gun.onCommand(s, command, label + " gun", old);
+            }
+            case "turret" -> {
+                old[0] = "give";
+                turret.onCommand(s, command, label + " turret", old);
+            }
+            case "drone" -> drone.onCommand(s, command, label + " drone", new String[] {"unlock", args[0], args[2]});
+            default -> {
+                if (s.hasPermission(TurretCommand.PERM_GIVE_AMMO)) {
+                    old[0] = "giveammo";
+                    turret.onCommand(s, command, label + " turret", old);
+                } else {
+                    old[0] = "ammo";
+                    gun.onCommand(s, command, label + " gun", old);
+                }
+            }
+        }
     }
 
     /** /ir ammo: the ammo kinds (their item and rounds per item), and for admins how to give them. */
@@ -129,19 +215,29 @@ public final class IronroostCommand implements TabExecutor {
     private void help(CommandSender s, String label) {
         var lang = lang();
         lang.send(s, "root-help.header");
+        boolean player = s instanceof org.bukkit.entity.Player;
+        boolean console = s instanceof ConsoleCommandSender;
         boolean drones = droneVisible(s);
         s.sendMessage(lang.get("root-help.help", "label", label));
-        if (drones) {
+        if (player) {
             s.sendMessage(lang.get("root-help.menu", "label", label));
-            s.sendMessage(lang.get("root-help.shop", "label", label));
+            s.sendMessage(lang.get("root-help.shop-tabs", "label", label));
+            s.sendMessage(lang.get("root-help.turret-mine", "label", label));
+            if (drones) {
+                s.sendMessage(lang.get("root-help.drone-mine", "label", label));
+            }
         }
-        s.sendMessage(lang.get("root-help.ammo", "label", label));
-        s.sendMessage(lang.get("root-help.turret", "label", label));
-        if (drones) {
+        if (console || TurretCommand.anyAdmin(s)) {
+            s.sendMessage(lang.get("root-help.turret", "label", label));
+        }
+        if (drones && (console || tw.sunlittown.ironroost.drone.DroneCommand.anyAdmin(s))) {
             s.sendMessage(lang.get("root-help.drone", "label", label));
         }
-        if (tw.sunlittown.ironroost.gun.GunCommand.anyAllowed(s)) {
-            s.sendMessage(lang.get("root-help.gun", "label", label));
+        if (mayGiveSomething(s)) {
+            s.sendMessage(lang.get("root-help.give", "label", label));
+        }
+        if (s.hasPermission(tw.sunlittown.ironroost.gun.GunCommand.PERM_PACK)) {
+            s.sendMessage(lang.get("root-help.gun-pack", "label", label));
         }
         if (s.hasPermission(RELOAD_PERMISSION)) {
             s.sendMessage(lang.get("root-help.reload", "label", label));
@@ -149,7 +245,7 @@ public final class IronroostCommand implements TabExecutor {
         if (s.hasPermission(STATUS_PERMISSION)) {
             s.sendMessage(lang.get("root-help.status", "label", label));
         }
-        if (s instanceof ConsoleCommandSender) {
+        if (console) {
             s.sendMessage(lang.get("root-help.migrate", "label", label));
         }
     }
@@ -300,18 +396,30 @@ public final class IronroostCommand implements TabExecutor {
             String typed = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
             List<String> out = new ArrayList<>();
             for (String sub : SUBCOMMANDS) {
-                if (sub.equals("reload") && !s.hasPermission(RELOAD_PERMISSION)
-                        || sub.equals("status") && !s.hasPermission(STATUS_PERMISSION)
-                        || sub.equals("migrate-storage") && !(s instanceof ConsoleCommandSender)
-                        || (sub.equals("drone") || sub.equals("shop") || sub.equals("menu")) && !droneVisible(s)
-                        || sub.equals("gun") && !tw.sunlittown.ironroost.gun.GunCommand.anyAllowed(s)) {
-                    continue;
-                }
-                if (sub.startsWith(typed)) {
+                boolean offered = switch (sub) {
+                    case "menu", "ammo" -> false; // /ir itself and the shop do these; both still work
+                    case "shop" -> s instanceof org.bukkit.entity.Player;
+                    case "drone" -> droneVisible(s);
+                    case "give" -> mayGiveSomething(s);
+                    case "gun" -> s.hasPermission(tw.sunlittown.ironroost.gun.GunCommand.PERM_PACK);
+                    case "reload" -> s.hasPermission(RELOAD_PERMISSION);
+                    case "status" -> s.hasPermission(STATUS_PERMISSION);
+                    case "migrate-storage" -> s instanceof ConsoleCommandSender;
+                    default -> true;
+                };
+                if (offered && sub.startsWith(typed)) {
                     out.add(sub);
                 }
             }
             return out;
+        }
+        if (args[0].equalsIgnoreCase("shop") && args.length == 2 && s instanceof org.bukkit.entity.Player) {
+            return java.util.Arrays.stream(tw.sunlittown.ironroost.shop.ShopMenus.Tab.values())
+                    .filter(core.shopMenus()::visible).map(tw.sunlittown.ironroost.shop.ShopMenus.Tab::key)
+                    .filter(k -> k.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
+        }
+        if (args[0].equalsIgnoreCase("give")) {
+            return completeGive(s, rest(args));
         }
         if (args[0].equalsIgnoreCase("turret") || args[0].equalsIgnoreCase("turrets")) {
             return turret.onTabComplete(s, command, label + " turret", rest(args));
@@ -330,6 +438,28 @@ public final class IronroostCommand implements TabExecutor {
             };
         }
         return List.of();
+    }
+
+    /** Completion for /ir give: the player, a kind the sender may give, then the names of that kind. */
+    private List<String> completeGive(CommandSender s, String[] args) {
+        if (!mayGiveSomething(s)) {
+            return List.of();
+        }
+        java.util.Collection<String> options = List.of();
+        if (args.length == 1) {
+            options = core.platform().onlinePlayers().stream().map(org.bukkit.entity.Player::getName).toList();
+        } else if (args.length == 2) {
+            options = GIVE_KINDS.stream().filter(k -> mayGive(s, k)).toList();
+        } else if (args.length == 3 && mayGive(s, args[1].toLowerCase(Locale.ROOT))) {
+            options = switch (args[1].toLowerCase(Locale.ROOT)) {
+                case "gun" -> core.guns().registry().all().keySet();
+                case "turret" -> core.turrets().types().ids();
+                case "drone" -> core.drones().types().keySet();
+                default -> core.turrets().ammo().catalog().items().keySet();
+            };
+        }
+        String typed = args[args.length - 1].toLowerCase(Locale.ROOT);
+        return options.stream().filter(o -> o.toLowerCase(Locale.ROOT).startsWith(typed)).toList();
     }
 
     private static String[] rest(String[] args) {

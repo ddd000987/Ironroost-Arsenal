@@ -57,6 +57,19 @@ public interface Visuals {
         public HeadStyle {
             customModelData = customModelData == null ? "" : customModelData;
         }
+
+        /** The height and scale of the bundled turrets, whose models cover the block and stand about two blocks tall. */
+        public static final double LARGE_HEIGHT = 1.65;
+        public static final float LARGE_SCALE = 1f;
+        /** The bundled heads (custom model data) with the pack's other parts, named {@code _base} and {@code _shell}. */
+        public static final java.util.Set<String> BUNDLED = java.util.Set.of("ironroost:turret/burst",
+                "ironroost:turret/siege", "ironroost:turret/healing", "ironroost:turret/slowness");
+
+        /** True for a bundled head at its own height and size: only there does the armour around the block fit. */
+        public boolean large() {
+            return (itemModel == null || itemModel.isBlank()) && BUNDLED.contains(customModelData)
+                    && Math.abs(height - LARGE_HEIGHT) < 0.02 && Math.abs(scale - LARGE_SCALE) < 0.02;
+        }
     }
 
     /** Makes sure the turret's head is there and looks like this. */
@@ -71,6 +84,20 @@ public interface Visuals {
     }
 
     void removeHead(UUID turret);
+
+    /** The turret at this position was taken away: removes its head and any display entity of it still around. */
+    default void forgetTurret(UUID turret, BlockPos pos) {
+        removeHead(turret);
+    }
+
+    /** The placed turret an entity belongs to (the clickable upper half of a large turret), or null. */
+    default UUID turretOf(org.bukkit.entity.Entity entity) {
+        return null;
+    }
+
+    /** Removes leftover turret display entities around a placed turret. */
+    default void tidy(UUID turret, BlockPos pos) {
+    }
 
     void removeAllHeads();
 }

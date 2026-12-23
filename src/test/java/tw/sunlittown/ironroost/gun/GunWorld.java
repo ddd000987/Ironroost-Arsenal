@@ -29,7 +29,7 @@ final class GunWorld {
               lore: ["<gray>Fully automatic."]
             shoot:
               trigger: right-click
-              deny-when: [swimming, sprinting]
+              deny-when: [sprinting, swimming]
               mode: auto
               modes: [auto, semi]
             reload:

@@ -50,7 +50,8 @@ class IronroostCommandTest {
     void helpShowsTheRootCommandsAndHidesReloadFromPlayers() {
         run(bob, "help");
         String all = String.join("\n", bob.messages);
-        assertTrue(all.contains("/ir turret help"), all);
+        assertTrue(all.contains("/ir turret"), all);
+        assertTrue(all.contains("/drone"), all);
         assertTrue(all.contains("/ir shop"), all);
         assertFalse(all.contains("/ir reload"), all);
         run(admin, "help");
@@ -80,40 +81,179 @@ class IronroostCommandTest {
 
     @Test
     void tabCompletionOffersOnlyWhatTheSenderMayUse() {
-        assertEquals(List.of("help", "menu", "turret", "drone", "gun", "shop", "ammo"), cmd.onTabComplete(bob.player, command, "ir", new String[] {""}));
-        assertEquals(List.of("help", "menu", "turret", "drone", "gun", "shop", "ammo", "reload"),
+        assertEquals(List.of("help", "shop", "turret", "drone"), cmd.onTabComplete(bob.player, command, "ir", new String[] {""}));
+        assertEquals(List.of("help", "shop", "turret", "drone", "give", "reload"),
                 cmd.onTabComplete(admin.player, command, "ir", new String[] {""}));
         assertEquals(List.of("turret"), cmd.onTabComplete(bob.player, command, "ir", new String[] {"tu"}));
-        bob.denied.addAll(List.of("ironroost.gun.use", "ironroost.gun.command.list"));
-        assertTrue(cmd.onTabComplete(bob.player, command, "ir", new String[] {""}).contains("gun"), "the shop is still theirs");
-        bob.denied.addAll(List.of("ironroost.gun.shop", "ironroost.gun.repair"));
-        assertFalse(cmd.onTabComplete(bob.player, command, "ir", new String[] {""}).contains("gun"), "no gun permission, no gun command");
-        bob.denied.clear();
-        assertEquals(List.of("help", "list", "shop", "repair", "pack"), cmd.onTabComplete(bob.player, command, "ir", new String[] {"gun", ""}),
-                "give and ammo are for admins; pack manual is available under delivery: none");
-        assertEquals(List.of("help", "give", "list", "shop", "repair", "pack"), cmd.onTabComplete(admin.player, command, "ir", new String[] {"gun", ""}));
-        bob.denied.addAll(List.of("ironroost.gun.shop", "ironroost.gun.repair"));
-        assertEquals(List.of("help", "list", "pack"), cmd.onTabComplete(bob.player, command, "ir", new String[] {"gun", ""}));
-        bob.denied.clear();
+        // the gun command is only there for the pack: guns are bought in the shop and given by /ir give
+        assertEquals(List.of("pack"), cmd.onTabComplete(bob.player, command, "ir", new String[] {"gun", ""}),
+                "pack manual is available under delivery: none");
+        assertEquals(List.of("manual"), cmd.onTabComplete(bob.player, command, "ir", new String[] {"gun", "pack", ""}));
+        assertTrue(cmd.onTabComplete(bob.player, command, "ir", new String[] {"gun", "shop", ""}).isEmpty());
+        assertTrue(cmd.onTabComplete(admin.player, command, "ir", new String[] {"gun", "give", "Bob", ""}).contains("rifle"),
+                "a hidden subcommand's arguments still complete");
         assertTrue(cmd.onTabComplete(bob.player, command, "ir", new String[] {"turret", ""}).contains("list"));
         assertFalse(cmd.onTabComplete(bob.player, command, "ir", new String[] {"turret", ""}).contains("give"));
     }
 
     @Test
     void helpShowsTheGunAndDroneLinesByTheSameRuleAsTabCompletion() {
-        bob.denied.addAll(List.of("ironroost.gun.use", "ironroost.gun.command.list", "ironroost.gun.shop", "ironroost.gun.repair",
-                "ironroost.drone.use"));
+        bob.denied.add("ironroost.drone.use");
         run(bob, "help");
         String all = String.join("\n", bob.messages);
-        assertFalse(all.contains("/ir gun help"), all);
-        assertFalse(all.contains("/ir drone help"), all);
-        assertFalse(all.contains("/ir shop"), all);
-        assertTrue(all.contains("/ir turret help"), all);
+        assertFalse(all.contains("/ir gun"), all);
+        assertFalse(all.contains("/drone"), all);
+        assertTrue(all.contains("/ir shop"), "turrets and ammo are sold whatever else is denied: " + all);
+        assertTrue(all.contains("/ir turret"), all);
         bob.messages.clear();
         bob.with("ironroost.gun.command.pack");
         run(bob, "help");
-        assertTrue(String.join("\n", bob.messages).contains("/ir gun help"), "a pack admin without gun.use still gets the gun commands");
+        assertTrue(String.join("\n", bob.messages).contains("/ir gun pack"), "a pack admin gets the pack command");
         assertTrue(cmd.onTabComplete(bob.player, command, "ir", new String[] {""}).contains("gun"));
+    }
+
+    @Test
+    void helpShowsPlayersAdminsAndTheConsoleTheirCommands() {
+        run(bob, "help");
+        String players = String.join("\n", bob.messages);
+        for (String hidden : List.of("/ir give", "/ir reload", "/ir status", "migrate-storage", "/ir gun", "/ir ammo",
+                "/ir menu", "turret help", "drone help")) {
+            assertFalse(players.contains(hidden), hidden + " in " + players);
+        }
+        assertEquals(6, bob.messages.size(), "header, help, menu, shop, turret, drone: " + players);
+
+        run(admin.with("ironroost.command.status"), "help");
+        String admins = String.join("\n", admin.messages);
+        for (String shown : List.of("/ir shop", "/ir give", "/ir reload", "/ir status", "/ir turret help", "/ir drone help")) {
+            assertTrue(admins.contains(shown), shown + " in " + admins);
+        }
+        assertFalse(admins.contains("migrate-storage"), admins);
+
+        List<String> said = new java.util.ArrayList<>();
+        org.bukkit.command.ConsoleCommandSender console = console(said);
+        cmd.onCommand(console, command, "ir", new String[] {"help"});
+        String consoles = String.join("\n", said);
+        for (String shown : List.of("/ir turret help", "/ir drone help", "/ir give", "/ir reload", "/ir status",
+                "migrate-storage", "/ir gun pack")) {
+            assertTrue(consoles.contains(shown), shown + " in " + consoles);
+        }
+        assertFalse(consoles.contains("/ir shop"), consoles);
+        assertEquals(List.of("help", "turret", "drone", "give", "gun", "reload", "status", "migrate-storage"),
+                cmd.onTabComplete(console, command, "ir", new String[] {""}));
+        said.clear();
+        cmd.onCommand(console, command, "ir", new String[] {"drone", "help"});
+        assertTrue(said.stream().anyMatch(l -> l.contains("/ir drone lock")), said.toString());
+        assertTrue(said.stream().noneMatch(l -> l.contains("/ir drone unlock") || l.contains("activate")), said.toString());
+    }
+
+    /** A console that may do everything and keeps what it is told. */
+    private static org.bukkit.command.ConsoleCommandSender console(List<String> said) {
+        return mock(org.bukkit.command.ConsoleCommandSender.class, org.mockito.Mockito.withSettings().defaultAnswer(i -> {
+            if (i.getMethod().getName().equals("hasPermission")) {
+                return Boolean.TRUE;
+            }
+            if (i.getMethod().getName().equals("sendMessage") && i.getArguments().length == 1
+                    && i.getArguments()[0] instanceof net.kyori.adventure.text.Component c) {
+                said.add(tw.sunlittown.turrets.config.Lang.plain(c));
+            }
+            return org.mockito.Answers.RETURNS_DEFAULTS.answer(i);
+        }));
+    }
+
+    // ------------------------------------------------------------------ /ir give
+
+    @Test
+    void giveHandsOutEachKind() {
+        core.playerJoined(bob.id);
+        admin.with(tw.sunlittown.ironroost.gun.GunCommand.PERM_GIVE_AMMO);
+        run(admin, "give Bob turret burst 2");
+        assertEquals(1, bob.received.size(), admin.lastMessage());
+        assertEquals("burst", platform.itemTypes.get(bob.received.getFirst()));
+        assertEquals(2, platform.itemAmounts.get(bob.received.getFirst()));
+
+        run(admin, "give Bob gun rifle");
+        var guns = platform.guns.given.getOrDefault(bob.id, List.of());
+        assertEquals(1, guns.size(), admin.lastMessage());
+        assertEquals("rifle", platform.guns.data.get(guns.getFirst()).typeId());
+
+        run(admin, "give Bob ammo arrow 5");
+        assertEquals(5, platform.receivedTotals(bob).get("ARROW"), admin.lastMessage());
+
+        run(admin, "give Bob drone machine_gun");
+        assertTrue(core.drones().player(bob.id).drones().stream().anyMatch(d -> d.unlocked()), admin.lastMessage());
+    }
+
+    @Test
+    void giveNeedsThePermissionOfTheOldCommandOfThatKind() {
+        core.playerJoined(bob.id);
+        String no = tw.sunlittown.turrets.config.Lang.plain(core.turrets().lang().get("command.no-permission"));
+        run(bob, "give Bob turret burst");
+        assertTrue(bob.lastMessage().contains(no), bob.lastMessage());
+        assertTrue(bob.received.isEmpty());
+        for (String[] kind : new String[][] {{"gun", "rifle", "ironroost.gun.command.give"},
+                {"turret", "burst", "ironroost.turret.command.give"},
+                {"drone", "machine_gun", "ironroost.drone.command.unlock"},
+                {"ammo", "arrow", "ironroost.turret.command.giveammo"}}) {
+            Mocks.TestPlayer some = Mocks.player(platform, "Some" + kind[0]);
+            for (String other : List.of("ironroost.gun.command.give", "ironroost.turret.command.give",
+                    "ironroost.drone.command.unlock", "ironroost.turret.command.giveammo")) {
+                if (!other.equals(kind[2])) {
+                    some.with(other);
+                }
+            }
+            run(some, "give Bob " + kind[0] + " " + kind[1]);
+            assertTrue(some.lastMessage().contains(no), kind[0] + ": " + some.lastMessage());
+            assertTrue(bob.received.isEmpty(), kind[0]);
+            assertTrue(platform.receivedTotals(bob).isEmpty(), kind[0]);
+            assertTrue(platform.guns.given.getOrDefault(bob.id, List.of()).isEmpty(), kind[0]);
+            assertFalse(cmd.onTabComplete(some.player, command, "ir", new String[] {"give", "Bob", ""}).contains(kind[0]));
+            assertTrue(cmd.onTabComplete(some.player, command, "ir", new String[] {"give", "Bob", kind[0], ""}).isEmpty());
+        }
+        assertTrue(core.drones().player(bob.id).drones().stream().noneMatch(d -> d.unlocked()));
+    }
+
+    @Test
+    void giveAmmoWithOnlyTheGunPermissionRunsTheGunAmmoCommand() {
+        Mocks.TestPlayer some = Mocks.player(platform, "Gunner").with(tw.sunlittown.ironroost.gun.GunCommand.PERM_GIVE_AMMO);
+        run(some, "give Bob ammo rifle-round 7");
+        assertEquals(7, platform.receivedTotals(bob).get("ammo:rifle-round"), some.lastMessage());
+        bob.received.clear();
+        run(some, "gun ammo Bob arrow 7");
+        assertEquals(7, platform.receivedTotals(bob).get("ARROW"), "the old command gives every kind");
+        run(some, "give Bob ammo arrow 7");
+        assertEquals(14, platform.receivedTotals(bob).get("ARROW"), "so /ir give does no more and no less");
+    }
+
+    @Test
+    void giveWithBadArgumentsOrNamesGivesNothing() {
+        core.playerJoined(bob.id);
+        for (String line : List.of("give", "give Bob", "give Bob turret", "give Bob thing burst", "give Bob drone machine_gun 2",
+                "give Bob turret burst 1 2")) {
+            run(admin, line);
+            assertTrue(admin.lastMessage().contains("/ir give <player>"), line + ": " + admin.lastMessage());
+        }
+        for (String line : List.of("give Bob turret nothing", "give Bob gun nothing", "give Bob drone nothing",
+                "give Bob ammo nothing", "give Nobody turret burst", "give Nobody gun rifle")) {
+            int before = admin.messages.size();
+            run(admin, line);
+            assertTrue(admin.messages.size() > before, line + " says why");
+        }
+        assertTrue(bob.received.isEmpty());
+        assertTrue(platform.receivedTotals(bob).isEmpty());
+        assertTrue(core.drones().player(bob.id).drones().stream().noneMatch(d -> d.unlocked()));
+    }
+
+    @Test
+    void giveCompletesThePlayerTheKindAndTheName() {
+        admin.with(tw.sunlittown.ironroost.gun.GunCommand.PERM_GIVE_AMMO);
+        assertTrue(cmd.onTabComplete(admin.player, command, "ir", new String[] {"give", "B"}).contains("Bob"));
+        assertEquals(List.of("gun", "turret", "drone", "ammo"),
+                cmd.onTabComplete(admin.player, command, "ir", new String[] {"give", "Bob", ""}));
+        assertTrue(cmd.onTabComplete(admin.player, command, "ir", new String[] {"give", "Bob", "gun", "ri"}).contains("rifle"));
+        assertEquals(List.of("burst"), cmd.onTabComplete(admin.player, command, "ir", new String[] {"give", "Bob", "turret", "bu"}));
+        assertTrue(cmd.onTabComplete(admin.player, command, "ir", new String[] {"give", "Bob", "drone", ""}).contains("machine_gun"));
+        assertTrue(cmd.onTabComplete(admin.player, command, "ir", new String[] {"give", "Bob", "ammo", ""}).contains("arrow"));
+        assertTrue(cmd.onTabComplete(bob.player, command, "ir", new String[] {"give", ""}).isEmpty());
     }
 
     @Test
@@ -138,7 +278,7 @@ class IronroostCommandTest {
     void droneHelpShowsPlayerLinesOnlyToThoseWhoMayUseDrones() {
         run(bob, "drone help");
         String all = String.join("\n", bob.messages);
-        assertTrue(all.contains("/ir drone activate"), all);
+        assertFalse(all.contains("/ir drone activate"), "the menus do that: " + all);
         assertTrue(all.contains("/ir drone list"), "everyone may list their own drones: " + all);
         bob.messages.clear();
         bob.denied.add("ironroost.drone.use");

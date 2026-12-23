@@ -34,8 +34,8 @@ public final class BurstAttack implements AttackBehavior {
             public double accuracy() { return ctx.stats().accuracy(); }
             public RandomGenerator random() { return ctx.random(); }
             public double rollDamage() { return ctx.stats().rollDamage(ctx.random()); }
-            public void shootEffect() { ctx.effects().shoot(ctx.type(), ctx.muzzle()); }
-            public void beam(LivingEntity target, boolean hit) { ctx.effects().beam(ctx.type(), ctx.muzzle(), target, hit); }
+            public void shootEffect() { ctx.effects().shoot(ctx.type(), ctx.barrelEnd()); }
+            public void beam(LivingEntity target, boolean hit) { ctx.effects().beam(ctx.type(), ctx.barrelEnd(), target, hit); }
             public void fired() { ctx.fired(); }
             public DamageResult strike(LivingEntity target, double damage) { return ctx.strike(target, damage, ctx.muzzle()); }
             public void miss(LivingEntity target) { ctx.miss(target); }

@@ -53,6 +53,8 @@ public final class TurretHeads {
     static final float SIEGE_RECOIL = 0.12f;
     /** The longest a head moves back after a shot before it returns, also with a slower {@code turn-ticks}. */
     static final int RECOIL_TICKS = 4;
+    /** How far a large turret's barrel reaches from the point its head turns about, in blocks. */
+    static final double BARREL_LENGTH = 1.2;
     static final double LOW_HEALTH_SMOKE_RATIO = 0.25;
     static final String LOW_HEALTH_SMOKE_PARTICLE = "SMOKE";
     static final int LOW_HEALTH_SMOKE_COUNT = 2;
@@ -82,7 +84,7 @@ public final class TurretHeads {
         this.turrets = turrets;
         this.types = types;
         service.forgetListeners.add(t -> {
-            platform.visuals().removeHead(t.id());
+            platform.visuals().forgetTurret(t.id(), t.pos());
             lastAim.remove(t.id());
             yaw.remove(t.id());
             pitch.remove(t.id());
@@ -171,7 +173,29 @@ public final class TurretHeads {
         return type == null ? null : styles.get(type.id());
     }
 
+    /** True if turrets of this type are shown with the large models: about two blocks tall, covering their block. */
+    public boolean isLarge(TurretType type) {
+        Visuals.HeadStyle style = config == null || !config.enabled() ? null : style(type);
+        return style != null && style.large();
+    }
+
+    /** The end of a large turret's barrel when it faces its first target, never past the middle of the way there. */
+    private Location barrelEnd(FireContext ctx) {
+        if (ctx.muzzle() == null || ctx.targets().isEmpty() || !isLarge(ctx.type())) {
+            return null;
+        }
+        Aim aim = aim(ctx.muzzle(), ctx.targets().getFirst(), "siege".equals(ctx.type().attack()));
+        if (aim == null) {
+            return null;
+        }
+        double length = Math.min(BARREL_LENGTH, aim.distance() / 2);
+        double y = Math.toRadians(aim.yaw()), p = Math.toRadians(aim.pitch());
+        return ctx.muzzle().clone().add(-Math.sin(y) * Math.cos(p) * length, -Math.sin(p) * length,
+                Math.cos(y) * Math.cos(p) * length);
+    }
+
     public void register(CombatHooks hooks) {
+        hooks.barrelEnd = this::barrelEnd;
         hooks.afterFire.add(new CombatHooks.AfterFire() {
             public String id() { return "turret-heads"; }
             public void afterFire(FireContext ctx, int shots, int hits) {
@@ -183,10 +207,13 @@ public final class TurretHeads {
         });
     }
 
-    void aimAt(Turret t, Location from, LivingEntity target, boolean lob) {
+    private record Aim(float yaw, float pitch, double distance) {
+    }
+
+    private Aim aim(Location from, LivingEntity target, boolean lob) {
         Location to = target.getLocation();
         if (from == null || to == null) {
-            return;
+            return null;
         }
         double dx = to.getX() - from.getX();
         double dy = to.getY() + Math.max(0.5, target.getHeight()) / 2 - from.getY();
@@ -194,6 +221,15 @@ public final class TurretHeads {
         float y = (float) Math.toDegrees(Math.atan2(-dx, dz));
         float p = lob ? (float) config.siegePitch()
                 : (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+        return new Aim(y, p, Math.sqrt(dx * dx + dy * dy + dz * dz));
+    }
+
+    void aimAt(Turret t, Location from, LivingEntity target, boolean lob) {
+        Aim aim = aim(from, target, lob);
+        if (aim == null) {
+            return;
+        }
+        float y = aim.yaw(), p = aim.pitch();
         yaw.put(t.id(), y);
         pitch.put(t.id(), p);
         anchorYaw.put(t.id(), y);

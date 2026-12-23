@@ -1190,10 +1190,12 @@ public final class GunsCore {
 
     /** The states a gun in hand can show, best first; each is the second custom model data string. */
     public static final List<String> STATES = ModelMode.STATES;
+    /** Ticks after a shot before a sprinting player's gun is lowered again. */
+    static final int SPRINT_POSE_AFTER_SHOT = 20;
 
     /**
      * What the gun in a hand is doing, as its model shows it ({@code guns.resource-pack.state-models}): reloading or
-     * working its action, else aimed, else empty, else carried sprinting; "" for none.
+     * working its action, else aimed, else empty, else carried sprinting (not while firing); "" for none.
      */
     String stateOf(Player p, GunHolder h, GunType type) {
         if (p.isDead()) {
@@ -1209,7 +1211,8 @@ public final class GunsCore {
         if (s != null && s.magazine() <= 0 && !MeleeSpec.of(type).enabled()) {
             return "empty";
         }
-        return p.isSprinting() ? "sprint" : "";
+        boolean firing = h.lastShotTick() != Long.MIN_VALUE && clock.now() - h.lastShotTick() < SPRINT_POSE_AFTER_SHOT;
+        return p.isSprinting() && !firing ? "sprint" : "";
     }
 
     /** The custom model data strings of a gun item of this type showing {@code state} ("" = none), or null for no model. */

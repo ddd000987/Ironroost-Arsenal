@@ -25,9 +25,11 @@ public final class GunFiles {
      *   <li>1: the first 1.1 test builds (G01 to G04)</li>
      *   <li>2: G05: each bundled gun has its own vanilla base item, and its vanilla sounds are rare events the resource
      *       pack can silence ({@code guns.resource-pack.sounds: both}); see {@link #V1_DEFAULTS}</li>
+     *   <li>3: the bundled guns may be fired while sprinting (less accurately, {@code shoot.spread.sprinting}); see
+     *       {@link #V2_DEFAULTS}</li>
      * </ul>
      */
-    public static final int CURRENT = 2;
+    public static final int CURRENT = 3;
 
     /**
      * What the bundled gun files said before version 2, for the values version 2 changed. A file of that name still
@@ -60,6 +62,9 @@ public final class GunFiles {
                     "effects.shoot.sounds", List.of("entity.firework_rocket.blast 1.0 0.6"),
                     "effects.empty.sounds", List.of("block.dispenser.fail 0.6 1.6")));
 
+    /** The same for version 3: what every bundled gun file said before it, for the values version 3 changed. */
+    static final Map<String, Object> V2_DEFAULTS = Map.of("shoot.deny-when", List.of("swimming", "sprinting"));
+
     private GunFiles() {
     }
 
@@ -87,6 +92,9 @@ public final class GunFiles {
         }
         if (from < 2 && bundled != null) {
             changed |= replaceOldDefaults(y, bundled, V1_DEFAULTS.get(fileName));
+        }
+        if (from < 3 && bundled != null) {
+            changed |= replaceOldDefaults(y, bundled, V2_DEFAULTS);
         }
         if (from < CURRENT) {
             y.set(KEY, CURRENT);

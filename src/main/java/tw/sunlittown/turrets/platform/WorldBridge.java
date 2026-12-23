@@ -18,6 +18,11 @@ public interface WorldBridge {
 
     void setAir(BlockPos pos);
 
+    /** True if nothing solid is in the way there (air, grass, snow layers…), so the upper half of a turret fits. */
+    default boolean isOpen(BlockPos pos) {
+        return true;
+    }
+
     /** The point turrets shoot from: the block's centre, {@code height} blocks above its bottom. */
     Location muzzle(BlockPos pos, double height);
 

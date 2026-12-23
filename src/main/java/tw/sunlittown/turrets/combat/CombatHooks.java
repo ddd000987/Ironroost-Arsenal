@@ -21,6 +21,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   <li>{@link MissListener}: a shot that missed (damage numbers)</li>
  *   <li>{@link RefusedListener}: a hit the server didn't deal (cancelled); nothing that follows a hit happens then</li>
  *   <li>{@link #damageType}: which damage type a hit is dealt as (armour rules may change it)</li>
+ *   <li>{@link #barrelEnd}: where shots are seen to leave from (the turning head knows its barrel)</li>
  * </ul>
  */
 public final class CombatHooks {
@@ -107,6 +108,8 @@ public final class CombatHooks {
     public final List<MissListener> missListeners = new CopyOnWriteArrayList<>();
     public final List<RefusedListener> refusedListeners = new CopyOnWriteArrayList<>();
     public volatile DamageTypeChooser damageType = TurretType::damageType;
+    /** Where the shots of a volley are seen to leave from ({@link FireContext#barrelEnd()}); null for the muzzle. */
+    public volatile java.util.function.Function<FireContext, org.bukkit.Location> barrelEnd = ctx -> null;
 
     public boolean mayFire(Turret turret, TurretType type) {
         for (FireGate g : gates) {

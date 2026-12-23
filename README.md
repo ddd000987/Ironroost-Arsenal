@@ -51,19 +51,20 @@ This guide is written for server owners and needs no programming.
 3. [Required and optional plugins](#required-and-optional-plugins)
 4. [Where the files are and how to edit them](#where-the-files-are-and-how-to-edit-them)
 5. [What each config.yml section does](#what-each-configyml-section-does)
-6. [Drones](#drones)
-7. [Guns](#guns)
-8. [Storage and several servers](#storage-and-several-servers)
-9. [Commands](#commands)
-10. [Permissions](#permissions)
-11. [Languages](#languages)
-12. [Peacekeeping](#peacekeeping)
-13. [Paying money for upgrades and repairs](#paying-money-for-upgrades-and-repairs)
-14. [Making your own turret types](#making-your-own-turret-types)
-15. [Placeholders (PlaceholderAPI)](#placeholders-placeholderapi)
-16. [For plugin developers](#for-plugin-developers)
-17. [Coming from SunlitTurrets or BattleDrones](#coming-from-sunlitturrets-or-battledrones)
-18. [Known limits](#known-limits)
+6. [Menus and the shop](#menus-and-the-shop)
+7. [Drones](#drones)
+8. [Guns](#guns)
+9. [Storage and several servers](#storage-and-several-servers)
+10. [Commands](#commands)
+11. [Permissions](#permissions)
+12. [Languages](#languages)
+13. [Peacekeeping](#peacekeeping)
+14. [Paying money for upgrades and repairs](#paying-money-for-upgrades-and-repairs)
+15. [Making your own turret types](#making-your-own-turret-types)
+16. [Placeholders (PlaceholderAPI)](#placeholders-placeholderapi)
+17. [For plugin developers](#for-plugin-developers)
+18. [Coming from SunlitTurrets or BattleDrones](#coming-from-sunlitturrets-or-battledrones)
+19. [Known limits](#known-limits)
 
 ---
 
@@ -78,7 +79,8 @@ This guide is written for server owners and needs no programming.
   with original models. See [Guns](#guns).
 - **Thirteen bundled weapons** (`weapons/*.yml`). A weapon says how a unit fires: damage, shots per second, accuracy,
   ammo, effects. Turret and drone types name a weapon and can change any of its values.
-- **Five bundled turret types** (one `turrets/*.yml` file each, every value can be changed, 5 levels each):
+- **Five bundled turret types** (one `turrets/*.yml` file each, every value can be changed, 5 levels each). With the
+  resource pack the first four stand about two blocks tall and cover their block; they need an open block above:
   - **Burst turret** (`burst.yml`, block: lodestone): a basic turret that hits instantly.
   - **Siege turret** (`siege.yml`, block: chiseled polished blackstone): fires a lobbed shell that
     explodes over an area, with less damage towards the edge. It **doesn't break blocks** by default.
@@ -90,9 +92,14 @@ This guide is written for server owners and needs no programming.
     for a new turret.
   - **Machine-gun turret** (`mg_example.yml`, block: dispenser, disabled by default): uses the drone's
     machine-gun weapon, to show that turrets and drones can share a weapon.
+- **One shop** (`/ir shop`): guns, turrets, drones and ammo in four tabs. See
+  [Menus and the shop](#menus-and-the-shop).
 - **Menu**: right-click a turret. Turn it on or off, choose targets (players / monsters / animals /
   other), priority (nearest, farthest, lowest health, highest health), peacekeeping, trusted list,
-  ammo, upgrade, repair and removal.
+  ammo, upgrade, repair and removal. The ammo button opens the turret's ammo bay.
+- **Ammo bay** (turrets and drones): the stored ammo shows as item stacks, like a chest. Click a slot with ammo on
+  your cursor to put it in (right click: one item), drag over the slots, or shift-click a stack in your inventory.
+  With an empty cursor, click a stored stack to take it out (right click: half, shift: all of that kind).
 - **Peacekeeping**: only attacks players who struck first or hold dangerous items; monsters are still
   attacked. See [Peacekeeping](#peacekeeping).
 - **Trusted list**: players on it and their pets are never attacked.
@@ -128,8 +135,8 @@ This guide is written for server owners and needs no programming.
 2. Put `Ironroost-1.1.0.jar` in the server's `plugins/` folder.
 3. (Only to charge money for upgrades or repairs) install Vault and an economy plugin too. See the next section.
 4. Restart the server. The first start creates `plugins/Ironroost/` with every config file.
-5. Give yourself a turret to try: `/ir turret give <your name> burst`, place it and right-click it. For a gun:
-   `/ir gun give <your name> rifle` and `/ir gun ammo <your name> rifle-round 60`.
+5. Give yourself a turret to try: `/ir give <your name> turret burst`, place it and right-click it. For a gun:
+   `/ir give <your name> gun rifle` and `/ir give <your name> ammo rifle-round 60`.
 6. (Optional) Give players `Ironroost-pack-1.1.0.zip` for the gun models and sounds. See
    [The resource pack](#the-resource-pack-gun-models-and-sounds).
 
@@ -379,8 +386,10 @@ the language files.
 ### `animations`: turning heads
 A "head" on top of the turret turns towards its target. Turning speed, idle turning, and how far the
 siege turret raises its head to fire. Turning this off removes the head. The head's item and size are
-`head` in `turrets/*.yml`. The bundled heads of the resource pack stand on a base that only turns sideways, made for
-the `height` and `scale` in those files.
+`head` in `turrets/*.yml`. With `height: 1.65` and `scale: 1.0` (the default) the resource pack shows the bundled
+turrets large, with armor that covers the block; the upper half can be right-clicked too, and the turret can only be
+placed with an open block above. Another height or size shows only the gun and its mount on the plain block. Players
+without the pack see the block with the head's item on top.
 
 ### `drones`: drones on this server
 Whether drones can be summoned here (`enabled`; players keep their drones on other servers either way), which worlds
@@ -407,6 +416,41 @@ different states (for example `material-on` / `material-off`, `material-max`, `m
 
 ---
 
+## Menus and the shop
+
+Players need very few commands: `/ir` (the menu), `/ir shop`, `/drone` (their drone) and `/ir turret` (their
+turrets).
+
+**The first page** (`/ir`) has one way into each thing: your turrets (they are listed in chat), your drones, the
+shop, and close.
+
+**The shop** (`/ir shop`, or the shop button) has four tabs along the top. The open one glows, and the back button
+goes to the first page.
+
+| Tab | Command | Sells | Price set in |
+| --- | --- | --- | --- |
+| Guns | `/ir shop guns` | Guns, and repairs the gun in your hand | `guns/*.yml` `shop:` |
+| Turrets | `/ir shop turrets` | Level 1 turrets | `turrets/*.yml` `shop:` |
+| Drones | `/ir shop drones` | Drone types | `drones/*.yml` `shop:` |
+| Ammo | `/ir shop ammo` | Ammo for guns, turrets and drones | `ammo.yml` `shop:` of each kind |
+
+`/ir shop` opens the first tab there is. The guns and drones tabs are hidden while guns or drones are switched off
+(`guns.enabled`, `drones.enabled`); ammo stays on sale, because turrets use it too.
+
+A turret is for sale when its file has a `shop:` section, for example:
+
+```yaml
+shop:
+  enabled: true
+  cost: {money: 150}
+```
+
+`cost:` takes money, items or both, like upgrade costs. A turret that doesn't fit in the inventory is dropped at the
+buyer's feet. A price that can't be read, or money without Vault and an economy plugin, can't be paid: nothing is
+ever handed out free by mistake. A disabled turret type, or one without `shop:`, isn't sold.
+
+---
+
 ## Drones
 
 A drone is a small flying head that stays beside its owner and works on nearby targets. Each drone type has its own
@@ -430,9 +474,9 @@ The new ammo items are marked items (`/ir turret giveammo <player> <kind>` gives
 material doesn't count. A drone pays only for what really happened: a shot fired, a rocket launched, a friend really
 healed, a hit the shield really softened, a teleport that really happened.
 
-**Getting one.** Players buy drone types in the shop (`/ir shop`, or the shop button of the `/ir` menu) at the price
+**Getting one.** Players buy drone types on the drones tab of the shop (`/ir shop drones`) at the price
 in the type file's `shop:` section (100 by default, paid through Vault; without an economy plugin only item prices
-work). An admin can also give one with `/ir drone unlock <player> <type>`, for offline players too: the change is
+work). An admin can also give one with `/ir give <player> drone <type>`, for offline players too: the change is
 written to the database. A player who is online on another server is changed on that server.
 
 **Levels and groups.** Each type has the levels of the original BattleDrones files (2 to 4). `/ir drone upgrade
@@ -443,8 +487,10 @@ level). `groups:` in a type file gives a group its own levels. A player is in th
 `ironroost.drone.group.<group>` permission they have; a type without that group uses its `default` group.
 
 **Menus.** `/ir` on its own opens the main menu: your turrets, your drones and the shop. On your drones' page a left
-click brings a drone out or puts it away, and a right click opens its page (ammo, upgrade, repair, targets,
-peacekeeping). Sneaking and right-clicking your own drone opens its page too.
+click brings a drone out or puts it away, and a right click opens its page (ammo bay, upgrade, repair, targets,
+peacekeeping). Sneaking and right-clicking your own drone opens its page too. `/drone` (or `/ir drone`) goes
+straight to the page of the drone you are using: the one out, else the one you used last, else your first one, else
+the drones tab of the shop. `/drone <subcommand>` is the same as `/ir drone <subcommand>`.
 
 **More you can turn on or change.**
 - The swap-hands key (F) brings your last drone out or puts it away (`drones.hotkey`; with `sneak: true` only while
@@ -459,8 +505,8 @@ peacekeeping). Sneaking and right-clicking your own drone opens its page too.
   on in config.yml).
 
 **Using it.**
-1. Carry the ammo kind the type takes and run `/ir drone load` to put it in. `/ir drone unload` takes whole items back
-   out. A drone with no ammo stops working.
+1. Put the ammo kind the type takes into the drone's ammo bay (`/drone`, then the ammo button), or carry it and run
+   `/ir drone load`. `/ir drone unload` takes whole items back out. A drone with no ammo stops working.
 2. `/ir drone activate <type>` summons it. It follows you, attacks monsters within range and only attacks players if
    you turn that on with `/ir drone target players on` (and PvP is allowed there). The healing drone looks for hurt
    friends instead, the shield generator waits for something to hurt you, and the teleport drone waits for you to pick
@@ -561,7 +607,8 @@ gun rounds too. Each item is one round.
 | `sniper-round` | Prismarine crystals | 5 for 15 |
 | `rocket` | Firework rocket | 1 for 25 |
 
-Players buy guns, ammo and repairs in the gun shop: `/ir gun shop`, or the gun button in the `/ir` menu. Prices are set
+Players buy guns, ammo and repairs on the guns and ammo tabs of [the shop](#menus-and-the-shop) (`/ir shop`;
+`/ir gun shop` still opens the guns tab). Ammo stays on sale while guns are switched off. Prices are set
 in each gun file's `shop:` and each ammo kind's `shop:` and can be money, items or both. Money needs Vault and an
 economy plugin; without them the money prices can't be paid and item prices still work. Money from the shop goes to
 `money.income-account`, like the other shops. A gun file can also take money instead of ammo items (`ammo: money` and
@@ -715,30 +762,57 @@ database and keeps the old file as `data/turrets.yml.imported`.
 
 ## Commands
 
-The main command is `/ironroost`, shortened to `/ir`. Turret commands are under `/ir turret`;
-`/ir help` and `/ir turret help` list the commands you can use.
+The main command is `/ironroost`, shortened to `/ir`. `/ir help`, `/ir turret help`, `/drone help` and tab
+completion offer the commands of the first two tables below, each to those who may use it. The older commands in
+the third table still work as before; menus do the same things.
+
+**For players**
+
+| Command | Use | Permission (default) |
+| --- | --- | --- |
+| `/ir` or `/ir menu` | Open the main menu (turrets, drones, shop) | everyone |
+| `/ir shop [guns\|turrets\|drones\|ammo]` | Open the shop, on that tab (no tab = the first one) | everyone; buying has its own permissions |
+| `/drone` or `/ir drone` | Open the page of the drone in use (`/drone …` = `/ir drone …`) | `ironroost.drone.use` (everyone) |
+| `/ir turret` | List your turrets (from the console: the turret help) | `ironroost.turret.command.list` (everyone) |
+| `/ir help` | List the commands you can use | everyone |
+
+**Turrets, drones and administration**
+
+| Command | Use | Permission (default) |
+| --- | --- | --- |
+| `/ir give <player> <gun\|turret\|drone\|ammo> <name> [amount]` | Give a gun, a turret, a drone type (unlocks it, no amount) or ammo | the permission of the older command for that kind: `ironroost.gun.command.give`, `ironroost.turret.command.give`, `ironroost.drone.command.unlock`, `ironroost.turret.command.giveammo` or `ironroost.gun.command.giveammo` (OP) |
+| `/ir turret types` | List turret types | `ironroost.turret.command.types` (everyone) |
+| `/ir turret list [player\|all] [page]` | List turrets | `ironroost.turret.command.list` (everyone); others' need `ironroost.turret.command.list.others` (OP) |
+| `/ir turret list network [page]` | Every turret of every server sharing the database, with its server | `ironroost.turret.command.list.others` (OP) |
+| `/ir turret info [id]` | Show a turret (no id = the one you're looking at) | `ironroost.turret.command.info` (everyone) |
+| `/ir turret setlevel [id] <level>` | Set a turret's level (free); no id = the one you're looking at | `ironroost.turret.command.setlevel` (OP) |
+| `/ir turret setammo [id] <shots>` | Set a turret's ammo (can't be taken out); no id = the one you're looking at | `ironroost.turret.command.setammo` (OP) |
+| `/ir turret sethealth [id] <health\|full>` | Set a turret's health; no id = the one you're looking at | `ironroost.turret.command.sethealth` (OP) |
+| `/ir turret tp <id>` | Teleport to a turret | `ironroost.turret.command.tp` (OP) |
+| `/ir turret remove [id]` | Remove a turret as an admin | `ironroost.turret.command.remove` (OP) |
+| `/ir turret pardon <player>` | Forgive a player so peacekeeping turrets stop attacking them for earlier aggression | `ironroost.turret.command.pardon` (OP) |
+| `/ir drone list [player]` | A player's drones | `ironroost.drone.use`; others' need `ironroost.drone.command.list.others` (OP) |
+| `/ir drone unlock <player> <type>` / `lock <player> <type>` | Unlock or lock a drone type for a player (offline too) | `ironroost.drone.command.unlock` (OP) |
+| `/ir drone setlevel <player> <type> <level>` | Set a player's drone level (free) | `ironroost.drone.command.setlevel` (OP) |
+| `/ir drone group <player> <group>` | Put a player in a drone group (`default` takes them out) | `ironroost.drone.command.group` (OP) |
+| `/ir drone prune` | Remove drone bodies left in the world that belong to no drone | `ironroost.drone.command.prune` (OP) |
+| `/ir drone controller [player]` | Give a drone controller | `ironroost.drone.command.controller` (OP) |
+| `/ir gun pack [status\|rebuild]` | See the gun resource pack and who loaded it, or build it again | `ironroost.gun.command.pack` (OP) |
+| `/ir reload` | Reload all settings (gun files too) | `ironroost.turret.command.reload` (OP) |
+| `/ir status` | Version, storage, database connection, other servers sharing it, and which optional plugins were found | `ironroost.command.status` (OP) |
+| `/ir migrate-storage sqlite mysql <server-id>` | Copy all data from SQLite to MySQL/MariaDB (console only, nobody online) | console |
+
+**Older commands, still working**
 
 | Command | Use | Permission (default) |
 | --- | --- | --- |
 | `/ir turret help` | List the commands you can use | `ironroost.turret.command.help` (everyone) |
-| `/ir turret types` | List turret types | `ironroost.turret.command.types` (everyone) |
-| `/ir` or `/ir menu` | Open the main menu (turrets, drones, shop) | everyone |
-| `/ir shop` | Open the drone shop | everyone |
 | `/ir ammo` | List the ammo kinds and what each item is worth | everyone |
-| `/ir turret list [player\|all] [page]` | List turrets | `ironroost.turret.command.list` (everyone); others' need `ironroost.turret.command.list.others` (OP) |
-| `/ir turret list network [page]` | Every turret of every server sharing the database, with its server | `ironroost.turret.command.list.others` (OP) |
-| `/ir turret info [id]` | Show a turret (no id = the one you're looking at) | `ironroost.turret.command.info` (everyone) |
 | `/ir turret trust <player> [id\|all]` | Add someone to the trusted list (`all` = all your turrets; they needn't be online but must have joined before) | `ironroost.turret.command.trust` (everyone) |
 | `/ir turret untrust <player> [id\|all]` | Remove someone from the trusted list | `ironroost.turret.command.untrust` (everyone) |
 | `/ir turret trusted [id]` | Show the trusted list | `ironroost.turret.command.trusted` (everyone) |
 | `/ir turret give <player> <type> [amount] [level]` | Give turret items (any level) | `ironroost.turret.command.give` (OP) |
 | `/ir turret giveammo <player> <ammo> [amount]` | Give ammo (codes are the kinds in `ammo.yml`) | `ironroost.turret.command.giveammo` (OP) |
-| `/ir turret setlevel <id> <level>` | Set a turret's level (free) | `ironroost.turret.command.setlevel` (OP) |
-| `/ir turret setammo <id> <shots>` | Set a turret's ammo (can't be taken out) | `ironroost.turret.command.setammo` (OP) |
-| `/ir turret sethealth <id> <health\|full>` | Set a turret's health | `ironroost.turret.command.sethealth` (OP) |
-| `/ir turret tp <id>` | Teleport to a turret | `ironroost.turret.command.tp` (OP) |
-| `/ir turret remove [id]` | Remove a turret as an admin | `ironroost.turret.command.remove` (OP) |
-| `/ir turret pardon <player>` | Forgive a player so peacekeeping turrets stop attacking them for earlier aggression | `ironroost.turret.command.pardon` (OP) |
 | `/ir drone activate <type>` | Summon your drone | `ironroost.drone.use` (everyone) |
 | `/ir drone deactivate` | Put your drone away | `ironroost.drone.use` (everyone) |
 | `/ir drone park` | Leave the drone where it is, or have it follow you again | `ironroost.drone.use` (everyone) |
@@ -752,21 +826,11 @@ The main command is `/ironroost`, shortened to `/ir`. Turret commands are under 
 | `/ir drone repair [type]` | Pay to repair your drone (when turned on) | `ironroost.drone.repair` (everyone) |
 | `/ir drone move` | Bring your parked drone to you | `ironroost.drone.use` (everyone) |
 | `/ir drone peacekeeping [on\|off] [type]` | Shoot only players who attacked first | `ironroost.drone.use` (everyone) |
-| `/ir drone list [player]` | A player's drones | `ironroost.drone.use`; others' need `ironroost.drone.command.list.others` (OP) |
-| `/ir drone unlock <player> <type>` / `lock <player> <type>` | Unlock or lock a drone type for a player (offline too) | `ironroost.drone.command.unlock` (OP) |
-| `/ir drone setlevel <player> <type> <level>` | Set a player's drone level (free) | `ironroost.drone.command.setlevel` (OP) |
-| `/ir drone group <player> <group>` | Put a player in a drone group (`default` takes them out) | `ironroost.drone.command.group` (OP) |
-| `/ir drone prune` | Remove drone bodies left in the world that belong to no drone | `ironroost.drone.command.prune` (OP) |
-| `/ir drone controller [player]` | Give a drone controller | `ironroost.drone.command.controller` (OP) |
 | `/ir gun list` | List the guns on this server | `ironroost.gun.command.list` (everyone) |
 | `/ir gun shop` | Open the gun shop (guns, ammo, repairs) | `ironroost.gun.shop` (everyone) |
 | `/ir gun repair` | Repair the worn gun in your hand | `ironroost.gun.repair` (everyone) |
 | `/ir gun give <player> <gun> [amount]` | Give guns (with a full magazine) | `ironroost.gun.command.give` (OP) |
 | `/ir gun ammo <player> <ammo> [amount]` | Give ammo items | `ironroost.gun.command.giveammo` (OP) |
-| `/ir gun pack [status\|rebuild]` | See the gun resource pack and who loaded it, or build it again | `ironroost.gun.command.pack` (OP) |
-| `/ir reload` | Reload all settings (gun files too) | `ironroost.turret.command.reload` (OP) |
-| `/ir status` | Version, storage, database connection, other servers sharing it, and which optional plugins were found | `ironroost.command.status` (OP) |
-| `/ir migrate-storage sqlite mysql <server-id>` | Copy all data from SQLite to MySQL/MariaDB (console only, nobody online) | console |
 
 The id is each turret's code, shown by `/ir turret list` and `/ir turret info`. The first few characters are enough
 (for example `/ir turret info 3fa2`).
@@ -788,6 +852,8 @@ its plugin.yml even if that plugin starts after Ironroost) stays that plugin's a
 | `ironroost.turret.place` | Place turrets | everyone |
 | `ironroost.turret.place.all` | Place every type | everyone |
 | `ironroost.turret.place.<type>` | Place one type (used when the type file's `permission` is empty) | follows `place.all` |
+| `ironroost.turret.shop.all` | Buy every turret type in the shop | everyone |
+| `ironroost.turret.shop.<type>` | Buy one type (set it to false to keep one type out of the shop for someone) | follows `shop.all` |
 | `ironroost.turret.upgrade` | Upgrade turrets | everyone |
 | `ironroost.turret.upgrade.free` | Upgrade without paying | nobody |
 | `ironroost.turret.repair` | Repair turrets (needs `repair.enabled`) | everyone |
@@ -816,7 +882,7 @@ its plugin.yml even if that plugin starts after Ironroost) stays that plugin's a
 | `ironroost.gun.use` | Use guns | everyone |
 | `ironroost.gun.type.all` | Use every gun type | everyone |
 | `ironroost.gun.type.<gun>` | Use one gun type (set it to false to forbid one) | follows `type.all` |
-| `ironroost.gun.shop` | Open the gun shop (`/ir gun shop` and the menu button) | everyone |
+| `ironroost.gun.shop` | Buy on the guns and ammo tabs of the shop (and `/ir gun shop`) | everyone |
 | `ironroost.gun.shop.all` | Buy every gun in the gun shop | everyone |
 | `ironroost.gun.shop.<gun>` | Buy one gun (set it to false to keep one out of the shop for someone) | follows `shop.all` |
 | `ironroost.gun.ammo.infinite` | Your guns use no rounds from their magazine | nobody |

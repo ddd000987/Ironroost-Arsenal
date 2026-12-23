@@ -39,6 +39,9 @@ public final class TurretDisplays implements Runnable {
     private final tw.sunlittown.turrets.health.TurretHealth health;
     private final Supplier<Lang> lang;
     private DisplayConfig config;
+    /** How much higher the text of the large turrets floats, so it clears the gun (also one aimed up). */
+    static final double LARGE_RAISE = 1.2;
+    private java.util.function.Predicate<TurretType> large = type -> false;
     /** What each turret's text says now (kept under the turret's id), to skip unchanged updates. */
     private final Map<UUID, Component> shown = new HashMap<>();
     /** Whether each text was made visible to everyone (otherwise only to {@link #viewers}). */
@@ -63,10 +66,19 @@ public final class TurretDisplays implements Runnable {
         this.ammo = ammo;
         this.health = health;
         this.lang = lang;
-        service.forgetListeners.add(t -> remove(t.id()));
+        service.forgetListeners.add(t -> {
+            remove(t.id());
+            // also when no text is shown: leftovers around the turret go with it
+            platform.holograms().forget(t.id(), t.pos());
+        });
     }
 
     public DisplayConfig config() { return config; }
+
+    /** Which types are shown with the large models; their text floats {@link #LARGE_RAISE} higher. */
+    public void large(java.util.function.Predicate<TurretType> large) {
+        this.large = large;
+    }
 
     public void load(YamlConfiguration configFile, List<String> problems) {
         config = DisplayConfig.read(configFile, problems);
@@ -111,7 +123,8 @@ public final class TurretDisplays implements Runnable {
         Lang l = lang.get();
         if (config.showWhen() == DisplayConfig.ShowWhen.LOOKING) {
             for (Player p : online) {
-                BlockPos at = platform.holograms().lookingAt(p, config.distance());
+                Turret upper = tw.sunlittown.turrets.LookedAt.upperHalf(platform, turrets, p, config.distance());
+                BlockPos at = upper != null ? upper.pos() : platform.holograms().lookingAt(p, config.distance());
                 if (at != null) {
                     looking.put(p.getUniqueId(), at);
                 }
@@ -176,7 +189,8 @@ public final class TurretDisplays implements Runnable {
         Component text = text(t, type, l);
         builtFrom.put(id, inputs);
         if (!text.equals(shown.get(id))) {
-            boolean created = platform.holograms().update(id, t.pos(), text, config.style(), visibleToAll);
+            boolean created = platform.holograms().update(id, t.pos(), text,
+                    large.test(type) ? config.style().raised(LARGE_RAISE) : config.style(), visibleToAll);
             shown.put(id, text);
             forAll.put(id, visibleToAll);
             if (created) {

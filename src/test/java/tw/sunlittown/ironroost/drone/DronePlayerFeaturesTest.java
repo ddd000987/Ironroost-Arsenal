@@ -1,9 +1,16 @@
 package tw.sunlittown.ironroost.drone;
 
 import net.kyori.adventure.text.Component;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.ConsoleCommandSender;
+import org.bukkit.command.TabExecutor;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Zombie;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tw.sunlittown.ironroost.command.CommandAliases;
+import tw.sunlittown.ironroost.command.IronroostCommand;
 import tw.sunlittown.ironroost.api.event.DroneBuyEvent;
 import tw.sunlittown.ironroost.api.event.DroneDataLoadedEvent;
 import tw.sunlittown.ironroost.api.event.UnitFireEvent;
@@ -14,16 +21,21 @@ import tw.sunlittown.ironroost.combat.DamageOutcome;
 import tw.sunlittown.ironroost.core.UnitKind;
 import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.ironroost.weapon.ResolvedStats;
+import tw.sunlittown.turrets.command.TurretCommand;
+import tw.sunlittown.turrets.menu.MenuView;
 import tw.sunlittown.turrets.platform.Platform;
 import tw.sunlittown.turrets.testkit.Mocks;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 /**
@@ -579,4 +591,68 @@ class DronePlayerFeaturesTest {
         assertEquals(1, loaded.getLast().drones().size());
         assertEquals("machine_gun", loaded.getLast().drones().getFirst().type());
     }
+    // ------------------------------------------------------------------ /drone
+
+    private static String slashDrone(DroneWorld w, Mocks.TestPlayer p, boolean short_) {
+        IronroostCommand ir = new IronroostCommand(w.core, new TurretCommand(w.core.turrets()));
+        w.platform.openMenus.remove(p.player);
+        if (short_) {
+            ir.shortcut("drone").onCommand(p.player, mock(Command.class), "drone", new String[0]);
+        } else {
+            ir.onCommand(p.player, mock(Command.class), "ir", new String[] {"drone"});
+        }
+        MenuView v = w.platform.openMenus.get(p.player);
+        return v == null ? null : v.page() + (v.context() == null ? "" : " " + v.context());
+    }
+
+    @Test
+    void slashDroneOpensThePageOfTheDroneInUse() {
+        DroneWorld w = new DroneWorld(dir);
+        Mocks.TestPlayer p = w.join("Pilot");
+        assertEquals("drone-shop", slashDrone(w, p, true), "no drone yet");
+        Drone first = w.unlock(p, "machine_gun");
+        w.unlock(p, "laser");
+        assertEquals("drone machine_gun", slashDrone(w, p, true), "never used one: the first");
+        w.summon(p, "laser");
+        assertEquals("drone laser", slashDrone(w, p, true), "the one that is out");
+        assertEquals("drone laser", slashDrone(w, p, false));
+        w.drones().deactivate(p.player);
+        assertEquals("drone laser", slashDrone(w, p, true), "the one used last");
+        w.drones().lock(p.player, "laser");
+        assertEquals("drone " + first.typeId(), slashDrone(w, p, true), "the last used is not theirs any more");
+        p.denied.add(DronesCore.PERM_USE);
+        assertNull(slashDrone(w, p, true));
+    }
+
+    @Test
+    void slashDroneTakesTheArgumentsOfIrDroneAndTheConsoleGetsHelp() {
+        DroneWorld w = new DroneWorld(dir);
+        Mocks.TestPlayer p = w.join("Pilot");
+        w.unlock(p, "laser");
+        IronroostCommand ir = new IronroostCommand(w.core, new TurretCommand(w.core.turrets()));
+        TabExecutor drone = ir.shortcut("drone");
+        drone.onCommand(p.player, mock(Command.class), "drone", new String[] {"activate", "laser"});
+        assertNotNull(w.drones().activeOf(p.player));
+        drone.onCommand(p.player, mock(Command.class), "drone", new String[] {"menu"});
+        assertEquals("drones", w.platform.openMenus.get(p.player).page());
+        for (String[] args : List.of(new String[] {""}, new String[] {"activate", ""}, new String[] {"b"})) {
+            String[] full = new String[args.length + 1];
+            full[0] = "drone";
+            System.arraycopy(args, 0, full, 1, args.length);
+            assertEquals(ir.onTabComplete(p.player, mock(Command.class), "ir", full),
+                    drone.onTabComplete(p.player, mock(Command.class), "drone", args));
+        }
+        CommandSender console = mock(ConsoleCommandSender.class);
+        drone.onCommand(console, mock(Command.class), "drone", new String[0]);
+        verify(console, atLeastOnce()).sendMessage(any(Component.class));
+
+        YamlConfiguration c = new YamlConfiguration();
+        c.set("enabled", true);
+        c.set("drone", List.of("drone", "bd"));
+        List<String> warnings = new ArrayList<>();
+        assertEquals(Map.of("st", "turret", "turret", "turret", "turrets", "turret", "bd", "drone"),
+                CommandAliases.plan(c, "drone"::equals, warnings), "plugin.yml's /drone is not registered twice");
+        assertTrue(warnings.isEmpty(), warnings.toString());
+    }
+
 }

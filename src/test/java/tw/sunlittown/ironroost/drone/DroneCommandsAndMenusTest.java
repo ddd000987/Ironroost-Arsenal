@@ -55,12 +55,12 @@ class DroneCommandsAndMenusTest {
         Mocks.TestPlayer p = w.join("Pilot");
         run(cmd, command, p, "");
         assertEquals("home", open(w, p).page());
-        click(w, p, 12, false); // G06 moved the home buttons one slot left to make room for the gun shop at 16
+        click(w, p, 13, false); // the home page: turrets 11, drones 13, shop 15
         assertEquals("drones", open(w, p).page());
         click(w, p, 30, false);
         assertEquals("drone-shop", open(w, p).page());
         click(w, p, 31, false);
-        assertEquals("drones", open(w, p).page(), "back from the shop: the player's drones");
+        assertEquals("home", open(w, p).page(), "every shop tab goes back to the first page");
     }
 
     @Test
@@ -69,7 +69,7 @@ class DroneCommandsAndMenusTest {
         IronroostCommand cmd = cmd(w);
         Mocks.TestPlayer p = w.join("Pilot");
         w.platform.wallet.set(p.player, 150);
-        run(cmd, command, p, "shop");
+        run(cmd, command, p, "shop drones");
         assertEquals("drone-shop", open(w, p).page());
         click(w, p, 10, false); // the first type sold
         assertEquals(50, w.platform.wallet.balance(p.player));
@@ -135,11 +135,9 @@ class DroneCommandsAndMenusTest {
         assertTrue(admin.messages.size() > before);
 
         List<String> player = cmd.onTabComplete(p.player, command, "ir", new String[] {"drone", ""});
-        assertTrue(player.containsAll(List.of("buy", "upgrade", "repair", "move", "peacekeeping", "shop", "menu")), player.toString());
-        assertFalse(player.contains("setlevel"));
-        assertFalse(player.contains("prune"));
+        assertEquals(List.of("list"), player, "players use the menus; listing is theirs");
         List<String> forAdmin = cmd.onTabComplete(admin.player, command, "ir", new String[] {"drone", ""});
-        assertTrue(forAdmin.containsAll(List.of("setlevel", "group", "unlock", "prune")), forAdmin.toString());
+        assertEquals(List.of("lock", "setlevel", "group", "list", "prune", "controller"), forAdmin);
         List<String> types = cmd.onTabComplete(p.player, command, "ir", new String[] {"drone", "buy", "la"});
         assertEquals(List.of("laser"), types);
     }

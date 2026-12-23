@@ -1,5 +1,6 @@
 package tw.sunlittown.turrets.listener;
 
+import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import org.bukkit.GameMode;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
@@ -17,8 +18,11 @@ import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -32,9 +36,11 @@ import tw.sunlittown.turrets.config.Settings;
 import tw.sunlittown.turrets.menu.Button;
 import tw.sunlittown.turrets.menu.MenuClick;
 import tw.sunlittown.turrets.menu.MenuHolder;
+import tw.sunlittown.turrets.menu.MenuView;
 import tw.sunlittown.turrets.menu.Menus;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Turret;
+import tw.sunlittown.turrets.platform.PlayerItems;
 import tw.sunlittown.turrets.rule.PlacementRule;
 import tw.sunlittown.turrets.type.TurretType;
 
@@ -311,6 +317,37 @@ public final class TurretListener implements Listener {
             return;
         }
         e.setUseItemInHand(Event.Result.DENY);
+        openMenu(p, t);
+    }
+
+    private Turret turretOf(org.bukkit.entity.Entity entity) {
+        return tw.sunlittown.turrets.LookedAt.of(core.platform(), core.turrets(), entity);
+    }
+
+    /** A right click on the upper half of a large turret, which has no block of its own. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onInteractUpperHalf(PlayerInteractEntityEvent e) {
+        Turret t = turretOf(e.getRightClicked());
+        if (t == null) {
+            return;
+        }
+        e.setCancelled(true);
+        if (e.getHand() == EquipmentSlot.HAND) {
+            openMenu(e.getPlayer(), t);
+        }
+    }
+
+    /** A left click on the upper half counts as one on the block. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPunchUpperHalf(PrePlayerAttackEntityEvent e) {
+        Turret t = turretOf(e.getAttacked());
+        if (t != null) {
+            e.setCancelled(true);
+            core.health().punched(e.getPlayer(), t);
+        }
+    }
+
+    private void openMenu(Player p, Turret t) {
         if (!settings().openMenuOnRightClick()) {
             return;
         }
@@ -334,6 +371,10 @@ public final class TurretListener implements Listener {
         if (holder == null) {
             return;
         }
+        if (core.menus().isBayPage(holder.view().page())) {
+            onBayClick(e, holder.view());
+            return;
+        }
         e.setCancelled(true);
         if (!(e.getWhoClicked() instanceof Player p) || e.getRawSlot() < 0) {
             return;
@@ -352,10 +393,64 @@ public final class TurretListener implements Listener {
         }
     }
 
+    /**
+     * A click while a bay page is open. Only a plain left or right click in the player's own inventory goes through (to
+     * pick ammo up and put it down); everything else is cancelled, so nothing moves into, out of or is collected from
+     * the menu by the game itself.
+     */
+    private void onBayClick(InventoryClickEvent e, MenuView view) {
+        ClickType click = e.getClick();
+        boolean plain = click == ClickType.LEFT || click == ClickType.RIGHT;
+        boolean shift = click == ClickType.SHIFT_LEFT || click == ClickType.SHIFT_RIGHT;
+        int raw = e.getRawSlot();
+        boolean own = raw >= view.size() && e.getWhoClicked() instanceof Player who
+                && e.getClickedInventory() == who.getInventory();
+        if (own && plain && e.getAction() != InventoryAction.COLLECT_TO_CURSOR) {
+            return;
+        }
+        e.setCancelled(true);
+        if (!(e.getWhoClicked() instanceof Player p) || raw < 0 || !plain && !shift) {
+            return; // double clicks, number keys, swapping hands, dropping…: nothing happens
+        }
+        if (raw >= view.size()) {
+            if (own && shift) {
+                core.menus().inventoryClick(new MenuClick(p, view, raw, e.isRightClick(), true), e.getSlot());
+            }
+            return;
+        }
+        if (view.isBay(raw) && core.platform().inventories().slot(p, PlayerItems.CURSOR) != null) {
+            if (plain) {
+                core.menus().bayPut(new MenuClick(p, view, raw, e.isRightClick(), false));
+            }
+            return;
+        }
+        Button b = view.at(raw);
+        if (b != null) {
+            b.click(new MenuClick(p, view, raw, e.isRightClick(), shift));
+        }
+    }
+
     @EventHandler(priority = EventPriority.LOWEST)
     public void onMenuDrag(InventoryDragEvent e) {
-        if (holder(e.getView().getTopInventory()) != null) {
+        MenuHolder holder = holder(e.getView().getTopInventory());
+        if (holder == null) {
+            return;
+        }
+        MenuView view = holder.view();
+        if (!core.menus().isBayPage(view.page())) {
             e.setCancelled(true);
+            return;
+        }
+        if (e.getRawSlots().stream().noneMatch(slot -> slot < view.size())) {
+            return; // only the player's own inventory
+        }
+        e.setCancelled(true);
+        Integer bay = e.getRawSlots().stream().filter(view::isBay).findFirst().orElse(null);
+        if (bay != null && e.getWhoClicked() instanceof Player p) {
+            // either button puts the whole stack in (a "drag" over a single slot reaches plugins as a plain click)
+            // after a cancelled drag the server puts the cursor back as it was, over anything done to it in here:
+            // taking from it now would leave the player with the items too, so it waits until the event has ended
+            core.platform().nextTick(() -> core.menus().bayPut(new MenuClick(p, view, bay, false, false)));
         }
     }
 

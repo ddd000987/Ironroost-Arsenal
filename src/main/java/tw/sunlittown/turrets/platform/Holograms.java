@@ -12,6 +12,10 @@ public interface Holograms {
     /** How the text looks. background is ARGB; useDefaultBackground means the game's grey box. */
     record Style(double height, String billboard, boolean shadow, boolean seeThrough, boolean useDefaultBackground,
                  int background, float scale, int lineWidth, float viewRange) {
+        public Style raised(double blocks) {
+            return new Style(height + blocks, billboard, shadow, seeThrough, useDefaultBackground, background, scale,
+                    lineWidth, viewRange);
+        }
     }
 
     /**
@@ -22,6 +26,11 @@ public interface Holograms {
     boolean update(UUID turret, BlockPos pos, Component text, Style style, boolean visibleToAll);
 
     void remove(UUID turret);
+
+    /** The turret at this position was taken away: also removes texts of it that are no longer tracked. */
+    default void forget(UUID turret, BlockPos pos) {
+        remove(turret);
+    }
 
     void removeAll();
 

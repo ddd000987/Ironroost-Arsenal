@@ -121,7 +121,7 @@ public final class GunShop {
             problems.add(where + ".amount: " + s.get("amount") + " must be from 1 to " + MAX_AMOUNT + "; using 1");
             amount = 1;
         }
-        return new Offer(amount, Payments.read(s.getConfigurationSection("cost"), kinds, problems, where + ".cost"));
+        return new Offer(amount, Payments.read(s, "cost", kinds, problems, where + ".cost"));
     }
 
     /** The guns for sale, by type id, in file order. */
@@ -211,9 +211,7 @@ public final class GunShop {
 
     /** Why this player can't buy this ammo kind now, or null. */
     public Answer ammoDenial(Player p, String kindId) {
-        if (!core.settings().enabled()) {
-            return Answer.no("disabled");
-        }
+        // not switched off with the guns: turrets and drones use the ammo too
         AmmoItem kind = core.turrets().ammo().catalog().get(kindId);
         Offer o = kind == null ? null : ammo.get(kind.id());
         if (o == null) {

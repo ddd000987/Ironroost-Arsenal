@@ -6,6 +6,7 @@ import tw.sunlittown.turrets.config.Merge;
 import tw.sunlittown.turrets.money.RepairRules;
 import tw.sunlittown.turrets.upgrade.Cost;
 import tw.sunlittown.turrets.upgrade.CostKind;
+import tw.sunlittown.turrets.upgrade.Payments;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -64,7 +65,7 @@ public record DronePrices(boolean shopEnabled, List<Cost> shop, Map<String, List
         String file = type.file();
         ConfigurationSection shopSection = s.getConfigurationSection("shop");
         boolean shopEnabled = shopSection != null && shopSection.getBoolean("enabled", true);
-        List<Cost> shop = shopSection == null ? List.of() : costs(shopSection.getConfigurationSection("cost"), kinds, problems,
+        List<Cost> shop = shopSection == null ? List.of() : Payments.read(shopSection, "cost", kinds, problems,
                 file + " shop.cost");
 
         Map<String, List<LevelPrice>> levels = new LinkedHashMap<>();
@@ -77,7 +78,7 @@ public record DronePrices(boolean shopEnabled, List<Cost> shop, Map<String, List
                 ConfigurationSection one = lv == null ? null : lv.getConfigurationSection(String.valueOf(level));
                 String where = file + " " + (group.equals(ResolvedStats.DEFAULT_GROUP) && s.isConfigurationSection("levels")
                         ? "" : "groups." + group + ".") + "levels." + level;
-                List<Cost> cost = one == null ? List.of() : costs(one.getConfigurationSection("cost"), kinds, problems, where + ".cost");
+                List<Cost> cost = one == null ? List.of() : Payments.read(one, "cost", kinds, problems, where + ".cost");
                 String perm = one == null ? "" : one.getString("permission", "");
                 list.add(new LevelPrice(cost, perm == null ? "" : perm.trim()));
             }
@@ -92,7 +93,7 @@ public record DronePrices(boolean shopEnabled, List<Cost> shop, Map<String, List
                     problems.add(file + " costs." + key + ": not an action that can cost something (park, pursue, swap); skipped");
                     continue;
                 }
-                List<Cost> parts = costs(c.getConfigurationSection(key), kinds, problems, file + " costs." + key);
+                List<Cost> parts = Payments.read(c, key, kinds, problems, file + " costs." + key);
                 if (!parts.isEmpty()) {
                     actions.put(key, parts);
                 }
@@ -110,10 +111,5 @@ public record DronePrices(boolean shopEnabled, List<Cost> shop, Map<String, List
             g = s.getConfigurationSection("levels");
         }
         return g;
-    }
-
-    /** The parts of one price, money last. Kinds nobody knows are reported and make the price unpayable. */
-    static List<Cost> costs(ConfigurationSection cost, Map<String, CostKind> kinds, List<String> problems, String where) {
-        return tw.sunlittown.turrets.upgrade.Payments.read(cost, kinds, problems, where);
     }
 }

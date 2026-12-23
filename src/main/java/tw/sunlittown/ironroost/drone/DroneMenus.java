@@ -3,15 +3,20 @@ package tw.sunlittown.ironroost.drone;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import tw.sunlittown.ironroost.ammo.AmmoItem;
+import tw.sunlittown.ironroost.ammo.AmmoRules;
 import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.ironroost.weapon.ResolvedStats;
+import tw.sunlittown.turrets.ammo.AmmoService;
 import tw.sunlittown.turrets.config.Lang;
+import tw.sunlittown.turrets.menu.BayStacks;
 import tw.sunlittown.turrets.menu.Button;
 import tw.sunlittown.turrets.menu.ButtonSpec;
 import tw.sunlittown.turrets.menu.MenuClick;
 import tw.sunlittown.turrets.menu.MenuSession;
 import tw.sunlittown.turrets.menu.Menus;
 import tw.sunlittown.turrets.money.RepairService;
+import tw.sunlittown.turrets.platform.PlayerItems;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,7 +26,7 @@ import java.util.UUID;
 /**
  * The drone menus (plan 7.2 point 1), built by the same menu system as the turret menus and laid out in menus.yml:
  * {@value #LIST} (a player's drones), {@value #DRONE} (one drone: status, ammo, targets, peacekeeping, upgrade,
- * repair), {@value #SHOP} (the types for sale) and {@value #FRIENDS} (the player's friends list). BattleDrones' one GUI
+ * repair), {@value #AMMO} (its ammo bay, which works like the turrets' one), {@value #SHOP} (the types for sale) and {@value #FRIENDS} (the player's friends list). BattleDrones' one GUI
  * file per drone is not carried over: every type gets the same pages. Every click goes through {@link DronesCore},
  * which checks everything again, so a button can never do what the command wouldn't, and the page is drawn again
  * after it.
@@ -30,6 +35,8 @@ public final class DroneMenus {
 
     public static final String LIST = "drones";
     public static final String DRONE = "drone";
+    /** One drone's ammo bay. */
+    public static final String AMMO = "drone-ammo";
     public static final String SHOP = "drone-shop";
     public static final String FRIENDS = "drone-friends";
     /** The first page of /ir with no subcommand: turrets, drones and the shop. */
@@ -62,7 +69,6 @@ public final class DroneMenus {
             return t == null ? (id == null ? "" : id) : core.typeName(t);
         };
         m.register(HOME, "drones", (s, spec) -> link(s, spec, LIST));
-        m.register(HOME, "shop", (s, spec) -> link(s, spec, SHOP));
         m.register(HOME, "turrets", this::turretList);
         m.register(HOME, "close", this::close);
 
@@ -75,6 +81,7 @@ public final class DroneMenus {
 
         m.register(DRONE, "info", this::info);
         m.register(DRONE, "activate", this::activate);
+        m.register(DRONE, "ammo", this::ammoLink);
         m.register(DRONE, "park", this::park);
         m.register(DRONE, "load", (s, spec) -> action(s, spec, p -> core.load(p, s.context()), true));
         m.register(DRONE, "unload", (s, spec) -> action(s, spec, p -> core.unload(p, s.context()), true));
@@ -86,8 +93,20 @@ public final class DroneMenus {
         m.register(DRONE, "repair", this::repair);
         m.register(DRONE, "back", (s, spec) -> link(s, spec, LIST));
 
+        m.register(AMMO, "info", this::bayInfo);
+        m.registerList(AMMO, "entries", this::bayStacks);
+        m.registerBay(AMMO, "entries", this::cursorClick);
+        m.registerInventoryClick(AMMO, this::inventoryClick);
+        m.register(AMMO, "deposit-all", (s, spec) -> action(s, spec,
+                p -> mayUse(p) ? core.load(p, s.context()) : null, true));
+        m.register(AMMO, "withdraw-all", (s, spec) -> action(s, spec,
+                p -> mayUse(p) ? core.unload(p, s.context()) : null, true));
+        m.register(AMMO, "back", (s, spec) -> link(s, spec, DRONE));
+        m.register(AMMO, "prev", (s, spec) -> page(s, spec, -1));
+        m.register(AMMO, "next", (s, spec) -> page(s, spec, 1));
+
         m.registerList(SHOP, "entries", this::shopEntries);
-        m.register(SHOP, "back", (s, spec) -> link(s, spec, LIST));
+        m.register(SHOP, "back", (s, spec) -> link(s, spec, HOME)); // every shop tab goes back to the first page
         m.register(SHOP, "prev", (s, spec) -> page(s, spec, -1));
         m.register(SHOP, "next", (s, spec) -> page(s, spec, 1));
 
@@ -115,6 +134,31 @@ public final class DroneMenus {
     public void openShop(Player p) {
         register();
         menus().open(p, null, SHOP, 0, null);
+    }
+
+    /**
+     * /drone and /ir drone without arguments: the page of the drone in use: the one that is out, else the one used
+     * last if it is still the player's, else their first one; with none, the shop.
+     */
+    public void openInUse(Player p) {
+        PlayerDrones s = core.player(p.getUniqueId());
+        if (s == null || !s.ready()) {
+            core.tell(p, DronesCore.Answer.no("syncing"));
+            return;
+        }
+        Drone d = s.active() != null ? s.active().drone() : s.drone(s.lastType());
+        if (s.active() == null && !usable(d)) {
+            d = s.drones().stream().filter(this::usable).findFirst().orElse(null);
+        }
+        if (d == null) {
+            openShop(p);
+        } else {
+            openDrone(p, d.typeId());
+        }
+    }
+
+    private boolean usable(Drone d) {
+        return d != null && d.unlocked() && core.type(d.typeId()) != null;
     }
 
     /** One drone's page (shift + right click on the drone, or a click on the list). */
@@ -175,7 +219,10 @@ public final class DroneMenus {
             public ItemStack icon() { return icon; }
             public void click(MenuClick c) {
                 DronesCore.Answer a = act.apply(c.player());
-                if (a != null && !"none".equals(a.key())) {
+                if (a == null) {
+                    return; // refused and already told (the menu is closing)
+                }
+                if (!"none".equals(a.key())) {
                     core.tell(c.player(), a);
                 }
                 s.open(spec.page(), s.context());
@@ -421,6 +468,105 @@ public final class DroneMenus {
                 s.open(DRONE, s.context());
             }
         };
+    }
+
+    // ------------------------------------------------------------------ the ammo bay
+
+    private Button ammoLink(MenuSession s, ButtonSpec spec) {
+        PlayerDrones p = session(s);
+        Drone d = drone(s);
+        if (p == null || d == null || !core.takesAmmo(d) && d.ammo().total() == 0) {
+            return null;
+        }
+        ItemStack icon = s.icon(spec, null, "total", d.ammo().total(), "max", core.capacity(p, d));
+        return new Button() {
+            public ItemStack icon() { return icon; }
+            public void click(MenuClick c) { s.open(AMMO, s.context()); }
+        };
+    }
+
+    private Button bayInfo(MenuSession s, ButtonSpec spec) {
+        PlayerDrones p = session(s);
+        Drone d = drone(s);
+        if (p == null || d == null) {
+            return Button.display(s.icon(spec, "unknown", "type", typeName(s.context())));
+        }
+        AmmoService ammo = core.turrets().ammo();
+        AmmoRules r = core.ammoRules(d);
+        List<AmmoItem> accepted = r.accepted(ammo.catalog());
+        return Button.display(s.icon(spec, null, null,
+                BayStacks.kindLines(s.lang(), spec.langKey() + ".kind", accepted, ammo::name),
+                "total", d.ammo().total(), "max", core.capacity(p, d), "per_shot", r.roundsPerShot(),
+                "loose", BayStacks.loose(d.ammo().total(), BayStacks.kinds(accepted, ammo.catalog().items().values()),
+                        a -> d.ammo().get(a.id())),
+                "page", s.pageIndex() + 1, "pages", s.pages()));
+    }
+
+    private List<Button> bayStacks(MenuSession s, ButtonSpec spec) {
+        Drone d = drone(s);
+        if (d == null) {
+            return List.of();
+        }
+        AmmoService ammo = core.turrets().ammo();
+        return new BayStacks(BayStacks.kinds(core.ammoRules(d).accepted(ammo.catalog()), ammo.catalog().items().values()),
+                a -> d.ammo().get(a.id()), core.platform().inventories()::maxStack,
+                (a, amount) -> bayStack(s, spec, d.typeId(), a, amount));
+    }
+
+    /** A stored stack: left takes it out, right half of it, shift all of that kind. */
+    private Button bayStack(MenuSession s, ButtonSpec spec, String typeId, AmmoItem a, int amount) {
+        AmmoService ammo = core.turrets().ammo();
+        ItemStack icon = s.stack(spec, "stack", a, amount, "ammo", ammo.name(a), "rounds", a.rounds());
+        return new Button() {
+            public ItemStack icon() { return icon; }
+            public void click(MenuClick c) {
+                Player p = c.player();
+                if (!mayUse(p)) {
+                    return;
+                }
+                AmmoItem now = ammo.catalog().get(a.id());
+                if (now != null) {
+                    core.tell(p, core.unload(p, typeId, now,
+                            c.shift() ? Integer.MAX_VALUE : c.right() ? (amount + 1) / 2 : amount));
+                }
+                s.open(AMMO, s.pageIndex());
+            }
+        };
+    }
+
+    /** A click on the bay with ammo on the cursor: left puts the stack in, right one item. */
+    private void cursorClick(MenuClick c) {
+        PlayerItems.Stack held = core.platform().inventories().slot(c.player(), PlayerItems.CURSOR);
+        if (held != null && mayUse(c.player())) {
+            put(c, PlayerItems.CURSOR, c.right() ? 1 : held.amount());
+        }
+    }
+
+    /** Shift-clicking ammo in your own inventory puts that stack in. */
+    private void inventoryClick(MenuClick c, int slot) {
+        if (!core.turrets().ammo().config().clickInventoryToDeposit()) {
+            return;
+        }
+        PlayerItems.Stack stack = core.platform().inventories().slot(c.player(), slot);
+        if (stack != null && mayUse(c.player())) {
+            put(c, slot, stack.amount());
+        }
+    }
+
+    private void put(MenuClick c, int source, int max) {
+        String typeId = c.view().context();
+        core.tell(c.player(), core.loadFrom(c.player(), typeId, source, max));
+        menus().open(c.player(), null, AMMO, c.view().pageIndex(), typeId);
+    }
+
+    /** False (and the menu closes) if the player lost the use of drones while the menu was open. */
+    private boolean mayUse(Player p) {
+        if (p.hasPermission(DronesCore.PERM_USE)) {
+            return true;
+        }
+        core.platform().closeMenu(p);
+        core.tell(p, DronesCore.Answer.no("no-permission", "type", ""));
+        return false;
     }
 
     // ------------------------------------------------------------------ the shop

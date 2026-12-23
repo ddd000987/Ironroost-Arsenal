@@ -12,6 +12,13 @@
         }
       },
       {
+        "when": "ironroost:turret/burst_shell",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/turret/burst_shell"
+        }
+      },
+      {
         "when": "ironroost:turret/siege_base",
         "model": {
           "type": "minecraft:model",
@@ -19,10 +26,24 @@
         }
       },
       {
+        "when": "ironroost:turret/siege_shell",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/turret/siege_shell"
+        }
+      },
+      {
         "when": "ironroost:turret/healing_base",
         "model": {
           "type": "minecraft:model",
           "model": "ironroost:item/turret/healing_base"
+        }
+      },
+      {
+        "when": "ironroost:turret/healing_shell",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/turret/healing_shell"
         }
       },
       {
@@ -37,6 +58,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "ironroost:item/turret/slowness_base"
+        }
+      },
+      {
+        "when": "ironroost:turret/slowness_shell",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/turret/slowness_shell"
         }
       }
     ],

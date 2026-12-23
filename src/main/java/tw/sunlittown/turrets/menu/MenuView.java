@@ -19,6 +19,7 @@ public final class MenuView {
     private ItemStack filler;
     private int pageIndex;
     private String context;
+    private final java.util.Set<Integer> baySlots = new java.util.HashSet<>();
 
     public MenuView(String page, Component title, int rows, Turret turret) {
         this.page = page;
@@ -41,6 +42,16 @@ public final class MenuView {
     /** What else the page is about besides a turret (for drone pages: the drone type), or null. */
     public String context() { return context; }
     public void setContext(String context) { this.context = context; }
+
+    /** The slots of a bay page's bay: left empty (no filler) when nothing is in them. */
+    public void setBaySlots(java.util.Collection<Integer> slots) {
+        baySlots.clear();
+        baySlots.addAll(slots);
+    }
+
+    public boolean isBay(int slot) {
+        return baySlots.contains(slot);
+    }
 
     public void put(int slot, Button button) {
         if (slot >= 0 && slot < size()) {

@@ -52,34 +52,12 @@ public final class GunCommand {
         return true;
     }
 
-    /** True if any gun command or the shop is for this sender: {@code /ir help} and tab completion show {@code gun} by it. */
-    public static boolean anyAllowed(CommandSender s) {
-        return s.hasPermission(GunsCore.PERM_USE) || s.hasPermission(GunsCore.PERM_LIST) || s.hasPermission(GunsCore.PERM_GIVE)
-                || s.hasPermission(PERM_GIVE_AMMO) || s.hasPermission(PERM_PACK) || s.hasPermission(GunShop.PERM_SHOP)
-                || s.hasPermission(GunRepair.PERM_REPAIR);
-    }
-
     private static boolean mayUseManualPack(CommandSender s) {
         return s instanceof Player && (s.hasPermission(GunsCore.PERM_USE) || s.hasPermission(PERM_PACK));
     }
 
     private void help(CommandSender s, String label) {
         lang().send(s, "gun.help.header");
-        if (s.hasPermission(GunsCore.PERM_LIST)) {
-            s.sendMessage(lang().get("gun.help.list", "label", label));
-        }
-        if (s.hasPermission(GunShop.PERM_SHOP)) {
-            s.sendMessage(lang().get("gun.help.shop", "label", label));
-        }
-        if (s.hasPermission(GunRepair.PERM_REPAIR)) {
-            s.sendMessage(lang().get("gun.help.repair", "label", label));
-        }
-        if (s.hasPermission(GunsCore.PERM_GIVE)) {
-            s.sendMessage(lang().get("gun.help.give", "label", label));
-        }
-        if (s.hasPermission(PERM_GIVE_AMMO)) {
-            s.sendMessage(lang().get("gun.help.ammo", "label", label));
-        }
         if (s.hasPermission(PERM_PACK)) {
             s.sendMessage(lang().get("gun.help.pack", "label", label));
         }
@@ -338,16 +316,9 @@ public final class GunCommand {
         if (args.length <= 1) {
             String typed = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
             List<String> out = new ArrayList<>();
-            for (String sub : SUBCOMMANDS) {
-                if (sub.equals("give") && !s.hasPermission(GunsCore.PERM_GIVE) || sub.equals("list") && !s.hasPermission(GunsCore.PERM_LIST)
-                        || sub.equals("pack") && !(packAdmin || packManual) || sub.equals("ammo") && !s.hasPermission(PERM_GIVE_AMMO)
-                        || sub.equals("shop") && !s.hasPermission(GunShop.PERM_SHOP)
-                        || sub.equals("repair") && !s.hasPermission(GunRepair.PERM_REPAIR)) {
-                    continue;
-                }
-                if (sub.startsWith(typed)) {
-                    out.add(sub);
-                }
+            // only the pack is offered: guns are bought in the shop and given by /ir give
+            if ((packAdmin || packManual) && "pack".startsWith(typed)) {
+                out.add("pack");
             }
             return out;
         }

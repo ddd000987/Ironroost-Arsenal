@@ -16,6 +16,9 @@ commands:
     description: Ironroost commands
     usage: /<command> help
     aliases: [ ir ]
+  drone:
+    description: Your drone's page; with arguments, the same as /ir drone
+    usage: /<command> help
 
 permissions:
   ironroost.turret.use:
@@ -30,6 +33,9 @@ permissions:
   ironroost.bypass:
     description: Turrets and drones never attack this player
     default: false
+  ironroost.turret.shop.all:
+    description: Buy every turret type that is sold (ironroost.turret.shop.<type> sets one type on its own)
+    default: true
   ironroost.turret.command.help:
     default: true
   ironroost.turret.command.types:
@@ -185,7 +191,7 @@ permissions:
     description: Buy every gun sold in the shop (ironroost.gun.shop.<gun> sets one type on its own)
     default: true
   ironroost.gun.shop:
-    description: Open the gun shop (/ir gun shop)
+    description: Buy guns and ammo in the shop (the guns and ammo tabs of /ir shop)
     default: true
   ironroost.gun.ammo.infinite:
     description: Your guns use no rounds from their magazine
@@ -215,6 +221,7 @@ permissions:
       ironroost.turret.use: true
       ironroost.turret.place: true
       ironroost.turret.place.all: true
+      ironroost.turret.shop.all: true
       ironroost.turret.command.help: true
       ironroost.turret.command.types: true
       ironroost.turret.command.list: true

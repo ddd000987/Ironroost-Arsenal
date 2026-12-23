@@ -1,13 +1,13 @@
 # Marksman rifle (Ironroost, bundled; G07). Three-round bursts (F for single shots); its bullets go through up to two
 # creatures, hurting each one behind less. The name and the line of description come from the language file
 # (gun-types.marksman-rifle); set display-name and item.lore here to use your own.
-config-version: 2
+config-version: 3
 item:
   material: stone_shovel   # what players without the resource pack see (each weapon its own, so they can be told apart)
   model: marksman-rifle
 shoot:
   trigger: right-click
-  deny-when: [swimming, sprinting]
+  deny-when: [swimming]
   mode: burst
   modes: [burst, semi]
   delay-between-shots: 12     # ticks at least between two pulls (bursts or single shots)
@@ -26,6 +26,7 @@ shoot:
     sneaking: 0.5
     zooming: 0.3
     in-midair: 2.0
+    sprinting: 1.5
   recoil:
     mean-x: 0.2
     mean-y: 1.8

@@ -87,7 +87,8 @@ class G06ReviewTest {
         }
         assertTrue(disk.getBoolean("items.rifle-round.glow"), "the owner's change stays");
         assertEquals("GOLD_NUGGET", disk.getString("items.rifle-round.material"));
-        assertFalse(disk.isConfigurationSection("items.light.shop"), "kinds without a bundled price get none");
+        assertEquals(bundled.getInt("items.light.shop.cost.money"), disk.getInt("items.light.shop.cost.money"),
+                "turret and drone ammo too");
         String marker = Files.readString(dir.resolve("data/bundled-list-entries.txt"));
         assertTrue(marker.contains("ammo.yml:items.rifle-round.shop"), marker);
     }

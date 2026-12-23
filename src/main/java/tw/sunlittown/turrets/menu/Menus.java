@@ -31,6 +31,11 @@ public final class Menus {
     private final Map<String, Map<String, ButtonFactory>> factories = new LinkedHashMap<>();
     private final Map<String, Map<String, ListButtonFactory>> listFactories = new LinkedHashMap<>();
     private final Map<String, InventoryClick> inventoryClicks = new LinkedHashMap<>();
+    /** Bay pages: the list button that is the bay, and what an item on the cursor does there. */
+    private final Map<String, Bay> bays = new LinkedHashMap<>();
+
+    private record Bay(String listId, java.util.function.Consumer<MenuClick> put) {
+    }
 
     /** A click on the player's own inventory (below the menu) while a page is open. */
     @FunctionalInterface
@@ -143,6 +148,28 @@ public final class Menus {
         inventoryClicks.put(page, handler);
     }
 
+    /**
+     * Makes a page a bay: the slots of the list button {@code listId} hold things like a chest (empty ones stay empty),
+     * and {@code put} takes what is on the player's cursor when they click or drag there ({@code right} = one item).
+     * On a bay page the player's own inventory works as usual, except shift-clicks
+     * ({@link #registerInventoryClick}).
+     */
+    public void registerBay(String page, String listId, java.util.function.Consumer<MenuClick> put) {
+        bays.put(page, new Bay(listId, put));
+    }
+
+    public boolean isBayPage(String page) {
+        return bays.containsKey(page);
+    }
+
+    /** Called by the listener when the cursor's item goes into a bay. */
+    public void bayPut(MenuClick click) {
+        Bay bay = bays.get(click.view().page());
+        if (bay != null) {
+            bay.put().accept(click);
+        }
+    }
+
     /** Called by the listener for a click below the menu. */
     public void inventoryClick(MenuClick click, int inventorySlot) {
         InventoryClick h = inventoryClicks.get(click.view().page());
@@ -210,6 +237,10 @@ public final class Menus {
                 List<Integer> slots = slots(s.get("slots"));
                 if (slots.isEmpty()) {
                     continue;
+                }
+                Bay bay = bays.get(page);
+                if (bay != null && bay.listId().equals(id)) {
+                    view.setBaySlots(slots);
                 }
                 List<Button> all = lf.create(session, new ButtonSpec(page, id, slots.getFirst(), s));
                 int per = slots.size();

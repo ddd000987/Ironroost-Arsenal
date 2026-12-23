@@ -9,6 +9,15 @@ import java.util.List;
 public interface Icons {
     ItemStack icon(String material, Component name, List<Component> lore, boolean glow);
 
+    /**
+     * An icon shown as a stack: {@code amount} of {@code material}, with an item model if one is given (for the ammo
+     * bays).
+     */
+    default ItemStack stack(String material, String itemModel, int amount, Component name, List<Component> lore,
+                            boolean glow) {
+        return icon(material, name, lore, glow);
+    }
+
     /** A player head showing that player's skin. */
     ItemStack head(java.util.UUID player, String playerName, Component name, List<Component> lore);
 

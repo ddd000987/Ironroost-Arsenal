@@ -93,7 +93,8 @@ class DefaultFilesTest {
                 }
             }
         }
-        for (String sub : List.of("help", "give", "types", "list", "info", "tp", "remove", "reload")) {
+        for (String sub : List.of("mine", "types", "list", "info", "tp", "remove", "pardon", "setlevel-looked",
+                "setammo-looked", "sethealth-looked")) {
             assertTrue(zh.contains("help." + sub), "help." + sub);
         }
         for (String sub : List.of("give", "list", "info", "tp", "remove")) {
@@ -113,17 +114,21 @@ class DefaultFilesTest {
         for (String page : menus.getKeys(false)) {
             assertTrue(zh.contains("menu." + page + ".title"), page + " title");
             for (String id : menus.getConfigurationSection(page + ".buttons").getKeys(false)) {
-                String base = "menu." + page + "." + id;
-                if (!zh.contains(base + ".name") && !zh.contains(base + ".on.name")) {
+                // the shop's four pages share the texts of their tabs
+                String base = id.startsWith("tab-") ? "menu.shop-tabs." + id.substring(4) : "menu." + page + "." + id;
+                // the shop button and the ammo page's back button changed meaning, so their texts have new keys
+                String own = base.equals("menu.home.shop") ? ".all" : base.equals("menu.ammo-shop.back") ? ".main" : ".on";
+                if (!zh.contains(base + ".name") && !zh.contains(base + own + ".name")) {
                     missing.add(base);
                 }
             }
         }
         assertEquals(List.of(), missing);
         // the places later phases will fill are kept
-        for (String id : List.of("peacekeeping", "trusted", "ammo")) {
+        for (String id : List.of("peacekeeping", "trusted")) {
             assertTrue(menus.contains(Menus.OPTIONS + ".buttons." + id), id);
         }
+        assertTrue(menus.contains(Menus.MAIN + ".buttons.ammo"));
         assertTrue(menus.contains(Menus.MAIN + ".buttons.upgrade"));
     }
 

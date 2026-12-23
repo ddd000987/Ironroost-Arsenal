@@ -4,7 +4,6 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.util.BoundingBox;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tw.sunlittown.ironroost.config.ConfigUpgrader;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.testkit.Mocks;
@@ -128,14 +127,19 @@ class R4UpgradeTest {
     }
 
     @Test
-    void theHomeMenusButtonsMoveForTheGunShopOnlyWhenStillWhere1_0_0PutThem() throws Exception {
+    void anOldHomeMenuIsKeptAsItWasAndGetsNoGunButton() throws Exception {
         oneZeroFolder(dir.resolve("a"));
         new GunWorld(dir.resolve("a"), List.of(), true);
         YamlConfiguration menus = onDisk(dir.resolve("a"), "menus.yml");
-        assertEquals(List.of(10, 12, 14, 16), List.of(menus.getInt("home.buttons.turrets.slot"),
+        assertEquals(List.of(11, 13, 15, 22), List.of(menus.getInt("home.buttons.turrets.slot"),
                 menus.getInt("home.buttons.drones.slot"), menus.getInt("home.buttons.shop.slot"),
-                menus.getInt("home.buttons.guns.slot")), "as in 1.1's own menus.yml");
-        assertEquals(22, menus.getInt("home.buttons.close.slot"));
+                menus.getInt("home.buttons.close.slot")), "1.0.0's slots are the current layout: nothing moves");
+        assertFalse(menus.contains("home.buttons.guns"), "one way into the shop: no gun button is added");
+        for (String page : List.of("gun-shop", "turret-shop", "drone-shop", "ammo-shop")) {
+            assertEquals(List.of(1, 3, 5, 7), List.of(menus.getInt(page + ".buttons.tab-guns.slot"),
+                    menus.getInt(page + ".buttons.tab-turrets.slot"), menus.getInt(page + ".buttons.tab-drones.slot"),
+                    menus.getInt(page + ".buttons.tab-ammo.slot")), page + " got its tabs");
+        }
 
         Path b = dir.resolve("b");
         oneZeroFolder(b);
@@ -143,13 +147,20 @@ class R4UpgradeTest {
                 .replace("      slot: 15\n      material: EMERALD", "      slot: 17\n      material: EMERALD"));
         new GunWorld(b, List.of(), true);
         YamlConfiguration own = onDisk(b, "menus.yml");
-        assertEquals(List.of(11, 13, 17, 16), List.of(own.getInt("home.buttons.turrets.slot"),
-                own.getInt("home.buttons.drones.slot"), own.getInt("home.buttons.shop.slot"),
-                own.getInt("home.buttons.guns.slot")), "a home menu the owner changed is left as it is");
+        assertEquals(List.of(11, 13, 17), List.of(own.getInt("home.buttons.turrets.slot"),
+                own.getInt("home.buttons.drones.slot"), own.getInt("home.buttons.shop.slot")),
+                "a home menu the owner changed is left as it is");
+    }
 
-        // a second start changes nothing more
-        YamlConfiguration again = onDisk(dir.resolve("a"), "menus.yml");
-        assertFalse(ConfigUpgrader.spaceHomeButtonsForGuns(again));
+    @Test
+    void aFreshHomeMenuIsNotMovedAndNoTwoButtonsShareASlot() throws Exception {
+        GunWorld w = new GunWorld(dir, List.of(), true);
+        YamlConfiguration menus = onDisk(dir, "menus.yml");
+        assertEquals(List.of(11, 13, 15, 22), List.of(menus.getInt("home.buttons.turrets.slot"),
+                menus.getInt("home.buttons.drones.slot"), menus.getInt("home.buttons.shop.slot"),
+                menus.getInt("home.buttons.close.slot")));
+        assertFalse(menus.contains("home.buttons.guns"));
+        assertTrue(w.core.turrets().reload().stream().noneMatch(l -> l.contains("menus.yml")), "no two buttons clash");
     }
 
     @Test

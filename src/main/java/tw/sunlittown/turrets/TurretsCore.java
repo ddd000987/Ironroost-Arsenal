@@ -66,6 +66,7 @@ import tw.sunlittown.turrets.menu.RuleButtons;
 import tw.sunlittown.turrets.store.TurretRegistry;
 import tw.sunlittown.turrets.store.TurretStorage;
 import tw.sunlittown.turrets.type.TurretType;
+import tw.sunlittown.turrets.type.TurretFiles;
 import tw.sunlittown.turrets.type.TypeLoader;
 import tw.sunlittown.turrets.type.TypeRegistry;
 
@@ -281,6 +282,15 @@ public final class TurretsCore {
         this.heads = new TurretHeads(platform, turrets, types, service);
         this.handOvers = new HeldHandOvers(platform);
         heads.register(hooks);
+        displays.large(heads::isLarge);
+        numbers.turretHeight(t -> heads.isLarge(types.get(t.typeId())) ? 2.3 : 1.3);
+        service.placementRules.add(new PlacementRule() {
+            public String id() { return "room-above"; }
+            public Denial check(org.bukkit.entity.Player p, TurretType type, tw.sunlittown.turrets.model.BlockPos pos) {
+                return heads.isLarge(type) && !platform.worlds().isOpen(new tw.sunlittown.turrets.model.BlockPos(
+                        pos.world(), pos.x(), pos.y() + 1, pos.z())) ? new Denial("place.no-room") : null;
+            }
+        });
     }
 
     // ------------------------------------------------------------------ getters for features and tests
@@ -611,6 +621,11 @@ public final class TurretsCore {
         try {
             health.regenerate();
             heads.upkeep();
+            for (Turret t : turrets.all()) {
+                if (platform.worlds().isLoaded(t.pos())) {
+                    platform.visuals().tidy(t.id(), t.pos());
+                }
+            }
             handOvers.tick();
             ammo.tellWaitingOwners(turrets.all());
             killDrops.tidy();
@@ -760,8 +775,15 @@ public final class TurretsCore {
             }
             readWeapons = new WeaponLoader(weapons).load(readFolder("weapons", found), found);
             Map<String, WeaponDef> w = readWeapons;
+            Map<String, YamlConfiguration> turretFiles = readFolder("turrets", found);
+            for (Map.Entry<String, YamlConfiguration> e : turretFiles.entrySet()) {
+                YamlConfiguration jar = BUNDLED_TURRETS.contains(e.getKey()) ? bundled("turrets/" + e.getKey()) : null;
+                if (TurretFiles.upgrade(e.getKey(), e.getValue(), jar, found)) {
+                    TurretFiles.save(dir, e.getKey(), e.getValue(), found);
+                }
+            }
             readTypes = new TypeLoader(platform::isPlaceableBlock, w::get, weapons::behavior, globals)
-                    .load(readFolder("turrets", found), readSettings.targeting(), found);
+                    .load(turretFiles, readSettings.targeting(), found);
             if (readTypes.isEmpty()) {
                 found.add("turrets/ has no usable turret type");
             }
@@ -962,10 +984,6 @@ public final class TurretsCore {
             } catch (IOException e) {
                 found.add("config.yml could not be saved after updating its layout: " + e.getMessage());
             }
-        }
-        if (name.equals("menus.yml") && ConfigUpgrader.spaceHomeButtonsForGuns(y)) {
-            platform.logger().info("menus.yml: moved the home menu's turrets, drones and shop buttons one slot left to make"
-                    + " room for the new gun shop button (slot 16).");
         }
         addMissing(y, defaults, file, found);
         return y;

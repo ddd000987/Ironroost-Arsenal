@@ -18,6 +18,12 @@ public interface PlayerItems {
     int OFF_HAND = 40;
 
     /**
+     * Not a slot: the item on the player's cursor in an open menu. {@link #slot} and {@link #takeSlot} take it;
+     * counting and taking "from the inventory" never do.
+     */
+    int CURSOR = -2;
+
+    /**
      * What is in one slot. {@code ammoId} is the ammo code this plugin stored on it (null if none); {@code badMark}
      * is true when it carries this plugin's ammo mark but the mark can't be read as a code (another type of data,
      * blank), and then it is no ammo at all. {@code tagged} is true for any item that isn't an ordinary one of its

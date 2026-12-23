@@ -87,11 +87,11 @@ public final class SlownessAttack implements AttackBehavior {
         Rules r = rules(ctx.type());
         int ticks = (int) Math.max(1, Math.round(ctx.stats().extra("slow-seconds", 3) * 20));
         int amp = amplifier(ctx.stats());
-        ctx.effects().shoot(ctx.type(), ctx.muzzle());
+        ctx.effects().shoot(ctx.type(), ctx.barrelEnd());
         int hits = 0;
         for (LivingEntity target : ctx.targets()) {
             boolean hit = ctx.stats().accuracy() >= 1.0 || ctx.random().nextDouble() < ctx.stats().accuracy();
-            ctx.effects().beam(ctx.type(), ctx.muzzle(), target, hit);
+            ctx.effects().beam(ctx.type(), ctx.barrelEnd(), target, hit);
             ctx.fired(); // a shot that misses was still fired
             if (hit) {
                 // a hit another plugin cancelled doesn't slow either (plan R07); a hit meant to do no damage does

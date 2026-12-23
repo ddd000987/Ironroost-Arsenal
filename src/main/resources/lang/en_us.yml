@@ -18,6 +18,7 @@ place:
   outdated-item: "<red>This <type><red> item is outdated (its block was changed). Ask an admin for a new one."
   no-permission: "<red>You may not place <type><red>."
   occupied: "<red>There is already a turret here."
+  no-room: "<red>This turret is two blocks tall. Leave the block above it open."
   storage-busy: "<red>The server can't save new turrets right now (the database is behind). Try again in a moment."
   blocked-world: "<red>Turrets can't be placed in this world (<world>)."
   towny-own-town: "<red>Turrets can only be placed in your own town."
@@ -67,6 +68,10 @@ menu:
           - "<gray>Owner: <white><owner>"
           - "<gray>This type was removed from the config, so it doesn't fire."
           - "<dark_gray>Id: <id>"
+    ammo:
+      name: "<white>Ammo: <total>/<max>"
+      lore:
+        - "<gray>Open the ammo bay."
     options:
       name: "<yellow>Options"
       lore:
@@ -210,10 +215,14 @@ menu:
     title: "<dark_gray>Turret ammo"
     info:
       name: "<white>Ammo: <total>/<max>"
-      lore:
-        - "<gray>Uses <white><per_shot></white> per target it fires at."
-        - "<gray>Click ammo below, or ammo in your own inventory, to put it in."
-        - "<dark_gray>Page <page>/<pages>"
+      bay:
+        lore:
+          - "<gray>Uses <white><per_shot></white> per target it fires at."
+          - "<gray>Rounds not shown below (they can't come out): <white><loose>"
+          - "<gray>Put ammo in: click or drag it onto the bay, or shift-click it in your inventory."
+          - "<dark_gray>Page <page>/<pages>"
+          - "<gray>Takes:"
+      kind: "<gray>- <white><ammo></white> (<white><rounds></white> rounds each)"
       infinite:
         name: "<light_purple>Ammo: infinite"
         lore:
@@ -229,13 +238,12 @@ menu:
           - "<gray>Admins: click to switch."
     entries:
       name: "<ammo>"
-      lore:
-        - "<gray>One is worth <white><rounds></white> rounds"
-        - "<gray>In the turret: <white><stored></white> rounds (<white><stored_items></white> can come out)"
-        - "<gray>You carry: <white><carried></white>"
-        - ""
-        - "<green>Left</green> <gray>put in a stack  <green>Shift+left</green> <gray>put in all"
-        - "<yellow>Right</yellow> <gray>take out a stack  <yellow>Shift+right</yellow> <gray>take out all"
+      stack:
+        lore:
+          - "<gray>One is worth <white><rounds></white> rounds"
+          - ""
+          - "<yellow>Left</yellow> <gray>take this stack  <yellow>Right</yellow> <gray>take half"
+          - "<yellow>Shift-click</yellow> <gray>take all of this kind"
     deposit-all:
       name: "<green>Put all in"
       lore:
@@ -256,6 +264,9 @@ menu:
     back:
       name: "<gray>Back to options"
       lore: []
+      main:
+        name: "<gray>Back"
+        lore: []
 
   upgrade:
     title: "<dark_gray>Turret upgrade"
@@ -328,9 +339,10 @@ menu:
       lore:
         - "<gray>Summon, upgrade and look after your drones."
     shop:
-      name: "<green>Drone shop"
-      lore:
-        - "<gray>Buy drones."
+      all:
+        name: "<green>Shop"
+        lore:
+          - "<gray>Guns, turrets, drones and ammo."
     guns:
       name: "<gold>Gun shop"
       lore:
@@ -400,6 +412,10 @@ menu:
         name: "<white>Following <gray>(click: park here)"
         lore:
           - "<gray>Price: <price>"
+    ammo:
+      name: "<white>Ammo: <total>/<max>"
+      lore:
+        - "<gray>Open the ammo bay."
     load:
       name: "<green>Load ammo"
       lore:
@@ -471,6 +487,48 @@ menu:
           - "<gray>Shoots every player it may (when shooting players is on)."
     back:
       name: "<yellow>Back"
+  drone-ammo:
+    title: "<dark_gray>Drone ammo: <drone>"
+    info:
+      name: "<white>Ammo: <total>/<max>"
+      lore:
+        - "<gray>Uses <white><per_shot></white> per action."
+        - "<gray>Rounds not shown below (they can't come out): <white><loose>"
+        - "<gray>Put ammo in: click or drag it onto the bay, or shift-click it in your inventory."
+        - "<dark_gray>Page <page>/<pages>"
+        - "<gray>Takes:"
+      kind: "<gray>- <white><ammo></white> (<white><rounds></white> rounds each)"
+      unknown:
+        name: "<red>You don't have this drone"
+        lore: []
+    entries:
+      name: "<ammo>"
+      stack:
+        lore:
+          - "<gray>One is worth <white><rounds></white> rounds"
+          - ""
+          - "<yellow>Left</yellow> <gray>take this stack  <yellow>Right</yellow> <gray>take half"
+          - "<yellow>Shift-click</yellow> <gray>take all of this kind"
+    deposit-all:
+      name: "<green>Put all in"
+      lore:
+        - "<gray>Puts in all the ammo you carry that it can use."
+    withdraw-all:
+      name: "<yellow>Take all out"
+      lore:
+        - "<gray>Gives back all the ammo that was put in."
+    prev:
+      name: "<gray>Previous page"
+      lore:
+        - "<gray>Page <page>/<pages>"
+    next:
+      name: "<gray>Next page"
+      lore:
+        - "<gray>Page <page>/<pages>"
+    back:
+      name: "<gray>Back to the drone"
+      lore: []
+
   drone-shop:
     title: "<dark_gray>Drone shop"
     entries:
@@ -567,7 +625,8 @@ menu:
         name: "<gray>No ammo for sale"
         lore: []
     back:
-      name: "<yellow>Back to the guns"
+      main:
+        name: "<yellow>Back"
     prev:
       name: "<yellow>Previous page"
       lore:
@@ -585,8 +644,50 @@ menu:
     info:
       name: "<aqua>Friends list"
       lore:
-        - "<gray>Add a friend: <white>/ir drone trust <player>"
+        - "<gray>Add a friend: <white>/drone trust <player>"
         - "<gray>Your drones never shoot your friends."
+    back:
+      name: "<yellow>Back"
+    prev:
+      name: "<yellow>Previous page"
+      lore:
+        - "<gray>Page <page>/<pages>"
+    next:
+      name: "<yellow>Next page"
+      lore:
+        - "<gray>Page <page>/<pages>"
+  shop-tabs:
+    guns:
+      name: "<gold>Guns"
+      lore:
+        - "<gray>Buy guns and repair yours."
+    turrets:
+      name: "<gold>Turrets"
+      lore:
+        - "<gray>Buy turrets."
+    drones:
+      name: "<aqua>Drones"
+      lore:
+        - "<gray>Buy drones."
+    ammo:
+      name: "<gold>Ammo"
+      lore:
+        - "<gray>Ammo for guns, turrets and drones."
+  turret-shop:
+    title: "<dark_gray>Turret shop"
+    entries:
+      name: "<type>"
+      lore:
+        - "<gray>Up to level <white><max_level>"
+        - "<yellow>Click to buy. <gray>Price:"
+      denied:
+        name: "<type>"
+        lore:
+          - "<gray>Up to level <white><max_level>"
+          - "<gray>Price:"
+      none:
+        name: "<gray>Nothing for sale"
+        lore: []
     back:
       name: "<yellow>Back"
     prev:
@@ -688,9 +789,9 @@ command:
 usage:
   give: "<red>Usage: /<label> give <player> <type> [amount] [level]"
   giveammo: "<red>Usage: /<label> giveammo <player> <ammo> [amount]"
-  setlevel: "<red>Usage: /<label> setlevel <id> <level>"
-  setammo: "<red>Usage: /<label> setammo <id> <rounds>"
-  sethealth: "<red>Usage: /<label> sethealth <id> <health|full>"
+  setlevel-looked: "<red>Usage: /<label> setlevel [id] <level>"
+  setammo-looked: "<red>Usage: /<label> setammo [id] <rounds>"
+  sethealth-looked: "<red>Usage: /<label> sethealth [id] <health|full>"
   list: "<red>Usage: /<label> list <player|all|network> [page]"
   info: "<red>Usage: /<label> info <id>"
   tp: "<red>Usage: /<label> tp <id>"
@@ -707,32 +808,30 @@ root-ammo:
 root-help:
   header: "<gold>Ironroost commands:"
   menu: "<yellow>/<label></yellow> <gray>the menu (turrets, drones, shop)"
-  shop: "<yellow>/<label> shop</yellow> <gray>the drone shop"
-  ammo: "<yellow>/<label> ammo</yellow> <gray>the ammo kinds"
+  shop-tabs: "<yellow>/<label> shop</yellow> <gray>the shop (guns, turrets, drones, ammo)"
+  turret-mine: "<yellow>/<label> turret</yellow> <gray>your turrets"
+  drone-mine: "<yellow>/drone</yellow> <gray>your drone"
   help: "<yellow>/<label> help</yellow> <gray>this list"
   turret: "<yellow>/<label> turret help</yellow> <gray>turret commands"
+  give: "<yellow>/<label> give <player> <gun|turret|drone|ammo> <name> [amount]</yellow> <gray>give something to a player"
+  gun-pack: "<yellow>/<label> gun pack</yellow> <gray>the guns' resource pack"
   drone: "<yellow>/<label> drone help</yellow> <gray>drone commands"
-  gun: "<yellow>/<label> gun help</yellow> <gray>gun commands"
   reload: "<yellow>/<label> reload</yellow> <gray>reload the settings and language files"
   status: "<yellow>/<label> status</yellow> <gray>version, storage, other servers and optional plugins"
   migrate: "<yellow>/<label> migrate-storage sqlite mysql <server-id></yellow> <gray>copy all data from SQLite to MySQL (console)"
+root-give:
+  usage: "<red>Usage: /<label> give <player> <gun|turret|drone|ammo> <name> [amount] (a drone takes no amount)"
 help:
   header: "<gold>Ironroost turret commands:"
-  help: "<yellow>/<label> help</yellow> <gray>this list"
-  give: "<yellow>/<label> give <player> <type> [amount] [level]</yellow> <gray>give turrets"
-  giveammo: "<yellow>/<label> giveammo <player> <ammo> [amount]</yellow> <gray>give ammo (ammo ids are in config.yml)"
-  setlevel: "<yellow>/<label> setlevel <id> <level></yellow> <gray>set a turret's level (no price)"
-  setammo: "<yellow>/<label> setammo <id> <rounds></yellow> <gray>set a turret's ammo (it can't be taken out)"
-  sethealth: "<yellow>/<label> sethealth <id> <health|full></yellow> <gray>set a turret's health"
+  mine: "<yellow>/<label></yellow> <gray>your turrets"
+  setlevel-looked: "<yellow>/<label> setlevel [id] <level></yellow> <gray>set a turret's level (no price; no id = the one you look at)"
+  setammo-looked: "<yellow>/<label> setammo [id] <rounds></yellow> <gray>set a turret's ammo (it can't be taken out)"
+  sethealth-looked: "<yellow>/<label> sethealth [id] <health|full></yellow> <gray>set a turret's health"
   types: "<yellow>/<label> types</yellow> <gray>list turret types"
   list: "<yellow>/<label> list [player|all|network] [page]</yellow> <gray>list turrets"
   info: "<yellow>/<label> info [id]</yellow> <gray>turret details (or the one you look at)"
   tp: "<yellow>/<label> tp <id></yellow> <gray>teleport to a turret"
   remove: "<yellow>/<label> remove [id]</yellow> <gray>remove a turret (or the one you look at)"
-  reload: "<yellow>/<label> reload</yellow> <gray>reload the config"
-  trust: "<yellow>/<label> trust <player> [id|all]</yellow> <gray>add someone to a turret's trusted list (all = all your turrets)"
-  untrust: "<yellow>/<label> untrust <player> [id|all]</yellow> <gray>remove someone from the trusted list"
-  trusted: "<yellow>/<label> trusted [id]</yellow> <gray>show a turret's trusted list"
   pardon: "<yellow>/<label> pardon <player></yellow> <gray>forgive a player, so peacekeeping turrets stop shooting them for earlier fights"
 
 give:
@@ -1054,6 +1153,8 @@ drone:
   ammo-full: "<yellow>The drone can't take any more ammo."
   no-ammo-carried: "<yellow>You carry no ammo this drone takes."
   loaded: "<green>Put <white><items></white> item(s) in (<white><rounds></white> rounds). <gray>Ammo: <white><total></white>/<max>"
+  loaded-full: "<green>Put <white><items></white> item(s) in (<white><rounds></white> rounds); <yellow>that is all that fits. <gray>Ammo: <white><total></white>/<max>"
+  not-accepted: "<red>This drone doesn't take that as ammo."
   inventory-full: "<red>Your inventory is full."
   nothing-to-unload: "<yellow>There is nothing that can be taken out."
   unloading: "<gray>Taking <white><items></white> item(s) out…"
@@ -1096,7 +1197,7 @@ drone:
   low-ammo: "<yellow>Your <type><yellow> has <white><percent>%</white> of its ammo left."
   out-of-ammo: "<red>Your <type><red> is out of ammo."
   hotkey:
-    choose: "<yellow>Pick a drone first: /ir drone activate <type> or /ir drone menu."
+    choose: "<yellow>Pick a drone first: /drone activate <type> or /drone menu."
   move:
     not-parked: "<yellow>Only a parked or stationary drone can be moved to you."
     moved: "<green>Your drone came to you."
@@ -1107,7 +1208,7 @@ drone:
     payment-unavailable: "<red><type><red> can't be bought right now: its price can't be paid on this server."
     cant-afford: "<red>You can't pay for <type><red>: <price>"
     cancelled: "<red>Buying <type><red> was stopped."
-    bought: "<green>You bought <type><green>! Summon it with /ir drone activate."
+    bought: "<green>You bought <type><green>! Summon it with /drone activate."
   upgrade:
     max-level: "<yellow>Your <type><yellow> is at its top level (<level>)."
     no-permission: "<red>You may not upgrade drones."
@@ -1170,25 +1271,12 @@ drone:
       - "<gray>Shift + left click: pursue the target"
   help:
     header: "<gold>Ironroost drone commands:"
-    menu: "<yellow>/<label> menu</yellow> <gray>your drones in a menu"
-    move: "<yellow>/<label> move</yellow> <gray>bring a parked drone to you"
-    peacekeeping: "<yellow>/<label> peacekeeping [on|off] [type]</yellow> <gray>shoot only players who attacked first"
-    shop: "<yellow>/<label> shop</yellow> <gray>buy drones (/<label> buy <type>)"
-    upgrade: "<yellow>/<label> upgrade [type]</yellow> <gray>raise your drone a level"
-    repair: "<yellow>/<label> repair [type]</yellow> <gray>pay to repair your drone"
+    page: "<yellow>/<label></yellow> <gray>the page of the drone you are using"
+    lock: "<yellow>/<label> lock <player> <type></yellow> <gray>lock a player's drone type"
     setlevel: "<yellow>/<label> setlevel <player> <type> <level></yellow> <gray>set a player's drone level"
     group: "<yellow>/<label> group <player> <group></yellow> <gray>set a player's drone group"
     list: "<yellow>/<label> list [player]</yellow> <gray>a player's drones"
     prune: "<yellow>/<label> prune</yellow> <gray>remove leftover drone bodies"
-    activate: "<yellow>/<label> activate <type></yellow> <gray>summon your drone"
-    deactivate: "<yellow>/<label> deactivate</yellow> <gray>put your drone away"
-    park: "<yellow>/<label> park</yellow> <gray>leave it here / follow again"
-    load: "<yellow>/<label> load [type]</yellow> <gray>put the ammo you carry in"
-    unload: "<yellow>/<label> unload [type]</yellow> <gray>take the ammo out"
-    info: "<yellow>/<label> info</yellow> <gray>your drones"
-    trust: "<yellow>/<label> trust|untrust <player></yellow> <gray>your friends list (/<label> trusted)"
-    target: "<yellow>/<label> target <players|monsters|animals|others> <on|off> [type]</yellow> <gray>what it shoots"
-    unlock: "<yellow>/<label> unlock|lock <player> <type></yellow> <gray>unlock or lock a drone for a player"
     controller: "<yellow>/<label> controller [player]</yellow> <gray>give a drone controller"
   usage:
     menu: "<gray>Use <yellow>/<label> menu</yellow>."
@@ -1226,10 +1314,6 @@ gun:
   unknown: "<red>There is no gun '<gun>'. Guns: <guns>"
   help:
     header: "<gold>Ironroost gun commands:"
-    list: "<yellow>/<label> list</yellow> <gray>the guns on this server"
-    give: "<yellow>/<label> give <player> <gun> [amount]</yellow> <gray>give guns (full magazine)"
-    shop: "<yellow>/<label> shop</yellow> <gray>buy guns and ammo"
-    repair: "<yellow>/<label> repair</yellow> <gray>repair the gun in your hand"
     ammo: "<yellow>/<label> ammo <player> <ammo> [amount]</yellow> <gray>give ammo items"
     pack: "<yellow>/<label> pack [status|rebuild]</yellow> <gray>the guns' resource pack: who has it, or build it again"
     pack-manual: "<yellow>/<label> pack manual <on|off></yellow> <gray>tell the server whether you loaded the resource pack locally (this session)"
@@ -1330,6 +1414,15 @@ gun:
       declined: "<red>declined (plain items, vanilla sounds)"
       failed: "<red>failed to load (plain items, vanilla sounds)"
       discarded: "<gray>dropped by the client"
+turret-shop:
+  free: "<green>free"
+  unknown: "<red>There is nothing called '<item>' in the shop."
+  not-sold: "<red><item><red> is not for sale."
+  no-permission: "<red>You may not buy <item><red>."
+  payment-unavailable: "<red><item><red> can't be bought now: its price needs money and this server can't take money, or the price is set up wrong."
+  cant-afford: "<red>You can't afford <item><red>. Price: <price>"
+  failed: "<red><item><red> could not be made on this server; nothing was paid."
+  bought: "<green>Bought <item><green>."
 # Names (and a line of description) of the bundled guns, used when the gun's file sets no display-name (or lore)
 gun-types:
   rifle:

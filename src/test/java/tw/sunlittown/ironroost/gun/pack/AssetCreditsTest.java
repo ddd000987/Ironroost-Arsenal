@@ -107,7 +107,8 @@ class AssetCreditsTest {
             ByteBuffer header = ByteBuffer.wrap(b, 16, 8);
             int w = header.getInt();
             int h = header.getInt();
-            assertTrue((w == 16 || w == 32) && w == h, f + " is " + w + "x" + h);
+            boolean turret = f.contains("/turret/"); // one painted sheet for the three models of a large turret
+            assertTrue((turret ? w == 256 : w == 16 || w == 32) && w == h, f + " is " + w + "x" + h);
         }
     }
 
@@ -164,6 +165,7 @@ class AssetCreditsTest {
         onBlueIce.put("ironroost:turret/slowness", "ironroost:item/turret/slowness");
         for (String id : TURRET_IDS) {
             onBlueIce.put("ironroost:turret/" + id + "_base", "ironroost:item/turret/" + id + "_base");
+            onBlueIce.put("ironroost:turret/" + id + "_shell", "ironroost:item/turret/" + id + "_shell");
         }
         expectedByItem.put("blue_ice", onBlueIce);
         expectedByItem.put("dispenser", Map.of("ironroost:turret/siege", "ironroost:item/turret/siege"));
@@ -225,7 +227,7 @@ class AssetCreditsTest {
             allMapped.putAll(actualCases);
         }
 
-        assertEquals(18, allMapped.size(), "expected 4 turret, 4 turret base and 10 drone custom_model_data keys");
+        assertEquals(22, allMapped.size(), "expected 4 turret, 4 turret base, 4 turret shell and 10 drone custom_model_data keys");
         for (String id : TURRET_IDS) {
             assertUnitModelAndTexture("turret", id);
         }

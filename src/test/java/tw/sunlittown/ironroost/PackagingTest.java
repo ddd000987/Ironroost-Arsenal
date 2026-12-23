@@ -40,7 +40,7 @@ class PackagingTest {
         YamlConfiguration y = pluginYml();
         assertEquals("Ironroost", y.getString("name"));
         assertEquals(IronroostPlugin.class.getName(), y.getString("main"));
-        assertEquals(List.of("ironroost"), new ArrayList<>(y.getConfigurationSection("commands").getKeys(false)));
+        assertEquals(List.of("ironroost", "drone"), new ArrayList<>(y.getConfigurationSection("commands").getKeys(false)));
         List<String> entryPoints = new ArrayList<>();
         for (Path f : sources("src/main/java")) {
             if (Files.readString(f).contains("extends JavaPlugin")) {

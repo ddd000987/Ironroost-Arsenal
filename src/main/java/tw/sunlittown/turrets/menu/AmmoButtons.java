@@ -11,14 +11,14 @@ import tw.sunlittown.turrets.platform.Platform;
 import tw.sunlittown.turrets.platform.PlayerItems;
 import tw.sunlittown.turrets.type.TurretType;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The ammo button on the options page and the ammo page: one entry per ammo kind the turret takes
- * (left click puts a stack in, shift + left all of that kind, right click takes a stack out, shift + right
- * all of it), buttons to put in or take out everything, and an infinite-ammo switch for admins. Clicking
- * ammo in your own inventory while the page is open puts that stack in.
+ * The ammo button (main menu) and the ammo page, a bay that works like a chest: what the turret holds is shown as
+ * stacks. Ammo on the cursor goes in with a click or a drag on the bay, shift-clicking ammo in your own inventory puts
+ * that stack in, and clicking a stored stack takes it out (left: the stack, right: half, shift: all of that kind).
+ * Also buttons to put in or take out everything, and an infinite-ammo switch for admins. The turret holds rounds, the
+ * stacks are only icons.
  */
 public final class AmmoButtons {
 
@@ -38,13 +38,15 @@ public final class AmmoButtons {
 
     public static void registerAll(Menus menus, TurretService service, AmmoService ammo, Platform platform) {
         AmmoButtons a = new AmmoButtons(menus, service, ammo, platform);
-        menus.register(Menus.OPTIONS, "ammo", a::link);
+        menus.register(Menus.MAIN, "ammo", a::link);
+        menus.register(Menus.OPTIONS, "ammo", a::link); // for menus.yml files that have it there
         menus.register(AMMO, "info", a::info);
         menus.register(AMMO, "infinite", a::infinite);
-        menus.registerList(AMMO, "entries", a::entries);
+        menus.registerList(AMMO, "entries", a::stacks);
+        menus.registerBay(AMMO, "entries", a::cursorClick);
         menus.register(AMMO, "deposit-all", a::depositAll);
         menus.register(AMMO, "withdraw-all", a::withdrawAll);
-        menus.register(AMMO, "back", (s, spec) -> DefaultButtons.link(s, spec, Menus.OPTIONS));
+        menus.register(AMMO, "back", a::back);
         menus.register(AMMO, "prev", (s, spec) -> RuleButtons.pageButton(s, spec, AMMO, -1));
         menus.register(AMMO, "next", (s, spec) -> RuleButtons.pageButton(s, spec, AMMO, 1));
         menus.registerInventoryClick(AMMO, a::inventoryClick);
@@ -79,8 +81,11 @@ public final class AmmoButtons {
     private Button info(MenuSession s, ButtonSpec spec) {
         Turret t = s.turret();
         TurretType type = type(t);
-        return Button.display(s.icon(spec, ammo.isInfinite(t) ? "infinite" : null, "total", total(t),
-                "max", ammo.capacity(t, type), "per_shot", ammo.rules(type).roundsPerShot(),
+        List<AmmoItem> shown = BayStacks.kinds(ammo.accepted(type), ammo.catalog().items().values());
+        return Button.display(s.icon(spec, ammo.isInfinite(t) ? "infinite" : "bay", null,
+                BayStacks.kindLines(s.lang(), spec.langKey() + ".kind", ammo.accepted(type), ammo::name),
+                "total", total(t), "max", ammo.capacity(t, type), "per_shot", ammo.rules(type).roundsPerShot(),
+                "loose", BayStacks.loose(t.ammo(), shown, a -> t.ammoAccount().get(a.id())),
                 "page", s.pageIndex() + 1, "pages", s.pages()));
     }
 
@@ -103,37 +108,45 @@ public final class AmmoButtons {
         };
     }
 
-    private List<Button> entries(MenuSession s, ButtonSpec spec) {
-        List<Button> out = new ArrayList<>();
+    private List<Button> stacks(MenuSession s, ButtonSpec spec) {
         Turret t = s.turret();
         TurretType type = type(t);
         if (!ammo.needsAmmo(type)) {
-            return out;
+            return List.of();
         }
-        PlayerItems inv = platform.inventories();
-        for (AmmoItem a : ammo.accepted(type)) {
-            long stored = t.ammoAccount().get(a.id());
-            int carried = inv.count(s.viewer(), PlayerItems.ItemMatch.of(a));
-            ItemStack icon = s.icon(spec, null, a.material(), List.of(),
-                    "ammo", ammo.name(a), "rounds", a.rounds(), "stored", stored, "stored_items", stored / a.rounds(),
-                    "carried", carried);
-            out.add(new Button() {
-                public ItemStack icon() { return icon; }
-                public void click(MenuClick c) {
-                    if (!stillThere(s, c.player())) {
-                        return;
-                    }
-                    int stack = Math.max(1, inv.maxStack(a.material()));
-                    if (c.right()) {
-                        ammo.withdraw(c.player(), t, a, c.shift() ? Integer.MAX_VALUE : stack);
-                    } else {
-                        ammo.deposit(c.player(), t, a, c.shift() ? Integer.MAX_VALUE : stack, -1);
-                    }
-                    s.open(AMMO, s.pageIndex());
+        return new BayStacks(BayStacks.kinds(ammo.accepted(type), ammo.catalog().items().values()),
+                a -> t.ammoAccount().get(a.id()), platform.inventories()::maxStack,
+                (a, amount) -> stack(s, spec, a, amount));
+    }
+
+    private Button stack(MenuSession s, ButtonSpec spec, AmmoItem a, int amount) {
+        Turret t = s.turret();
+        ItemStack icon = s.stack(spec, "stack", a, amount, "ammo", ammo.name(a), "rounds", a.rounds());
+        return new Button() {
+            public ItemStack icon() { return icon; }
+            public void click(MenuClick c) {
+                if (!stillThere(t, c.player())) {
+                    return;
                 }
-            });
-        }
-        return out;
+                AmmoItem now = ammo.catalog().get(a.id());
+                if (now != null) {
+                    ammo.withdraw(c.player(), t, now, c.shift() ? Integer.MAX_VALUE : c.right() ? (amount + 1) / 2 : amount);
+                }
+                s.open(AMMO, s.pageIndex());
+            }
+        };
+    }
+
+    private Button back(MenuSession s, ButtonSpec spec) {
+        ItemStack icon = s.icon(spec, "main");
+        return new Button() {
+            public ItemStack icon() { return icon; }
+            public void click(MenuClick c) {
+                if (stillThere(s.turret(), c.player())) {
+                    s.open(Menus.MAIN);
+                }
+            }
+        };
     }
 
     private Button depositAll(MenuSession s, ButtonSpec spec) {
@@ -170,45 +183,59 @@ public final class AmmoButtons {
         };
     }
 
-    /** Clicking ammo in your own inventory: left = the whole stack, right = one item. */
+    /** A click on the bay with ammo on the cursor: left puts the stack in, right one item. */
+    private void cursorClick(MenuClick c) {
+        Turret t = c.view().turret();
+        if (t == null || !stillThere(t, c.player())) {
+            return;
+        }
+        PlayerItems.Stack held = platform.inventories().slot(c.player(), PlayerItems.CURSOR);
+        if (held != null) {
+            put(c, t, PlayerItems.CURSOR, c.right() ? 1 : held.amount());
+        }
+    }
+
+    /** Shift-clicking ammo in your own inventory puts that stack in. */
     private void inventoryClick(MenuClick c, int slot) {
         Turret t = c.view().turret();
+        if (t == null || !ammo.config().clickInventoryToDeposit() || !stillThere(t, c.player())) {
+            return;
+        }
+        PlayerItems.Stack stack = platform.inventories().slot(c.player(), slot);
+        if (stack != null) {
+            put(c, t, slot, stack.amount());
+        }
+    }
+
+    /** Puts up to {@code max} items from an inventory slot or the cursor into the turret. */
+    private void put(MenuClick c, Turret t, int source, int max) {
         Player p = c.player();
-        if (t == null || !ammo.config().clickInventoryToDeposit()) {
-            return;
-        }
-        if (service.turrets().byId(t.id()) == null) {
-            menus.platformClose(p);
-            menus.lang().send(p, "menu.turret-gone");
-            return;
-        }
-        if (!service.mayManage(p, t)) {
-            menus.platformClose(p);
-            return;
-        }
         TurretType type = type(t);
-        PlayerItems.Stack stack = platform.inventories().slot(p, slot);
-        if (stack == null) {
-            return;
-        }
-        AmmoItem a = ammo.needsAmmo(type) ? ammo.kindIn(p, slot, type) : null;
+        AmmoItem a = ammo.needsAmmo(type) ? ammo.kindIn(p, source, type) : null;
         if (a == null) {
             menus.lang().send(p, "ammo.not-accepted");
             return;
         }
-        ammo.deposit(p, t, a, c.right() ? 1 : stack.amount(), slot);
+        int in = ammo.deposit(p, t, a, max, source);
+        if (in > 0 && in < max && ammo.room(t, type, a) == 0) {
+            menus.lang().send(p, "ammo.full", "max", ammo.capacity(t, type)); // only part of it fitted
+        }
         menus.open(p, t, AMMO, c.view().pageIndex());
     }
 
     private boolean stillThere(MenuSession s, Player p) {
-        if (service.turrets().byId(s.turret().id()) == null) {
+        return stillThere(s.turret(), p);
+    }
+
+    private boolean stillThere(Turret t, Player p) {
+        if (service.turrets().byId(t.id()) == null) {
             menus.platformClose(p);
             menus.lang().send(p, "menu.turret-gone");
             return false;
         }
-        if (!service.mayManage(p, s.turret())) {
+        if (!service.mayManage(p, t)) {
             menus.platformClose(p);
-            menus.lang().send(p, "menu.not-yours", "owner", s.turret().ownerName());
+            menus.lang().send(p, "menu.not-yours", "owner", t.ownerName());
             return false;
         }
         return true;

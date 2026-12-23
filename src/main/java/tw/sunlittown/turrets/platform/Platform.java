@@ -62,6 +62,11 @@ public interface Platform {
 
     void closeMenu(Player player);
 
+    /** Runs a task on the main thread on the next server tick (after the event being handled has ended). */
+    default void nextTick(Runnable task) {
+        sync(task);
+    }
+
     /**
      * Calls one of Ironroost's API events for other plugins (main thread). Returns the event, so a cancellable one can
      * be checked. A plugin's listener that throws never stops Ironroost: the server logs it.

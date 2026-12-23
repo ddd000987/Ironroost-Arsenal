@@ -1323,27 +1323,52 @@ public final class DronesCore {
         return s.drones().size() == 1 ? s.drones().iterator().next() : null;
     }
 
-    /** Puts every kind of ammo the drone takes from the player's inventory in, as much as fits whole. */
-    public Answer load(Player p, String typeId) {
+    /** What every way of moving ammo into or out of a drone checks first; {@code refused} is null when it may go on. */
+    private record AmmoAccess(PlayerDrones session, Drone drone, Answer refused) {
+        static AmmoAccess no(String key, Object... placeholders) {
+            return new AmmoAccess(null, null, Answer.no(key, placeholders));
+        }
+    }
+
+    /** {@code putting}: items go into the drone, which must be unlocked and of a type that takes ammo. */
+    private AmmoAccess ammoAccess(Player p, String typeId, boolean putting) {
         PlayerDrones s = sessions.get(p.getUniqueId());
         if (s == null || !s.ready()) {
-            return Answer.no("syncing");
+            return AmmoAccess.no("syncing");
         }
         Drone d = chosen(s, typeId);
-        if (d == null || !d.unlocked()) {
-            return Answer.no("locked", "type", String.valueOf(typeId == null ? s.lastType() : typeId));
+        if (d == null || putting && !d.unlocked()) {
+            return AmmoAccess.no("locked", "type", String.valueOf(typeId == null ? s.lastType() : typeId));
         }
-        AmmoService ammo = turrets.ammo();
-        AmmoRules r = ammoRules(d);
-        if (!r.required() && r.order().isEmpty() && !r.acceptAll()) {
-            return Answer.no("no-ammo-needed");
+        if (putting && !takesAmmo(d)) {
+            return AmmoAccess.no("no-ammo-needed");
         }
         StorageService storage = turrets.storage();
         if (storage == null || storage.closed() || storage.queue().failing()
                 || storage.queue().heldBack(DroneStore.DRONE_PREFIX + d.id())) {
-            // as for unload: a write the database may refuse would bring the drone back without the items (R2)
-            return Answer.no("storage-busy");
+            // a write the database may refuse would bring the drone back without the items put in, or with the
+            // items taken out (R2)
+            return AmmoAccess.no("storage-busy");
         }
+        return new AmmoAccess(s, d, null);
+    }
+
+    /** True if the drone's type needs or takes ammo. */
+    public boolean takesAmmo(Drone d) {
+        AmmoRules r = ammoRules(d);
+        return r.required() || !r.order().isEmpty() || r.acceptAll();
+    }
+
+    /** Puts every kind of ammo the drone takes from the player's inventory in, as much as fits whole. */
+    public Answer load(Player p, String typeId) {
+        AmmoAccess access = ammoAccess(p, typeId, true);
+        if (access.refused() != null) {
+            return access.refused();
+        }
+        PlayerDrones s = access.session();
+        Drone d = access.drone();
+        AmmoService ammo = turrets.ammo();
+        AmmoRules r = ammoRules(d);
         long cap = capacity(s, d);
         long items = 0;
         long rounds = 0;
@@ -1366,33 +1391,73 @@ public final class DronesCore {
     }
 
     /**
+     * Puts up to {@code maxItems} of the ammo in one place (an inventory slot, or
+     * {@link tw.sunlittown.turrets.platform.PlayerItems#CURSOR}) into the drone, as many as fit whole.
+     */
+    public Answer loadFrom(Player p, String typeId, int source, int maxItems) {
+        AmmoAccess access = ammoAccess(p, typeId, true);
+        if (access.refused() != null) {
+            return access.refused();
+        }
+        PlayerDrones s = access.session();
+        Drone d = access.drone();
+        AmmoService ammo = turrets.ammo();
+        AmmoRules r = ammoRules(d);
+        var held = platform.inventories().slot(p, source);
+        AmmoItem kind = r.accepted(ammo.catalog()).stream()
+                .filter(a -> tw.sunlittown.turrets.platform.PlayerItems.ItemMatch.of(a).matches(held))
+                .findFirst().orElse(null);
+        if (kind == null) {
+            return Answer.no("not-accepted");
+        }
+        long cap = capacity(s, d);
+        AmmoService.Exchange e = ammo.depositInto(p, d.ammo(), cap, r, kind, maxItems, source);
+        return switch (e.outcome()) {
+            case DONE -> {
+                capture(s);
+                // "loaded-full": only part of what was asked for fitted
+                boolean partly = e.items() < maxItems && AmmoLedger.room(d.ammo(), kind, cap) == 0;
+                yield Answer.ok(partly ? "loaded-full" : "loaded", "items", e.items(), "rounds", e.rounds(),
+                        "total", d.ammo().total(), "max", cap);
+            }
+            case FULL -> Answer.no("ammo-full");
+            case BUSY, CLOSED -> Answer.no("busy");
+            case NONE -> Answer.no("no-ammo-carried");
+            case NOT_ACCEPTED -> Answer.no("not-accepted");
+        };
+    }
+
+    /**
      * Takes every kind that can come out of the drone into the player's inventory (as much as fits; free rounds never
      * come out). The drone is saved without them before they are handed over (the write barrier); if the database
      * refuses that write, nothing is handed over.
      */
     public Answer unload(Player p, String typeId) {
-        PlayerDrones s = sessions.get(p.getUniqueId());
-        if (s == null || !s.ready()) {
-            return Answer.no("syncing");
+        return takeOut(p, typeId, turrets.ammo().catalog().items().values(), Long.MAX_VALUE);
+    }
+
+    /** {@link #unload} for up to {@code maxItems} of one kind. */
+    public Answer unload(Player p, String typeId, AmmoItem kind, long maxItems) {
+        return takeOut(p, typeId, List.of(kind), maxItems);
+    }
+
+    private Answer takeOut(Player p, String typeId, Collection<AmmoItem> kinds, long maxItems) {
+        AmmoAccess access = ammoAccess(p, typeId, false);
+        if (access.refused() != null) {
+            return access.refused();
         }
-        Drone d = chosen(s, typeId);
-        if (d == null) {
-            return Answer.no("locked", "type", String.valueOf(typeId == null ? s.lastType() : typeId));
-        }
-        StorageService storage = turrets.storage();
-        if (storage == null || storage.closed() || storage.queue().failing()
-                || storage.queue().heldBack(DroneStore.DRONE_PREFIX + d.id())) {
-            return Answer.no("storage-busy");
-        }
+        PlayerDrones s = access.session();
+        Drone d = access.drone();
         if (d.ammo().busy()) {
             return Answer.no("busy");
         }
+        StorageService storage = turrets.storage();
         AmmoService ammo = turrets.ammo();
         AmmoService.Room room = ammo.room(p);
         Map<AmmoItem, Long> out = new LinkedHashMap<>();
         boolean full = false;
-        for (AmmoItem a : ammo.catalog().items().values()) {
-            AmmoService.Exchange e = ammo.withdrawFrom(p, d.ammo(), a, Long.MAX_VALUE, room);
+        for (AmmoItem a : kinds) {
+            AmmoService.Exchange e = ammo.withdrawFrom(p, d.ammo(), a, maxItems, room);
             if (e.outcome() == AmmoLedger.Outcome.FULL) {
                 full = true;
             } else if (e.items() > 0) {

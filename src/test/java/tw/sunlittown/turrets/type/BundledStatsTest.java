@@ -59,6 +59,9 @@ class BundledStatsTest {
                 f[4] = Integer.toString((cooldown + 4) / 5 * 5);
                 line = String.join("|", f);
             }
+            if (f.length > 1 && f[1].equals("fx")) {
+                line = line.substring(0, line.lastIndexOf('|')) + "|1.65"; // the muzzle of the large turrets (1.2)
+            }
             out.append(line).append('\n');
         }
         return out.substring(0, out.length() - 1);

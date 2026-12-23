@@ -84,6 +84,22 @@ public final class MenuSession {
         return menus.icons().icon(m, name, lore, spec.glow(state));
     }
 
+    /**
+     * A bay stack: {@code amount} of an item, looking like that item (unless menus.yml sets another material than
+     * "<item>"), with the button's lang texts.
+     */
+    public ItemStack stack(ButtonSpec spec, String state, tw.sunlittown.ironroost.ammo.AmmoItem item, int amount,
+                           Object... placeholders) {
+        String key = spec.langKey() + (state == null ? "" : "." + state);
+        String nameKey = lang().has(key + ".name") ? key + ".name" : spec.langKey() + ".name";
+        String loreKey = lang().has(key + ".lore") ? key + ".lore" : spec.langKey() + ".lore";
+        String configured = spec.material(state);
+        boolean own = "<item>".equalsIgnoreCase(configured);
+        return menus.icons().stack(own ? item.material() : menus.material(configured, turret),
+                own ? item.itemModel() : null, amount, lang().item(nameKey, placeholders),
+                lang().itemList(loreKey, placeholders), own && item.glow() || spec.glow(state));
+    }
+
     /** Like {@link #icon} but a player's head when the button's material is {@code <head>}. */
     public ItemStack headIcon(ButtonSpec spec, java.util.UUID player, String playerName, String state, Object... placeholders) {
         if (!"<head>".equalsIgnoreCase(spec.material(state))) {

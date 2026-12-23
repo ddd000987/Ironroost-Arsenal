@@ -67,9 +67,12 @@ class ReleaseChecksTest {
         YamlConfiguration en = bundled("lang/en_us.yml");
         Set<String> perms = declared();
         Set<String> admin = adminChildren();
+        // help lists the shown subcommands only; every subcommand still needs its permission
+        for (String sub : TurretCommand.SHOWN) {
+            assertTrue(zh.contains(TurretCommand.helpKey(sub)), "zh " + TurretCommand.helpKey(sub));
+            assertTrue(en.contains(TurretCommand.helpKey(sub)), "en " + TurretCommand.helpKey(sub));
+        }
         for (String sub : TurretCommand.SUBCOMMANDS) {
-            assertTrue(zh.contains("help." + sub), "zh help." + sub);
-            assertTrue(en.contains("help." + sub), "en help." + sub);
             assertTrue(perms.contains("ironroost.turret.command." + sub), "plugin.yml ironroost.turret.command." + sub);
             assertTrue(admin.contains("ironroost.turret.command." + sub), "admin gets ironroost.turret.command." + sub);
         }

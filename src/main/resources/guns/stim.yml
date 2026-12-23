@@ -1,7 +1,7 @@
 # Stim injection (Ironroost, bundled; G07). Right-click to inject yourself: heals at once and helps you recover. Each use
 # takes one from the stack, like a grenade. The name and the line of description come from the language file
 # (gun-types.stim); set display-name and item.lore here to use your own.
-config-version: 2
+config-version: 3
 item:
   material: blaze_rod    # what players without the resource pack see (each weapon its own, so they can be told apart)
   model: stim            # model id in Ironroost's resource pack; "" = no model

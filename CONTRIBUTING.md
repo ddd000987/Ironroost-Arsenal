@@ -128,8 +128,9 @@ Source: `src/main/java/`.
   The models and textures are original and are written by `build-support/gun-assets/generate.py`
   (`python3 build-support/gun-assets/generate.py src/main/resources/resourcepack`; running it again gives the same
   bytes), the turret heads and drone bodies by `build-support/gun-assets/units.py` (no arguments; it stops when two boxes
-  of a model would flicker on the same plane). A bundled turret is two displays: the head, which turns both ways, and
-  the base it stands on (`<type>_base`), which only turns sideways. Left hand poses have the same numbers as right hand
+  of a model would flicker on the same plane; the large turrets are in `turrets.py` next to it). A bundled turret is
+  three displays: the gun, which turns both ways, its mount (`<type>_base`), which only turns sideways, and the armor
+  around the block (`<type>_shell`), which stands still. An Interaction entity takes clicks on the upper half. Left hand poses have the same numbers as right hand
   ones, because the game mirrors them itself. Add a new weapon's model there, list every new file in `index.txt` and credit it in
   `resourcepack/CREDITS.md`; `AssetCreditsTest` checks all three agree.
 - `tw/sunlittown/ironroost/weapon/`: weapons and unit types, shared by turrets and drones. `WeaponRegistry`
@@ -359,6 +360,9 @@ Source: `src/main/java/`.
   changing text that changed. When every online player reads one language, each turret has one text
   entity; with several languages there is one per language, each shown only to that language's readers.
   The actual entities are in `platform/Holograms` (`BukkitPlatform` uses `TextDisplay`, not saved to the world).
+- Turret entities: `platform/TurretEntities` holds every text, head, mount, armor and click box by reference. Never drop
+  or replace a reference without `remove()` first. Leftovers are swept once a second, when a turret goes, and when an
+  entity comes into the world; each sweep that finds one logs a line.
 - Turret removal: `TurretService` tells listeners why a turret was removed (picked up, removed,
   destroyed, command); ammo and holograms clean up through this.
 - Combat: each volley has a `FireContext`; attacks use `ctx.strike(...)` (or `ctx.hit(...)`), `ctx.heal(...)` and `ctx.miss(...)`.

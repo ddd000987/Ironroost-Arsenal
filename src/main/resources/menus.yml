@@ -12,6 +12,10 @@ main:
     info:
       slot: 4
       material: "<turret>"
+    # The ammo bay (hidden for turrets that need no ammo)
+    ammo:
+      slot: 12
+      material: ARROW
     options:
       slot: 11
       material: COMPARATOR
@@ -67,9 +71,6 @@ options:
     trusted:
       slot: 21
       material: NAME_TAG
-    ammo:
-      slot: 23
-      material: ARROW
     back:
       slot: 31
       material: ARROW
@@ -127,8 +128,9 @@ trusted-add:
       slot: 53
       material: ARROW
 
-# Ammo page (opened from the ammo button on the settings page). entries lists the ammo kinds; "<item>" = the ammo's own look as the icon.
-# Clicking ammo in your own inventory on this page puts it in too.
+# Ammo bay (opened from the ammo button in the main menu). It works like a chest: entries is the bay, where what the turret
+# holds is shown as stacks ("<item>" = the ammo's own look) and empty slots stay empty. Put ammo in by clicking or dragging
+# it onto the bay, or shift-click it in your inventory; click a stack to take it out.
 ammo:
   rows: 6
   filler: GRAY_STAINED_GLASS_PANE
@@ -202,18 +204,15 @@ home:
   filler: GRAY_STAINED_GLASS_PANE
   buttons:
     turrets:
-      slot: 10
+      slot: 11
       material: DISPENSER
     drones:
-      slot: 12
+      slot: 13
       material: PLAYER_HEAD
+    # The shop, on its first tab
     shop:
-      slot: 14
+      slot: 15
       material: EMERALD
-    # The gun shop (hidden while guns are switched off)
-    guns:
-      slot: 16
-      material: IRON_HOE
     close:
       slot: 22
       material: OAK_DOOR
@@ -259,12 +258,10 @@ drone:
       slot: 11
       material-on: MINECART
       material-off: CHEST_MINECART
-    load:
-      slot: 12
-      material: HOPPER
-    unload:
-      slot: 13
-      material: CHEST
+    # The ammo bay. (load: and unload: buttons, which put in or take out everything, still work if added here.)
+    ammo:
+      slot: 14
+      material: ARROW
     upgrade:
       slot: 15
       material: EXPERIENCE_BOTTLE
@@ -299,11 +296,93 @@ drone:
       slot: 31
       material: OAK_DOOR
 
-# The drone shop (a click buys)
+# A drone's ammo bay (opened from the ammo button on its page); works like the turrets' one above
+drone-ammo:
+  rows: 6
+  filler: GRAY_STAINED_GLASS_PANE
+  buttons:
+    info:
+      slot: 4
+      material: CHEST
+    entries:
+      slots: "9-44"
+      material: "<item>"
+    prev:
+      slot: 45
+      material: ARROW
+    deposit-all:
+      slot: 47
+      material: HOPPER
+    back:
+      slot: 49
+      material: OAK_DOOR
+    withdraw-all:
+      slot: 51
+      material: DROPPER
+    next:
+      slot: 53
+      material: ARROW
+
+# ---------------------------------------------------------------- The shop (/ir shop)
+# Four pages, one per tab. tab-guns, tab-turrets, tab-drones and tab-ammo open them (the open one glows); a tab whose
+# feature is switched off is hidden. back goes to the first page of /ir. A click on something for sale buys it.
+
+# Turrets for sale (turrets/*.yml shop:). "<item>" shows each type as its block
+turret-shop:
+  rows: 4
+  filler: GRAY_STAINED_GLASS_PANE
+  buttons:
+    tab-guns:
+      slot: 1
+      material: IRON_HOE
+      glow-on: true
+    tab-turrets:
+      slot: 3
+      material: DISPENSER
+      glow-on: true
+    tab-drones:
+      slot: 5
+      material: PLAYER_HEAD
+      glow-on: true
+    tab-ammo:
+      slot: 7
+      material: ARROW
+      glow-on: true
+    entries:
+      slots: "10-16,19-25"
+      material: "<item>"
+      material-none: BARRIER
+    prev:
+      slot: 27
+      material: ARROW
+    back:
+      slot: 31
+      material: OAK_DOOR
+    next:
+      slot: 35
+      material: ARROW
+
+# Drones for sale (drones/*.yml shop:)
 drone-shop:
   rows: 4
   filler: GRAY_STAINED_GLASS_PANE
   buttons:
+    tab-guns:
+      slot: 1
+      material: IRON_HOE
+      glow-on: true
+    tab-turrets:
+      slot: 3
+      material: DISPENSER
+      glow-on: true
+    tab-drones:
+      slot: 5
+      material: PLAYER_HEAD
+      glow-on: true
+    tab-ammo:
+      slot: 7
+      material: ARROW
+      glow-on: true
     entries:
       slots: "10-16,19-25"
       material: PLAYER_HEAD
@@ -318,12 +397,28 @@ drone-shop:
       slot: 35
       material: ARROW
 
-# The gun shop (/ir gun shop; a click buys). "<item>" shows each gun as the gun itself: its model for players with
+# Guns for sale (also /ir gun shop). "<item>" shows each gun as the gun itself: its model for players with
 # Ironroost's resource pack, its base item for players without it. The repair button repairs the gun in your hand.
 gun-shop:
   rows: 4
   filler: GRAY_STAINED_GLASS_PANE
   buttons:
+    tab-guns:
+      slot: 1
+      material: IRON_HOE
+      glow-on: true
+    tab-turrets:
+      slot: 3
+      material: DISPENSER
+      glow-on: true
+    tab-drones:
+      slot: 5
+      material: PLAYER_HEAD
+      glow-on: true
+    tab-ammo:
+      slot: 7
+      material: ARROW
+      glow-on: true
     entries:
       slots: "10-16,19-25"
       material: "<item>"
@@ -331,9 +426,6 @@ gun-shop:
     prev:
       slot: 27
       material: ARROW
-    ammo:
-      slot: 30
-      material: GOLD_NUGGET
     back:
       slot: 31
       material: OAK_DOOR
@@ -347,11 +439,27 @@ gun-shop:
       slot: 35
       material: ARROW
 
-# The ammo shop (a click buys one lot). "<item>" shows each kind as its own item
+# Ammo for sale (a click buys one lot). "<item>" shows each kind as its own item
 ammo-shop:
   rows: 4
   filler: GRAY_STAINED_GLASS_PANE
   buttons:
+    tab-guns:
+      slot: 1
+      material: IRON_HOE
+      glow-on: true
+    tab-turrets:
+      slot: 3
+      material: DISPENSER
+      glow-on: true
+    tab-drones:
+      slot: 5
+      material: PLAYER_HEAD
+      glow-on: true
+    tab-ammo:
+      slot: 7
+      material: ARROW
+      glow-on: true
     entries:
       slots: "10-16,19-25"
       material: "<item>"

@@ -17,9 +17,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The gun shop pages (plan 7.2), built by the same menu system as the turret and drone menus and laid out in menus.yml:
- * {@value #GUNS} (the guns for sale, and a button that repairs the gun in hand) and {@value #AMMO} (the ammo kinds for
- * sale); the first page of /ir gets a button to them. A gun is shown as the gun itself (its base item and its model in
+ * The gun and ammo tabs of the shop (plan 7.2), built by the same menu system as the turret and drone menus and laid
+ * out in menus.yml: {@value #GUNS} (the guns for sale, and a button that repairs the gun in hand) and {@value #AMMO}
+ * (the ammo kinds for sale). A gun is shown as the gun itself (its base item and its model in
  * the resource pack), so players with the pack see the gun's model and players without it see the base item, which
  * differs for every bundled gun. The icons carry no gun data: they are never guns. Every click goes through
  * {@link GunShop} or {@link GunRepair}, which check everything again, and the page is drawn again after it.
@@ -63,7 +63,7 @@ public final class GunMenus {
         m.register(GUNS, "next", (s, spec) -> page(s, spec, 1));
 
         m.registerList(AMMO, "entries", this::ammoEntries);
-        m.register(AMMO, "back", (s, spec) -> link(s, spec, GUNS));
+        m.register(AMMO, "back", this::ammoBack);
         m.register(AMMO, "prev", (s, spec) -> page(s, spec, -1));
         m.register(AMMO, "next", (s, spec) -> page(s, spec, 1));
     }
@@ -93,6 +93,15 @@ public final class GunMenus {
         return new Button() {
             public ItemStack icon() { return icon; }
             public void click(MenuClick c) { s.open(spec.page(), to); }
+        };
+    }
+
+    /** Every shop tab goes back to the first page (the texts' state "main" says so, not "back to the guns"). */
+    private Button ammoBack(MenuSession s, ButtonSpec spec) {
+        ItemStack icon = s.icon(spec, "main");
+        return new Button() {
+            public ItemStack icon() { return icon; }
+            public void click(MenuClick c) { s.open(HOME, s.context()); }
         };
     }
 
@@ -196,7 +205,8 @@ public final class GunMenus {
         List<Button> out = new ArrayList<>();
         Player viewer = s.viewer();
         GunShop shop = core.shop();
-        if (core.settings().enabled() && viewer.hasPermission(GunShop.PERM_SHOP)) {
+        // ammo is for turrets and drones too: sold while guns are switched off
+        if (viewer.hasPermission(GunShop.PERM_SHOP)) {
             for (Map.Entry<String, GunShop.Offer> e : shop.ammo().entrySet()) {
                 AmmoItem kind = core.turrets().ammo().catalog().get(e.getKey());
                 if (kind == null) {

@@ -8,7 +8,7 @@ item-model: ""
 # override any of the weapon's values: its numbers per level below, or a section such as ammo or effects.
 weapon: slowness
 permission: ""
-muzzle-height: 1.2
+muzzle-height: 1.65
 
 defaults:
   enabled: true
@@ -105,8 +105,8 @@ head:
   enabled: true
   item: BLUE_ICE
   item-model: ""
-  height: 1.3
-  scale: 0.45
+  height: 1.65
+  scale: 1.0
 
 # Extra effects on hit, for example some freezing:
 #   - type: freeze
@@ -117,3 +117,12 @@ peacekeeping: {}
 owner-offline: {}
 placement:
   max-per-player: -1
+
+# Sold on the turret page of /ir shop (see burst.yml)
+shop:
+  enabled: true
+  cost:
+    money: 150
+
+# Which version of this file the plugin wrote; leave it alone
+config-version: 2

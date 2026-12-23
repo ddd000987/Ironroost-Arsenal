@@ -39,6 +39,13 @@ public final class DamageNumbers {
     private final Supplier<Lang> lang;
     private Config config;
 
+    /** How high above the bottom of a turret's block the numbers for its own damage appear. */
+    private java.util.function.ToDoubleFunction<Turret> height = t -> 1.3;
+
+    public void turretHeight(java.util.function.ToDoubleFunction<Turret> height) {
+        this.height = height;
+    }
+
     public DamageNumbers(Platform platform, Supplier<Lang> lang) {
         this.platform = platform;
         this.lang = lang;
@@ -114,7 +121,7 @@ public final class DamageNumbers {
         });
         health.damageListeners.add((t, amount) -> {
             if (config.enabled() && config.turretDamage() && !(config.hideZero() && amount < 0.005)) {
-                Location at = platform.worlds().muzzle(t.pos(), 1.3);
+                Location at = platform.worlds().muzzle(t.pos(), height.applyAsDouble(t));
                 if (at != null) {
                     number(at, l -> l.get("numbers.turret", "amount", fmt(amount)), viewers(t, null));
                 }

@@ -109,6 +109,20 @@ class StateModelTest {
     }
 
     @Test
+    void aGunFiredWhileSprintingStaysRaisedUntilItRests() {
+        ReloadWorld r = on();
+        r.hold("pistol");
+        r.ann.sprinting = true;
+        r.tick();
+        assertEquals(state("sprint"), strings(r, 0));
+        r.pull();
+        r.tick();
+        assertEquals(PLAIN, strings(r, 0), "the muzzle points where the player shoots");
+        r.ticks(GunsCore.SPRINT_POSE_AFTER_SHOT);
+        assertEquals(state("sprint"), strings(r, 0));
+    }
+
+    @Test
     void aStateNeverWritesTheGunsData() {
         ReloadWorld r = on();
         r.hold("pistol");

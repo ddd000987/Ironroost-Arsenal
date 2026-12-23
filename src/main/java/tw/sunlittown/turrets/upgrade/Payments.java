@@ -72,6 +72,19 @@ public final class Payments {
     }
 
     /**
+     * Reads the price under {@code key} of a section. A price written as a single value ({@code cost: 150}) says nothing
+     * about what is to be paid: it is reported and can't be paid, never free.
+     */
+    public static List<Cost> read(ConfigurationSection parent, String key, Map<String, CostKind> kinds, List<String> problems,
+                                  String where) {
+        if (parent.get(key) != null && !parent.isConfigurationSection(key)) {
+            problems.add(where + ": write money: and/or items: under it; it can't be paid until it is fixed");
+            return List.of(UnreadableCost.INSTANCE);
+        }
+        return read(parent.getConfigurationSection(key), kinds, problems, where);
+    }
+
+    /**
      * The parts of one price written under {@code cost} (items, money), money last. Kinds nobody knows are reported and
      * make the price unpayable (never free, never cheaper than written).
      */

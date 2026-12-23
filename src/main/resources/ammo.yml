@@ -10,7 +10,7 @@
 #   lore          its description. Unset = ammo-items.<code>.lore in the language files
 #   item-model    its model (for resource packs); empty = the item's own look
 #   glow          make it glow
-#   shop          sold in the ammo shop (/ir gun shop, then Ammo): amount = items one purchase gives, cost = its price,
+#   shop          sold on the ammo tab of the shop (/ir shop ammo): amount = items one purchase gives, cost = its price,
 #                 written like drone prices (money needs Vault and an economy plugin; items: {IRON_INGOT: 4} works
 #                 without). No shop: = not sold. Example:  shop: {amount: 32, cost: {money: 10}}
 #                 Updating Ironroost adds a bundled kind's shop: once if your kind has none; delete it again to stop
@@ -23,18 +23,34 @@ items:
   arrow:
     material: ARROW
     rounds: 1
+    shop:
+      amount: 32
+      cost:
+        money: 10
   spectral:
     material: SPECTRAL_ARROW
     rounds: 2
+    shop:
+      amount: 16
+      cost:
+        money: 12
   shell:
     material: IRON_NUGGET
     rounds: 32
     custom: true
     item-model: ""
     glow: true
+    shop:
+      amount: 1
+      cost:
+        money: 15
   tnt:
     material: TNT
     rounds: 4
+    shop:
+      amount: 4
+      cost:
+        money: 30
   # A box of light rounds for machine guns, shared by turrets and drones
   light:
     material: IRON_NUGGET
@@ -42,6 +58,10 @@ items:
     custom: true
     item-model: ""
     glow: false
+    shop:
+      amount: 1
+      cost:
+        money: 15
   # Drone ammo (one round per item, like the original drones' own ammo). Each is a marked item: an ordinary item of
   # the same material doesn't count. Shared by every unit whose weapon lists it.
   # Energy cells: laser and lightning
@@ -51,6 +71,10 @@ items:
     rounds: 1
     item-model: ""
     glow: true
+    shop:
+      amount: 16
+      cost:
+        money: 20
   # Warheads: rocket and mortar
   warhead:
     material: GRAY_DYE
@@ -58,6 +82,10 @@ items:
     rounds: 1
     item-model: ""
     glow: true
+    shop:
+      amount: 4
+      cost:
+        money: 20
   # Guided warheads: the fire-and-forget missile
   guided:
     material: LEVER
@@ -65,6 +93,10 @@ items:
     rounds: 1
     item-model: ""
     glow: true
+    shop:
+      amount: 4
+      cost:
+        money: 30
   # Fuel: the flamethrower
   fuel:
     material: BLAZE_POWDER
@@ -72,6 +104,10 @@ items:
     rounds: 1
     item-model: ""
     glow: true
+    shop:
+      amount: 16
+      cost:
+        money: 20
   # Medical supplies: the healing drone
   medical:
     material: GREEN_DYE
@@ -79,6 +115,10 @@ items:
     rounds: 1
     item-model: ""
     glow: true
+    shop:
+      amount: 16
+      cost:
+        money: 20
   # Shield cells: the shield generator
   shield_cell:
     material: REDSTONE_TORCH
@@ -86,6 +126,10 @@ items:
     rounds: 1
     item-model: ""
     glow: true
+    shop:
+      amount: 8
+      cost:
+        money: 20
   # Phase cells: the teleport drone
   phase_cell:
     material: PRISMARINE_SHARD
@@ -93,6 +137,10 @@ items:
     rounds: 1
     item-model: ""
     glow: true
+    shop:
+      amount: 4
+      cost:
+        money: 20
   # Gun ammo (one round per item). Each is a marked item: an ordinary item of the same material doesn't count.
   # A gun takes the kinds its guns/ file lists in reload.ammo; a drone or turret may list them too.
   pistol-round:

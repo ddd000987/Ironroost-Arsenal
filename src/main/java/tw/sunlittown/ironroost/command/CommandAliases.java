@@ -44,7 +44,8 @@ public final class CommandAliases {
                     warnings.add("config.yml command-aliases." + sub + ": '" + raw + "' is not a command name; skipped");
                     continue;
                 }
-                if (name.equals("ir") || name.equals("ironroost") || out.containsKey(name)) {
+                if (name.equals("ir") || name.equals("ironroost") || out.containsKey(name)
+                        || name.equals("drone") && sub.equals("drone")) { // plugin.yml already has /drone
                     continue;
                 }
                 if (taken.test(name)) {

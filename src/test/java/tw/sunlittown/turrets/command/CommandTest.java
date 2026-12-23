@@ -41,12 +41,99 @@ class CommandTest {
 
     @Test
     void helpListsOnlyWhatYouMayUse() {
-        run(bob, "");
+        run(bob, "help");
         String all = String.join("\n", bob.messages);
-        assertTrue(all.contains("list"));
-        assertFalse(all.contains("reload"), all);
+        assertTrue(all.contains("/st list"), all);
+        for (String hidden : List.of("setlevel", "setammo", "sethealth", "remove", "tp ", "pardon", "give", "trust", "reload")) {
+            assertFalse(all.contains(hidden), hidden + " in " + all);
+        }
         run(admin, "help");
-        assertTrue(String.join("\n", admin.messages).contains("reload"));
+        String admins = String.join("\n", admin.messages);
+        for (String shown : List.of("setlevel [id]", "setammo [id]", "sethealth [id]", "info", "list", "tp", "remove",
+                "pardon", "types")) {
+            assertTrue(admins.contains(shown), shown + " in " + admins);
+        }
+        for (String hidden : List.of("/st give", "/st trust", "/st reload")) {
+            assertFalse(admins.contains(hidden), hidden + " in " + admins);
+        }
+    }
+
+    @Test
+    void withoutArgumentsAPlayerGetsTheirTurretsAndTheConsoleTheHelp() {
+        Turret mine = t.place(bob, TestCore.pos(1, 64, 1));
+        run(bob, "");
+        assertTrue(String.join("\n", bob.messages).contains(mine.shortId()), bob.lastMessage());
+
+        List<net.kyori.adventure.text.Component> got = new java.util.ArrayList<>();
+        CommandSender console = mock(CommandSender.class, org.mockito.Mockito.withSettings().defaultAnswer(i -> {
+            if (i.getMethod().getName().equals("hasPermission")) {
+                return Boolean.TRUE;
+            }
+            if (i.getMethod().getName().equals("sendMessage") && i.getArguments().length == 1
+                    && i.getArguments()[0] instanceof net.kyori.adventure.text.Component c) {
+                got.add(c);
+            }
+            return org.mockito.Answers.RETURNS_DEFAULTS.answer(i);
+        }));
+        cmd.onCommand(console, command, "st", new String[0]);
+        String help = got.stream().map(tw.sunlittown.turrets.config.Lang::plain).collect(java.util.stream.Collectors.joining("\n"));
+        assertTrue(help.contains("/st sethealth [id]"), help);
+    }
+
+    @Test
+    void theOldSubcommandsStillWorkWithoutBeingListed() {
+        Turret mine = t.place(bob, TestCore.pos(1, 64, 1));
+        run(bob, "trust Admin " + mine.shortId());
+        assertTrue(tw.sunlittown.turrets.rule.TrustedList.of(mine).containsKey(admin.id), bob.lastMessage());
+        run(bob, "trusted " + mine.shortId());
+        assertTrue(bob.lastMessage().contains("Admin"), bob.lastMessage());
+        run(bob, "untrust Admin " + mine.shortId());
+        assertFalse(tw.sunlittown.turrets.rule.TrustedList.of(mine).containsKey(admin.id));
+    }
+
+    @Test
+    void theTurretLookedAtStandsInForALeftOutId() {
+        Turret turret = t.place(bob, TestCore.pos(0, 64, 0));
+        Turret other = t.place(bob, TestCore.pos(5, 64, 0));
+        run(admin, "setlevel 3");
+        assertEquals(t.msg("command.look-at-turret"), admin.lastMessage(), "looking at nothing");
+        assertEquals(1, turret.level());
+
+        admin.lookingAt = Mocks.block(turret.pos(), Material.LODESTONE);
+        run(admin, "setlevel 3");
+        assertEquals(3, turret.level(), admin.lastMessage());
+        run(admin, "setammo 40");
+        assertEquals(40, turret.ammo());
+        run(admin, "sethealth 7");
+        assertEquals(7, t.core.health().current(turret, t.core.types().get(turret.typeId())));
+        run(admin, "sethealth full");
+        assertEquals(t.core.health().max(turret, t.core.types().get(turret.typeId())), t.core.health().current(turret, t.core.types().get(turret.typeId())));
+
+        run(admin, "setlevel " + other.shortId() + " 4");
+        assertEquals(4, other.level(), "with an id it is that one, whatever is looked at");
+        assertEquals(3, turret.level());
+
+        run(admin, "setlevel");
+        assertEquals(t.msg("usage.setlevel-looked", "label", "st"), admin.lastMessage());
+        run(bob, "setlevel 5");
+        assertEquals(t.msg("command.no-permission"), bob.lastMessage());
+        assertEquals(3, turret.level());
+    }
+
+    @Test
+    void theUpperHalfOfALargeTurretCountsAsLookingAtIt() {
+        Turret turret = t.place(bob, TestCore.pos(0, 64, 0));
+        org.bukkit.entity.Interaction upper = mock(org.bukkit.entity.Interaction.class);
+        t.platform.visuals.upperHalves.put(upper, turret.id());
+        org.mockito.Mockito.when(admin.player.getTargetEntity(org.mockito.ArgumentMatchers.anyInt())).thenReturn(upper);
+        run(admin, "setlevel 2");
+        assertEquals(2, turret.level(), "no block under the crosshair, only the upper half: " + admin.lastMessage());
+        run(admin, "setammo 25");
+        assertEquals(25, turret.ammo());
+        run(admin, "sethealth 9");
+        assertEquals(9, t.core.health().current(turret, t.core.types().get(turret.typeId())));
+        run(admin, "remove");
+        assertNull(t.core.turrets().byId(turret.id()), "info and remove look the same way");
     }
 
     @Test
@@ -192,10 +279,11 @@ class CommandTest {
     @Test
     void tabCompletion() {
         List<String> subs = cmd.onTabComplete(bob.player, command, "st", new String[]{""});
-        assertTrue(subs.contains("list"));
-        assertFalse(subs.contains("give"));
-        List<String> adminSubs = cmd.onTabComplete(admin.player, command, "st", new String[]{"g"});
-        assertEquals(List.of("give", "giveammo"), adminSubs);
+        assertEquals(List.of("types", "list", "info"), subs);
+        assertEquals(List.of("types", "list", "info", "tp", "remove", "setlevel", "setammo", "sethealth", "pardon"),
+                cmd.onTabComplete(admin.player, command, "st", new String[]{""}), "give and giveammo are /ir give");
+        // hidden subcommands still complete their arguments once typed
+
         assertEquals(List.of("burst"), cmd.onTabComplete(admin.player, command, "st", new String[]{"give", "Bob", "b"}));
         assertTrue(cmd.onTabComplete(admin.player, command, "st", new String[]{"give", "B"}).contains("Bob"));
     }
