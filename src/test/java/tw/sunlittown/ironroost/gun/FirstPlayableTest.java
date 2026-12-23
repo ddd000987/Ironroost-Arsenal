@@ -93,7 +93,7 @@ class FirstPlayableTest {
     }
 
     @Test
-    void step3TheAimClimbsWhileFiringComesBackAndSpreadFollowsWhatThePlayerDoes() {
+    void step3TheAimClimbsWhileFiringStaysThereAndSpreadFollowsWhatThePlayerDoes() {
         ShotWorld s = new ShotWorld(dir);
         s.hold("rifle");
         float pitch = 0;
@@ -110,7 +110,7 @@ class FirstPlayableTest {
             peak = Math.max(peak, pitch);
         }
         assertTrue(peak > 3, "the aim climbs while firing: " + peak);
-        assertTrue(pitch < peak * 0.4, "and comes back after: " + pitch + " of " + peak);
+        assertEquals(peak, pitch, 1e-3, "and never sinks back by itself");
         var spread = s.w.type("rifle").shoot().fire().spread();
         GunHolder h = s.holder();
         double still = spread.spreadFor(h.situations(s.ann.player, h.current()));

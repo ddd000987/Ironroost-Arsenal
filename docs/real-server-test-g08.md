@@ -16,8 +16,8 @@ who have them.
 
 ## Steps
 
-1. **V01, feel.** Hold right click with the rifle: it keeps firing about 10 a second, the view climbs and comes back
-   after you let go. Sneak and aim: the shots group tighter; jump: they spread. Q reloads; the sniper's left click
+1. **V01, feel.** Hold right click with the rifle: it keeps firing about 10 a second, the view climbs and stays
+   there after you let go. Sneak and aim: the shots group tighter; jump: they spread. Q reloads; the sniper's left click
    zooms in three steps (1.5, 4, 10) and the next press zooms out. Nothing here should stutter or jump.
 2. **V07, creative copy.** In creative mode, middle-click a rifle to copy it. Empty one; the other is still full.
    Reload one; only it is filled.

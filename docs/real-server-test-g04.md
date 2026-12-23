@@ -19,7 +19,8 @@ Each step says what to look for; write down anything that feels wrong and what h
 1. **Every gun.** `/ir gun give P rifle`, `pistol`, `smg`, `shotgun`, `sniper`, `lmg`: six guns, each loaded
    (30, 7, 32, 14, 5, 75 rounds). With the pack, the sniper and the machine gun show their own models.
 2. **Recoil feel (R1).** Hold right-click with the rifle for two seconds, aiming at a wall:
-   - the aim climbs and drifts a little to the right, then settles back most of the way after you let go;
+   - the aim climbs and drifts a little to the right, and stays where it is after you let go (it never sinks back
+     by itself);
    - **write down** whether the climb looks smooth or steppy (the view is turned 20 times a second; WeaponMechanics
      turns it 50 times a second), and whether moving the mouse while firing fights the recoil or adds to it cleanly;
    - try the pistol (one strong kick a shot), the smg (small kicks), the shotgun and the sniper (big kicks), the

@@ -22,16 +22,12 @@ shoot:
     zooming: 0.5
     in-midair: 1.5
     sprinting: 1.5
-  recoil:                     # how a shot kicks the view (degrees; x = right, y = up)
-    mean-x: 0.3
-    mean-y: 1.6
+  recoil:                     # how far a shot kicks the view (degrees; x = right, y = up); it stays there
+    mean-x: 0.2
+    mean-y: 1.4
     variance-x: 0.3
     variance-y: 0.3
-    speed: 3.0
-    damping: 0.1
-    damping-recovery: 0.15
-    smoothing: 0.4
-    max-accumulation: 15.0
+    smoothing: 0.4            # how fast the kick comes: the share of it turned every 20 ms (1 = at once)
 reload:
   trigger: drop
   magazine: 30

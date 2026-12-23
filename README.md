@@ -22,6 +22,7 @@ English | [繁體中文](README.zh-TW.md)
 >   PacketEvents only if you install it.
 > - Its own config files (`guns/*.yml`, one file per weapon); WeaponMechanics' files can't be used as they are.
 > - Fourteen bundled weapons with original models and an Ironroost resource pack that players install themselves.
+> - Recoil only kicks the view up; it doesn't sink back by itself after a shot.
 > - Not brought over: image spread patterns, experience as ammo, WeaponMechanics' own commands, database, statistics,
 >   API and events (Ironroost has four gun events of its own), and WorldGuard custom flags.
 
@@ -32,7 +33,7 @@ manages the trusted list, loads ammo, upgrades and repairs it. Drones fly beside
 nearby targets with the same ammo and targeting rules. Since 1.1.0, players can also carry guns, grenades and
 stims that use the same ammo and protection rules.
 
-**Status: 1.1.0, adds guns.** Everything of 1.0.0 is still there, with 1,776 automated tests. Only part
+**Status: 1.1.0, adds guns.** Everything of 1.0.0 is still there, with 1,775 automated tests. Only part
 of it has been tried on a real server so far, and the guns not yet (see [Known limits](#known-limits)), so try it on a
 test server before a live one.
 

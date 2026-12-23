@@ -21,16 +21,12 @@ shoot:
     zooming: 0.5
     in-midair: 1.5
     sprinting: 1.5
-  recoil:                     # how a shot kicks the view (degrees; x = right, y = up)
+  recoil:                     # how far a shot kicks the view (degrees; x = right, y = up); it stays there
     mean-x: 0.2
-    mean-y: 2.2
-    variance-x: 0.1
-    variance-y: 0.3
-    speed: 3.5
-    damping: 0.1
-    damping-recovery: 0.2
-    smoothing: 0.3
-    max-accumulation: 12.0
+    mean-y: 3.5
+    variance-x: 0.2
+    variance-y: 0.4
+    smoothing: 0.3            # how fast the kick comes: the share of it turned every 20 ms (1 = at once)
 # true = may be held in both hands with another gun that allows it (config.yml guns.dual-wield)
 dual-wield: true
 reload:

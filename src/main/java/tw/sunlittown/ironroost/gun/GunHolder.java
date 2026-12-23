@@ -56,7 +56,7 @@ public final class GunHolder {
     private int autoTick;                         // (G02) the tick of the second an automatic gun is at
     private int burstLeft;                        // (G02) shots of the burst still to come
     private long nextBurstShot;                   // (G02) the tick of the next shot of the burst
-    /** Recoil still to be turned and built up, WeaponMechanics' RecoilController state (G04). */
+    /** Recoil still to be turned (G04). */
     public final tw.sunlittown.ironroost.gun.shoot.RecoilController recoil = new tw.sunlittown.ironroost.gun.shoot.RecoilController();
 
     // movement (MoveTask)

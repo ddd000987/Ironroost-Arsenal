@@ -13,19 +13,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * G04 recoil (plan 9.2): WeaponMechanics' RecoilController maths, its 20 ms step on the 50 ms server tick, and the view
- * turns a held automatic gun sends (plan 1.1 scenario 3: the aim climbs while firing and comes back after).
+ * G04 recoil (plan 9.2): the 20 ms step on the 50 ms server tick, and the view turns a shot and a held automatic gun
+ * send (the aim climbs while firing and never sinks back by itself).
  */
 class RecoilControllerTest {
 
     @TempDir
     Path dir;
 
-    /** The AK-47's recoil, as the bundled rifle has it. */
-    static final RecoilSpec RIFLE = new RecoilSpec(0.3f, 1.6f, 0.3f, 0.3f, 3.0f, 0.1f, 0.15f, 0.4f, 15.0f, 0.5f);
+    static final RecoilSpec RIFLE = new RecoilSpec(0.2f, 1.4f, 0.3f, 0.3f, 0.4f);
 
     /** Kicks with no randomness, to compare step by step. */
-    static final RecoilSpec STEADY = new RecoilSpec(0f, 2f, 0f, 0f, 3f, 0.1f, 0.15f, 0.4f, 15f, 0.5f);
+    static final RecoilSpec STEADY = new RecoilSpec(0f, 2f, 0f, 0f, 0.4f);
 
     @Test
     void everyTickHoldsTwoOrThreeTwentyMillisecondSteps() {
@@ -39,58 +38,41 @@ class RecoilControllerTest {
     }
 
     @Test
-    void theStepsAreWeaponMechanicsSteps() {
+    void aShotKicksTheViewUpByItsWholeKickAndNeverBack() {
         RecoilController c = new RecoilController();
         c.shot(STEADY, new SplittableRandom(1));
-        // WeaponMechanics' accept(), worked out by hand for the first two steps
-        float target = 2f, current = 0f, residual = 2f;
-        float[] expected = new float[2];
-        for (int i = 0; i < 2; i++) {
-            float old = current;
-            target *= 0.9f;
-            current = current + (target - current) * 0.4f;
-            float rec = residual * 0.5f;
-            current = Math.abs(rec - current) <= 0.15f ? rec : current + Math.signum(rec - current) * 0.15f;
-            expected[1] += (current - old) * 3f;
+        float[] first = c.advance(2);
+        assertEquals(0f, first[0], 1e-6);
+        assertEquals(2f * (1 - 0.6f * 0.6f), first[1], 1e-5, "two steps of smoothing 0.4");
+        float pitch = first[1];
+        for (int i = 0; i < 40; i++) {
+            float up = c.advance(2)[1];
+            assertTrue(up >= 0, "the view never sinks back: " + up);
+            pitch += up;
         }
-        float[] turn = c.advance(2);
-        assertEquals(0f, turn[0], 1e-6);
-        assertEquals(expected[1], turn[1], 1e-5);
-    }
-
-    @Test
-    void theAimClimbsWhileFiringAndComesBackAfter() {
-        RecoilController c = new RecoilController();
-        SplittableRandom r = new SplittableRandom(7);
-        float pitch = 0, peak = 0, yaw = 0;
-        for (long t = 1; t <= 100; t++) {
-            if (t <= 40 && t % 2 == 0) {
-                c.shot(RIFLE, r); // 10 shots a second for two seconds
-            }
-            float[] turn = c.advance(RecoilController.stepsInTick(t));
-            pitch += turn[1];
-            yaw += turn[0];
-            peak = Math.max(peak, pitch);
-        }
-        assertTrue(peak > 5f, "the aim climbs: " + peak);
-        assertTrue(pitch < peak * 0.3f, "and comes most of the way back: " + pitch + " of " + peak);
-        assertTrue(Math.abs(yaw) < peak, "the sideways pull is smaller: " + yaw);
+        assertEquals(2f, pitch, 1e-4, "it stays where the kick left it");
         assertTrue(c.settled());
     }
 
     @Test
-    void theBuildUpStopsAtMaxAccumulation() {
-        RecoilSpec big = new RecoilSpec(0f, 10f, 0f, 0f, 1f, 0f, 0f, 1f, 15f, 0f);
+    void theAimClimbsWhileFiringAndStaysThere() {
         RecoilController c = new RecoilController();
-        for (int i = 0; i < 10; i++) {
-            c.shot(big, new SplittableRandom(1));
+        SplittableRandom r = new SplittableRandom(7);
+        float pitch = 0;
+        for (long t = 1; t <= 100; t++) {
+            if (t <= 40 && t % 2 == 0) {
+                c.shot(RIFLE, r); // 10 shots a second for two seconds
+            }
+            float up = c.advance(RecoilController.stepsInTick(t))[1];
+            assertTrue(up >= 0, "tick " + t + ": " + up);
+            pitch += up;
         }
-        float[] turn = c.advance(1); // smoothing 1: the view jumps to the target at once
-        assertEquals(15f, turn[1], 1e-4, "at most max-accumulation degrees (times speed 1)");
+        assertEquals(20 * 1.4f, pitch, 20 * 0.3f, "twenty kicks");
+        assertTrue(c.settled());
     }
 
     @Test
-    void noRecoilTurnsNothingAndAResetForgetsTheBuildUp() {
+    void noRecoilTurnsNothingAndAResetForgetsTheRest() {
         RecoilController c = new RecoilController();
         c.shot(RecoilSpec.NONE, new SplittableRandom(1));
         assertEquals(0f, c.advance(3)[1]);
@@ -123,11 +105,11 @@ class RecoilControllerTest {
         s.w.guns().slotChanged(s.ann.player, 1);
         int before = turns.size();
         s.ticks(20);
-        assertEquals(before, turns.size(), "the build-up is forgotten with the gun (WeaponMechanics' hard reset)");
+        assertEquals(before, turns.size(), "the rest of the kick is forgotten with the gun");
     }
 
     @Test
-    void recoilIsReadFromTheGunFileWithWeaponMechanicsDefaults() {
+    void recoilIsReadFromTheGunFileWithDefaults() {
         GunWorld w = new GunWorld(dir, List.<String[]>of(new String[] {"rifle.yml", GunWorld.RIFLE}, new String[] {"kick.yml", """
                 shoot:
                   mode: semi
@@ -140,9 +122,8 @@ class RecoilControllerTest {
                 """}));
         RecoilSpec r = w.type("kick").part(RecoilSpec.class);
         assertEquals(2.5f, r.meanY());
-        assertEquals(1f, r.speed(), "Speed defaults to 1");
-        assertEquals(0.5f, r.smoothing(), "a smoothing out of 0 to 1 is a warning and the default 0.5");
-        assertEquals(15f, w.type("rifle").part(RecoilSpec.class).maxAccumulation(),
+        assertEquals(0.5f, r.smoothing(), "a smoothing over 1 is a warning and the default 0.5");
+        assertEquals(1.4f, w.type("rifle").part(RecoilSpec.class).meanY(),
                 "the test rifle gets the bundled rifle's recoil (new keys are added to same-named files)");
         assertTrue(w.platform.warnings.stream().anyMatch(m -> m.contains("shoot.recoil.smoothing")), w.platform.warnings.toString());
     }
