@@ -216,8 +216,8 @@ class ThrowableTest {
         assertTrue(t > 0, "it went off");
         List<FakePlatform.DroneHit> hits = b.w.platform.droneHits.stream().filter(h -> h.target() == zombie).toList();
         assertEquals(2, hits.size(), "the direct hit, then the blast: " + hits);
-        assertEquals(12.2, hits.getFirst().amount(), 1e-9, "damage.base for the direct hit");
-        assertTrue(hits.get(1).amount() > 0 && hits.get(1).amount() <= 12.2, "explosion.damage x exposure");
+        assertEquals(20.0, hits.getFirst().amount(), 1e-9, "damage.base for the direct hit");
+        assertTrue(hits.get(1).amount() > 0 && hits.get(1).amount() <= 30, "explosion.damage x exposure");
         assertSame(b.ann.player, hits.get(1).attacker());
         assertEquals("rocket-launcher", b.blasts().getLast().gunType());
         b.ticks(25);

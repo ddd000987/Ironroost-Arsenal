@@ -49,7 +49,7 @@ class FirstPlayableTest {
         GunWorld w = new GunWorld(dir, List.of(), true);
         var admin = Mocks.admin(w.platform, "Op");
         var ann = w.join("Ann");
-        Map<String, Integer> magazines = Map.of("rifle", 30, "pistol", 7, "shotgun", 14, "sniper", 5, "smg", 32, "lmg", 75);
+        Map<String, Integer> magazines = Map.of("rifle", 30, "pistol", 7, "shotgun", 8, "sniper", 5, "smg", 32, "lmg", 100);
         for (String gun : List.of("rifle", "pistol", "shotgun", "sniper", "smg", "lmg")) {
             new GunCommand(w.guns()).onCommand(admin.player, null, "ir gun", new String[] {"give", "Ann", gun});
             ItemStack got = w.port().given.get(ann.id).getLast();
@@ -213,14 +213,16 @@ class FirstPlayableTest {
     void step7TheShotgunLoadsShellByShellAndAShotStopsIt() {
         ReloadWorld r = new ReloadWorld(dir);
         r.hold("shotgun");
-        r.setItemMagazine(10);
+        r.setItemMagazine(4);
         r.ammo("shotgun-shell", 10);
         r.reloadKey();
         r.ticks(8);
-        assertEquals(12, r.memory().magazine(), "two shells in after 8 ticks");
+        assertEquals(6, r.memory().magazine(), "two shells in after 8 ticks");
         r.pull();
-        assertFalse(r.holder().reloading(), "the shot stops the loading (shells left in it: no pump work)");
-        assertEquals(11, r.memory().magazine(), "and fires");
+        assertEquals(5, r.memory().magazine(), "the shot stops the loading and fires");
+        r.ticks(14);
+        assertFalse(r.holder().reloading(), "only the pump was worked after it");
+        assertEquals(5, r.memory().magazine());
         assertEquals(8, r.carried("shotgun-shell"), "only the shells loaded were taken");
     }
 

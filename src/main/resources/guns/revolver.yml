@@ -10,7 +10,7 @@ shoot:
   deny-when: [swimming]
   mode: semi
   modes: [semi]
-  delay-between-shots: 9
+  delay-between-shots: 12
   projectile-speed: 80
   projectile:
     range: 96
@@ -43,10 +43,10 @@ action:
   open-ticks: 6
   close-ticks: 6
 damage:
-  base: 11
+  base: 18
   head: 2.0
   armor-wear: 3
-  dropoff: ["15 -2", "35 -4"]
+  dropoff: ["18 -3", "35 -6"]
   type: minecraft:arrow
 scope:
   trigger: left-click

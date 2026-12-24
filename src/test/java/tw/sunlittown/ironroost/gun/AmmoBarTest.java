@@ -72,7 +72,7 @@ class AmmoBarTest {
     @Test
     void shellByShellReloadUpdatesBarStepByStep() {
         ReloadWorld r = new ReloadWorld(dir);
-        r.hold("shotgun"); // bundled shotgun: magazine 14, stepwise reload (1 shell per load)
+        r.hold("shotgun"); // bundled shotgun: magazine 8, stepwise reload (1 shell per load)
         ItemStack shotgun = r.w.port().itemAt(r.ann.player, 0);
         r.ammo("shotgun-shell", 10);
 
@@ -81,21 +81,21 @@ class AmmoBarTest {
             r.pull();
             r.ticks(25);
         }
-        assertEquals(11, r.memory().magazine());
-        int dmgAt11 = r.w.port().ammoBars.get(shotgun)[1];
-        assertEquals(AmmoBar.damage(11, 14), dmgAt11);
+        assertEquals(5, r.memory().magazine());
+        int dmgAt5 = r.w.port().ammoBars.get(shotgun)[1];
+        assertEquals(AmmoBar.damage(5, 8), dmgAt5);
 
         // start stepwise reload and watch bar step up shell by shell
         r.reloadKey();
-        int prevRounds = 11;
-        int prevDmg = dmgAt11;
+        int prevRounds = 5;
+        int prevDmg = dmgAt5;
         int stepsObserved = 0;
-        for (int t = 0; t < 120 && r.memory().magazine() < 14; t++) {
+        for (int t = 0; t < 120 && r.memory().magazine() < 8; t++) {
             r.tick();
             int cur = r.memory().magazine();
             if (cur > prevRounds) {
                 int curDmg = r.w.port().ammoBars.get(shotgun)[1];
-                assertEquals(AmmoBar.damage(cur, 14), curDmg, "bar matches shell count " + cur);
+                assertEquals(AmmoBar.damage(cur, 8), curDmg, "bar matches shell count " + cur);
                 assertTrue(curDmg < prevDmg, "damage decreases as shells load");
                 prevRounds = cur;
                 prevDmg = curDmg;
@@ -103,7 +103,7 @@ class AmmoBarTest {
             }
         }
         assertEquals(3, stepsObserved, "shotgun loaded 3 shells step by step");
-        assertEquals(14, r.memory().magazine());
+        assertEquals(8, r.memory().magazine());
         assertEquals(1, r.w.port().ammoBars.get(shotgun)[1], "back to full green bar");
     }
 

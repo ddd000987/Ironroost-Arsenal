@@ -195,11 +195,11 @@ class ReloadTest {
     void aFullShotgunReloadTakesEveryShellOnce() {
         ReloadWorld r = new ReloadWorld(dir);
         r.hold("shotgun");
-        r.setItemMagazine(10);
+        r.setItemMagazine(4);
         r.ammo("shotgun-shell", 20);
         r.reloadKey();
         r.ticks(40);
-        assertEquals(14, r.memory().magazine());
+        assertEquals(8, r.memory().magazine());
         assertEquals(16, r.carried("shotgun-shell"));
         assertFalse(r.holder().reloading(), "no pump work with shells left in it");
     }

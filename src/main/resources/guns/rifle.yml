@@ -38,11 +38,11 @@ action:
   open-ticks: 8       # an empty gun opens before loading and closes after
   close-ticks: 8
 damage:
-  base: 10.2
+  base: 7
   head: 2.0           # multipliers for this gun (config.yml guns.damage.zones for the rest)
   legs: 0.75
   armor-wear: 3       # durability taken from the armour piece over the zone hit
-  dropoff: ["10 -1.66", "25 -3.32", "50 -4.98"]   # from this many blocks on, this much damage less
+  dropoff: ["25 -1", "50 -2", "80 -3"]   # from this many blocks on, this much damage less
   type: minecraft:arrow
 scope:
   trigger: left-click

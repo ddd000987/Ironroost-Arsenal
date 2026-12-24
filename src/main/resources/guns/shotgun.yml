@@ -9,11 +9,11 @@ shoot:
   deny-when: [swimming]
   mode: semi
   modes: [semi]
-  delay-between-shots: 7      # ticks at least between shots
+  delay-between-shots: 14      # ticks at least between shots
   projectiles-per-shot: 10    # pellets a shot; a shot takes one shell
   projectile-speed: 60        # 60 or more hits at once
   projectile:
-    range: 40
+    range: 32
     trail: crit
   spread:
     base: 14                  # wide: each axis of a pellet strays by up to 0.14
@@ -29,19 +29,19 @@ shoot:
     smoothing: 0.3            # how fast the kick comes: the share of it turned every 20 ms (1 = at once)
 reload:
   trigger: drop
-  magazine: 14
+  magazine: 8
   ammo: [shotgun-shell]  # ammo.yml codes, bought in the shop; none = no ammo needed; money = pay money-per-round (Vault)
   duration-ticks: 4      # ticks each shell takes to load
   rounds-per-load: 1     # shells go in one at a time; shooting stops the reload (the shells already in stay)
 action:
-  type: pump          # the pump is worked after every 2 shots, and after a reload of an empty gun
+  type: pump          # the pump is worked after every shot, and after a reload of an empty gun
   open-ticks: 7
   close-ticks: 7
-  frequency: 2
+  frequency: 1
 damage:
-  base: 10.8                  # each pellet
+  base: 5                     # each pellet
   armor-wear: 4
-  dropoff: ["5 -2.16", "10 -5.4", "20 -8.64"]
+  dropoff: ["6 -1", "12 -2.5", "20 -4"]
   type: minecraft:arrow
 scope:
   trigger: left-click

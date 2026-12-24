@@ -252,9 +252,8 @@ class P04MechanismSoundsTest {
 
         // Interrupting a shotgun pump cycle mid-open must not play a late action-close
         w.hold(loaded, "shotgun", 1);
-        // Shotgun pumps after 2 shots (frequency: 2, delay-between-shots: 7)
-        w.guns().input(loaded.player, GunTrigger.Key.RIGHT_CLICK);
-        w.ticks(7);
+        // the shotgun is pumped after every shot (once the sniper rifle's lever is done)
+        w.ticks(10);
         w.guns().input(loaded.player, GunTrigger.Key.RIGHT_CLICK); // triggers OPEN (7 ticks)
         verify(loaded.player, times(2)).playSound(any(Location.class), eq(GunsCore.ACTION_OPEN_CUE.name()), anyFloat(), anyFloat());
 

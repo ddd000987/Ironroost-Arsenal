@@ -9,7 +9,7 @@ shoot:
   deny-when: [swimming]
   mode: auto
   modes: [auto, burst]
-  shots-per-second: 11        # auto mode
+  shots-per-second: 15        # auto mode
   delay-between-shots: 6      # burst mode: ticks between the end of one burst and the next
   burst:
     shots: 3
@@ -17,7 +17,7 @@ shoot:
   projectiles-per-shot: 1
   projectile-speed: 80
   projectile:
-    range: 80
+    range: 64
     trail: crit
   spread:
     base: 4.9
@@ -41,9 +41,9 @@ action:
   open-ticks: 5       # an empty gun opens before loading and closes after
   close-ticks: 5
 damage:
-  base: 9
+  base: 4.5
   armor-wear: 3
-  dropoff: ["10 -2.02", "25 -4.04", "50 -6.06"]
+  dropoff: ["12 -1", "25 -2", "40 -3"]
   type: minecraft:arrow
 scope:
   trigger: left-click

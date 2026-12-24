@@ -9,7 +9,7 @@ shoot:
   deny-when: [swimming]
   mode: semi
   modes: [semi]
-  delay-between-shots: 20     # ticks at least between shots
+  delay-between-shots: 30     # ticks at least between shots
   projectiles-per-shot: 1
   projectile-speed: 250       # 60 or more hits at once
   projectile:
@@ -38,7 +38,7 @@ action:
   open-ticks: 10
   close-ticks: 10
 damage:
-  base: 12
+  base: 36
   armor-wear: 4       # durability taken from the armour piece over the zone hit
   type: minecraft:arrow
 scope:

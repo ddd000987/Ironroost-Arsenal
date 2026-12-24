@@ -9,11 +9,11 @@ shoot:
   deny-when: [swimming]
   mode: semi
   modes: [semi]
-  delay-between-shots: 7      # ticks at least between shots
+  delay-between-shots: 6      # ticks at least between shots
   projectiles-per-shot: 1
   projectile-speed: 80
   projectile:
-    range: 96
+    range: 64
     trail: crit
   spread:
     base: 5.75
@@ -39,10 +39,10 @@ action:
   open-ticks: 3       # an empty gun opens before loading and closes after
   close-ticks: 3
 damage:
-  base: 8
+  base: 9
   head: 2.5
   armor-wear: 3
-  dropoff: ["10 -1.96", "25 -3.92", "50 -5.88"]
+  dropoff: ["12 -2", "25 -4", "40 -6"]
   type: minecraft:arrow
 scope:
   trigger: left-click

@@ -55,23 +55,41 @@ class ActionTest {
     }
 
     @Test
-    void thePumpIsWorkedEveryTwoShotsAndNoShotGoesOffMeanwhile() {
+    void thePumpIsWorkedAsOftenAsTheGunSaysAndNoShotGoesOffMeanwhile() throws Exception {
         ReloadWorld r = new ReloadWorld(dir);
+        GunShopTest.edit(dir, "guns/shotgun.yml", "  frequency: 1", "  frequency: 2");
+        GunShopTest.edit(dir, "guns/shotgun.yml", "delay-between-shots: 14", "delay-between-shots: 7");
+        r.w.core.turrets().reload();
         r.hold("shotgun");
         r.pull();
-        assertEquals(13, r.memory().magazine());
+        assertEquals(7, r.memory().magazine());
         assertNull(r.holder().job(), "frequency 2: not after the first shot");
         r.ticks(7);
         r.pull();
-        assertEquals(12, r.memory().magazine());
+        assertEquals(6, r.memory().magazine());
         assertNotNull(r.holder().job(), "the pump is worked");
         r.ticks(7);
         r.pull();
-        assertEquals(12, r.memory().magazine(), "no shot while pumping");
+        assertEquals(6, r.memory().magazine(), "no shot while pumping");
         r.ticks(7);
         assertNull(r.holder().job());
         r.pull();
-        assertEquals(11, r.memory().magazine());
+        assertEquals(5, r.memory().magazine());
+    }
+
+    @Test
+    void theBundledShotgunIsPumpedAfterEveryShot() {
+        ReloadWorld r = new ReloadWorld(dir);
+        r.hold("shotgun");
+        r.pull();
+        assertEquals(7, r.memory().magazine());
+        assertNotNull(r.holder().job(), "the pump is worked");
+        r.ticks(13);
+        r.pull();
+        assertEquals(7, r.memory().magazine(), "not ready yet");
+        r.tick();
+        r.pull();
+        assertEquals(6, r.memory().magazine(), "ready again after 14 ticks, the pump takes no extra time");
     }
 
     @Test

@@ -10,7 +10,7 @@ shoot:
   deny-when: [swimming]
   mode: burst
   modes: [burst, semi]
-  delay-between-shots: 12     # ticks at least between two pulls (bursts or single shots)
+  delay-between-shots: 16     # ticks at least between two pulls (bursts or single shots)
   burst:
     shots: 3
     ticks-between: 2
@@ -43,10 +43,10 @@ action:
   open-ticks: 4
   close-ticks: 4
 damage:
-  base: 9
+  base: 12
   head: 2.0
   armor-wear: 3
-  dropoff: ["40 -1.5", "80 -3"]
+  dropoff: ["50 -2", "90 -4"]
   type: minecraft:arrow
 scope:
   trigger: left-click

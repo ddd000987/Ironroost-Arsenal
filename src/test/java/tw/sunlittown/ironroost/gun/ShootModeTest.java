@@ -50,11 +50,11 @@ class ShootModeTest {
         assertEquals(30, rifle.reload().magazine());
         assertEquals(2, rifle.shoot().fire().delayTicks(), "semi mode is never faster than auto's 10 a second");
         assertEquals(FireMode.SEMI, pistol.shoot().mode());
-        assertEquals(7, pistol.shoot().fire().delayTicks());
+        assertEquals(6, pistol.shoot().fire().delayTicks());
         assertEquals(java.util.List.of(FireMode.AUTO, FireMode.BURST), smg.shoot().modes());
-        assertEquals(11, smg.shoot().fire().shotsPerSecond());
+        assertEquals(15, smg.shoot().fire().shotsPerSecond());
         assertTrue(rifle.shoot().fire().projectile().hitscan(), "80 blocks a second hits at once");
-        assertEquals(10.2, rifle.part(tw.sunlittown.ironroost.gun.damage.DamageSpec.class).base(), 1e-9);
+        assertEquals(7.0, rifle.part(tw.sunlittown.ironroost.gun.damage.DamageSpec.class).base(), 1e-9);
         assertEquals("Auto Weapon", tw.sunlittown.turrets.config.Lang.plain(s.w.guns().name(rifle)),
                 "the name comes from the language file");
         assertFalse(s.w.guns().look(rifle).lore().isEmpty(), "and the line of description");
@@ -71,10 +71,10 @@ class ShootModeTest {
         assertEquals(6, s.rounds(), "the same press reported twice in one tick fires once");
         s.ticks(3);
         s.pull();
-        assertEquals(6, s.rounds(), "within the pistol's 7-tick delay");
-        s.ticks(4);
+        assertEquals(6, s.rounds(), "within the pistol's 6-tick delay");
+        s.ticks(3);
         s.pull();
-        assertEquals(5, s.rounds(), "7 ticks after the last shot");
+        assertEquals(5, s.rounds(), "6 ticks after the last shot");
         s.ticks(20);
         assertEquals(5, s.rounds(), "a semi-automatic gun never fires by itself");
     }

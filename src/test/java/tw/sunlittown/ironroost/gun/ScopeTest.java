@@ -132,7 +132,7 @@ class ScopeTest {
         s.tick();
         scopeKey(s);
         assertEquals(0.0, view(s), "not before the gun is ready again (and the lever is worked)");
-        s.ticks(25);
+        s.ticks(30);
         scopeKey(s);
         assertEquals(1.5, view(s));
     }

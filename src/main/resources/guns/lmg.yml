@@ -9,11 +9,11 @@ shoot:
   deny-when: [swimming]
   mode: auto
   modes: [auto]
-  shots-per-second: 13
+  shots-per-second: 16
   projectiles-per-shot: 1
   projectile-speed: 80        # blocks a second; 60 or more hits at once
   projectile:
-    range: 128
+    range: 96
     trail: crit
   spread:
     base: 3.5
@@ -29,7 +29,7 @@ shoot:
     smoothing: 0.35            # how fast the kick comes: the share of it turned every 20 ms (1 = at once)
 reload:
   trigger: drop
-  magazine: 75
+  magazine: 100
   ammo: [rifle-round]   # the rifle's rounds; ammo.yml codes, bought in the shop
   duration-ticks: 73    # ticks a reload takes
 action:
@@ -37,9 +37,9 @@ action:
   open-ticks: 8
   close-ticks: 8
 damage:
-  base: 10.4
+  base: 5
   armor-wear: 3       # durability taken from the armour piece over the zone hit
-  dropoff: ["10 -1.44", "25 -2.88", "50 -4.32"]   # from this many blocks on, this much damage less
+  dropoff: ["15 -0.8", "30 -1.6", "50 -2.5"]   # from this many blocks on, this much damage less
   type: minecraft:arrow
 scope:
   trigger: left-click
