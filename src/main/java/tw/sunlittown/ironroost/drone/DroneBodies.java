@@ -50,6 +50,14 @@ public interface DroneBodies {
             return eye();
         }
 
+        /**
+         * Where its gun throws out empty cases, looking the way they go; null for a drone that isn't shown with such a gun.
+         * Only for what players see.
+         */
+        default Location breech() {
+            return null;
+        }
+
         /** False once it is gone from the world (removed, its chunk unloaded …). */
         boolean valid();
 

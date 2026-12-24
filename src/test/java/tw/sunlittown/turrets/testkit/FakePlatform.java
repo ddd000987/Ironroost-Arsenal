@@ -479,6 +479,7 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
         }
         public Location location() { return location.clone(); }
         public Location eye() { return location.clone(); }
+        public Location breech() { return look.customModelData().equals("ironroost:drone/machine_gun") ? location.clone() : null; }
         public boolean valid() { return valid; }
         public void move(Location to) { location = to.clone(); moves++; }
         public void lookAt(Location target) { lookingAt = target; }

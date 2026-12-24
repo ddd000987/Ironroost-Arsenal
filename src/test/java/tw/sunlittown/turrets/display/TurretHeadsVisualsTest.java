@@ -299,6 +299,67 @@ class TurretHeadsVisualsTest {
     }
 
     @Test
+    void gunsThrowOutTheirCasesAndTheMachineGunShowsItsBullets() throws Exception {
+        TestCore tc = new TestCore(dir);
+        try {
+            assertEquals(Visuals.ShotStyle.DEFAULT, tc.platform.visuals.shotStyle, "config.yml's values");
+            Mocks.TestPlayer bob = Mocks.player(tc.platform, "Bob");
+            LivingEntity target = mock(LivingEntity.class);
+            when(target.getLocation()).thenReturn(new Location(Mocks.WORLD, 0.5, 64.65, 10.5)); // to the south
+            when(target.getHeight()).thenReturn(2.0);
+            Location muzzle = new Location(Mocks.WORLD, 0.5, 65.65, 0.5);
+            var hooks = new tw.sunlittown.turrets.combat.CombatHooks();
+            tc.core.heads().register(hooks);
+            var seen = tc.platform.visuals;
+            int x = 0;
+            for (String id : List.of("rapid", "machine_gun", "siege", "healing", "slowness")) {
+                Turret turret = tc.placeType(bob, id, new BlockPos("world", x++ * 5, 64, 0));
+                var ctx = new tw.sunlittown.turrets.combat.FireContext(turret, tc.core.types().get(id), null, muzzle,
+                        List.of(target), null, null, hooks, null);
+                hooks.afterFire.getFirst().afterFire(ctx, 0, 0);
+                assertTrue(seen.cases.isEmpty(), id + " fired nothing");
+                hooks.afterFire.getFirst().afterFire(ctx, 1, 1);
+                hooks.afterFire.getFirst().afterFire(ctx, 1, 0);
+                switch (id) {
+                    case "rapid" -> { // a turn without a shot moved it on to the right barrel, whose side is the west
+                        assertEquals(-1, seen.cases.get(0).at().getDirection().getX(), 1e-6);
+                        assertEquals(1, seen.cases.get(1).at().getDirection().getX(), 1e-6);
+                        assertEquals(tw.sunlittown.turrets.platform.Casing.LIGHT, seen.cases.get(0).kind());
+                    }
+                    case "machine_gun" -> {
+                        assertEquals(0.5 - TurretHeads.CASE_SIDE, seen.cases.get(1).at().getX(), 1e-6, "always to its right");
+                        assertEquals(0.5 - TurretHeads.CASE_BACK, seen.cases.get(1).at().getZ(), 1e-6, "at the back");
+                        assertEquals(65.65 + TurretHeads.CASE_UP, seen.cases.get(1).at().getY(), 1e-6);
+                        // raised at a target above it, the back of the gun goes down and the case with it
+                        when(target.getLocation()).thenReturn(new Location(Mocks.WORLD, 0.5, 74.65, 10.5));
+                        hooks.afterFire.getFirst().afterFire(ctx, 1, 1);
+                        assertEquals(65.65 - (TurretHeads.CASE_BACK - TurretHeads.CASE_UP) * Math.sqrt(0.5),
+                                seen.cases.removeLast().at().getY(), 1e-6);
+                        seen.bullets.removeLast();
+                        when(target.getLocation()).thenReturn(new Location(Mocks.WORLD, 0.5, 64.65, 10.5));
+                        assertEquals(List.of(true, false), seen.bullets.stream().map(b -> b.hit()).toList());
+                    }
+                    case "siege" -> {
+                        Location at = seen.cases.getFirst().at();
+                        assertTrue(at.getZ() < 0.3 && at.getY() < muzzle.getY(), "behind the raised gun: " + at);
+                        assertTrue(at.getDirection().getZ() < 0);
+                    }
+                    default -> assertTrue(seen.cases.isEmpty(), id + " has no cases");
+                }
+                assertEquals(id.equals("machine_gun") ? 2 : 0, seen.bullets.size(), id);
+                seen.cases.clear();
+                seen.bullets.clear();
+            }
+            Path config = tc.platform.dataFolder.resolve("config.yml");
+            Files.writeString(config, Files.readString(config).replace("    casings: true", "    casings: false"));
+            tc.core.reload();
+            assertFalse(seen.shotStyle.casings());
+        } finally {
+            tc.core.stop();
+        }
+    }
+
+    @Test
     void theRotorSpeedsUpWhileFiringAndRunsDownAfterwards() {
         TestCore tc = new TestCore(dir);
         try {

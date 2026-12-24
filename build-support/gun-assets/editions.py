@@ -17,11 +17,12 @@ TOOLS = "grenade cluster-grenade flashbang airstrike stim".split()
 TOWERS = "rapid machine_gun siege healing slowness".split()
 DRONES = "machine_gun laser healing faf_missile mortar shield_generator".split()
 PROJECTILES = "rapid siege mortar missile rocket airstrike".split()
+SHOTS = "casing_rifle casing_light casing_heavy bullet".split()
 AMMO = "pistol-round rifle-round shotgun-shell light-shell heavy-shell rocket energy-cell infinite-box ammo-bag ammo-crate".split()
 ACCENTS = dict(zip(GUNS + TOOLS, "3dfaff ff764b 77ff94 35d7ff f76aff ffbc42 4affce b882ff ff547d ff683d ffb93a ffef88 ff4674 5affaf".split()))
 ACCENTS.update(zip(AMMO, "3dfaff 35adff f76aff ffba3d ff6339 ff547d 62ffbb c175ff 45ffd0 ffd23d".split()))
 ACCENTS.update(zip(TOWERS + DRONES, "ffb33b ff7044 ff414e 4cffaf 52a4ff ff7044 00f6fb 4cffaf ffad32 e678ff 5c99ff".split()))
-ACCENTS.update(missile="ff7a2e")
+ACCENTS.update(missile="ff7a2e", casing="ffb14a")
 DARK, RUBBER, STEEL, EDGE, BODY, PLATE, TRIM, LIGHT, SIGNAL, WHITE, RED, BRASS, SCREEN, GLOW, VENT, BOLT = range(16)
 CREDIT = "Original Ironroost-Arsenal artwork / see CREDITS.md"
 
@@ -44,7 +45,7 @@ def atlas(item, size):
     accent = ACCENTS.get(item, "38ffed")
     paint = ["605f48 908965", "735944 b08d63", "44554b 79836a", "4b5961 84949a"]
     # The carriers and the missile pick their own cloth and paint and leave everybody else's place in the list alone.
-    scheme = {"ammo-bag": 1, "ammo-crate": 0, "missile": 3}.get(item)
+    scheme = {"ammo-bag": 1, "ammo-crate": 0, "missile": 3, "casing": 0}.get(item)
     if scheme is None:
         scheme = (GUNS + TOOLS + TOWERS + DRONES + AMMO[:8] + ["controller"]).index(item) % 4
     finishes = {"smg": "34515a 689499", "rifle": "414f44 899575",
@@ -718,7 +719,11 @@ def projectile(m,n):
     body,nose=[(BODY,PLATE),(STEEL,RED),(BODY,EDGE),(),(),(BODY,RED)][n]
     b(0,-2.4,0,w,6.4,w,body)
     b(0,-2.4,0,w*.94,6.3,w*.94,body,"y",45)
-    b(0,-5.7,0,w+.6,.9,w+.6,BRASS if n<2 else EDGE)
+    if n<2:
+        # Only the head of the round flies: the case stays at the gun (see shot).
+        b(0,-5.85,0,w*.76,.9,w*.76,DARK)
+    else:
+        b(0,-5.7,0,w+.6,.9,w+.6,EDGE)
     b(0,.2,0,w+.3,.8,w+.3,SIGNAL)
     b(0,-4.42,0,w+.26,.51,w+.26,TRIM)
     b(0,2.1,0,w*.8,3,w*.8,nose)
@@ -729,6 +734,35 @@ def projectile(m,n):
         for a in (0,45):
             b(0,-6.8,0,f,2.6,.8,EDGE,"y",a)
             b(0,-6.8,0,.8,2.6,f,EDGE,"y",a)
+
+
+def shot(m,n):
+    """Empty cases (rifle round, light and heavy shell), mouth up, and the machine guns' bullet, nose up."""
+    b=m.box
+    def rod(y,w,h,k):
+        b(0,y,0,w,h,w*.72,k)
+        b(0,y,0,w*.72,h*.99,w,k)
+        b(0,y,0,w*.76,h*.98,w*.76,k,"y",45)
+    if n==3:
+        rod(-4.4,1.7,3.2,GLOW)
+        rod(-.6,2.9,5,BRASS)
+        rod(2.6,2.2,1.6,BRASS)
+        rod(4,1.3,1.4,BRASS)
+        return
+    w,h=[(4,7.4),(5.2,7.2),(6.6,9)][n]
+    low=-5 if n==0 else -h/2
+    rod(low-.95,w+.7,1,BRASS)
+    rod(low-.2,w*.8,.6,DARK)
+    rod(low+h/2,w,h,BRASS)
+    top=low+h
+    if n==0:
+        rod(top+.4,3.1,1,BRASS)
+        rod(top+1.9,2.3,2.2,BRASS)
+        b(0,top+3,0,1.5,.1,1.5,DARK)
+        return
+    rod(low+1.5,w+.16,.8,SIGNAL if n==1 else RED)
+    rod(top-.4,w+.3,.6,BRASS)
+    b(0,top,0,w*.7,.2,w*.7,DARK)
 
 
 def drone(m,n):
@@ -822,7 +856,7 @@ def selectors():
                     cases=[dict(when=key,model=v) for key,v in entries.items()],fallback=fallback)
 
     def unit(material, parts, fallback, group="turret"):
-        refs = {"ironroost:"+group+"/"+k:model_ref("ironroost:item/"+group+"/"+k) for k in parts}
+        refs = {"ironroost:"+k:model_ref("ironroost:item/"+k) for k in (k if "/" in k else group+"/"+k for k in parts)}
         write(root/("assets/minecraft/items/"+material+".json"),
               dict(model=dict(index=0,**select("custom_model_data", refs, fallback))))
 
@@ -834,7 +868,7 @@ def selectors():
     idle = dict(type="minecraft:condition",property="minecraft:using_item",on_true=drawing,on_false=bow())
     unit("crossbow", TOWERS[:2], select("charge_type",dict(arrow=bow("_arrow"),rocket=bow("_firework")),idle))
     unit("blue_ice",["slowness"]+[k+"_"+p for k in TOWERS for p in ("base","shell")],model_ref("minecraft:block/blue_ice"))
-    unit("air",["rapid_left","rapid_right","machine_gun_rotor"],dict(type="minecraft:empty"))
+    unit("air",["rapid_left","rapid_right","machine_gun_rotor"]+["projectile/"+k for k in SHOTS],dict(type="minecraft:empty"))
     unit("fire_charge",PROJECTILES[:3],model_ref("minecraft:item/fire_charge"),"projectile")
     unit("lightning_rod",PROJECTILES[3:5],model_ref("minecraft:block/lightning_rod"),"projectile")
     unit("tnt",PROJECTILES[5:],model_ref("minecraft:block/tnt"),"projectile")
@@ -888,6 +922,10 @@ def models():
         m=Mesh()
         projectile(m,n)
         m.save("projectile",name,dict(fixed=transform((-20,-30,40)),gui=transform((24,145,0))))
+    for n,name in enumerate(SHOTS):
+        m=Mesh()
+        shot(m,n)
+        m.save("projectile",name,dict(gui=transform((24,145,-35))),sheet="casing")
     for n,name in enumerate(DRONES):
         m=Mesh()
         drone(m,n)

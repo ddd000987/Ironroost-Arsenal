@@ -942,3 +942,16 @@ animations:
   sweep-seconds: 8
   # How far a siege turret's head tilts when firing (degrees, negative = up)
   siege-pitch: -35
+  # Empty cases that fly out of the machine-gun, rapid-fire and siege turrets and the machine-gun drone, and bullets seen
+  # flying from the machine guns. They do nothing. Only players with the resource pack see them, in a style that has them
+  shots:
+    # false = no empty cases
+    casings: true
+    # Most cases of one turret or drone in the air at once
+    max-casings-per-unit: 10
+    # Of the machine guns, one shot in this many is seen as a bullet (0 = none)
+    bullet-every: 3
+    # Most cases and bullets in the air at once on the whole server; more are not shown
+    max-in-air: 120
+    # How near a player must be to see them (blocks)
+    view-distance: 32

@@ -364,7 +364,13 @@ class BukkitDroneBodiesTest {
         assertEquals(-BukkitDroneBodies.DISPLAY_FRONT, shown.front().getX(), 1e-5, "yaw 90 faces -X");
         assertEquals(shown.middle().getY(), shown.front().getY(), 1e-5);
 
+        assertNull(shown.breech(), "only the machine gun throws out cases");
+        Location breech = new BukkitDroneBodies.StandBody(stand, mockDisplay(true), true).breech();
+        assertEquals(-BukkitDroneBodies.BREECH_SIDE, breech.getZ(), 1e-5, "facing -X its right is -Z");
+        assertEquals(-1, breech.getDirection().getZ(), 1e-5, "and that way they go");
+
         BukkitDroneBodies.StandBody helmet = new BukkitDroneBodies.StandBody(stand);
+        assertNull(new BukkitDroneBodies.StandBody(stand, null, true).breech());
         assertEquals(helmet.eye(), helmet.front(), "a drone wearing its look as a helmet keeps its old start");
     }
 

@@ -73,6 +73,13 @@ public final class BukkitDroneBodies implements DroneBodies {
     static final float DISPLAY_OFFSET_Y = -0.327f;
     /** From the middle of the display to where its shots are seen to start, in blocks. */
     static final float DISPLAY_FRONT = 0.35f;
+    /**
+     * The drone whose gun throws out empty cases, and where: to the right of and above the middle of the display, in blocks.
+     * Inside its body, so that none is seen resting where it appears.
+     */
+    private static final String MACHINE_GUN = "ironroost:drone/machine_gun";
+    static final float BREECH_SIDE = 0.02f;
+    static final float BREECH_UP = 0.01f;
     static final int DISPLAY_TELEPORT_DURATION = 1;
     static final int DISPLAY_INTERPOLATION_DURATION = 1;
 
@@ -117,7 +124,7 @@ public final class BukkitDroneBodies implements DroneBodies {
             equipHelmet(stand, headItem);
             return new StandBody(stand);
         }
-        return new StandBody(stand, display);
+        return new StandBody(stand, display, MACHINE_GUN.equals(look.customModelData().trim()));
     }
 
     /**
@@ -359,6 +366,7 @@ public final class BukkitDroneBodies implements DroneBodies {
 
         private final ArmorStand stand;
         private final ItemDisplay display;
+        private final boolean casings;
         private float lastYaw;
         private boolean hasYaw;
         private double aimPitch;
@@ -371,6 +379,12 @@ public final class BukkitDroneBodies implements DroneBodies {
         }
 
         StandBody(ArmorStand stand, ItemDisplay display) {
+            this(stand, display, false);
+        }
+
+        /** {@code casings}: its display is the drone whose gun throws out empty cases. */
+        StandBody(ArmorStand stand, ItemDisplay display, boolean casings) {
+            this.casings = casings;
             this.stand = stand;
             this.display = display;
             Location loc = stand.getLocation();
@@ -391,6 +405,19 @@ public final class BukkitDroneBodies implements DroneBodies {
         @Override
         public Location front() {
             return seen(DISPLAY_FRONT);
+        }
+
+        /** Inside its body, looking to the right. */
+        @Override
+        public Location breech() {
+            Location at = casings ? middle() : null;
+            if (at == null || display == null) {
+                return null;
+            }
+            Quaternionf turn = displayRotation(lastYaw, tracking ? aimPitch : 0.0, 0.0);
+            Vector3f d = turn.transform(new Vector3f(-BREECH_SIDE, BREECH_UP, 0f));
+            Vector3f out = turn.transform(new Vector3f(-1f, 0f, 0f));
+            return at.add(d.x(), d.y(), d.z()).setDirection(new Vector(out.x(), out.y(), out.z()));
         }
 
         /** A point on the display, this far in front of its middle. A drone wearing a helmet has only its eyes. */

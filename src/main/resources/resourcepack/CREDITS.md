@@ -108,6 +108,10 @@ None added.
 | `assets/ironroost/models/item/gun/sniper_sprint.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/gun/stim.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/projectile/airstrike.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/projectile/bullet.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/projectile/casing_heavy.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/projectile/casing_light.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/projectile/casing_rifle.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/projectile/missile.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/projectile/mortar.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/projectile/rapid.json` | editions.py / original geometry and pixel art |
@@ -258,6 +262,7 @@ None added.
 | `assets/ironroost/textures/item/menu/upgrade_max.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/withdraw.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/projectile/airstrike.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/projectile/casing.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/projectile/missile.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/projectile/mortar.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/projectile/rapid.png` | editions.py / original geometry and pixel art |

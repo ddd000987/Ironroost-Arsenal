@@ -80,6 +80,23 @@ public final class FakeVisuals implements Visuals {
         }
     }
 
+    /** An empty case thrown out by a unit's gun, and a shot of one that hits at once. */
+    public record Case(UUID unit, tw.sunlittown.turrets.platform.Casing kind, Location at) { }
+    public record Bullet(UUID unit, Location from, org.bukkit.entity.LivingEntity target, boolean hit) { }
+
+    public final List<Case> cases = new ArrayList<>();
+    public final List<Bullet> bullets = new ArrayList<>();
+    public ShotStyle shotStyle;
+
+    @Override
+    public void shotStyle(ShotStyle style) { shotStyle = style; }
+    @Override
+    public void casing(UUID unit, tw.sunlittown.turrets.platform.Casing kind, Location at) { cases.add(new Case(unit, kind, at)); }
+    @Override
+    public void bullet(UUID unit, Location from, org.bukkit.entity.LivingEntity target, boolean hit) {
+        bullets.add(new Bullet(unit, from, target, hit));
+    }
+
     public final List<Seen> seen = new ArrayList<>();
 
     @Override

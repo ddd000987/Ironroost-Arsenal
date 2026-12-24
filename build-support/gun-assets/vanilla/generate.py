@@ -110,7 +110,15 @@ def models():
 def main():
     for path in (SOURCE/'index.txt').read_text(encoding='utf8').splitlines():
         if path.startswith(('assets/minecraft/items/', ART+'items/')):
-            emit(path, (SOURCE/path).read_bytes(), 'Ironroost-Arsenal / shared selectors and original fallbacks')
+            data = (SOURCE/path).read_bytes()
+            if path.endswith('/air.json'):
+                # Bows, dispensers and magic leave no brass behind: this style keeps the marks and shows nothing.
+                item = json.loads(data)
+                for case in item['model']['cases']:
+                    if case['when'].startswith('ironroost:projectile/'):
+                        case['model'] = {'type': 'minecraft:empty'}
+                data = item
+            emit(path, data, 'Ironroost-Arsenal / shared selectors and original fallbacks')
     emit('pack.png', badge(), 'vanilla/art.py / original pixel art')
     emit(ART+'sounds.json', sounds(read(ART+'sounds.json')), 'vanilla/events.py / references to client events')
     models()

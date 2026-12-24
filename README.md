@@ -429,6 +429,10 @@ turrets large, with armor that covers the block; the upper half can be right-cli
 placed with an open block above. Another height or size shows only the gun and its mount on the plain block. Players
 without the pack see the block with the head's item on top.
 
+`shots` sets what is seen around the guns: empty cases flying out of the machine-gun, rapid-fire and siege turrets and the
+machine-gun drone (`casings`), and one shot in three of the machine guns as a flying bullet (`bullet-every`). Only players
+with the `modern` resource pack see them. `max-casings-per-unit`, `max-in-air` and `view-distance` keep their number down.
+
 ### `drones`: drones on this server
 Whether drones can be summoned here (`enabled`; players keep their drones on other servers either way), which worlds
 they may be out in, whether a drone that was out comes back when its owner joins (`resume-on-join`), how far

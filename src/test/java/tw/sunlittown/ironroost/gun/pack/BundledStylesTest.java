@@ -106,6 +106,13 @@ class BundledStylesTest {
             Map<String, byte[]> files = files(style);
             Set<String> missing = new TreeSet<>(wanted);
             missing.removeAll(files.keySet());
+            // a style may say that it shows nothing for a gun's empty cases and bullets
+            cases(json(files, "assets/minecraft/items/air.json")).forEach((mark, model) -> {
+                if (mark.startsWith("ironroost:projectile/")
+                        && model.getAsJsonObject().get("type").getAsString().equals("minecraft:empty")) {
+                    missing.remove("assets/ironroost/models/item/" + mark.substring("ironroost:".length()) + ".json");
+                }
+            });
             assertEquals(Set.of(), missing, style.id() + " lacks");
             assertEquals(json(modern(), "assets/ironroost/sounds.json").keySet(),
                     json(files, "assets/ironroost/sounds.json").keySet(), style.id() + "'s sound events");

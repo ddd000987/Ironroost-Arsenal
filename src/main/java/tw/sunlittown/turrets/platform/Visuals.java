@@ -33,6 +33,28 @@ public interface Visuals {
         void remove();
     }
 
+    /**
+     * What is seen of a unit's shots besides its shells. {@code casings}: guns throw out empty cases, at most
+     * {@code casingsPerUnit} of one unit at a time. {@code bulletEvery}: of a gun that hits at once, one shot in this many
+     * is seen as a bullet (0 = none). At most {@code mostInAir} of both on the whole server, and only for players at most
+     * {@code viewDistance} blocks away.
+     */
+    record ShotStyle(boolean casings, int casingsPerUnit, int bulletEvery, int mostInAir, double viewDistance) {
+        public static final ShotStyle DEFAULT = new ShotStyle(true, 10, 3, 120, 32);
+        public static final ShotStyle NONE = new ShotStyle(false, 0, 0, 0, 0);
+    }
+
+    default void shotStyle(ShotStyle style) {
+    }
+
+    /** A unit's gun throws out an empty case at a place, the way that location looks. */
+    default void casing(UUID unit, Casing kind, Location at) {
+    }
+
+    /** One shot of a unit's gun that hits at once; now and then a bullet is seen on its way to the target. */
+    default void bullet(UUID unit, Location from, org.bukkit.entity.LivingEntity target, boolean hit) {
+    }
+
     /** Shows a projectile that flies along {@code motion}, until it is removed. The trail is up to whoever moves it. */
     default Shown show(Location at, org.bukkit.util.Vector motion, ShellStyle style) {
         return Shown.NOTHING;
@@ -93,6 +115,16 @@ public interface Visuals {
         private static final java.util.Map<String, java.util.List<String>> MOVING = java.util.Map.of(
                 "ironroost:turret/rapid", java.util.List.of("left", "right"),
                 "ironroost:turret/machine_gun", java.util.List.of("rotor"));
+
+        /** The bundled heads whose guns throw out an empty case with every shot. */
+        private static final java.util.Map<String, Casing> CASINGS = java.util.Map.of(
+                "ironroost:turret/machine_gun", Casing.RIFLE, "ironroost:turret/rapid", Casing.LIGHT,
+                "ironroost:turret/siege", Casing.HEAVY);
+
+        /** The case this head throws out with a shot, or null. */
+        public Casing casing() {
+            return large() ? CASINGS.get(customModelData) : null;
+        }
 
         /** The parts of this head that move on their own; none for most heads and every custom look. */
         public java.util.List<String> moving() {

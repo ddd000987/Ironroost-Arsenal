@@ -66,7 +66,8 @@ The bundled style has not been reviewed against any platform's full rules.
 
 Projectiles that can be seen flying (`ProjectileLook`: turret shells, the mortar drone's shells, missiles, rockets and airstrike
 bombs) are plain items marked `ironroost:projectile/<name>`. A pack gives them models in that item's definition
-(`fire_charge`, `lightning_rod`, `tnt`); without one the plain item is seen.
+(`fire_charge`, `lightning_rod`, `tnt`); without one the plain item is seen. Empty cases and the machine guns' bullet
+(`casing_rifle`, `casing_light`, `casing_heavy`, `bullet`) are marked the same way in `air`; without a model nothing is seen.
 
 ## Menus
 

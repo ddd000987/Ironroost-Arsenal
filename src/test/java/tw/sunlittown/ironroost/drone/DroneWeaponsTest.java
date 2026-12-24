@@ -78,6 +78,24 @@ class DroneWeaponsTest {
         assertTrue(problems.stream().anyMatch(p -> p.contains("only drones can carry")), problems.toString());
     }
 
+    @Test
+    void theMachineGunThrowsOutACaseAndShowsABulletForEveryShotAndTheLaserNothing() {
+        DroneWorld w = new DroneWorld(dir);
+        Mocks.TestPlayer p = w.join("Pilot");
+        Zombie z = w.zombie(6, 64, 0);
+        for (String type : List.of("laser", "machine_gun")) {
+            Drone d = w.unlock(p, type);
+            long before = w.give(d, type.equals("laser") ? "energy" : "light", 10);
+            w.summon(p, type);
+            w.ticks(30);
+            long used = before - d.ammo().total();
+            assertTrue(used > 0, type + " fires");
+            assertEquals(type.equals("laser") ? 0 : used, w.platform.visuals.cases.size(), type);
+            assertEquals(type.equals("laser") ? 0 : used, w.platform.visuals.bullets.size(), type);
+        }
+        assertSame(z, w.platform.visuals.bullets.getFirst().target());
+    }
+
     // ------------------------------------------------------------------ laser
 
     @Test

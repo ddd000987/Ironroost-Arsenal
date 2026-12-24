@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 public final class ProjectileDisplay {
 
     /** Turns a model's top (up) to where the entity looks. */
-    private static final Quaternionf TOP_AHEAD = new Quaternionf().rotateX((float) Math.PI / 2);
+    static final Quaternionf TOP_AHEAD = new Quaternionf().rotateX((float) Math.PI / 2);
 
     private final ItemDisplay entity;
     private final boolean pointed;

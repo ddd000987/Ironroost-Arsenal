@@ -17,6 +17,7 @@ import tw.sunlittown.ironroost.weapon.ResolvedStats;
 import tw.sunlittown.ironroost.weapon.StatValues;
 import tw.sunlittown.turrets.platform.Damager;
 import tw.sunlittown.turrets.combat.SiegeAttack;
+import tw.sunlittown.turrets.platform.Casing;
 import tw.sunlittown.turrets.platform.EntityActions;
 import tw.sunlittown.turrets.platform.Visuals;
 
@@ -208,12 +209,25 @@ final class ShotContext implements DroneShot {
         return current() && core.projectiles().launch(drone.drone().id(), generation, projectile);
     }
 
+    /** Where the drone's gun throws out empty cases, or null for one that has none. */
+    private Location breech() {
+        DroneBodies.Body body = drone.body();
+        return body == null || !body.valid() ? null : body.breech();
+    }
+
     public void shootEffect() {
         core.platform().effects().shoot(type.effects(), type.file(), seenMuzzle());
+        Location breech = breech();
+        if (breech != null) {
+            visuals().casing(unitId(), Casing.DRONE_RIFLE, breech);
+        }
     }
 
     public void beam(LivingEntity target, boolean hit) {
         core.platform().effects().beam(type.effects(), type.file(), seenMuzzle(), target, hit);
+        if (breech() != null) {
+            visuals().bullet(unitId(), seenMuzzle(), target, hit);
+        }
     }
 
     public String damageType() { return type.damageType(); }

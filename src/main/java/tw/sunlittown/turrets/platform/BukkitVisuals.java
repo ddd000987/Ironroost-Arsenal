@@ -61,6 +61,10 @@ final class BukkitVisuals implements EntityActions, Visuals {
     private final Set<String> warned = ConcurrentHashMap.newKeySet();
     private tw.sunlittown.ironroost.gun.pack.PackSoundRouter unitSoundRouter;
 
+    /** Empty cases and the bullets of guns that hit at once, and the task that moves them while there are any. */
+    private final ShotDisplays shots;
+    private BukkitTask shotTask;
+
     void unitSoundRouter(tw.sunlittown.ironroost.gun.pack.PackSoundRouter router) {
         this.unitSoundRouter = router;
     }
@@ -72,6 +76,46 @@ final class BukkitVisuals implements EntityActions, Visuals {
     BukkitVisuals(JavaPlugin plugin, TurretEntities entities) {
         this.plugin = plugin;
         this.entities = entities;
+        this.shots = new ShotDisplays(mark -> {
+            ItemStack stack = item(BASE_ITEM, "", mark);
+            stack.editMeta(meta -> meta.setItemModel(NamespacedKey.fromString(NO_LOOK)));
+            return stack;
+        }, p -> unitSoundRouter != null && unitSoundRouter.hasPack(p), (p, d) -> p.showEntity(plugin, d),
+                Bukkit::getCurrentTick, new java.util.SplittableRandom());
+    }
+
+    // ------------------------------------------------------------------ cases and bullets
+
+    @Override
+    public void shotStyle(ShotStyle style) {
+        shots.style(style);
+    }
+
+    @Override
+    public void casing(UUID unit, Casing kind, Location at) {
+        shots.casing(unit, kind, at);
+        moveShots();
+    }
+
+    @Override
+    public void bullet(UUID unit, Location from, LivingEntity target, boolean hit) {
+        Location to = tw.sunlittown.turrets.combat.TargetSelector.aimPoint(target).clone();
+        shots.bullet(unit, from, hit ? to : to.add(0.6, 0.3, -0.6)); // a miss goes beside it, as its line does
+        moveShots();
+    }
+
+    /** One task moves all of them, and only while there are any. */
+    private void moveShots() {
+        if (shotTask != null || !shots.busy()) {
+            return;
+        }
+        shotTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            shots.tick();
+            if (!shots.busy()) {
+                shotTask.cancel();
+                shotTask = null;
+            }
+        }, 1, 1);
     }
 
     private void warnOnce(String key, String message) {
@@ -689,6 +733,7 @@ final class BukkitVisuals implements EntityActions, Visuals {
         baseYaws.clear();
         barrels.clear();
         poses.clear();
+        shots.clear();
         for (UUID id : Set.copyOf(temporary)) {
             Entity e = Bukkit.getEntity(id);
             if (e != null) {

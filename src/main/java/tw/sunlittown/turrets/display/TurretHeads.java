@@ -5,6 +5,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.MemoryConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.util.Vector;
 import tw.sunlittown.turrets.TurretService;
 import tw.sunlittown.turrets.combat.CombatHooks;
 import tw.sunlittown.turrets.combat.FireContext;
@@ -13,6 +14,7 @@ import tw.sunlittown.turrets.config.Merge;
 import tw.sunlittown.turrets.health.TurretHealth;
 import tw.sunlittown.turrets.model.Facing;
 import tw.sunlittown.turrets.model.Turret;
+import tw.sunlittown.turrets.platform.Casing;
 import tw.sunlittown.turrets.platform.Platform;
 import tw.sunlittown.turrets.platform.Visuals;
 import tw.sunlittown.turrets.store.TurretRegistry;
@@ -86,6 +88,18 @@ public final class TurretHeads {
     static final int LOW_HEALTH_SMOKE_COUNT = 2;
     static final double LOW_HEALTH_SMOKE_SPREAD = 0.15;
 
+    /**
+     * Where the guns of large turrets throw out their cases, in blocks from the point the head turns about
+     * (build-support/gun-assets/editions.py). To the side they come out through the light on the panel at the back
+     * (0.37 to the side, 0.1 up, 0.25 back) and start inside of it, a little lower as they rise on the way: a case rests for
+     * a moment where it appears, and a fast gun would always have one hanging beside it.
+     */
+    static final double CASE_SIDE = 0.15;
+    static final double CASE_UP = -0.02;
+    static final double CASE_BACK = 0.25;
+    /** The siege turret's come out behind it. */
+    static final double CASE_BEHIND = 0.55;
+
     private record HealthView(boolean enabled, double defaultMax) {
         static final HealthView DEFAULT = new HealthView(true, 40.0);
     }
@@ -145,6 +159,12 @@ public final class TurretHeads {
                 Merge.clamp(s, "siege-pitch", -35, -90, 90, problems, w),
                 Merge.clamp(s, "sweep-degrees", 90, 0, 360, problems, w),
                 Merge.clamp(s, "sweep-seconds", 8, 1, 600, problems, w));
+        platform.visuals().shotStyle(!config.enabled() ? Visuals.ShotStyle.NONE
+                : new Visuals.ShotStyle(s.getBoolean("shots.casings", true),
+                (int) Merge.clamp(s, "shots.max-casings-per-unit", 10, 1, 100, problems, w),
+                (int) Merge.clamp(s, "shots.bullet-every", 3, 0, 1000, problems, w),
+                (int) Merge.clamp(s, "shots.max-in-air", 120, 0, 2000, problems, w),
+                Merge.clamp(s, "shots.view-distance", 32, 1, 128, problems, w)));
         ConfigurationSection health = file.getConfigurationSection("health");
         boolean globalHealthEnabled = health == null || health.getBoolean("enabled", true);
         double globalDefaultMax = health == null ? 40.0 : Math.max(1.0, health.getDouble("default-max-health", 40.0));
@@ -217,6 +237,44 @@ public final class TurretHeads {
                 Math.cos(y) * Math.cos(p) * length + Math.sin(y) * side);
     }
 
+    /**
+     * Where a large turret's gun throws out the case of the shot just fired, looking the way it goes: to the right of the
+     * machine gun, on the side of the rapid turret's barrel that fired, and behind the siege turret. Null for no case.
+     */
+    private Location breech(FireContext ctx, Casing casing) {
+        Aim aim = aim(ctx.muzzle(), ctx.targets().getFirst(), lobs(ctx.type()));
+        if (aim == null) {
+            return null;
+        }
+        double y = Math.toRadians(aim.yaw()), p = Math.toRadians(aim.pitch());
+        Vector out;
+        Location at = ctx.muzzle().clone();
+        if (casing == Casing.HEAVY) {
+            out = new Vector(Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p));
+            at.add(out.clone().multiply(CASE_BEHIND));
+        } else {
+            boolean left = style(ctx.type()).twin() && !pose(ctx.turret()).rightNext;
+            out = new Vector(-Math.cos(y), 0, -Math.sin(y)).multiply(left ? -1 : 1);
+            Vector ahead = new Vector(-Math.sin(y) * Math.cos(p), -Math.sin(p), Math.cos(y) * Math.cos(p));
+            Vector up = new Vector(-Math.sin(y) * Math.sin(p), Math.cos(p), Math.cos(y) * Math.sin(p));
+            at.add(out.clone().multiply(CASE_SIDE)).add(up.multiply(CASE_UP)).add(ahead.multiply(-CASE_BACK));
+        }
+        return at.setDirection(out);
+    }
+
+    /** What is seen of a shot besides its shell: the empty case, and now and then the machine gun's bullet. */
+    private void showShot(FireContext ctx, boolean hit) {
+        Casing casing = style(ctx.type()).casing();
+        Location breech = casing == null ? null : breech(ctx, casing);
+        if (breech == null) {
+            return;
+        }
+        platform.visuals().casing(ctx.turret().id(), casing, breech);
+        if (style(ctx.type()).rotor()) {
+            platform.visuals().bullet(ctx.turret().id(), ctx.barrelEnd(), ctx.targets().getFirst(), hit);
+        }
+    }
+
     public void register(CombatHooks hooks) {
         hooks.barrelEnd = this::barrelEnd;
         hooks.afterFire.add(new CombatHooks.AfterFire() {
@@ -224,6 +282,9 @@ public final class TurretHeads {
             public void afterFire(FireContext ctx, int shots, int hits) {
                 if (!config.enabled() || ctx.targets().isEmpty() || style(ctx.type()) == null) {
                     return;
+                }
+                if (shots > 0) {
+                    showShot(ctx, hits > 0); // before the turn, which makes it the other barrel's go
                 }
                 aimAt(ctx.turret(), ctx.muzzle(), ctx.targets().get(0), lobs(ctx.type()));
             }

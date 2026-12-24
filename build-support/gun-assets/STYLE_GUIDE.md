@@ -19,7 +19,7 @@ outside that folder alone, except its generator under `build-support/gun-assets/
 | `assets/ironroost/items/**` | The same for drones, ammo, the controller and the turret items. Copy them |
 | `assets/ironroost/models/item/gun/` | 9 guns, each with `_aim`, `_empty`, `_raised`, `_reload` and `_sprint`, and 5 thrown or used items |
 | `assets/ironroost/models/item/turret/` | The placed turrets, in parts (see below) |
-| `assets/ironroost/models/item/projectile/` | The six projectiles that can be seen flying (see below) |
+| `assets/ironroost/models/item/projectile/` | The six projectiles that can be seen flying, empty cases and the machine guns' bullet (see below) |
 | `assets/ironroost/models/item/drone/` | 6 drones |
 | `assets/ironroost_gear/models/item/` | Inventory looks: 10 ammo items, 5 turrets, the controller |
 | `assets/ironroost/sounds.json`, `sounds/*.ogg` | The same events as `modern`. Files are mono Ogg Vorbis; a sound may also be `"type": "event"` with a `minecraft:` event |
@@ -71,7 +71,7 @@ The plugin moves these parts; the style only decides their shape. All coordinate
 
 ## Projectiles
 
-`models/item/projectile/` holds the six projectiles that can be seen flying. The third column is the plain item of players
+`models/item/projectile/` holds the six projectiles that can be seen flying, and the cases and bullet below. The third column is the plain item of players
 without the pack; the marks (`ironroost:projectile/<name>`) are in that item's file under `assets/minecraft/items/`.
 
 | Model | Shot by | Plain item | Size | Turned |
@@ -92,13 +92,17 @@ without the pack; the marks (`ironroost:projectile/<name>`) are in that item's f
   `{"parent": "minecraft:block/tnt"}`.
 - Smoke behind them and the blast are particles, the same in every style.
 
+Four more marks are cases of `air.json`, an item that looks like nothing: `casing_rifle` (machine-gun turret, size
+0.26, and drone, 0.16), `casing_light` (rapid turret, 0.43) and `casing_heavy` (siege turret, 0.6) fly out of the gun at each shot, built
+standing up with the open end on top; `bullet` (0.5) is one machine-gun shot in three, its top points ahead. `vanilla` binds
+all four to `{"type": "minecraft:empty"}`, which shows nothing. `display` isn't used.
+
 Thrown grenades and markers, and the cluster grenade's bomblets, show the weapon's own model with its `ground` display.
 
 ## What a style can't change
 
-These are the same for everybody, whatever pack they have: muzzle flash, casings, tracers, smoke trails and blasts (particles),
-the machine gun turret's shots (they hit at once, only a line of particles shows them), the bullets of guns and of
-the machine gun drone, the laser and healing beams, what moves and how fast, item ids, menu layout, and the messages of the server.
+These are the same for everybody, whatever pack they have: muzzle flash, casings and tracers of held guns, smoke trails and blasts (particles),
+the line of particles of the machine guns' shots (they hit at once), the bullets of guns, the laser and healing beams, what moves and how fast, item ids, menu layout, and the messages of the server.
 
 ## Checking
 

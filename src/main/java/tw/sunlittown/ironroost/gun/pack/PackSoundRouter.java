@@ -32,6 +32,11 @@ public final class PackSoundRouter {
         return packed != null && !packed.isEmpty();
     }
 
+    /** True for a player who has the pack, and so sees what only its models show. */
+    public boolean hasPack(Player player) {
+        return pack.usesPackSounds(player.getUniqueId());
+    }
+
     /** The cues this listener should hear; missing or empty {@code packed} falls back to {@code vanilla}. */
     public List<Cue> select(UUID listener, List<Cue> vanilla, List<Cue> packed) {
         List<Cue> fallback = vanilla == null ? List.of() : vanilla;

@@ -170,6 +170,9 @@ class AssetCreditsTest {
         for (String part : List.of("rapid_left", "rapid_right", "machine_gun_rotor")) {
             onAir.put("ironroost:turret/" + part, "ironroost:item/turret/" + part);
         }
+        for (String flying : List.of("casing_rifle", "casing_light", "casing_heavy", "bullet")) {
+            onAir.put("ironroost:projectile/" + flying, "ironroost:item/projectile/" + flying);
+        }
         expectedByItem.put("air", onAir);
         expectedByItem.put("golden_apple", Map.of("ironroost:turret/healing", "ironroost:item/turret/healing"));
         Map<String, String> onBlueIce = new LinkedHashMap<>(); // the slowness head and what every turret stands on
@@ -242,7 +245,7 @@ class AssetCreditsTest {
             allMapped.putAll(actualCases);
         }
 
-        assertEquals(30, allMapped.size(), "expected 5 turret, 5 turret base, 5 turret shell, 3 barrel, 6 projectile and 6 drone custom_model_data keys");
+        assertEquals(34, allMapped.size(), "expected 5 turret, 5 turret base, 5 turret shell, 3 barrel, 6 projectile, 3 empty case, 1 bullet and 6 drone custom_model_data keys");
         for (String id : TURRET_IDS) {
             assertUnitModelAndTexture("turret", id);
         }
