@@ -32,14 +32,11 @@ STYLES = {
         name="modern", edge="#0e1011", rim="#737c82", body="#2f3437", low="#25292c", card="#1f2326", line="#4b5358",
         plate="#c3c8c4", plate_low="#9ca39f", accent="#f0a23c", ink="#dfe4e3", second="#8e9a9f", dim="#6d777c",
         bad="#ea6550", good="#8fd36a", tile="#3b4246", tile_low="#2a3033", slot="#16191b"),
-    "resourcepack-laser": dict(
-        name="laser", edge="#050912", rim="#2b7f9f", body="#111c2e", low="#0c1524", card="#0a1220", line="#1f4f69",
-        plate="#b4dbe6", plate_low="#6fb3c8", accent="#45f0ff", ink="#d3f6ff", second="#5aa6c4", dim="#47687e",
-        bad="#ff5f88", good="#7dffb9", tile="#16304a", tile_low="#0e2034", slot="#060c16"),
-    "resourcepack-arcane": dict(
-        name="arcane", edge="#150b1d", rim="#a3803f", body="#33213f", low="#291933", card="#21132b", line="#6a4a6e",
-        plate="#e2d2a8", plate_low="#bfa46c", accent="#f5cf6b", ink="#f3e6c4", second="#b393c9", dim="#7b628a",
-        bad="#f0686c", good="#a5e08a", tile="#4a2f5b", tile_low="#372145", slot="#170c1f"),
+    # a first palette for the vanilla style, after the game's own chest window: change it with the style
+    "resourcepack-vanilla": dict(
+        name="vanilla", edge="#000000", rim="#ffffff", body="#c6c6c6", low="#c6c6c6", card="#b4b4b4", line="#ffffff",
+        plate="#d6d6d6", plate_low="#c6c6c6", accent="#8a5a2b", ink="#fcfcfc", second="#a8a8a8", dim="#8b8b8b",
+        bad="#d6453a", good="#7ecb4a", tile="#6f6f6f", tile_low="#5a5a5a", slot="#8b8b8b"),
 }
 
 
@@ -79,12 +76,6 @@ def icon(c, name, rows, on):
     if c["name"] == "modern":
         for x, y in ((1, 1), (14, 1), (1, 14), (14, 14)):
             im.putpixel((x, y), (*mix(border, "#000000", .25), 255))
-    if c["name"] == "laser":
-        for x, y in ((1, 1), (2, 1), (1, 2), (14, 14), (13, 14), (14, 13)):
-            im.putpixel((x, y), (*(rgb(c["edge"]) if on else rgb(c["accent"])), 255))
-    if c["name"] == "arcane":
-        for x, y in ((1, 1), (14, 1), (1, 14), (14, 14)):
-            im.putpixel((x, y), (*(rgb(c["edge"]) if on else rgb(c["accent"])), 255))
     main = rgb(c["edge"]) if on else rgb(c[MEANING.get(name, "ink")])
     second = mix(c["edge"], c["accent"], .3) if on else mix(main, c["second"], .75)
     shadow = mix(c["accent"], "#ffffff", .5) if on else mix(c["tile_low"], "#000000", .45)
@@ -118,8 +109,6 @@ def gauge(c, lit):
             for dx in range(3):
                 if c["name"] == "modern" and (y, dx) in ((3, 2), (12, 0)):  # cut corners
                     continue
-                if c["name"] == "arcane" and y in (3, 12) and dx != 1:  # pointed crystals
-                    continue
                 light = .3 if k < lit and dx == (0 if c["name"] == "modern" else 1) else 0
                 im.putpixel((x + dx, y), (*mix(shade, "#ffffff", light), 255))
     return im
@@ -130,7 +119,7 @@ def background(c, kind, rows):
     im = Image.new("RGBA", (w, h))
     d = ImageDraw.Draw(im)
     style = c["name"]
-    noise = random.Random("Ironroost-Arsenal menu " + style + kind)
+    noise = random.Random("Ironroost menu " + style + kind)
 
     def cut(x0, y0, x1, y1, k, fill):
         for y in range(y0, y1 + 1):
@@ -146,10 +135,6 @@ def background(c, kind, rows):
             shade = mix(c["body"], c["low"], y / h)
             if style == "modern" and noise.random() < .10:
                 shade = mix(shade, "#ffffff", .035)
-            if style == "laser" and y % 3 == 0:
-                shade = mix(shade, c["accent"], .035)
-            if style == "arcane" and noise.random() < .02:
-                shade = mix(shade, c["accent"], .22)
             im.putpixel((x, y), (*shade, 255))
 
     def plate(y0, y1):  # light, because the game writes on it in dark grey
@@ -182,14 +167,6 @@ def background(c, kind, rows):
             for y in range(5, 15):
                 x = right - 8 * k - (y - 5) // 2
                 d.line((x - 3, y, x, y), fill=rgb(c["accent"]))
-    if style == "laser":
-        for k, tall in enumerate((8, 6, 4, 2)):
-            d.rectangle((right - 2 - 4 * k, 14 - tall, right - 1 - 4 * k, 13), fill=rgb(c["body"]))
-    if style == "arcane":
-        for k in range(3):
-            x = right - 5 - 11 * k
-            d.polygon([(x, 6), (x + 3, 9), (x, 12), (x - 3, 9)], outline=rgb(c["body"]))
-            im.putpixel((x, 9), (*rgb(c["bad"]), 255))
     foot = 17 + 18 * (rows - 1)
     d.line((6, foot - 1, w - 7, foot - 1), fill=mix(c["line"], c["accent"], .25))
     if kind == "small":
@@ -208,13 +185,6 @@ def background(c, kind, rows):
             for y in range(40, foot - 8):
                 if style == "modern" and y % 9 < 5:
                     d.line((x0 + 3, y, x0 + 8, y), fill=mix(c["body"], "#000000", .25 if y % 9 else .5))
-                if style == "laser":
-                    im.putpixel((x0 + 5 + (y // 12 % 2) * 2, y), (*mix(c["body"], c["accent"], .35), 255))
-                    if y % 12 == 0:
-                        d.rectangle((x0 + 5, y, x0 + 7, y), fill=mix(c["body"], c["accent"], .7))
-                if style == "arcane" and y % 14 == 5:
-                    d.polygon([(x0 + 6, y - 4), (x0 + 9, y), (x0 + 6, y + 4), (x0 + 3, y)], outline=mix(c["body"], c["accent"], .5))
-                    im.putpixel((x0 + 6, y), (*rgb(c["accent"]), 255))
     inv = rows * 18 + 30
     plate(inv - 12, inv - 2)
     for r in range(3):
@@ -267,6 +237,9 @@ def write(root, files):
 def main():
     icons = drawings()
     for folder, c in STYLES.items():
+        if not (RES / folder / "index.txt").is_file():
+            print(folder, "has no index.txt yet, skipped")
+            continue
         files = {}
         for name, rows in icons.items():
             files[ART + ICONS + name + ".png"] = icon(c, name, rows, False)

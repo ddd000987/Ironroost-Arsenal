@@ -59,6 +59,12 @@ class PackStylesTest {
         return out;
     }
 
+    /** A second style: the server's own, based on the bundled one. */
+    private void neon() throws IOException {
+        put("styles/neon/style.yml", "title: Neon\nbased-on: modern\n");
+        put("styles/neon/assets/ironroost/lang/en_us.json", "{\"ironroost.gun-types.rifle.name\": \"Pulse\"}");
+    }
+
     private List<String> problems() {
         return w.core.turrets().problems();
     }
@@ -66,25 +72,27 @@ class PackStylesTest {
     @Test
     void eachStyleHasItsOwnZipAndTheSingleOldOneGoes() throws IOException {
         put("Ironroost-Arsenal-pack.zip", "from an older version");
+        neon();
         GunPackService pack = start("delivery: none");
         Map<String, String> modern = zip("modern");
-        Map<String, String> laser = zip("laser");
+        Map<String, String> neon = zip("neon");
         assertFalse(Files.exists(dir.resolve("resourcepack/Ironroost-Arsenal-pack.zip")));
         assertTrue(modern.get("pack.mcmeta").contains("Ironroost-Arsenal | Field Operations"), modern.get("pack.mcmeta"));
-        assertTrue(laser.get("pack.mcmeta").contains("Ironroost-Arsenal | Prism Array"), laser.get("pack.mcmeta"));
-        for (Map<String, String> files : List.of(modern, laser)) {
+        assertTrue(neon.get("pack.mcmeta").contains("Neon"), neon.get("pack.mcmeta"));
+        for (Map<String, String> files : List.of(modern, neon)) {
             assertTrue(files.containsKey("assets/ironroost/lang/en_us.json"));
             assertTrue(files.containsKey("assets/ironroost/lang/zh_tw.json"));
         }
-        assertNotEquals(modern.get("assets/ironroost/lang/en_us.json"), laser.get("assets/ironroost/lang/en_us.json"));
+        assertNotEquals(modern.get("assets/ironroost/lang/en_us.json"), neon.get("assets/ironroost/lang/en_us.json"));
         assertEquals("Ironroost-Arsenal-pack-modern.zip", pack.zipFile().getFileName().toString());
         assertEquals(List.of(), problems());
     }
 
     @Test
     void theThemeIsTheStyleSent() throws IOException {
-        GunPackService pack = start("delivery: url", "url: " + URL, "theme: Laser");
-        assertEquals("Ironroost-Arsenal-pack-laser.zip", pack.zipFile().getFileName().toString());
+        neon();
+        GunPackService pack = start("delivery: url", "url: " + URL, "theme: Neon");
+        assertEquals("Ironroost-Arsenal-pack-neon.zip", pack.zipFile().getFileName().toString());
         assertArrayEquals(Files.readAllBytes(pack.zipFile()), pack.built().bytes());
         assertTrue(pack.sending());
         assertTrue(Files.exists(dir.resolve("resourcepack/Ironroost-Arsenal-pack-modern.zip")));
@@ -92,15 +100,16 @@ class PackStylesTest {
 
     @Test
     void anUnknownThemeIsReportedAndNothingIsSent() throws IOException {
+        neon();
         GunPackService pack = start("delivery: url", "url: " + URL, "theme: nope", "send-delay-ticks: 0");
         assertTrue(problems().stream().anyMatch(p -> p.contains("resource-pack.theme") && p.contains("nope")
-                && p.contains("modern, laser")), problems().toString());
+                && p.contains("modern") && p.contains("neon")), problems().toString());
         assertFalse(pack.sending());
         Mocks.TestPlayer ann = PackWorld.join(w, "Ann", "play.example.com");
         w.ticks(5);
         assertEquals(List.of(), PackWorld.sent(ann));
         assertTrue(Files.exists(dir.resolve("resourcepack/Ironroost-Arsenal-pack-modern.zip")));
-        assertTrue(Files.exists(dir.resolve("resourcepack/Ironroost-Arsenal-pack-laser.zip")));
+        assertTrue(Files.exists(dir.resolve("resourcepack/Ironroost-Arsenal-pack-neon.zip")));
     }
 
     @Test
@@ -116,7 +125,8 @@ class PackStylesTest {
         put("styles/retro/assets/ironroost/lang/en_us.json", "{\"ironroost.gun-types.rifle.name\": \"Old\"}");
         put("overrides/assets/ironroost/from-modern.txt", "modern's override");
         put("overrides-retro/assets/ironroost/from-retro.txt", "retro's override");
-        put("overrides-laser/assets/ironroost/from-laser.txt", "laser's override");
+        neon();
+        put("overrides-neon/assets/ironroost/from-neon.txt", "neon's override");
         GunPackService pack = start("delivery: none", "theme: retro");
         Map<String, String> retro = zip("retro");
         Map<String, String> modern = zip("modern");
@@ -124,7 +134,7 @@ class PackStylesTest {
         assertEquals(modern.get("assets/ironroost/lang/zh_tw.json"), retro.get("assets/ironroost/lang/zh_tw.json"));
         assertEquals("modern's override", retro.get("assets/ironroost/from-modern.txt"));
         assertEquals("retro's override", retro.get("assets/ironroost/from-retro.txt"));
-        assertFalse(retro.containsKey("assets/ironroost/from-laser.txt"));
+        assertFalse(retro.containsKey("assets/ironroost/from-neon.txt"));
         assertFalse(modern.containsKey("assets/ironroost/from-retro.txt"));
         assertFalse(retro.containsKey("style.yml"));
         assertTrue(retro.get("pack.mcmeta").contains("\"Retro \\\"Pack\\\"\""), retro.get("pack.mcmeta"));
@@ -147,14 +157,14 @@ class PackStylesTest {
     @Test
     void badNamesBundledNamesAndCirclesAreWarnedAbout() throws IOException {
         put("styles/My Style/style.yml", "title: x\n");
-        put("styles/laser/style.yml", "title: x\n");
+        put("styles/modern/style.yml", "title: x\n");
         put("styles/one/style.yml", "based-on: two\n");
         put("styles/two/style.yml", "based-on: one\n");
         put("styles/lost/style.yml", "based-on: nowhere\n");
         start("delivery: none");
         List<String> about = problems();
         assertTrue(about.stream().anyMatch(p -> p.contains("My Style") && p.contains("lower case")), about.toString());
-        assertTrue(about.stream().anyMatch(p -> p.contains("styles/laser") && p.contains("bundled")), about.toString());
+        assertTrue(about.stream().anyMatch(p -> p.contains("styles/modern") && p.contains("bundled")), about.toString());
         assertTrue(about.stream().anyMatch(p -> p.contains("leads back")), about.toString());
         assertTrue(about.stream().anyMatch(p -> p.contains("'nowhere' is not a style")), about.toString());
         assertTrue(Files.exists(dir.resolve("resourcepack/Ironroost-Arsenal-pack-one.zip")));
@@ -163,13 +173,14 @@ class PackStylesTest {
 
     @Test
     void rebuildWritesEveryStyle() throws IOException {
+        neon();
         GunPackService pack = start("delivery: none");
         assertFalse(pack.rebuild().changed());
         String sent = pack.built().sha1Hex();
-        put("overrides-laser/assets/ironroost/added.txt", "new");
+        put("overrides-neon/assets/ironroost/added.txt", "new");
         Files.delete(dir.resolve("resourcepack/Ironroost-Arsenal-pack-modern.zip"));
         assertTrue(pack.rebuild().changed());
-        assertEquals("new", zip("laser").get("assets/ironroost/added.txt"));
+        assertEquals("new", zip("neon").get("assets/ironroost/added.txt"));
         assertTrue(Files.exists(dir.resolve("resourcepack/Ironroost-Arsenal-pack-modern.zip")));
         assertEquals(sent, pack.built().sha1Hex(), "the style in use did not change");
     }

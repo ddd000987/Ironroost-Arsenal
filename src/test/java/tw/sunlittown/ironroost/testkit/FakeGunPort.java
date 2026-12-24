@@ -638,8 +638,9 @@ public final class FakeGunPort implements GunPort {
     }
 
     @Override
-    public void showBullet(long id, org.bukkit.World world, org.bukkit.util.Vector at, String item) {
-        bulletEvents.add("show " + id + " " + item);
+    public void showBullet(long id, org.bukkit.World world, org.bukkit.util.Vector at, org.bukkit.util.Vector motion,
+                           String item, tw.sunlittown.turrets.platform.ProjectileLook look) {
+        bulletEvents.add("show " + id + " " + item + (look == null ? "" : " as " + look));
     }
 
     @Override

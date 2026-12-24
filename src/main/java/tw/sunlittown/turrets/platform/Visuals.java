@@ -11,8 +11,31 @@ import java.util.UUID;
 /** Things players only look at: flying shells, blasts, damage numbers and the turning turret heads. */
 public interface Visuals {
 
-    /** How a siege shell looks in flight. item "NONE" = no item, only the trail. */
-    record ShellStyle(String item, String itemModel, float scale, String trailParticle) {
+    /**
+     * How a shell or missile looks in flight. item "NONE" = no item, only the trail. {@code look} is the bundled
+     * projectile it is, which a resource pack may give a model; null for an item the server's files chose.
+     */
+    record ShellStyle(String item, String itemModel, ProjectileLook look, float scale, String trailParticle) {
+    }
+
+    /** A projectile that is shown while something else moves it. */
+    interface Shown {
+        Shown NOTHING = new Shown() {
+            public void move(Location to) {
+            }
+
+            public void remove() {
+            }
+        };
+
+        void move(Location to);
+
+        void remove();
+    }
+
+    /** Shows a projectile that flies along {@code motion}, until it is removed. The trail is up to whoever moves it. */
+    default Shown show(Location at, org.bukkit.util.Vector motion, ShellStyle style) {
+        return Shown.NOTHING;
     }
 
     /**

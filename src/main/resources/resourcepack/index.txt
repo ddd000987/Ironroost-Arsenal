@@ -89,6 +89,12 @@ assets/ironroost/models/item/gun/sniper_raised.json
 assets/ironroost/models/item/gun/sniper_reload.json
 assets/ironroost/models/item/gun/sniper_sprint.json
 assets/ironroost/models/item/gun/stim.json
+assets/ironroost/models/item/projectile/airstrike.json
+assets/ironroost/models/item/projectile/missile.json
+assets/ironroost/models/item/projectile/mortar.json
+assets/ironroost/models/item/projectile/rapid.json
+assets/ironroost/models/item/projectile/rocket.json
+assets/ironroost/models/item/projectile/siege.json
 assets/ironroost/models/item/turret/healing.json
 assets/ironroost/models/item/turret/healing_base.json
 assets/ironroost/models/item/turret/healing_shell.json
@@ -233,6 +239,12 @@ assets/ironroost/textures/item/menu/upgrade.png
 assets/ironroost/textures/item/menu/upgrade_denied.png
 assets/ironroost/textures/item/menu/upgrade_max.png
 assets/ironroost/textures/item/menu/withdraw.png
+assets/ironroost/textures/item/projectile/airstrike.png
+assets/ironroost/textures/item/projectile/missile.png
+assets/ironroost/textures/item/projectile/mortar.png
+assets/ironroost/textures/item/projectile/rapid.png
+assets/ironroost/textures/item/projectile/rocket.png
+assets/ironroost/textures/item/projectile/siege.png
 assets/ironroost/textures/item/turret/healing.png
 assets/ironroost/textures/item/turret/machine_gun.png
 assets/ironroost/textures/item/turret/rapid.png
@@ -274,6 +286,9 @@ assets/minecraft/items/air.json
 assets/minecraft/items/blue_ice.json
 assets/minecraft/items/crossbow.json
 assets/minecraft/items/dispenser.json
+assets/minecraft/items/fire_charge.json
 assets/minecraft/items/golden_apple.json
+assets/minecraft/items/lightning_rod.json
 assets/minecraft/items/player_head.json
+assets/minecraft/items/tnt.json
 pack.png

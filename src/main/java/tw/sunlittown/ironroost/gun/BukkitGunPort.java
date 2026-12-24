@@ -14,6 +14,8 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.components.CustomModelDataComponent;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
+import tw.sunlittown.turrets.platform.ProjectileDisplay;
+import tw.sunlittown.turrets.platform.ProjectileLook;
 
 import java.util.List;
 import java.util.Locale;
@@ -422,7 +424,7 @@ public final class BukkitGunPort implements GunPort {
     // ------------------------------------------------------------------ shooting (G02)
 
     private final BulletTracer tracer = new BulletTracer();
-    private final java.util.Map<Long, org.bukkit.entity.ItemDisplay> bullets = new java.util.HashMap<>();
+    private final java.util.Map<Long, ProjectileDisplay> bullets = new java.util.HashMap<>();
 
     @Override
     public tw.sunlittown.ironroost.gun.projectile.BulletWorld bulletWorld() {
@@ -492,31 +494,26 @@ public final class BukkitGunPort implements GunPort {
     }
 
     @Override
-    public void showBullet(long id, org.bukkit.World world, org.bukkit.util.Vector at, String item) {
+    public void showBullet(long id, org.bukkit.World world, org.bukkit.util.Vector at, org.bukkit.util.Vector motion,
+                           String item, ProjectileLook look) {
         Material m = Material.matchMaterial(item == null ? "" : item);
         if (world == null || m == null || !m.isItem()) {
             return;
         }
-        org.bukkit.entity.ItemDisplay d = world.spawn(at.toLocation(world), org.bukkit.entity.ItemDisplay.class, n -> {
-            n.setPersistent(false);
-            n.setItemStack(new ItemStack(m));
-            n.setTeleportDuration(1);
-            n.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
-        });
-        bullets.put(id, d);
+        bullets.put(id, ProjectileDisplay.show(at.toLocation(world), motion, new ItemStack(m), look, look == null ? 1 : look.scale()));
     }
 
     @Override
     public void moveBullet(long id, org.bukkit.util.Vector to) {
-        org.bukkit.entity.ItemDisplay d = bullets.get(id);
-        if (d != null && d.isValid()) {
-            d.teleport(to.toLocation(d.getWorld()));
+        ProjectileDisplay d = bullets.get(id);
+        if (d != null) {
+            d.move(to.toLocation(d.entity().getWorld()));
         }
     }
 
     @Override
     public void hideBullet(long id) {
-        org.bukkit.entity.ItemDisplay d = bullets.remove(id);
+        ProjectileDisplay d = bullets.remove(id);
         if (d != null) {
             d.remove();
         }
@@ -529,13 +526,7 @@ public final class BukkitGunPort implements GunPort {
         }
         ItemStack one = item.clone();
         one.setAmount(1);
-        org.bukkit.entity.ItemDisplay d = world.spawn(at.toLocation(world), org.bukkit.entity.ItemDisplay.class, n -> {
-            n.setPersistent(false);
-            n.setItemStack(one);
-            n.setTeleportDuration(1);
-            n.setItemDisplayTransform(org.bukkit.entity.ItemDisplay.ItemDisplayTransform.GROUND);
-        });
-        bullets.put(id, d);
+        bullets.put(id, ProjectileDisplay.thrown(at.toLocation(world), one));
     }
 
     // ------------------------------------------------------------------ explosions and throwing (G05)

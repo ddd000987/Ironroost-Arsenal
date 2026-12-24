@@ -227,6 +227,7 @@ class G07WeaponsTest {
         assertTrue(b.w.platform.visuals.sounds.stream().anyMatch(s -> s.contains("goat_horn")), "the call");
         b.ticks(40);
         assertEquals(6, b.guns().explosions().flying().size(), "the first wave: 6 bombs on their way");
+        assertEquals(6, b.w.port().bulletEvents.stream().filter(e -> e.endsWith(" tnt as AIRSTRIKE")).count(), "a pack can give them a model");
         for (var e : b.guns().explosions().flying()) {
             assertTrue(e.position().getY() > 100, "they start 40 blocks above the marker: " + e.position());
         }

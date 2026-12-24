@@ -119,8 +119,12 @@ public interface GunPort {
     default void wearArmor(org.bukkit.entity.LivingEntity target, String slot, int amount, double roll) {
     }
 
-    /** Shows a flying bullet as an item ({@code shoot.projectile.look: item}). */
-    default void showBullet(long id, org.bukkit.World world, org.bukkit.util.Vector at, String item) {
+    /**
+     * Shows a flying bullet as an item ({@code shoot.projectile.look: item}). {@code look} is the bundled projectile it
+     * is, which a resource pack may give a model; null for any other item.
+     */
+    default void showBullet(long id, org.bukkit.World world, org.bukkit.util.Vector at, org.bukkit.util.Vector motion,
+                            String item, tw.sunlittown.turrets.platform.ProjectileLook look) {
     }
 
     /** Moves the item showing a bullet. */

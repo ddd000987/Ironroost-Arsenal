@@ -2,6 +2,7 @@ package tw.sunlittown.ironroost.drone.weapon;
 
 import org.bukkit.Location;
 import org.bukkit.entity.LivingEntity;
+import tw.sunlittown.turrets.platform.ProjectileLook;
 
 /**
  * The mortar drone ({@code mortar}): lobbed shells that explode where they come down, which is where the target stood
@@ -51,7 +52,7 @@ public final class MortarWeapon implements DroneWeapon {
         private int tick;
 
         Shell(DroneShot shot, LivingEntity target) {
-            super(shot, ID, target, true);
+            super(shot, ID, target, true, ProjectileLook.MORTAR, 0.4);
             from = shot.muzzle();
             to = target.getLocation().add(0, ABOVE_FLOOR, 0);
             double distance = Math.hypot(to.getX() - from.getX(), to.getZ() - from.getZ());

@@ -10,7 +10,6 @@ import tw.sunlittown.ironroost.gun.ModelMode;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -34,16 +33,9 @@ class InventoryArtTest {
     }
 
     @Test
-    void bothEditionsHaveIndependentMediaAndMatchingBindings() {
-        var modern = files("modern", ModelMode.CUSTOM_MODEL_DATA);
-        var laser = files("laser", ModelMode.CUSTOM_MODEL_DATA);
-        assertEquals(modern.keySet(), laser.keySet());
-        for (String name : modern.keySet()) {
-            if (name.endsWith(".ogg") || name.endsWith(".png")) {
-                assertFalse(Arrays.equals(modern.get(name), laser.get(name)), name);
-            }
-        }
-        for (var pack : List.of(modern, laser, files("arcane", ModelMode.CUSTOM_MODEL_DATA))) {
+    void everyStyleShowsEveryPieceOfInventoryArt() {
+        for (String style : PackStyle.bundled(InventoryArtTest.class.getClassLoader()::getResourceAsStream).keySet()) {
+            var pack = files(style, ModelMode.CUSTOM_MODEL_DATA);
             assertNotNull(pack.get("pack.png"));
             for (InventoryArt art : InventoryArt.values()) {
                 String path = "assets/minecraft/items/" + art.material + ".json";
@@ -62,7 +54,7 @@ class InventoryArtTest {
 
     @Test
     void markedEquipmentUsesTheSameKeyInBothModes() {
-        var pack = files("laser", ModelMode.ITEM_MODEL);
+        var pack = files("modern", ModelMode.ITEM_MODEL);
         for (InventoryArt art : InventoryArt.values()) {
             var meta = mock(ItemMeta.class);
             var cmd = mock(CustomModelDataComponent.class);
@@ -83,7 +75,7 @@ class InventoryArtTest {
 
     @Test
     void bundledDronesShowTheirModelOnAPlainPlayerHead() {
-        var pack = files("laser", ModelMode.ITEM_MODEL);
+        var pack = files("modern", ModelMode.ITEM_MODEL);
         var heads = new String(files("modern", ModelMode.CUSTOM_MODEL_DATA).get("assets/minecraft/items/player_head.json"),
                 StandardCharsets.UTF_8);
         for (String id : List.of("faf_missile", "healing", "laser", "machine_gun", "mortar", "shield_generator")) {

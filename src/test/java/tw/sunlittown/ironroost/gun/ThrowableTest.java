@@ -220,6 +220,7 @@ class ThrowableTest {
         assertTrue(hits.get(1).amount() > 0 && hits.get(1).amount() <= 30, "explosion.damage x exposure");
         assertSame(b.ann.player, hits.get(1).attacker());
         assertEquals("rocket-launcher", b.blasts().getLast().gunType());
+        assertTrue(b.w.port().bulletEvents.stream().anyMatch(e -> e.endsWith(" lightning_rod as ROCKET")), "a pack can give it a model");
         b.ticks(25);
         b.pull();
         assertEquals(0, b.guns().explosions().flying().size(), "an empty launcher fires nothing");

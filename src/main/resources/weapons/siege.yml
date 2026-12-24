@@ -73,6 +73,7 @@ siege:
   # The block-breaking explosion also hurts nearby turrets (there is one only with break-blocks or set-fire on)
   damage-turrets: false
   # What the flying bomb looks like. item NONE = only the trail particles
+  # The resource pack gives the siege turret's FIRE_CHARGE a model of its own; another item or item-model is shown as it is
   shell:
     item: FIRE_CHARGE
     item-model: ""

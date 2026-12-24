@@ -6,6 +6,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
+import tw.sunlittown.turrets.platform.ProjectileLook;
+
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
@@ -177,6 +179,10 @@ class AssetCreditsTest {
             onBlueIce.put("ironroost:turret/" + id + "_shell", "ironroost:item/turret/" + id + "_shell");
         }
         expectedByItem.put("blue_ice", onBlueIce);
+        for (ProjectileLook look : ProjectileLook.values()) {
+            expectedByItem.computeIfAbsent(look.item(), item -> new LinkedHashMap<>())
+                    .put(look.mark(), look.mark().replace("ironroost:", "ironroost:item/"));
+        }
         expectedByItem.put("dispenser", Map.of("ironroost:turret/siege", "ironroost:item/turret/siege"));
 
         Map<String, String> expectedDrones = new LinkedHashMap<>();
@@ -236,7 +242,7 @@ class AssetCreditsTest {
             allMapped.putAll(actualCases);
         }
 
-        assertEquals(24, allMapped.size(), "expected 5 turret, 5 turret base, 5 turret shell, 3 barrel and 6 drone custom_model_data keys");
+        assertEquals(30, allMapped.size(), "expected 5 turret, 5 turret base, 5 turret shell, 3 barrel, 6 projectile and 6 drone custom_model_data keys");
         for (String id : TURRET_IDS) {
             assertUnitModelAndTexture("turret", id);
         }
@@ -247,7 +253,7 @@ class AssetCreditsTest {
 
     @Test
     void theAssetGeneratorIsInTheRepository() {
-        assertTrue(Files.isRegularFile(Path.of("build-support/gun-assets/generate.py")),
+        assertTrue(Files.isRegularFile(Path.of("build-support/gun-assets/editions.py")),
                 "CREDITS.md says the models and textures come from this script");
     }
 

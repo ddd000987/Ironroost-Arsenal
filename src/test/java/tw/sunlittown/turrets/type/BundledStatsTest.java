@@ -32,7 +32,8 @@ class BundledStatsTest {
             }
             sb.append(ty.id()).append("|fx|").append(ty.effects()).append('|').append(ty.damageType()).append('|')
                     .append(sorted(ty.targeting())).append('|').append(ty.muzzleHeight()).append('\n');
-            sb.append(ty.id()).append("|rules|").append(t.core.siege().rules(ty).toString().replace("direct=false, muzzleParticle=NONE, ", "")).append('|').append(t.core.slowness().rules(ty))
+            sb.append(ty.id()).append("|rules|").append(t.core.siege().rules(ty).toString().replace("direct=false, muzzleParticle=NONE, ", "")
+                    .replaceAll("look=\\w+, ", "")).append('|').append(t.core.slowness().rules(ty))
                     .append('|').append(t.core.healing().rules(ty)).append('\n');
             sb.append(ty.id()).append("|ammo|").append(t.core.ammo().rules(ty)).append('\n');
         }

@@ -3,6 +3,7 @@ package tw.sunlittown.ironroost.drone.weapon;
 import org.bukkit.Location;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import tw.sunlittown.turrets.platform.ProjectileLook;
 
 import java.util.List;
 
@@ -13,6 +14,39 @@ class BlastProjectileTest {
 
     static List<DroneWeapon> weapons() {
         return List.of(new MortarWeapon(), new HomingMissileWeapon());
+    }
+
+    @ParameterizedTest
+    @MethodSource("weapons")
+    void itIsSeenFlyingUntilItIsOver(DroneWeapon weapon) {
+        FakeShot shot = new FakeShot();
+        shot.target(10, 64, 0);
+        weapon.fire(shot);
+        assertTrue(shot.visuals.seen.isEmpty(), "shown from its first tick on");
+        List<Location> way = shot.fly(200);
+        assertEquals(1, shot.visuals.seen.size());
+        var seen = shot.visuals.seen.getFirst();
+        assertEquals(way.subList(0, way.size() - 1), seen.way, "it goes where the projectile goes");
+        assertEquals(weapon instanceof MortarWeapon ? ProjectileLook.MORTAR : ProjectileLook.MISSILE, seen.style.look());
+        assertFalse(seen.gone);
+        shot.launched.getFirst().gone();
+        assertTrue(seen.gone);
+        shot.launched.getFirst().gone(); // a second time does nothing
+    }
+
+    @ParameterizedTest
+    @MethodSource("weapons")
+    void theServersFilesCanChangeWhatIsSeen(DroneWeapon weapon) {
+        FakeShot shot = new FakeShot();
+        shot.settings.set(weapon.id() + ".shell.item", "SNOWBALL");
+        shot.settings.set(weapon.id() + ".shell.scale", 0.9);
+        shot.target(10, 64, 0);
+        weapon.fire(shot);
+        shot.fly(200);
+        var style = shot.visuals.seen.getFirst().style;
+        assertEquals("SNOWBALL", style.item());
+        assertNull(style.look(), "the pack's model is for the bundled item only");
+        assertEquals(0.9f, style.scale());
     }
 
     @ParameterizedTest

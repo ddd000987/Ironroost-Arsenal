@@ -65,7 +65,7 @@ class PackContractTest {
         List<String> keys = keys(yml("en_us"));
         assertEquals(keys, keys(yml("zh_tw")));
         Map<String, PackStyle> styles = PackStyle.bundled(JAR);
-        assertEquals(List.of("modern", "laser", "arcane"), List.copyOf(styles.keySet()));
+        assertTrue(styles.containsKey(PackStyle.DEFAULT), styles.keySet().toString());
         for (PackStyle style : styles.values()) {
             Map<String, byte[]> files = PackBuilder.builtIn(JAR, style);
             for (String code : List.of("en_us", "zh_tw")) {

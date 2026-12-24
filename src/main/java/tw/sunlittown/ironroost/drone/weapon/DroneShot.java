@@ -46,7 +46,7 @@ public interface DroneShot {
 
     /**
      * Where a projectile is seen on its way: it leaves the drone's visible front and joins its real path, which starts
-     * at {@link #muzzle}, within a few steps. For particles only.
+     * at {@link #muzzle}, within a few steps. Only for what players see.
      */
     default Location seenAt(Location at, int step) {
         return at;
@@ -129,5 +129,9 @@ public interface DroneShot {
 
         /** Where it is now (for limits and messages). */
         Location location();
+
+        /** It is out of the air, however it ended: whatever showed it goes. */
+        default void gone() {
+        }
     }
 }

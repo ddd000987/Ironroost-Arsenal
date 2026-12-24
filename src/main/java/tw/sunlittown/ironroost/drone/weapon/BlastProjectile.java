@@ -2,11 +2,14 @@ package tw.sunlittown.ironroost.drone.weapon;
 
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 import tw.sunlittown.ironroost.combat.Impact;
+import tw.sunlittown.turrets.platform.ProjectileLook;
+import tw.sunlittown.turrets.platform.Visuals;
 
 import java.util.UUID;
 
@@ -32,9 +35,13 @@ abstract class BlastProjectile implements DroneShot.Projectile {
     private final int maxTicks;
     private final String trail;
     private final Impact impact = new Impact(0);
+    private final Visuals.ShellStyle style;
+    /** What players see flying; null until its first tick. */
+    private Visuals.Shown shown;
     private int age;
 
-    protected BlastProjectile(DroneShot shot, String behavior, LivingEntity target, boolean hurts) {
+    /** {@code look}: what it looks like unless the weapon's {@code shell} section says otherwise, {@code scale} its size. */
+    protected BlastProjectile(DroneShot shot, String behavior, LivingEntity target, boolean hurts, ProjectileLook look, double scale) {
         this.shot = shot;
         this.behavior = behavior;
         this.target = target;
@@ -46,6 +53,11 @@ abstract class BlastProjectile implements DroneShot.Projectile {
         this.maxTicks = (int) setting(shot, behavior, "max-flight-ticks", 120, 1, 1200);
         String particle = shot.section(behavior).getString("trail-particle", "SMOKE");
         this.trail = particle == null || particle.isBlank() || particle.trim().equalsIgnoreCase("NONE") ? null : particle.trim();
+        ConfigurationSection shell = shot.section(behavior).getConfigurationSection("shell");
+        String item = shell == null ? look.item() : shell.getString("item", look.item());
+        String model = shell == null ? "" : shell.getString("item-model", "");
+        double size = shell == null ? scale : shell.getDouble("scale", scale);
+        this.style = new Visuals.ShellStyle(item, model, look.unlessChanged(item, model), (float) Math.max(0.05, Math.min(4, size)), "NONE");
     }
 
     /** A number of the weapon ({@link DroneShot#number}), kept within what makes sense; {@code fallback} if it isn't a number. */
@@ -74,15 +86,30 @@ abstract class BlastProjectile implements DroneShot.Projectile {
         if (met != null) {
             return explode(met);
         }
+        Vector motion = to.toVector().subtract(at.toVector());
         at = to;
         age++;
         if (arrives || age >= maxTicks) {
             return explode(at);
         }
+        Location seen = shot.seenAt(at, age);
+        if (shown == null) {
+            shown = shot.visuals().show(seen, motion, style);
+        } else {
+            shown.move(seen);
+        }
         if (trail != null) {
-            shot.visuals().particle(shot.seenAt(at, age), trail, 1, 0.02);
+            shot.visuals().particle(seen, trail, 1, 0.02);
         }
         return false;
+    }
+
+    @Override
+    public void gone() {
+        if (shown != null) {
+            shown.remove();
+            shown = null;
+        }
     }
 
     /** Explodes at a point, once. Always true: it is over. */

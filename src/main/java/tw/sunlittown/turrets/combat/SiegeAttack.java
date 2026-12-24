@@ -8,6 +8,7 @@ import tw.sunlittown.ironroost.combat.Impact;
 import tw.sunlittown.ironroost.target.Categorizer;
 import tw.sunlittown.ironroost.target.Friends;
 import tw.sunlittown.turrets.config.Merge;
+import tw.sunlittown.turrets.platform.ProjectileLook;
 import tw.sunlittown.turrets.platform.Visuals;
 import tw.sunlittown.turrets.platform.WorldBridge;
 import tw.sunlittown.turrets.type.LevelStats;
@@ -75,7 +76,7 @@ public final class SiegeAttack implements AttackBehavior {
         Map<String, Rules> m = new HashMap<>();
         for (TurretType t : types) {
             if (ID.equals(t.attack())) {
-                m.put(t.id(), read(t.section() == null ? null : t.section().getConfigurationSection("siege"),
+                m.put(t.id(), read(t.id(), t.section() == null ? null : t.section().getConfigurationSection("siege"),
                         problems, "turrets/" + t.id() + ".siege"));
             }
         }
@@ -84,10 +85,10 @@ public final class SiegeAttack implements AttackBehavior {
 
     public Rules rules(TurretType type) {
         Rules r = rules.get(type.id());
-        return r != null ? r : read(null, new java.util.ArrayList<>(), "");
+        return r != null ? r : read(type.id(), null, new java.util.ArrayList<>(), "");
     }
 
-    static Rules read(ConfigurationSection s, List<String> problems, String where) {
+    static Rules read(String turretId, ConfigurationSection s, List<String> problems, String where) {
         if (s == null) {
             s = new MemoryConfiguration();
         }
@@ -105,6 +106,8 @@ public final class SiegeAttack implements AttackBehavior {
         if (blast == null) {
             blast = new MemoryConfiguration();
         }
+        String item = shell.getString("item", "FIRE_CHARGE");
+        String itemModel = blankToNull(shell.getString("item-model", ""));
         return new Rules(
                 Merge.choice(s, "splash-hits", Splash.VALID_TARGETS, problems, where),
                 Friends.Who.read(s.getConfigurationSection("friends"), Friends.Who.DEFAULT),
@@ -117,7 +120,7 @@ public final class SiegeAttack implements AttackBehavior {
                 (float) Merge.clamp(s, "block-power", 2, 0.1, 8, problems, where),
                 s.getBoolean("set-fire", false),
                 s.getBoolean("damage-turrets", false),
-                new Visuals.ShellStyle(shell.getString("item", "FIRE_CHARGE"), blankToNull(shell.getString("item-model", "")),
+                new Visuals.ShellStyle(item, itemModel, ProjectileLook.ofTurret(turretId, item, itemModel),
                         (float) Merge.clamp(shell, "scale", 0.6, 0.05, 4, problems, where + ".shell"),
                         shell.getString("trail-particle", "SMOKE")),
                 new Visuals.BlastStyle(blast.getString("particle", "EXPLOSION"),

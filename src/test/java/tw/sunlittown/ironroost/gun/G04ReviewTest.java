@@ -108,6 +108,7 @@ class G04ReviewTest {
             if (List.of("assets/minecraft/items/crossbow.json", "assets/minecraft/items/dispenser.json",
                     "assets/minecraft/items/golden_apple.json", "assets/minecraft/items/blue_ice.json",
                     "assets/minecraft/items/air.json", "assets/minecraft/items/player_head.json",
+                    "assets/minecraft/items/lightning_rod.json", "assets/minecraft/items/tnt.json",
                     "assets/minecraft/items/bundle.json", "assets/minecraft/items/green_bundle.json").contains(path)) {
                 continue;
             }
@@ -139,8 +140,8 @@ class G04ReviewTest {
             assertEquals("minecraft:item/" + base, plain, "players without the pack see the plain " + base);
             for (JsonElement c : cases) {
                 String when = c.getAsJsonObject().get("when").getAsString();
-                if (when.startsWith("ironroost:gear/")) {
-                    continue; // an ammo item on the same base item as a gun
+                if (when.startsWith("ironroost:gear/") || when.startsWith("ironroost:projectile/")) {
+                    continue; // an ammo item or a projectile on the same base item as a gun
                 }
                 JsonObject chosen = c.getAsJsonObject().getAsJsonObject("model");
                 if (chosen.get("type").getAsString().equals("minecraft:select")) {

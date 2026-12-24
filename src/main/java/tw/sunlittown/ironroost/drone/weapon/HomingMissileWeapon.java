@@ -5,6 +5,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
 import tw.sunlittown.ironroost.drone.Worlds;
 import tw.sunlittown.ironroost.target.Aim;
+import tw.sunlittown.turrets.platform.ProjectileLook;
 
 /** The missile drone ({@code homing_missile}): a missile that follows its target, and never anybody else, and explodes. */
 public final class HomingMissileWeapon implements DroneWeapon {
@@ -50,7 +51,7 @@ public final class HomingMissileWeapon implements DroneWeapon {
         private Vector heading;
 
         Missile(DroneShot shot, LivingEntity target) {
-            super(shot, ID, target, shot.section(ID).getBoolean("blast-hurts", true));
+            super(shot, ID, target, shot.section(ID).getBoolean("blast-hurts", true), ProjectileLook.MISSILE, 0.6);
             speed = setting(shot, ID, "speed", 0.8, 0.05, 4);
             turn = Math.toRadians(setting(shot, ID, "turn-degrees", 25, 5, 180));
             closeIn = Math.min(MOST_CLOSE_IN, 2 * speed / turn);

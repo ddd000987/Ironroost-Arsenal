@@ -60,6 +60,35 @@ public final class FakeVisuals implements Visuals {
         lobs.add(new Lob(from, to, flightTicks, arcHeight, style, onLand));
     }
 
+    /** A projectile shown in the air: where it was put, one place a move, and whether it is gone. */
+    public static final class Seen implements Shown {
+        public final ShellStyle style;
+        public final List<Location> way = new ArrayList<>();
+        public boolean gone;
+
+        Seen(Location at, ShellStyle style) {
+            this.style = style;
+            way.add(at.clone());
+        }
+
+        public void move(Location to) {
+            way.add(to.clone());
+        }
+
+        public void remove() {
+            gone = true;
+        }
+    }
+
+    public final List<Seen> seen = new ArrayList<>();
+
+    @Override
+    public Shown show(Location at, org.bukkit.util.Vector motion, ShellStyle style) {
+        Seen s = new Seen(at, style);
+        seen.add(s);
+        return s;
+    }
+
     public void blast(Location at, double radius, BlastStyle style) {
         blasts.add(new Blast(at, radius));
         blastStyles.add(style);

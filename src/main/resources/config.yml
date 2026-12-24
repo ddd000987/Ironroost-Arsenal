@@ -275,13 +275,13 @@ guns:
   resource-pack:
     enabled: true
     # Every start, reload and /ars gun pack rebuild writes each style as its own zip,
-    # plugins/Ironroost-Arsenal/resourcepack/Ironroost-Arsenal-pack-<style>.zip. The bundled styles are modern, laser and arcane. Add your
+    # plugins/Ironroost-Arsenal/resourcepack/Ironroost-Arsenal-pack-<style>.zip. The bundled style is modern. Add your
     # own as a folder plugins/Ironroost-Arsenal/resourcepack/styles/<id>/ (id: lower case letters, digits, _ and -) holding
     # pack files and a style.yml:
     #   title: "My pack"
     #   based-on: modern     # fills in what the folder lacks; leave out for a style that has everything itself
     # Files in plugins/Ironroost-Arsenal/resourcepack/overrides/ replace those of modern with the same path (or add new
-    # ones); overrides-laser/ and overrides-<id>/ do the same for the other styles.
+    # ones); overrides-<id>/ does the same for the other styles.
     # A pack's names and lore (assets/ironroost/lang/*.json) replace the texts of lang/ for that player, in the
     # language of their game. A name you set in a type, gun or ammo file (display-name, lore) stays as written.
     #

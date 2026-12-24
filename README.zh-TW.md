@@ -622,13 +622,13 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 如果使用 `delivery: none` 且把資源包合併進伺服器資源包，請將 `guns.resource-pack.assume-loaded` 設為 `true`，讓 Ironroost-Arsenal 把所有人視為已載入
 （即時彈藥耐久條，以及 `sounds: per-player` 下的資源包音效）。伺服器自動發送時，可搭配 `required: false` 和 `sounds: per-player`，依實際載入結果分流。
 
-**風格。** 資源包有不同風格，外觀、音效和文字都不一樣，武器的效果完全相同。`modern` 是現代軍武，`laser` 是未來能量
-武器，`arcane` 是魔法法杖、魔晶和使魔。伺服器會為每種風格各產生一個 zip：`plugins/Ironroost-Arsenal/resourcepack/Ironroost-Arsenal-pack-<風格>.zip`，每次開服和
+**風格。** 資源包的風格決定外觀、音效和文字，武器的效果完全相同。內建的 `modern` 是現代軍武，你也可以加自己的風格。
+伺服器會為每種風格各產生一個 zip：`plugins/Ironroost-Arsenal/resourcepack/Ironroost-Arsenal-pack-<風格>.zip`，每次開服和
 `/ars reload` 都會重新產生，每次發版也會附上。每個玩家可以各自裝喜歡的風格。
 
 **名稱由資源包決定。** 伺服器本身只用中性的名稱，例如「連射武器」「標準彈藥」。資源包會換掉武器、彈藥、砲塔和無人機的
 名稱與說明，選單、訊息和物品上都會變，並跟著每個玩家的 Minecraft 語言（內建英文和繁體中文）：同一個物品，裝 `modern`
-會看到「突擊步槍」，裝 `laser` 會看到「脈衝步槍」。中性文字可以在 `lang/` 改。你在武器、砲塔、無人機或彈藥檔案裡設的 `display-name` 和
+會看到「突擊步槍」，裝別的風格會看到別的名稱。中性文字可以在 `lang/` 改。你在武器、砲塔、無人機或彈藥檔案裡設的 `display-name` 和
 `lore`，不管裝什麼資源包都照你寫的顯示。變數和其他只能用純文字的插件拿到的是中性名稱。
 
 **選單**也會換成該風格的背景和按鈕圖案。沒裝資源包的玩家看到同樣的排法，按鈕是一般物品。你在 `menus.yml` 換過物品的
@@ -656,7 +656,7 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 | `self-host` | Ironroost-Arsenal 用一個小網頁伺服器在 `self-host.port`（8163）提供 zip；要開放這個連接埠，在 Velocity 或 BungeeCord 後面要填 `public-address` |
 
 放進 `plugins/Ironroost-Arsenal/resourcepack/overrides/` 的檔案會取代 `modern` 裡相同路徑的檔案，或加入新檔案；其他風格用
-`overrides-laser/`、`overrides-<風格>/`。`/ars gun pack status`
+`overrides-<風格>/`。`/ars gun pack status`
 顯示 zip、它的 SHA-1，以及 Ironroost-Arsenal 有送包時每個玩家有沒有載入；`/ars gun pack rebuild` 重新產生（內容有變就送新的）。
 
 **瞄準姿勢**（`guns.aim-pose`，預設開）。開鏡時，別人（和你自己按 F5）會看到你像拿著上膛的十字弓一樣，雙手把槍舉在

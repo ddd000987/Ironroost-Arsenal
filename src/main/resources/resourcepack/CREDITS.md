@@ -4,8 +4,7 @@ New artwork and audio created exclusively for Ironroost-Arsenal. All rights rese
 No stock media, sampled recordings, extracted game files or third-party art were used.
 The existing plugin code retains its own GPL-3.0 notice. This inventory does not change existing rights.
 
-The modern and laser editions have separate asset trees and the same public paths.
-Each row below covers both editions relative to 'resourcepack/' and 'resourcepack-laser/'.
+The paths below are relative to 'resourcepack/'.
 'pack.mcmeta', inventory and gun selectors and the optional event mute list are build-time metadata.
 The existing modern player_head selector is preserved as project routing metadata.
 Minecraft identifiers refer to client resources. No client files are bundled.
@@ -108,6 +107,12 @@ None added.
 | `assets/ironroost/models/item/gun/sniper_reload.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/gun/sniper_sprint.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/gun/stim.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/projectile/airstrike.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/projectile/missile.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/projectile/mortar.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/projectile/rapid.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/projectile/rocket.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/projectile/siege.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/turret/healing.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/turret/healing_base.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/turret/healing_shell.json` | editions.py / original geometry and pixel art |
@@ -252,6 +257,12 @@ None added.
 | `assets/ironroost/textures/item/menu/upgrade_denied.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/upgrade_max.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/withdraw.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/airstrike.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/projectile/missile.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/projectile/mortar.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/projectile/rapid.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/projectile/rocket.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/projectile/siege.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/turret/healing.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/turret/machine_gun.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/turret/rapid.png` | editions.py / original geometry and pixel art |
@@ -293,6 +304,9 @@ None added.
 | `assets/minecraft/items/blue_ice.json` | editions.py / model bindings |
 | `assets/minecraft/items/crossbow.json` | editions.py / model bindings |
 | `assets/minecraft/items/dispenser.json` | editions.py / model bindings |
+| `assets/minecraft/items/fire_charge.json` | editions.py / model bindings |
 | `assets/minecraft/items/golden_apple.json` | editions.py / model bindings |
-| `assets/minecraft/items/player_head.json` | Ironroost-Arsenal routing metadata (modern retained, laser generated) |
+| `assets/minecraft/items/lightning_rod.json` | editions.py / model bindings |
+| `assets/minecraft/items/player_head.json` | Ironroost-Arsenal routing metadata (kept by hand) |
+| `assets/minecraft/items/tnt.json` | editions.py / model bindings |
 | `pack.png` | editions.py / original geometry and pixel art |

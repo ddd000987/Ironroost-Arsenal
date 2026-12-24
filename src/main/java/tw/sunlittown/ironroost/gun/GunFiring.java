@@ -22,6 +22,7 @@ import tw.sunlittown.ironroost.gun.shoot.FireRate;
 import tw.sunlittown.ironroost.gun.shoot.FireSpec;
 import tw.sunlittown.ironroost.gun.shoot.Spread;
 import tw.sunlittown.ironroost.hooks.ProtectionHooks;
+import tw.sunlittown.turrets.platform.ProjectileLook;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -85,7 +86,8 @@ public final class GunFiring {
         public void launched(Bullet<Shot> b) {
             ProjectileSpec spec = b.spec();
             if (spec.look() == ProjectileSpec.Look.ITEM) {
-                core.port().showBullet(b.id(), b.world(), b.position(), spec.lookItem());
+                core.port().showBullet(b.id(), b.world(), b.position(), b.motion(), spec.lookItem(),
+                        ProjectileLook.ROCKET.unlessChanged(spec.lookItem(), null));
             }
         }
 

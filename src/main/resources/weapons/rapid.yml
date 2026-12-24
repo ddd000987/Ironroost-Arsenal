@@ -78,6 +78,7 @@ siege:
   # Particle at the muzzle when it fires (NONE = none)
   muzzle-particle: SMOKE
   # What the flying shell looks like. item NONE = only the trail particles
+  # The resource pack gives the rapid turret's FIRE_CHARGE a model of its own; another item or item-model is shown as it is
   shell:
     item: FIRE_CHARGE
     item-model: ""

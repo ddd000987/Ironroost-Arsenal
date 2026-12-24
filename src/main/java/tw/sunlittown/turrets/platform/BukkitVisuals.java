@@ -285,6 +285,28 @@ final class BukkitVisuals implements EntityActions, Visuals {
     }
 
     @Override
+    public Shown show(Location at, Vector motion, ShellStyle style) {
+        if (at.getWorld() == null || style.item() == null || style.item().equalsIgnoreCase("NONE")) {
+            return Shown.NOTHING;
+        }
+        ProjectileDisplay shown = ProjectileDisplay.show(at, motion, item(style.item(), style.itemModel()), style.look(), style.scale());
+        UUID id = shown.entity().getUniqueId();
+        temporary.add(id);
+        return new Shown() {
+            @Override
+            public void move(Location to) {
+                shown.move(to);
+            }
+
+            @Override
+            public void remove() {
+                temporary.remove(id);
+                shown.remove();
+            }
+        };
+    }
+
+    @Override
     public void lob(Location from, Location to, int flightTicks, double arcHeight, ShellStyle style, Runnable onLand) {
         World w = from.getWorld();
         if (w == null || to.getWorld() == null || !w.equals(to.getWorld())) {
@@ -292,21 +314,7 @@ final class BukkitVisuals implements EntityActions, Visuals {
             return;
         }
         Particle trail = particle(style.trailParticle());
-        ItemDisplay shell;
-        if (style.item() != null && !style.item().equalsIgnoreCase("NONE")) {
-            ItemStack stack = item(style.item(), style.itemModel());
-            shell = w.spawn(from, ItemDisplay.class, d -> {
-                d.setPersistent(false);
-                d.setItemStack(stack);
-                d.setTeleportDuration(1);
-                d.setBillboard(Display.Billboard.CENTER);
-                d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(),
-                        new Vector3f(style.scale()), new Quaternionf()));
-            });
-            temporary.add(shell.getUniqueId());
-        } else {
-            shell = null;
-        }
+        Shown shell = show(from, to.toVector().subtract(from.toVector()), style);
         Vector a = from.toVector();
         Vector delta = to.toVector().subtract(a);
         int total = Math.max(1, flightTicks);
@@ -317,18 +325,13 @@ final class BukkitVisuals implements EntityActions, Visuals {
             double s = Math.min(1, tick[0] / (double) total);
             Vector p = a.clone().add(delta.clone().multiply(s)).add(new Vector(0, 4 * arcHeight * s * (1 - s), 0));
             Location at = p.toLocation(w);
-            if (shell != null && shell.isValid()) {
-                shell.teleport(at);
-            }
+            shell.move(at);
             if (trail != null) {
                 w.spawnParticle(trail, at, 1, 0, 0, 0, 0);
             }
             if (s >= 1) {
                 task[0].cancel();
-                if (shell != null) {
-                    temporary.remove(shell.getUniqueId());
-                    shell.remove();
-                }
+                shell.remove();
                 onLand.run();
             }
         }, 1, 1);

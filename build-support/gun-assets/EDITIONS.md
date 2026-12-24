@@ -10,11 +10,11 @@ pack they use: each style carries its own models, textures, sounds and names.
 | Style | Files | Names, for example | Overrides folder on the server |
 | --- | --- | --- | --- |
 | `modern` (default) | `src/main/resources/resourcepack` | Assault Rifle | `plugins/Ironroost-Arsenal/resourcepack/overrides` |
-| `laser` | `src/main/resources/resourcepack-laser` | Pulse Rifle | `plugins/Ironroost-Arsenal/resourcepack/overrides-laser` |
-| `arcane` | `src/main/resources/resourcepack-arcane` (made by `arcane.py`) | Arcane Repeater | `plugins/Ironroost-Arsenal/resourcepack/overrides-arcane` |
+| `vanilla` (not made yet) | `src/main/resources/resourcepack-vanilla` | | `plugins/Ironroost-Arsenal/resourcepack/overrides-vanilla` |
 
-Adding a bundled style takes a resource folder (with its `index.txt`) and a line in `pack-styles.yml`. It should have
-every model, sound and text the other styles have; `PackContractTest` expects the list of styles, so add it there too.
+Adding a bundled style takes a resource folder and a line in `pack-styles.yml`. Until the folder has an `index.txt` the
+style is left out: no zip, and `theme` doesn't know it. [STYLE_GUIDE.md](STYLE_GUIDE.md) says what the folder must hold;
+`BundledStylesTest` checks it.
 
 ## A server owner's style
 
@@ -61,8 +61,12 @@ Inventory objects use their own `gear/` paths, so ordinary items keep the vanill
 In the world and in menus, a bundled drone type shows its model from the pack; its `head-texture` is what players without
 the pack see. A custom type, or a head material other than `PLAYER_HEAD`, keeps its own look.
 
-The laser style changes looks, sounds, names and lore. The server's messages, ids, particles and gameplay are the same.
-Neither style has been reviewed against any platform's full rules.
+A style changes looks, sounds, names and lore. The server's messages, ids, particles and gameplay are the same.
+The bundled style has not been reviewed against any platform's full rules.
+
+Projectiles that can be seen flying (`ProjectileLook`: turret shells, the mortar drone's shells, missiles, rockets and airstrike
+bombs) are plain items marked `ironroost:projectile/<name>`. A pack gives them models in that item's definition
+(`fire_charge`, `lightning_rod`, `tnt`); without one the plain item is seen.
 
 ## Menus
 
@@ -85,13 +89,13 @@ Python 3.11 or newer, Pillow, NumPy and FFmpeg with libvorbis. From the project 
 
     python -B build-support/gun-assets/editions.py
 
-It rewrites both bundled styles' models, textures and sounds, their `index.txt` and `CREDITS.md`. The language files are
-written by hand: the script leaves them alone and only lists them. The `player_head.json` of the modern style is kept.
+It rewrites the modern style's models, textures and sounds, its `index.txt` and `CREDITS.md`. The language files are
+written by hand: the script leaves them alone and only lists them. `player_head.json` is kept too.
 The older `generate.py`, `units.py`, `turrets.py` and `make-unit-sounds.sh` were the single-pack tools; running them
 again overwrites newer assets. A plugin build uses the generated files as they are.
 
-Then `python -B build-support/gun-assets/menus.py` draws the menu pictures of all three styles (icons from
+Then `python -B build-support/gun-assets/menus.py` draws the menu pictures of every style that has an `index.txt` (icons from
 `menu_icons.txt`) and lists them in each `index.txt` and `CREDITS.md`.
 
-After rebuilding, run `InventoryArtTest`, `MenuArtTest`, `AssetCreditsTest`, `PackBuilderTest` and `PackContractTest`. The models,
+After rebuilding, run `BundledStylesTest`, `InventoryArtTest`, `MenuArtTest`, `AssetCreditsTest`, `PackBuilderTest` and `PackContractTest`. The models,
 textures and sounds are all made from scratch by `editions.py` and `synthesis.py`.

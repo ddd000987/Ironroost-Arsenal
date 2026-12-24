@@ -727,15 +727,15 @@ merged server packs with `delivery: none`, set `guns.resource-pack.assume-loaded
 as having the pack (live ammo bars, and pack sounds under `sounds: per-player`). For automatic delivery, keep
 `required: false` and use `sounds: per-player` to route sounds by the actual download result.
 
-**Styles.** The pack comes in styles that look, sound and read differently; the weapons work the same in all of them.
-`modern` is present-day military gear, `laser` is futuristic energy weapons, `arcane` is magic staffs, crystals and familiars. The server writes one zip per style,
+**Styles.** A pack style decides how everything looks, sounds and reads; the weapons work the same in all of them.
+The bundled style, `modern`, is present-day military gear, and you can add your own. The server writes one zip per style,
 `plugins/Ironroost-Arsenal/resourcepack/Ironroost-Arsenal-pack-<style>.zip`, again on every start and `/ars reload`; each release has
 them attached too. Every player can install the style they like.
 
 **Names come from the pack.** The server itself only uses neutral names such as "Auto Weapon" or "Standard Ammo".
 A pack replaces the names and descriptions of weapons, ammo, turrets and drones in menus, messages and on items, in the
 language each player set in Minecraft (English and Traditional Chinese are included): the same item reads "Assault
-Rifle" with `modern` and "Pulse Rifle" with `laser`. You can change the neutral texts in `lang/`. A `display-name` or
+Rifle" with `modern` and something else with another style. You can change the neutral texts in `lang/`. A `display-name` or
 `lore` you set in a weapon, turret, drone or ammo file is shown to everyone as written, whatever pack they have. Placeholders and
 other plugins that only take plain text get the neutral names.
 
@@ -767,7 +767,7 @@ sends lies above the player's own packs, so everyone gets that style:
 | `self-host` | Ironroost-Arsenal serves the zip from a small web server on `self-host.port` (8163); open that port, and behind Velocity or BungeeCord set `public-address` |
 
 Files you put in `plugins/Ironroost-Arsenal/resourcepack/overrides/` replace the files of `modern` with the same path, or add new
-ones; `overrides-laser/` and `overrides-<style>/` do that for the other styles. `/ars gun pack status` shows the zip, its SHA-1 and, when Ironroost-Arsenal sends the pack, whether each player loaded
+ones; `overrides-<style>/` does that for another style. `/ars gun pack status` shows the zip, its SHA-1 and, when Ironroost-Arsenal sends the pack, whether each player loaded
 it; `/ars gun pack rebuild` builds it again (and sends the new one when it changed).
 
 **Aiming pose** (`guns.aim-pose`, on by default). While you aim, others (and you in F5) see you hold the gun out in

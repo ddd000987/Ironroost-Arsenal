@@ -20,7 +20,7 @@ shoot:
     max-ticks: 600
     trail: smoke
     look: item
-    look-item: firework_rocket
+    look-item: lightning_rod   # points where it flies; the resource pack makes it a rocket. Another item is shown as it is
   spread:
     base: 5.5
     sneaking: 0.5

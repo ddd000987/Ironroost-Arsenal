@@ -73,6 +73,12 @@ class BukkitVisualsHeadTest {
         assertEquals(0.25f, clamped.getTranslation().length(), 1e-5f);
     }
 
+    /** Every head of every bundled pack style, as "folder/ mark". */
+    private static java.util.List<String> bundledHeads() {
+        return tw.sunlittown.ironroost.gun.pack.PackStyle.bundled(BukkitVisualsHeadTest.class.getClassLoader()::getResourceAsStream)
+                .values().stream().flatMap(style -> Visuals.HeadStyle.BUNDLED.stream().map(head -> style.root() + " " + head)).toList();
+    }
+
     @Test
     void theBaseOnlyTurnsSidewaysAndItsModelUndoesTheTinyScaleAndTheDrop() throws Exception {
         Transformation base = BukkitVisuals.baseTransformation(90f, 0.5f);
@@ -80,15 +86,16 @@ class BukkitVisualsHeadTest {
         assertEquals(-1f, ahead.x(), 1e-5f, "yaw 90 faces -X");
         assertEquals(0f, ahead.y(), 1e-5f);
 
-        for (String head : Visuals.HeadStyle.BUNDLED) {
-            var file = java.nio.file.Path.of("src/main/resources/resourcepack/assets/ironroost/models/item/"
+        for (String at : bundledHeads()) {
+            String head = at.substring(at.indexOf(' ') + 1);
+            var file = java.nio.file.Path.of("src/main/resources/" + at.substring(0, at.indexOf(' ')) + "assets/ironroost/models/item/"
                     + head.substring("ironroost:".length()) + "_base.json");
             var fixed = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(file)).getAsJsonObject()
                     .getAsJsonObject("display").getAsJsonObject("fixed");
             float scale = fixed.getAsJsonArray("scale").get(0).getAsFloat();
             float up = fixed.getAsJsonArray("translation").get(1).getAsFloat();
-            assertEquals(0.5f, base.getScale().x() * scale, 1e-5f, head + " is as large as its head");
-            assertEquals(0f, base.getTranslation().y() + up / 16f * base.getScale().y(), 1e-5f, head + " turns about the same point");
+            assertEquals(0.5f, base.getScale().x() * scale, 1e-5f, at + " is as large as its head");
+            assertEquals(0f, base.getTranslation().y() + up / 16f * base.getScale().y(), 1e-5f, at + " turns about the same point");
         }
     }
 
@@ -96,10 +103,11 @@ class BukkitVisualsHeadTest {
     void theLargeModelsCoverTheBlockAndStandOnTheGround() throws Exception {
         float large = Visuals.HeadStyle.LARGE_SCALE;
         Transformation shell = BukkitVisuals.baseTransformation(0f, large);
-        for (String head : Visuals.HeadStyle.BUNDLED) {
+        for (String at : bundledHeads()) {
+            String head = at.substring(at.indexOf(' ') + 1);
             var style = new Visuals.HeadStyle("STONE", "", head, Visuals.HeadStyle.LARGE_HEIGHT, large);
             assertTrue(style.large() && BukkitVisuals.hasBase(style), head);
-            var file = java.nio.file.Path.of("src/main/resources/resourcepack/assets/ironroost/models/item/"
+            var file = java.nio.file.Path.of("src/main/resources/" + at.substring(0, at.indexOf(' ')) + "assets/ironroost/models/item/"
                     + head.substring("ironroost:".length()) + "_shell.json");
             var model = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(file)).getAsJsonObject();
             var fixed = model.getAsJsonObject("display").getAsJsonObject("fixed");
@@ -117,8 +125,8 @@ class BukkitVisualsHeadTest {
                     side = Math.min(side, (to.get(0).getAsDouble() - from.get(0).getAsDouble()) / 16 * size);
                 }
             }
-            assertEquals(0, bottom, 0.02, head + " stands on the ground");
-            assertTrue(top > 1.01 && side > 1.01, head + " hides the whole block: " + top + " high, " + side + " wide");
+            assertEquals(0, bottom, 0.02, at + " stands on the ground");
+            assertTrue(top > 1.01 && side > 1.01, at + " hides the whole block: " + top + " high, " + side + " wide");
             double diagonal = 0;
             for (var e : model.getAsJsonArray("elements")) {
                 var turn = e.getAsJsonObject().getAsJsonObject("rotation");
@@ -131,7 +139,7 @@ class BukkitVisualsHeadTest {
                     }
                 }
             }
-            assertTrue(diagonal > 1.01, head + " hides the block also when it faces diagonally");
+            assertTrue(diagonal > 1.01, at + " hides the block also when it faces diagonally");
         }
         assertFalse(new Visuals.HeadStyle("STONE", "", "ironroost:turret/healing", 1.3, 0.5f).large(), "the small look");
         assertFalse(new Visuals.HeadStyle("STONE", "own:head", "ironroost:turret/healing", 1.65, 1f).large());

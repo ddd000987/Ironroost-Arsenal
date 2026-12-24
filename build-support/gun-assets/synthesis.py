@@ -7,7 +7,7 @@ import numpy as np
 RATE = 44100
 
 
-def voice(seed, laser, style, index):
+def voice(seed, style, index):
     rng = np.random.default_rng(seed)
     t = np.arange(int(RATE*1.45))/RATE
     sig = np.zeros_like(t)
@@ -38,36 +38,24 @@ def voice(seed, laser, style, index):
     compact=False
     if style in ("dry","mag-in","mag-out"):
         compact=True
-        if laser:
-            up=style=="mag-in"
-            low,high=(335,1130) if up else (1230,290)
-            if style=="dry":
-                tone(0,.6,430,180,.017,.034,fm=.85)
-                tone(.042,.4,280,140,.01,.029)
-            else:
-                tone(0,.47,low,high,.07,.09,.009,.53)
-                tone(.09,.4,high*1.25,high*1.5,.024,.055)
-                air(.03,.12,10,.065,.013)
-        else:
-            metal(0,.95,1170)
-            tone(0,.58,540,181,.006,.014)
-            if style!="dry":
-                air(.018,.17,6,.046,.009,64)
-                metal(.047,.51,1720)
-                metal(.133,.91,705 if style=="mag-in" else 1110)
-                tone(.133,.68,420,105,.012,.023)
-                if style=="mag-in":
-                    metal(.179,.53,1440)
+        metal(0,.95,1170)
+        tone(0,.58,540,181,.006,.014)
+        if style!="dry":
+            air(.018,.17,6,.046,.009,64)
+            metal(.047,.51,1720)
+            metal(.133,.91,705 if style=="mag-in" else 1110)
+            tone(.133,.68,420,105,.012,.023)
+            if style=="mag-in":
+                metal(.179,.53,1440)
     elif style=="pulse" or style=="support":
         for j,f in enumerate((554,830,1108) if index%2 else (698,880,1396)):
-            tone(j*.043,.36,f*.9,f,.008,.095,.007,.31 if laser else .06)
+            tone(j*.043,.36,f*.9,f,.008,.095,.007,.06)
         air(0,.07,13,.084,.022)
     elif style=="jet":
         air(0,.48,8,.095,.037,90)
-        tone(.004,.53,180 if laser else 650,1460 if laser else 100,.06,.08,.027)
-        if not laser:
-            metal(0,.48,1287)
-    elif laser or style=="beam":
+        tone(.004,.53,650,100,.06,.08,.027)
+        metal(0,.48,1287)
+    elif style=="beam":
         # A swept optical transient, resonant body and delayed, harmonically related shimmer.
         heavy=style=="blast"
         key=(185 if heavy else 435)*ratio
@@ -116,13 +104,13 @@ def voice(seed, laser, style, index):
     return (.81*sig/np.abs(sig).max()).astype("<f4").tobytes()
 
 
-def soundbank(folder: Path, laser, guns, tools, towers, drones):
+def soundbank(folder: Path, guns, tools, towers, drones):
     clips=folder/"sounds"
     clips.mkdir(parents=True,exist_ok=True)
     table={}
 
     def make(key, kind, index=0):
-        data=voice(503+sum((i+1)*ord(c) for i,c in enumerate(key))+laser*1031,laser,kind,index)
+        data=voice(503+sum((i+1)*ord(c) for i,c in enumerate(key)),kind,index)
         subprocess.run(["ffmpeg","-v","error","-y","-f","f32le","-ar",str(RATE),"-ac","1","-i","-",
                         "-map_metadata","-1","-c:a","libvorbis","-q:a","5","-fflags","+bitexact",
                         "-flags:a","+bitexact",str(clips/(key+".ogg"))],input=data,check=True)

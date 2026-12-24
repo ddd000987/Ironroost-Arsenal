@@ -66,6 +66,7 @@ public final class DroneProjectiles {
 
     private void remove(Flying f) {
         if (live.remove(f)) {
+            f.projectile().gone();
             perUnit.computeIfPresent(f.unit(), (k, n) -> n <= 1 ? null : n - 1);
         }
     }
@@ -73,8 +74,10 @@ public final class DroneProjectiles {
     /** Drops every projectile of this drone (put away, destroyed, moved). */
     public void forget(UUID unit) {
         for (Iterator<Flying> it = live.iterator(); it.hasNext(); ) {
-            if (it.next().unit().equals(unit)) {
+            Flying f = it.next();
+            if (f.unit().equals(unit)) {
                 it.remove();
+                f.projectile().gone();
             }
         }
         perUnit.remove(unit);
@@ -82,6 +85,7 @@ public final class DroneProjectiles {
 
     /** Drops them all (the plugin stops). */
     public void clear() {
+        live.forEach(f -> f.projectile().gone());
         live.clear();
         perUnit.clear();
     }

@@ -15,6 +15,7 @@ import tw.sunlittown.ironroost.gun.explode.ThrowSpec;
 import tw.sunlittown.ironroost.gun.projectile.BulletHit;
 import tw.sunlittown.ironroost.gun.projectile.ProjectileSpec;
 import tw.sunlittown.ironroost.hooks.ProtectionHooks;
+import tw.sunlittown.turrets.platform.ProjectileLook;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -147,7 +148,7 @@ public final class GunExplosions {
         return true;
     }
 
-    /** Puts an explosive in the air and shows it as its projectile says. */
+    /** Puts an explosive in the air and shows it as its projectile says. {@code type} is null for an airstrike's bomb. */
     private void add(Explosive<Throw> e, ProjectileSpec spec, GunType type) {
         flying.add(e);
         switch (spec.look()) {
@@ -156,7 +157,8 @@ public final class GunExplosions {
                     core.port().showBulletItem(e.id(), e.world(), e.position(), core.newItem(type));
                 }
             }
-            case ITEM -> core.port().showBullet(e.id(), e.world(), e.position(), spec.lookItem());
+            case ITEM -> core.port().showBullet(e.id(), e.world(), e.position(), e.motion(), spec.lookItem(),
+                    (type == null ? ProjectileLook.AIRSTRIKE : ProjectileLook.ROCKET).unlessChanged(spec.lookItem(), null));
             case NONE -> { }
         }
     }
@@ -338,7 +340,7 @@ public final class GunExplosions {
             ExplosionSpec.Airstrike a = w.marker().airstrike();
             ExplosionSpec bomb = w.marker().bomb();
             ProjectileSpec spec = new ProjectileSpec(a.fallSpeed(), 9.8, 1.0, 0.3, a.height() + 64, 20 * 30, "",
-                    ProjectileSpec.Look.ITEM, "tnt");
+                    ProjectileSpec.Look.ITEM, ProjectileLook.AIRSTRIKE.item());
             for (int i = 0; i < a.bombs(); i++) {
                 if (flying.size() + core.firing().flights().flying() >= limit) {
                     break;

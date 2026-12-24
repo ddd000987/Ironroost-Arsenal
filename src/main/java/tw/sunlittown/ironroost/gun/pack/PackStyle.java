@@ -39,6 +39,8 @@ public record PackStyle(String id, String title, String root, Path folder, Strin
 
     /** The list of bundled styles, in the jar. */
     public static final String LIST = "pack-styles.yml";
+    /** The list of a style's files, in its folder. */
+    static final String INDEX = "index.txt";
     /** The style config.yml uses when it names none; its overrides folder is plainly {@code overrides/}. */
     public static final String DEFAULT = "modern";
     /** Where the owner's own styles are, under {@code resourcepack/}. */
@@ -61,7 +63,10 @@ public record PackStyle(String id, String title, String root, Path folder, Strin
         return DEFAULT.equals(id) ? GunPackService.OVERRIDES : GunPackService.OVERRIDES + "-" + id;
     }
 
-    /** The bundled styles, in the order of {@value #LIST}. */
+    /**
+     * The bundled styles, in the order of {@value #LIST}. A style whose folder has no {@value #INDEX} yet is still
+     * being made and is left out.
+     */
     public static Map<String, PackStyle> bundled(Function<String, InputStream> resource) {
         Map<String, PackStyle> out = new LinkedHashMap<>();
         try (InputStream in = resource.apply(LIST)) {
@@ -70,8 +75,12 @@ public record PackStyle(String id, String title, String root, Path folder, Strin
             }
             YamlConfiguration list = YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
             for (String id : list.getKeys(false)) {
-                out.put(id, new PackStyle(id, list.getString(id + ".title", "Ironroost-Arsenal | " + id),
-                        list.getString(id + ".folder") + "/", null, ""));
+                String root = list.getString(id + ".folder") + "/";
+                try (InputStream index = resource.apply(root + INDEX)) {
+                    if (index != null) {
+                        out.put(id, new PackStyle(id, list.getString(id + ".title", "Ironroost-Arsenal | " + id), root, null, ""));
+                    }
+                }
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);

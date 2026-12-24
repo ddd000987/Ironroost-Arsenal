@@ -1,4 +1,4 @@
-"""Author Ironroost-Arsenal's two asset sets. Python 3.11+, Pillow, numpy and ffmpeg (libvorbis).
+"""Author the modern style of Ironroost-Arsenal's resource pack. Python 3.11+, Pillow, numpy and ffmpeg (libvorbis).
 Run from any folder. Does not rewrite the protected player head definition.
 All geometry, pixel art and waveforms are constructed here without input media.
 """
@@ -15,10 +15,12 @@ GUNS = "pistol revolver smg rifle shotgun lmg marksman-rifle sniper rocket-launc
 TOOLS = "grenade cluster-grenade flashbang airstrike stim".split()
 TOWERS = "rapid machine_gun siege healing slowness".split()
 DRONES = "machine_gun laser healing faf_missile mortar shield_generator".split()
+PROJECTILES = "rapid siege mortar missile rocket airstrike".split()
 AMMO = "pistol-round rifle-round shotgun-shell light-shell heavy-shell rocket energy-cell infinite-box ammo-bag ammo-crate".split()
 ACCENTS = dict(zip(GUNS + TOOLS, "3dfaff ff764b 77ff94 35d7ff f76aff ffbc42 4affce b882ff ff547d ff683d ffb93a ffef88 ff4674 5affaf".split()))
 ACCENTS.update(zip(AMMO, "3dfaff 35adff f76aff ffba3d ff6339 ff547d 62ffbb c175ff 45ffd0 ffd23d".split()))
 ACCENTS.update(zip(TOWERS + DRONES, "ffb33b ff7044 ff414e 4cffaf 52a4ff ff7044 00f6fb 4cffaf ffad32 e678ff 5c99ff".split()))
+ACCENTS.update(missile="ff7a2e")
 DARK, RUBBER, STEEL, EDGE, BODY, PLATE, TRIM, LIGHT, SIGNAL, WHITE, RED, BRASS, SCREEN, GLOW, VENT, BOLT = range(16)
 CREDIT = "Original Ironroost-Arsenal artwork / see CREDITS.md"
 
@@ -39,17 +41,14 @@ def rgb(s):
 
 def atlas(item, size):
     accent = ACCENTS.get(item, "38ffed")
-    if laser:
-        colors = "090c23 171e42 304372 7085bd 94b4d8 d9f5ff 5967ab f8ffff".split()
-    else:
-        paint = ["605f48 908965", "735944 b08d63", "44554b 79836a", "4b5961 84949a"]
-        # The carriers pick their own cloth and paint and leave everybody else's place in the list alone.
-        scheme = {"ammo-bag": 1, "ammo-crate": 0}.get(item)
-        if scheme is None:
-            scheme = (GUNS + TOOLS + TOWERS + DRONES + AMMO[:8] + ["controller"]).index(item) % 4
-        colors = ("11161a 24292c 414c52 8d9ba0 " + paint[scheme] + " 363b34 bcc8bc").split()
-        if item in GUNS or item == "controller":
-            accent = "ffa339"
+    paint = ["605f48 908965", "735944 b08d63", "44554b 79836a", "4b5961 84949a"]
+    # The carriers and the missile pick their own cloth and paint and leave everybody else's place in the list alone.
+    scheme = {"ammo-bag": 1, "ammo-crate": 0, "missile": 3}.get(item)
+    if scheme is None:
+        scheme = (GUNS + TOOLS + TOWERS + DRONES + AMMO[:8] + ["controller"]).index(item) % 4
+    colors = ("11161a 24292c 414c52 8d9ba0 " + paint[scheme] + " 363b34 bcc8bc").split()
+    if item in GUNS or item == "controller":
+        accent = "ffa339"
     colors += [accent] + "ebf9ff d33b32 e9af55 083145".split() + [accent, "192231", "a0a9ad"]
     im = Image.new("RGB", (size, size))
     rng = random.Random(item)
@@ -58,8 +57,8 @@ def atlas(item, size):
         for y in range(step):
             for x in range(step):
                 u, v = x * 16 // step, y * 16 // step
-                d = rng.randrange(-4, 5) if laser else rng.randrange(-10, 11)
-                if k in (BODY, PLATE) and not laser:
+                d = rng.randrange(-10, 11)
+                if k in (BODY, PLATE):
                     d += (int(math.sin(u//3 * 7 + v//3 * 13)*14))
                 if k in (VENT, SCREEN):
                     d += 27 if v % 4 < 2 else -12
@@ -77,19 +76,15 @@ def atlas(item, size):
 
 def badge():
     # 32 px shield, swept wings and a split visor. The shape reads at list size.
-    im = Image.new("RGB", (32,32), "#090e1a" if laser else "#151914")
+    im = Image.new("RGB", (32,32), "#151914")
     draw = ImageDraw.Draw(im)
-    a,b,c,d = ("#16f4ff","#ecfeff","#6d62ff","#14204d") if laser else ("#ffa928","#f5e4bd","#8b916f","#363c2f")
+    a,b,c,d = "#ffa928","#f5e4bd","#8b916f","#363c2f"
     for y in range(32):
         draw.line((0,y,31,y), fill=tuple(int(n*(.68+.28*math.cos((y-13)/10))) for n in rgb(d[1:])))
     for x in range(1,31,4):
         draw.point((x,1),c)
         draw.point((31-x,30),c)
-    if laser:
-        draw.polygon([(16,2),(28,15),(16,29),(3,15)],fill="#0c112b",outline=c)
-        draw.line([(6,10),(16,2),(25,10)],fill=a)
-    else:
-        draw.polygon([(5,6),(16,3),(26,6),(25,21),(16,29),(6,21)],fill="#151916",outline=c)
+    draw.polygon([(5,6),(16,3),(26,6),(25,21),(16,29),(6,21)],fill="#151916",outline=c)
     for flip in (False, True):
         def poly(points, color):
             draw.polygon([(31-x if flip else x,y) for x,y in points],fill=color)
@@ -129,8 +124,6 @@ class Mesh:
         element = {"from":lo,"to":hi,"faces":faces}
         if axis:
             element["rotation"] = dict(origin=[round(v,4) for v in center],axis=axis,angle=angle)
-        if laser and color in (SIGNAL, GLOW):
-            element.update(light_emission=12,shade=False)
         self.parts.append(element)
 
     def halo(self,z,r,t,color,tilt=False,y=0):
@@ -304,82 +297,9 @@ def field(m, name, n):
         b(0,1.24,-reach+2,1.68,1.68,.42,EDGE)
     return [1.04,.91,.73,.526,.568,.508,.47,.43][n]
 
-def prism(m,n):
-    # Levitating optical arrays. No stock, magazine, trigger, barrel or sights.
-    b=m.box
-    r=[2.6,3.6,2.7,3.4,4,3.6,3,3.35,4.6][n]
-    length=[7,6,9,12,8,11,14,16,10][n]
-    b(0,0,1,r*1.26,r*1.26,r*1.26,GLOW,"z",45)
-    m.halo(1,r,1.1,PLATE,True)
-    m.halo(2.35,r*.87,.45,SIGNAL)
-    for s in (-1,1):
-        b(s*r,0,2.3,1.25,2.65,4,STEEL)
-        b(s*(r+.62),0,2.3,.24,.83,3,SIGNAL)
-    if n in (1,4,8):
-        # Petal fan, triad, supernova
-        m.halo(-length*.63,r+.83,1.26,PLATE,True)
-        for s in (-1,1):
-            for k in (-1,1):
-                b(s*r*.76,k*r*.8,-2,1.5,1.5,length,TRIM,"z",45)
-                b(s*r*.76,k*r*.8,-length/2-2.36,.94,.94,.92,GLOW,"z",45)
-        if n==1:
-            m.halo(-1,r+1.45,.52,SIGNAL)
-        elif n==4:
-            for s in (-1,1):
-                b(0,s*(r+1.1),-1,1.6,5,1.65,PLATE,"x",-45*s)
-        else:
-            m.halo(-length,r*.8,.8,SIGNAL)
-            m.halo(5,r+1,1,PLATE,True)
-    else:
-        for s in (-1,1):
-            y=(r-.34)*s
-            b(0,y,-length/2+1,1.9,1.2,length-1,PLATE)
-            b(0,y,-length+.5,1.45,.9,2.5,SIGNAL)
-            b(0,y*.78,-length*.5,.72,.45,length-2,GLOW)
-            b(0,y*.78,4,1.76,1.26,5.2,BODY,"x",22.5*s)
-            if n in (3,5,7):
-                b(0,y*.71,7,1.06,.78,3.6,SIGNAL)
-        if n==0:
-            m.halo(-3,1.63,.53,SIGNAL)
-        if n==2:
-            for z in (-2,-4,-6):
-                b(0,0,z,2,2,1.3,SIGNAL,"z",45)
-        if n==3:
-            m.halo(-7,r+.7,.7,STEEL,True)
-        if n==5:
-            for z in (-2,-5,-8):
-                m.halo(z,r+1.1,.9,PLATE,True)
-        if n in (6,7):
-            for z in (-5,-length+3):
-                m.halo(z,r*.56,.7,SIGNAL)
-            if n==7:
-                m.halo(-8,r+1.45,.62,BODY,True)
-                b(0,0,-14,.6,.6,7,GLOW)
-    b(0,0,-length*.38,.59,.59,length*.7,SIGNAL,"z",45)
-    return [.94,.87,.85,.68,.82,.67,.65,.55,.65][n]
-
 
 def utility(m,n):
     b=m.box
-    if laser:
-        b(0,0,0,4.5,4.5,4.5,GLOW,"z",45)
-        m.halo(0,4.6,1.2,PLATE,True)
-        for s in (-1,1):
-            if n==0:
-                m.halo(s*2.6,3,.55,TRIM)
-            elif n==1:
-                b(s*5,3*s,0,2.8,2.8,2.8,SIGNAL,"z",45)
-                b(-s*5,3*s,0,2,2,2,STEEL,"z",45)
-            elif n==2:
-                b(0,s*4,0,1,5,1,WHITE)
-                b(s*4,0,0,5,1,1,WHITE)
-            elif n==3:
-                b(s*3,3,0,1,8,2,PLATE,"z",-s*45)
-                b(0,-5*s,0,2.5,2.5,1.4,SIGNAL,"z",45)
-            else:
-                b(0,0,s*3.1,5,1.6,.86,SIGNAL)
-                b(0,0,s*3.1,1.6,5,.86,SIGNAL)
-        return
     if n==4:
         b(0,0,0,3.5,7,3.5,WHITE)
         b(0,.7,0,3.7,3.25,3.7,SCREEN)
@@ -417,7 +337,7 @@ def utility(m,n):
 def pouch(m):
     """A soft drawstring pouch with its ammunition standing out of the open neck."""
     b=m.box
-    cloth,fold,cord=(STEEL,BODY,SIGNAL) if laser else (BODY,PLATE,LIGHT)
+    cloth,fold,cord=BODY,PLATE,LIGHT
     for y,w,h,d in [(-6,7.6,1,4.6),(-4.4,10,2.2,6),(-1.9,11,2.8,6.6),(.4,9.8,1.8,5.8),(1.9,8,1.2,4.8)]:
         b(0,y,0,w,h,d,cloth)
         b(0,y,0,d*.78,h*.94,d*.78,cloth,"y",45)
@@ -433,29 +353,22 @@ def pouch(m):
         b(s*1.25,1,-3.75,.7,3,.45,cord,"z",s*22.5)
         b(s*5,-3.6,0,.8,3.6,4.6,fold,"z",s*22.5)
     b(0,-3.1,-3.75,5,3.6,.5,fold)
-    if laser:
-        b(0,-3.1,-4.15,1.9,1.9,.3,GLOW,"z",45)
-        for x,h,z in [(-2.7,5.2,0),(0,6.8,.5),(2.7,4.4,-.3)]:
-            b(x,3.6+h/2,z,1.9,h,1.9,SIGNAL,"y",45)
-            b(x,3.9+h/2,z,1,h,1,GLOW)
-            b(x,4.6,z,2.3,.8,2.3,PLATE,"y",45)
-    else:
-        for x in (-.95,.95):
-            b(x,-3.45,-4.15,1.1,1.8,.3,BRASS)
-            b(x,-2.15,-4.15,.7,.8,.3,RED)
-        for x,y,z,w,case,tip in [(-2.9,5.3,-.2,1.9,BRASS,EDGE),(-.3,6.3,.5,1.9,BRASS,BRASS),(2.7,5,-.3,2.2,RED,BRASS)]:
-            b(x,y,z,w,3.6,w,case)
-            if case==RED:
-                b(x,y+2,z,w+.2,.6,w+.2,tip)
-            else:
-                b(x,y+2.3,z,w*.76,1.2,w*.76,tip)
-                b(x,y+3.3,z,w*.42,.9,w*.42,tip)
+    for x in (-.95,.95):
+        b(x,-3.45,-4.15,1.1,1.8,.3,BRASS)
+        b(x,-2.15,-4.15,.7,.8,.3,RED)
+    for x,y,z,w,case,tip in [(-2.9,5.3,-.2,1.9,BRASS,EDGE),(-.3,6.3,.5,1.9,BRASS,BRASS),(2.7,5,-.3,2.2,RED,BRASS)]:
+        b(x,y,z,w,3.6,w,case)
+        if case==RED:
+            b(x,y+2,z,w+.2,.6,w+.2,tip)
+        else:
+            b(x,y+2.3,z,w*.76,1.2,w*.76,tip)
+            b(x,y+3.3,z,w*.42,.9,w*.42,tip)
 
 
 def crate(m):
     """An open, reinforced box: lid stood up behind, rows of ammunition inside."""
     b=m.box
-    paint,band=(BODY,STEEL) if laser else (BODY,TRIM)
+    paint,band=BODY,TRIM
     b(0,-2.6,0,11,7,8,paint)
     for s in (-1,1):
         for z in (-4,4):
@@ -469,25 +382,15 @@ def crate(m):
     b(0,4.6,5,11.6,7.4,1.2,paint,"x",22.5)
     b(0,4.6,4.3,9,5,.5,DARK,"x",22.5)
     b(0,8.1,6.45,12,1.1,1.5,band,"x",22.5)
-    if laser:
-        for x in (-3.3,0,3.3):
-            for z,h in ((1.8,4.2),(-1.7,3.2)):
-                b(x,1+h/2,z,2.1,h,2.1,SIGNAL,"y",45)
-                b(x,1.3+h/2,z,1.1,h,1.1,GLOW)
-                b(x,1.6,z,2.5,.9,2.5,PLATE,"y",45)
-        b(0,-2.6,-4.2,6.6,3,.4,DARK)
-        for x in (-2,0,2):
-            b(x,-2.6,-4.5,1.1,2,.3,GLOW)
-    else:
-        for x in (-3.3,-1.1,1.1,3.3):
-            for z in (-1.9,1.3):
-                b(x,2.4,z,1.6,2.8,1.6,BRASS)
-                b(x,4.3,z,1.15,1.1,1.15,RED if z>0 else EDGE)
-                b(x,5.15,z,.65,.7,.65,RED if z>0 else EDGE)
-        for x in (-2.4,0,2.4):
-            b(x,-3.2,-4.15,1.3,2.4,.35,LIGHT)
-            b(x,-1.5,-4.15,.8,1.1,.35,LIGHT)
-            b(x,-4,-4.3,1.4,.45,.25,DARK)
+    for x in (-3.3,-1.1,1.1,3.3):
+        for z in (-1.9,1.3):
+            b(x,2.4,z,1.6,2.8,1.6,BRASS)
+            b(x,4.3,z,1.15,1.1,1.15,RED if z>0 else EDGE)
+            b(x,5.15,z,.65,.7,.65,RED if z>0 else EDGE)
+    for x in (-2.4,0,2.4):
+        b(x,-3.2,-4.15,1.3,2.4,.35,LIGHT)
+        b(x,-1.5,-4.15,.8,1.1,.35,LIGHT)
+        b(x,-4,-4.3,1.4,.45,.25,DARK)
 
 
 def supply(m,n):
@@ -499,33 +402,16 @@ def supply(m,n):
         crate(m)
         return
     if n==7:
-        b(0,0,0,12,8,8,STEEL if laser else BODY)
+        b(0,0,0,12,8,8,BODY)
         for s in (-1,1):
             b(0,3.65*s,0,12.6,1.2,8.6,PLATE)
             b(4.3*s,0,0,1.3,8.2,8.35,TRIM)
             b(4.3*s,2.5,0,1.58,1.78,8.75,EDGE)
             b(0,0,s*4.12,6,3.3,.43,DARK)
             for d in (-1,1):
-                b(d*1.15,0,4.39*s,1.8,1.8,.29,GLOW if laser else BRASS,"z",45)
+                b(d*1.15,0,4.39*s,1.8,1.8,.29,BRASS,"z",45)
                 b(d*1.15,0,4.58*s,.89,.89,.2,SCREEN,"z",45)
         b(0,4.83,0,4,1,1.4,EDGE)
-        return
-    if laser:
-        # Crystals in insulated cradles; count, profile and colour encode the charge.
-        for x in [[0],[-2,2],[0],[-3,0,3],[0],[-2.3,2.3],[0]][n]:
-            w=[4,3,6,2.4,7,3,5][n]
-            h=[6,8,6,5,8,10,9][n]
-            b(x,0,0,w,h,w,SIGNAL,"y",45)
-            b(x,0,0,w*.6,h+.9,w*.6,GLOW)
-            for s in (-1,1):
-                b(x,s*h/2,0,w+1,1.62,w+1,STEEL,"y",45)
-                b(x,s*(h/2+.93),0,w-.15,.65,w-.15,PLATE,"y",45)
-            if n in (2,4,6):
-                for s in (-1,1):
-                    b(s*(w*.59),0,0,1.4,h,2,PLATE)
-                b(0,0,0,w+.56,.72,w+.56,WHITE,"y",45)
-            if n==5:
-                b(x,6.5,0,2,2,2,GLOW,"z",45)
         return
     if n==6:
         b(0,0,0,5.9,10,5.9,STEEL)
@@ -560,15 +446,12 @@ def controller(m):
     b(0,0,0,11,6,3,STEEL)
     b(0,.8,0,6.2,4.2,3.5,SCREEN)
     for s in (-1,1):
-        b(s*5,-.83,0,2.6,7,3.35,PLATE if laser else RUBBER,"z",s*-22.5)
+        b(s*5,-.83,0,2.6,7,3.35,RUBBER,"z",s*-22.5)
         b(s*4,0,0,1.7,1.7,4.4,EDGE,"z",45)
         b(s*4,0,0,1,1,4.7,SIGNAL)
         b(s*1.34,1.08,0,2,.5,3.7,GLOW,"z",s*45)
-        if laser:
-            b(s*3,4.92,0,1,3.6,1,SIGNAL,"z",s*45)
-        else:
-            b(s*3.5,4.8,0,.73,4.6,.73,EDGE)
-            b(s*3.5,6.63,0,.9,.95,.9,RED)
+        b(s*3.5,4.8,0,.73,4.6,.73,EDGE)
+        b(s*3.5,6.63,0,.9,.95,.9,RED)
     b(0,-1.95,0,4,.5,3.3,VENT)
 
 def tower(m,n,part):
@@ -588,13 +471,13 @@ def tower(m,n,part):
                 b(x,-5.68,s*8.87,2.3,11,1,BODY)
                 b(s*8.87,-5.68,x,1,11,2.3,BODY)
             for y in (-8,-6,-4):
-                b(0,y,s*11.82,4.4,.97,.95,SIGNAL if laser else VENT)
-                b(s*11.82,y,0,.95,.97,4.4,SIGNAL if laser else VENT)
+                b(0,y,s*11.82,4.4,.97,.95,VENT)
+                b(s*11.82,y,0,.95,.97,4.4,VENT)
         return
     if part=="base":
         b(0,-7.4,0,14.5,3.45,14.5,RUBBER)
         b(0,-6.8,0,13.8,2.34,13.8,STEEL,"y",45)
-        b(0,-5.34,0,12,1.1,12,SIGNAL if laser else EDGE)
+        b(0,-5.34,0,12,1.1,12,EDGE)
         b(0,-4.15,0,10,1.7,10,BODY)
         for s in (-1,1):
             b(s*6.6,-2.7,0,2.26,7.1,5.35,PLATE)
@@ -603,29 +486,20 @@ def tower(m,n,part):
         return
     if part in ("left","right"):
         s=-1 if part=="left" else 1
-        for z,l,w,k in [(-8,6,4,STEEL),(-11.5,2,3.2,PLATE),(-15,5,2.1,SIGNAL if laser else RUBBER),
-                        (-18.1,2.2,3.5,PLATE),(-19.4,.5,2.4,GLOW if laser else DARK)]:
-            b(3.1*s,0,z,w,w,l,k,"z",45 if laser else 0)
-        if laser:
-            for y in (-2,2):
-                b(3.1*s,y,-16,1.4,.66,8,SIGNAL)
-        else:
-            b(3.1*s,0,-17,3.8,3.8,.68,BRASS)
+        for z,l,w,k in [(-8,6,4,STEEL),(-11.5,2,3.2,PLATE),(-15,5,2.1,RUBBER),
+                        (-18.1,2.2,3.5,PLATE),(-19.4,.5,2.4,DARK)]:
+            b(3.1*s,0,z,w,w,l,k,"z",0)
+        b(3.1*s,0,-17,3.8,3.8,.68,BRASS)
         return
     if part=="rotor":
-        if laser:
-            for z in (-8,-13,-17):
-                m.halo(z,3.34,1,PLATE,True)
-            b(0,0,-12,2.55,2.55,14,GLOW,"z",45)
-        else:
-            for j in range(6):
-                a=j*math.pi/3
-                x,y=2.28*math.cos(a),2.28*math.sin(a)
-                b(x,y,-12,1.42,1.42,15.6,STEEL)
-                b(x,y,-19.9,.92,.92,.35,DARK)
-            for z in (-7,-14,-18):
-                b(0,0,z,6.34,6.34,1.35,RUBBER)
-                b(0,0,z,6.14,6.14,1.29,EDGE,"z",45)
+        for j in range(6):
+            a=j*math.pi/3
+            x,y=2.28*math.cos(a),2.28*math.sin(a)
+            b(x,y,-12,1.42,1.42,15.6,STEEL)
+            b(x,y,-19.9,.92,.92,.35,DARK)
+        for z in (-7,-14,-18):
+            b(0,0,z,6.34,6.34,1.35,RUBBER)
+            b(0,0,z,6.14,6.14,1.29,EDGE,"z",45)
         return
     b(0,0,1,10.8,7.4,12,RUBBER)
     b(0,2.93,1.5,11.4,2.68,11,PLATE)
@@ -638,11 +512,10 @@ def tower(m,n,part):
         b(s*3.47,0,7.3,3,4,1,VENT)
     if n in (0,1):
         if n==1:
-            m.halo(-5.65,3.36,1.33,STEEL,laser)
-        if not laser:
-            b(-3,6.6,5,.48,5,.48,EDGE)
+            m.halo(-5.65,3.36,1.33,STEEL)
+        b(-3,6.6,5,.48,5,.48,EDGE)
         return
-    if n==2 and not laser:
+    if n==2:
         for z,l,w,k in [(-6,4,7,BODY),(-10,6,4.6,STEEL),(-13,2,5.4,BRASS),
                         (-15,4,4.5,RUBBER),(-18.5,4.1,6.1,PLATE),(-20.72,.5,4.5,DARK)]:
             b(0,0,z,w,w,l,k)
@@ -656,48 +529,71 @@ def tower(m,n,part):
             for w,h in ((6,2),(2,6)):
                 b(0,0,-10,w,h,5,SIGNAL)
             b(0,4.8,2,1.6,.87,6,SIGNAL)
-        elif n==4:
+        else:
             b(0,0,-10,4.3,4.3,6,GLOW,"z",45)
             for s in (-1,1):
                 b(s*4.3,0,-10,1.8,2.5,9,BODY)
                 b(0,s*4.3,-10,2.5,1.8,9,TRIM)
-        else:
-            b(0,0,-12,3.2,3.2,10,GLOW,"z",45)
-            m.halo(-14,5.5,1.72,STEEL,True)
-            m.halo(-18,3.8,.73,SIGNAL)
+
+
+def projectile(m,n):
+    """What flies: rapid, siege, mortar, missile, rocket, airstrike. Nose up, only the airstrike's bomb falls nose down."""
+    down=-1 if n==5 else 1
+    def b(x,y,z,w,h,l,k,axis=None,angle=0):
+        m.box(x,y*down,z,w,h,l,k,axis,angle)
+    if n in (3,4):
+        # A slim missile, and a rocket with a thick warhead.
+        w=[2.8,1.9][n-3]
+        b(0,-1,0,w,11,w,[PLATE,STEEL][n-3])
+        b(0,-1,0,w*.94,10.9,w*.94,[PLATE,STEEL][n-3],"y",45)
+        for y in ([-3.4,2.6] if n==3 else [-4.8]):
+            b(0,y,0,w+.4,.7,w+.4,SIGNAL)
+        for y,k,h,c in ([(5.3,.8,1.8,EDGE),(6.8,.48,1.3,RED)] if n==3 else
+                        [(1.6,1.6,1.4,EDGE),(3.4,2.5,2.6,BODY),(5.4,1.8,1.6,BODY),(6.8,.95,1.4,RED)]):
+            b(0,y,0,w*k,h,w*k,c)
+        for s in (-1,1):
+            b(s*(w/2+1.1),-5.4,0,2.4,2.8,.5,BODY)
+            b(0,-5.4,s*(w/2+1.1),.5,2.8,2.4,BODY)
+        if n==3:
+            for s in (-1,1):
+                b(s*2,2.2,0,1.4,1.3,.4,BODY)
+                b(0,2.2,s*2,.4,1.3,1.4,BODY)
+        b(0,-6.9,0,w*.8,.9,w*.8,DARK)
+        b(0,-7.4,0,w*.5,.5,w*.5,GLOW)
+        return
+    w=[4.4,7,5.2,0,0,6.4][n]
+    body,nose=[(BODY,PLATE),(STEEL,RED),(BODY,EDGE),(),(),(BODY,RED)][n]
+    b(0,-2.4,0,w,6.4,w,body)
+    b(0,-2.4,0,w*.94,6.3,w*.94,body,"y",45)
+    b(0,-5.7,0,w+.6,.9,w+.6,BRASS if n<2 else EDGE)
+    b(0,.2,0,w+.3,.8,w+.3,SIGNAL)
+    b(0,2.1,0,w*.8,3,w*.8,nose)
+    b(0,4.3,0,w*.52,1.8,w*.52,nose)
+    b(0,5.5,0,w*.26,.9,w*.26,BRASS)
+    if n:
+        f=[0,9.6,7.4,0,0,10][n]
+        for a in (0,45):
+            b(0,-6.8,0,f,2.6,.8,EDGE,"y",a)
+            b(0,-6.8,0,.8,2.6,f,EDGE,"y",a)
 
 
 def drone(m,n):
     b=m.box
-    if laser:
-        m.halo(0,4.14,1.25,PLATE,True)
-        b(0,0,0,4.85,4.85,5,GLOW,"z",45)
-        for s in (-1,1):
-            b(5*s,0,0,3.4,3.4,4,STEEL,"z",45)
-            b(8*s,1,0,2.15,6.2,4.3,PLATE,"z",-s*45)
-            b(9.43*s,.53,0,.94,5.8,3,TRIM,"z",-s*45)
-            b(10*s,2.5,0,2,2,2,SIGNAL,"z",45)
-            b(6.5*s,-2,0,1.28,4,2.2,SIGNAL,"z",s*45)
-    else:
-        b(0,.2,0,7.1,4.8,9,STEEL)
-        b(0,2.24,0,7.6,2.1,7.6,PLATE)
-        b(0,.48,-4.5,5.8,2.8,1.39,RUBBER)
-        b(0,.5,-5.36,3.6,1.13,.56,SIGNAL)
-        for s in (-1,1):
-            b(3.66*s,.24,1,.6,2.7,4,VENT)
-            for k in (-1,1):
-                b(s*5.31,1.37,k*3.6,7,1.23,1.85,BODY,"y",-s*k*22.5)
-                b(s*8,1.74,k*5,2.6,2.45,2.6,STEEL)
-                b(s*8,3.1,k*5,2.35,.65,2.35,SIGNAL)
-                b(s*8,3.67,k*5,8,.26,8,0,skin="rotor")
-                b(s*8,3.87,k*5,1.3,.41,1.3,EDGE)
-            b(2.9*s,-3,0,.63,3.6,1,EDGE,"z",s*22.5)
-            b(3.53*s,-4.53,0,.68,.58,6,STEEL)
-    if laser and n==0:
-        for s in (-1,1):
-            b(s*2.5,-1.95,-4,1.15,1.15,4.6,SIGNAL,"y",-s*22.5)
-            b(s*3.8,-1.95,-7,2,2,2,GLOW,"z",45)
-    elif n==0:
+    b(0,.2,0,7.1,4.8,9,STEEL)
+    b(0,2.24,0,7.6,2.1,7.6,PLATE)
+    b(0,.48,-4.5,5.8,2.8,1.39,RUBBER)
+    b(0,.5,-5.36,3.6,1.13,.56,SIGNAL)
+    for s in (-1,1):
+        b(3.66*s,.24,1,.6,2.7,4,VENT)
+        for k in (-1,1):
+            b(s*5.31,1.37,k*3.6,7,1.23,1.85,BODY,"y",-s*k*22.5)
+            b(s*8,1.74,k*5,2.6,2.45,2.6,STEEL)
+            b(s*8,3.1,k*5,2.35,.65,2.35,SIGNAL)
+            b(s*8,3.67,k*5,8,.26,8,0,skin="rotor")
+            b(s*8,3.87,k*5,1.3,.41,1.3,EDGE)
+        b(2.9*s,-3,0,.63,3.6,1,EDGE,"z",s*22.5)
+        b(3.53*s,-4.53,0,.68,.58,6,STEEL)
+    if n==0:
         for s in (-1,1):
             b(s*2,-1.95,-4,1.7,1.7,7,STEEL)
             b(s*2,-1.95,-7.82,1.85,1.85,1.78,RUBBER)
@@ -709,19 +605,12 @@ def drone(m,n):
         b(0,-1,-5.8,5,5,1.2,WHITE)
         b(0,-1,-6.53,1.45,4,.46,SIGNAL)
         b(0,-1,-6.54,4,1.45,.5,SIGNAL)
-    elif n==3 and laser:
-        for s in (-1,1):
-            b(s*5,-1.3,-2,2.8,2.8,2.8,PLATE,"z",45)
-            b(s*5,-1.3,-5,2.55,2.55,2.55,GLOW,"z",45)
     elif n==3:
         for s in (-1,1):
             b(s*5,-1.3,-1,3.7,3.5,7,BODY)
             for k in (-1,1):
                 b(s*5+k*.86,-1.3,-5.23,1.38,1.38,2.5,EDGE,"z",45)
                 b(s*5+k*.86,-1.3,-6.6,.93,.93,.83,RED)
-    elif n==4 and laser:
-        m.halo(-4.8,3.84,.82,SIGNAL,y=-3.7)
-        b(0,-3.7,-4.8,3.6,3.6,3.6,GLOW,"z",45)
     elif n==4:
         b(0,-3.27,-.4,4.6,4.6,6.4,BODY,"x",-22.5)
         b(0,-4.45,-3.4,4.8,4.8,1,STEEL,"x",-22.5)
@@ -751,19 +640,18 @@ def selectors():
     unit("crossbow", TOWERS[:2], select("charge_type",dict(arrow=bow("_arrow"),rocket=bow("_firework")),idle))
     unit("blue_ice",["slowness"]+[k+"_"+p for k in TOWERS for p in ("base","shell")],model_ref("minecraft:block/blue_ice"))
     unit("air",["rapid_left","rapid_right","machine_gun_rotor"],dict(type="minecraft:empty"))
+    unit("fire_charge",PROJECTILES[:3],model_ref("minecraft:item/fire_charge"),"projectile")
+    unit("lightning_rod",PROJECTILES[3:5],model_ref("minecraft:block/lightning_rod"),"projectile")
+    unit("tnt",PROJECTILES[5:],model_ref("minecraft:block/tnt"),"projectile")
     unit("dispenser",["siege"],model_ref("minecraft:block/dispenser"))
     unit("golden_apple",["healing"],model_ref("minecraft:item/golden_apple"))
-    if laser:
-        head = dict(type="minecraft:special",base="minecraft:item/template_skull",model=dict(type="minecraft:player_head"),
-                    transformation=dict(left_rotation=[1,0,0,0],right_rotation=[0,0,0,1],scale=[1]*3,translation=[.5,0,.5]))
-        unit("player_head",DRONES,head,"drone")
 
 
 def models():
     png(root/"pack.png",badge())
     for n,name in enumerate(GUNS):
         m=Mesh()
-        zoom=prism(m,n) if laser else field(m,name,n)
+        zoom=field(m,name,n)
         views=hand_pose(zoom)
         m.save("gun",name,views)
         for state in ("aim","empty","reload","sprint","raised"):
@@ -798,11 +686,15 @@ def models():
         views["gui"]=transform((24,132,0),(1.35,.22,0),.51 if n<3 else .56)
         views["firstperson_lefthand"]=views["firstperson_righthand"]=transform((0,0,0),(-1,2,-1),.34)
         kit.save("kit",name,views)
+    for n,name in enumerate(PROJECTILES):
+        m=Mesh()
+        projectile(m,n)
+        m.save("projectile",name,dict(fixed=transform((-20,-30,40)),gui=transform((24,145,0))))
     for n,name in enumerate(DRONES):
         m=Mesh()
         drone(m,n)
         m.save("drone",name,dict(head=transform(at=(0,5,0),scale=1.1),
-                                fixed=dict(scale=[.5618]*3),gui=transform((24,155,0),scale=.6)),rotor=not laser)
+                                fixed=dict(scale=[.5618]*3),gui=transform((24,155,0),scale=.6)),rotor=True)
     # Four 16 px frames laid out in a 2x2 grid.
     rot=Image.new("RGBA",(32,32))
     d=ImageDraw.Draw(rot)
@@ -811,9 +703,9 @@ def models():
         for a in (j*math.pi/4, j*math.pi/4+math.pi):
             def end(r):
                 return (round(cx+r*math.cos(a)),round(cy+r*math.sin(a)))
-            d.line((end(0),end(7.4)),fill="#a1ffff" if laser else "#79848b",width=3)
-            d.line((end(0),end(6)),fill="#baffff" if laser else "#343e47",width=1)
-            d.line((end(6),end(7.4)),fill="#59eaff" if laser else "#fac14c",width=2)
+            d.line((end(0),end(7.4)),fill="#79848b",width=3)
+            d.line((end(0),end(6)),fill="#343e47",width=1)
+            d.line((end(6),end(7.4)),fill="#fac14c",width=2)
     rotor=root/"assets/ironroost/textures/item/drone/rotor.png"
     png(rotor,rot)
     write(Path(str(rotor)+".mcmeta"),dict(animation=dict(width=16,height=16,frametime=1)))
@@ -823,15 +715,14 @@ def models():
 def register():
     assets=sorted(p.relative_to(root).as_posix() for p in (root/"assets").rglob("*") if p.is_file())+["pack.png"]
     (root/"index.txt").write_bytes(("\n".join(sorted(assets+["CREDITS.md"]))+"\n").encode())
-    title="Prism Array (laser)" if laser else "Field Operations (modern)"
+    title="Field Operations (modern)"
     text=f"""# Ironroost-Arsenal / {title}
 
 New artwork and audio created exclusively for Ironroost-Arsenal. All rights reserved to the project owner.
 No stock media, sampled recordings, extracted game files or third-party art were used.
 The existing plugin code retains its own GPL-3.0 notice. This inventory does not change existing rights.
 
-The modern and laser editions have separate asset trees and the same public paths.
-Each row below covers both editions relative to 'resourcepack/' and 'resourcepack-laser/'.
+The paths below are relative to 'resourcepack/'.
 'pack.mcmeta', inventory and gun selectors and the optional event mute list are build-time metadata.
 The existing modern player_head selector is preserved as project routing metadata.
 Minecraft identifiers refer to client resources. No client files are bundled.
@@ -856,15 +747,14 @@ None added.
         elif "/items/" in path:
             origin="editions.py / model bindings"
             if path.endswith("/player_head.json"):
-                origin="Ironroost-Arsenal routing metadata (modern retained, laser generated)"
+                origin="Ironroost-Arsenal routing metadata (kept by hand)"
         text+="| `"+path+"` | "+origin+" |\n"
     (root/"CREDITS.md").write_bytes(text.encode())
 
 
 if __name__=="__main__":
-    for laser in (False,True):
-        root=RES/("resourcepack-laser" if laser else "resourcepack")
-        models()
-        soundbank(root/"assets/ironroost",laser,GUNS,TOOLS,TOWERS,DRONES)
-        register()
+    root=RES/"resourcepack"
+    models()
+    soundbank(root/"assets/ironroost",GUNS,TOOLS,TOWERS,DRONES)
+    register()
 

@@ -94,7 +94,8 @@ public final class ItemDefinitions {
     }
 
     /**
-     * {@code file} (a built-in definition) with the cases of {@code generated} it doesn't have, or {@code file} itself
+     * {@code file} (a built-in definition) with the cases of {@code generated} it doesn't have and its rule for the
+     * swap animation, or {@code file} itself
      * when it doesn't choose by the first custom model data string.
      */
     static String withCases(String file, String generated) {
@@ -107,7 +108,12 @@ public final class ItemDefinitions {
         com.google.gson.JsonArray cases = model.getAsJsonArray("cases");
         java.util.Set<com.google.gson.JsonElement> had = new java.util.HashSet<>();
         cases.forEach(c -> had.add(c.getAsJsonObject().get("when")));
-        com.google.gson.JsonParser.parseString(generated).getAsJsonObject().getAsJsonObject("model").getAsJsonArray("cases")
+        com.google.gson.JsonObject other = com.google.gson.JsonParser.parseString(generated).getAsJsonObject();
+        String swap = "hand_animation_on_swap";
+        if (!whole.has(swap) && other.has(swap)) {
+            whole.add(swap, other.get(swap)); // a gun on the same item must not bob with every shot
+        }
+        other.getAsJsonObject("model").getAsJsonArray("cases")
                 .forEach(c -> {
                     if (had.add(c.getAsJsonObject().get("when"))) {
                         cases.add(c);

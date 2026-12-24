@@ -123,8 +123,8 @@ Source: `src/main/java/`.
     (`guns.ammo-bar`), `GunRepair` handles `guns.durability.enabled` and `guns.repair.price-share`, and
     `AmmoLot` handles `reload.ammo-per-shot`.
 - `tw/sunlittown/ironroost/gun/pack/`: the gun resource pack. `PackBuilder` builds `Ironroost-Arsenal-pack-<style>.zip` for
-  each `PackStyle`: the bundled ones are listed in `pack-styles.yml` (a folder such as `resourcepack-laser/` with its
-  `index.txt`), the owner's are folders under `resourcepack/styles/`. On top come the server's `overrides/`, then the
+  each `PackStyle`: the bundled ones are listed in `pack-styles.yml` (a folder such as `resourcepack/` with its
+  `index.txt`; one without it is left out), the owner's are folders under `resourcepack/styles/`. On top come the server's `overrides/`, then the
   generated `pack.mcmeta` and item definitions (`ItemDefinitions`, every one with `hand_animation_on_swap: false`).
   `UnitSounds` maps the 13 bundled turret and drone weapons' shoot, hit and blast sounds to rare vanilla fallbacks so
   `sounds: both` routes them without any player command.

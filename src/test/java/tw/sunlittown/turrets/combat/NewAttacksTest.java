@@ -8,6 +8,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tw.sunlittown.turrets.model.Turret;
+import tw.sunlittown.turrets.platform.ProjectileLook;
 import tw.sunlittown.turrets.testkit.FakeActions;
 import tw.sunlittown.turrets.testkit.FakePlatform;
 import tw.sunlittown.turrets.testkit.Mocks;
@@ -54,6 +55,7 @@ class NewAttacksTest {
         var shell = t.platform.visuals.lobs.getFirst();
         assertTrue(shell.ticks() <= 6, "a fast shell: " + shell.ticks());
         assertTrue(shell.arc() < 0.5, "nearly straight");
+        assertEquals(ProjectileLook.RAPID, shell.style().look(), "a pack can give it a model");
         assertTrue(shell.to().getY() > 64.5, "at the middle of the target, not at its feet");
         assertEquals(149, turret.ammo(), "one light shell");
         t.platform.visuals.landAll();
@@ -102,6 +104,7 @@ class NewAttacksTest {
         assertTrue(t.platform.hits.isEmpty(), "nothing is hurt while the shell is in the air");
         assertEquals(1, t.platform.visuals.lobs.size());
         assertTrue(t.platform.visuals.lobs.getFirst().ticks() >= 8);
+        assertEquals(ProjectileLook.SIEGE, t.platform.visuals.lobs.getFirst().style().look());
         assertEquals(59, turret.ammo(), "one round used"); // starts full at 60
         t.platform.visuals.landAll();
         assertEquals(1, t.platform.visuals.blasts.size());
@@ -174,6 +177,14 @@ class NewAttacksTest {
         t.platform.visuals.landAll();
         assertEquals(0, damageTo(z));
         assertTrue(t.platform.visuals.numberTexts().contains("miss"));
+    }
+
+    @Test
+    void onlyABundledTurretsOwnShellIsMarkedForThePack() {
+        assertEquals(ProjectileLook.RAPID, ProjectileLook.ofTurret("rapid", "minecraft:FIRE_CHARGE", null));
+        assertNull(ProjectileLook.ofTurret("my-cannon", "FIRE_CHARGE", null), "a custom type");
+        assertNull(ProjectileLook.ofTurret("siege", "TNT", ""), "another item is shown as it is");
+        assertNull(ProjectileLook.ofTurret("siege", "FIRE_CHARGE", "my:bomb"), "so is an item-model");
     }
 
     // ------------------------------------------------------------------ slowness
