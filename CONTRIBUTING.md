@@ -184,7 +184,7 @@ Source: `src/main/java/`.
   all see the owner) inside `DroneDamage.run`, so `DroneDamage.current()` tells listeners a hit came from a drone.
   The server side is `turrets/platform/BukkitDroneBodies` (a small invisible armor stand with an item display or a head, not
   saved with the chunk, tagged with unit id, generation and owner) and `BukkitDroneItems` (the controller).
-  `DroneCommand` is `/ir drone` (with `AttackMode`: `auto`, `peacekeeping`, `guard`; `GuardDuty` and `GuardMemory`
+  `DroneCommand` is `/ir drone` (with `AttackMode`: `alert`, `guard`, `hold`, and `PlayerTargets`; `GuardDuty` and `GuardMemory`
   track recent fights for `drones.guard.forget-seconds`), `DroneListener` the events. Tests: `drone/DroneTest`, `drone/FirstScenarioTest` and
   `store/MysqlDroneNetworkTest` (two plugin instances on one real database).
 - `tw/sunlittown/ironroost/drone/weapon/` (M08): what each drone does, one `DroneWeapon` per behavior. A drone weapon
@@ -262,8 +262,12 @@ Source: `src/main/java/`.
 - Menus: the layout is in `menus.yml`; button behaviour is registered with
   `Menus.register(page, buttonId, ButtonFactory)`. Buttons without registered behaviour aren't shown.
   Clicks in the player's own inventory use `Menus.registerInventoryClick(page, ...)`. Lists with one entry
-  per slot use `Menus.registerList(page, id, ListButtonFactory)` with a range such as `slots: "0-44"` in
+  per slot use `Menus.registerList(page, id, ListButtonFactory)` with a range such as `slots: "9-44"` in
   `menus.yml`, and are paged automatically (`MenuSession.pageIndex()`).
+- Menu looks: a new button uses an `icon:` from the `icons:` list (one icon, one meaning) and keeps to the layout
+  `MenuPagesTest` checks (theme on top, back and main menu bottom left, arrows bottom middle). A new icon needs an item in
+  `icons:`, a drawing in `build-support/gun-assets/menu_icons.txt`, the item's vanilla look in `menu-items.json`, and a run
+  of `menus.py`; `MenuArtTest` finds what is missing. See [EDITIONS.md](build-support/gun-assets/EDITIONS.md).
 - Moving between pages: an open menu remembers the pages the player came through (`MenuStep`).
   `MenuSession.open` goes on to another page, `back` returns to where the player came from, `replace` swaps the page
   without a step (the shop's tabs) and `redraw` draws it again. `Nav.register(menus, page, parent)` adds the `back`,

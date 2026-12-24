@@ -1,8 +1,12 @@
 package tw.sunlittown.turrets.menu;
 
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.config.Languages;
 import tw.sunlittown.turrets.model.Turret;
@@ -26,8 +30,12 @@ public final class Menus {
     public static final String HOME = "home";
     /** One turret's page. */
     public static final String MAIN = "main";
-    public static final String OPTIONS = "options";
     public static final String CONFIRM_REMOVE = "confirm-remove";
+    /** The pages about one turret that its other pages go back to. */
+    static final java.util.Set<String> TURRET_PAGES = java.util.Set.of(MAIN, UpgradeButtons.UPGRADE, RuleButtons.TRUSTED);
+    /** The font of the resource pack's menu backgrounds, and what a background's translation key starts with. */
+    public static final Key FONT = Key.key("ironroost", "menu");
+    public static final String BACKGROUND_KEY = "ironroost.menu.background.";
 
     private final Platform platform;
     private final TypeRegistry types;
@@ -57,9 +65,10 @@ public final class Menus {
     public void configure(YamlConfiguration layout, Languages languages, List<String> problems) {
         this.layout = layout;
         this.languages = languages;
+        ConfigurationSection icons = layout.getConfigurationSection(ButtonSpec.ICONS);
         for (String page : layout.getKeys(false)) {
             ConfigurationSection p = layout.getConfigurationSection(page);
-            if (p == null) {
+            if (p == null || page.equals(ButtonSpec.ICONS)) {
                 continue;
             }
             int rows = p.getInt("rows", 3);
@@ -72,6 +81,13 @@ public final class Menus {
             }
             Map<Integer, String> used = new LinkedHashMap<>();
             for (String id : b.getKeys(false)) {
+                ConfigurationSection button = b.getConfigurationSection(id);
+                for (String key : button == null ? List.<String>of() : List.copyOf(button.getKeys(false))) {
+                    if ((key.equals("icon") || key.startsWith("icon-")) && (icons == null || !icons.contains(button.getString(key, "")))) {
+                        problems.add("menus.yml " + page + ".buttons." + id + "." + key + ": '" + button.get(key)
+                                + "' is not in the icons: list at the top");
+                    }
+                }
                 if (b.contains(id + ".slots")) {
                     List<Integer> slots = slots(b.get(id + ".slots"));
                     if (slots.isEmpty()) {
@@ -146,14 +162,40 @@ public final class Menus {
         return out;
     }
 
+    /** A button's item: its look for this state, with the resource pack's picture and a switch's line. */
+    public ItemStack icon(ButtonSpec spec, String state, String material, Component name, List<Component> lore) {
+        ItemStack icon = icons().icon(material, name, lore, spec.glow(state));
+        if (spec.art(state) != null) {
+            icon = icons().art(icon, spec.art(state));
+        }
+        return spec.bar(state) == ButtonSpec.NO_BAR ? icon : icons().bar(icon, spec.bar(state));
+    }
+
+    /**
+     * The page's title. A page with a {@code background} starts it with a picture from the resource pack: the pack's
+     * language files turn the key into a character of the {@link #FONT} font, and without the pack it is empty text.
+     */
+    private static Component title(Component title, String background) {
+        if (background == null || !background.matches("[a-z0-9_-]+")) {
+            return title;
+        }
+        return Component.empty().append(Component.translatable(BACKGROUND_KEY + background).fallback("")
+                .font(FONT).color(NamedTextColor.WHITE)).append(title);
+    }
+
+    private void fill(MenuView view, String material, int from, int to) {
+        if (material != null && !material.isBlank() && from < to) {
+            view.setFiller(from, to, icons().art(icons().icon(material, Component.text(" "), List.of(), false), "blank"));
+        }
+    }
+
     /** Lets a page react to clicks on the player's own inventory (for example, putting ammo in). */
     public void registerInventoryClick(String page, InventoryClick handler) {
         inventoryClicks.put(page, handler);
     }
 
     /**
-     * Makes a page a bay: the slots of the list button {@code listId} hold things like a chest (empty ones stay empty),
-     * and {@code put} takes what is on the player's cursor when they click or drag there ({@code right} = one item).
+     * Makes a page a bay: things can be put into the slots of the list button {@code listId}, and {@code put} takes what is on the player's cursor when they click or drag there ({@code right} = one item).
      * On a bay page the player's own inventory works as usual, except shift-clicks
      * ({@link #registerInventoryClick}).
      */
@@ -219,6 +261,13 @@ public final class Menus {
         titlePlayers.put(page, playerOf);
     }
 
+    /** More placeholders of a page's title, worked out when it opens. */
+    private final Map<String, java.util.function.Function<MenuSession, Object[]>> titleValues = new LinkedHashMap<>();
+
+    public void registerTitleValues(String page, java.util.function.Function<MenuSession, Object[]> values) {
+        titleValues.put(page, values);
+    }
+
     private MenuView build(Player viewer, Turret turret, String page, int pageIndex, String context, MenuStep before) {
         MenuSession session = new MenuSession(this, viewer, turret, page, pageIndex, context, before);
         ConfigurationSection p = layout.getConfigurationSection(page);
@@ -227,18 +276,18 @@ public final class Menus {
         }
         TurretType type = turret == null ? null : types.get(turret.typeId());
         Lang lang = session.lang();
-        MenuView view = new MenuView(page, lang.get("menu." + page + ".title",
-                "type", type == null ? lang.get("unknown-type", "type", turret == null ? "" : turret.typeId()) : lang.typeName(type),
+        List<Object> titled = new java.util.ArrayList<>(List.of("type", type == null ? lang.get("unknown-type", "type", turret == null ? "" : turret.typeId()) : lang.typeName(type),
                 "owner", turret == null ? viewer.getName() : turret.ownerName(), "drone", contextName.apply(context),
-                "player", titlePlayers.containsKey(page) ? titlePlayers.get(page).apply(context) : ""),
+                "player", titlePlayers.containsKey(page) ? titlePlayers.get(page).apply(context) : ""));
+        titled.addAll(List.of(titleValues.getOrDefault(page, x -> new Object[0]).apply(session)));
+        MenuView view = new MenuView(page, title(lang.get("menu." + page + ".title", titled.toArray()), p.getString("background")),
                 p.getInt("rows", 3), turret);
         view.setPageIndex(pageIndex);
         view.setContext(context);
         view.setBefore(before);
-        String filler = p.getString("filler", "");
-        if (filler != null && !filler.isBlank()) {
-            view.setFiller(platform.icons().icon(filler, net.kyori.adventure.text.Component.text(" "), List.of(), false));
-        }
+        fill(view, p.getString("filler"), 0, view.size());
+        fill(view, p.getString("header"), 0, 9);
+        fill(view, p.getString("footer"), Math.max(9, view.size() - 9), view.size());
         ConfigurationSection b = p.getConfigurationSection("buttons");
         Map<String, ButtonFactory> pageFactories = factories.getOrDefault(page, Map.of());
         Map<String, ListButtonFactory> pageLists = listFactories.getOrDefault(page, Map.of());

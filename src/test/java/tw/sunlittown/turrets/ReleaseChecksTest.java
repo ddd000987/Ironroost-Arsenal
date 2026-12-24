@@ -13,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.logging.Logger;
@@ -179,11 +180,36 @@ class ReleaseChecksTest {
         assertEquals("en_us", c.getString("language"), "one language for the whole server, English by default");
         assertFalse(bundled("weapons/siege.yml").getBoolean("siege.break-blocks", true), "siege doesn't break blocks by default");
         assertFalse(bundled("turrets/example-custom.yml").getBoolean("enabled", true), "the example type is off");
-        for (String type : TurretsCore.BUNDLED_TURRETS) {
-            YamlConfiguration y = bundled("turrets/" + type);
-            for (String level : y.getConfigurationSection("levels").getKeys(false)) {
-                assertFalse(y.contains("levels." + level + ".cost.money"),
-                        type + " level " + level + ": bundled types cost items only, so servers without an economy work");
+    }
+
+    /** Every bundled turret and drone: three levels that cost only money, each firing faster and holding more. */
+    @Test
+    void theBundledTurretsAndDronesHaveThreeLevelsPaidWithMoney() {
+        Map<String, Integer> prices = Map.of("2", 1000, "3", 2500);
+        for (boolean turret : new boolean[] {true, false}) {
+            for (String type : turret ? List.of("healing", "machine_gun", "rapid", "siege", "slowness")
+                    : List.of("faf_missile", "healing", "laser", "machine_gun", "mortar", "shield_generator")) {
+                String file = (turret ? "turrets/" : "drones/") + type + ".yml";
+                YamlConfiguration unit = bundled(file);
+                ConfigurationSection levels = unit.getConfigurationSection(turret ? "levels" : "groups.default.levels");
+                assertEquals(Set.of("1", "2", "3"), levels.getKeys(false), file);
+                assertFalse(levels.contains("1.cost"), file);
+                prices.forEach((level, price) -> {
+                    assertEquals(price, levels.getInt(level + ".cost.money"), file + " level " + level);
+                    assertEquals(Set.of("money"), levels.getConfigurationSection(level + ".cost").getKeys(false), file);
+                    assertEquals("", levels.getString(level + ".permission", ""), file);
+                });
+                double cooldown = unit.getDouble("cooldown-ticks", bundled("weapons/" + unit.getString("weapon") + ".yml").getDouble("cooldown-ticks"));
+                double before = levels.getDouble("1.cooldown-ticks", cooldown);
+                for (int level = 2; level <= 3; level++) {
+                    String at = file + " level " + level;
+                    double now = levels.getDouble(level + ".cooldown-ticks", before);
+                    assertTrue(now < before, at + " fires faster: " + now + " after " + before);
+                    before = now;
+                    for (String key : turret && type.equals("healing") ? List.of("range", "health") : List.of("range", "health", "max-ammo")) {
+                        assertTrue(levels.getDouble(level + "." + key) > levels.getDouble((level - 1) + "." + key), at + " " + key);
+                    }
+                }
             }
         }
     }

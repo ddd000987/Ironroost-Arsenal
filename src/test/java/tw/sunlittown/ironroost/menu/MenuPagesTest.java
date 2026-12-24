@@ -133,15 +133,58 @@ class MenuPagesTest {
 
     // ------------------------------------------------------------------ moving around
 
-    /** One turret's own menu is at its block and stands alone; questions have yes and no. */
-    static final Set<String> APART = Set.of("main", "options", "confirm-remove", "trusted", "trusted-add", "ammo", "upgrade",
-            "upgrade-confirm", "admin-confirm");
+    /** Questions have yes and no. */
+    static final Set<String> APART = Set.of("confirm-remove", "upgrade-confirm", "admin-confirm");
+
+    /** The pages of menus.yml (its first section is the shared icons). */
+    List<String> pages() {
+        return layout.getKeys(false).stream().filter(k -> !k.equals("icons")).toList();
+    }
+
+    @Test
+    void theSamePartIsInTheSamePlaceOnEveryPage() {
+        java.util.Map<String, Integer> places = java.util.Map.of("back", 45, "home", 46, "prev", 48, "next", 50, "info", 49);
+        for (String page : pages()) {
+            int rows = layout.getInt(page + ".rows");
+            assertTrue(rows == 6 || rows == 3, page);
+            assertEquals(rows == 3, "small".equals(layout.getString(page + ".background")), page);
+            places.forEach((id, slot) -> {
+                String at = page + ".buttons." + id + ".slot";
+                if (layout.contains(at) && !(page.equals("upgrade") && id.equals("next"))) {
+                    int want = rows == 3 ? slot - 27 : slot;
+                    // the thing a page is about is on top; a list says how it works between the arrows
+                    assertTrue(layout.getInt(at) == want || id.equals("info") && layout.getInt(at) == 4, at);
+                }
+            });
+            if ("list".equals(layout.getString(page + ".background"))) {
+                assertEquals(28, Menus.slots(layout.get(page + ".buttons.entries.slots")).size(), page);
+            }
+        }
+    }
+
+    @Test
+    void oneIconMeansOneThing() {
+        Set<String> used = new java.util.HashSet<>();
+        for (String page : pages()) {
+            var buttons = layout.getConfigurationSection(page + ".buttons");
+            for (String id : buttons.getKeys(false)) {
+                for (String key : buttons.getConfigurationSection(id).getKeys(false)) {
+                    if (key.equals("icon") || key.startsWith("icon-")) {
+                        String icon = buttons.getString(id + "." + key);
+                        assertTrue(layout.contains("icons." + icon), page + "." + id + "." + key + ": " + icon);
+                        used.add(icon);
+                    }
+                }
+            }
+        }
+        assertEquals(layout.getConfigurationSection("icons").getKeys(false), used, "no icon is left over");
+    }
 
     @Test
     void everyPageHasAWayBackAndAWayHome() {
         List<String> missing = new ArrayList<>();
-        for (String page : layout.getKeys(false)) {
-            if (APART.contains(page) || page.equals("home")) {
+        for (String page : pages()) {
+            if (APART.contains(page) || page.equals("home")) { // the first page
                 continue;
             }
             for (String id : List.of("back", "home")) {
@@ -157,7 +200,7 @@ class MenuPagesTest {
     @Test
     void everyButtonInTheLayoutDoesSomething() {
         List<String> missing = new ArrayList<>();
-        for (String page : layout.getKeys(false)) {
+        for (String page : pages()) {
             for (String id : layout.getConfigurationSection(page + ".buttons").getKeys(false)) {
                 if (!layout.contains(page + ".buttons." + id + ".slots")
                         && !core.turrets().menus().factories(page).containsKey(id)) {
@@ -211,14 +254,26 @@ class MenuPagesTest {
     }
 
     @Test
-    void aTurretsOwnMenuStaysAsItWas() {
+    void aTurretsOwnPagesGoBackToTheTurret() {
         Turret t = burst(ann, 1, 64, 1);
         core.turrets().menus().open(ann.player, t, Menus.MAIN);
-        click(ann, "options");
+        assertNull(button(ann, "back"), "opened at its block there is nothing to go back to");
+        click(ann, "trusted");
+        click(ann, "add");
+        click(ann, "back");
         click(ann, "back");
         assertEquals("main", page(ann));
-        click(ann, "close");
-        assertNull(page(ann));
+        assertSame(t, platform.openMenus.get(ann.player).turret());
+        click(ann, "ammo");
+        assertEquals("ammo", page(ann));
+        click(ann, "back");
+        assertEquals("main", page(ann));
+        click(ann, "remove");
+        click(ann, "cancel");
+        assertEquals("main", page(ann));
+        assertNull(button(ann, "back"), "the way back is not the question");
+        click(ann, "home");
+        assertEquals("home", page(ann));
     }
 
     // ------------------------------------------------------------------ the player's turrets

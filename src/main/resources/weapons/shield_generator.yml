@@ -11,10 +11,7 @@ damage-type: "minecraft:magic"
 # a value a level leaves out is taken from the level before.
 # The share of a hit it takes (0 = nothing, 1 = all of it), taken off before armour. A plain number is always the
 # same. With min and max it takes min; bonus-roll-chance (0 to 1) is how often it takes something between the two instead
-damage:
-  min: 0.2
-  max: 0.3
-  bonus-roll-chance: 1.0
+damage: 0.25
 # Ticks it rests after a hit it took part of (20 = 1 second)
 cooldown-ticks: 160
 

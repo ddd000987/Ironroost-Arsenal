@@ -42,7 +42,7 @@ class ReviewFixesTest {
     Mocks.TestPlayer bob;
     final BlockPos at = TestCore.pos(10, 64, 10);
 
-    static final int MAIN_REMOVE = 15, CONFIRM = 11;
+    static final int MAIN_REMOVE = 53, CONFIRM = 11;
 
     @BeforeEach
     void setUp() {

@@ -2,14 +2,14 @@ package tw.sunlittown.ironroost.drone;
 
 import java.util.Locale;
 
-/** What a drone attacks on its own: one setting per drone. */
+/** What a drone attacks on its own: one setting per drone. Whoever attacks its owner always comes first. */
 public enum AttackMode {
     /** Whatever its target switches allow. */
-    AUTO,
-    /** As AUTO, but only players who attacked first (the server's peacekeeping rules). */
-    PEACEKEEPING,
+    ALERT,
     /** Only whoever its owner attacks and whoever attacks its owner ({@link GuardDuty}). */
-    GUARD;
+    GUARD,
+    /** Nothing. Its owner can still aim it by hand. */
+    HOLD;
 
     public String key() {
         return name().toLowerCase(Locale.ROOT);

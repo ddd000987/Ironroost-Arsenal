@@ -24,7 +24,11 @@ public final class Nav {
         return Button.of(s.icon(spec, null), c -> s.open(page, (String) null));
     }
 
+    /** Back to where the player came from, or {@code parent}; without a parent, null (hidden) when that is nowhere. */
     public static Button back(MenuSession s, ButtonSpec spec, String parent) {
+        if (parent == null && !s.cameFromAPage()) {
+            return null;
+        }
         return Button.of(s.icon(spec, null), c -> s.back(parent));
     }
 

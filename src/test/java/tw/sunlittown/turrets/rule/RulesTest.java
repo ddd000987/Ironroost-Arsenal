@@ -267,13 +267,13 @@ class RulesTest {
 
     @Test
     void peacekeepingButtonFlipsTheTurretAndCanBeLocked() throws Exception {
-        t.core.menus().open(owner.player, turret, "options");
+        t.core.menus().open(owner.player, turret, "main");
         var v = t.platform.openMenus.get(owner.player);
-        int slot = 19; // menus.yml options.peacekeeping
+        int slot = 34; // menus.yml main.peacekeeping
         v.at(slot).click(new tw.sunlittown.turrets.menu.MenuClick(owner.player, v, slot, false, false));
         assertTrue(rules.isPeacekeeping(turret));
         config("player-can-toggle: true", "player-can-toggle: false");
-        t.core.menus().open(owner.player, turret, "options");
+        t.core.menus().open(owner.player, turret, "main");
         v = t.platform.openMenus.get(owner.player);
         v.at(slot).click(new tw.sunlittown.turrets.menu.MenuClick(owner.player, v, slot, false, false));
         assertTrue(rules.isPeacekeeping(turret), "locked for players");
@@ -313,23 +313,23 @@ class RulesTest {
         t.core.menus().open(owner.player, turret, "trusted-add");
         var v = t.platform.openMenus.get(owner.player);
         // first entry is Alice (names are sorted); the owner is not offered
-        assertEquals("Alice", t.platform.iconOf(v.at(0).icon()).name());
-        v.at(0).click(new tw.sunlittown.turrets.menu.MenuClick(owner.player, v, 0, false, false));
+        assertEquals("Alice", t.platform.iconOf(v.at(10).icon()).name());
+        v.at(10).click(new tw.sunlittown.turrets.menu.MenuClick(owner.player, v, 10, false, false));
         assertTrue(TrustedList.contains(turret, alice.id));
         assertTrue(owner.lastMessage().contains("Alice"));
         // Alice is no longer offered
         t.core.menus().open(owner.player, turret, "trusted-add");
         v = t.platform.openMenus.get(owner.player);
-        assertEquals("Bob", t.platform.iconOf(v.at(0).icon()).name());
-        int next = 53; // menus.yml trusted-add.next
+        assertEquals("Bob", t.platform.iconOf(v.at(10).icon()).name());
+        int next = 50; // menus.yml trusted-add.next
         v.at(next).click(new tw.sunlittown.turrets.menu.MenuClick(owner.player, v, next, false, false));
         v = t.platform.openMenus.get(owner.player);
-        assertNotNull(v.at(0), "second page has players");
+        assertNotNull(v.at(10), "second page has players");
         // the list page shows Alice with her head, and a click removes her
         t.core.menus().open(owner.player, turret, "trusted");
         v = t.platform.openMenus.get(owner.player);
-        assertTrue(t.platform.iconOf(v.at(0).icon()).material().startsWith("PLAYER_HEAD"));
-        v.at(0).click(new tw.sunlittown.turrets.menu.MenuClick(owner.player, v, 0, false, false));
+        assertTrue(t.platform.iconOf(v.at(10).icon()).material().startsWith("PLAYER_HEAD"));
+        v.at(10).click(new tw.sunlittown.turrets.menu.MenuClick(owner.player, v, 10, false, false));
         assertFalse(TrustedList.contains(turret, alice.id));
     }
 

@@ -37,20 +37,24 @@ public final class DroneListener implements Listener {
     private final DronesCore drones;
     private final Plugin plugin;
     private final java.util.function.BooleanSupplier pluginHitOpen;
+    private final java.util.function.Predicate<Player> holdsGun;
 
     public DroneListener(DronesCore drones, Plugin plugin) {
-        this(drones, plugin, () -> false);
+        this(drones, plugin, () -> false, p -> false);
     }
 
     /**
      * @param pluginHitOpen true while Ironroost itself is dealing a hit (a gun's bullet or blast, a turret's or drone's
      *                      shot), so a hit that lands while the shooter happens to hold the controller is never taken
      *                      for a left click with it
+     * @param holdsGun      true for a player with a gun in hand, whose right click is a shot
      */
-    public DroneListener(DronesCore drones, Plugin plugin, java.util.function.BooleanSupplier pluginHitOpen) {
+    public DroneListener(DronesCore drones, Plugin plugin, java.util.function.BooleanSupplier pluginHitOpen,
+                         java.util.function.Predicate<Player> holdsGun) {
         this.drones = drones;
         this.plugin = plugin;
         this.pluginHitOpen = pluginHitOpen == null ? () -> false : pluginHitOpen;
+        this.holdsGun = holdsGun;
     }
 
     private DroneBodies bodies() {
@@ -82,13 +86,9 @@ public final class DroneListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onClickEntity(PlayerInteractEntityEvent e) {
-        DroneBodies.Tag tag = bodies().tagOf(e.getRightClicked());
-        if (tag != null) {
-            e.setCancelled(true);
-            // the owner sneaking and right-clicking their own drone opens its menu
-            if (e.getHand() == EquipmentSlot.HAND && e.getPlayer().isSneaking() && drones.bodyClicked(tag, e.getPlayer())) {
-                return;
-            }
+        if (bodies().tagOf(e.getRightClicked()) != null) {
+            e.setCancelled(true); // onClickAtEntity saw to it
+            return;
         }
         Player p = e.getPlayer();
         boolean offHand = e.getHand() == EquipmentSlot.OFF_HAND;
@@ -99,10 +99,24 @@ public final class DroneListener implements Listener {
         answer(p, drones.controllerClick(p, offHand, DronesCore.Click.RIGHT, p.isSneaking(), null));
     }
 
+    /**
+     * A right click on a drone body. The server sends this event first for every click on an entity, and the other one
+     * ({@link #onClickEntity}) only if nobody cancels it, so a body is dealt with here: the controller works as anywhere
+     * else, a gun shoots, and with anything else in hand the owner opens their drone's menu.
+     */
     @EventHandler(priority = EventPriority.HIGH)
     public void onClickAtEntity(PlayerInteractAtEntityEvent e) {
-        if (bodies().tagOf(e.getRightClicked()) != null) {
-            e.setCancelled(true);
+        DroneBodies.Tag tag = bodies().tagOf(e.getRightClicked());
+        if (tag == null) {
+            return;
+        }
+        e.setCancelled(true);
+        Player p = e.getPlayer();
+        boolean offHand = e.getHand() == EquipmentSlot.OFF_HAND;
+        if (drones.platform().droneItems().isController(drones.platform().droneItems().held(p, offHand))) {
+            answer(p, drones.controllerClick(p, offHand, DronesCore.Click.RIGHT, p.isSneaking(), null));
+        } else if (!offHand && !holdsGun.test(p)) {
+            drones.bodyClicked(tag, p);
         }
     }
 

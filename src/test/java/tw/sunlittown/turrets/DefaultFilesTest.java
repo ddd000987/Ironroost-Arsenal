@@ -112,12 +112,15 @@ class DefaultFilesTest {
         YamlConfiguration zh = bundled("lang/zh_tw.yml");
         List<String> missing = new ArrayList<>();
         for (String page : menus.getKeys(false)) {
+            if (page.equals("icons")) {
+                continue;
+            }
             assertTrue(zh.contains("menu." + page + ".title"), page + " title");
             for (String id : menus.getConfigurationSection(page + ".buttons").getKeys(false)) {
                 // the shop's four pages share the texts of their tabs
                 String base = id.startsWith("tab-") ? "menu.shop-tabs." + id.substring(4) : "menu." + page + "." + id;
                 // the shop button changed meaning, so its text has a new key
-                String own = base.equals("menu.home.shop") ? ".all" : base.equals("menu.drone.attack-mode") ? ".auto" : ".on";
+                String own = base.equals("menu.home.shop") ? ".all" : base.equals("menu.drone.attack-mode") ? ".alert" : ".on";
                 if (!zh.contains(base + ".name") && !zh.contains(base + own + ".name") && !zh.contains("menu.nav." + id + ".name")) {
                     missing.add(base);
                 }
@@ -126,7 +129,7 @@ class DefaultFilesTest {
         assertEquals(List.of(), missing);
         // the places later phases will fill are kept
         for (String id : List.of("peacekeeping", "trusted")) {
-            assertTrue(menus.contains(Menus.OPTIONS + ".buttons." + id), id);
+            assertTrue(menus.contains(Menus.MAIN + ".buttons." + id), id);
         }
         assertTrue(menus.contains(Menus.MAIN + ".buttons.ammo"));
         assertTrue(menus.contains(Menus.MAIN + ".buttons.upgrade"));

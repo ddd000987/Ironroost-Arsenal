@@ -254,9 +254,12 @@ class MoneyUpgradeTest {
     }
 
     @Test
-    void noWarningWhenNothingCostsMoney() {
+    void theBundledPricesWarnAboutAMissingEconomyUnlessMoneyIsOff() {
         t.platform.wallet.active = false;
         t.core.reload();
+        assertTrue(t.core.problems().stream().anyMatch(p -> p.contains("economy plugin")), t.core.problems().toString());
+        t.edit("config.yml", "money:\n  # false = everything that costs money is unavailable (levels with money in their cost can't be bought)\n  enabled: true",
+                "money:\n  # false = everything that costs money is unavailable (levels with money in their cost can't be bought)\n  enabled: false");
         assertFalse(t.core.problems().stream().anyMatch(p -> p.contains("economy plugin")), t.core.problems().toString());
     }
 }

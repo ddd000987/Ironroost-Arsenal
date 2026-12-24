@@ -1,1020 +1,1145 @@
-# Layout of the menus (turrets, drones and the first page of /ir). Each button can change its slot (counted from 0, 9 per row) and material (icon).
-# material-on / material-off are a switch's icons when on and off. glow: true makes an icon glow.
-# "<turret>" means the turret's own block is the icon.
-# Add hidden: true to drop a button. The button texts are under menu: in the lang/ language files.
-# Some buttons only show when they're useful (a turret that needs no ammo has no ammo button); the slot is then empty.
-# back goes to the page the player came from; home goes to the first page (/ir). A button without a text of its own for one
-# of back, home, prev and next uses menu.nav in the language files.
-# A button can have other icons in other states, for example material-max (top level) and material-denied (can't upgrade now).
+# Layout of the menus. Every page has the same parts:
+#
+#   first row     the thing the page is about, or tabs                       (header: the glass panes around them)
+#   middle rows   the buttons or the list
+#   last row      back, main menu | previous, info, next page | the page's own buttons  (footer: the glass panes)
+#
+# slot      counted from 0, 9 per row; slots: is the area of a list ("10-16,19-25" = slots 10 to 16 and 19 to 25)
+# icon      one of the icons: below. icon-<state> is its icon in another state, for example icon-max (top level) and
+#           icon-denied (can't upgrade now). material: and material-<state>: name an item instead; "<turret>" and "<item>"
+#           mean the thing's own look and "<head>" the player's head.
+# switch    true draws a line under the icon: green when on, empty when off.
+# glow      true makes the icon glow.
+# hidden    true drops a button.
+# filler    a glass pane for all the empty slots (header and footer win over it)
+# background  the picture behind the page for players with Ironroost's resource pack: panel (6 rows), list (6 rows with
+#           slots 10-16, 19-25, 28-34, 37-43) or small (3 rows). Leave it out for none.
+#
+# The button texts are under menu: in the lang/ language files. Some buttons only show when they're useful (a turret that
+# needs no ammo has no ammo button); the slot is then empty. back goes to the page the player came from; home goes to the
+# first page (/ir). A button without a text of its own for one of back, home, prev and next uses menu.nav.
+
+# The icons the buttons share: change one here and it changes on every page. Each means one thing. Players with Ironroost's
+# resource pack see the pack's own picture; an item you put in place of a bundled one is shown as it is to everyone.
+icons:
+  back: OAK_DOOR
+  home: LODESTONE
+  prev: ARROW
+  next: ARROW
+  turrets: DISPENSER
+  drones: ELYTRA
+  guns: IRON_HOE
+  ammo: GUNPOWDER
+  shop: EMERALD
+  settings: COMPARATOR
+  admin: COMMAND_BLOCK
+  active: LIME_DYE
+  inactive: GRAY_DYE
+  partly: YELLOW_DYE
+  upgrade: EXPERIENCE_BOTTLE
+  upgrade_max: NETHER_STAR
+  upgrade_denied: GLASS_BOTTLE
+  repair: ANVIL
+  repair_denied: DAMAGED_ANVIL
+  park: LEAD
+  move: ENDER_PEARL
+  remove: BARRIER
+  players: PLAYER_HEAD
+  monsters: ZOMBIE_HEAD
+  animals: LEATHER
+  others: BELL
+  priority: TARGET
+  attack: IRON_SWORD
+  peace: WHITE_BANNER
+  guard: SHIELD
+  trust: NAME_TAG
+  friends: CAKE
+  add: WRITABLE_BOOK
+  by_name: OAK_SIGN
+  infinite: NETHER_STAR
+  deposit: HOPPER
+  withdraw: DROPPER
+  gauge_0: GRAY_STAINED_GLASS_PANE
+  gauge_1: YELLOW_STAINED_GLASS_PANE
+  gauge_2: YELLOW_STAINED_GLASS_PANE
+  gauge_3: YELLOW_STAINED_GLASS_PANE
+  gauge_4: LIME_STAINED_GLASS_PANE
+  info: BOOK
+  next_level: ENCHANTED_BOOK
+  none: STRUCTURE_VOID
+  confirm: LIME_CONCRETE
+  cancel: RED_CONCRETE
+  pack: PAINTING
+  give: BARREL
+  amount: PAPER
+  controller: GOLDEN_AXE
+  unlock: TRIPWIRE_HOOK
+  group: GOLD_INGOT
+  prune: SHEARS
+  rebuild: CRAFTING_TABLE
+  reload: REPEATER
+
+# ---------------------------------------------------------------- One turret (right-click its block)
 
 main:
-  rows: 3
-  filler: GRAY_STAINED_GLASS_PANE
+  rows: 6
+  background: panel
+  header: LIGHT_BLUE_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
   buttons:
     info:
       slot: 4
       material: "<turret>"
+    status:
+      slot: 10
+      icon-on: active
+      icon-off: inactive
     # The ammo bay (hidden for turrets that need no ammo)
     ammo:
       slot: 12
-      material: ARROW
-    options:
-      slot: 11
-      material: COMPARATOR
+      icon: ammo
     upgrade:
       slot: 13
-      material: EXPERIENCE_BOTTLE
-      material-max: NETHER_STAR
-    remove:
-      slot: 15
-      material: BARRIER
+      icon: upgrade
+      icon-max: upgrade_max
     # Repair (shown only with repair.enabled: true in config.yml)
     repair:
-      slot: 20
-      material: ANVIL
-      material-full: ANVIL
-      material-denied: DAMAGED_ANVIL
-    close:
-      slot: 22
-      material: OAK_DOOR
-
-options:
-  rows: 4
-  filler: GRAY_STAINED_GLASS_PANE
-  buttons:
-    status:
-      slot: 10
-      material-on: LIME_DYE
-      material-off: GRAY_DYE
-    target-players:
-      slot: 12
-      material-on: PLAYER_HEAD
-      material-off: SKELETON_SKULL
-    target-monsters:
-      slot: 13
-      material-on: ZOMBIE_HEAD
-      material-off: SKELETON_SKULL
-    target-animals:
       slot: 14
-      material-on: LEATHER
-      material-off: SKELETON_SKULL
-    target-others:
-      slot: 15
-      material-on: EMERALD
-      material-off: SKELETON_SKULL
-    priority:
-      slot: 16
-      material: COMPASS
-    peacekeeping:
-      slot: 19
-      material-on: SHIELD
-      material-off: SHIELD
-      glow-on: true
+      icon: repair
+      icon-denied: repair_denied
     trusted:
-      slot: 21
-      material: NAME_TAG
-    back:
+      slot: 16
+      icon: trust
+    target-players:
+      slot: 28
+      icon: players
+      switch: true
+    target-monsters:
+      slot: 29
+      icon: monsters
+      switch: true
+    target-animals:
+      slot: 30
+      icon: animals
+      switch: true
+    target-others:
       slot: 31
-      material: ARROW
+      icon: others
+      switch: true
+    priority:
+      slot: 33
+      icon: priority
+    peacekeeping:
+      slot: 34
+      icon: peace
+      switch: true
+    # Only when the turret was opened from another page
+    back:
+      slot: 45
+      icon: back
+    home:
+      slot: 46
+      icon: home
+    remove:
+      slot: 53
+      icon: remove
 
 confirm-remove:
   rows: 3
-  filler: GRAY_STAINED_GLASS_PANE
+  background: small
+  header: RED_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
   buttons:
     confirm:
       slot: 11
-      material: LIME_CONCRETE
+      icon: confirm
     cancel:
       slot: 15
-      material: RED_CONCRETE
+      icon: cancel
 
-# Trusted list. entries is the list area; slots says which slots it uses ("0-44" = slots 0 to 44); "<head>" = the player's head as the icon.
+# Players the turret trusts
 trusted:
   rows: 6
-  filler: GRAY_STAINED_GLASS_PANE
+  background: list
+  header: LIGHT_BLUE_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
   buttons:
     entries:
-      slots: "0-44"
+      slots: "10-16,19-25,28-34,37-43"
       material: "<head>"
-    prev:
-      slot: 45
-      material: ARROW
     back:
+      slot: 45
+      icon: back
+    home:
+      slot: 46
+      icon: home
+    prev:
       slot: 48
-      material: OAK_DOOR
-    add:
-      slot: 49
-      material: EMERALD
+      icon: prev
     info:
-      slot: 50
-      material: BOOK
+      slot: 49
+      icon: info
     next:
-      slot: 53
-      material: ARROW
+      slot: 50
+      icon: next
+    add:
+      slot: 52
+      icon: add
 
 # Pick online players to add to the trusted list
 trusted-add:
   rows: 6
-  filler: GRAY_STAINED_GLASS_PANE
+  background: list
+  header: LIGHT_BLUE_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
   buttons:
     entries:
-      slots: "0-44"
+      slots: "10-16,19-25,28-34,37-43"
       material: "<head>"
-    prev:
+    back:
       slot: 45
-      material: ARROW
+      icon: back
+    home:
+      slot: 46
+      icon: home
+    prev:
+      slot: 48
+      icon: prev
+    next:
+      slot: 50
+      icon: next
     # Someone who isn't online: asks for the name
     by-name:
-      slot: 47
-      material: NAME_TAG
-    back:
-      slot: 49
-      material: OAK_DOOR
-    next:
-      slot: 53
-      material: ARROW
+      slot: 52
+      icon: by_name
 
-# Ammo bay (opened from the ammo button in the main menu). It works like a chest: entries is the bay, where what the turret
-# holds is shown as stacks ("<item>" = the ammo's own look) and empty slots stay empty. Put ammo in by clicking or dragging
-# it onto the bay, or shift-click it in your inventory; click a stack to take it out.
+# A turret's ammo, as a number and a bar. gauge is the bar: it fills from left to right, and each slot shows one of five
+# icons, from empty (icon) over a quarter (icon-1) to full (icon-4). Ammo goes in by clicking or dragging it onto the bar,
+# or with a shift-click in the player's inventory.
 ammo:
-  rows: 6
-  filler: GRAY_STAINED_GLASS_PANE
+  rows: 3
+  background: small
+  header: LIGHT_BLUE_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
   buttons:
     info:
       slot: 4
-      material: CHEST
-      material-infinite: NETHER_STAR
+      icon: ammo
+      icon-infinite: infinite
     infinite:
       slot: 8
-      material-on: NETHER_STAR
-      material-off: FIREWORK_STAR
-      glow-on: true
-    entries:
-      slots: "9-44"
-      material: "<item>"
-    prev:
-      slot: 45
-      material: ARROW
-    deposit-all:
-      slot: 47
-      material: HOPPER
+      icon: infinite
+      switch: true
+    gauge:
+      slots: "9-17"
+      icon: gauge_0
+      icon-1: gauge_1
+      icon-2: gauge_2
+      icon-3: gauge_3
+      icon-4: gauge_4
     back:
-      slot: 49
-      material: OAK_DOOR
+      slot: 18
+      icon: back
+    home:
+      slot: 19
+      icon: home
+    # Only while there is something to take out: an infinite ammo box, or ammo with ammo.take-out in config.yml
     withdraw-all:
-      slot: 51
-      material: DROPPER
-    next:
-      slot: 53
-      material: ARROW
+      slot: 25
+      icon: withdraw
+    deposit-all:
+      slot: 26
+      icon: deposit
 
-# Upgrade page (opened from the upgrade button in the main menu)
 upgrade:
   rows: 3
-  filler: GRAY_STAINED_GLASS_PANE
+  background: small
+  header: LIGHT_BLUE_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
   buttons:
     current:
       slot: 11
-      material: BOOK
+      icon: info
     buy:
       slot: 13
-      material: EXPERIENCE_BOTTLE
-      material-max: NETHER_STAR
-      material-denied: BARRIER
+      icon: upgrade
+      icon-max: upgrade_max
+      icon-denied: upgrade_denied
     next:
       slot: 15
-      material: ENCHANTED_BOOK
-      material-max: BOOK
+      icon: next_level
+      icon-max: info
     back:
-      slot: 22
-      material: OAK_DOOR
+      slot: 18
+      icon: back
+    home:
+      slot: 19
+      icon: home
 
 upgrade-confirm:
   rows: 3
-  filler: GRAY_STAINED_GLASS_PANE
+  background: small
+  header: RED_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
   buttons:
     confirm:
       slot: 11
-      material: LIME_CONCRETE
+      icon: confirm
     cancel:
       slot: 15
-      material: RED_CONCRETE
+      icon: cancel
 
-# ---------------------------------------------------------------- Drones and the first page of /ir
-# "<drone>" is not a material: drone icons are the drone's own head (its appearance: in drones/).
+# ---------------------------------------------------------------- The first page and what a player has
 
 # /ir without a subcommand
 home:
   rows: 3
-  filler: GRAY_STAINED_GLASS_PANE
+  background: small
+  header: YELLOW_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
   buttons:
     turrets:
-      slot: 11
-      material: DISPENSER
+      slot: 10
+      icon: turrets
     drones:
-      slot: 13
-      material: PLAYER_HEAD
+      slot: 12
+      icon: drones
     # The shop, on its first tab
     shop:
-      slot: 15
-      material: EMERALD
+      slot: 14
+      icon: shop
     settings:
-      slot: 20
-      material: COMPARATOR
-    close:
-      slot: 22
-      material: OAK_DOOR
+      slot: 16
+      icon: settings
     # Only for those who may use something on that page
     admin:
-      slot: 24
-      material: COMMAND_BLOCK
+      slot: 26
+      icon: admin
+
+# The player's turrets and where they stand: nearest first, then other worlds and other servers. A click writes the place in
+# the chat; a turret's own menu opens at its block.
+turrets:
+  rows: 6
+  background: list
+  header: LIGHT_BLUE_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
+  buttons:
+    entries:
+      slots: "10-16,19-25,28-34,37-43"
+      material: "<item>"
+      icon-none: none
+    back:
+      slot: 45
+      icon: back
+    home:
+      slot: 46
+      icon: home
+    prev:
+      slot: 48
+      icon: prev
+    next:
+      slot: 50
+      icon: next
+    shop:
+      slot: 52
+      icon: shop
+
+# Settings. The all- buttons change every turret of the player on this server at once.
+settings:
+  rows: 6
+  background: panel
+  header: YELLOW_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
+  buttons:
+    all-status:
+      slot: 10
+      icon-on: active
+      icon-off: inactive
+      icon-mixed: partly
+      icon-none: inactive
+    trust:
+      slot: 14
+      icon: trust
+    friends:
+      slot: 15
+      icon: friends
+    # Hidden while guns.resource-pack is switched off in config.yml
+    pack:
+      slot: 16
+      icon: pack
+      switch: true
+    all-target-players:
+      slot: 28
+      icon: players
+      switch: true
+    all-target-monsters:
+      slot: 29
+      icon: monsters
+      switch: true
+    all-target-animals:
+      slot: 30
+      icon: animals
+      switch: true
+    all-target-others:
+      slot: 31
+      icon: others
+      switch: true
+    all-peacekeeping:
+      slot: 34
+      icon: peace
+      switch: true
+    back:
+      slot: 45
+      icon: back
+    home:
+      slot: 46
+      icon: home
+
+# Players trusted by any of the player's turrets (a click takes them off every list)
+trust-all:
+  rows: 6
+  background: list
+  header: YELLOW_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
+  buttons:
+    entries:
+      slots: "10-16,19-25,28-34,37-43"
+      material: "<head>"
+      icon-none: none
+    back:
+      slot: 45
+      icon: back
+    home:
+      slot: 46
+      icon: home
+    prev:
+      slot: 48
+      icon: prev
+    info:
+      slot: 49
+      icon: info
+    next:
+      slot: 50
+      icon: next
+    add:
+      slot: 52
+      icon: add
+
+# Pick a player for every turret to trust
+trust-all-add:
+  rows: 6
+  background: list
+  header: YELLOW_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
+  buttons:
+    entries:
+      slots: "10-16,19-25,28-34,37-43"
+      material: "<head>"
+    back:
+      slot: 45
+      icon: back
+    home:
+      slot: 46
+      icon: home
+    prev:
+      slot: 48
+      icon: prev
+    next:
+      slot: 50
+      icon: next
+    by-name:
+      slot: 52
+      icon: by_name
+
+# ---------------------------------------------------------------- Drones (a drone's icon is its own head, appearance: in drones/)
 
 # /ir drone menu: the player's drones (left click: bring out or put away; right click: the drone's page)
 drones:
-  rows: 4
-  filler: GRAY_STAINED_GLASS_PANE
+  rows: 6
+  background: list
+  header: ORANGE_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
   buttons:
     entries:
-      slots: "10-16,19-25"
+      slots: "10-16,19-25,28-34,37-43"
       material: PLAYER_HEAD
       glow-out: true
-    prev:
-      slot: 27
-      material: ARROW
-    shop:
-      slot: 30
-      material: EMERALD
-    close:
-      slot: 31
-      material: BARRIER
-    friends:
-      slot: 32
-      material: PLAYER_HEAD
-    next:
-      slot: 35
-      material: ARROW
     back:
-      slot: 29
-      material: OAK_DOOR
+      slot: 45
+      icon: back
     home:
-      slot: 33
-      material: COMPASS
+      slot: 46
+      icon: home
+    prev:
+      slot: 48
+      icon: prev
+    next:
+      slot: 50
+      icon: next
+    shop:
+      slot: 52
+      icon: shop
+    friends:
+      slot: 53
+      icon: friends
 
 # One drone
 drone:
-  rows: 4
-  filler: GRAY_STAINED_GLASS_PANE
+  rows: 6
+  background: panel
+  header: ORANGE_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
   buttons:
     info:
       slot: 4
       material: PLAYER_HEAD
     activate:
       slot: 10
-      material-on: LIME_DYE
-      material-off: GRAY_DYE
+      icon-on: active
+      icon-off: inactive
+    # The ammo bay. (load: and unload: buttons, which do what deposit-all: and withdraw-all: do on its page, still work if added here.)
+    ammo:
+      slot: 12
+      icon: ammo
+    upgrade:
+      slot: 13
+      icon: upgrade
+      icon-max: upgrade_max
+      icon-denied: upgrade_denied
+    repair:
+      slot: 14
+      icon: repair
+      icon-denied: repair_denied
     park:
-      slot: 11
-      material-on: MINECART
-      material-off: CHEST_MINECART
+      slot: 16
+      icon: park
+      switch: true
     # Shown while the drone stays in one place: brings it to where the player stands
     move:
-      slot: 29
-      material: ENDER_PEARL
-    # The ammo bay. (load: and unload: buttons, which put in or take out everything, still work if added here.)
-    ammo:
-      slot: 14
-      material: ARROW
-    upgrade:
-      slot: 15
-      material: EXPERIENCE_BOTTLE
-      material-max: NETHER_STAR
-      material-denied: BARRIER
-    repair:
-      slot: 16
-      material: ANVIL
-      material-full: ANVIL
-      material-denied: DAMAGED_ANVIL
+      slot: 17
+      icon: move
     target-players:
-      slot: 19
-      material-on: PLAYER_HEAD
-      material-off: SKELETON_SKULL
+      slot: 28
+      icon: players
+      switch: true
     target-monsters:
-      slot: 20
-      material-on: ZOMBIE_HEAD
-      material-off: SKELETON_SKULL
+      slot: 29
+      icon: monsters
+      switch: true
     target-animals:
-      slot: 21
-      material-on: LEATHER
-      material-off: SKELETON_SKULL
+      slot: 30
+      icon: animals
+      switch: true
     target-others:
-      slot: 22
-      material-on: EMERALD
-      material-off: SKELETON_SKULL
-    attack-mode:
-      slot: 24
-      material-auto: RED_BANNER
-      material-peacekeeping: WHITE_BANNER
-      material-guard: SHIELD
-    back:
       slot: 31
-      material: OAK_DOOR
+      icon: others
+      switch: true
+    attack-mode:
+      slot: 34
+      icon-alert: attack
+      icon-guard: guard
+      icon-hold: peace
+    back:
+      slot: 45
+      icon: back
     home:
-      slot: 33
-      material: COMPASS
+      slot: 46
+      icon: home
 
-# A drone's ammo bay (opened from the ammo button on its page); works like the turrets' one above
+# A drone's ammo; works like the turrets' page above
 drone-ammo:
-  rows: 6
-  filler: GRAY_STAINED_GLASS_PANE
+  rows: 3
+  background: small
+  header: ORANGE_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
   buttons:
     info:
       slot: 4
-      material: CHEST
-      material-infinite: NETHER_STAR
-    entries:
-      slots: "9-44"
-      material: "<item>"
-    prev:
-      slot: 45
-      material: ARROW
-    deposit-all:
-      slot: 47
-      material: HOPPER
+      icon: ammo
+      icon-infinite: infinite
+    gauge:
+      slots: "9-17"
+      icon: gauge_0
+      icon-1: gauge_1
+      icon-2: gauge_2
+      icon-3: gauge_3
+      icon-4: gauge_4
     back:
-      slot: 49
-      material: OAK_DOOR
+      slot: 18
+      icon: back
+    home:
+      slot: 19
+      icon: home
+    # Only while there is something to take out: an infinite ammo box, or ammo with ammo.take-out in config.yml
     withdraw-all:
-      slot: 51
-      material: DROPPER
-    next:
-      slot: 53
-      material: ARROW
-    home:
-      slot: 50
-      material: COMPASS
-
-# ---------------------------------------------------------------- The shop (/ir shop)
-# Four pages, one per tab. tab-guns, tab-turrets, tab-drones and tab-ammo open them (the open one glows); a tab whose
-# feature is switched off is hidden. back goes to where the shop was opened from. A click on something for sale buys it.
-
-# Turrets for sale (turrets/*.yml shop:). "<item>" shows each type as its block
-turret-shop:
-  rows: 4
-  filler: GRAY_STAINED_GLASS_PANE
-  buttons:
-    tab-guns:
-      slot: 1
-      material: IRON_HOE
-      glow-on: true
-    tab-turrets:
-      slot: 3
-      material: DISPENSER
-      glow-on: true
-    tab-drones:
-      slot: 5
-      material: PLAYER_HEAD
-      glow-on: true
-    tab-ammo:
-      slot: 7
-      material: ARROW
-      glow-on: true
-    entries:
-      slots: "10-16,19-25"
-      material: "<item>"
-      material-none: BARRIER
-    prev:
-      slot: 27
-      material: ARROW
-    back:
-      slot: 31
-      material: OAK_DOOR
-    next:
-      slot: 35
-      material: ARROW
-    home:
-      slot: 33
-      material: COMPASS
-
-# Drones for sale (drones/*.yml shop:)
-drone-shop:
-  rows: 4
-  filler: GRAY_STAINED_GLASS_PANE
-  buttons:
-    tab-guns:
-      slot: 1
-      material: IRON_HOE
-      glow-on: true
-    tab-turrets:
-      slot: 3
-      material: DISPENSER
-      glow-on: true
-    tab-drones:
-      slot: 5
-      material: PLAYER_HEAD
-      glow-on: true
-    tab-ammo:
-      slot: 7
-      material: ARROW
-      glow-on: true
-    entries:
-      slots: "10-16,19-25"
-      material: PLAYER_HEAD
-      glow-owned: true
-    prev:
-      slot: 27
-      material: ARROW
-    back:
-      slot: 31
-      material: OAK_DOOR
-    next:
-      slot: 35
-      material: ARROW
-    home:
-      slot: 33
-      material: COMPASS
-
-# Guns for sale (also /ir gun shop). "<item>" shows each gun as the gun itself: its model for players with
-# Ironroost's resource pack, its base item for players without it. The repair button repairs the gun in your hand.
-gun-shop:
-  rows: 4
-  filler: GRAY_STAINED_GLASS_PANE
-  buttons:
-    tab-guns:
-      slot: 1
-      material: IRON_HOE
-      glow-on: true
-    tab-turrets:
-      slot: 3
-      material: DISPENSER
-      glow-on: true
-    tab-drones:
-      slot: 5
-      material: PLAYER_HEAD
-      glow-on: true
-    tab-ammo:
-      slot: 7
-      material: ARROW
-      glow-on: true
-    entries:
-      slots: "10-16,19-25"
-      material: "<item>"
-      material-none: BARRIER
-    prev:
-      slot: 27
-      material: ARROW
-    back:
-      slot: 31
-      material: OAK_DOOR
-    repair:
-      slot: 32
-      material: ANVIL
-      material-full: ANVIL
-      material-denied: DAMAGED_ANVIL
-      material-none: CHIPPED_ANVIL
-    next:
-      slot: 35
-      material: ARROW
-    home:
-      slot: 33
-      material: COMPASS
-
-# Ammo for sale (a click buys one lot). "<item>" shows each kind as its own item
-ammo-shop:
-  rows: 4
-  filler: GRAY_STAINED_GLASS_PANE
-  buttons:
-    tab-guns:
-      slot: 1
-      material: IRON_HOE
-      glow-on: true
-    tab-turrets:
-      slot: 3
-      material: DISPENSER
-      glow-on: true
-    tab-drones:
-      slot: 5
-      material: PLAYER_HEAD
-      glow-on: true
-    tab-ammo:
-      slot: 7
-      material: ARROW
-      glow-on: true
-    entries:
-      slots: "10-16,19-25"
-      material: "<item>"
-      material-none: BARRIER
-    prev:
-      slot: 27
-      material: ARROW
-    back:
-      slot: 31
-      material: OAK_DOOR
-    next:
-      slot: 35
-      material: ARROW
-    home:
-      slot: 33
-      material: COMPASS
+      slot: 25
+      icon: withdraw
+    deposit-all:
+      slot: 26
+      icon: deposit
 
 # The player's friends list for drones (a click removes)
 drone-friends:
-  rows: 4
-  filler: GRAY_STAINED_GLASS_PANE
+  rows: 6
+  background: list
+  header: ORANGE_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
   buttons:
     entries:
-      slots: "10-16,19-25"
+      slots: "10-16,19-25,28-34,37-43"
       material: "<head>"
-    prev:
-      slot: 27
-      material: ARROW
-    info:
-      slot: 30
-      material: BOOK
     back:
-      slot: 31
-      material: OAK_DOOR
-    next:
-      slot: 35
-      material: ARROW
-    add:
-      slot: 32
-      material: EMERALD
+      slot: 45
+      icon: back
     home:
-      slot: 33
-      material: COMPASS
+      slot: 46
+      icon: home
+    prev:
+      slot: 48
+      icon: prev
+    info:
+      slot: 49
+      icon: info
+    next:
+      slot: 50
+      icon: next
+    add:
+      slot: 52
+      icon: add
 
 # Pick online players as friends (by-name asks for the name of someone who isn't online)
 drone-friends-add:
   rows: 6
-  filler: GRAY_STAINED_GLASS_PANE
+  background: list
+  header: ORANGE_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
   buttons:
     entries:
-      slots: "0-44"
+      slots: "10-16,19-25,28-34,37-43"
       material: "<head>"
-    by-name:
-      slot: 47
-      material: NAME_TAG
-    prev:
+    back:
       slot: 45
-      material: ARROW
-    back:
-      slot: 49
-      material: OAK_DOOR
+      icon: back
     home:
+      slot: 46
+      icon: home
+    prev:
+      slot: 48
+      icon: prev
+    next:
       slot: 50
-      material: COMPASS
-    next:
-      slot: 53
-      material: ARROW
+      icon: next
+    by-name:
+      slot: 52
+      icon: by_name
 
-# ---------------------------------------------------------------- Everything a player has at once (from the first page)
+# ---------------------------------------------------------------- The shop (/ir shop)
+# Four pages, one per tab. tab-guns, tab-turrets, tab-drones and tab-ammo open them (the open one has a green line); a tab
+# whose feature is switched off is hidden. back goes to where the shop was opened from. A click on something for sale buys it.
 
-# The player's turrets and where they stand: nearest first, then other worlds and other servers. "<item>" shows each as its
-# block. A click writes the place in the chat; a turret's own menu opens at its block.
-turrets:
-  rows: 4
-  filler: GRAY_STAINED_GLASS_PANE
-  buttons:
-    entries:
-      slots: "10-16,19-25"
-      material: "<item>"
-      material-none: BARRIER
-    shop:
-      slot: 32
-      material: EMERALD
-    prev:
-      slot: 27
-      material: ARROW
-    back:
-      slot: 31
-      material: OAK_DOOR
-    home:
-      slot: 33
-      material: COMPASS
-    next:
-      slot: 35
-      material: ARROW
-
-# Settings. The all- buttons change every turret of the player on this server at once.
-settings:
-  rows: 4
-  filler: GRAY_STAINED_GLASS_PANE
-  buttons:
-    all-status:
-      slot: 10
-      material: LIME_DYE
-      material-off: GRAY_DYE
-      material-mixed: YELLOW_DYE
-      material-none: GRAY_DYE
-    all-target-players:
-      slot: 12
-      material: PLAYER_HEAD
-      material-off: SKELETON_SKULL
-      material-none: SKELETON_SKULL
-    all-target-monsters:
-      slot: 13
-      material: ZOMBIE_HEAD
-      material-off: SKELETON_SKULL
-      material-none: SKELETON_SKULL
-    all-target-animals:
-      slot: 14
-      material: LEATHER
-      material-off: SKELETON_SKULL
-      material-none: SKELETON_SKULL
-    all-target-others:
-      slot: 15
-      material: EMERALD
-      material-off: SKELETON_SKULL
-      material-none: SKELETON_SKULL
-    all-peacekeeping:
-      slot: 16
-      material: SHIELD
-      glow-on: true
-    trust:
-      slot: 20
-      material: NAME_TAG
-    friends:
-      slot: 22
-      material: PLAYER_HEAD
-    # Hidden while guns.resource-pack is switched off in config.yml
-    pack:
-      slot: 24
-      material: PAINTING
-      material-off: ITEM_FRAME
-    back:
-      slot: 31
-      material: OAK_DOOR
-    home:
-      slot: 33
-      material: COMPASS
-
-# Players trusted by any of the player's turrets (a click takes them off every list)
-trust-all:
-  rows: 4
-  filler: GRAY_STAINED_GLASS_PANE
-  buttons:
-    entries:
-      slots: "10-16,19-25"
-      material: "<head>"
-      material-none: BARRIER
-    info:
-      slot: 30
-      material: BOOK
-    add:
-      slot: 32
-      material: EMERALD
-    prev:
-      slot: 27
-      material: ARROW
-    back:
-      slot: 31
-      material: OAK_DOOR
-    home:
-      slot: 33
-      material: COMPASS
-    next:
-      slot: 35
-      material: ARROW
-
-# Pick a player for every turret to trust
-trust-all-add:
+# Turrets for sale (turrets/*.yml shop:)
+turret-shop:
   rows: 6
-  filler: GRAY_STAINED_GLASS_PANE
+  background: list
+  header: LIME_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
   buttons:
+    tab-guns:
+      slot: 1
+      icon: guns
+      switch: true
+    tab-turrets:
+      slot: 3
+      icon: turrets
+      switch: true
+    tab-drones:
+      slot: 5
+      icon: drones
+      switch: true
+    tab-ammo:
+      slot: 7
+      icon: ammo
+      switch: true
     entries:
-      slots: "0-44"
-      material: "<head>"
-    by-name:
-      slot: 47
-      material: NAME_TAG
-    prev:
-      slot: 45
-      material: ARROW
+      slots: "10-16,19-25,28-34,37-43"
+      material: "<item>"
+      icon-none: none
     back:
-      slot: 49
-      material: OAK_DOOR
+      slot: 45
+      icon: back
     home:
-      slot: 50
-      material: COMPASS
+      slot: 46
+      icon: home
+    prev:
+      slot: 48
+      icon: prev
     next:
+      slot: 50
+      icon: next
+
+# Drones for sale (drones/*.yml shop:)
+drone-shop:
+  rows: 6
+  background: list
+  header: LIME_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
+  buttons:
+    tab-guns:
+      slot: 1
+      icon: guns
+      switch: true
+    tab-turrets:
+      slot: 3
+      icon: turrets
+      switch: true
+    tab-drones:
+      slot: 5
+      icon: drones
+      switch: true
+    tab-ammo:
+      slot: 7
+      icon: ammo
+      switch: true
+    entries:
+      slots: "10-16,19-25,28-34,37-43"
+      material: PLAYER_HEAD
+      glow-owned: true
+    back:
+      slot: 45
+      icon: back
+    home:
+      slot: 46
+      icon: home
+    prev:
+      slot: 48
+      icon: prev
+    next:
+      slot: 50
+      icon: next
+
+# Guns for sale (also /ir gun shop). "<item>" shows each gun as the gun itself: its model for players with Ironroost's
+# resource pack, its base item for players without it. The repair button repairs the gun in your hand.
+gun-shop:
+  rows: 6
+  background: list
+  header: LIME_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
+  buttons:
+    tab-guns:
+      slot: 1
+      icon: guns
+      switch: true
+    tab-turrets:
+      slot: 3
+      icon: turrets
+      switch: true
+    tab-drones:
+      slot: 5
+      icon: drones
+      switch: true
+    tab-ammo:
+      slot: 7
+      icon: ammo
+      switch: true
+    entries:
+      slots: "10-16,19-25,28-34,37-43"
+      material: "<item>"
+      icon-none: none
+    back:
+      slot: 45
+      icon: back
+    home:
+      slot: 46
+      icon: home
+    prev:
+      slot: 48
+      icon: prev
+    next:
+      slot: 50
+      icon: next
+    repair:
       slot: 53
-      material: ARROW
+      icon: repair
+      icon-denied: repair_denied
+      icon-none: repair_denied
+
+# Ammo for sale (a click buys one lot)
+ammo-shop:
+  rows: 6
+  background: list
+  header: LIME_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
+  buttons:
+    tab-guns:
+      slot: 1
+      icon: guns
+      switch: true
+    tab-turrets:
+      slot: 3
+      icon: turrets
+      switch: true
+    tab-drones:
+      slot: 5
+      icon: drones
+      switch: true
+    tab-ammo:
+      slot: 7
+      icon: ammo
+      switch: true
+    entries:
+      slots: "10-16,19-25,28-34,37-43"
+      material: "<item>"
+      icon-none: none
+    back:
+      slot: 45
+      icon: back
+    home:
+      slot: 46
+      icon: home
+    prev:
+      slot: 48
+      icon: prev
+    next:
+      slot: 50
+      icon: next
 
 # ---------------------------------------------------------------- Admin pages (each button needs the permission of its command)
 
 admin:
-  rows: 4
-  filler: GRAY_STAINED_GLASS_PANE
+  rows: 6
+  background: panel
+  header: PURPLE_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
   buttons:
     give:
       slot: 10
-      material: CHEST
+      icon: give
     turrets:
       slot: 11
-      material: DISPENSER
+      icon: turrets
     drones:
       slot: 12
-      material: PLAYER_HEAD
+      icon: drones
     pardon:
       slot: 14
-      material: WHITE_BANNER
+      icon: peace
     prune:
       slot: 15
-      material: BRUSH
+      icon: prune
     status:
-      slot: 19
-      material: BOOK
+      slot: 28
+      icon: info
     pack:
-      slot: 20
-      material: PAINTING
-      material-off: ITEM_FRAME
+      slot: 29
+      icon: pack
     rebuild:
-      slot: 21
-      material: ANVIL
+      slot: 30
+      icon: rebuild
     reload:
-      slot: 23
-      material: REPEATER
+      slot: 32
+      icon: reload
     back:
-      slot: 31
-      material: OAK_DOOR
+      slot: 45
+      icon: back
     home:
-      slot: 33
-      material: COMPASS
+      slot: 46
+      icon: home
 
 # Who to give something to (players online here)
 admin-give-player:
   rows: 6
-  filler: GRAY_STAINED_GLASS_PANE
+  background: list
+  header: PURPLE_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
   buttons:
     entries:
-      slots: "0-44"
+      slots: "10-16,19-25,28-34,37-43"
       material: "<head>"
-    prev:
-      slot: 45
-      material: ARROW
     back:
-      slot: 49
-      material: OAK_DOOR
+      slot: 45
+      icon: back
     home:
-      slot: 50
-      material: COMPASS
+      slot: 46
+      icon: home
+    prev:
+      slot: 48
+      icon: prev
     next:
-      slot: 53
-      material: ARROW
+      slot: 50
+      icon: next
 
 # What to give: a click gives it, as many as amount says. level is for turrets, controller for drones.
 admin-give:
   rows: 6
-  filler: GRAY_STAINED_GLASS_PANE
+  background: list
+  header: PURPLE_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
   buttons:
     kind-gun:
       slot: 1
-      material: IRON_HOE
-      glow-on: true
+      icon: guns
+      switch: true
     kind-turret:
       slot: 3
-      material: DISPENSER
-      glow-on: true
+      icon: turrets
+      switch: true
     kind-drone:
       slot: 5
-      material: PLAYER_HEAD
-      glow-on: true
+      icon: drones
+      switch: true
     kind-ammo:
       slot: 7
-      material: ARROW
-      glow-on: true
+      icon: ammo
+      switch: true
     entries:
-      slots: "9-44"
+      slots: "10-16,19-25,28-34,37-43"
       material: "<item>"
-    amount:
-      slot: 47
-      material: HOPPER
-    controller:
-      slot: 48
-      material: GOLDEN_AXE
-    level:
-      slot: 51
-      material: EXPERIENCE_BOTTLE
-    prev:
-      slot: 45
-      material: ARROW
     back:
-      slot: 49
-      material: OAK_DOOR
+      slot: 45
+      icon: back
     home:
-      slot: 50
-      material: COMPASS
+      slot: 46
+      icon: home
+    prev:
+      slot: 48
+      icon: prev
     next:
+      slot: 50
+      icon: next
+    controller:
+      slot: 51
+      icon: controller
+    amount:
+      slot: 52
+      icon: amount
+    level:
       slot: 53
-      material: ARROW
+      icon: upgrade
 
 # Every turret (other servers' are only shown)
 admin-turrets:
   rows: 6
-  filler: GRAY_STAINED_GLASS_PANE
+  background: list
+  header: PURPLE_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
   buttons:
     entries:
-      slots: "0-44"
+      slots: "10-16,19-25,28-34,37-43"
       material: "<item>"
-      material-none: BARRIER
-    owners:
-      slot: 47
-      material: PLAYER_HEAD
-    prev:
-      slot: 45
-      material: ARROW
+      icon-none: none
     back:
-      slot: 49
-      material: OAK_DOOR
+      slot: 45
+      icon: back
     home:
-      slot: 50
-      material: COMPASS
+      slot: 46
+      icon: home
+    prev:
+      slot: 48
+      icon: prev
     next:
-      slot: 53
-      material: ARROW
+      slot: 50
+      icon: next
+    owners:
+      slot: 52
+      icon: trust
 
 # Whose turrets to show
 admin-owners:
   rows: 6
-  filler: GRAY_STAINED_GLASS_PANE
+  background: list
+  header: PURPLE_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
   buttons:
     entries:
-      slots: "0-44"
+      slots: "10-16,19-25,28-34,37-43"
       material: "<head>"
-    prev:
-      slot: 45
-      material: ARROW
     back:
-      slot: 49
-      material: OAK_DOOR
+      slot: 45
+      icon: back
     home:
-      slot: 50
-      material: COMPASS
+      slot: 46
+      icon: home
+    prev:
+      slot: 48
+      icon: prev
     next:
-      slot: 53
-      material: ARROW
+      slot: 50
+      icon: next
 
 admin-turret:
-  rows: 4
-  filler: GRAY_STAINED_GLASS_PANE
+  rows: 6
+  background: panel
+  header: PURPLE_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
   buttons:
     info:
       slot: 4
       material: "<item>"
     open:
       slot: 10
-      material: CHEST
+      icon: settings
     tp:
       slot: 11
-      material: ENDER_PEARL
+      icon: move
     level:
       slot: 13
-      material: EXPERIENCE_BOTTLE
+      icon: upgrade
     ammo:
       slot: 14
-      material: ARROW
+      icon: ammo
     health:
       slot: 15
-      material: ANVIL
-    remove:
-      slot: 16
-      material: BARRIER
+      icon: repair
     back:
-      slot: 31
-      material: OAK_DOOR
+      slot: 45
+      icon: back
     home:
-      slot: 33
-      material: COMPASS
+      slot: 46
+      icon: home
+    remove:
+      slot: 53
+      icon: remove
 
 admin-confirm:
   rows: 3
-  filler: GRAY_STAINED_GLASS_PANE
+  background: small
+  header: RED_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
   buttons:
     confirm:
       slot: 11
-      material: LIME_CONCRETE
+      icon: confirm
     cancel:
       slot: 15
-      material: RED_CONCRETE
+      icon: cancel
 
 # Whose drones to change
 admin-drone-player:
   rows: 6
-  filler: GRAY_STAINED_GLASS_PANE
+  background: list
+  header: PURPLE_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
   buttons:
     entries:
-      slots: "0-44"
+      slots: "10-16,19-25,28-34,37-43"
       material: "<head>"
-    by-name:
-      slot: 47
-      material: NAME_TAG
-    prev:
-      slot: 45
-      material: ARROW
     back:
-      slot: 49
-      material: OAK_DOOR
+      slot: 45
+      icon: back
     home:
-      slot: 50
-      material: COMPASS
+      slot: 46
+      icon: home
+    prev:
+      slot: 48
+      icon: prev
     next:
-      slot: 53
-      material: ARROW
+      slot: 50
+      icon: next
+    by-name:
+      slot: 52
+      icon: by_name
 
 admin-drones:
-  rows: 4
-  filler: GRAY_STAINED_GLASS_PANE
+  rows: 6
+  background: list
+  header: PURPLE_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
   buttons:
     entries:
-      slots: "10-16,19-25"
+      slots: "10-16,19-25,28-34,37-43"
       material: PLAYER_HEAD
       glow-unlocked: true
-    group:
-      slot: 32
-      material: GOLDEN_HELMET
-    prev:
-      slot: 27
-      material: ARROW
     back:
-      slot: 31
-      material: OAK_DOOR
+      slot: 45
+      icon: back
     home:
-      slot: 33
-      material: COMPASS
+      slot: 46
+      icon: home
+    prev:
+      slot: 48
+      icon: prev
     next:
-      slot: 35
-      material: ARROW
+      slot: 50
+      icon: next
+    group:
+      slot: 52
+      icon: group
 
 admin-drone:
-  rows: 4
-  filler: GRAY_STAINED_GLASS_PANE
+  rows: 6
+  background: panel
+  header: PURPLE_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
   buttons:
     info:
       slot: 4
       material: PLAYER_HEAD
     unlock:
-      slot: 11
-      material: LIME_DYE
-    lock:
-      slot: 13
-      material: BARRIER
+      slot: 10
+      icon: unlock
     level:
-      slot: 15
-      material: EXPERIENCE_BOTTLE
+      slot: 12
+      icon: upgrade
     back:
-      slot: 31
-      material: OAK_DOOR
+      slot: 45
+      icon: back
     home:
-      slot: 33
-      material: COMPASS
+      slot: 46
+      icon: home
+    lock:
+      slot: 53
+      icon: remove
 
 # Drone groups (drones.permission-groups in config.yml; by-name asks for another)
 admin-groups:
-  rows: 4
-  filler: GRAY_STAINED_GLASS_PANE
+  rows: 6
+  background: list
+  header: PURPLE_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
   buttons:
     entries:
-      slots: "10-16,19-25"
+      slots: "10-16,19-25,28-34,37-43"
       material: LEATHER_HELMET
       material-on: GOLDEN_HELMET
       glow-on: true
-    by-name:
-      slot: 32
-      material: NAME_TAG
-    prev:
-      slot: 27
-      material: ARROW
     back:
-      slot: 31
-      material: OAK_DOOR
+      slot: 45
+      icon: back
     home:
-      slot: 33
-      material: COMPASS
+      slot: 46
+      icon: home
+    prev:
+      slot: 48
+      icon: prev
     next:
-      slot: 35
-      material: ARROW
+      slot: 50
+      icon: next
+    by-name:
+      slot: 52
+      icon: by_name
 
 # Who peacekeeping turrets and drones should stop attacking for an earlier attack
 admin-pardon:
   rows: 6
-  filler: GRAY_STAINED_GLASS_PANE
+  background: list
+  header: PURPLE_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
   buttons:
     entries:
-      slots: "0-44"
+      slots: "10-16,19-25,28-34,37-43"
       material: "<head>"
-    by-name:
-      slot: 47
-      material: NAME_TAG
-    prev:
-      slot: 45
-      material: ARROW
     back:
-      slot: 49
-      material: OAK_DOOR
+      slot: 45
+      icon: back
     home:
-      slot: 50
-      material: COMPASS
+      slot: 46
+      icon: home
+    prev:
+      slot: 48
+      icon: prev
     next:
-      slot: 53
-      material: ARROW
+      slot: 50
+      icon: next
+    by-name:
+      slot: 52
+      icon: by_name

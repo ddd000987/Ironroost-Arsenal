@@ -106,6 +106,10 @@ class AssetCreditsTest {
             ByteBuffer header = ByteBuffer.wrap(b, 16, 8);
             int w = header.getInt();
             int h = header.getInt();
+            if (f.contains("/gui/menu/")) { // a menu background is as large as the game's chest window
+                assertTrue(w == 176 && (h == 222 || h == 168), f + " is " + w + "x" + h);
+                continue;
+            }
             boolean turret = f.contains("/turret/"); // one painted sheet for the three models of a large turret
             assertTrue((turret ? w == 256 : w == 16 || w == 32) && w == h, f + " is " + w + "x" + h);
         }

@@ -126,5 +126,8 @@
   "ironroost.drone-types.shield_generator.name": "聖盾使魔",
   "ironroost.drone-types.shield_generator.lore.1": "金色結界可吸收單次攻擊的部分傷害。",
   "ironroost.drone-types.shield_generator.lore.2": "抵擋後需等待結界重新充能。",
-  "ironroost.drone-types.shield_generator.lore.3": "適合：§e抵禦突如其來的爆發傷害"
+  "ironroost.drone-types.shield_generator.lore.3": "適合：§e抵禦突如其來的爆發傷害",
+  "ironroost.menu.background.panel": "\ue000\ue100\ue001",
+  "ironroost.menu.background.list": "\ue000\ue101\ue001",
+  "ironroost.menu.background.small": "\ue000\ue102\ue001"
 }

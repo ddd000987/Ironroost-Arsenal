@@ -55,7 +55,7 @@ class NewAttacksTest {
         assertTrue(shell.ticks() <= 6, "a fast shell: " + shell.ticks());
         assertTrue(shell.arc() < 0.5, "nearly straight");
         assertTrue(shell.to().getY() > 64.5, "at the middle of the target, not at its feet");
-        assertEquals(127, turret.ammo(), "one light shell");
+        assertEquals(149, turret.ammo(), "one light shell");
         t.platform.visuals.landAll();
         assertTrue(damageTo(aimed) > 0 && damageTo(near) > 0);
         assertEquals(0, damageTo(far));
@@ -101,13 +101,13 @@ class NewAttacksTest {
         t.fire();
         assertTrue(t.platform.hits.isEmpty(), "nothing is hurt while the shell is in the air");
         assertEquals(1, t.platform.visuals.lobs.size());
-        assertTrue(t.platform.visuals.lobs.getFirst().ticks() >= 10);
-        assertEquals(63, turret.ammo() + 0, "one round used"); // starts full at 64
+        assertTrue(t.platform.visuals.lobs.getFirst().ticks() >= 8);
+        assertEquals(59, turret.ammo(), "one round used"); // starts full at 60
         t.platform.visuals.landAll();
         assertEquals(1, t.platform.visuals.blasts.size());
-        assertEquals(8.0, damageTo(aimed), 1e-9, "full damage in the middle");
-        // 2 blocks out of a 3 block radius with half falloff: 8 * (1 - 0.5 * 2/3)
-        assertEquals(8.0 * (1 - 0.5 * 2.0 / 3), damageTo(near), 1e-6);
+        assertEquals(20.0, damageTo(aimed), 1e-9, "full damage in the middle");
+        // 2 blocks out of a 3 block radius with half falloff: 20 * (1 - 0.5 * 2/3)
+        assertEquals(20.0 * (1 - 0.5 * 2.0 / 3), damageTo(near), 1e-6);
         assertEquals(0, damageTo(far), "outside the blast");
         assertEquals("minecraft:explosion", t.platform.damageTypes.getFirst());
         assertTrue(t.platform.visuals.explosions.isEmpty(), "no blocks are broken by default");
@@ -194,13 +194,13 @@ class NewAttacksTest {
         assertEquals(1.0, damageTo(a));
         t.fire();
         assertEquals(b, t.platform.actions.potions.get(1).target(), "the one already slowed waits");
-        t.core.upgrades().setLevel(turret, 3);
+        t.core.upgrades().setLevel(turret, 2);
         t.platform.actions.potions.clear();
         t.platform.actions.effectLevels.clear();
         t.fire();
-        assertEquals(2, t.platform.actions.potions.size(), "two targets from level 2");
-        assertEquals(1, t.platform.actions.potions.getFirst().amplifier(), "level II from level 3");
-        assertEquals(80, t.platform.actions.potions.getFirst().ticks(), "4 seconds from level 2");
+        assertEquals(2, t.platform.actions.potions.size(), "two targets at level 2");
+        assertEquals(1, t.platform.actions.potions.getFirst().amplifier(), "slowness II at level 2");
+        assertEquals(80, t.platform.actions.potions.getFirst().ticks(), "4 seconds at level 2");
     }
 
     @Test
@@ -339,7 +339,7 @@ class NewAttacksTest {
         var lob = t.platform.visuals.lobs.getFirst();
         lob.onLand().run();
         lob.onLand().run(); // and calls back twice
-        assertEquals(8.0, damageTo(aimed), 1e-9);
+        assertEquals(20.0, damageTo(aimed), 1e-9);
         assertEquals(1, t.platform.visuals.blasts.size());
     }
 

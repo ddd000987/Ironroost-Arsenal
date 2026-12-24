@@ -74,9 +74,7 @@ class R4UpgradeTest {
         GunWorld updated = new GunWorld(old, List.of(), true);
 
         assertEquals(List.of(), updated.core.turrets().reloadErrors());
-        // 1.1's attack mode button takes the place of 1.0's peacekeeping one, which an old menus.yml still has
         Set<String> problems = new TreeSet<>(updated.core.turrets().problems());
-        assertTrue(problems.remove("menus.yml drone: attack-mode and peacekeeping are both in slot 24"), problems.toString());
         assertEquals(new TreeSet<>(fresh.core.turrets().problems()), problems,
                 "the update brings no problem a new install doesn't have");
         assertEquals(14, updated.guns().registry().all().size());
@@ -130,41 +128,23 @@ class R4UpgradeTest {
         assertEquals(resource("upgrade/1.0.0/config.yml").getComments("drones"), config.getComments("drones"));
     }
 
+    /** 1.0.0's slots and the new buttons would lie on top of each other, so the old file is put aside whole. */
     @Test
-    void anOldHomeMenuIsKeptAsItWasAndGetsNoGunButton() throws Exception {
-        oneZeroFolder(dir.resolve("a"));
-        new GunWorld(dir.resolve("a"), List.of(), true);
-        YamlConfiguration menus = onDisk(dir.resolve("a"), "menus.yml");
-        assertEquals(List.of(11, 13, 15, 22), List.of(menus.getInt("home.buttons.turrets.slot"),
-                menus.getInt("home.buttons.drones.slot"), menus.getInt("home.buttons.shop.slot"),
-                menus.getInt("home.buttons.close.slot")), "1.0.0's slots are the current layout: nothing moves");
-        assertFalse(menus.contains("home.buttons.guns"), "one way into the shop: no gun button is added");
-        for (String page : List.of("gun-shop", "turret-shop", "drone-shop", "ammo-shop")) {
-            assertEquals(List.of(1, 3, 5, 7), List.of(menus.getInt(page + ".buttons.tab-guns.slot"),
-                    menus.getInt(page + ".buttons.tab-turrets.slot"), menus.getInt(page + ".buttons.tab-drones.slot"),
-                    menus.getInt(page + ".buttons.tab-ammo.slot")), page + " got its tabs");
-        }
-
-        Path b = dir.resolve("b");
-        oneZeroFolder(b);
-        Files.writeString(b.resolve("menus.yml"), Files.readString(b.resolve("menus.yml"))
-                .replace("      slot: 15\n      material: EMERALD", "      slot: 17\n      material: EMERALD"));
-        new GunWorld(b, List.of(), true);
-        YamlConfiguration own = onDisk(b, "menus.yml");
-        assertEquals(List.of(11, 13, 17), List.of(own.getInt("home.buttons.turrets.slot"),
-                own.getInt("home.buttons.drones.slot"), own.getInt("home.buttons.shop.slot")),
-                "a home menu the owner changed is left as it is");
+    void anOldMenuLayoutIsPutAsideAndTheNewOneUsed() throws Exception {
+        oneZeroFolder(dir);
+        String old = Files.readString(dir.resolve("menus.yml"));
+        GunWorld w = new GunWorld(dir, List.of(), true);
+        assertEquals(old, Files.readString(dir.resolve("menus-old.yml")), "the owner's file, as it was");
+        assertEquals(resource("menus.yml").getValues(true).keySet(), onDisk(dir, "menus.yml").getValues(true).keySet());
+        assertTrue(w.core.turrets().reload().stream().noneMatch(l -> l.contains("menus.yml")), "no two buttons clash");
+        assertFalse(Files.exists(dir.resolve("menus-old-2.yml")), "only once");
     }
 
     @Test
-    void aFreshHomeMenuIsNotMovedAndNoTwoButtonsShareASlot() throws Exception {
+    void aFreshMenuFileHasNoTwoButtonsInOneSlot() throws Exception {
         GunWorld w = new GunWorld(dir, List.of(), true);
-        YamlConfiguration menus = onDisk(dir, "menus.yml");
-        assertEquals(List.of(11, 13, 15, 22), List.of(menus.getInt("home.buttons.turrets.slot"),
-                menus.getInt("home.buttons.drones.slot"), menus.getInt("home.buttons.shop.slot"),
-                menus.getInt("home.buttons.close.slot")));
-        assertFalse(menus.contains("home.buttons.guns"));
         assertTrue(w.core.turrets().reload().stream().noneMatch(l -> l.contains("menus.yml")), "no two buttons clash");
+        assertFalse(Files.exists(dir.resolve("menus-old.yml")));
     }
 
     @Test

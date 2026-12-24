@@ -39,6 +39,9 @@ public final class LegacyAmmo {
         BurstTurret.install(folder);
         TestDrones.install(folder);
         write(folder, "ammo.yml", resource("legacy-ammo/ammo.yml"));
+        if (!Files.exists(folder.resolve("config.yml"))) {
+            change(folder, "config.yml", "take-out: false", "take-out: true"); // the tests of taking ammo out need it
+        }
         // the bundled kinds count as offered already, so they aren't added to this catalogue
         StringBuilder offered = new StringBuilder();
         for (String kind : new String[] {"pistol-round", "rifle-round", "shotgun-shell", "light-shell", "heavy-shell",

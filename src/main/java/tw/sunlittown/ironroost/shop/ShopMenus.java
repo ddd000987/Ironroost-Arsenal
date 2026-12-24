@@ -133,8 +133,8 @@ public final class ShopMenus {
         }
         String state = spec.page().equals(tab.page()) ? "on" : null;
         String key = "menu.shop-tabs." + tab.key();
-        ItemStack icon = s.menus().icons().icon(spec.material(state), s.lang().item(key + ".name"),
-                s.lang().itemList(key + ".lore"), spec.glow(state));
+        ItemStack icon = s.menus().icon(spec, state, spec.material(state), s.lang().item(key + ".name"),
+                s.lang().itemList(key + ".lore"));
         return new Button() {
             public ItemStack icon() { return icon; }
             public void click(MenuClick c) { s.replace(tab.page(), null); }

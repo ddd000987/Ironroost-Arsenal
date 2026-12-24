@@ -13,11 +13,14 @@ import java.util.List;
  * faces. {@link DroneTicker} asks once every tick and moves the body there; nothing here touches the world, it only
  * asks the {@link PathCheck} it is given.
  *
- * <p>Following: the drone has a spot beside its owner, fixed to the way they face. Each tick it closes a share of the
- * gap to that spot. The spot itself swings around the owner when they turn, and the drone slides around their body
- * rather than through it. It keeps the height of the ground they stand on, not of their feet: while they hop about it
- * flies on level, and a step up or down only moves it gently. Pursuing: the drone keeps a circle around its target and flies along it; a way that isn't
- * clear is tried the other way round, then upwards, and otherwise it waits.
+ * <p>Following: the drone has a place beside its owner, by the way they faced when they last walked. Once it is there
+ * and they stand still, it rests: it stays where it is while they look around or take a few steps. When they go
+ * farther from where they stood it comes to them by the shortest way, facing them, on whichever side it is, and only when they
+ * go farther still (see {@link Leash}) it takes its place beside them again. Each tick it closes a share of the gap to that place, and it slides around their body rather than
+ * through it. Where blocks leave no room it takes the next best place around them, and it flies along blocks, not
+ * through them; only when it stays shut in, it is put beside them again. It keeps the height of the ground they stand
+ * on, not of their feet: while they hop about it flies on level, and a step up or down only moves it gently. Pursuing: the drone keeps a circle around its target and flies along it;
+ * a way that isn't clear is tried the other way round, then upwards, and otherwise it waits.
  */
 public final class Flight {
 
@@ -47,6 +50,34 @@ public final class Flight {
 
     /** From the drone's own position up to its head, which must fit through wherever it flies. */
     private static final double HEAD = 0.9;
+    /** … and up to the lower edge of what players see of it; the room it needs above its head. */
+    private static final double UNDERSIDE = 0.3;
+    private static final double HEADROOM = 0.1;
+    /** The owner's eyes above their feet, also low enough for a sneaking one's; a head's height in a hole one block high. */
+    private static final double EYE_LEVEL = 1.5;
+    private static final double CRAWL_LEVEL = 0.75;
+    /** An owner who moves sideways less than this in a tick (blocks) stands still. */
+    private static final double STEP = 0.003;
+    /** Ticks after the owner stopped from which the drone looks only once in as many ticks whether it still has room. */
+    private static final int RESTING = 20;
+    /** An owner who hasn't walked for this many ticks has stopped: the drone, once at its place, rests there. */
+    private static final int SETTLE_TICKS = 10;
+    /** A resting drone sets out when the ground its owner stands on is this much higher or lower than it was (blocks). */
+    private static final double RISE = 1.5;
+    /** Coming a little closer, it flies with this share of its usual smoothing. */
+    private static final double TRAILING = 0.5;
+    /** A drone that sets out gets this much faster each tick (blocks a tick). */
+    private static final double SET_OUT = 0.08;
+    /** After this many ticks without a clear way to its place, or farther from it than this, the drone is put there. */
+    private static final int LOST_TICKS = 20;
+    private static final double LOST_DISTANCE = 8;
+    /** The owner's own way: a point at least this far apart from the next, and as many of them as are kept. */
+    private static final double TRAIL_STEP = 0.4;
+    private static final double TRAIL_GAP = 1.2;
+    private static final int TRAIL = 8;
+    /** The most a drone turns in one tick (degrees), and the share of the turn it makes. */
+    private static final float TURN = 30;
+    private static final float TURN_SHARE = 0.45f;
     /** A pursuing drone keeps this far away from the wall in front of it. */
     private static final double WALL_MARGIN = 0.3;
     /** How far above its usual height a pursuing drone climbs to get over something in its way. */
@@ -130,9 +161,30 @@ public final class Flight {
      * changes between following, parked and pursuing.
      */
     public static final class Course {
-        /** Following: where the owner was a tick ago (null at first), and the direction the drone's spot goes by. */
+        /**
+         * Following: where the owner was a tick ago (null at first), the way they faced when they last walked, and the
+         * direction the drone's place goes by, which turns after it.
+         */
         private Vector ownerWas;
+        private double faces;
         private double heading;
+        /** Following: which place it has (-1 = none has room), and how often it had to put up with a worse one. */
+        private int place;
+        private int looks;
+        /** Following: ticks since the owner last moved, and ticks without a clear way to its place. */
+        private int still;
+        private int lost;
+        /**
+         * Following: where the owner stood when the drone came to rest (null while it keeps its place beside them),
+         * whether it is coming closer since, ticks since they last walked, and how fast it flew since it set out
+         * (blocks a tick).
+         */
+        private Vector restsFor;
+        private boolean trails;
+        private int stood = SETTLE_TICKS;
+        private double pace = Double.MAX_VALUE;
+        /** Following: where the owner came from, newest first. */
+        private final java.util.ArrayDeque<Vector> trail = new java.util.ArrayDeque<>();
         /** Following: the height of the ground the owner is taken to be on, and how much of it the drone took over. */
         private double ground;
         private double level;
@@ -142,9 +194,26 @@ public final class Flight {
         /** Pursuing: which way round it circles (1 or -1), and the ticks it still waits for a clear way. */
         private int way = 1;
         private int wait;
+
+        private void remember(Vector owner) {
+            if (trail.isEmpty() || trail.getFirst().distanceSquared(owner) >= TRAIL_STEP * TRAIL_STEP) {
+                trail.addFirst(owner);
+                if (trail.size() > TRAIL) {
+                    trail.removeLast();
+                }
+            }
+        }
     }
 
-    /** Checks the straight line between two points for blocks. */
+    /**
+     * How far from where they stood (blocks, sideways) an owner may go before their resting drone comes closer
+     * ({@code near}), and before it takes its place beside them again ({@code side}). Both 0 = it goes along with
+     * every step.
+     */
+    public record Leash(double near, double side) {
+    }
+
+    /** Checks the straight line between two points for solid blocks. */
     @FunctionalInterface
     public interface PathCheck {
         boolean clear(Location from, Location to);
@@ -154,16 +223,105 @@ public final class Flight {
     }
 
     /** Where a drone called by {@code owner} appears; a {@code stationary} one stays there. */
-    public static Location spawnPoint(Location owner, boolean stationary, Settings settings) {
-        return stationary ? owner.clone().add(0, settings.hoverHeight(), 0) : spot(owner, owner.getYaw(), settings);
+    public static Location spawnPoint(Location owner, boolean stationary, Settings settings, PathCheck path) {
+        if (stationary) {
+            return owner.clone().add(0, settings.hoverHeight(), 0);
+        }
+        int place = firstFree(owner, owner.getYaw(), owner.getY(), settings, path, PLACES);
+        // no room anywhere around them: at their own head, where there surely is
+        return place >= 0 ? place(place, owner, owner.getYaw(), owner.getY(), settings) : owner.clone().add(0, EYE_LEVEL - HEAD, 0);
     }
 
-    /** The drone's spot beside its owner when they face {@code heading} (degrees, as a yaw). */
-    private static Location spot(Location owner, double heading, Settings s) {
+    // ------------------------------------------------------------------ the places beside the owner
+
+    /** How many places beside its owner a drone tries, best first: five around them, the same lower down, overhead. */
+    private static final int PLACES = 11;
+    private static final int AROUND = 5;
+    /** The lower places are this much lower, so that a drone fits under a ceiling two blocks up (blocks). */
+    private static final double LOWER = 0.4;
+
+    /**
+     * One of the places beside an owner who faces {@code heading} (degrees, as a yaw) on ground at {@code level}: the
+     * one of the settings, behind them on that side, straight behind, the other side, behind them on the other side.
+     */
+    private static Location place(int n, Location owner, double heading, double level, Settings s) {
+        double side = s.side(), behind = s.behind(), height = s.height();
+        double round = Math.max(Math.hypot(side, behind), CLEARANCE);
+        if (n == PLACES - 1) {
+            side = behind = 0;
+            height = Math.max(height, ABOVE_OWNER + 0.2);
+        } else {
+            switch (n % AROUND) {
+                case 1 -> { side *= 0.6; behind = round; }
+                case 2 -> { side = 0; behind = round; }
+                case 3 -> side = -side;
+                case 4 -> { side *= -0.6; behind = round; }
+                default -> { }
+            }
+            height -= n < AROUND ? 0 : Math.min(LOWER, height);
+        }
         double a = Math.toRadians(heading);
         double sin = Math.sin(a), cos = Math.cos(a);
         // facing is (-sin, cos), the right hand (-cos, -sin)
-        return owner.clone().add(-cos * s.side() + sin * s.behind(), s.height(), -sin * s.side() - cos * s.behind());
+        Location at = owner.clone().add(-cos * side + sin * behind, 0, -sin * side - cos * behind);
+        at.setY(level + height);
+        return at;
+    }
+
+    /** The first of the first {@code count} places with room for a drone and nothing between it and the owner, or -1. */
+    private static int firstFree(Location owner, double heading, double level, Settings s, PathCheck path, int count) {
+        for (int n = 0; n < count; n++) {
+            if (free(n, owner, heading, level, s, path)) {
+                return n;
+            }
+        }
+        return -1;
+    }
+
+    private static boolean free(int n, Location owner, double heading, double level, Settings s, PathCheck path) {
+        Location at = place(n, owner, heading, level, s);
+        Location from = owner.clone();
+        from.setY(at.getY());
+        if (n == PLACES - 1) {
+            from.setY(owner.getY() + EYE_LEVEL); // straight up from their eyes
+            return path.clear(from, at.clone().add(0, HEAD + HEADROOM, 0));
+        }
+        return open(from, at, path) && path.clear(at.clone().add(0, HEAD, 0), at.clone().add(0, HEAD + HEADROOM, 0));
+    }
+
+    /** True if what players see of a drone fits along this way, and a little beyond it. */
+    private static boolean open(Location from, Location to, PathCheck path) {
+        Vector way = to.toVector().subtract(from.toVector());
+        double length = way.length();
+        if (length < 1e-6) {
+            return true;
+        }
+        Location end = to.clone().add(way.multiply(WALL_MARGIN / length));
+        return path.clear(from.clone().add(0, HEAD, 0), end.clone().add(0, HEAD, 0))
+                && path.clear(from.clone().add(0, UNDERSIDE, 0), end.add(0, UNDERSIDE, 0));
+    }
+
+    /** Where the drone should be now; keeps to the place it has while that is as good as any. */
+    private static Location goal(Location owner, Settings s, Course course, PathCheck path, boolean look) {
+        if (look) {
+            int now = course.place;
+            boolean fits = now >= 0 && free(now, owner, course.heading, course.level, s, path);
+            // looking for a better place needs a few checks, so not every tick; one that is lost is replaced at once
+            if (!fits || now > 0 && ++course.looks % 10 == 0) {
+                int better = firstFree(owner, course.heading, course.level, s, path, fits ? now : PLACES);
+                course.place = better >= 0 ? better : fits ? now : -1;
+            }
+        }
+        if (course.place >= 0) {
+            return place(course.place, owner, course.heading, course.level, s);
+        }
+        // no room around them (they crawl through a hole): where they came from, there is always room for a head
+        for (Vector was : course.trail) {
+            if (was.distanceSquared(owner.toVector()) >= TRAIL_GAP * TRAIL_GAP) {
+                return new Location(owner.getWorld(), was.getX(), was.getY() + CRAWL_LEVEL - HEAD, was.getZ());
+            }
+        }
+        return null;
     }
 
     /**
@@ -171,39 +329,151 @@ public final class Flight {
      *
      * @param grounded whether the owner stands on something
      */
-    public static Location follow(Location drone, Location owner, boolean grounded, Settings settings, Course course) {
+    public static Location follow(Location drone, Location owner, boolean grounded, Leash leash, Settings settings,
+                                  Course course, PathCheck path) {
         if (!Worlds.same(drone, owner)) {
             return drone.clone();
         }
         Vector ownerNow = owner.toVector();
         double ownerMoved = 0;
-        if (course.ownerWas == null) {
-            course.heading = owner.getYaw();
+        boolean walks = false;
+        boolean first = course.ownerWas == null;
+        if (first) {
+            course.heading = course.faces = owner.getYaw();
             course.ground = course.level = owner.getY();
         } else {
             ownerMoved = ownerNow.distance(course.ownerWas);
-            double turn = Math.IEEEremainder(owner.getYaw() - course.heading, 360);
-            course.heading += Math.abs(turn) < 0.5 ? turn : clamp(turn * settings.smoothing(), SWING);
+            walks = Math.hypot(ownerNow.getX() - course.ownerWas.getX(), ownerNow.getZ() - course.ownerWas.getZ()) > STEP;
             level(owner.getY(), grounded, course);
         }
+        Vector walked = first ? new Vector() : ownerNow.clone().subtract(course.ownerWas);
         course.ownerWas = ownerNow;
+        course.remember(ownerNow);
+        course.still = ownerMoved > 0 ? 0 : course.still + 1;
+        course.stood = walks ? 0 : course.stood + 1;
 
-        Location next = spot(owner, course.heading, settings);
-        next.setY(course.level + settings.height());
+        if (course.restsFor != null) {
+            Location rest = rest(drone, owner, walked, ownerMoved, leash, settings, course, path);
+            if (rest != null) {
+                if (course.trails) { // it comes to them: it looks at them, and still does when it rests again
+                    course.faces = facing(rest, owner).getYaw();
+                    rest.setPitch(0);
+                }
+                rest.setYaw((float) course.faces);
+                return rest;
+            }
+            course.restsFor = null;
+            course.trails = false;
+            course.faces = course.heading = owner.getYaw();
+        } else if (!first) {
+            if (walks) {
+                course.faces = owner.getYaw();
+            }
+            double turn = Math.IEEEremainder(course.faces - course.heading, 360);
+            course.heading += Math.abs(turn) < 0.5 ? turn : clamp(turn * settings.smoothing(), SWING);
+        }
+        course.pace += SET_OUT;
+
+        // someone may build where a resting drone is: look now and then, too
+        Location goal = goal(owner, settings, course, path, first || course.still < RESTING || course.still % RESTING == 0);
+        Location next = goal == null ? drone.clone() : goal;
         Vector way = next.toVector().subtract(drone.toVector());
         double gap = way.length();
         if (gap > THERE) {
-            double step = Math.min(Math.max(gap * settings.smoothing(), gap - MAX_LAG), settings.catchUp() + ownerMoved);
-            if (step < gap) {
-                double spotAngle = Math.atan2(next.getZ() - owner.getZ(), next.getX() - owner.getX());
-                next.subtract(way.multiply(1 - step / gap));
-                slideAround(next, owner, spotAngle);
-            }
+            next = fly(drone, next, way, gap, ownerMoved, owner, settings, course, path);
+        } else if (leash.near() + leash.side() > 0 && course.stood >= SETTLE_TICKS && (grounded || course.hovering >= HOVER_TICKS)) {
+            course.restsFor = ownerNow.clone().setY(course.ground);
+            course.pace = 0;
         }
         next.setWorld(drone.getWorld());
-        next.setYaw(owner.getYaw());
-        next.setPitch(owner.getPitch());
+        next.setYaw((float) course.faces);
+        next.setPitch(walks || first ? owner.getPitch() : drone.getPitch());
         return next;
+    }
+
+    /**
+     * Where a drone is one tick later while it rests, or comes a little closer by the shortest way. Null if it has to
+     * take its place beside its owner: they went far from where they stood, or something is in between.
+     */
+    private static Location rest(Location drone, Location owner, Vector walked, double ownerMoved, Leash leash,
+                                 Settings settings, Course course, PathCheck path) {
+        Vector stood = course.restsFor;
+        double gone = Math.hypot(owner.getX() - stood.getX(), owner.getZ() - stood.getZ());
+        if (gone > Math.max(leash.near(), leash.side())) {
+            return null;
+        }
+        course.trails |= gone > leash.near() || Math.abs(course.ground - stood.getY()) > RISE;
+        Location next = drone.clone();
+        // aside means to the side of their way it is on, so that they don't push it along in front of them
+        double way = Math.atan2(walked.getZ(), walked.getX());
+        double off = walked.getX() * (drone.getZ() - owner.getZ()) - walked.getZ() * (drone.getX() - owner.getX());
+        if (slideAround(next, owner, way + (off < 0 ? -Math.PI / 2 : Math.PI / 2))) {
+            if (!open(drone, next, path)) {
+                return null;
+            }
+        } else if (course.trails) {
+            double away = Math.hypot(drone.getX() - owner.getX(), drone.getZ() - owner.getZ());
+            double round = Math.max(Math.hypot(settings.side(), settings.behind()), CLEARANCE);
+            double share = away > round ? round / away : 1;
+            Location goal = drone.clone();
+            goal.setX(owner.getX() + (drone.getX() - owner.getX()) * share);
+            goal.setZ(owner.getZ() + (drone.getZ() - owner.getZ()) * share);
+            goal.setY(course.level + settings.height());
+            if (!open(drone, goal, path)
+                    || !path.clear(goal.clone().add(0, HEAD, 0), goal.clone().add(0, HEAD + HEADROOM, 0))) {
+                return null;
+            }
+            double gap = goal.distance(drone);
+            if (gap > THERE) {
+                double step = Math.min(gap, Math.min(Math.max(gap * settings.smoothing() * TRAILING, gap - MAX_LAG),
+                        settings.catchUp() + ownerMoved));
+                course.pace = step = Math.min(step, Math.max(course.pace + SET_OUT, gap - MAX_LAG));
+                next.add(goal.toVector().subtract(drone.toVector()).multiply(step / gap));
+            } else {
+                course.pace = 0;
+                if (course.stood >= SETTLE_TICKS) {
+                    course.restsFor = owner.toVector().setY(course.ground);
+                    course.trails = false;
+                }
+            }
+        }
+        if (course.still == 0 || course.still % RESTING == 0) {
+            Location eyes = owner.clone().add(0, EYE_LEVEL, 0);
+            if (!path.clear(eyes, next.clone().add(0, HEAD, 0)) || !path.clear(eyes, next.clone().add(0, UNDERSIDE, 0))) {
+                return null;
+            }
+        }
+        return next;
+    }
+
+    /** One tick of the way to {@code goal}: straight there, along whatever is in the way, or in the end past it. */
+    private static Location fly(Location drone, Location goal, Vector way, double gap, double ownerMoved, Location owner,
+                                Settings settings, Course course, PathCheck path) {
+        double step = Math.min(gap, Math.min(Math.max(gap * settings.smoothing(), gap - MAX_LAG), settings.catchUp() + ownerMoved));
+        step = Math.min(step, Math.max(course.pace, gap - MAX_LAG));
+        Vector move = way.multiply(step / gap);
+        if (open(drone, goal, path)) {
+            course.lost = 0;
+            Location next = drone.clone().add(move);
+            Location around = next.clone();
+            if (step < gap && slideAround(around, owner, Math.atan2(goal.getZ() - owner.getZ(), goal.getX() - owner.getX()))
+                    && open(drone, around, path)) {
+                return around;
+            }
+            return next;
+        }
+        if (++course.lost > LOST_TICKS || gap > LOST_DISTANCE) {
+            course.lost = 0;
+            return goal.clone(); // shut in, or left behind: it is beside its owner again
+        }
+        for (Vector part : new Vector[] {move, new Vector(move.getX(), 0, move.getZ()), new Vector(0, move.getY(), 0),
+                new Vector(move.getX(), 0, 0), new Vector(0, 0, move.getZ())}) {
+            Location next = drone.clone().add(part);
+            if (part.lengthSquared() > 1e-4 && open(drone, next, path)) {
+                return next;
+            }
+        }
+        return drone.clone();
     }
 
     /** Works out the height the drone goes by for an owner whose feet are at {@code y} now. */
@@ -221,16 +491,20 @@ public final class Flight {
         course.level = course.ground - (course.aloft ? clamp(rest, MAX_LEVEL_LAG) : rest);
     }
 
-    /** Moves a point inside the owner's body out to its edge, and on around them towards the drone's spot. */
-    private static void slideAround(Location at, Location owner, double spotAngle) {
+    /**
+     * Moves a point inside the owner's body out to its edge, and on around them towards the drone's spot. False if the
+     * point isn't inside them.
+     */
+    private static boolean slideAround(Location at, Location owner, double spotAngle) {
         double dx = at.getX() - owner.getX(), dy = at.getY() - owner.getY(), dz = at.getZ() - owner.getZ();
         if (dy <= -BELOW_OWNER || dy >= ABOVE_OWNER || dx * dx + dz * dz >= CLEARANCE * CLEARANCE) {
-            return;
+            return false;
         }
         double angle = Math.atan2(dz, dx);
         angle += clamp(Math.IEEEremainder(spotAngle - angle, 2 * Math.PI), SLIDE);
         at.setX(owner.getX() + Math.cos(angle) * CLEARANCE);
         at.setZ(owner.getZ() + Math.sin(angle) * CLEARANCE);
+        return true;
     }
 
     /** Where a drone at {@code drone} is one tick later while it pursues a live target in the same world. */
@@ -299,6 +573,12 @@ public final class Flight {
             out.setPitch((float) -Math.toDegrees(Math.atan2(dy, flat)));
         }
         return out;
+    }
+
+    /** The yaw a tick later of a drone that turns from {@code from} to {@code to} (degrees). */
+    public static float turned(float from, float to) {
+        float turn = (float) Math.IEEEremainder(to - from, 360);
+        return Math.abs(turn) < 2 ? to : from + (float) clamp(turn * TURN_SHARE, TURN);
     }
 
     private static double clamp(double v, double most) {

@@ -35,7 +35,8 @@ public final class DroneAdapter implements UnitPort {
     /** Settings that belong to a feature of their own and are never shown or written as traits. */
     static boolean owned(String key) {
         String k = key.toLowerCase(Locale.ROOT);
-        return k.startsWith(Drone.CATEGORY) || k.equals(Drone.PRIORITY) || k.equals(Drone.ATTACK_MODE);
+        return k.startsWith(Drone.CATEGORY) || k.equals(Drone.PRIORITY) || k.equals(Drone.ATTACK_MODE)
+                || k.equals(Drone.FIRST_ATTACKERS_ONLY);
     }
 
     private final DronesCore core;

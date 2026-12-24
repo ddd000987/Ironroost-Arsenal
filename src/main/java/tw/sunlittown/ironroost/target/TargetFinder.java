@@ -6,6 +6,7 @@ import org.bukkit.entity.LivingEntity;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * Finds what a unit should shoot (plan section 5.2 steps 2 to 5): nearby candidates in range that pass the cheap
@@ -42,6 +43,15 @@ public final class TargetFinder {
      * starts in the sorted candidates and is moved on when the budget runs out (back to the start otherwise).
      */
     public List<LivingEntity> select(Shooter shooter, Location muzzle, int max, LockState lock) {
+        return select(shooter, muzzle, max, lock, e -> true, null);
+    }
+
+    /**
+     * The same among the candidates {@code wanted} lets through, by the order {@code first} (null = none) before the
+     * shooter's priority.
+     */
+    public List<LivingEntity> select(Shooter shooter, Location muzzle, int max, LockState lock, Predicate<LivingEntity> wanted,
+                                     Comparator<LivingEntity> first) {
         double range = shooter.range();
         double rangeSq = range * range;
         List<TargetContext> ok = new ArrayList<>();
@@ -52,11 +62,13 @@ public final class TargetFinder {
             }
             TargetContext ctx = new TargetContext(shooter, e, Categorizer.of(e, shooter.targeting()), d, muzzle, muzzle,
                     Purpose.DAMAGE, Phase.SELECT);
-            if (policy.cheap(ctx).allowed()) {
+            if (policy.cheap(ctx).allowed() && wanted.test(e)) {
                 ok.add(ctx);
             }
         }
-        Comparator<TargetContext> order = order(shooter.priority());
+        Comparator<TargetContext> priority = order(shooter.priority());
+        Comparator<TargetContext> order = first == null ? priority
+                : Comparator.comparing(TargetContext::candidate, first).thenComparing(priority);
         ok.sort(order);
         int n = ok.size();
         int start = lock == null || lock.cursor() >= n ? 0 : lock.cursor();

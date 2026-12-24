@@ -44,7 +44,7 @@ stationary: false
 # Health one counted hit from a player takes off (config.yml drones.hit-cooldown-ticks: how often hits count)
 hit-damage: 1
 # It loses 1 health each time it has used this many rounds; 0 = using it doesn't wear it
-wear-every-rounds: 2
+wear-every-rounds: 4
 # Health it gets back while it is out and has nothing to do
 regen:
   amount: 1
@@ -94,48 +94,30 @@ groups:
   default:
     levels:
       1:
-        range: 18
-        max-ammo: 128
+        range: 20
+        max-ammo: 40
         health: 50
       2:
-        range: 20
-        max-ammo: 256
-        health: 65
-        damage:
-          min: 4
-          max: 7
-        cooldown-ticks: 60
-        wear-every-rounds: 3
-        regen-amount: 1
+        range: 24
+        max-ammo: 80
+        health: 75
+        damage: 16.0
+        cooldown-ticks: 70
+        wear-every-rounds: 6
+        regen-amount: 2
         regen-seconds: 12
-        splash-radius: 3
+        splash-radius: 4
         cost:
           money: 1000
       3:
-        range: 22
-        max-ammo: 384
-        health: 75
-        damage:
-          min: 5
-          max: 9
-        cooldown-ticks: 55
-        wear-every-rounds: 6
-        regen-amount: 1
+        range: 28
+        max-ammo: 150
+        health: 100
+        damage: 22.0
+        cooldown-ticks: 60
+        wear-every-rounds: 9
+        regen-amount: 3
         regen-seconds: 10
         splash-radius: 5
         cost:
-          money: 2000
-      4:
-        range: 24
-        max-ammo: 512
-        health: 100
-        damage:
-          min: 7
-          max: 13
-        cooldown-ticks: 48
-        wear-every-rounds: 8
-        regen-amount: 1
-        regen-seconds: 8
-        splash-radius: 6
-        cost:
-          money: 3000
+          money: 2500

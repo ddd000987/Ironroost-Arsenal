@@ -16,6 +16,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import tw.sunlittown.ironroost.gun.ModelMode;
 import tw.sunlittown.ironroost.gun.pack.InventoryArt;
+import tw.sunlittown.ironroost.gun.pack.MenuArt;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.World;
@@ -296,11 +297,9 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
 
     private static void fill(Inventory inv, MenuView view) {
         inv.clear();
-        if (view.filler() != null) {
-            for (int i = 0; i < view.size(); i++) {
-                if (!view.isBay(i)) {
-                    inv.setItem(i, view.filler());
-                }
+        for (int i = 0; i < view.size(); i++) {
+            if (view.filler(i) != null) {
+                inv.setItem(i, view.filler(i));
             }
         }
         for (Map.Entry<Integer, Button> e : view.buttons().entrySet()) {
@@ -701,6 +700,9 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
 
     // ------------------------------------------------------------------ TurretItems and Icons
 
+    /** The durability of a menu switch, whose line shows whether it is on. */
+    private static final int BAR = 100;
+
     @Override
     public ItemStack create(TurretType type, int amount, int level, Component name, List<Component> lore) {
         Material m = Material.matchMaterial(type.block());
@@ -803,6 +805,22 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
         } else {
             icon.editMeta(meta -> InventoryArt.apply(meta, artMode.get(), id, icon.getType()));
         }
+        return icon;
+    }
+
+    @Override
+    public ItemStack art(ItemStack icon, String art) {
+        icon.editMeta(meta -> MenuArt.apply(meta, artMode.get(), art, icon.getType()));
+        return icon;
+    }
+
+    @Override
+    public ItemStack bar(ItemStack icon, double full) {
+        icon.editMeta(org.bukkit.inventory.meta.Damageable.class, meta -> {
+            meta.setMaxStackSize(1); // the game allows durability only on items that don't stack
+            meta.setMaxDamage(BAR);
+            meta.setDamage(Math.clamp(Math.round(BAR * (1 - full)), 1, BAR - 1)); // undamaged shows no line at all
+        });
         return icon;
     }
 

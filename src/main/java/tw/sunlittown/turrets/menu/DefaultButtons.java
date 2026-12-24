@@ -15,8 +15,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The buttons that come with the plugin: the main page (info, options, remove, close), the options page
- * (on/off, the four target groups, priority, back) and the remove confirmation.
+ * The buttons that come with the plugin: a turret's page (info, on/off, the four target groups, priority, remove) and
+ * the remove confirmation.
  */
 public final class DefaultButtons {
 
@@ -31,17 +31,16 @@ public final class DefaultButtons {
     public static void registerAll(Menus menus, TurretService service) {
         DefaultButtons d = new DefaultButtons(menus, service);
         menus.register(Menus.MAIN, "info", d::info);
-        menus.register(Menus.MAIN, "options", (s, spec) -> link(s, spec, Menus.OPTIONS));
         menus.register(Menus.MAIN, "remove", d::remove);
-        menus.register(Menus.MAIN, "close", d::close);
-        menus.register(Menus.OPTIONS, "status", d::status);
+        menus.register(Menus.MAIN, "close", Nav::close);
+        Nav.register(menus, Menus.MAIN, null); // opened at the block there is no page to go back to
+        menus.register(Menus.MAIN, "status", d::status);
         for (TargetCategory c : TargetCategory.values()) {
-            menus.register(Menus.OPTIONS, "target-" + c.key(), (s, spec) -> d.target(s, spec, c));
+            menus.register(Menus.MAIN, "target-" + c.key(), (s, spec) -> d.target(s, spec, c));
         }
-        menus.register(Menus.OPTIONS, "priority", d::priority);
-        menus.register(Menus.OPTIONS, "back", (s, spec) -> link(s, spec, Menus.MAIN));
+        menus.register(Menus.MAIN, "priority", d::priority);
         menus.register(Menus.CONFIRM_REMOVE, "confirm", d::confirmRemove);
-        menus.register(Menus.CONFIRM_REMOVE, "cancel", (s, spec) -> link(s, spec, Menus.MAIN));
+        menus.register(Menus.CONFIRM_REMOVE, "cancel", (s, spec) -> Nav.back(s, spec, Menus.MAIN));
     }
 
     /** A button that opens another page. */
@@ -124,14 +123,6 @@ public final class DefaultButtons {
         }
     }
 
-    private Button close(MenuSession s, ButtonSpec spec) {
-        ItemStack icon = s.icon(spec, null);
-        return new Button() {
-            public ItemStack icon() { return icon; }
-            public void click(MenuClick c) { menus.platformClose(c.player()); }
-        };
-    }
-
     private Button status(MenuSession s, ButtonSpec spec) {
         Turret t = s.turret();
         boolean on = t.settings().enabled();
@@ -162,7 +153,7 @@ public final class DefaultButtons {
                 int next = Math.floorMod(i + (c.right() ? -1 : 1), allowed.size());
                 t.settings().setPriority(allowed.get(next));
                 service.turrets().markDirty();
-                s.open(Menus.OPTIONS);
+                s.redraw();
             }
         };
     }

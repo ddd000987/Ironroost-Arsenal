@@ -9,8 +9,8 @@ damage-type: "minecraft:explosion"
 # Numbers of level 1 of every unit using this weapon. A unit file's levels can change them;
 # a value a level leaves out is taken from the level before.
 #   damage per hit (1 = half a heart)  cooldown-ticks between shots (20 = 1 second)  accuracy (0 to 1, 1 = never misses)
-damage: 8.0
-cooldown-ticks: 60
+damage: 20.0
+cooldown-ticks: 70
 accuracy: 0.85
 targeting:
   # How many targets one shot can hit at once
@@ -56,9 +56,9 @@ siege:
   # true = the gun points straight at its target (see weapons/rapid.yml); false = it is lobbed with the barrel raised
   direct: false
   # Bomb speed (blocks per tick); higher is faster
-  speed: 0.8
+  speed: 1.3
   # Shortest and longest flight time (ticks)
-  min-flight-ticks: 10
+  min-flight-ticks: 8
   max-flight-ticks: 60
   # How many blocks the top of the arc is above a straight line
   arc-height: 4

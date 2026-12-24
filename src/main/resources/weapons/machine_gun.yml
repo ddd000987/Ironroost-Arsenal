@@ -11,12 +11,9 @@ damage-type: "minecraft:player_attack"
 # a value a level leaves out is taken from the level before.
 # Damage per hit (1 = half a heart). With min and max a hit does min; bonus-roll-chance (0 to 1) is how often it does
 # something between the two instead
-damage:
-  min: 1.75
-  max: 2.5
-  bonus-roll-chance: 0.45
+damage: 1.6
 # Ticks between shots (20 = 1 second)
-cooldown-ticks: 2
+cooldown-ticks: 4
 # How often a shot hits (0 to 1, 1 = never misses). A miss costs ammo too
 accuracy: 1.0
 # A creature that was just hurt takes no more damage for half a second. true = this weapon's hits still count then (and

@@ -11,10 +11,7 @@ damage-type: "minecraft:player_explosion"
 # a value a level leaves out is taken from the level before.
 # Damage per hit (1 = half a heart). A plain number (damage: 4) is always the same. With min and max a hit does min;
 # bonus-roll-chance (0 to 1) is how often it does something between the two instead
-damage:
-  min: 2.0
-  max: 5.0
-  bonus-roll-chance: 1.0
+damage: 12.0
 # Ticks between shots (20 = 1 second)
 cooldown-ticks: 80
 targeting:
@@ -52,7 +49,7 @@ mortar:
   # ... and this much more for each block of distance between them
   arc-per-block: 0.25
   # How fast it falls (blocks per tick, each tick): higher = a shorter flight along the same arc
-  gravity: 0.05
+  gravity: 0.1
   # It explodes when it comes this close to a creature (blocks); its owner, armour stands and drones don't set it off
   trigger-distance: 0.8
   # Longest flight (ticks); then it explodes where it is

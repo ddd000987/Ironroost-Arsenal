@@ -57,6 +57,7 @@ import tw.sunlittown.turrets.menu.RepairButtons;
 import tw.sunlittown.turrets.upgrade.UpgradeService;
 import tw.sunlittown.turrets.config.Settings;
 import tw.sunlittown.turrets.menu.DefaultButtons;
+import tw.sunlittown.turrets.menu.ButtonSpec;
 import tw.sunlittown.turrets.menu.Menus;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.platform.Platform;
@@ -422,7 +423,11 @@ public final class TurretsCore {
         }
         for (Turret t : loaded) {
             turrets.add(t);
-            if (types.get(t.typeId()) == null) {
+            TurretType type = types.get(t.typeId());
+            if (type != null && t.level() > type.maxLevel()) {
+                t.setLevel(type.maxLevel()); // the type has fewer levels than when it was saved
+            }
+            if (type == null) {
                 loadProblems.add("Turret " + t.shortId() + ": type '" + t.typeId() + "' doesn't exist; the turret is switched off (its data is kept)");
             }
         }
@@ -1003,6 +1008,18 @@ public final class TurretsCore {
         Path file = platform.dataFolder().resolve(name);
         YamlConfiguration y = read(file, found);
         YamlConfiguration defaults = bundled(name);
+        if (name.equals("menus.yml") && y.isConfigurationSection(Menus.MAIN) && !y.contains(ButtonSpec.ICONS)) {
+            // a layout from before the shared icons: its slots and the new buttons would lie on top of each other
+            Path aside = file.resolveSibling("menus-old.yml");
+            for (int i = 2; Files.exists(aside); i++) {
+                aside = file.resolveSibling("menus-old-" + i + ".yml");
+            }
+            Files.move(file, aside);
+            copyIfMissing(name);
+            y = read(file, found);
+            platform.logger().warning("menus.yml has a new layout. Yours was kept as " + aside.getFileName()
+                    + "; make your changes again in the new menus.yml.");
+        }
         if (name.equals("config.yml") && ConfigUpgrader.upgrade(platform.dataFolder(), y, found, platform.logger()::info)) {
             if (defaults != null) {
                 y.setComments(ConfigUpgrader.KEY, defaults.getComments(ConfigUpgrader.KEY));

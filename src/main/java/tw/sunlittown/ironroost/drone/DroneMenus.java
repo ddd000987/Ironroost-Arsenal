@@ -9,7 +9,7 @@ import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.ironroost.weapon.ResolvedStats;
 import tw.sunlittown.turrets.ammo.AmmoService;
 import tw.sunlittown.turrets.config.Lang;
-import tw.sunlittown.turrets.menu.BayStacks;
+import tw.sunlittown.turrets.menu.AmmoGauge;
 import tw.sunlittown.turrets.menu.Button;
 import tw.sunlittown.turrets.menu.ButtonSpec;
 import tw.sunlittown.turrets.menu.MenuClick;
@@ -28,7 +28,7 @@ import java.util.UUID;
 /**
  * The drone menus (plan 7.2 point 1), built by the same menu system as the turret menus and laid out in menus.yml:
  * {@value #LIST} (a player's drones), {@value #DRONE} (one drone: status, ammo, targets, attack mode, upgrade,
- * repair), {@value #AMMO} (its ammo bay, which works like the turrets' one), {@value #SHOP} (the types for sale) and {@value #FRIENDS} (the player's friends list).
+ * repair), {@value #AMMO} (its ammo, which works like the turrets' page), {@value #SHOP} (the types for sale) and {@value #FRIENDS} (the player's friends list).
  * Every type gets the same pages. Every click goes through {@link DronesCore},
  * which checks everything again, so a button can never do what the command wouldn't, and the page is drawn again
  * after it.
@@ -94,20 +94,20 @@ public final class DroneMenus {
         m.register(DRONE, "load", (s, spec) -> action(s, spec, p -> core.load(p, s.context()), true));
         m.register(DRONE, "unload", (s, spec) -> action(s, spec, p -> core.unload(p, s.context()), true));
         for (TargetCategory c : TargetCategory.values()) {
-            m.register(DRONE, "target-" + c.key(), (s, spec) -> target(s, spec, c));
+            m.register(DRONE, "target-" + c.key(), c == TargetCategory.PLAYERS ? this::players : (s, spec) -> target(s, spec, c));
         }
         m.register(DRONE, "attack-mode", this::attackMode);
         m.register(DRONE, "upgrade", this::upgrade);
         m.register(DRONE, "repair", this::repair);
 
         m.register(AMMO, "info", this::bayInfo);
-        m.registerList(AMMO, "entries", this::bayStacks);
-        m.registerBay(AMMO, "entries", this::cursorClick);
+        m.registerList(AMMO, "gauge", (s, spec) -> gauge(s).bar(s, spec));
+        m.registerBay(AMMO, "gauge", this::cursorClick);
+        m.registerTitleValues(AMMO, s -> gauge(s).placeholders());
         m.registerInventoryClick(AMMO, this::inventoryClick);
         m.register(AMMO, "deposit-all", (s, spec) -> action(s, spec,
                 p -> mayUse(p) ? core.load(p, s.context()) : null, true));
-        m.register(AMMO, "withdraw-all", (s, spec) -> action(s, spec,
-                p -> mayUse(p) ? core.unload(p, s.context()) : null, true));
+        m.register(AMMO, "withdraw-all", this::takeOut);
 
         m.registerList(SHOP, "entries", this::shopEntries);
 
@@ -376,6 +376,24 @@ public final class DroneMenus {
         };
     }
 
+    /** Which players: none, only those who attacked first, or all. Left click: the next one; right click: the one before. */
+    private Button players(MenuSession s, ButtonSpec spec) {
+        Drone d = drone(s);
+        if (d == null) {
+            return null;
+        }
+        PlayerTargets now = core.playerTargets(d);
+        List<Component> unused = GuardDuty.guards(d) ? List.of(Lang.noItalic(lang().get("drone.guard-unused"))) : List.of();
+        ItemStack icon = s.icon(spec, now == PlayerTargets.FIRST ? "mixed" : now.key(), null, unused);
+        return new Button() {
+            public ItemStack icon() { return icon; }
+            public void click(MenuClick click) {
+                core.tell(click.player(), core.setPlayers(click.player(), d.typeId(), core.nextPlayers(click.player(), d, click.right())));
+                s.open(DRONE, s.context());
+            }
+        };
+    }
+
     /** Left click: the next attack mode; right click: the one before. */
     private Button attackMode(MenuSession s, ButtonSpec spec) {
         PlayerDrones p = session(s);
@@ -388,13 +406,7 @@ public final class DroneMenus {
         return new Button() {
             public ItemStack icon() { return icon; }
             public void click(MenuClick c) {
-                var pk = core.turrets().rules().config().peacekeeping();
-                AttackMode next = now.next(c.right());
-                if (next == AttackMode.PEACEKEEPING
-                        && !(pk.enabled() && (pk.playerCanToggle() || c.player().hasPermission(DroneCommand.PERM_ADMIN)))) {
-                    next = next.next(c.right()); // not offered: skip it
-                }
-                core.tell(c.player(), core.setMode(c.player(), d.typeId(), next));
+                core.tell(c.player(), core.setMode(c.player(), d.typeId(), now.next(c.right())));
                 s.open(DRONE, s.context());
             }
         };
@@ -433,7 +445,7 @@ public final class DroneMenus {
         if (denied != null) {
             lore.add(Lang.noItalic(lang().get("drone." + denied.key(), denied.placeholders())));
         }
-        ItemStack icon = core.platform().icons().icon(spec.material(state), lang().item(nameKey, ph), lore, spec.glow(state));
+        ItemStack icon = s.menus().icon(spec, state, spec.material(state), lang().item(nameKey, ph), lore);
         int from = d.level();
         return new Button() {
             public ItemStack icon() { return icon; }
@@ -470,7 +482,7 @@ public final class DroneMenus {
         Object[] ph = {"health", DronesCore.fmt(q.health()), "missing", DronesCore.fmt(q.missing()), "price", price};
         List<Component> lore = new ArrayList<>(lang().itemList(loreKey, ph));
         lore.addAll(extra);
-        ItemStack icon = core.platform().icons().icon(spec.material(state), lang().item(nameKey, ph), lore, spec.glow(state));
+        ItemStack icon = s.menus().icon(spec, state, spec.material(state), lang().item(nameKey, ph), lore);
         return new Button() {
             public ItemStack icon() { return icon; }
             public void click(MenuClick c) {
@@ -488,7 +500,7 @@ public final class DroneMenus {
         if (p == null || d == null || !core.takesAmmo(d) && d.ammo().total() == 0 && !d.ammo().hasBox()) {
             return null;
         }
-        ItemStack icon = s.icon(spec, null, "total", core.ammoShown(d), "max", core.capacity(p, d));
+        ItemStack icon = s.icon(spec, null, gauge(s).placeholders());
         return new Button() {
             public ItemStack icon() { return icon; }
             public void click(MenuClick c) { s.open(AMMO, s.context()); }
@@ -503,51 +515,39 @@ public final class DroneMenus {
         }
         AmmoService ammo = core.turrets().ammo();
         AmmoRules r = core.ammoRules(d);
-        List<AmmoItem> accepted = r.accepted(ammo.catalog());
         return Button.display(s.icon(spec, d.ammo().hasBox() ? "infinite" : null, null,
-                BayStacks.kindLines(s.lang(), spec.langKey() + ".kind", accepted, ammo::name),
-                "total", core.ammoShown(d), "max", core.capacity(p, d), "per_shot", r.roundsPerShot(),
-                "loose", BayStacks.loose(d.ammo().total(), BayStacks.kinds(accepted, ammo.catalog().items().values()),
-                        a -> d.ammo().get(a.id())),
-                "page", s.pageIndex() + 1, "pages", s.pages()));
+                AmmoGauge.kindLines(s.lang(), spec.langKey() + ".kind", r.accepted(ammo.catalog()), ammo::name),
+                gauge(s).placeholders("per_shot", r.roundsPerShot())));
     }
 
-    private List<Button> bayStacks(MenuSession s, ButtonSpec spec) {
+    /** The rounds of the drone the page is about (none while its owner's data is being read). */
+    private AmmoGauge gauge(MenuSession s) {
+        PlayerDrones p = session(s);
         Drone d = drone(s);
-        if (d == null) {
-            return List.of();
-        }
-        AmmoService ammo = core.turrets().ammo();
-        BayStacks stacks = new BayStacks(
-                BayStacks.kinds(core.ammoRules(d).accepted(ammo.catalog()), ammo.catalog().items().values()),
-                a -> d.ammo().get(a.id()), core.platform().inventories()::maxStack,
-                (a, amount) -> bayStack(s, spec, d.typeId(), a, amount));
-        return d.ammo().hasBox() ? BayStacks.after(bayStack(s, spec, d.typeId(), ammo.catalog().box(), 1), stacks) : stacks;
+        return p == null || d == null ? new AmmoGauge(0, 0, false)
+                : new AmmoGauge(d.ammo().total(), core.capacity(p, d), d.ammo().hasBox());
     }
 
-    /** A stored stack: left takes it out, right half of it, shift all of that kind. */
-    private Button bayStack(MenuSession s, ButtonSpec spec, String typeId, AmmoItem a, int amount) {
-        AmmoService ammo = core.turrets().ammo();
-        boolean box = tw.sunlittown.ironroost.ammo.AmmoCatalog.BOX_ID.equals(a.id());
-        ItemStack icon = s.stack(spec, box ? "box" : "stack", a, amount, "ammo", ammo.name(a), "rounds", a.rounds());
+    /** Takes the infinite ammo box out again, or all ammo with {@code ammo.take-out}. */
+    private Button takeOut(MenuSession s, ButtonSpec spec) {
+        Drone d = drone(s);
+        boolean all = core.turrets().ammo().config().takeOut();
+        if (d == null || !all && !d.ammo().hasBox()) {
+            return null;
+        }
+        ItemStack icon = s.icon(spec, all ? null : "box");
         return new Button() {
             public ItemStack icon() { return icon; }
             public void click(MenuClick c) {
-                Player p = c.player();
-                if (!mayUse(p)) {
-                    return;
+                if (mayUse(c.player())) {
+                    core.tell(c.player(), core.unload(c.player(), s.context()));
+                    s.open(AMMO, s.context());
                 }
-                AmmoItem now = ammo.catalog().sellable(a.id());
-                if (now != null) {
-                    core.tell(p, core.unload(p, typeId, now,
-                            c.shift() ? Integer.MAX_VALUE : c.right() ? (amount + 1) / 2 : amount));
-                }
-                s.open(AMMO, s.pageIndex());
             }
         };
     }
 
-    /** A click on the bay with ammo on the cursor: left puts the stack in, right one item. */
+    /** A click on the bar with ammo on the cursor: left puts the stack in, right one item. */
     private void cursorClick(MenuClick c) {
         PlayerItems.Stack held = core.platform().inventories().slot(c.player(), PlayerItems.CURSOR);
         if (held != null && mayUse(c.player())) {

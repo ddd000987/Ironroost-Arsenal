@@ -77,6 +77,10 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     public final Map<ItemStack, String> itemTypes = new IdentityHashMap<>();
     public final Map<ItemStack, Integer> itemAmounts = new IdentityHashMap<>();
     public final Map<ItemStack, Icon> icons = new IdentityHashMap<>();
+    /** The pack pictures of menu buttons. */
+    public final Map<ItemStack, String> arts = new java.util.IdentityHashMap<>();
+    /** The lines under menu switches: 1 on, 0 off. */
+    public final Map<ItemStack, Double> bars = new java.util.IdentityHashMap<>();
     public final Map<Player, MenuView> openMenus = new HashMap<>();
     /** Permissions declared at run time, with their default for everyone (false = nobody, operators included). */
     public final Map<String, Boolean> declaredPermissions = new HashMap<>();
@@ -548,6 +552,18 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     public ItemStack icon(String material, Component name, List<Component> lore, boolean glow) {
         ItemStack item = mock(ItemStack.class);
         icons.put(item, new Icon(material, Lang.plain(name), lore.stream().map(Lang::plain).toList(), glow));
+        return item;
+    }
+
+    @Override
+    public ItemStack art(ItemStack item, String art) {
+        arts.put(item, art);
+        return item;
+    }
+
+    @Override
+    public ItemStack bar(ItemStack item, double part) {
+        bars.put(item, part);
         return item;
     }
 

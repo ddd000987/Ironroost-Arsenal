@@ -10,8 +10,8 @@ public interface Icons {
     ItemStack icon(String material, Component name, List<Component> lore, boolean glow);
 
     /**
-     * An icon shown as a stack: {@code amount} of {@code material}, with an item model if one is given (for the ammo
-     * bays).
+     * An icon shown as a stack: {@code amount} of {@code material}, with an item model if one is given (for ammo
+     * items).
      */
     default ItemStack stack(String material, String itemModel, int amount, Component name, List<Component> lore,
                             boolean glow) {
@@ -20,6 +20,16 @@ public interface Icons {
 
     /** Apply a bundled inventory look to a display-only button. Never give it a usable item mark. */
     default ItemStack gear(ItemStack icon, String id, String model) {
+        return icon;
+    }
+
+    /** Lets the resource pack show its menu picture {@code art} ({@code back}, {@code players_on} …) for a button. */
+    default ItemStack art(ItemStack icon, String art) {
+        return icon;
+    }
+
+    /** Draws the line under a switch's icon: green and full at 1, empty at 0. */
+    default ItemStack bar(ItemStack icon, double full) {
         return icon;
     }
 
@@ -35,11 +45,10 @@ public interface Icons {
     }
 
     /**
-     * A drone type's head: its own skin, or, with a plain player head, the resource pack's model of a bundled type.
+     * A drone type's head with its skin; players with the resource pack see the pack's model of a bundled type.
      */
     default ItemStack drone(String type, String texture, String material, Component name, List<Component> lore,
                             boolean glow) {
-        ItemStack icon = textured(texture, material, name, lore, glow);
-        return texture == null || texture.isBlank() ? gear(icon, "drone/" + type, null) : icon;
+        return gear(textured(texture, material, name, lore, glow), "drone/" + type, null);
     }
 }

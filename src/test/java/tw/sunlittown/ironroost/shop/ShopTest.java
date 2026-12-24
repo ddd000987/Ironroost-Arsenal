@@ -202,22 +202,22 @@ class ShopTest {
     // ------------------------------------------------------------------ the tabs
 
     @Test
-    void everyPageHasTheFourTabsTheOpenOneGlowsAndBackGoesHome() {
-        List<String> materials = List.of("IRON_HOE", "DISPENSER", "PLAYER_HEAD", "ARROW");
+    void everyPageHasTheFourTabsTheOpenOneIsMarkedAndBackGoesHome() {
+        List<String> materials = List.of("IRON_HOE", "DISPENSER", "ELYTRA", "GUNPOWDER");
         List<String> words = List.of("guns", "turrets", "drones", "ammo");
         for (int i = 0; i < 4; i++) {
             run("shop " + words.get(i));
             assertEquals(PAGES.get(i), open().page());
             for (int t = 0; t < 4; t++) {
                 assertEquals(materials.get(t), icon(1 + 2 * t).material(), PAGES.get(i));
-                assertEquals(t == i, icon(1 + 2 * t).glow(), "only the open tab glows on " + PAGES.get(i));
+                assertEquals(t == i ? 1.0 : null, platform.bars.get(open().at(1 + 2 * t).icon()), "only the open tab has a line on " + PAGES.get(i));
             }
             for (int t = 0; t < 4; t++) {
                 click(1 + 2 * t);
                 assertEquals(PAGES.get(t), open().page(), "the tab opens its page");
                 run("shop " + words.get(i));
             }
-            click(31);
+            click(45);
             assertEquals("home", open().page(), "back from " + PAGES.get(i));
         }
     }
@@ -242,9 +242,9 @@ class ShopTest {
         run("shop drones");
         assertEquals("turret-shop", open().page());
         assertNull(open().at(5), "no drones tab");
-        click(31);
+        click(45);
         assertEquals("home", open().page());
-        click(15);
+        click(14);
         assertEquals("turret-shop", open().page(), "the first page's shop button does the same");
     }
 
@@ -272,7 +272,7 @@ class ShopTest {
         cmd.onCommand(ann.player, command, "ir", new String[0]);
         assertEquals("home", open().page());
         for (int slot = 0; slot < 27; slot++) {
-            boolean used = slot == 11 || slot == 13 || slot == 15 || slot == 20 || slot == 22;
+            boolean used = slot == 10 || slot == 12 || slot == 14 || slot == 16;
             MenuView v = open();
             if (used) {
                 assertNotNull(v.at(slot), "a button at " + slot);
@@ -280,7 +280,7 @@ class ShopTest {
                 assertNull(v.at(slot), "nothing at " + slot);
             }
         }
-        click(15);
+        click(14);
         assertEquals("gun-shop", open().page(), "the shop opens on its first tab");
     }
 

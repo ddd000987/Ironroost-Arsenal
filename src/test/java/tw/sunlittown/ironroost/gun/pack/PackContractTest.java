@@ -72,7 +72,8 @@ class PackContractTest {
                 String file = "assets/ironroost/lang/" + code + ".json";
                 assertNotNull(files.get(file), style.id() + " lacks " + file);
                 JsonObject json = JsonParser.parseString(new String(files.get(file), StandardCharsets.UTF_8)).getAsJsonObject();
-                assertEquals(keys, json.keySet().stream().sorted().toList(), style.id() + " " + file);
+                assertEquals(keys, json.keySet().stream().filter(k -> !k.startsWith("ironroost.menu.")).sorted().toList(),
+                         style.id() + " " + file);
                 json.entrySet().forEach(e -> {
                     String text = e.getValue().getAsString();
                     assertFalse(text.isBlank() || text.contains("<"), style.id() + " " + file + " " + e.getKey() + ": " + text);

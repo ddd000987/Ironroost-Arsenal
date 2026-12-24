@@ -22,6 +22,38 @@ import static org.mockito.Mockito.*;
  */
 class DroneHitEventsTest {
 
+    private static org.bukkit.event.player.PlayerInteractAtEntityEvent rightClick(Mocks.TestPlayer p, org.bukkit.entity.Entity body,
+                                                                                  org.bukkit.inventory.EquipmentSlot hand) {
+        return new org.bukkit.event.player.PlayerInteractAtEntityEvent(p.player, body, new org.bukkit.util.Vector(), hand);
+    }
+
+    /** The server sends only the "at" event for a click on an armour stand once that one is cancelled. */
+    @Test
+    void aRightClickOnOnesOwnDroneOpensItsMenu(@TempDir Path folder) {
+        DroneWorld w = new DroneWorld(folder);
+        Mocks.TestPlayer owner = w.join("Owner");
+        Mocks.TestPlayer other = w.join("Other");
+        w.unlock(owner);
+        w.summon(owner);
+        ArmorStand body = mock(ArmorStand.class);
+        java.util.UUID id = w.platform.bodies.spawned.getLast().id;
+        when(body.getUniqueId()).thenReturn(id);
+        boolean[] gun = {true};
+        DroneListener listener = new DroneListener(w.drones(), null, () -> false, p -> gun[0]);
+        var main = org.bukkit.inventory.EquipmentSlot.HAND;
+        var shot = rightClick(owner, body, main);
+        listener.onClickAtEntity(shot);
+        assertTrue(shot.isCancelled());
+        assertNull(w.platform.openMenus.get(owner.player), "with a gun it is a shot");
+        gun[0] = false;
+        listener.onClickAtEntity(rightClick(owner, body, org.bukkit.inventory.EquipmentSlot.OFF_HAND));
+        assertNull(w.platform.openMenus.get(owner.player), "one click, one hand");
+        listener.onClickAtEntity(rightClick(other, body, main));
+        assertNull(w.platform.openMenus.get(other.player), "not somebody else's");
+        listener.onClickAtEntity(rightClick(owner, body, main));
+        assertEquals("drone", w.platform.openMenus.get(owner.player).page());
+    }
+
     @TempDir
     Path dir;
 
@@ -99,7 +131,7 @@ class DroneHitEventsTest {
         w.summon(p);
         w.platform.giveController(p.player, false);
         boolean[] pluginHit = {true};
-        DroneListener listener = new DroneListener(w.drones(), null, () -> pluginHit[0]);
+        DroneListener listener = new DroneListener(w.drones(), null, () -> pluginHit[0], who -> false);
         org.bukkit.entity.Zombie victim = mock(org.bukkit.entity.Zombie.class);
         when(victim.getUniqueId()).thenReturn(UUID.randomUUID());
         org.bukkit.damage.DamageSource source = mock(org.bukkit.damage.DamageSource.class);

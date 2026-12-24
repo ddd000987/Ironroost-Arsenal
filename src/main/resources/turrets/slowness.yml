@@ -43,63 +43,36 @@ ammo:
 #   slow-seconds   how long the effect lasts
 #   slow-amplifier effect level (0 = I, 1 = II...)
 # Level 1 starts from the weapon's numbers (damage, cooldown-ticks, accuracy and max-targets in weapons/slowness.yml).
-# The cooldowns below are the rates the original turrets really fired at (they could only fire on a 5-tick
-# search). Ironroost fires exactly on cooldown-ticks, so any number of ticks works.
+# A turret fires exactly on cooldown-ticks, so any number of ticks works.
 levels:
   1:
-    range: 12
-    max-ammo: 256
+    range: 14
+    max-ammo: 250
     health: 40
     slow-seconds: 3
     slow-amplifier: 0
   2:
-    range: 14
-    cooldown-ticks: 30
-    max-targets: 2
-    max-ammo: 384
-    health: 55
-    slow-seconds: 4
-    cost:
-      items:
-        IRON_INGOT: 12
-        SNOWBALL: 16
-  3:
-    range: 15
+    range: 17
     damage: 1.5
-    cooldown-ticks: 30
+    cooldown-ticks: 25
     max-targets: 2
-    max-ammo: 512
+    max-ammo: 500
     health: 70
+    slow-seconds: 4
     slow-amplifier: 1
     cost:
-      items:
-        GOLD_INGOT: 8
-        PACKED_ICE: 16
-  4:
-    range: 17
-    cooldown-ticks: 25
-    max-targets: 3
-    max-ammo: 768
-    health: 90
-    slow-seconds: 5
-    cost:
-      items:
-        DIAMOND: 4
-        BLUE_ICE: 8
-  5:
-    range: 18
+      money: 1000
+  3:
+    range: 20
     damage: 2.0
     cooldown-ticks: 20
     max-targets: 4
-    max-ammo: 1024
+    max-ammo: 1000
     health: 120
     slow-seconds: 6
     slow-amplifier: 2
     cost:
-      items:
-        DIAMOND: 8
-        BLUE_ICE: 16
-    permission: "ironroost.turret.upgrade.slowness.5"
+      money: 2500
 
 head:
   enabled: true

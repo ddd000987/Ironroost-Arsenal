@@ -18,6 +18,7 @@ None added.
 
 | Relative path | Origin |
 | --- | --- |
+| `assets/ironroost/font/menu.json` | menus.py / original pixel art |
 | `assets/ironroost/items/drone/faf_missile.json` | editions.py / model bindings |
 | `assets/ironroost/items/drone/healing.json` | editions.py / model bindings |
 | `assets/ironroost/items/drone/laser.json` | editions.py / model bindings |
@@ -156,6 +157,9 @@ None added.
 | `assets/ironroost/sounds/unit-siege-shoot.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/unit-slowness-hit.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/unit-slowness-shoot.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/textures/gui/menu/list.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/gui/menu/panel.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/gui/menu/small.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/drone/faf_missile.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/drone/healing.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/drone/laser.png` | editions.py / original geometry and pixel art |
@@ -178,6 +182,74 @@ None added.
 | `assets/ironroost/textures/item/gun/smg.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/gun/sniper.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/gun/stim.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/menu/active.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/add.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/admin.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/ammo.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/ammo_on.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/amount.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/animals.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/animals_on.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/attack.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/back.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/by_name.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/cancel.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/confirm.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/controller.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/deposit.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/drones.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/drones_on.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/friends.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/gauge_0.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/gauge_1.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/gauge_2.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/gauge_3.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/gauge_4.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/give.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/group.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/guard.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/guns.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/guns_on.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/home.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/inactive.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/infinite.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/infinite_on.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/info.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/monsters.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/monsters_on.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/move.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/next.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/next_level.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/none.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/others.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/others_on.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/pack.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/pack_on.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/park.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/park_on.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/partly.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/peace.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/peace_on.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/players.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/players_on.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/prev.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/priority.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/prune.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/rebuild.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/reload.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/remove.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/repair.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/repair_denied.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/settings.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/shop.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/trust.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/turrets.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/turrets_on.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/unlock.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/upgrade.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/upgrade_denied.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/upgrade_max.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/withdraw.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/turret/healing.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/turret/machine_gun.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/turret/rapid.png` | editions.py / original geometry and pixel art |

@@ -16,7 +16,7 @@ public final class MenuView {
     private final int rows;
     private final Turret turret;
     private final Map<Integer, Button> buttons = new LinkedHashMap<>();
-    private ItemStack filler;
+    private final Map<Integer, ItemStack> filler = new java.util.HashMap<>();
     private int pageIndex;
     private String context;
     private MenuStep before;
@@ -35,11 +35,17 @@ public final class MenuView {
     public int size() { return rows * 9; }
     /** The turret this menu is about, or null. */
     public Turret turret() { return turret; }
-    public ItemStack filler() { return filler; }
+    /** What an otherwise empty slot shows, or null for nothing. */
+    public ItemStack filler(int slot) { return isBay(slot) ? null : filler.get(slot); }
     /** Which page of a list this menu shows (0 = first). */
     public int pageIndex() { return pageIndex; }
     public void setPageIndex(int pageIndex) { this.pageIndex = Math.max(0, pageIndex); }
-    public void setFiller(ItemStack filler) { this.filler = filler; }
+    /** Fills the slots from {@code from} up to {@code to} (without it) wherever no button is. */
+    public void setFiller(int from, int to, ItemStack item) {
+        for (int slot = from; slot < to; slot++) {
+            filler.put(slot, item);
+        }
+    }
     /** What else the page is about besides a turret (for drone pages: the drone type), or null. */
     public String context() { return context; }
     public void setContext(String context) { this.context = context; }

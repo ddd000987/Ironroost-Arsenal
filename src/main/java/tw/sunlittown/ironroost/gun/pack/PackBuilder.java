@@ -287,6 +287,7 @@ public final class PackBuilder {
         if (muteJson != null) {
             files.putIfAbsent(MUTE_FILE, muteJson.getBytes(StandardCharsets.UTF_8));
         }
+        MenuArt.models(files.keySet()).forEach((path, json) -> files.put(path, json.getBytes(StandardCharsets.UTF_8)));
         ItemDefinitions.files(mode, used, m -> {
             List<String> states = new ArrayList<>();
             for (String state : ModelMode.STATES) {
@@ -295,8 +296,14 @@ public final class PackBuilder {
                 }
             }
             return states;
-        }, files.keySet()).forEach((path, json) ->
-                files.putIfAbsent(path, json.getBytes(StandardCharsets.UTF_8)));
+        }, Set.copyOf(files.keySet())).forEach((path, json) -> {
+            byte[] there = files.get(path);
+            if (there == null) {
+                files.put(path, json.getBytes(StandardCharsets.UTF_8));
+            } else if (!overrides.containsKey(path)) {
+                files.put(path, ItemDefinitions.withCases(new String(there, StandardCharsets.UTF_8), json).getBytes(StandardCharsets.UTF_8));
+            }
+        });
         files.putIfAbsent("pack.mcmeta", mcmeta(settings.packFormat(), style.title()).getBytes(StandardCharsets.UTF_8));
         byte[] zip = zip(files);
         return new Result(zip, sha1(zip), List.copyOf(used), List.copyOf(warnings), files);

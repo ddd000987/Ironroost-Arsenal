@@ -79,7 +79,7 @@ This guide is written for server owners and needs no programming.
   with original models. See [Guns](#guns).
 - **Nine bundled weapons** (`weapons/*.yml`). A weapon says how a unit fires: damage, shots per second, accuracy,
   ammo, effects. Turret and drone types name a weapon and can change any of its values.
-- **Five bundled turret types** (one `turrets/*.yml` file each, every value can be changed, 5 levels each). With the
+- **Five bundled turret types** (one `turrets/*.yml` file each, every value can be changed, 3 levels each). With the
   resource pack they stand about two blocks tall and cover their block; they need an open block above:
   - **Rapid-fire turret** (`rapid.yml`, block: chiseled tuff bricks): two barrels take turns firing light shells that
     explode in a small area. With the resource pack each barrel kicks back as it fires.
@@ -97,10 +97,10 @@ This guide is written for server owners and needs no programming.
   [Menus and the shop](#menus-and-the-shop).
 - **Menu**: right-click a turret. Turn it on or off, choose targets (players / monsters / animals /
   other), priority (nearest, farthest, lowest health, highest health), peacekeeping, trusted list,
-  ammo, upgrade, repair and removal. The ammo button opens the turret's ammo bay.
-- **Ammo bay** (turrets and drones): the stored ammo shows as item stacks, like a chest. Click a slot with ammo on
-  your cursor to put it in (right click: one item), drag over the slots, or shift-click a stack in your inventory.
-  With an empty cursor, click a stored stack to take it out (right click: half, shift: all of that kind).
+  ammo, upgrade, repair and removal. The ammo button shows the turret's ammo.
+- **Ammo page** (turrets and drones): how much ammo is in, as a number and a bar. Click the bar with ammo on your cursor
+  (right click: one item), drag over it, or shift-click a stack in your inventory, and the number goes up. How much fits is
+  `max-ammo` of each level in the `turrets/` and `drones/` files. Ammo put in stays in (`ammo.take-out`).
 - **Peacekeeping**: only attacks players who struck first or hold dangerous items; monsters are still
   attacked. See [Peacekeeping](#peacekeeping).
 - **Trusted list**: players on it and their pets are never attacked.
@@ -310,7 +310,8 @@ water, lava and endermen can't change it. The owner and trusted players can be e
 
 ### `ammo`
 The switch for the whole ammo feature, default capacity, telling the owner when ammo runs out, what
-happens to ammo when a turret is removed or destroyed, whether trusted players can load or take ammo,
+happens to ammo when a turret is removed or destroyed, whether ammo put in can be taken out as items again (`take-out`, off by default: only the infinite ammo box comes
+out, and a turret that is taken down still gives its ammo back), whether trusted players can load ammo or take things out,
 whether starting ammo comes only with brand-new turret items (`starting-ammo-only-new-items`, on by
 default, so picking a turret up and placing it again doesn't give it again).
 
@@ -326,7 +327,7 @@ items from other plugins are left alone). You can add kinds.
 | `shotgun-shell` | Red dye | 10 for 13 | Pump shotgun (1) |
 | `light-shell` | Orange dye | 10 for 12 | Rapid-fire turret (1) |
 | `heavy-shell` | Gray dye | 4 for 12 | Siege turret, mortar drone (1) |
-| `rocket` | Firework rocket | 1 for 10 | Rocket launcher (1); F&F missile drone (2) |
+| `rocket` | Firework rocket | 1 for 10 | Rocket launcher, F&F missile drone (1) |
 | `energy-cell` | Prismarine crystals | 10 for 13 | Slowness turret, laser/healing drones (1); shield drone (2) |
 
 **Infinite ammo box** (`infinite-box` in `ammo.yml`, a glowing ender chest that can't be placed or crafted with):
@@ -403,9 +404,9 @@ turned off. They can be limited to the owner and the mob or player hit. Their lo
 the language files.
 
 ### `animations`: turning heads
-A "head" on top of the turret starts facing the direction it was placed (snapped to 8 directions), turns to follow
+A "head" on top of the turret starts facing whoever placed it (snapped to 8 directions), turns to follow
 its locked target (`turn-ticks`, default `4`), and after the target is gone for `idle-after-seconds` (default `3`)
-turns back and sweeps from side to side around its placement direction (`sweep-degrees: 90` — 45° each side, `0` =
+turns back and sweeps from side to side around that direction (`sweep-degrees: 90` — 45° each side, `0` =
 off — over `sweep-seconds: 8`). `siege-pitch` (default `-35`) sets how far the siege turret raises its head to fire.
 Turning `enabled` off removes the head. The head's item and size are
 `head` in `turrets/*.yml`. With `height: 1.65` and `scale: 1.0` (the default) the resource pack shows the bundled
@@ -415,12 +416,13 @@ without the pack see the block with the head's item on top.
 
 ### `drones`: drones on this server
 Whether drones can be summoned here (`enabled`; players keep their drones on other servers either way), which worlds
-they may be out in, whether a drone that was out comes back when its owner joins (`resume-on-join`), how often hits on a
+they may be out in, whether a drone that was out comes back when its owner joins (`resume-on-join`), how far
+you may go before a resting drone follows (`follow`), how often hits on a
 drone count (`hit-cooldown-ticks`), the drone controller item (material, reach, durability per action).
 A `stationary` drone can't be sent in pursuit; nothing is charged then. Also: how many drones may be out at once (`max-out`), groups given by
 permission (`permission-groups`), the swap-hands key (`hotkey`), health and ammo warnings (`warnings`), the kill
-message, whether new drones start in peacekeeping mode (`peacekeeping-default`), how long guard mode remembers a
-fight (`guard.forget-seconds`, default `15`) and drone repairs (`repair`). The hit sound
+message, whether drones set to attack players spare those who attacked nobody (`peacekeeping-default`), mobs left alone until
+provoked (`spare-calm`), how long drones remember a fight (`guard.forget-seconds`, default `15`) and drone repairs (`repair`). The hit sound
 (`hit-sound`, `hit-volume`, `hit-pitch`) and what a destroyed drone shows (`on-destroy.effect`, `on-destroy.sound`)
 work like the same keys under `health:`; `""` means no sound, and `effect: false` turns off the explosion and its
 sound. See [Drones](#drones).
@@ -433,9 +435,16 @@ wear master switch (`durability.enabled`), repairs (`repair.price-share`), holdi
 and the resource pack. See [Guns](#guns).
 
 ### `menus.yml`
-For each menu page, each button's slot (`slot`, from 0, 9 per row), item (`material`), icons for
-different states (for example `material-on` / `material-off`, `material-max`, `material-denied`), and
-`hidden: true` for buttons you don't want. Button text is under `menu:` in the language files.
+Every page has the same parts: the thing it is about (or tabs) on top, the buttons or the list in the middle, and the
+bottom row with back and main menu on the left, the page arrows in the middle and the page's own buttons on the right.
+
+- `icons:` at the top lists the item of every icon the buttons share; change one there and it changes on every page.
+- For each page: the glass panes of the top and bottom row (`header`, `footer`) and of all empty slots (`filler`), and
+  the `background` players with the resource pack see.
+- For each button: its slot (`slot`, from 0, 9 per row), its `icon` (and others for different states, for example
+  `icon-max`, `icon-denied`) or an item of its own (`material`), `switch: true` for a line that is green when it is on,
+  and `hidden: true` for buttons you don't want. Button text is under `menu:` in the language files.
+
 
 ---
 
@@ -461,7 +470,7 @@ Every page has a **back** button, which goes to the page you came from, and a **
 Where a player who isn't online can be picked, a button asks for the name. Only `/ir migrate-storage` (console) has
 no button.
 
-**The shop** (`/ir shop`, or the shop button) has four tabs along the top. The open one glows, and the back button
+**The shop** (`/ir shop`, or the shop button) has four tabs along the top. The open one has a green line, and the back button
 goes to where you opened the shop from.
 
 | Tab | Command | Sells | Price set in |
@@ -492,7 +501,9 @@ ever handed out free by mistake. A disabled turret type, or one without `shop:`,
 
 A drone is a small flying head that stays beside its owner and works on nearby targets. Each drone type has its own
 file in `drones/` (looks, flight, health, numbers per level) and names a weapon in `weapons/`; every value can be
-changed there. How a drone keeps its place beside you and circles a target it pursues is under `flight:` in its file.
+changed there. While you stand still, look around or take a few steps it stays where it is. More than 3 blocks from
+where you stood it turns to you and comes closer by the shortest way; more than 9 blocks away it flies to your right and stays
+there until you stop (`drones.follow` in `config.yml`). It flies around blocks, not through them. How a drone keeps its place beside you and circles a target it pursues is under `flight:` in its file.
 
 | Drone (`drones/`) | What it does | Ammo (`ammo.yml`, per shot) |
 |---|---|---|
@@ -500,8 +511,8 @@ changed there. How a drone keeps its place beside you and circles a target it pu
 | `laser` | An instant laser beam every second or so | `energy-cell` (1) |
 | `healing` | Heals you, your drone friends and your pets (the most hurt first); never attacks | `energy-cell` (1) |
 | `mortar` | A shell in a high arc to where the target stood; may shell-shock players | `heavy-shell` (1) |
-| `faf_missile` | A missile that follows its target and explodes on it | `rocket` (2) |
-| `shield_generator` | When something hurts you, it takes 20 to 30 % of the hit, then rests 8 seconds | `energy-cell` (2) |
+| `faf_missile` | A missile that follows its target and explodes on it | `rocket` (1) |
+| `shield_generator` | When something hurts you, it takes 25 % of the hit, then rests 8 seconds (50 % and 4 seconds at level 3) | `energy-cell` (2) |
 
 All seven ammo kinds are marked items (`/ir give <player> ammo <kind>` or `/ir turret giveammo <player> <kind>` gives
 them); an ordinary item of the same
@@ -513,8 +524,8 @@ in the type file's `shop:` section (100 by default, paid through Vault; without 
 work). An admin can also give one with `/ir give <player> drone <type>`, for offline players too: the change is
 written to the database. A player who is online on another server is changed on that server.
 
-**Levels and groups.** Each type has 2 to 4 levels. `/ir drone upgrade
-[type]`, or the upgrade button on the drone's menu page, pays for the next level (1000, 2000 and 3000 by default).
+**Levels and groups.** Each type has 3 levels. `/ir drone upgrade
+[type]`, or the upgrade button on the drone's menu page, pays for the next level (1000 and 2500 by default).
 Every level can change any number and the drone's head, and can need a permission of its own (`permission:` under the
 level). `groups:` in a type file gives a group its own levels. A player is in the group an admin set with
 `/ir drone group <player> <group>`, or in a group listed in config.yml `drones.permission-groups` whose
@@ -522,16 +533,24 @@ level). `groups:` in a type file gives a group its own levels. A player is in th
 
 **Menus.** Your drones are on [the main menu](#menus-and-the-shop) (`/ir`). On their page a left
 click brings a drone out or puts it away, and a right click opens its page (ammo bay, upgrade, repair, targets,
-attack mode). Sneaking and right-clicking your own drone opens its page too. `/drone` (or `/ir drone`) goes
+attack mode). Right-clicking your own drone opens its page too (with a gun or
+the drone controller in hand they do what they always do). `/drone` (or `/ir drone`) goes
 straight to the page of the drone you are using: the one out, else the one you used last, else your first one, else
 the drones tab of the shop. `/drone <subcommand>` is the same as `/ir drone <subcommand>`.
 
 **Attack modes.** Each drone has an attack mode, switched with the attack mode button on its menu page or
-`/ir drone mode [type] <auto|peacekeeping|guard>`:
-- `auto`: attacks targets normally according to the drone's target settings.
-- `peacekeeping`: attacks monsters as usual, but only players who attacked first or hold dangerous items.
-- `guard`: attacks only whoever the owner attacks and whoever attacks the owner or their drones; a fight is
-  forgotten after `drones.guard.forget-seconds` (default `15`) without a new attack between the two.
+`/ir drone mode [type] <alert|guard|hold>`:
+- `alert` (default): attacks what the drone's target switches allow.
+- `guard`: attacks only whoever the owner attacks and whoever attacks the owner or their drones.
+- `hold`: attacks nobody, but stays with you; you can still aim it by hand with the controller.
+
+Whoever attacks you or your drone comes first, then whom you are attacking, then the nearest. A drone stays with its
+target until it is dead, out of range or out of sight, and leaves it early only for someone who attacks you. A fight is
+forgotten after `drones.guard.forget-seconds` (default `15`) without a new attack. Endermen, zombified piglins and
+piglins are left alone until they are after someone or you fight them (`drones.spare-calm`).
+
+The "attack players" switch has three positions: off, only players who attacked first or hold dangerous items
+(`/ir drone target players first`; the rules are under `peacekeeping:` in `config.yml`), and all.
 
 **More you can turn on or change.**
 - The swap-hands key (F) brings your last drone out or puts it away (`drones.hotkey`; with `sneak: true` only while
@@ -546,7 +565,8 @@ the drones tab of the shop. `/drone <subcommand>` is the same as `/ir drone <sub
 
 **Using it.**
 1. Put the ammo kind the type takes into the drone's ammo bay (`/drone`, then the ammo button), or carry it and run
-   `/ir drone load`. `/ir drone unload` takes whole items back out. A drone with no ammo stops working.
+   `/ir drone load`. `/ir drone unload` takes the infinite ammo box back out (and
+   the ammo, with `ammo.take-out: true` in `config.yml`). A drone with no ammo stops working.
 2. `/ir drone activate <type>` summons it. It follows you, attacks monsters within range and only attacks players if
    you turn that on with `/ir drone target players on` (and PvP is allowed there). The healing drone looks for hurt
    friends instead, and the shield generator waits for something to hurt you.
@@ -589,10 +609,10 @@ guns use the same ammo list (`ammo.yml`), protection rules, shop menu and money 
 | Pistol (`pistol`) | Single shots, can be held in both hands | 7 | `pistol-round` | 1500 |
 | Revolver (`revolver`) | Six heavy rounds loaded one at a time; a bullet can glance off a wall once; can be held in both hands | 6 | `pistol-round` | 1000 |
 | Submachine Gun (`smg`) | Fully automatic, F switches to bursts | 32 | `pistol-round` | 3000 |
-| Pump Shotgun (`shotgun`) | Ten pellets a shot, loaded one shell at a time (firing stops the reload) | 14 | `shotgun-shell` | 800 |
+| Pump Shotgun (`shotgun`) | Ten pellets a shot, loaded one shell at a time (firing stops the reload) | 8 | `shotgun-shell` | 800 |
 | Marksman Rifle (`marksman-rifle`) | Three-round bursts, F for single shots; a bullet goes through up to two creatures | 15 | `rifle-round` | 1500 |
 | Sniper Rifle (`sniper`) | Single shots; each left click zooms further (1.5x, 4x, 10x), and a shot zooms back out | 5 | `rifle-round` (4/shot) | 500 |
-| Light Machine Gun (`lmg`) | Fully automatic with a large belt | 75 | `rifle-round` | 4000 |
+| Light Machine Gun (`lmg`) | Fully automatic with a large belt | 100 | `rifle-round` | 4000 |
 | Rocket Launcher (`rocket-launcher`) | A rocket that explodes where it lands | 1 | `rocket` | 100 |
 | Hand Grenade (`grenade`) | Thrown; bounces and goes off after a fuse | one per item | none | — |
 | Cluster Grenade (`cluster-grenade`) | Thrown; throws out small bombs that go off a second later | one per item | none | — |
@@ -600,8 +620,26 @@ guns use the same ammo list (`ammo.yml`), protection rules, shop menu and money 
 | Airstrike Marker (`airstrike`) | Thrown; calls in two waves of bombs around where it lands | one per item | none | — |
 | Stim Injection (`stim`) | Heals you at once and gives a short regeneration and speed; nothing happens at full health | one per item | none | — |
 
-The numbers of the rifle, pistol, submachine gun, shotgun, sniper rifle, machine gun, rocket launcher and grenade come
-from WeaponMechanics' AK-47, .50 GS, Uzi, R9-0, AX-50, MG34, RPG-7 and grenade. Every value (damage, fire rate,
+**How hard they hit.** The fast guns do little a shot, the slow ones a lot. Damage to the body at close range (2 = one heart),
+before armour and without the time to reload; a turret of level 1 / 2 / 3 or a drone is there for comparison:
+
+| | Damage a shot | A second |
+| --- | --- | --- |
+| Submachine gun / rifle / light machine gun | 4.5 / 7 / 5 | 68 / 70 / 80 |
+| Pistol / revolver | 9 / 18 | 30 / 30 |
+| Marksman rifle | 3 x 12 | 45 |
+| Shotgun | 10 x 5 | 71 |
+| Sniper rifle | 36 | 24 |
+| Rocket launcher | 20, and 30 for the blast | - |
+| Machine-gun turret | 2.5 / 3 / 3 | 13 / 20 / 30 |
+| Rapid-fire turret | 5 / 6 / 7, in a small area | 8 / 12 / 17 |
+| Siege turret | 20 / 28 / 36, in a large area | 6 / 9 / 14 |
+| Machine-gun drone | 1.6 / 1.7 / 1.7 | 8 / 11 / 17 |
+| Laser drone | 5 / 7 / 9 | 5 / 8 / 12 |
+| F&F missile drone | 16 / 22 / 30 | 4 / 6 / 10 |
+| Mortar drone | 12 / 16 / 22 | 3 / 5 / 7 |
+
+Every value (damage, fire rate,
 spread, recoil, magazine, reload time, scope, sounds, price) can be changed in the weapon's file, and a copy of a file
 with a new name is a new weapon. A wrong value is reported and a safe one used instead. A file that can't be used as
 written (an unknown ammo kind, two actions on one key) stops the reload like any other file, and the guns keep the
@@ -684,6 +722,9 @@ language each player set in Minecraft (English and Traditional Chinese are inclu
 Rifle" with `modern` and "Pulse Rifle" with `laser`. You can change the neutral texts in `lang/`. A `display-name` or
 `lore` you set in a weapon, turret, drone or ammo file is shown to everyone as written, whatever pack they have. Placeholders and
 other plugins that only take plain text get the neutral names.
+
+**The menus** get the style's own background and button pictures. Players without the pack see the same layout with
+ordinary items. A button whose item you changed in `menus.yml` shows your item to everyone.
 
 **A style of your own** is a folder `plugins/Ironroost/resourcepack/styles/<id>/` with pack files and a `style.yml`
 (`title`, and `based-on: modern` to fill in whatever the folder lacks). It gets its own zip on the next `/ir reload`.
@@ -877,7 +918,7 @@ the third table still work as before; menus do the same things.
 | `/ir drone activate <type>` | Summon your drone | `ironroost.drone.use` (everyone) |
 | `/ir drone deactivate` | Put your drone away | `ironroost.drone.use` (everyone) |
 | `/ir drone park` | Leave the drone where it is, or have it follow you again | `ironroost.drone.use` (everyone) |
-| `/ir drone load [type]` / `unload [type]` | Put the ammo you carry in, or take it back out as whole items | `ironroost.drone.use` (everyone) |
+| `/ir drone load [type]` / `unload [type]` | Put the ammo you carry in, or take out the infinite ammo box (and the ammo, with `ammo.take-out`) | `ironroost.drone.use` (everyone) |
 | `/ir drone info` | Your drones: level, health, ammo, whether one is out | `ironroost.drone.use` (everyone) |
 | `/ir drone trust <player>` / `untrust <player>` / `trusted` | Your drone friends list (up to 100 players) | `ironroost.drone.use` (everyone) |
 | `/ir drone target <players\|monsters\|animals\|others> <on\|off> [type]` | Choose what your drone shoots | `ironroost.drone.use`; players also need `ironroost.drone.target.players` (everyone) |
@@ -886,7 +927,7 @@ the third table still work as before; menus do the same things.
 | `/ir drone upgrade [type]` | Pay for the next level | `ironroost.drone.upgrade` (everyone) |
 | `/ir drone repair [type]` | Pay to repair your drone (when turned on) | `ironroost.drone.repair` (everyone) |
 | `/ir drone move` | Bring your parked drone to you | `ironroost.drone.use` (everyone) |
-| `/ir drone mode [type] <auto\|peacekeeping\|guard>` | Set a drone's attack mode (`auto`, `peacekeeping` or `guard`) | `ironroost.drone.use` (everyone) |
+| `/ir drone mode [type] <alert\|guard\|hold>` | Set a drone's attack mode (`alert`, `guard` or `hold`) | `ironroost.drone.use` (everyone) |
 | `/ir gun list` | List the guns on this server | `ironroost.gun.command.list` (everyone) |
 | `/ir gun shop` | Open the gun shop (guns, ammo, repairs) | `ironroost.gun.shop` (everyone) |
 | `/ir gun repair` | Repair the worn gun in your hand | `ironroost.gun.repair` (everyone) |
@@ -1040,8 +1081,9 @@ Without them, upgrades that cost money show as unavailable and can't be bought, 
 explains that paying isn't possible right now. The console also warns at startup that money is
 configured but no economy plugin was found.
 
-### Making an upgrade cost money
-Add `money:` under a level's `cost:` in `turrets/*.yml`, for example:
+### What an upgrade costs
+Level 2 of every bundled turret and drone costs 1000, level 3 costs 2500. The price is `cost:` of the level in `turrets/*.yml`
+or `drones/*.yml`, and can be items, money or both, for example:
 
 ```yaml
 levels:
@@ -1053,8 +1095,7 @@ levels:
       money: 1000
 ```
 
-Level 2 then costs 16 iron ingots **and** 1000. With only `money:` it costs only money. The bundled
-turrets only cost items; add money yourself if you want it.
+Level 2 then costs 16 iron ingots **and** 1000. With only `money:` it costs only money.
 
 **Payment order:** first check that the player has all the items and the money, then take the items,
 and take the money last. If any step fails, everything already taken is refunded and the turret doesn't

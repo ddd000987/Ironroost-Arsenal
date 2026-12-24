@@ -19,6 +19,7 @@ public final class Drone {
     /** Target-setting keys, the same ones turrets use (units.target_settings). */
     public static final String CATEGORY = "category.";
     public static final String PRIORITY = "priority";
+    public static final String FIRST_ATTACKERS_ONLY = "first-attackers-only";
     /** The drone's {@link AttackMode}. */
     public static final String ATTACK_MODE = "attack-mode";
 
@@ -93,6 +94,16 @@ public final class Drone {
         settings.put(CATEGORY + c.key(), Boolean.toString(on));
     }
 
+    /** True if of the players it only attacks those who attacked first; null = never chosen (the server's default then). */
+    public Boolean firstAttackersOnly() {
+        String v = settings.get(FIRST_ATTACKERS_ONLY);
+        return v == null ? null : Boolean.valueOf(v);
+    }
+
+    public void setFirstAttackersOnly(boolean only) {
+        settings.put(FIRST_ATTACKERS_ONLY, Boolean.toString(only));
+    }
+
     public Priority priority() {
         return Priority.parse(settings.get(PRIORITY), Priority.CLOSEST);
     }
@@ -100,9 +111,10 @@ public final class Drone {
     public long lastHitMillis() { return lastHitMillis; }
     public void setLastHitMillis(long t) { lastHitMillis = t; }
 
-    /** The owner's attack mode for this drone: null = never set (the server's default then). */
+    /** The owner's attack mode for this drone; {@link AttackMode#ALERT} until they choose one. */
     public AttackMode attackMode() {
-        return AttackMode.parse(settings.get(ATTACK_MODE));
+        AttackMode own = AttackMode.parse(settings.get(ATTACK_MODE));
+        return own == null ? AttackMode.ALERT : own;
     }
 
     public void setAttackMode(AttackMode mode) {

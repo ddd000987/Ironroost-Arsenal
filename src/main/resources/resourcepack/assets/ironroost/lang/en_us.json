@@ -126,5 +126,8 @@
   "ironroost.gun-types.marksman-rifle.name": "Marksman Rifle",
   "ironroost.gun-types.marksman-rifle.lore.1": "3-round burst rifle with semi-auto switch.",
   "ironroost.gun-types.marksman-rifle.lore.2": "Bullets pierce through two targets.",
-  "ironroost.gun-types.marksman-rifle.lore.3": "Good for: §emid-to-long range lined-up foes"
+  "ironroost.gun-types.marksman-rifle.lore.3": "Good for: §emid-to-long range lined-up foes",
+  "ironroost.menu.background.panel": "\ue000\ue100\ue001",
+  "ironroost.menu.background.list": "\ue000\ue101\ue001",
+  "ironroost.menu.background.small": "\ue000\ue102\ue001"
 }

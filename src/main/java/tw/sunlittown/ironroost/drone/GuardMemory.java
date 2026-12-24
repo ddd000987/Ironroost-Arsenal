@@ -9,20 +9,36 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Who each player is fighting with, and when the last attack between the two was (guard mode). Ids only, at most
- * {@link #LIMIT} per player (the oldest goes first), memory only, main thread only.
+ * Who each player is fighting with: when either last attacked the other. Ids only, at most {@link #LIMIT} per player
+ * (the oldest goes first), memory only, main thread only.
  */
 final class GuardMemory {
 
     static final int LIMIT = 16;
+    /** Foes the owner hit within so many ticks of the last one they hit are all what they are fighting now. */
+    static final int FOCUS_TICKS = 20;
 
-    /** owner → foe → tick of the last attack, oldest first. */
-    private final Map<UUID, LinkedHashMap<UUID, Long>> byOwner = new HashMap<>();
+    /** How much a foe matters to the owner's drone; higher is first. */
+    static final int NONE = 0, FOUGHT = 1, FOCUS = 2, ATTACKER = 3;
 
-    void record(UUID owner, UUID foe, long now) {
-        LinkedHashMap<UUID, Long> foes = byOwner.computeIfAbsent(owner, k -> new LinkedHashMap<>());
-        foes.remove(foe); // to the newest end
-        foes.put(foe, now);
+    /** The ticks of the last attack by the foe and by the owner ({@link Long#MIN_VALUE} = never). */
+    private record Fight(long byFoe, long byOwner) {
+        static final Fight NEW = new Fight(Long.MIN_VALUE, Long.MIN_VALUE);
+
+        long last() {
+            return Math.max(byFoe, byOwner);
+        }
+    }
+
+    /** owner → foe → their fight, the one with the oldest last attack first. */
+    private final Map<UUID, LinkedHashMap<UUID, Fight>> byOwner = new HashMap<>();
+
+    /** The owner attacked {@code foe}, or ({@code byFoe}) was attacked by them. */
+    void record(UUID owner, UUID foe, boolean byFoe, long now) {
+        LinkedHashMap<UUID, Fight> foes = byOwner.computeIfAbsent(owner, k -> new LinkedHashMap<>());
+        Fight was = foes.remove(foe); // to the newest end
+        was = was == null ? Fight.NEW : was;
+        foes.put(foe, byFoe ? new Fight(now, was.byOwner) : new Fight(was.byFoe, now));
         if (foes.size() > LIMIT) {
             var oldest = foes.keySet().iterator();
             oldest.next();
@@ -32,25 +48,31 @@ final class GuardMemory {
 
     /** True if there was an attack between the two after the tick {@code since}. */
     boolean remembers(UUID owner, UUID foe, long since) {
-        Map<UUID, Long> foes = byOwner.get(owner);
-        Long at = foes == null ? null : foes.get(foe);
-        return at != null && at > since;
+        Map<UUID, Fight> foes = byOwner.get(owner);
+        Fight f = foes == null ? null : foes.get(foe);
+        return f != null && f.last() > since;
     }
 
-    /** The owner's foes attacked (or attacking) after {@code since}, most recent first; older ones are dropped. */
-    List<UUID> foes(UUID owner, long since) {
-        LinkedHashMap<UUID, Long> foes = byOwner.get(owner);
+    /** The owner's foes attacked (or attacking) after {@code since}, most recent first, and how much each matters. */
+    LinkedHashMap<UUID, Integer> ranks(UUID owner, long since) {
+        LinkedHashMap<UUID, Integer> out = new LinkedHashMap<>();
+        LinkedHashMap<UUID, Fight> foes = byOwner.get(owner);
         if (foes == null) {
-            return List.of();
+            return out;
         }
-        foes.values().removeIf(at -> at <= since);
-        List<UUID> out = new ArrayList<>(foes.keySet());
-        Collections.reverse(out);
+        foes.values().removeIf(f -> f.last() <= since);
+        long newest = foes.values().stream().mapToLong(Fight::byOwner).max().orElse(Long.MIN_VALUE);
+        List<UUID> ids = new ArrayList<>(foes.keySet());
+        Collections.reverse(ids);
+        for (UUID id : ids) {
+            Fight f = foes.get(id);
+            out.put(id, f.byFoe > since ? ATTACKER : f.byOwner >= newest - FOCUS_TICKS ? FOCUS : FOUGHT);
+        }
         return out;
     }
 
     void forget(UUID owner, UUID foe) {
-        Map<UUID, Long> foes = byOwner.get(owner);
+        Map<UUID, Fight> foes = byOwner.get(owner);
         if (foes != null) {
             foes.remove(foe);
         }

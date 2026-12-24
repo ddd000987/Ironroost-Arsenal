@@ -112,8 +112,14 @@ class G04ReviewTest {
             }
             String base = path.substring("assets/minecraft/items/".length(), path.length() - ".json".length());
             JsonObject def = json(files, path);
-            assertFalse(def.get("hand_animation_on_swap").getAsBoolean());
             JsonObject model = def.getAsJsonObject("model");
+            // the pictures of menu buttons are MenuArtTest's
+            List<JsonElement> cases = model.getAsJsonArray("cases").asList().stream().filter(c -> !c.getAsJsonObject()
+                    .get("when").getAsString().startsWith("ironroost:menu/")).toList();
+            if (cases.isEmpty()) {
+                continue;
+            }
+            assertFalse(def.get("hand_animation_on_swap").getAsBoolean());
             assertEquals("minecraft:select", model.get("type").getAsString());
             assertEquals("minecraft:custom_model_data", model.get("property").getAsString());
             JsonObject fallback = model.getAsJsonObject("fallback");
@@ -121,7 +127,7 @@ class G04ReviewTest {
             boolean special = fallback.get("type").getAsString().equals("minecraft:special");
             String plain = fallback.get(special ? "base" : "model").getAsString();
             // ammo, turret and drone items have definitions too (InventoryArtTest checks their models)
-            if (model.getAsJsonArray("cases").asList().stream().allMatch(c -> c.getAsJsonObject().get("when")
+            if (cases.stream().allMatch(c -> c.getAsJsonObject().get("when")
                     .getAsString().startsWith("ironroost:gear/"))) {
                 assertTrue(plain.equals("minecraft:item/" + base) || plain.equals("minecraft:block/" + base),
                         "players without the pack see the plain " + base + ", not " + plain);
@@ -130,7 +136,7 @@ class G04ReviewTest {
             definitions++;
             assertEquals("minecraft:model", fallback.get("type").getAsString());
             assertEquals("minecraft:item/" + base, plain, "players without the pack see the plain " + base);
-            for (JsonElement c : model.getAsJsonArray("cases")) {
+            for (JsonElement c : cases) {
                 String when = c.getAsJsonObject().get("when").getAsString();
                 if (when.startsWith("ironroost:gear/")) {
                     continue; // an ammo item on the same base item as a gun

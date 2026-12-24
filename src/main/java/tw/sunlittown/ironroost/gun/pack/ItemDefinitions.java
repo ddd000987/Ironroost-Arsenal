@@ -46,6 +46,8 @@ public final class ItemDefinitions {
                 out.put("assets/ironroost/items/gun/" + m.model() + ".json",
                         "{\n  \"model\": " + model(m, states.apply(m), "  ") + ",\n  \"hand_animation_on_swap\": false\n}\n");
             }
+            MenuArt.looks(assets).forEach((art, model) ->
+                    out.put("assets/ironroost/items/menu/" + art + ".json", "{\"model\": " + model + "}\n"));
             return out;
         }
         Map<String, List<PackModel>> byMaterial = new TreeMap<>();
@@ -60,28 +62,62 @@ public final class ItemDefinitions {
                 byMaterial.computeIfAbsent(art.material, k -> new ArrayList<>());
             }
         }
+        Map<String, Map<String, String>> menu = MenuArt.byItem(assets);
+        menu.keySet().forEach(material -> byMaterial.computeIfAbsent(material, k -> new ArrayList<>()));
         byMaterial.forEach((material, list) -> {
             StringBuilder sb = new StringBuilder();
-            sb.append("{\n  \"model\": {\n    \"type\": \"minecraft:select\",\n    \"property\": \"minecraft:custom_model_data\",\n")
-                    .append("    \"index\": 0,\n    \"cases\": [\n");
+            List<String> cases = new ArrayList<>();
             InventoryArt art = gear.get(material);
             if (art != null) {
-                sb.append("      {\"when\": ").append(json("ironroost:" + art.path())).append(", \"model\": ")
-                        .append(plain("ironroost_gear:item/" + art.id)).append(list.isEmpty() ? "}\n" : "},\n");
+                cases.add(when("ironroost:" + art.path(), plain("ironroost_gear:item/" + art.id)));
             }
             List<PackModel> sorted = new ArrayList<>(list);
             sorted.sort(java.util.Comparator.comparing(PackModel::model));
-            for (int i = 0; i < sorted.size(); i++) {
-                PackModel m = sorted.get(i);
-                sb.append("      {\"when\": ").append(json(m.customModelData())).append(", \"model\": ")
-                        .append(model(m, states.apply(m), "      ")).append('}')
-                        .append(i + 1 < sorted.size() ? ",\n" : "\n");
+            for (PackModel m : sorted) {
+                cases.add(when(m.customModelData(), model(m, states.apply(m), "      ")));
             }
-            sb.append("    ],\n    \"fallback\": ").append(art == null ? plain(vanillaModel(material)) : art.fallback()).append("\n  },\n")
-                    .append("  \"hand_animation_on_swap\": false\n}\n");
+            menu.getOrDefault(material, Map.of()).forEach((mark, model) -> cases.add(when(mark, model)));
+            String vanilla = MenuArt.vanilla(material);
+            sb.append("{\n  \"model\": {\n    \"type\": \"minecraft:select\",\n    \"property\": \"minecraft:custom_model_data\",\n")
+                    .append("    \"index\": 0,\n    \"cases\": [\n").append(String.join(",\n", cases))
+                    .append("\n    ],\n    \"fallback\": ")
+                    .append(art != null ? art.fallback() : vanilla != null ? vanilla : plain(vanillaModel(material)))
+                    .append("\n  }").append(art == null && list.isEmpty() ? "\n}\n" // only menu buttons: in the hand it stays as it is
+                            : ",\n  \"hand_animation_on_swap\": false\n}\n");
             out.put("assets/minecraft/items/" + material + ".json", sb.toString());
         });
         return out;
+    }
+
+    private static String when(String mark, String model) {
+        return "      {\"when\": " + json(mark) + ", \"model\": " + model + "}";
+    }
+
+    /**
+     * {@code file} (a built-in definition) with the cases of {@code generated} it doesn't have, or {@code file} itself
+     * when it doesn't choose by the first custom model data string.
+     */
+    static String withCases(String file, String generated) {
+        com.google.gson.JsonObject whole = com.google.gson.JsonParser.parseString(file).getAsJsonObject();
+        com.google.gson.JsonObject model = whole.getAsJsonObject("model");
+        if (model == null || !model.has("cases") || !"minecraft:custom_model_data".equals(string(model, "property"))
+                || model.has("index") && model.get("index").getAsInt() != 0) {
+            return file;
+        }
+        com.google.gson.JsonArray cases = model.getAsJsonArray("cases");
+        java.util.Set<com.google.gson.JsonElement> had = new java.util.HashSet<>();
+        cases.forEach(c -> had.add(c.getAsJsonObject().get("when")));
+        com.google.gson.JsonParser.parseString(generated).getAsJsonObject().getAsJsonObject("model").getAsJsonArray("cases")
+                .forEach(c -> {
+                    if (had.add(c.getAsJsonObject().get("when"))) {
+                        cases.add(c);
+                    }
+                });
+        return whole + "\n";
+    }
+
+    private static String string(com.google.gson.JsonObject o, String key) {
+        return o.has(key) ? o.get(key).getAsString() : null;
     }
 
     /**

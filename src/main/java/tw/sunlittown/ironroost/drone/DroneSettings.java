@@ -17,12 +17,15 @@ import java.util.Set;
  *
  * @param worlds           worlds drones may be out in; empty means every world
  * @param resumeOnJoin     a drone that was out when its owner left comes back where they arrive, once their data is in
+ * @param leash            how far its owner may go from where they stood before a resting drone follows
  * @param hitCooldownTicks ticks between two hits on the same drone that count (0 = every hit counts)
- * @param guardForgetSeconds seconds without a new attack after which a guard drone forgets a fight
+ * @param guardForgetSeconds seconds without a new attack after which drones forget a fight of their owner's
+ * @param spareCalm        entity types drones leave alone until they are provoked
  */
-public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeOnJoin, int hitCooldownTicks,
+public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeOnJoin, Flight.Leash leash, int hitCooldownTicks,
                             String controllerMaterial, double controllerReach, Map<String, Integer> controllerWear,
-                            PlayerRules players, Feedback feedback, int guardForgetSeconds) {
+                            PlayerRules players, Feedback feedback, int guardForgetSeconds,
+                            Set<String> spareCalm) {
 
     /**
      * What is heard and seen when a drone is hit or destroyed: the same keys as turrets have under {@code health:}
@@ -54,12 +57,14 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
     }
 
     public static final Map<String, Integer> DEFAULT_WEAR = Map.of("select", 2, "clear", 1, "pursue", 5, "mode", 1);
-    public static final DroneSettings DEFAULTS = new DroneSettings(true, Set.of(), true, 10, "GOLDEN_AXE", 32,
-            DEFAULT_WEAR, PlayerRules.DEFAULTS, Feedback.DEFAULTS, 15);
+    private static final int MAX_FOLLOW_DISTANCE = 16;
+    public static final DroneSettings DEFAULTS = new DroneSettings(true, Set.of(), true, new Flight.Leash(3, 9), 10, "GOLDEN_AXE", 32,
+            DEFAULT_WEAR, PlayerRules.DEFAULTS, Feedback.DEFAULTS, 15, Set.of("ENDERMAN", "ZOMBIFIED_PIGLIN", "PIGLIN"));
 
     public DroneSettings {
         worlds = Set.copyOf(worlds);
         controllerWear = Map.copyOf(controllerWear);
+        spareCalm = Set.copyOf(spareCalm);
     }
 
     /** True if drones may be out in this world. */
@@ -81,6 +86,8 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
                 worlds.add(w.trim().toLowerCase(Locale.ROOT));
             }
         }
+        Flight.Leash leash = new Flight.Leash(distance(d, "follow.distance", DEFAULTS.leash().near(), problems),
+                distance(d, "follow.side-distance", DEFAULTS.leash().side(), problems));
         int cooldown = d.getInt("hit-cooldown-ticks", 10);
         if (cooldown < 0) {
             problems.add(ConfigProblems.format("config.yml", "drones.hit-cooldown-ticks", cooldown, "can't be negative; using 0"));
@@ -118,6 +125,18 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
             problems.add(ConfigProblems.format("config.yml", "drones.guard.forget-seconds", forget, "must be at least 1; using 15"));
             forget = 15;
         }
+        Set<String> calm = new HashSet<>();
+        if (!d.contains("spare-calm")) {
+            calm.addAll(DEFAULTS.spareCalm());
+        }
+        for (String type : d.getStringList("spare-calm")) {
+            String id = type == null ? "" : type.trim().toUpperCase(Locale.ROOT);
+            try {
+                calm.add(org.bukkit.entity.EntityType.valueOf(id).name());
+            } catch (IllegalArgumentException e) {
+                problems.add(ConfigProblems.format("config.yml", "drones.spare-calm", type, "is not an entity type; skipped"));
+            }
+        }
         ConfigurationSection repair = d.getConfigurationSection("repair");
         PlayerRules players = new PlayerRules(groups, d.getBoolean("hotkey.enabled", true), d.getBoolean("hotkey.sneak", true),
                 percents(d, "warnings.low-health", PlayerRules.DEFAULTS.healthWarnings(), problems),
@@ -129,8 +148,18 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
                 (float) d.getDouble("hit-volume", defaults.hitVolume()), (float) d.getDouble("hit-pitch", defaults.hitPitch()),
                 d.getBoolean("on-destroy.effect", defaults.destroyEffect()),
                 d.getString("on-destroy.sound", defaults.destroySound()));
-        return new DroneSettings(d.getBoolean("enabled", true), worlds, d.getBoolean("resume-on-join", true), cooldown,
-                d.getString("controller.material", "GOLDEN_AXE"), reach, wear, players, feedback, forget);
+        return new DroneSettings(d.getBoolean("enabled", true), worlds, d.getBoolean("resume-on-join", true), leash, cooldown,
+                d.getString("controller.material", "GOLDEN_AXE"), reach, wear, players, feedback, forget, calm);
+    }
+
+    private static double distance(ConfigurationSection d, String key, double fallback, List<String> problems) {
+        double v = d.getDouble(key, fallback);
+        if (v >= 0 && v <= MAX_FOLLOW_DISTANCE) {
+            return v;
+        }
+        problems.add(ConfigProblems.format("config.yml", "drones." + key, v, "must be from 0 to " + MAX_FOLLOW_DISTANCE
+                + "; using " + fallback));
+        return fallback;
     }
 
     /** A list of percentages from 0 to 100, highest first (a missing list uses {@code fallback}). */

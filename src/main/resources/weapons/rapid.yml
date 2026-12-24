@@ -9,8 +9,8 @@ damage-type: "minecraft:explosion"
 # Numbers of level 1 of every unit using this weapon. A unit file's levels can change them;
 # a value a level leaves out is taken from the level before.
 #   damage per hit (1 = half a heart)  cooldown-ticks between shots (20 = 1 second)  accuracy (0 to 1, 1 = never misses)
-damage: 4.0
-cooldown-ticks: 14
+damage: 5.0
+cooldown-ticks: 12
 accuracy: 0.95
 # A creature that was just hurt takes no more damage for half a second. true = this weapon's hits still count then (and
 # neither use that time up nor push the creature), which a weapon that fires faster than that needs

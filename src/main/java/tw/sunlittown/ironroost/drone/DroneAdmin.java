@@ -167,7 +167,7 @@ final class DroneAdmin {
             }
             d = Drone.fresh(owner, name, type);
             if (core.settings().players().peacekeepingDefault()) {
-                d.setAttackMode(AttackMode.PEACEKEEPING);
+                d.setFirstAttackersOnly(true);
             }
             expected = 0;
         } else {

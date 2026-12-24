@@ -52,7 +52,7 @@ class M09ReviewTest {
         w.platform.wallet.set(p.player, 10_000);
         w.drones().menus().openDrone(p.player, "laser");
         MenuView first = w.platform.openMenus.get(p.player);
-        int slot = 15; // the upgrade button in the bundled menus.yml
+        int slot = 13; // the upgrade button in the bundled menus.yml
         assertEquals("drone", first.page());
         Button stale = first.at(slot);
         stale.click(new MenuClick(p.player, first, slot, false, false));

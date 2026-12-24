@@ -164,7 +164,7 @@ class AmmoConservationSequenceTest {
                     return "open the turret's bay";
                 }
                 w.drones().menus().openDrone(p.player, "machine_gun");
-                menu.click(14, ClickType.LEFT);
+                menu.click(12, ClickType.LEFT);
                 return "open the drone's bay";
             }
             String page = menu.view().page();
@@ -220,11 +220,11 @@ class AmmoConservationSequenceTest {
                     return page + ": shift on " + bay;
                 }
                 case 9 -> {
-                    menu.click(47, ClickType.LEFT);
+                    menu.click(26, ClickType.LEFT);
                     return page + ": put all in";
                 }
                 default -> {
-                    menu.click(51, ClickType.LEFT);
+                    menu.click(25, ClickType.LEFT);
                     return page + ": take all out";
                 }
             }

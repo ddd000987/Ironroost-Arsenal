@@ -55,11 +55,11 @@ class DroneCommandsAndMenusTest {
         Mocks.TestPlayer p = w.join("Pilot");
         run(cmd, command, p, "");
         assertEquals("home", open(w, p).page());
-        click(w, p, 13, false); // the home page: turrets 11, drones 13, shop 15
+        click(w, p, 12, false); // the home page: turrets 10, drones 12, shop 14
         assertEquals("drones", open(w, p).page());
-        click(w, p, 30, false);
+        click(w, p, 52, false);
         assertEquals("drone-shop", open(w, p).page());
-        click(w, p, 31, false);
+        click(w, p, 45, false);
         assertEquals("drones", open(w, p).page(), "back goes to where the shop was opened from");
     }
 
@@ -92,12 +92,22 @@ class DroneCommandsAndMenusTest {
         click(w, p, 10, true);
         assertEquals("drone", open(w, p).page());
         assertEquals("machine_gun", open(w, p).context());
+        assertEquals("upgrade_denied", w.platform.arts.get(open(w, p).at(13).icon()), "with the pack's picture");
         w.platform.wallet.set(p.player, 1000);
-        click(w, p, 15, false); // upgrade
+        w.drones().menus().openDrone(p.player, "machine_gun");
+        assertEquals("upgrade", w.platform.arts.get(open(w, p).at(13).icon()), "with the pack's picture");
+        click(w, p, 13, false); // upgrade
         assertEquals(2, d.level());
         assertEquals("drone", open(w, p).page());
-        click(w, p, 24, false); // attack mode
-        assertEquals(AttackMode.PEACEKEEPING, w.drones().mode(d));
+        click(w, p, 34, false); // attack mode
+        assertEquals(AttackMode.GUARD, w.drones().mode(d));
+        click(w, p, 28, false); // attack players
+        assertEquals(PlayerTargets.FIRST, w.drones().playerTargets(d));
+        assertEquals(0.5, w.platform.bars.get(open(w, p).at(28).icon()));
+        click(w, p, 28, false);
+        assertEquals(PlayerTargets.ON, w.drones().playerTargets(d));
+        click(w, p, 28, false);
+        assertEquals(PlayerTargets.OFF, w.drones().playerTargets(d));
     }
 
     @Test

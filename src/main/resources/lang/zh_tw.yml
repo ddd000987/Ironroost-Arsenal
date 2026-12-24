@@ -70,48 +70,6 @@ menu:
           - "<white>主人：<yellow><owner>"
           - "<white>這種砲塔已經從設定檔移除，所以不會攻擊。"
           - "<gray>編號：<id>"
-    ammo:
-      name: "<white>彈藥槽：<yellow><total>/<max></yellow>"
-      lore:
-        - "<white>打開彈藥槽。"
-    options:
-      name: "<yellow>設定"
-      lore:
-        - "<white>開關砲塔、選擇攻擊對象和優先順序。"
-    upgrade:
-      name: "<aqua>升級"
-      lore:
-        - "<white>目前 <yellow><level>/<max_level></yellow> 級。"
-        - "<white>點一下看下一級的能力和價錢。"
-      max:
-        name: "<aqua>已經是最高級"
-        lore:
-          - "<white>目前 <yellow><level>/<max_level></yellow> 級。"
-    remove:
-      name: "<red>拆除"
-      lore:
-        - "<white>把砲塔收回背包。"
-    # 修理按鈕（config.yml repair.enabled: true 才會出現）。<health> 現在血量、<max_health> 上限
-    repair:
-      name: "<green>修理"
-      lore:
-        - "<white>血量：<yellow><health>/<max_health>"
-        - "<white>點一下花錢補回血量。"
-      denied:
-        name: "<red>修理"
-        lore:
-          - "<white>血量：<yellow><health>/<max_health>"
-      full:
-        name: "<white>修理"
-        lore:
-          - "<white>血量：<green><health></green>/<yellow><max_health>"
-          - "<white>血量是滿的，不用修理。"
-    close:
-      name: "<white>關閉"
-      lore: []
-
-  options:
-    title: "<dark_gray>砲塔設定"
     status:
       name: "<white>砲塔：<state>"
       lore:
@@ -158,12 +116,40 @@ menu:
         - "<white>目前 <yellow><count>/<max></yellow> 人。"
         - "<white>點一下查看、加人或移除。"
     ammo:
-      name: "<white>彈藥：<yellow><total>/<max></yellow>"
+      name: "<white>彈藥：<yellow><ammo></yellow>"
       lore:
-        - "<white>每射擊一個目標用 <yellow><per_shot></yellow> 發。"
-        - "<white>點一下放入或拿出彈藥。"
-    back:
-      name: "<white>返回"
+        - "<bar> <yellow><percent>%"
+        - "<white>打開彈藥槽。"
+    upgrade:
+      name: "<aqua>升級"
+      lore:
+        - "<white>目前 <yellow><level>/<max_level></yellow> 級。"
+        - "<white>點一下看下一級的能力和價錢。"
+      max:
+        name: "<aqua>已經是最高級"
+        lore:
+          - "<white>目前 <yellow><level>/<max_level></yellow> 級。"
+    remove:
+      name: "<red>拆除"
+      lore:
+        - "<white>把砲塔收回背包。"
+    # 修理按鈕（config.yml repair.enabled: true 才會出現）。<health> 現在血量、<max_health> 上限
+    repair:
+      name: "<green>修理"
+      lore:
+        - "<white>血量：<yellow><health>/<max_health>"
+        - "<white>點一下花錢補回血量。"
+      denied:
+        name: "<red>修理"
+        lore:
+          - "<white>血量：<yellow><health>/<max_health>"
+      full:
+        name: "<white>修理"
+        lore:
+          - "<white>血量：<green><health></green>/<yellow><max_health>"
+          - "<white>血量是滿的，不用修理。"
+    close:
+      name: "<white>關閉"
       lore: []
 
   trusted:
@@ -173,17 +159,6 @@ menu:
       lore:
         - "<white><online>"
         - "<red>點一下從名單移除"
-    prev:
-      name: "<white>上一頁"
-      lore:
-        - "<white>第 <yellow><page>/<pages></yellow> 頁"
-    next:
-      name: "<white>下一頁"
-      lore:
-        - "<white>第 <yellow><page>/<pages></yellow> 頁"
-    back:
-      name: "<white>返回設定"
-      lore: []
     add:
       name: "<green>加人"
       lore:
@@ -200,33 +175,19 @@ menu:
       name: "<white><yellow><player></yellow>"
       lore:
         - "<green>點一下加進名單"
-    prev:
-      name: "<white>上一頁"
-      lore:
-        - "<white>第 <yellow><page>/<pages></yellow> 頁"
-    next:
-      name: "<white>下一頁"
-      lore:
-        - "<white>第 <yellow><page>/<pages></yellow> 頁"
-    back:
-      name: "<white>返回信任名單"
-      lore: []
     by-name:
       name: "<green>輸入名字"
       lore:
         - "<white>玩家不在線上時，"
         - "<white>點一下打他的名字。"
   ammo:
-    title: "<dark_gray>砲塔彈藥"
+    title: "<dark_gray>砲塔彈藥 <black><ammo>"
     info:
-      name: "<white>彈藥：<yellow><total>/<max></yellow>"
-      bay:
-        lore:
-          - "<white>每射擊一個目標用 <yellow><per_shot></yellow> 發。"
-          - "<white>下面沒顯示的彈藥（拿不出來）：<yellow><loose></yellow> 發"
-          - "<white>放入彈藥：拿著點一下或拖到彈藥槽，或在背包裡 Shift+點擊。"
-          - "<gray>第 <page>/<pages> 頁"
-          - "<white>可用彈藥："
+      name: "<white>彈藥：<yellow><ammo></yellow>"
+      lore:
+        - "<bar> <yellow><percent>%"
+        - "<white>每射擊一個目標用 <yellow><per_shot></yellow> 發。"
+        - "<white>可用彈藥："
       kind: "<white>- <yellow><ammo></yellow>（每個 <yellow><rounds></yellow> 發）"
       infinite:
         name: "<light_purple>彈藥：無限"
@@ -241,19 +202,11 @@ menu:
         name: "<light_purple>無限彈藥：<state>"
         lore:
           - "<white>管理員用：點一下切換。"
-    entries:
-      name: "<ammo>"
-      box:
-        lore:
-          - "<white>數量：<light_purple>∞"
-          - ""
-          - "<yellow>點擊</yellow> <white>拿出來"
-      stack:
-        lore:
-          - "<white>一個等於 <yellow><rounds></yellow> 發"
-          - ""
-          - "<yellow>左鍵</yellow> <white>拿出這一組　<yellow>右鍵</yellow> <white>拿出一半"
-          - "<yellow>Shift+點擊</yellow> <white>這種彈藥全部拿出"
+    gauge:
+      name: "<white>彈藥：<yellow><ammo></yellow> <gray>(<percent>%)"
+      lore:
+        - "<white>拿著彈藥點這裡，或在背包裡 Shift+點擊彈藥，"
+        - "<white>數字就會增加。"
     deposit-all:
       name: "<green>全部放入"
       lore:
@@ -263,20 +216,10 @@ menu:
       lore:
         - "<white>把放進去的彈藥都拿回來。"
         - "<white>剛放下時送的彈藥不能拿出來。"
-    prev:
-      name: "<white>上一頁"
-      lore:
-        - "<white>第 <yellow><page>/<pages></yellow> 頁"
-    next:
-      name: "<white>下一頁"
-      lore:
-        - "<white>第 <yellow><page>/<pages></yellow> 頁"
-    back:
-      name: "<white>返回設定"
-      lore: []
-      main:
-        name: "<white>返回"
-        lore: []
+      box:
+        name: "<yellow>拿出無限彈藥盒"
+        lore:
+          - "<white>已經放進去的彈藥會留著。"
 
   upgrade:
     title: "<dark_gray>砲塔升級"
@@ -315,9 +258,6 @@ menu:
         name: "<aqua>已經是最高級"
         lore:
           - "<white>目前 <yellow><level>/<max_level></yellow> 級。"
-    back:
-      name: "<white>返回"
-      lore: []
 
   upgrade-confirm:
     title: "<dark_green>確定要升級嗎？"
@@ -394,14 +334,6 @@ menu:
         - "<white>你的無人機不會攻擊好友。"
     close:
       name: "<red>關閉"
-    prev:
-      name: "<yellow>上一頁"
-      lore:
-        - "<white>第 <yellow><page>/<pages></yellow> 頁"
-    next:
-      name: "<yellow>下一頁"
-      lore:
-        - "<white>第 <yellow><page>/<pages></yellow> 頁"
   drone:
     title: "<dark_gray>無人機：<drone>"
     info:
@@ -431,8 +363,9 @@ menu:
         lore:
           - "<white>價格：<yellow><price></yellow>"
     ammo:
-      name: "<white>彈藥槽：<yellow><total>/<max></yellow>"
+      name: "<white>彈藥：<yellow><ammo></yellow>"
       lore:
+        - "<bar> <yellow><percent>%"
         - "<white>打開彈藥槽。"
     load:
       name: "<green>裝填彈藥"
@@ -469,10 +402,16 @@ menu:
     target-players:
       "on":
         name: "<green>攻擊玩家"
-        lore: []
+        lore:
+          - "<white>左鍵：下一個，右鍵：上一個。"
+      mixed:
+        name: "<yellow>只攻擊先動手的玩家"
+        lore:
+          - "<white>左鍵：下一個，右鍵：上一個。"
       "off":
         name: "<white>不攻擊玩家"
-        lore: []
+        lore:
+          - "<white>左鍵：下一個，右鍵：上一個。"
     target-monsters:
       "on":
         name: "<green>攻擊怪物"
@@ -495,42 +434,41 @@ menu:
         name: "<white>不攻擊其他生物"
         lore: []
     attack-mode:
-      auto:
-        name: "<white>攻擊模式：<yellow>自動"
+      alert:
+        name: "<white>攻擊模式：<yellow>警戒"
         lore:
-          - "<green>▶ 自動<white>：依目標開關自行攻擊。"
-          - "<white>維和：玩家只打先動手的。"
+          - "<green>▶ 警戒<white>：依目標開關自行攻擊。"
           - "<white>護主：只打你攻擊的和攻擊你的。"
-          - "<white>左鍵：下一個，右鍵：上一個。"
-      peacekeeping:
-        name: "<white>攻擊模式：<yellow>維和"
-        lore:
-          - "<white>自動：依目標開關自行攻擊。"
-          - "<green>▶ 維和<white>：玩家只打先動手的。"
-          - "<white>護主：只打你攻擊的和攻擊你的。"
+          - "<white>停火：不攻擊，但繼續跟著你。"
+          - "<white>警戒和護主都會先打正在攻擊你的。"
           - "<white>左鍵：下一個，右鍵：上一個。"
       guard:
         name: "<white>攻擊模式：<yellow>護主"
         lore:
-          - "<white>自動：依目標開關自行攻擊。"
-          - "<white>維和：玩家只打先動手的。"
+          - "<white>警戒：依目標開關自行攻擊。"
           - "<green>▶ 護主<white>：只打你攻擊的和攻擊你的。"
+          - "<white>停火：不攻擊，但繼續跟著你。"
+          - "<white>警戒和護主都會先打正在攻擊你的。"
           - "<white>左鍵：下一個，右鍵：上一個。"
-    back:
-      name: "<yellow>返回"
+      hold:
+        name: "<white>攻擊模式：<yellow>停火"
+        lore:
+          - "<white>警戒：依目標開關自行攻擊。"
+          - "<white>護主：只打你攻擊的和攻擊你的。"
+          - "<green>▶ 停火<white>：不攻擊，但繼續跟著你。"
+          - "<white>警戒和護主都會先打正在攻擊你的。"
+          - "<white>左鍵：下一個，右鍵：上一個。"
     move:
       name: "<yellow>移到我這裡"
       lore:
         - "<white>把停著的無人機移到你站的地方。"
   drone-ammo:
-    title: "<dark_gray>無人機彈藥：<drone>"
+    title: "<dark_gray><drone><dark_gray> 彈藥 <black><ammo>"
     info:
-      name: "<white>彈藥：<yellow><total>/<max></yellow>"
+      name: "<white>彈藥：<yellow><ammo></yellow>"
       lore:
+        - "<bar> <yellow><percent>%"
         - "<white>每次行動用 <yellow><per_shot></yellow> 發。"
-        - "<white>下面沒顯示的彈藥（拿不出來）：<yellow><loose></yellow> 發"
-        - "<white>放入彈藥：拿著點一下或拖到彈藥槽，或在背包裡 Shift+點擊。"
-        - "<gray>第 <page>/<pages> 頁"
         - "<white>可用彈藥："
       kind: "<white>- <yellow><ammo></yellow>（每個 <yellow><rounds></yellow> 發）"
       infinite:
@@ -540,19 +478,11 @@ menu:
       unknown:
         name: "<red>你沒有這台無人機"
         lore: []
-    entries:
-      name: "<ammo>"
-      box:
-        lore:
-          - "<white>數量：<light_purple>∞"
-          - ""
-          - "<yellow>點擊</yellow> <white>拿出來"
-      stack:
-        lore:
-          - "<white>一個等於 <yellow><rounds></yellow> 發"
-          - ""
-          - "<yellow>左鍵</yellow> <white>拿出這一組　<yellow>右鍵</yellow> <white>拿出一半"
-          - "<yellow>Shift+點擊</yellow> <white>這種彈藥全部拿出"
+    gauge:
+      name: "<white>彈藥：<yellow><ammo></yellow> <gray>(<percent>%)"
+      lore:
+        - "<white>拿著彈藥點這裡，或在背包裡 Shift+點擊彈藥，"
+        - "<white>數字就會增加。"
     deposit-all:
       name: "<green>全部放入"
       lore:
@@ -561,17 +491,10 @@ menu:
       name: "<yellow>全部拿出"
       lore:
         - "<white>把放進去的彈藥都拿回來。"
-    prev:
-      name: "<white>上一頁"
-      lore:
-        - "<white>第 <yellow><page>/<pages></yellow> 頁"
-    next:
-      name: "<white>下一頁"
-      lore:
-        - "<white>第 <yellow><page>/<pages></yellow> 頁"
-    back:
-      name: "<white>返回無人機"
-      lore: []
+      box:
+        name: "<yellow>拿出無限彈藥盒"
+        lore:
+          - "<white>已經放進去的彈藥會留著。"
 
   drone-shop:
     title: "<dark_gray>無人機商店"
@@ -1232,6 +1155,7 @@ ammo:
   full: "<white>砲塔的彈藥已經滿了（上限 <yellow><max></yellow> 發）。"
   deposited: "<green>放入 <yellow><amount></yellow> 個 <ammo><green>（<yellow><rounds></yellow> 發），現在 <yellow><total>/<max></yellow> 發。"
   deposited-all: "<green>放入 <yellow><amount></yellow> 個彈藥，現在 <yellow><total>/<max></yellow> 發。"
+  stays-in: "<white>放進去的彈藥不能再拿出來。（只有無限彈藥盒可以）"
   nothing-to-withdraw: "<white>砲塔裡沒有可以拿出來的 <ammo><white>。"
   nothing-to-withdraw-any: "<white>砲塔裡沒有可以拿出來的彈藥。"
   withdrawn: "<green>拿出 <yellow><amount></yellow> 個 <ammo><green>，砲塔剩 <yellow><total></yellow> 發。"
@@ -1680,6 +1604,7 @@ drone:
   loaded-full: "<green>放入 <yellow><items></yellow> 個物品（<yellow><rounds></yellow> 發），<yellow>只放得下這些。<white>彈藥：<yellow><total>/<max></yellow>"
   not-accepted: "<red>這台無人機不吃這種東西當彈藥。"
   inventory-full: "<red>你的背包滿了。"
+  ammo-stays-in: "<white>放進去的彈藥不能再拿出來。（只有無限彈藥盒可以）"
   nothing-to-unload: "<white>沒有可以取出的彈藥。"
   unloading: "<white>正在取出 <yellow><items></yellow> 個物品…"
   unload-waiting: "<white>資料庫現在存不進去，存好之後彈藥才會給你。"
@@ -1713,13 +1638,17 @@ drone:
   server-full: "<red>這台伺服器同時能放出的無人機（<yellow><max></yellow> 台）已經滿了，請稍後再試。"
   info-group: "<white>群組：<yellow><group>"
   guard-unused: "<white>護主模式下不使用。"
+  players:
+    "off": "<white>你的<type><white>不再攻擊玩家。"
+    first: "<green>你的<type><green>只會攻擊先動手的玩家。"
+    "on": "<green>你的<type><green>會攻擊所有能打的玩家。"
   attack-mode:
-    auto: "<white>自動"
-    peacekeeping: "<white>維和"
+    alert: "<white>警戒"
     guard: "<white>護主"
-    set-auto: "<green>你的<type><green>改為自動模式：依目標開關自行攻擊。"
-    set-peacekeeping: "<green>你的<type><green>進入維和模式：只攻擊先動手的玩家。"
+    hold: "<white>停火"
+    set-alert: "<green>你的<type><green>進入警戒模式：依目標開關自行攻擊。"
     set-guard: "<green>你的<type><green>進入護主模式：只攻擊你打的和打你的對象。"
+    set-hold: "<green>你的<type><green>停火了。"
     no-attack: "<white>你的<type><white>不會主動攻擊。"
   list-header: "<aqua><player> 的無人機："
   pruned: "<green>清掉了 <yellow><count></yellow> 個殘留的無人機身體。"
@@ -1829,7 +1758,7 @@ drone:
     trust: "<white>請用 <yellow>/無人機 信任 <玩家></yellow>。"
     untrust: "<white>請用 <yellow>/無人機 取消信任 <玩家></yellow>。"
     trusted: "<white>請用 <yellow>/無人機 信任名單</yellow>。"
-    target: "<white>請用 <yellow>/無人機 攻擊對象 <玩家|怪物|動物|其他> <開|關> [種類]</yellow>。"
+    target: "<white>請用 <yellow>/無人機 攻擊對象 <玩家|怪物|動物|其他> <開|關> [種類]</yellow>；只打先動手的玩家：<yellow>/無人機 攻擊對象 玩家 先動手 [種類]</yellow>。"
     unlock: "<white>請用 <yellow>/無人機 解鎖 <玩家> <種類></yellow>。"
     lock: "<white>請用 <yellow>/無人機 鎖定 <玩家> <種類></yellow>。"
     controller: "<white>請用 <yellow>/無人機 控制器 [玩家]</yellow>。"

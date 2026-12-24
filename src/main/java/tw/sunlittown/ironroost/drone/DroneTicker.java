@@ -16,7 +16,10 @@ import tw.sunlittown.ironroost.target.TargetPolicy;
 import tw.sunlittown.ironroost.weapon.ResolvedStats;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * The drones' part of the combat loop (plan 5.1 and 5.2), run once every server tick on the plugin's one clock, with
@@ -123,12 +126,13 @@ public final class DroneTicker implements Runnable {
         if (type.stationary() || a.mode() == ActiveDrone.Mode.PARK) {
             next = head;
         } else if (a.mode() == ActiveDrone.Mode.PURSUE && target != null) {
-            next = Flight.pursue(head, target, type.flight(), a.course(), core.platform().droneBodies()::clearPath);
+            next = Flight.pursue(head, target, type.flight(), a.course(), core.platform().droneBodies()::room);
         } else {
             if (a.mode() == ActiveDrone.Mode.PURSUE) {
                 a.setMode(ActiveDrone.Mode.FOLLOW); // its target is gone: back to its owner
             }
-            next = Flight.follow(head, owner.getLocation(), onGround(owner), type.flight(), a.course());
+            next = Flight.follow(head, owner.getLocation(), onGround(owner), core.settings().leash(), type.flight(),
+                    a.course(), core.platform().droneBodies()::room);
         }
         if (target != null) {
             next = Flight.facing(next, tw.sunlittown.ironroost.target.Aim.point(target));
@@ -136,6 +140,7 @@ public final class DroneTicker implements Runnable {
         } else {
             body.lookAt(null);
         }
+        next.setYaw(Flight.turned(head.getYaw(), next.getYaw()));
         if (!sameSpot(head, next)) {
             body.move(next); // a parked drone with nothing to face isn't teleported onto itself every tick
         }
@@ -189,6 +194,12 @@ public final class DroneTicker implements Runnable {
                        DroneWeapon weapon) {
         LockState lock = rt.lock();
         boolean byHand = a.manual();
+        if (!byHand && core.mode(a.drone()) == AttackMode.HOLD && weapon.aiming() == DroneWeapon.Aiming.ENEMIES) {
+            if (!lock.isEmpty()) {
+                lock.lock(List.of(), now);
+            }
+            return;
+        }
         if (now < rt.nextAction()) {
             return;
         }
@@ -267,8 +278,9 @@ public final class DroneTicker implements Runnable {
                                            LockState lock, long now, int scan, DroneWeapon weapon) {
         List<LivingEntity> kept = new ArrayList<>();
         List<LivingEntity> waiting = new ArrayList<>(); // behind a wall for a moment: still locked, not acted on
+        Map<UUID, Integer> foes = core.guard().foes(s.player());
         for (LivingEntity e : lock.targets()) {
-            if (core.guard().holdsBack(a.drone(), s.player(), e)) {
+            if (core.guard().holdsBack(a.drone(), s.player(), e) || core.guard().calm(e, foes)) {
                 lock.drop(e);
                 continue;
             }
@@ -288,12 +300,14 @@ public final class DroneTicker implements Runnable {
         }
         int max = Math.max(1, stats.values().maxTargets());
         boolean guard = GuardDuty.guards(a.drone());
+        Comparator<LivingEntity> order = GuardDuty.order(foes, kept);
         List<LivingEntity> found = guard
-                ? core.guard().targets(s.player(), muzzle, max,
+                ? core.guard().targets(s.player(), muzzle, max, foes, order,
                         e -> check(s, a, type, stats, muzzle, e, Phase.SELECT, weapon).verdict().allowed())
-                : core.turrets().selector().finder().select(new DroneShooter(a.drone(), type, s, stats.range()), muzzle, max, lock);
+                : core.turrets().selector().finder().select(new DroneShooter(a.drone(), type, s, stats.range()), muzzle, max, lock,
+                        e -> !core.guard().calm(e, foes), order);
         List<LivingEntity> locked = LockState.relock(lock.targets(), waiting, found,
-                !guard && type.targeting().keepTarget(), max); // guard: always the most recent fight
+                !guard && type.targeting().keepTarget(), max);
         lock.lock(locked, now);
         return locked.stream().filter(e -> !waiting.contains(e)).toList();
     }

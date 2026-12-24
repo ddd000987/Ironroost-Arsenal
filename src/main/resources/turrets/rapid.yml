@@ -77,63 +77,33 @@ ammo:
 #   splash-falloff share of damage lost at the edge (0 = the same everywhere, 0.5 = half at the edge)
 levels:
   1:
-    range: 12
+    range: 16
     splash-radius: 1.5
     splash-falloff: 0.5
-    max-ammo: 128
+    max-ammo: 150
     health: 50
     crit-chance: 0
     crit-multiplier: 1.5
   2:
-    range: 14
-    damage: 4.5
-    cooldown-ticks: 12
-    splash-radius: 1.75
-    max-ammo: 192
-    health: 75
-    crit-chance: 0.03
-    cost:
-      items:
-        IRON_INGOT: 20
-        GUNPOWDER: 8
-  3:
-    range: 16
-    damage: 5.0
-    cooldown-ticks: 11
+    range: 20
+    damage: 6.0
+    cooldown-ticks: 10
     splash-radius: 2.0
-    max-ammo: 256
+    max-ammo: 300
     health: 100
     crit-chance: 0.05
     cost:
-      items:
-        GOLD_INGOT: 14
-        GUNPOWDER: 16
-  4:
-    range: 18
-    damage: 5.5
-    cooldown-ticks: 9
-    splash-radius: 2.25
-    max-ammo: 384
-    health: 135
-    crit-chance: 0.08
-    cost:
-      items:
-        DIAMOND: 7
-        TNT: 8
-    permission: ""
-  5:
-    range: 20
-    damage: 6.0
+      money: 1000
+  3:
+    range: 24
+    damage: 7.0
     cooldown-ticks: 8
     splash-radius: 2.5
-    max-ammo: 512
+    max-ammo: 500
     health: 175
     crit-chance: 0.1
     cost:
-      items:
-        NETHERITE_INGOT: 1
-        TNT: 16
-    permission: "ironroost.turret.upgrade.rapid.5"
+      money: 2500
 
 # This type's own rules (unset ones follow config.yml). Any setting under peacekeeping: and owner-offline: in config.yml, for example:
 #   peacekeeping:

@@ -26,7 +26,7 @@ class RepairTest {
     Mocks.TestPlayer bob;
     Turret turret;
     final BlockPos at = TestCore.pos(0, 64, 0);
-    static final int REPAIR = 20;
+    static final int REPAIR = 14;
 
     @BeforeEach
     void setUp() {

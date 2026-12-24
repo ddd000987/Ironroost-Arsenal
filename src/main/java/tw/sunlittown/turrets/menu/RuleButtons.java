@@ -36,32 +36,15 @@ public final class RuleButtons {
 
     public static void registerAll(Menus menus, TurretService service, RuleBook rules, Platform platform) {
         RuleButtons r = new RuleButtons(menus, service, rules, platform);
-        menus.register(Menus.OPTIONS, "peacekeeping", r::peacekeeping);
-        menus.register(Menus.OPTIONS, "trusted", r::trustedLink);
+        menus.register(Menus.MAIN, "peacekeeping", r::peacekeeping);
+        menus.register(Menus.MAIN, "trusted", r::trustedLink);
         menus.registerList(TRUSTED, "entries", r::trustedEntries);
         menus.register(TRUSTED, "info", r::trustedInfo);
         menus.register(TRUSTED, "add", (s, spec) -> r.trustedEnabled() ? DefaultButtons.link(s, spec, TRUSTED_ADD) : null);
-        menus.register(TRUSTED, "back", (s, spec) -> DefaultButtons.link(s, spec, Menus.OPTIONS));
+        Nav.register(menus, TRUSTED, Menus.MAIN);
         menus.registerList(TRUSTED_ADD, "entries", r::addEntries);
         menus.register(TRUSTED_ADD, "by-name", r::addByName);
-        menus.register(TRUSTED_ADD, "back", (s, spec) -> DefaultButtons.link(s, spec, TRUSTED));
-        for (String page : List.of(TRUSTED, TRUSTED_ADD)) {
-            menus.register(page, "prev", (s, spec) -> pageButton(s, spec, page, -1));
-            menus.register(page, "next", (s, spec) -> pageButton(s, spec, page, 1));
-        }
-    }
-
-    /** "Previous page" / "next page": hidden when there is no such page. */
-    static Button pageButton(MenuSession s, ButtonSpec spec, String page, int step) {
-        int target = s.pageIndex() + step;
-        if (target < 0 || target >= s.pages()) {
-            return null;
-        }
-        ItemStack icon = s.icon(spec, null, "page", target + 1, "pages", s.pages());
-        return new Button() {
-            public ItemStack icon() { return icon; }
-            public void click(MenuClick c) { s.open(page, target); }
-        };
+        Nav.register(menus, TRUSTED_ADD, TRUSTED);
     }
 
     private boolean trustedEnabled() {

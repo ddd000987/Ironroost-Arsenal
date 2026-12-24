@@ -126,5 +126,8 @@
   "ironroost.gun-types.marksman-rifle.name": "三束脈衝步槍",
   "ironroost.gun-types.marksman-rifle.lore.1": "三連脈衝步槍，可切換單發。",
   "ironroost.gun-types.marksman-rifle.lore.2": "光束可貫穿兩個目標繼續造成傷害。",
-  "ironroost.gun-types.marksman-rifle.lore.3": "適合：§e中遠距離精準射擊與穿透"
+  "ironroost.gun-types.marksman-rifle.lore.3": "適合：§e中遠距離精準射擊與穿透",
+  "ironroost.menu.background.panel": "\ue000\ue100\ue001",
+  "ironroost.menu.background.list": "\ue000\ue101\ue001",
+  "ironroost.menu.background.small": "\ue000\ue102\ue001"
 }

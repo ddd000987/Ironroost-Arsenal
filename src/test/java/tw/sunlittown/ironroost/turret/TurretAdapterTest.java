@@ -85,7 +85,7 @@ class TurretAdapterTest {
     void openingTheMenuChangesNothing() {
         UnitSnapshot before = snap();
         t.core.menus().open(owner.player, turret, Menus.MAIN);
-        t.core.menus().open(owner.player, turret, Menus.OPTIONS);
+        t.core.menus().open(owner.player, turret, Menus.MAIN);
         assertEquals(before, snap());
     }
 

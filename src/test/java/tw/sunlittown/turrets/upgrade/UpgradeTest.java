@@ -138,7 +138,7 @@ class UpgradeTest {
     void theButtonShowsWhyNot() {
         open(bob, "upgrade");
         var icon = t.platform.iconOf(view(bob).at(BUY).icon());
-        assertEquals("BARRIER", icon.material());
+        assertEquals("GLASS_BOTTLE", icon.material());
         assertTrue(icon.lore().stream().anyMatch(l -> l.contains("don't have")), icon.lore().toString());
     }
 

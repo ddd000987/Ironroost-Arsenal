@@ -72,6 +72,11 @@ public interface DroneBodies {
     /** True if nothing solid stands on the straight line between the points (both in the same world). */
     boolean clearPath(Location from, Location to);
 
+    /** True if no block a drone would bump into is on the straight line (plants, water and open air are no hindrance). */
+    default boolean room(Location from, Location to) {
+        return clearPath(from, to);
+    }
+
     /** The mark of a drone body, or null if the entity isn't one. */
     Tag tagOf(Entity entity);
 

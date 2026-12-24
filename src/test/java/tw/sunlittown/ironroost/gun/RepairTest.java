@@ -221,9 +221,9 @@ class RepairTest {
         fire(3);
         w.guns().menus().openShop(ann.player);
         MenuView v = w.platform.openMenus.get(ann.player);
-        Button b = v.at(32);
+        Button b = v.at(53);
         assertNotNull(b);
-        b.click(new MenuClick(ann.player, v, 32, false, false));
+        b.click(new MenuClick(ann.player, v, 53, false, false));
         assertEquals(3, memory().durability());
         assertEquals(99.85, w.platform.wallet.balance(ann.player), 1e-9);
     }
@@ -282,7 +282,7 @@ class RepairTest {
         // repair command says not needed; repair button hidden in shop
         assertEquals("wear-disabled", w.guns().repair().repairInHand(ann.player).key());
         w.guns().menus().openShop(ann.player);
-        assertNull(w.platform.openMenus.get(ann.player).at(32), "repair button hidden when wear is off");
+        assertNull(w.platform.openMenus.get(ann.player).at(53), "repair button hidden when wear is off");
 
         // switch back on: stored wear (0) is still there, so gun cannot fire until repaired
         GunShopTest.edit(dir, "config.yml", "  durability:\n    enabled: false", "  durability:\n    enabled: true");

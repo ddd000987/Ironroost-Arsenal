@@ -3,6 +3,7 @@ package tw.sunlittown.ironroost.drone;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.entity.TNTPrimed;
@@ -19,15 +20,18 @@ import tw.sunlittown.ironroost.target.Targeting;
 import tw.sunlittown.turrets.combat.TurretDamage;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 
 /**
- * Guard mode ({@link AttackMode#GUARD}): remembers whom each player attacks and who attacks them or their drones, and
- * gives a guard drone only those to shoot, most recent first. Only real hits count (not cancelled ones), and never a
+ * Remembers whom each player attacks and who attacks them or their drones. Every drone attacks those first
+ * ({@link #order}); one in guard mode ({@link AttackMode#GUARD}) nobody else. Only real hits count (not cancelled ones), and never a
  * turret's or a drone's damage, or drones would feed each other's fights. Main thread only.
  */
 public final class GuardDuty implements Listener {
@@ -57,10 +61,10 @@ public final class GuardDuty implements Listener {
         }
         // a sweep's bystanders aren't whom the player is attacking
         if (attacker instanceof Player && e.getCause() != DamageCause.ENTITY_SWEEP_ATTACK) {
-            record(attacker.getUniqueId(), victim);
+            record(attacker.getUniqueId(), victim, false);
         }
         if (victim instanceof Player) {
-            record(victim.getUniqueId(), attacker);
+            record(victim.getUniqueId(), attacker, true);
         }
     }
 
@@ -79,13 +83,18 @@ public final class GuardDuty implements Listener {
         return damager instanceof TNTPrimed tnt && tnt.getSource() instanceof LivingEntity lit ? lit : null;
     }
 
-    /** A fight between this player and {@code foe} (never their own pet). */
-    void record(UUID owner, LivingEntity foe) {
+    /** {@code foe} attacked this player's drone, which counts as attacking them. */
+    void attacked(UUID owner, LivingEntity foe) {
+        record(owner, foe, true);
+    }
+
+    /** A fight between this player and {@code foe} (never their own pet), who attacked ({@code byFoe}) or was attacked. */
+    private void record(UUID owner, LivingEntity foe, boolean byFoe) {
         if (core.player(owner) == null || owner.equals(foe.getUniqueId())
                 || foe instanceof Tameable pet && owner.equals(pet.getOwnerUniqueId())) {
             return;
         }
-        memory.record(owner, foe.getUniqueId(), core.clock().now());
+        memory.record(owner, foe.getUniqueId(), byFoe, core.clock().now());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -136,22 +145,38 @@ public final class GuardDuty implements Listener {
         return guards(d) && (!memory.remembers(owner, e.getUniqueId(), since()) || forbidden(d, owner, e));
     }
 
-    /** Up to {@code max} of the owner's foes that {@code allowed} lets through, most recent first. */
-    List<LivingEntity> targets(UUID owner, Location muzzle, int max, Predicate<LivingEntity> allowed) {
-        List<LivingEntity> out = new ArrayList<>();
-        for (UUID id : memory.foes(owner, since())) {
+    /** The owner's foes now, most recent first, and how much each matters ({@link GuardMemory}). */
+    Map<UUID, Integer> foes(UUID owner) {
+        return memory.ranks(owner, since());
+    }
+
+    /**
+     * Whom a drone prefers, before its own priority: whoever attacks its owner, then whom its owner is attacking, then
+     * the targets it already has ({@code held}), so that it stays with one until that is over.
+     */
+    static Comparator<LivingEntity> order(Map<UUID, Integer> foes, Collection<LivingEntity> held) {
+        Comparator<LivingEntity> byFoe = Comparator.comparingInt(e -> -foes.getOrDefault(e.getUniqueId(), GuardMemory.NONE));
+        return byFoe.thenComparing(e -> held.contains(e) ? 0 : 1);
+    }
+
+    /** True for a mob that leaves people alone until it is provoked, and is after nobody now. */
+    boolean calm(LivingEntity e, Map<UUID, Integer> foes) {
+        return core.settings().spareCalm().contains(e.getType() == null ? "" : e.getType().name())
+                && !foes.containsKey(e.getUniqueId()) && !(e instanceof Mob m && m.getTarget() != null);
+    }
+
+    /** Up to {@code max} of the owner's foes that {@code allowed} lets through, best first by {@code order}. */
+    List<LivingEntity> targets(UUID owner, Location muzzle, int max, Map<UUID, Integer> foes, Comparator<LivingEntity> order,
+                               Predicate<LivingEntity> allowed) {
+        List<LivingEntity> known = new ArrayList<>();
+        for (UUID id : foes.keySet()) {
             LivingEntity e = core.platform().living(id);
             if (e == null || e.isDead() || !e.isValid() || !Worlds.same(muzzle, e.getLocation())) {
                 memory.forget(owner, id); // gone, or left this world
                 continue;
             }
-            if (allowed.test(e)) {
-                out.add(e);
-                if (out.size() >= max) {
-                    break;
-                }
-            }
+            known.add(e);
         }
-        return out;
+        return known.stream().sorted(order).filter(allowed).limit(max).toList();
     }
 }

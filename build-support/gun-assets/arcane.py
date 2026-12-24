@@ -35,8 +35,23 @@ def check(ok, detail):
         raise ValueError(detail)
 
 
+# The menu pictures of all styles are made by menus.py (run it after this script); this one leaves them alone.
+MENU = re.compile(ART + r"(textures/(item|gui)/menu/|font/menu\.json)")
+
+
 def files(root):
-    return {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
+    paths = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
+    return {p for p in paths if not MENU.match(p)}
+
+
+def without_menus(path, data):
+    """A file of the finished pack as this script writes it: without what menus.py adds."""
+    if path in LANG:
+        texts = {k: v for k, v in json.loads(data).items() if not k.startswith("ironroost.menu.")}
+        return (json.dumps(texts, ensure_ascii=False, indent=2) + "\n").encode()
+    if path in ("index.txt", "CREDITS.md"):
+        return "".join(line for line in data.decode().splitlines(True) if not MENU.match(line.removeprefix("| `"))).encode()
+    return data
 
 
 def put(path, data):
@@ -1037,7 +1052,7 @@ def verify(data):
 
 
 def read_pack():
-    return {p:(OUT/p).read_bytes() for p in files(OUT)}
+    return {p:without_menus(p,(OUT/p).read_bytes()) for p in files(OUT)}
 
 
 def main():
@@ -1057,7 +1072,7 @@ def main():
     for rel,buf in FILES.items():
         dest=OUT/rel
         check(dest.resolve()==dest and OUT in dest.parents,dest)
-        check(not dest.exists() or dest.read_bytes()==buf,("Existing file differs",dest))
+        check(not dest.exists() or without_menus(rel,dest.read_bytes())==buf,("Existing file differs",dest))
     check(not files(OUT)-FILES.keys(),"Unexpected file in output directory")
     for rel,buf in sorted(FILES.items(),key=lambda pair:pair[0]=="index.txt"):
         dest=OUT/rel

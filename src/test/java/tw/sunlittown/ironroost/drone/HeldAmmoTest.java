@@ -249,7 +249,7 @@ class HeldAmmoTest {
         w.giveLight(p, 1, 2);
         assertEquals("storage-busy", w.drones().loadFrom(p.player, "machine_gun", PlayerItems.CURSOR, 3).key());
         assertEquals("storage-busy", w.drones().loadFrom(p.player, "machine_gun", 1, 2).key());
-        assertEquals("storage-busy", w.drones().unload(p.player, "machine_gun", w.light(), 1).key());
+        assertEquals("storage-busy", w.drones().unload(p.player, "machine_gun").key());
         assertEquals(3, w.platform.onCursor(p.player));
         assertEquals(2, w.platform.carried(p.player, "IRON_NUGGET", "light"));
         assertEquals(rounds, d.ammo().total());
@@ -259,10 +259,11 @@ class HeldAmmoTest {
         later(w);
         assertEquals("loaded", w.drones().loadFrom(p.player, "machine_gun", PlayerItems.CURSOR, 1).key());
         assertEquals(2, w.platform.onCursor(p.player));
-        assertEquals("unloading", w.drones().unload(p.player, "machine_gun", w.light(), 2).key());
+        assertEquals(rounds + 32, d.ammo().total());
+        assertEquals("unloading", w.drones().unload(p.player, "machine_gun").key());
         later(w);
-        assertEquals(2, light(w, p));
-        assertEquals(rounds - 32, d.ammo().total());
+        assertEquals((rounds + 32) / 32, light(w, p));
+        assertEquals(0, d.ammo().total());
     }
 
     @Test
@@ -272,7 +273,7 @@ class HeldAmmoTest {
         Drone d = w.unlock(p);
         MenuEvents menu = new MenuEvents(w.platform, new TurretListener(w.core.turrets()), p);
         w.drones().menus().openDrone(p.player, "machine_gun");
-        menu.click(14, ClickType.LEFT);
+        menu.click(12, ClickType.LEFT);
         assertEquals("drone-ammo", menu.view().page());
 
         w.platform.putCursor(p.player, "IRON_NUGGET", "light", 3);
@@ -295,16 +296,19 @@ class HeldAmmoTest {
         assertEquals(9 - (max / 32 - 3), w.platform.carried(p.player, "IRON_NUGGET", "light"));
         assertTrue(p.messages.stream().anyMatch(m -> m.contains("that is all that fits")), p.messages.toString());
 
-        int stored = w.platform.iconAmounts.get(menu.view().at(9).icon());
-        menu.click(9, ClickType.RIGHT);
+        menu.click(25, ClickType.LEFT);
         later(w);
-        assertEquals((stored + 1) / 2, light(w, p), "half");
-        menu.click(9, ClickType.SHIFT_LEFT);
-        later(w);
-        assertEquals(stored, light(w, p), "all of the kind");
+        assertEquals(max / 32, light(w, p));
         assertEquals(0, d.ammo().total());
-        assertNull(menu.view().at(9));
-        menu.click(49, ClickType.LEFT);
+
+        w.edit("config.yml", "take-out: true", "take-out: false");
+        w.give(d, "light", 1);
+        w.drones().menus().openDrone(p.player, "machine_gun");
+        menu.click(12, ClickType.LEFT);
+        assertNull(menu.view().at(25), "ammo stays in, so there is nothing to take out");
+        assertEquals("ammo-stays-in", w.drones().unload(p.player, "machine_gun").key());
+        assertEquals(32, d.ammo().total());
+        menu.click(18, ClickType.LEFT);
         assertEquals("drone", menu.view().page());
     }
 

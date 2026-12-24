@@ -68,48 +68,6 @@ menu:
           - "<white>Owner: <yellow><owner>"
           - "<white>This type was removed from the config, so it doesn't fire."
           - "<gray>Id: <id>"
-    ammo:
-      name: "<white>Ammo: <yellow><total>/<max></yellow>"
-      lore:
-        - "<white>Open the ammo bay."
-    options:
-      name: "<yellow>Options"
-      lore:
-        - "<white>Switch it on or off, pick targets and priority."
-    upgrade:
-      name: "<aqua>Upgrade"
-      lore:
-        - "<white>Level <yellow><level>/<max_level></yellow>."
-        - "<white>Click to see the next level and its price."
-      max:
-        name: "<aqua>Top level reached"
-        lore:
-          - "<white>Level <yellow><level>/<max_level></yellow>."
-    remove:
-      name: "<red>Remove"
-      lore:
-        - "<white>Put the turret back in your inventory."
-    # The repair button (only when config.yml repair.enabled is true). <health> now, <max_health> the most
-    repair:
-      name: "<green>Repair"
-      lore:
-        - "<white>Health: <yellow><health>/<max_health>"
-        - "<white>Click to pay and get its health back."
-      denied:
-        name: "<red>Repair"
-        lore:
-          - "<white>Health: <yellow><health>/<max_health>"
-      full:
-        name: "<white>Repair"
-        lore:
-          - "<white>Health: <green><health></green>/<yellow><max_health>"
-          - "<white>It has full health, nothing to repair."
-    close:
-      name: "<white>Close"
-      lore: []
-
-  options:
-    title: "<dark_gray>Turret options"
     status:
       name: "<white>Turret: <state>"
       lore:
@@ -157,12 +115,40 @@ menu:
         - "<white>Now <yellow><count>/<max></yellow>."
         - "<white>Click to view, add or remove."
     ammo:
-      name: "<white>Ammo: <yellow><total>/<max></yellow>"
+      name: "<white>Ammo: <yellow><ammo></yellow>"
       lore:
-        - "<white>Uses <yellow><per_shot></yellow> per target it fires at."
-        - "<white>Click to put ammo in or take it out."
-    back:
-      name: "<white>Back"
+        - "<bar> <yellow><percent>%"
+        - "<white>Open the ammo bay."
+    upgrade:
+      name: "<aqua>Upgrade"
+      lore:
+        - "<white>Level <yellow><level>/<max_level></yellow>."
+        - "<white>Click to see the next level and its price."
+      max:
+        name: "<aqua>Top level reached"
+        lore:
+          - "<white>Level <yellow><level>/<max_level></yellow>."
+    remove:
+      name: "<red>Remove"
+      lore:
+        - "<white>Put the turret back in your inventory."
+    # The repair button (only when config.yml repair.enabled is true). <health> now, <max_health> the most
+    repair:
+      name: "<green>Repair"
+      lore:
+        - "<white>Health: <yellow><health>/<max_health>"
+        - "<white>Click to pay and get its health back."
+      denied:
+        name: "<red>Repair"
+        lore:
+          - "<white>Health: <yellow><health>/<max_health>"
+      full:
+        name: "<white>Repair"
+        lore:
+          - "<white>Health: <green><health></green>/<yellow><max_health>"
+          - "<white>It has full health, nothing to repair."
+    close:
+      name: "<white>Close"
       lore: []
 
   trusted:
@@ -172,17 +158,6 @@ menu:
       lore:
         - "<white><online>"
         - "<red>Click to remove"
-    prev:
-      name: "<white>Previous page"
-      lore:
-        - "<white>Page <yellow><page>/<pages></yellow>"
-    next:
-      name: "<white>Next page"
-      lore:
-        - "<white>Page <yellow><page>/<pages></yellow>"
-    back:
-      name: "<white>Back to options"
-      lore: []
     add:
       name: "<green>Add a player"
       lore:
@@ -199,33 +174,19 @@ menu:
       name: "<white><yellow><player></yellow>"
       lore:
         - "<green>Click to add"
-    prev:
-      name: "<white>Previous page"
-      lore:
-        - "<white>Page <yellow><page>/<pages></yellow>"
-    next:
-      name: "<white>Next page"
-      lore:
-        - "<white>Page <yellow><page>/<pages></yellow>"
-    back:
-      name: "<white>Back to the trusted list"
-      lore: []
     by-name:
       name: "<green>Type a name"
       lore:
         - "<white>For a player who isn't online:"
         - "<white>click and type their name."
   ammo:
-    title: "<dark_gray>Turret ammo"
+    title: "<dark_gray>Turret ammo <black><ammo>"
     info:
-      name: "<white>Ammo: <yellow><total>/<max></yellow>"
-      bay:
-        lore:
-          - "<white>Uses <yellow><per_shot></yellow> per target it fires at."
-          - "<white>Ammo not shown below (it can't come out): <yellow><loose>"
-          - "<white>Put ammo in: click or drag it onto the bay, or shift-click it in your inventory."
-          - "<gray>Page <page>/<pages>"
-          - "<white>Takes:"
+      name: "<white>Ammo: <yellow><ammo></yellow>"
+      lore:
+        - "<bar> <yellow><percent>%"
+        - "<white>Uses <yellow><per_shot></yellow> per target it fires at."
+        - "<white>Takes:"
       kind: "<white>- <yellow><ammo></yellow> (<yellow><rounds></yellow> shots each)"
       infinite:
         name: "<light_purple>Ammo: infinite"
@@ -240,19 +201,11 @@ menu:
         name: "<light_purple>Infinite ammo: <state>"
         lore:
           - "<white>Admins: click to switch."
-    entries:
-      name: "<ammo>"
-      box:
-        lore:
-          - "<white>Count: <light_purple>∞"
-          - ""
-          - "<yellow>Click</yellow> <white>take it out"
-      stack:
-        lore:
-          - "<white>One is worth <yellow><rounds></yellow> shots"
-          - ""
-          - "<yellow>Left</yellow> <white>take this stack  <yellow>Right</yellow> <white>take half"
-          - "<yellow>Shift-click</yellow> <white>take all of this kind"
+    gauge:
+      name: "<white>Ammo: <yellow><ammo></yellow> <gray>(<percent>%)"
+      lore:
+        - "<white>Click here with ammo on the cursor, or shift-click"
+        - "<white>it in your inventory, to add it to the number."
     deposit-all:
       name: "<green>Put all in"
       lore:
@@ -262,20 +215,10 @@ menu:
       lore:
         - "<white>Gives back all the ammo that was put in."
         - "<white>Ammo it came with can't come out."
-    prev:
-      name: "<white>Previous page"
-      lore:
-        - "<white>Page <yellow><page>/<pages></yellow>"
-    next:
-      name: "<white>Next page"
-      lore:
-        - "<white>Page <yellow><page>/<pages></yellow>"
-    back:
-      name: "<white>Back to options"
-      lore: []
-      main:
-        name: "<white>Back"
-        lore: []
+      box:
+        name: "<yellow>Take the infinite ammo box out"
+        lore:
+          - "<white>The rounds put in stay."
 
   upgrade:
     title: "<dark_gray>Turret upgrade"
@@ -314,9 +257,6 @@ menu:
         name: "<aqua>Top level reached"
         lore:
           - "<white>Level <yellow><level>/<max_level></yellow>."
-    back:
-      name: "<white>Back"
-      lore: []
 
   upgrade-confirm:
     title: "<dark_green>Upgrade this turret?"
@@ -395,14 +335,6 @@ menu:
         - "<white>Your drones never shoot your friends."
     close:
       name: "<red>Close"
-    prev:
-      name: "<yellow>Previous page"
-      lore:
-        - "<white>Page <yellow><page>/<pages></yellow>"
-    next:
-      name: "<yellow>Next page"
-      lore:
-        - "<white>Page <yellow><page>/<pages></yellow>"
   drone:
     title: "<dark_gray>Drone: <drone>"
     info:
@@ -432,8 +364,9 @@ menu:
         lore:
           - "<white>Price: <yellow><price></yellow>"
     ammo:
-      name: "<white>Ammo: <yellow><total>/<max></yellow>"
+      name: "<white>Ammo: <yellow><ammo></yellow>"
       lore:
+        - "<bar> <yellow><percent>%"
         - "<white>Open the ammo bay."
     load:
       name: "<green>Load ammo"
@@ -470,10 +403,16 @@ menu:
     target-players:
       "on":
         name: "<green>Shoots players"
-        lore: []
+        lore:
+          - "<white>Left click: next, right click: previous."
+      mixed:
+        name: "<yellow>Shoots players who attack first"
+        lore:
+          - "<white>Left click: next, right click: previous."
       "off":
         name: "<white>Leaves players alone"
-        lore: []
+        lore:
+          - "<white>Left click: next, right click: previous."
     target-monsters:
       "on":
         name: "<green>Shoots monsters"
@@ -496,42 +435,41 @@ menu:
         name: "<white>Leaves other creatures alone"
         lore: []
     attack-mode:
-      auto:
-        name: "<white>Attack mode: <yellow>Auto"
+      alert:
+        name: "<white>Attack mode: <yellow>Alert"
         lore:
-          - "<green>▶ Auto<white>: shoots what the target switches allow."
-          - "<white>Peacekeeping: players only if they attacked first."
+          - "<green>▶ Alert<white>: picks its targets by the switches."
           - "<white>Guard: only whom you attack or who attacks you."
-          - "<white>Left click: next, right click: previous."
-      peacekeeping:
-        name: "<white>Attack mode: <yellow>Peacekeeping"
-        lore:
-          - "<white>Auto: shoots what the target switches allow."
-          - "<green>▶ Peacekeeping<white>: players only if they attacked first."
-          - "<white>Guard: only whom you attack or who attacks you."
+          - "<white>Hold fire: attacks nobody, but stays with you."
+          - "<white>Alert and guard: whoever attacks you comes first."
           - "<white>Left click: next, right click: previous."
       guard:
         name: "<white>Attack mode: <yellow>Guard"
         lore:
-          - "<white>Auto: shoots what the target switches allow."
-          - "<white>Peacekeeping: players only if they attacked first."
+          - "<white>Alert: picks its targets by the switches."
           - "<green>▶ Guard<white>: only whom you attack or who attacks you."
+          - "<white>Hold fire: attacks nobody, but stays with you."
+          - "<white>Alert and guard: whoever attacks you comes first."
           - "<white>Left click: next, right click: previous."
-    back:
-      name: "<yellow>Back"
+      hold:
+        name: "<white>Attack mode: <yellow>Hold fire"
+        lore:
+          - "<white>Alert: picks its targets by the switches."
+          - "<white>Guard: only whom you attack or who attacks you."
+          - "<green>▶ Hold fire<white>: attacks nobody, but stays with you."
+          - "<white>Alert and guard: whoever attacks you comes first."
+          - "<white>Left click: next, right click: previous."
     move:
       name: "<yellow>Move it here"
       lore:
         - "<white>Brings the parked drone to where you stand."
   drone-ammo:
-    title: "<dark_gray>Drone ammo: <drone>"
+    title: "<dark_gray><drone><dark_gray> ammo <black><ammo>"
     info:
-      name: "<white>Ammo: <yellow><total>/<max></yellow>"
+      name: "<white>Ammo: <yellow><ammo></yellow>"
       lore:
+        - "<bar> <yellow><percent>%"
         - "<white>Uses <yellow><per_shot></yellow> per action."
-        - "<white>Ammo not shown below (it can't come out): <yellow><loose>"
-        - "<white>Put ammo in: click or drag it onto the bay, or shift-click it in your inventory."
-        - "<gray>Page <page>/<pages>"
         - "<white>Takes:"
       kind: "<white>- <yellow><ammo></yellow> (<yellow><rounds></yellow> shots each)"
       infinite:
@@ -541,19 +479,11 @@ menu:
       unknown:
         name: "<red>You don't have this drone"
         lore: []
-    entries:
-      name: "<ammo>"
-      box:
-        lore:
-          - "<white>Count: <light_purple>∞"
-          - ""
-          - "<yellow>Click</yellow> <white>take it out"
-      stack:
-        lore:
-          - "<white>One is worth <yellow><rounds></yellow> shots"
-          - ""
-          - "<yellow>Left</yellow> <white>take this stack  <yellow>Right</yellow> <white>take half"
-          - "<yellow>Shift-click</yellow> <white>take all of this kind"
+    gauge:
+      name: "<white>Ammo: <yellow><ammo></yellow> <gray>(<percent>%)"
+      lore:
+        - "<white>Click here with ammo on the cursor, or shift-click"
+        - "<white>it in your inventory, to add it to the number."
     deposit-all:
       name: "<green>Put all in"
       lore:
@@ -562,17 +492,10 @@ menu:
       name: "<yellow>Take all out"
       lore:
         - "<white>Gives back all the ammo that was put in."
-    prev:
-      name: "<white>Previous page"
-      lore:
-        - "<white>Page <yellow><page>/<pages></yellow>"
-    next:
-      name: "<white>Next page"
-      lore:
-        - "<white>Page <yellow><page>/<pages></yellow>"
-    back:
-      name: "<white>Back to the drone"
-      lore: []
+      box:
+        name: "<yellow>Take the infinite ammo box out"
+        lore:
+          - "<white>The rounds put in stay."
 
   drone-shop:
     title: "<dark_gray>Drone shop"
@@ -1235,6 +1158,7 @@ ammo:
   full: "<white>The turret is full (<yellow><max></yellow> shots)."
   deposited: "<green>Put in <yellow><amount></yellow> × <ammo><green> (<yellow><rounds></yellow> shots); now <yellow><total>/<max></yellow>."
   deposited-all: "<green>Put in <yellow><amount></yellow> ammo items; now <yellow><total>/<max></yellow>."
+  stays-in: "<white>Ammo that was put in stays in. (An infinite ammo box can come out.)"
   nothing-to-withdraw: "<white>There is no <ammo><white> in the turret that can come out."
   nothing-to-withdraw-any: "<white>There is no ammo in the turret that can come out."
   withdrawn: "<green>Took out <yellow><amount></yellow> × <ammo><green>; <yellow><total></yellow> shots left."
@@ -1684,6 +1608,7 @@ drone:
   loaded-full: "<green>Put <yellow><items></yellow> item(s) in (<yellow><rounds></yellow> shots); <yellow>that is all that fits. <white>Ammo: <yellow><total>/<max></yellow>"
   not-accepted: "<red>This drone doesn't take that as ammo."
   inventory-full: "<red>Your inventory is full."
+  ammo-stays-in: "<white>Ammo that was put in stays in. (An infinite ammo box can come out.)"
   nothing-to-unload: "<white>There is nothing that can be taken out."
   unloading: "<white>Taking <yellow><items></yellow> item(s) out…"
   unload-waiting: "<white>The database isn't saving right now. You get the ammo once that is saved."
@@ -1717,13 +1642,17 @@ drone:
   server-full: "<red>The most drones that may be out on this server (<yellow><max></yellow>) are out; try again later."
   info-group: "<white>Group: <yellow><group>"
   guard-unused: "<white>Not used in guard mode."
+  players:
+    "off": "<white>Your <type><white> leaves players alone now."
+    first: "<green>Your <type><green> attacks only players who attacked first now."
+    "on": "<green>Your <type><green> attacks all players it may shoot now."
   attack-mode:
-    auto: "<white>auto"
-    peacekeeping: "<white>peacekeeping"
+    alert: "<white>alert"
     guard: "<white>guard"
-    set-auto: "<green>Your <type><green> picks its targets by its target switches now."
-    set-peacekeeping: "<green>Your <type><green> keeps the peace now: it shoots only players who attacked first."
+    hold: "<white>holding fire"
+    set-alert: "<green>Your <type><green> is alert: it picks its targets by its target switches."
     set-guard: "<green>Your <type><green> is on guard: it attacks only whom you attack or who attacks you."
+    set-hold: "<green>Your <type><green> holds its fire now."
     no-attack: "<white>Your <type><white> never attacks on its own."
   list-header: "<aqua><player>'s drones:"
   pruned: "<green>Removed <yellow><count></yellow> leftover drone bodies."
@@ -1814,7 +1743,7 @@ drone:
   usage:
     menu: "<white>Use <yellow>/<label> menu</yellow>."
     move: "<white>Use <yellow>/<label> move</yellow>."
-    mode: "<white>Use <yellow>/<label> mode [type] <auto|peacekeeping|guard></yellow>."
+    mode: "<white>Use <yellow>/<label> mode [type] <alert|guard|hold></yellow>."
     shop: "<white>Use <yellow>/<label> shop</yellow>."
     buy: "<white>Use <yellow>/<label> buy <type></yellow>."
     upgrade: "<white>Use <yellow>/<label> upgrade [type]</yellow>."
@@ -1833,7 +1762,7 @@ drone:
     trust: "<white>Use <yellow>/<label> trust <player></yellow>."
     untrust: "<white>Use <yellow>/<label> untrust <player></yellow>."
     trusted: "<white>Use <yellow>/<label> trusted</yellow>."
-    target: "<white>Use <yellow>/<label> target <players|monsters|animals|others> <on|off> [type]</yellow>."
+    target: "<white>Use <yellow>/<label> target <players|monsters|animals|others> <on|off> [type]</yellow>, or <yellow>target players first [type]</yellow> for only those who attacked first."
     unlock: "<white>Use <yellow>/<label> unlock <player> <type></yellow>."
     lock: "<white>Use <yellow>/<label> lock <player> <type></yellow>."
     controller: "<white>Use <yellow>/<label> controller [player]</yellow>."

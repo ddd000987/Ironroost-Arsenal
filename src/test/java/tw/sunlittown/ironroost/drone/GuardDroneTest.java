@@ -99,25 +99,102 @@ class GuardDroneTest {
         when(arrow.getShooter()).thenReturn(skeleton);
         w.drones().guard().onHit(event(arrow, null, owner.player, DamageCause.PROJECTILE));
         assertTrue(shots(skeleton) > 0);
+        die(skeleton);
         Mocks.TestPlayer bad = other("Bad", 5);
         hit(bad.player, owner.player);
         assertTrue(shots(bad.player) > 0, "attack players is off");
     }
 
     @Test
-    void theMostRecentFightComesFirstAndADeadFoeIsForgotten() {
+    void whoeverAttacksTheOwnerComesFirstAndADeadFoeIsForgotten() {
         setUp();
         Zombie first = w.zombie(5, 64, 0);
         Zombie second = w.zombie(0, 64, 5);
+        hit(owner.player, second);
+        w.ticks(25);
+        assertTrue(shots(second) > 0);
         hit(first, owner.player);
-        w.ticks(5);
         hit(owner.player, second);
         w.ticks(20); // the next scan
+        assertTrue(shots(first) > 0, "it leaves the one it has for an attacker");
+        assertEquals(0, w.droneShotsAt(second));
+        die(first); // the mock stays alive: only the memory goes
+        w.ticks(20);
         assertTrue(shots(second) > 0);
         assertEquals(0, w.droneShotsAt(first));
-        die(second); // the mock stays alive: only the memory goes
-        assertTrue(shots(first) > 0);
-        assertEquals(0, w.droneShotsAt(second));
+    }
+
+    @Test
+    void itFollowsItsOwnersFireToAnotherFoeButKeepsOneOfSeveralAttackers() {
+        setUp();
+        Zombie one = w.zombie(5, 64, 0);
+        Zombie two = w.zombie(0, 64, 5);
+        hit(owner.player, one);
+        w.ticks(25);
+        hit(owner.player, two);
+        w.ticks(10);
+        assertTrue(shots(two) > 0);
+        assertEquals(0, w.droneShotsAt(one));
+        hit(one, owner.player);
+        w.ticks(10);
+        for (int i = 0; i < 6; i++) { // both hit the owner in turn
+            hit(i % 2 == 0 ? two : one, owner.player);
+            w.platform.droneHits.clear();
+            w.ticks(10);
+            assertEquals(0, w.droneShotsAt(two), "it stays with the first one");
+        }
+        assertTrue(shots(one) > 0);
+    }
+
+    // ------------------------------------------------------------------ alert, hold, and calm mobs
+
+    @Test
+    void anAlertDroneKeepsItsTargetUntilSomeoneAttacksItsOwner() {
+        setUp();
+        w.drones().setMode(owner.player, null, AttackMode.ALERT);
+        Zombie far = w.zombie(6, 64, 0);
+        assertTrue(shots(far) > 0);
+        Zombie near = w.zombie(0, 64, 3);
+        assertTrue(shots(far) > 0, "a nearer one doesn't distract it");
+        assertEquals(0, w.droneShotsAt(near));
+        hit(near, owner.player);
+        w.ticks(10);
+        assertTrue(shots(near) > 0, "one that attacks the owner does");
+        assertEquals(0, w.droneShotsAt(far));
+    }
+
+    @Test
+    void aDroneHoldingItsFireAttacksNobodyButCanBeAimed() {
+        setUp();
+        Zombie z = w.zombie(5, 64, 0);
+        hit(z, owner.player);
+        assertTrue(shots(z) > 0);
+        assertEquals("attack-mode.set-hold", w.drones().setMode(owner.player, null, AttackMode.HOLD).key());
+        assertEquals(0, shots(z));
+        ActiveDrone a = w.drones().activeOf(owner.player);
+        a.setManual(true);
+        assertTrue(w.drones().aim(w.drones().player(owner.id), a, z).allowed());
+        assertTrue(shots(z) > 0);
+    }
+
+    @Test
+    void calmMobsAreSparedUntilTheyAreAfterSomeone() {
+        setUp();
+        w.drones().setMode(owner.player, null, AttackMode.ALERT);
+        Zombie piglin = Mocks.mob(Zombie.class, EntityType.ZOMBIFIED_PIGLIN, 5, 64, 0, 20);
+        w.platform.entities.add(piglin);
+        assertEquals(0, shots(piglin));
+        LivingEntity[] after = {owner.player};
+        when(piglin.getTarget()).thenAnswer(i -> after[0]);
+        assertTrue(shots(piglin) > 0);
+        after[0] = null;
+        w.ticks(10);
+        assertEquals(0, shots(piglin), "it calmed down");
+        hit(owner.player, piglin);
+        assertTrue(shots(piglin) > 0, "its owner fights it");
+        w.edit("config.yml", "  spare-calm: [ENDERMAN, ZOMBIFIED_PIGLIN, PIGLIN]", "  spare-calm: []");
+        w.ticks(400);
+        assertTrue(shots(piglin) > 0, "none spared: a monster like any other");
     }
 
     @Test
@@ -213,13 +290,13 @@ class GuardDroneTest {
         setUp();
         var cmd = new DroneCommand(w.drones());
         var bukkit = mock(org.bukkit.command.Command.class);
-        cmd.onCommand(owner.player, bukkit, "drone", new String[] {"mode", "auto"});
-        assertEquals(AttackMode.AUTO, w.drones().mode(drone));
+        cmd.onCommand(owner.player, bukkit, "drone", new String[] {"mode", "alert"});
+        assertEquals(AttackMode.ALERT, w.drones().mode(drone));
         cmd.onCommand(owner.player, bukkit, "drone", new String[] {"mode", "machine_gun", "guard"});
         assertEquals(AttackMode.GUARD, w.drones().mode(drone));
         assertEquals(List.of("guard"), cmd.onTabComplete(owner.player, bukkit, "drone", new String[] {"mode", "machine_gun", "g"}));
-        assertEquals(AttackMode.AUTO, AttackMode.GUARD.next(false));
-        assertEquals(AttackMode.PEACEKEEPING, AttackMode.GUARD.next(true));
+        assertEquals(AttackMode.HOLD, AttackMode.GUARD.next(false));
+        assertEquals(AttackMode.ALERT, AttackMode.GUARD.next(true));
         w.leave(owner);
         w.rejoin(owner);
         assertEquals(AttackMode.GUARD, w.drones().mode(w.drones().player(owner.id).drone("machine_gun")));

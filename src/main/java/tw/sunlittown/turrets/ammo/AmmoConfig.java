@@ -19,6 +19,7 @@ public record AmmoConfig(
         boolean dropOnDestroy,
         boolean clickInventoryToDeposit,
         boolean trustedCanDeposit,
+        boolean takeOut,
         boolean trustedCanWithdraw,
         boolean startingAmmoOnlyNewItems) {
 
@@ -54,6 +55,7 @@ public record AmmoConfig(
                 a.getBoolean("drop-on-destroy", true),
                 a.getBoolean("click-inventory-to-deposit", true),
                 a.getBoolean("trusted-can-deposit", true),
+                a.getBoolean("take-out", false),
                 a.getBoolean("trusted-can-withdraw", false),
                 a.getBoolean("starting-ammo-only-new-items", true));
     }

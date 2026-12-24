@@ -95,9 +95,12 @@ class BukkitDroneBodiesTest {
         assertTrue(turnPose.getZ() > 0.05);
         assertTrue(Math.abs(turnPose.getZ()) <= BukkitDroneBodies.StandBody.MAX_TOTAL_BANK_RAD + 1e-6);
 
-        // tracking a target preserves exact pitch without idle wobble
-        clearInvocations(stand);
+        // it looks up at a target gently, then keeps the exact pitch without idle wobble
         Location target = new Location(Mocks.WORLD, 0, 74, 10);
+        for (int i = 0; i < 30; i++) {
+            body.lookAt(target);
+        }
+        clearInvocations(stand);
         body.lookAt(target);
         ArgumentCaptor<EulerAngle> aimCaptor = ArgumentCaptor.forClass(EulerAngle.class);
         verify(stand).setHeadPose(aimCaptor.capture());
@@ -329,8 +332,11 @@ class BukkitDroneBodiesTest {
         assertEquals(0f, tpCaptor.getValue().getPitch(), 1e-6f);
 
         // Aim downward-west from current eye position
-        clearInvocations(display);
         Location target = new Location(Mocks.WORLD, -7.5, 55.9875, -3.5);
+        for (int i = 0; i < 30; i++) {
+            body.lookAt(target);
+        }
+        clearInvocations(display);
         body.lookAt(target);
         verify(display).setInterpolationDelay(0);
         verify(display).setInterpolationDuration(BukkitDroneBodies.DISPLAY_INTERPOLATION_DURATION);

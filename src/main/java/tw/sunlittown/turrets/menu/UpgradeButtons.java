@@ -40,9 +40,10 @@ public final class UpgradeButtons {
         menus.register(UPGRADE, "current", (s, spec) -> u.stats(s, spec, false));
         menus.register(UPGRADE, "next", (s, spec) -> u.stats(s, spec, true));
         menus.register(UPGRADE, "buy", u::buy);
-        menus.register(UPGRADE, "back", (s, spec) -> DefaultButtons.link(s, spec, Menus.MAIN));
+        menus.register(UPGRADE, "back", (s, spec) -> Nav.back(s, spec, Menus.MAIN)); // "next" is the next level here
+        menus.register(UPGRADE, "home", Nav::home);
         menus.register(CONFIRM, "confirm", u::confirm);
-        menus.register(CONFIRM, "cancel", (s, spec) -> DefaultButtons.link(s, spec, UPGRADE));
+        menus.register(CONFIRM, "cancel", (s, spec) -> Nav.back(s, spec, UPGRADE));
     }
 
     private Button link(MenuSession s, ButtonSpec spec) {
@@ -168,7 +169,7 @@ public final class UpgradeButtons {
                     // only if nothing changed while this page was open, so one click never buys two levels
                     upgrades.upgrade(c.player(), t);
                 }
-                s.open(UPGRADE);
+                s.back(UPGRADE);
             }
         };
     }

@@ -466,8 +466,7 @@ class DronePlayerFeaturesTest {
         Mocks.TestPlayer other = w.join("Other").at(5, 64, 0);
         w.platform.entities.add(other.player);
         Drone d = w.unlock(p);
-        w.drones().setTarget(p.player, null, TargetCategory.PLAYERS, true);
-        assertEquals("attack-mode.set-peacekeeping", w.drones().setMode(p.player, null, AttackMode.PEACEKEEPING).key());
+        assertEquals("players.first", w.drones().setPlayers(p.player, null, PlayerTargets.FIRST).key());
         ActiveDrone a = w.summon(p);
         PlayerDrones s = w.drones().player(p.id);
         var refused = w.drones().aim(s, a, other.player);
@@ -475,8 +474,11 @@ class DronePlayerFeaturesTest {
         Mocks.TestPlayer victim = w.join("Victim").at(6, 64, 0);
         w.core.turrets().rules().recordAttack(other.player, victim.player);
         assertTrue(w.drones().aim(s, a, other.player).allowed(), "they attacked first");
-        assertEquals(AttackMode.PEACEKEEPING, w.drones().mode(d));
-        assertEquals("attack-mode.set-auto", w.drones().setMode(p.player, null, AttackMode.AUTO).key());
+        assertEquals(PlayerTargets.FIRST, w.drones().playerTargets(d));
+        assertEquals("players.on", w.drones().setTarget(p.player, null, TargetCategory.PLAYERS, true).key());
+        assertEquals(PlayerTargets.ON, w.drones().playerTargets(d));
+        assertEquals("players.off", w.drones().setTarget(p.player, null, TargetCategory.PLAYERS, false).key());
+        assertEquals(PlayerTargets.OFF, w.drones().playerTargets(d));
     }
 
     @Test
@@ -484,7 +486,15 @@ class DronePlayerFeaturesTest {
         DroneWorld w = new DroneWorld(dir);
         w.edit("config.yml", "  peacekeeping-default: false", "  peacekeeping-default: true");
         Mocks.TestPlayer p = w.join("Pilot");
-        assertEquals(AttackMode.PEACEKEEPING, w.drones().mode(w.unlock(p)));
+        Drone d = w.unlock(p);
+        assertEquals(PlayerTargets.OFF, w.drones().playerTargets(d), "no players at all until its owner says so");
+        w.edit("config.yml", "  player-can-toggle: true", "  player-can-toggle: false");
+        assertEquals(PlayerTargets.FIRST, w.drones().nextPlayers(p.player, d, false));
+        assertEquals("peacekeeping.no-toggle", w.drones().setPlayers(p.player, null, PlayerTargets.ON).key());
+        assertEquals("players.first", w.drones().setTarget(p.player, null, TargetCategory.PLAYERS, true).key());
+        assertEquals(PlayerTargets.OFF, w.drones().nextPlayers(p.player, d, false), "never all players");
+        Mocks.TestPlayer admin = Mocks.admin(w.platform, "Admin");
+        assertEquals(PlayerTargets.ON, w.drones().nextPlayers(admin.player, d, false));
     }
 
     // ------------------------------------------------------------------ moving, the limit, pruning

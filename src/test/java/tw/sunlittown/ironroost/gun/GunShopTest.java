@@ -298,9 +298,9 @@ class GunShopTest {
         assertEquals(32, w.platform.receivedTotals(ann).get("ARROW"), "in ammo.yml's order");
         click(w, ann, 1);
         assertEquals(GunMenus.GUNS, open(w, ann).page(), "back to the guns by their tab");
-        click(w, ann, 31);
+        click(w, ann, 45);
         assertEquals("home", open(w, ann).page(), "back to the first page of /ir");
-        click(w, ann, 15);
+        click(w, ann, 14);
         assertEquals(GunMenus.GUNS, open(w, ann).page(), "the first page leads to the shop, on the guns");
     }
 
@@ -312,10 +312,10 @@ class GunShopTest {
         w.guns().menus().openShop(ann.player);
         MenuView v = open(w, ann);
         long shown = w.guns().shop().guns().keySet().stream().filter(id -> !id.equals("grenade")).count();
-        long buttons = java.util.stream.IntStream.of(10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25)
+        long buttons = java.util.stream.IntStream.range(9, 45)
                 .filter(s -> v.at(s) != null).count();
-        // G07: 15 guns are for sale to her now, more than the 14 places of a page: the first page is full
-        assertEquals(Math.min(shown, 14), buttons, "every gun for sale but the denied one, a page at a time");
+        // one page has 28 places
+        assertEquals(Math.min(shown, 28), buttons, "every gun for sale but the denied one, a page at a time");
     }
 
     // ------------------------------------------------------------------ files

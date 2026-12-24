@@ -11,12 +11,9 @@ damage-type: "minecraft:player_explosion"
 # a value a level leaves out is taken from the level before.
 # Damage per hit (1 = half a heart). A plain number (damage: 4) is always the same. With min and max a hit does min;
 # bonus-roll-chance (0 to 1) is how often it does something between the two instead
-damage:
-  min: 1.0
-  max: 6.0
-  bonus-roll-chance: 1.0
+damage: 16.0
 # Ticks between shots (20 = 1 second)
-cooldown-ticks: 70
+cooldown-ticks: 80
 targeting:
   # How many targets it fires a missile at at once
   max-targets: 1
@@ -29,7 +26,7 @@ ammo:
   items:
     - rocket
   # Rounds used for each missile
-  rounds-per-shot: 2
+  rounds-per-shot: 1
 
 # Firing sound (the blast sound is homing_missile.blast below)
 # The resource pack replaces the sounds below with its own; another sound written here is heard as it is

@@ -58,11 +58,26 @@ written and no pack changes it. Editing a name in `lang/<code>.yml` only changes
 With the default `custom-model-data` mode and the bundled item materials, players without a pack keep the vanilla looks.
 Inventory objects use their own `gear/` paths, so ordinary items keep the vanilla look. A custom `item-model` wins.
 `item-model` mode leaves the vanilla item definitions to the server owner; placed units still need matching selectors.
-In menus, a bundled drone type whose head material is `PLAYER_HEAD` and that has no `head-texture` shows its model from
-the pack; a `head-texture` or a custom type keeps its own look.
+In the world and in menus, a bundled drone type shows its model from the pack; its `head-texture` is what players without
+the pack see. A custom type, or a head material other than `PLAYER_HEAD`, keeps its own look.
 
 The laser style changes looks, sounds, names and lore. The server's messages, ids, particles and gameplay are the same.
 Neither style has been reviewed against any platform's full rules.
+
+## Menus
+
+Each style has a picture for every icon of `menus.yml`'s `icons:` list, `assets/ironroost/textures/item/menu/<icon>.png`
+(16 x 16, on its own tile), and `<icon>_on.png` for switches and tabs that are on. The build adds the flat models and puts
+them on the icon's item behind a `custom_model_data` mark, so that item looks as before everywhere else; `menu-items.json`
+holds the game's own look of those items. An icon the server owner gave another item is not marked.
+`gauge_0` to `gauge_4` are the parts of the ammo bar, from empty to full; `menus.py` draws them itself, so they aren't in
+`menu_icons.txt`.
+
+A page's `background` (`panel`, `list` or `small`) is `textures/gui/menu/<background>.png`, exactly as large as the
+game's chest window (176 wide, 114 + 18 per row high). The server starts the page's title with the translation key
+`ironroost.menu.background.<background>`, with empty text as its fallback; the pack's language files turn it into a
+character of `font/menu.json`, so nothing shows without the pack. The game writes the title and "Inventory" in dark grey, so
+the picture needs something light behind both. The glass panes around the buttons are invisible in a pack with that font.
 
 ## Rebuilding the assets
 
@@ -75,5 +90,8 @@ written by hand: the script leaves them alone and only lists them. The `player_h
 The older `generate.py`, `units.py`, `turrets.py` and `make-unit-sounds.sh` were the single-pack tools; running them
 again overwrites newer assets. A plugin build uses the generated files as they are.
 
-After rebuilding, run `InventoryArtTest`, `AssetCreditsTest`, `PackBuilderTest` and `PackContractTest`. The models,
+Then `python -B build-support/gun-assets/menus.py` draws the menu pictures of all three styles (icons from
+`menu_icons.txt`) and lists them in each `index.txt` and `CREDITS.md`.
+
+After rebuilding, run `InventoryArtTest`, `MenuArtTest`, `AssetCreditsTest`, `PackBuilderTest` and `PackContractTest`. The models,
 textures and sounds are all made from scratch by `editions.py` and `synthesis.py`.

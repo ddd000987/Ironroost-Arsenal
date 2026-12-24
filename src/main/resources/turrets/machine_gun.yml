@@ -43,62 +43,33 @@ ammo:
 # Stats per level (as in rapid.yml). Level 1 starts from the weapon's numbers (weapons/machine_gun.yml)
 levels:
   1:
-    range: 14
-    damage: 2.0
+    range: 12
+    damage: 2.5
     cooldown-ticks: 4
     accuracy: 0.85
-    max-ammo: 512
+    max-ammo: 600
     health: 50
     crit-chance: 0
     crit-multiplier: 1.5
   2:
-    range: 16
-    damage: 2.25
-    accuracy: 0.87
-    max-ammo: 768
-    health: 75
-    crit-chance: 0.03
-    cost:
-      items:
-        IRON_INGOT: 20
-        REDSTONE: 12
-  3:
-    range: 18
-    damage: 2.5
+    range: 14
+    damage: 3.0
     cooldown-ticks: 3
     accuracy: 0.9
-    max-ammo: 1024
+    max-ammo: 1200
     health: 100
     crit-chance: 0.05
     cost:
-      items:
-        GOLD_INGOT: 16
-        REDSTONE: 24
-  4:
-    range: 20
-    damage: 2.75
-    accuracy: 0.92
-    max-ammo: 1536
-    health: 135
-    crit-chance: 0.08
-    cost:
-      items:
-        DIAMOND: 8
-        GOLD_INGOT: 12
-    permission: ""
-  5:
-    range: 22
-    damage: 3.0
+      money: 1000
+  3:
+    range: 16
     cooldown-ticks: 2
     accuracy: 0.95
-    max-ammo: 2048
+    max-ammo: 2000
     health: 175
     crit-chance: 0.1
     cost:
-      items:
-        NETHERITE_INGOT: 1
-        DIAMOND: 10
-    permission: "ironroost.turret.upgrade.machine_gun.5"
+      money: 2500
 
 peacekeeping: {}
 owner-offline: {}

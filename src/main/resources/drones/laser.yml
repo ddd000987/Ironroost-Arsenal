@@ -94,36 +94,30 @@ groups:
   default:
     levels:
       1:
-        range: 10
-        max-ammo: 128
+        range: 14
+        max-ammo: 100
         health: 50
       2:
-        range: 11
-        max-ammo: 256
-        health: 65
-        damage:
-          min: 1.2
-          max: 3.5
-          bonus-roll-chance: 0.55
-        cooldown-ticks: 21
-        wear-every-rounds: 14
-        regen-amount: 1
+        range: 17
+        max-ammo: 200
+        health: 75
+        damage: 7.0
+        cooldown-ticks: 18
+        wear-every-rounds: 16
+        regen-amount: 2
         regen-seconds: 12
         push: 0.5
         cost:
           money: 1000
       3:
-        range: 12
-        max-ammo: 384
-        health: 75
-        damage:
-          min: 2.2
-          max: 4.8
-          bonus-roll-chance: 0.65
-        cooldown-ticks: 18
-        wear-every-rounds: 18
-        regen-amount: 2
+        range: 20
+        max-ammo: 350
+        health: 100
+        damage: 9.0
+        cooldown-ticks: 15
+        wear-every-rounds: 20
+        regen-amount: 3
         regen-seconds: 10
         push: 1.2
         cost:
-          money: 2000
+          money: 2500

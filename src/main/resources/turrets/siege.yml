@@ -48,66 +48,35 @@ ammo:
 # Level 1 starts from the weapon's numbers (damage, cooldown-ticks, accuracy and max-targets in weapons/siege.yml).
 levels:
   1:
-    range: 16
-    max-ammo: 64
+    range: 22
+    max-ammo: 60
     health: 60
     splash-radius: 3.0
     splash-falloff: 0.5
     crit-chance: 0
     crit-multiplier: 1.5
   2:
-    range: 18
-    damage: 10.0
-    cooldown-ticks: 55
-    accuracy: 0.88
-    max-ammo: 96
-    health: 90
-    splash-radius: 3.25
-    cost:
-      items:
-        IRON_INGOT: 24
-        GUNPOWDER: 16
-  3:
-    range: 20
-    damage: 12.0
-    cooldown-ticks: 50
+    range: 27
+    damage: 28.0
+    cooldown-ticks: 60
     accuracy: 0.9
-    max-ammo: 128
+    max-ammo: 120
     health: 120
-    splash-radius: 3.5
+    splash-radius: 3.75
     crit-chance: 0.05
     cost:
-      items:
-        GOLD_INGOT: 16
-        TNT: 8
-  4:
-    range: 23
-    damage: 14.0
-    cooldown-ticks: 45
-    accuracy: 0.92
-    max-ammo: 192
-    health: 160
-    splash-radius: 4.0
-    crit-chance: 0.08
-    cost:
-      items:
-        DIAMOND: 8
-        TNT: 16
-  5:
-    range: 26
-    damage: 16.0
-    cooldown-ticks: 40
-    max-targets: 2
+      money: 1000
+  3:
+    range: 32
+    damage: 36.0
+    cooldown-ticks: 50
     accuracy: 0.95
-    max-ammo: 256
+    max-ammo: 250
     health: 200
     splash-radius: 4.5
     crit-chance: 0.1
     cost:
-      items:
-        NETHERITE_INGOT: 1
-        TNT: 32
-    permission: "ironroost.turret.upgrade.siege.5"
+      money: 2500
 
 head:
   enabled: true

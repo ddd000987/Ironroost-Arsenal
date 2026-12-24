@@ -29,8 +29,7 @@ class DroneIconTest {
     }
 
     @Test
-    void aSkinOfItsOwnIsKept() {
-        assertSame(head, drone("https://textures.minecraft.net/texture/abc"));
-        verify(icons, never()).gear(any(), any(), any());
+    void aSkinIsForPlayersWithoutThePack() {
+        assertSame(modelled, drone("https://textures.minecraft.net/texture/abc"));
     }
 }

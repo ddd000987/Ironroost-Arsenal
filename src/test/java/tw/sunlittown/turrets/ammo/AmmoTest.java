@@ -41,7 +41,7 @@ class AmmoTest {
 
     // the bundled ammo page: the bay starts at slot 9 (stacks in the order the turret uses them); the main menu's
     // ammo button is in slot 12
-    static final int FIRST = 9, SECOND = 10, MAIN_AMMO = 12;
+    static final int BACK = 18, TAKE_OUT = 25, PUT_IN = 26, MAIN_AMMO = 12;
 
     @BeforeEach
     void setUp() {
@@ -171,76 +171,93 @@ class AmmoTest {
         assertEquals(32, turret.ammo());
     }
 
-    int amountAt(Mocks.TestPlayer p, int slot) {
-        return t.platform.iconAmounts.get(t.platform.openMenus.get(p.player).at(slot).icon());
+    /** The items of the bar's nine slots, with their name in front. */
+    List<String> gauge(Mocks.TestPlayer p) {
+        MenuView v = t.platform.openMenus.get(p.player);
+        return java.util.stream.IntStream.rangeClosed(9, 17).mapToObj(i -> t.platform.iconOf(v.at(i).icon()).material()).toList();
+    }
+
+    static List<String> panes(int full, int partly) {
+        List<String> out = new java.util.ArrayList<>(java.util.Collections.nCopies(9, "GRAY_STAINED_GLASS_PANE"));
+        for (int i = 0; i < full + partly; i++) {
+            out.set(i, i < full ? "LIME_STAINED_GLASS_PANE" : "YELLOW_STAINED_GLASS_PANE");
+        }
+        return out;
     }
 
     @Test
-    void puttingInAndTakingOutThroughTheMenu() {
+    void theAmmoPageShowsANumberAndABarAndPuttingInAddsToThem() {
+        Turret turret = t.placeNew(bob, at);
+        t.platform.putItem(bob.player, 0, "ARROW", null, 64);
+        t.platform.putItem(bob.player, 1, "SPECTRAL_ARROW", null, 16);
+        MenuView v = openAmmo(bob, turret);
+        assertTrue(tw.sunlittown.turrets.config.Lang.plain(v.title()).endsWith("32/256"), tw.sunlittown.turrets.config.Lang.plain(v.title()));
+        assertTrue(t.platform.iconOf(v.at(4).icon()).name().contains("32/256"));
+        assertEquals(panes(1, 1), gauge(bob), "an eighth of nine slots");
+        assertTrue(t.platform.iconOf(v.at(9).icon()).name().contains("32/256") && t.platform.iconOf(v.at(9).icon()).name().contains("13%"),
+                t.platform.iconOf(v.at(9).icon()).name());
+        click(bob, PUT_IN, false, false);
+        assertEquals(128, turret.ammo(), "a spectral arrow is two rounds");
+        assertEquals(64, stock(turret, "arrow"));
+        assertEquals(32, stock(turret, "spectral"));
+        assertTrue(tw.sunlittown.turrets.config.Lang.plain(t.platform.openMenus.get(bob.player).title()).endsWith("128/256"));
+        assertEquals(panes(4, 1), gauge(bob), "half");
+        ammo().setByCommand(turret, 255);
+        openAmmo(bob, turret);
+        assertEquals(panes(8, 1), gauge(bob), "one short is not full");
+        ammo().setByCommand(turret, 256);
+        openAmmo(bob, turret);
+        assertEquals(panes(9, 0), gauge(bob));
+        ammo().setByCommand(turret, 1);
+        openAmmo(bob, turret);
+        assertEquals(panes(0, 1), gauge(bob), "the last round still shows");
+        ammo().setByCommand(turret, 0);
+        openAmmo(bob, turret);
+        assertEquals(panes(0, 0), gauge(bob));
+    }
+
+    @Test
+    void ammoPutInStaysInUnlessTheServerAllowsTakingItOut() {
+        t.edit("config.yml", "take-out: true", "take-out: false");
+        Turret turret = t.placeNew(bob, at);
+        t.platform.putItem(bob.player, 0, "ARROW", null, 10);
+        ammo().depositAll(bob.player, turret);
+        MenuView v = openAmmo(bob, turret);
+        assertNull(v.at(TAKE_OUT), "nothing to take out");
+        for (int slot = 9; slot <= 17; slot++) {
+            click(bob, slot, false, true);
+        }
+        assertEquals(0, ammo().withdraw(bob.player, turret, kind("arrow"), 10));
+        assertEquals(t.msg("ammo.stays-in"), bob.lastMessage());
+        assertEquals(0, ammo().withdrawAll(bob.player, turret));
+        assertEquals(42, turret.ammo());
+        assertEquals(Map.of(), t.platform.receivedTotals(bob));
+
+        AmmoItem box = ammo().catalog().box();
+        t.platform.putItem(bob.player, 1, box.material(), box.id(), 1);
+        assertEquals(1, ammo().deposit(bob.player, turret, box, 1, 1));
+        v = openAmmo(bob, turret);
+        assertEquals(panes(9, 0), gauge(bob), "never runs out");
+        assertTrue(tw.sunlittown.turrets.config.Lang.plain(v.title()).endsWith("infinite"), tw.sunlittown.turrets.config.Lang.plain(v.title()));
+        click(bob, TAKE_OUT, false, false);
+        assertEquals(Map.of("ammo:infinite-box", 1), t.platform.receivedTotals(bob), "the box comes out, the ammo doesn't");
+        assertEquals(42, turret.ammo());
+        assertNull(t.platform.openMenus.get(bob.player).at(TAKE_OUT));
+
+        assertTrue(t.core.service().pickUp(bob.player, turret));
+        assertEquals(10, t.platform.receivedTotals(bob).get("ARROW"), "taking the turret down gives the ammo back");
+    }
+
+    @Test
+    void takingEverythingOutThroughTheMenu() {
         Turret turret = t.placeNew(bob, at);
         t.platform.putItem(bob.player, 0, "ARROW", null, 10);
         t.platform.putItem(bob.player, 1, "SPECTRAL_ARROW", null, 5);
+        ammo().depositAll(bob.player, turret);
         openAmmo(bob, turret);
-        assertNull(t.platform.openMenus.get(bob.player).at(FIRST), "starting ammo is no item, so the bay is empty");
-        click(bob, 47, false, false); // put all in
-        assertEquals(52, turret.ammo(), "a spectral arrow is two rounds");
-        assertEquals(10, stock(turret, "arrow"));
-        assertEquals(10, stock(turret, "spectral"));
-        assertEquals(10, amountAt(bob, FIRST));
-        assertEquals(5, amountAt(bob, SECOND));
-
-        click(bob, FIRST, false, false); // the whole stack
-        assertEquals(Map.of("ARROW", 10), t.platform.receivedTotals(bob));
-        assertEquals(42, turret.ammo());
-        assertEquals(5, amountAt(bob, FIRST), "the spectral arrows moved up");
-
-        bob.received.clear();
-        click(bob, FIRST, true, false); // half
-        assertEquals(Map.of("SPECTRAL_ARROW", 3), t.platform.receivedTotals(bob));
-        assertEquals(2, amountAt(bob, FIRST));
-
-        bob.received.clear();
-        click(bob, 51, false, false); // take all out
-        assertEquals(Map.of("SPECTRAL_ARROW", 2), t.platform.receivedTotals(bob));
+        click(bob, TAKE_OUT, false, false);
+        assertEquals(Map.of("ARROW", 10, "SPECTRAL_ARROW", 5), t.platform.receivedTotals(bob));
         assertEquals(32, turret.ammo(), "only the starting ammo is left, and it stays");
-        assertNull(t.platform.openMenus.get(bob.player).at(FIRST));
-    }
-
-    @Test
-    void takingOutFromTheBayByStackHalfAndKind() {
-        Turret turret = t.placeNew(bob, at);
-        for (int slot = 0; slot < 3; slot++) {
-            t.platform.putItem(bob.player, slot, "ARROW", null, 64);
-        }
-        ammo().depositAll(bob.player, turret);
-        openAmmo(bob, turret);
-        assertEquals(64, amountAt(bob, FIRST));
-        assertEquals(64, amountAt(bob, SECOND));
-        assertEquals(64, amountAt(bob, 11));
-        click(bob, SECOND, true, false);
-        assertEquals(Map.of("ARROW", 32), t.platform.receivedTotals(bob));
-        assertEquals(32, amountAt(bob, 11), "the stacks close up");
-        bob.received.clear();
-        click(bob, 11, true, false);
-        assertEquals(Map.of("ARROW", 16), t.platform.receivedTotals(bob), "half of the stack of 32");
-        bob.received.clear();
-        click(bob, FIRST, false, true); // shift: all of that kind
-        assertEquals(Map.of("ARROW", 144), t.platform.receivedTotals(bob));
-        assertEquals(32, turret.ammo());
-    }
-
-    @Test
-    void roundsThatMakeNoWholeItemAreOnlyInTheInfo() {
-        Turret turret = t.placeNew(bob, at);
-        t.platform.putItem(bob.player, 0, "SPECTRAL_ARROW", null, 1);
-        ammo().depositAll(bob.player, turret);
-        ammo().setByCommand(turret, 1); // half of a spectral arrow is left
-        assertEquals(1, stock(turret, "spectral"));
-        MenuView v = openAmmo(bob, turret);
-        assertNull(v.at(FIRST));
-        List<String> lore = t.platform.iconOf(v.at(4).icon()).lore();
-        assertTrue(lore.stream().anyMatch(l -> l.endsWith("come out): 1")), lore.toString());
-        assertTrue(lore.stream().anyMatch(l -> l.contains("spectral_arrow") && l.contains("2 shots")), lore.toString());
     }
 
     @Test
@@ -305,7 +322,7 @@ class AmmoTest {
         ammo().setByCommand(turret, 10);
         assertEquals(3, ammo().depositAll(eve.player, turret), "trusted players may put ammo in");
         assertEquals(0, ammo().withdrawAll(eve.player, turret));
-        assertNull(openAmmo(eve, turret).at(51), "no take-all button for Eve");
+        assertNull(openAmmo(eve, turret).at(TAKE_OUT), "no take-all button for Eve");
         assertEquals(3, ammo().withdrawAll(bob.player, turret));
     }
 
@@ -381,46 +398,8 @@ class AmmoTest {
         assertTrue(t.platform.iconOf(v.at(MAIN_AMMO).icon()).name().contains("32/256"));
         v.at(MAIN_AMMO).click(new MenuClick(bob.player, v, MAIN_AMMO, false, false));
         assertEquals("ammo", t.platform.openMenus.get(bob.player).page());
-        click(bob, 49, false, false);
+        click(bob, BACK, false, false);
         assertEquals("main", t.platform.openMenus.get(bob.player).page());
-        t.core.menus().open(bob.player, turret, "options");
-        assertNull(t.platform.openMenus.get(bob.player).at(23), "no longer on the options page");
-    }
-
-    @Test
-    void anOptionsPageThatStillHasTheAmmoButtonKeepsIt() {
-        t.edit("menus.yml", "options:\n", "options:\n# own layout\n");
-        t.edit("menus.yml", "    priority:\n", "    ammo:\n      slot: 23\n      material: ARROW\n    priority:\n");
-        Turret turret = t.placeNew(bob, at);
-        t.core.menus().open(bob.player, turret, "options");
-        MenuView v = t.platform.openMenus.get(bob.player);
-        v.at(23).click(new MenuClick(bob.player, v, 23, false, false));
-        assertEquals("ammo", t.platform.openMenus.get(bob.player).page());
-    }
-
-    @Test
-    void theAmmoBayPages() {
-        StringBuilder items = new StringBuilder();
-        for (int i = 0; i < 40; i++) {
-            items.append("  a").append(i).append(":\n    material: ARROW\n    custom: true\n    rounds: 1\n");
-        }
-        t.edit("ammo.yml", "items:\n  arrow:", "items:\n" + items + "  arrow:");
-        t.edit("weapons/burst.yml", "  items:\n    - arrow\n    - spectral\n    - shell\n    - light\n", "  accept-all: true\n");
-        Turret turret = t.placeNew(bob, at);
-        for (int i = 0; i < 40; i++) {
-            t.platform.putItem(bob.player, 0, "ARROW", "a" + i, 1);
-            ammo().depositAll(bob.player, turret);
-        }
-        MenuView v = openAmmo(bob, turret);
-        assertNotNull(v.at(53), "a next page");
-        click(bob, 53, false, false);
-        MenuView second = t.platform.openMenus.get(bob.player);
-        assertEquals(1, second.pageIndex());
-        // 36 stacks a page
-        assertEquals(4, second.buttons().keySet().stream().filter(s -> s >= 9 && s < 45).count());
-        click(bob, FIRST, false, false); // taking one keeps the page
-        assertEquals(1, t.platform.openMenus.get(bob.player).pageIndex());
-        assertEquals(3, t.platform.openMenus.get(bob.player).buttons().keySet().stream().filter(s -> s >= 9 && s < 45).count());
     }
 
     @Test

@@ -542,6 +542,9 @@ public final class DronesCore {
         s.loaded(profile, records, p == null ? null : p.getName());
         if (p != null) {
             refreshGroup(s);
+            for (Drone d : s.drones()) {
+                setLevel(s, d, d.level()); // no higher than its type's levels, which may be fewer than when it was saved
+            }
             platform.callEvent(new tw.sunlittown.ironroost.api.event.DroneDataLoadedEvent(p,
                     s.drones().stream().map(d -> view(s, d)).toList()));
         }
@@ -660,7 +663,7 @@ public final class DronesCore {
         // a new generation for the new body; the old drone stays out until the new one is really there
         forgetRuntime(d.id());
         UnitRuntime rt = newRuntime(d.id());
-        Location spawnAt = Flight.spawnPoint(at, type.stationary(), type.flight());
+        Location spawnAt = Flight.spawnPoint(at, type.stationary(), type.flight(), platform.droneBodies()::room);
         DroneBodies.Body body = platform.droneBodies().spawn(new DroneBodies.Tag(d.id(), rt.generation(), d.owner()), spawnAt,
                 look(type, p, s, d));
         if (body == null) {
@@ -956,7 +959,7 @@ public final class DronesCore {
             return false;
         }
         UnitRuntime rt = newRuntime(d.id());
-        Location at = stay != null ? stay : Flight.spawnPoint(p.getLocation(), type.stationary(), type.flight());
+        Location at = stay != null ? stay : Flight.spawnPoint(p.getLocation(), type.stationary(), type.flight(), platform.droneBodies()::room);
         DroneBodies.Body body = platform.droneBodies().spawn(new DroneBodies.Tag(d.id(), rt.generation(), d.owner()), at, look(type, p, s, d));
         if (body == null) {
             forgetRuntime(d.id());
@@ -1003,7 +1006,7 @@ public final class DronesCore {
         d.setLastHitMillis(platform.nowMillis());
         d.setDamageTaken(d.damageTaken() + damage);
         Player owner = platform.player(s.player());
-        guard.record(s.player(), attacker);
+        guard.attacked(s.player(), attacker);
         hitFeedback(a.body().eye(), damage, owner, attacker);
         if (d.health(maxHealth(s, d)) <= 0) {
             destroy(s, a, "destroyed-hit");
@@ -1457,23 +1460,15 @@ public final class DronesCore {
     }
 
     /**
-     * Takes every kind that can come out of the drone into the player's inventory (as much as fits; free rounds never
-     * come out). The drone is saved without them before they are handed over (the write barrier); if the database
+     * Takes everything that may come out of the drone into the player's inventory, as much as fits: the infinite ammo
+     * box, and with {@code ammo.take-out} on every kind of ammo (free rounds never come out). The drone is saved without them before they are handed over (the write barrier); if the database
      * refuses that write, nothing is handed over.
      */
     public Answer unload(Player p, String typeId) {
+        boolean ammoToo = turrets.ammo().config().takeOut();
         var catalog = turrets.ammo().catalog();
-        List<AmmoItem> all = new java.util.ArrayList<>(catalog.items().values());
-        all.add(catalog.box());
-        return takeOut(p, typeId, all, Long.MAX_VALUE);
-    }
-
-    /** {@link #unload} for up to {@code maxItems} of one kind. */
-    public Answer unload(Player p, String typeId, AmmoItem kind, long maxItems) {
-        return takeOut(p, typeId, List.of(kind), maxItems);
-    }
-
-    private Answer takeOut(Player p, String typeId, Collection<AmmoItem> kinds, long maxItems) {
+        List<AmmoItem> kinds = new java.util.ArrayList<>(ammoToo ? catalog.items().values() : List.of());
+        kinds.add(catalog.box());
         AmmoAccess access = ammoAccess(p, typeId, false);
         if (access.refused() != null) {
             return access.refused();
@@ -1490,7 +1485,7 @@ public final class DronesCore {
         boolean full = false;
         for (AmmoItem a : kinds) {
             AmmoService.Exchange e = tw.sunlittown.ironroost.ammo.AmmoCatalog.BOX_ID.equals(a.id())
-                    ? ammo.withdrawBox(d.ammo(), room) : ammo.withdrawFrom(p, d.ammo(), a, maxItems, room);
+                    ? ammo.withdrawBox(d.ammo(), room) : ammo.withdrawFrom(p, d.ammo(), a, Long.MAX_VALUE, room);
             if (e.outcome() == AmmoLedger.Outcome.FULL) {
                 full = true;
             } else if (e.items() > 0) {
@@ -1498,7 +1493,7 @@ public final class DronesCore {
             }
         }
         if (out.isEmpty()) {
-            return Answer.no(full ? "inventory-full" : "nothing-to-unload");
+            return Answer.no(full ? "inventory-full" : ammoToo ? "nothing-to-unload" : "ammo-stays-in");
         }
         long total = out.values().stream().mapToLong(Long::longValue).sum();
         long refusedBefore = store.refusals(d.id());
@@ -1587,8 +1582,9 @@ public final class DronesCore {
         if (d == null) {
             return Answer.no("locked", "type", String.valueOf(typeId));
         }
-        if (category == TargetCategory.PLAYERS && on && !p.hasPermission(PERM_TARGET_PLAYERS)) {
-            return Answer.no("no-permission-players");
+        if (category == TargetCategory.PLAYERS) {
+            return setPlayers(p, typeId, !on ? PlayerTargets.OFF
+                    : firstAttackersOnly(d) && !mayChooseFirst(p) ? PlayerTargets.FIRST : PlayerTargets.ON);
         }
         d.setTargets(category, on);
         UnitRuntime rt = runtimes.find(d.id());
@@ -1639,15 +1635,15 @@ public final class DronesCore {
     }
 
     /**
-     * Unlocks a type for a player whose data is here: a new drone at level 1 the first time (peacekeeping as the server
-     * sets new drones), else the old one unlocked again with what its type's {@code dead:} rules kept.
+     * Unlocks a type for a player whose data is here: a new drone at level 1 the first time (sparing peaceful players
+     * as the server sets new drones), else the old one unlocked again with what its type's {@code dead:} rules kept.
      */
     void grant(PlayerDrones s, UUID owner, String ownerName, DroneType type) {
         Drone d = s.drone(type.id());
         if (d == null) {
             d = Drone.fresh(owner, ownerName, type.id());
             if (settings.players().peacekeepingDefault()) {
-                d.setAttackMode(AttackMode.PEACEKEEPING);
+                d.setFirstAttackersOnly(true);
             }
             s.put(d);
         } else {
@@ -1778,15 +1774,75 @@ public final class DronesCore {
 
     // ------------------------------------------------------------------ attack mode
 
-    /**
-     * The drone's attack mode (its owner's choice, else the server's default for new drones). Peacekeeping switched
-     * off on this server counts as auto.
-     */
     public AttackMode mode(Drone d) {
-        AttackMode own = d.attackMode();
-        AttackMode mode = own != null ? own
-                : settings.players().peacekeepingDefault() ? AttackMode.PEACEKEEPING : AttackMode.AUTO;
-        return mode == AttackMode.PEACEKEEPING && !turrets.rules().config().peacekeeping().enabled() ? AttackMode.AUTO : mode;
+        return d.attackMode();
+    }
+
+    /** Which players the drone attacks. Without peacekeeping on this server there is no "only who attacked first". */
+    public PlayerTargets playerTargets(Drone d) {
+        return !d.targets(TargetCategory.PLAYERS) ? PlayerTargets.OFF : firstAttackersOnly(d) ? PlayerTargets.FIRST : PlayerTargets.ON;
+    }
+
+    private boolean firstAttackersOnly(Drone d) {
+        Boolean own = d.firstAttackersOnly();
+        return (own != null ? own : settings.players().peacekeepingDefault()) && turrets.rules().config().peacekeeping().enabled();
+    }
+
+    /** Sets which players the chosen drone attacks. */
+    public Answer setPlayers(Player p, String typeId, PlayerTargets want) {
+        PlayerDrones s = sessions.get(p.getUniqueId());
+        if (s == null || !s.ready()) {
+            return Answer.no("syncing");
+        }
+        Drone d = chosen(s, typeId);
+        if (d == null) {
+            return Answer.no("locked", "type", String.valueOf(typeId));
+        }
+        if (want != PlayerTargets.OFF) {
+            if (!p.hasPermission(PERM_TARGET_PLAYERS)) {
+                return Answer.no("no-permission-players");
+            }
+            var pk = turrets.rules().config().peacekeeping();
+            boolean first = want == PlayerTargets.FIRST;
+            if (first && !pk.enabled()) {
+                return Answer.no("peacekeeping.disabled");
+            }
+            if (first != firstAttackersOnly(d) && !mayChooseFirst(p)) { // for admins only on this server
+                return Answer.no("peacekeeping.no-toggle");
+            }
+            if (pk.enabled()) {
+                d.setFirstAttackersOnly(first);
+            }
+        }
+        d.setTargets(TargetCategory.PLAYERS, want != PlayerTargets.OFF);
+        targetsChanged(s, d);
+        return Answer.ok("players." + want.key(), "type", typeName(type(d.typeId())));
+    }
+
+    private boolean mayChooseFirst(Player p) {
+        return turrets.rules().config().peacekeeping().playerCanToggle() || p.hasPermission(DroneCommand.PERM_ADMIN);
+    }
+
+    /** The position a click on the menu's "attack players" switch leads to, of those this player may choose. */
+    PlayerTargets nextPlayers(Player p, Drone d, boolean backwards) {
+        List<PlayerTargets> offered = new ArrayList<>(List.of(PlayerTargets.OFF));
+        if (!turrets.rules().config().peacekeeping().enabled()) {
+            offered.add(PlayerTargets.ON);
+        } else if (mayChooseFirst(p)) {
+            offered.addAll(List.of(PlayerTargets.FIRST, PlayerTargets.ON));
+        } else {
+            offered.add(firstAttackersOnly(d) ? PlayerTargets.FIRST : PlayerTargets.ON);
+        }
+        return offered.get(Math.floorMod(offered.indexOf(playerTargets(d)) + (backwards ? -1 : 1), offered.size()));
+    }
+
+    /** The drone looks for a target again at once, by its new settings, and they are saved. */
+    private void targetsChanged(PlayerDrones s, Drone d) {
+        UnitRuntime rt = runtimes.find(d.id());
+        if (rt != null) {
+            rt.lock().markStale();
+        }
+        capture(s);
     }
 
     /** False for drones that never pick an enemy by themselves (healing, shield): they have no mode. */
@@ -1808,21 +1864,8 @@ public final class DronesCore {
         if (!attacksOnItsOwn(s, d)) {
             return Answer.no("attack-mode.no-attack", "type", typeName(type(d.typeId())));
         }
-        var pk = turrets.rules().config().peacekeeping();
-        if (mode == AttackMode.PEACEKEEPING && !pk.enabled()) {
-            return Answer.no("peacekeeping.disabled");
-        }
-        // switching into or out of peacekeeping may be for admins only
-        if ((mode == AttackMode.PEACEKEEPING) != (mode(d) == AttackMode.PEACEKEEPING) && !pk.playerCanToggle()
-                && !p.hasPermission(DroneCommand.PERM_ADMIN)) {
-            return Answer.no("peacekeeping.no-toggle");
-        }
         d.setAttackMode(mode);
-        UnitRuntime rt = runtimes.find(d.id());
-        if (rt != null) {
-            rt.lock().markStale();
-        }
-        capture(s);
+        targetsChanged(s, d);
         return Answer.ok("attack-mode.set-" + mode.key(), "type", typeName(type(d.typeId())));
     }
 
@@ -1830,7 +1873,7 @@ public final class DronesCore {
     public Optional<tw.sunlittown.turrets.rule.RuleBook.Keeper> keeper(UUID unitId) {
         PlayerDrones s = activeByUnit.get(unitId);
         ActiveDrone a = s == null ? null : s.active();
-        if (a == null || mode(a.drone()) != AttackMode.PEACEKEEPING) {
+        if (a == null || GuardDuty.guards(a.drone()) || !firstAttackersOnly(a.drone())) {
             return Optional.empty();
         }
         return Optional.of(new tw.sunlittown.turrets.rule.RuleBook.Keeper(pos(a.body().location())));
@@ -1878,7 +1921,7 @@ public final class DronesCore {
                 d.typeId(), d.level(), d.health(max), max, d.ammo().total(), capacity(s, d), out, server);
     }
 
-    /** Its owner sneaking and right-clicking a drone body: its menu opens. Returns true if it did. */
+    /** A player right-clicks a drone body: if it is their own, its menu opens. Returns true if it did. */
     public boolean bodyClicked(DroneBodies.Tag tag, Player p) {
         PlayerDrones s = activeByUnit.get(tag.unitId());
         ActiveDrone a = s == null ? null : s.active();

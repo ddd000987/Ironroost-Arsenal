@@ -2,6 +2,7 @@ package tw.sunlittown.turrets.platform;
 
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -271,6 +272,15 @@ public final class BukkitDroneBodies implements DroneBodies {
 
     @Override
     public boolean clearPath(Location from, Location to) {
+        return clear(from, to, false);
+    }
+
+    @Override
+    public boolean room(Location from, Location to) {
+        return clear(from, to, true);
+    }
+
+    private static boolean clear(Location from, Location to, boolean ignorePassable) {
         World w = from.getWorld();
         if (w == null || to.getWorld() == null || !w.equals(to.getWorld())) {
             return false;
@@ -280,7 +290,7 @@ public final class BukkitDroneBodies implements DroneBodies {
         if (len < 1e-6) {
             return true;
         }
-        RayTraceResult r = w.rayTraceBlocks(from, d.multiply(1 / len), len);
+        RayTraceResult r = w.rayTraceBlocks(from, d.multiply(1 / len), len, FluidCollisionMode.NEVER, ignorePassable);
         return r == null || r.getHitBlock() == null;
     }
 
@@ -340,6 +350,8 @@ public final class BukkitDroneBodies implements DroneBodies {
         static final double MAX_IDLE_BANK_RAD = Math.toRadians(3.5);
         static final double MAX_IDLE_PITCH_RAD = Math.toRadians(2.0);
         static final double MAX_TOTAL_BANK_RAD = Math.toRadians(14.0);
+        /** The share of the way to where it looks that its head turns up or down in a tick. */
+        private static final double AIM_BLEND = 0.5;
         private static final double TURN_BANK_FACTOR = 0.6;
         private static final double TURN_BANK_BLEND = 0.35;
         private static final double TURN_BANK_DECAY = 0.8;
@@ -446,7 +458,7 @@ public final class BukkitDroneBodies implements DroneBodies {
             }
             if (target == null) {
                 tracking = false;
-                aimPitch = 0.0;
+                aimPitch *= 1 - AIM_BLEND; // back to level as gently as it looked up
                 idleStep++;
                 applyPose();
                 return;
@@ -457,7 +469,7 @@ public final class BukkitDroneBodies implements DroneBodies {
                 return;
             }
             tracking = true;
-            aimPitch = -Math.atan2(d.getY(), flat);
+            aimPitch += (-Math.atan2(d.getY(), flat) - aimPitch) * AIM_BLEND;
             applyPose();
         }
 
@@ -491,7 +503,7 @@ public final class BukkitDroneBodies implements DroneBodies {
         }
 
         private void applyPose() {
-            double pitch = tracking ? aimPitch : Math.sin(idleStep * IDLE_PHASE_STEP * 0.5) * MAX_IDLE_PITCH_RAD;
+            double pitch = tracking ? aimPitch : aimPitch + Math.sin(idleStep * IDLE_PHASE_STEP * 0.5) * MAX_IDLE_PITCH_RAD;
             double idleRoll = tracking ? 0.0 : Math.sin(idleStep * IDLE_PHASE_STEP) * MAX_IDLE_BANK_RAD;
             double roll = clamp(bankRoll + idleRoll, -MAX_TOTAL_BANK_RAD, MAX_TOTAL_BANK_RAD);
             stand.setHeadPose(new EulerAngle(pitch, 0.0, roll));

@@ -340,6 +340,7 @@ public final class AmmoService {
         return t.owner().equals(p.getUniqueId()) || service.isAdmin(p) || config.trustedCanDeposit();
     }
 
+    /** Whether a player may take ammo (with {@code ammo.take-out} on) and the infinite ammo box out of this turret. */
     public boolean mayWithdraw(Player p, Turret t) {
         return t.owner().equals(p.getUniqueId()) || service.isAdmin(p) || config.trustedCanWithdraw();
     }
@@ -661,11 +662,16 @@ public final class AmmoService {
 
     /**
      * Takes up to {@code maxItems} of one kind out of the turret into the player's inventory (no more than fit; the
-     * rest stays in). The turret is saved without them before they are handed over.
+     * rest stays in). The turret is saved without them before they are handed over. With {@code ammo.take-out} off only
+     * the infinite ammo box comes out.
      */
     public int withdraw(Player p, Turret t, AmmoItem a, int maxItems) {
         if (!mayWithdraw(p, t)) {
             lang.get().send(p, "ammo.no-withdraw");
+            return 0;
+        }
+        if (!config.takeOut() && !AmmoCatalog.BOX_ID.equals(a.id())) {
+            lang.get().send(p, "ammo.stays-in");
             return 0;
         }
         String wait = waitReason(t);
@@ -697,7 +703,7 @@ public final class AmmoService {
         return (int) items;
     }
 
-    /** Takes every kind that can come out (as much as fits in the inventory). Returns the items taken out. */
+    /** Takes everything that may come out (as much as fits in the inventory). Returns the items taken out. */
     public int withdrawAll(Player p, Turret t) {
         if (!mayWithdraw(p, t)) {
             lang.get().send(p, "ammo.no-withdraw");
@@ -711,7 +717,7 @@ public final class AmmoService {
         Map<AmmoItem, Long> out = new java.util.LinkedHashMap<>();
         boolean full = false;
         Room room = new Room(p); // one inventory for every kind: an empty slot is counted once
-        for (AmmoItem a : catalog.items().values()) {
+        for (AmmoItem a : config.takeOut() ? catalog.items().values() : List.<AmmoItem>of()) {
             Exchange e = withdrawFrom(p, t.ammoAccount(), a, Long.MAX_VALUE, room);
             if (e.outcome() == AmmoLedger.Outcome.FULL) {
                 full = true;
@@ -726,7 +732,7 @@ public final class AmmoService {
             out.put(catalog.box(), box.items());
         }
         if (out.isEmpty()) {
-            lang.get().send(p, full ? "ammo.inventory-full" : "ammo.nothing-to-withdraw-any");
+            lang.get().send(p, full ? "ammo.inventory-full" : config.takeOut() ? "ammo.nothing-to-withdraw-any" : "ammo.stays-in");
             return 0;
         }
         service.turrets().markDirty();

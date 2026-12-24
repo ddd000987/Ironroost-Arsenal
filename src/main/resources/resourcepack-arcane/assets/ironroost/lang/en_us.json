@@ -126,5 +126,8 @@
   "ironroost.drone-types.shield_generator.name": "Aegis Wisp",
   "ironroost.drone-types.shield_generator.lore.1": "A golden ward absorbs part of an incoming hit.",
   "ironroost.drone-types.shield_generator.lore.2": "The ward needs time to recharge after blocking.",
-  "ironroost.drone-types.shield_generator.lore.3": "Good for: §esurviving sudden bursts of damage"
+  "ironroost.drone-types.shield_generator.lore.3": "Good for: §esurviving sudden bursts of damage",
+  "ironroost.menu.background.panel": "\ue000\ue100\ue001",
+  "ironroost.menu.background.list": "\ue000\ue101\ue001",
+  "ironroost.menu.background.small": "\ue000\ue102\ue001"
 }

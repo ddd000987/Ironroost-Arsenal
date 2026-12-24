@@ -57,7 +57,13 @@ public final class MenuSession {
         menus.open(viewer, turret, page, pageIndex, otherContext, before);
     }
 
-    /** Back to the page the player came from, or {@code parent} (about nothing) when this one was opened directly. */
+    /** True if the player came here from another page. */
+    public boolean cameFromAPage() { return before != null; }
+
+    /**
+     * Back to the page the player came from, or {@code parent} when this one was opened directly (about the same turret
+     * if that is one of a turret's own pages, else about nothing).
+     */
     public void back(String parent) {
         go(before, parent);
     }
@@ -73,7 +79,7 @@ public final class MenuSession {
 
     private void go(MenuStep step, String parent) {
         if (step == null) {
-            menus.open(viewer, null, parent, 0, null);
+            menus.open(viewer, Menus.TURRET_PAGES.contains(parent) ? turret : null, parent, 0, null);
         } else {
             menus.open(viewer, step.turret(), step.page(), step.pageIndex(), step.context(), step.before());
         }
@@ -127,7 +133,7 @@ public final class MenuSession {
         String loreKey = lang().has(key + ".lore") ? key + ".lore" : base + ".lore";
         Component name = lang().item(nameKey, placeholders);
         List<Component> lore = lang().itemList(loreKey, placeholders);
-        return menus.icons().icon(menus.material(spec.material(state), turret), name, lore, spec.glow(state));
+        return menus.icon(spec, state, menus.material(spec.material(state), turret), name, lore);
     }
 
     /**
@@ -143,24 +149,7 @@ public final class MenuSession {
         lore.addAll(extraLore);
         String configured = spec.material(state);
         String m = "<item>".equalsIgnoreCase(configured) && material != null ? material : menus.material(configured, turret);
-        return menus.icons().icon(m, name, lore, spec.glow(state));
-    }
-
-    /**
-     * A bay stack: {@code amount} of an item, looking like that item (unless menus.yml sets another material than
-     * "<item>"), with the button's lang texts.
-     */
-    public ItemStack stack(ButtonSpec spec, String state, tw.sunlittown.ironroost.ammo.AmmoItem item, int amount,
-                           Object... placeholders) {
-        String key = spec.langKey() + (state == null ? "" : "." + state);
-        String nameKey = lang().has(key + ".name") ? key + ".name" : spec.langKey() + ".name";
-        String loreKey = lang().has(key + ".lore") ? key + ".lore" : spec.langKey() + ".lore";
-        String configured = spec.material(state);
-        boolean own = "<item>".equalsIgnoreCase(configured);
-        ItemStack icon = menus.icons().stack(own ? item.material() : menus.material(configured, turret),
-                own ? item.itemModel() : null, amount, lang().item(nameKey, placeholders),
-                lang().itemList(loreKey, placeholders), own && item.glow() || spec.glow(state));
-        return own && item.custom() ? menus.icons().gear(icon, "ammo/" + item.id(), item.itemModel()) : icon;
+        return menus.icon(spec, state, m, name, lore);
     }
 
     /** Like {@link #icon} but a player's head when the button's material is {@code <head>}. */

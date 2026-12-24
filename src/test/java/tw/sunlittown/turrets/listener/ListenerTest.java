@@ -296,10 +296,10 @@ class ListenerTest {
         InventoryClickEvent click = mock(InventoryClickEvent.class);
         when(click.getView()).thenReturn(iv);
         when(click.getWhoClicked()).thenReturn(bob.player);
-        when(click.getRawSlot()).thenReturn(22); // close button
+        when(click.getRawSlot()).thenReturn(46); // main menu button
         t.listener.onMenuClick(click);
         verify(click).setCancelled(true);
-        assertNull(t.platform.openMenus.get(bob.player));
+        assertEquals("home", t.platform.openMenus.get(bob.player).page());
     }
 
     // ------------------------------------------------------------------ the ammo bay
@@ -325,18 +325,16 @@ class ListenerTest {
     @Test
     void theCursorPutsAmmoIntoTheBay() {
         Turret turret = openBay();
-        assertNull(events().view().at(BAY), "nothing stored, so the bay is empty");
         assertTrue(events().view().isBay(BAY));
         assertFalse(events().view().isBay(4));
         t.platform.putCursor(bob.player, "ARROW", null, 20);
         assertTrue(events().click(BAY + 5, ClickType.RIGHT), "cancelled: the menu never holds real items");
         assertEquals(33, turret.ammo(), "right click puts in one");
         assertEquals(19, t.platform.onCursor(bob.player));
-        assertTrue(events().click(BAY, ClickType.LEFT), "a click on a stored stack puts the cursor in too");
+        assertTrue(events().click(BAY, ClickType.LEFT), "any slot of the bar takes it");
         assertEquals(52, turret.ammo(), "left click puts in the rest");
         assertEquals(0, t.platform.onCursor(bob.player));
         assertEquals(20, turret.ammoAccount().get("arrow"));
-        assertEquals(20, t.platform.iconAmounts.get(events().view().at(BAY).icon()));
     }
 
     @Test
@@ -369,7 +367,7 @@ class ListenerTest {
     @Test
     void aCursorThatChangedMeanwhileGivesOnlyWhatIsReallyThere() {
         Turret turret = openBay();
-        events().click(BAY, ClickType.LEFT); // nothing on the cursor any more, and nothing stored to take
+        events().click(BAY, ClickType.LEFT); // nothing on the cursor any more
         assertEquals(32, turret.ammo());
         t.platform.putCursor(bob.player, "ARROW", null, 8);
         events().drag(DragType.EVEN, BAY, BAY + 1);
@@ -438,11 +436,11 @@ class ListenerTest {
                 ClickType.CONTROL_DROP, ClickType.MIDDLE, ClickType.CREATIVE, ClickType.UNKNOWN)) {
             assertTrue(events().clickOwn(1, type), type + " in the inventory");
             assertTrue(events().click(BAY, type), type + " on the bay");
-            assertTrue(events().click(51, type), type + " on a button");
+            assertTrue(events().click(26, type), type + " on a button");
         }
         t.platform.cursors.clear();
         for (ClickType type : List.of(ClickType.DOUBLE_CLICK, ClickType.NUMBER_KEY, ClickType.SWAP_OFFHAND, ClickType.DROP)) {
-            assertTrue(events().click(BAY, type), type + " on a stored stack");
+            assertTrue(events().click(BAY, type), type + " on the bar");
         }
         assertEquals(42, turret.ammo(), "none of them moved anything");
         assertEquals(10, arrows());
