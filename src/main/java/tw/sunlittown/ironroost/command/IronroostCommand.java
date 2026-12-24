@@ -462,11 +462,7 @@ public final class IronroostCommand implements TabExecutor {
                 case "gun" -> core.guns().registry().all().keySet();
                 case "turret" -> core.turrets().types().ids();
                 case "drone" -> core.drones().types().keySet();
-                default -> {
-                    var codes = new java.util.ArrayList<>(core.turrets().ammo().catalog().items().keySet());
-                    codes.add(tw.sunlittown.ironroost.ammo.AmmoCatalog.BOX_ID);
-                    yield codes;
-                }
+                default -> core.turrets().ammo().catalog().sellableCodes();
             };
         }
         String typed = args[args.length - 1].toLowerCase(Locale.ROOT);

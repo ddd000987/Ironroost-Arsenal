@@ -31,7 +31,7 @@ public final class PlatformAmmoPouch implements AmmoPouch {
     }
 
     public long count(Player p, AmmoItem kind) {
-        return platform.inventories().count(p, PlayerItems.ItemMatch.of(kind));
+        return platform.inventories().count(p, PlayerItems.ItemMatch.of(kind)) + ammo.bags().count(p, kind.id());
     }
 
     @Override
@@ -39,11 +39,13 @@ public final class PlatformAmmoPouch implements AmmoPouch {
         return ammo.carriesBox(p);
     }
 
+    /** Loose ammo first, then what the player's ammo bags hold. */
     public long take(Player p, AmmoItem kind, long max) {
         if (max <= 0) {
             return 0;
         }
-        return platform.inventories().take(p, PlayerItems.ItemMatch.of(kind), (int) Math.min(max, Integer.MAX_VALUE));
+        long loose = platform.inventories().take(p, PlayerItems.ItemMatch.of(kind), (int) Math.min(max, Integer.MAX_VALUE));
+        return loose + ammo.bags().take(p, kind.id(), max - loose);
     }
 
     public void give(Player p, AmmoItem kind, long items) {

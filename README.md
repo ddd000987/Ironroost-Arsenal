@@ -105,7 +105,7 @@ This guide is written for server owners and needs no programming.
   attacked. See [Peacekeeping](#peacekeeping).
 - **Trusted list**: players on it and their pets are never attacked.
 - **Ammo**: seven shared ammo kinds (`ammo.yml`) cover guns, turrets and drones, at one round per item, plus an
-  infinite ammo box for ammo bays or player inventories. A turret with no ammo stops firing. Only shots really fired
+  infinite ammo box for ammo bays or player inventories, and ammo bags that guns reload from. A turret with no ammo stops firing. Only shots really fired
   are paid for (a miss still is), only whole items of the kind put in come back out, and the rounds a turret starts
   with never do.
 - **Upgrades**: pay items, money or both to raise the level (range, damage, health, ammo capacity and so on).
@@ -336,6 +336,21 @@ turret's or drone's ammo bay (one per unit), that unit never runs out; carried i
 hand, their guns reload without using ammo items ("put all in" buttons leave it behind). It isn't sold by default —
 add a `shop:` section under `infinite-box:` in `ammo.yml` to sell it on the ammo tab. It returns or drops by the
 same ammo rules (`return-on-pick-up`, `return-on-break`, `drop-on-destroy`), except a destroyed drone always keeps it.
+
+**Ammo bag and ammo crate** (`ammo-bags` in `ammo.yml`): bundles that carry ammo for guns. While a player has one in
+their main inventory or off hand, their guns reload from it, once the loose ammo they carry is used up. Turrets and
+drones don't take ammo from them. Click ammo onto the bag (or the bag onto ammo) to put it in; a right click takes a
+stack out. The bar under the bag and its name show how full it is, and its description lists what is inside.
+
+| Item | Shop price | Capacity | Pistol rounds | Rifle rounds | Shotgun shells | Energy cells | Light shells | Rockets |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `ammo-bag` | 500 | 640 | 640 | 320 | 160 | 160 | 64 | 16 |
+| `ammo-crate` | 1500 | 1920 | 1920 | 960 | 480 | 480 | 192 | 48 |
+
+The numbers are for one kind alone; kinds can be mixed. Heavy shells don't go in. `ammo-bags.space` sets how much room
+each kind takes up (0 = it doesn't go in), `ammo-bags.types` the bags and their capacity, and more bags can be added there.
+Give one with `/ir give <player> ammo ammo-bag`. The ammo stays on the item, so a bag that is dropped, traded or put in a
+chest keeps it.
 
 Which kinds a weapon takes, in the order they are
 used up, is `ammo.items` in `weapons/*.yml` (a turret type can change it); `accept-all: true` instead of a list
@@ -672,7 +687,8 @@ can aim. `guns.dual-wield.enabled: false` in `config.yml` turns this off for the
 
 Guns load ammo items from the shared `ammo.yml` list (see [`ammo`](#ammo)). Each item is 1 round; a gun file can
 set `reload.ammo-per-shot` (1 to 64) when one round in the magazine takes more than one item (the sniper rifle takes
-4 `rifle-round` items per round). Carrying an `infinite-box` reloads guns without using ammo items.
+4 `rifle-round` items per round). Carrying an `infinite-box` reloads guns without using ammo items, and
+guns also load from an ammo bag or crate the player carries.
 
 Players buy guns, ammo and repairs on the guns and ammo tabs of [the shop](#menus-and-the-shop) (`/ir shop`;
 `/ir gun shop` still opens the guns tab). Item and shop tooltips show longer descriptions with live numbers read

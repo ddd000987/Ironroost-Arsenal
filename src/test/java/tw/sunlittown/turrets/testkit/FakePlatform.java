@@ -734,7 +734,43 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     }
     /** Test helper: an ammo item without texts. */
     public ItemStack ammo(tw.sunlittown.ironroost.ammo.AmmoItem a, int amount) { return ammo(a, amount, null, List.of()); }
-    public int maxStack(String material) { return material.endsWith("_SWORD") ? 1 : material.equals("ENDER_PEARL") ? 16 : 64; }
+    // Ammo bags: their items by player and slot (with a Stack in the inventory too), and what each item holds
+    private final Map<UUID, Map<Integer, ItemStack>> bagSlots = new HashMap<>();
+    public final Map<ItemStack, Bag> bags = new IdentityHashMap<>();
+    /** The stand-ins in each bag's bundle. */
+    public final Map<ItemStack, Integer> barLengths = new IdentityHashMap<>();
+    public final java.util.Set<ItemStack> standIns = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+    /** What a creative client put into a bundle. */
+    public final Map<ItemStack, List<ItemStack>> inBundles = new IdentityHashMap<>();
+
+    public Bag bag(ItemStack item) { return item == null ? null : bags.get(item); }
+
+    public ItemStack bag(ItemStack old, tw.sunlittown.ironroost.ammo.AmmoItem kind, Map<String, Integer> holds,
+                         ItemStack shown, Component name, List<Component> lore) {
+        ItemStack item = ammo(kind, 1, name, lore);
+        bags.put(item, new Bag(kind.id(), holds));
+        standIns.add(shown);
+        barLengths.put(item, shown == null ? 0 : shown.getAmount());
+        return item;
+    }
+
+    public List<ItemStack> inBundle(ItemStack bundle) { return inBundles.getOrDefault(bundle, List.of()); }
+
+    public boolean isStandIn(ItemStack item) { return item != null && standIns.contains(item); }
+
+    public Stack describe(ItemStack item) { return item == null ? null : madeItems.get(item); }
+
+    public ItemStack item(Player p, int slot) {
+        ItemStack item = bagSlots.getOrDefault(p.getUniqueId(), Map.of()).get(slot);
+        return item != null && madeItems.get(item) == inv(p).get(slot) ? item : null;
+    }
+
+    public void setItem(Player p, int slot, ItemStack item) {
+        bagSlots.computeIfAbsent(p.getUniqueId(), k -> new HashMap<>()).put(slot, item);
+        inv(p).put(slot, madeItems.get(item));
+    }
+
+    public int maxStack(String material) { return material.endsWith("BUNDLE") ? 1 : material.endsWith("_SWORD") ? 1 : material.equals("ENDER_PEARL") ? 16 : 64; }
     public boolean isItem(String material) { return material != null && material.matches("[A-Z_]+") && !material.equals("AIR") && !material.equals("NOT_AN_ITEM"); }
     public Component materialName(String material) { return Component.text(material.toLowerCase(java.util.Locale.ROOT)); }
 

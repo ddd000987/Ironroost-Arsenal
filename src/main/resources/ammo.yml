@@ -110,3 +110,42 @@ infinite-box:
   material: ENDER_CHEST
   item-model: ""
   glow: true
+
+# Ammo bags: items that hold several kinds of ammo. A player's guns reload from the bags they carry (main inventory or
+# off hand), loose ammo first; turrets and drones don't. They are used like a bundle: click ammo onto the bag, or the
+# bag onto ammo; a right click takes a stack out.
+ammo-bags:
+  # Room one item of each kind takes up. 0, or a kind that isn't listed = it doesn't go in
+  space:
+    pistol-round: 1
+    rifle-round: 2
+    shotgun-shell: 4
+    light-shell: 10
+    heavy-shell: 0
+    rocket: 40
+    energy-cell: 4
+  # The bags. The code is what /ir give <player> ammo takes. Add more of them here with a code of their own; one without
+  # a display-name is called ammo-items.<code>.name in the language files
+  #   capacity  room in the bag
+  #   material  the bundle it is: BUNDLE or a coloured one such as GREEN_BUNDLE. Use another one for each bag
+  # item-model, glow, display-name, lore and shop are as for the ammo kinds above (to stop selling one: enabled: false
+  # in its shop:)
+  types:
+    ammo-bag:
+      capacity: 640
+      material: BUNDLE
+      item-model: ""
+      glow: false
+      shop:
+        amount: 1
+        cost:
+          money: 500
+    ammo-crate:
+      capacity: 1920
+      material: GREEN_BUNDLE
+      item-model: ""
+      glow: false
+      shop:
+        amount: 1
+        cost:
+          money: 1500

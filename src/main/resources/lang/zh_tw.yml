@@ -588,6 +588,18 @@ menu:
           - "<white>發數：<yellow><rounds>"
           - "<white>適用武器：<yellow><guns>"
           - "<white>價格："
+      bag:
+        name: "<amount> × <ammo>"
+        lore:
+          - "<white>容量：<yellow><capacity>"
+          - "<white>帶在身上，武器會直接用裡面的彈藥換彈。"
+          - "<yellow>點擊購買。<white>價格："
+      bag-denied:
+        name: "<amount> × <ammo>"
+        lore:
+          - "<white>容量：<yellow><capacity>"
+          - "<white>帶在身上，武器會直接用裡面的彈藥換彈。"
+          - "<white>價格："
       none:
         name: "<white>沒有販售的彈藥"
         lore: []
@@ -1531,6 +1543,27 @@ ammo-items:
     lore:
       - "<white>放進彈藥槽：那座砲塔或無人機彈藥用不完。"
       - "<white>放在背包：你的武器換彈不消耗彈藥。"
+  ammo-bag:
+    name: "<aqua>彈藥袋"
+    lore:
+      - "<white>帶在身上，武器會直接用裡面的彈藥換彈。"
+      - "<white>拿彈藥點它就能放入，<yellow>右鍵</yellow>拿出一疊。"
+  ammo-crate:
+    name: "<aqua>彈藥箱"
+    lore:
+      - "<white>帶在身上，武器會直接用裡面的彈藥換彈。"
+      - "<white>拿彈藥點它就能放入，<yellow>右鍵</yellow>拿出一疊。"
+
+# 彈藥袋上除了名稱和說明以外的文字
+ammo-bag:
+  amount: "<white>（<yellow><used></yellow>/<capacity>）"
+  empty:
+    - ""
+    - "<white>空的"
+  holds:
+    - ""
+    - "<white>裡面有："
+  kind: "<white>- <ammo><white>：<yellow><amount></yellow> 發"
 
 drone-types:
   machine_gun:

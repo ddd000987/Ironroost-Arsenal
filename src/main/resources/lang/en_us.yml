@@ -589,6 +589,18 @@ menu:
           - "<white>Shots: <yellow><rounds>"
           - "<white>Weapons: <yellow><guns>"
           - "<white>Price:"
+      bag:
+        name: "<amount> × <ammo>"
+        lore:
+          - "<white>Capacity: <yellow><capacity>"
+          - "<white>Carry it and your weapons reload from it."
+          - "<yellow>Click to buy. <white>Price:"
+      bag-denied:
+        name: "<amount> × <ammo>"
+        lore:
+          - "<white>Capacity: <yellow><capacity>"
+          - "<white>Carry it and your weapons reload from it."
+          - "<white>Price:"
       none:
         name: "<white>No ammo for sale"
         lore: []
@@ -1535,6 +1547,27 @@ ammo-items:
     lore:
       - "<white>In an ammo bay: that turret or drone never runs out."
       - "<white>In your inventory: your weapons reload without ammo."
+  ammo-bag:
+    name: "<aqua>Ammo Bag"
+    lore:
+      - "<white>Your weapons reload from it while you carry it."
+      - "<white>Click ammo onto it to put it in, <yellow>right-click</yellow> to take a stack out."
+  ammo-crate:
+    name: "<aqua>Ammo Crate"
+    lore:
+      - "<white>Your weapons reload from it while you carry it."
+      - "<white>Click ammo onto it to put it in, <yellow>right-click</yellow> to take a stack out."
+
+# What stands on an ammo bag besides its name and description
+ammo-bag:
+  amount: " <white>(<yellow><used></yellow>/<capacity>)"
+  empty:
+    - ""
+    - "<white>Empty"
+  holds:
+    - ""
+    - "<white>Holds:"
+  kind: "<white>- <ammo><white>: <yellow><amount>"
 
 drone-types:
   machine_gun:

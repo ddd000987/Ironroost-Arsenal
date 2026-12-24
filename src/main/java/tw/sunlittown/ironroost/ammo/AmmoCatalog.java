@@ -53,14 +53,16 @@ public final class AmmoCatalog {
 
     private final Map<String, AmmoItem> items;
     private final AmmoItem box;
+    private final AmmoBags bags;
 
     public AmmoCatalog(Map<String, AmmoItem> items) {
-        this(items, defaultBox());
+        this(items, defaultBox(), AmmoBags.NONE);
     }
 
-    private AmmoCatalog(Map<String, AmmoItem> items, AmmoItem box) {
+    private AmmoCatalog(Map<String, AmmoItem> items, AmmoItem box, AmmoBags bags) {
         this.items = Collections.unmodifiableMap(new LinkedHashMap<>(items));
         this.box = box;
+        this.bags = bags;
     }
 
     private static AmmoItem defaultBox() {
@@ -72,9 +74,23 @@ public final class AmmoCatalog {
         return box;
     }
 
-    /** A kind, or the infinite ammo box: what can be given, sold and taken out as an item. Null for any other code. */
+    /** The bags players carry ammo in. */
+    public AmmoBags bags() {
+        return bags;
+    }
+
+    /** A kind, the infinite ammo box or a bag: what can be given and sold as an item. Null for any other code. */
     public AmmoItem sellable(String id) {
-        return BOX_ID.equals(id) ? box : get(id);
+        AmmoBag bag = bags.get(id);
+        return BOX_ID.equals(id) ? box : bag != null ? bag.item() : get(id);
+    }
+
+    /** The codes {@link #sellable} knows. */
+    public List<String> sellableCodes() {
+        List<String> out = new ArrayList<>(items.keySet());
+        out.add(BOX_ID);
+        out.addAll(bags.types().keySet());
+        return out;
     }
 
     /** Every kind, in file order. */
@@ -106,7 +122,7 @@ public final class AmmoCatalog {
         if (is == null) {
             ConfigProblems.error(problems, ConfigProblems.format(FILE, "items", null,
                     "is missing; list the ammo kinds there (or delete ammo.yml to get the bundled one back)"));
-            return new AmmoCatalog(items, readBox(root, isItem, problems));
+            return new AmmoCatalog(items, readBox(root, isItem, problems), AmmoBags.read(root, items, isItem, problems));
         }
         for (String rawId : is.getKeys(false)) {
             String id = rawId.toLowerCase(Locale.ROOT);
@@ -160,7 +176,7 @@ public final class AmmoCatalog {
                 items.remove(i.id());
             }
         }
-        return new AmmoCatalog(items, readBox(root, isItem, problems));
+        return new AmmoCatalog(items, readBox(root, isItem, problems), AmmoBags.read(root, items, isItem, problems));
     }
 
     /** The {@code infinite-box:} section; anything wrong or unset keeps the built-in look. */

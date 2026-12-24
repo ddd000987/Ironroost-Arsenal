@@ -18,6 +18,8 @@ public enum InventoryArt {
     ROCKET("ammo/rocket", "firework_rocket"),
     CELL("ammo/energy-cell", "prismarine_crystals"),
     BOX("ammo/infinite-box", "ender_chest"),
+    BAG("ammo/ammo-bag", "bundle"),
+    CRATE("ammo/ammo-crate", "green_bundle"),
     RAPID("turret/rapid", "chiseled_tuff_bricks"),
     MACHINE("turret/machine_gun", "chiseled_deepslate"),
     HEALING("turret/healing", "sea_lantern"),
@@ -46,7 +48,23 @@ public enum InventoryArt {
             return """
                     {"type":"minecraft:special","base":"minecraft:item/ender_chest","model":{"type":"minecraft:chest","texture":"minecraft:ender"}}""";
         }
+        if (this == BAG || this == CRATE) {
+            return bundle(material);
+        }
         return ItemDefinitions.plain((id.startsWith("turret/") ? "minecraft:block/" : "minecraft:item/") + material);
+    }
+
+    /** A bundle opens in the inventory to show the chosen stack, so its vanilla look is more than one model. */
+    private static String bundle(String material) {
+        return """
+                {"type":"minecraft:select","property":"minecraft:display_context","cases":[{"when":"gui","model":\
+                {"type":"minecraft:condition","property":"minecraft:bundle/has_selected_item",\
+                "on_true":{"type":"minecraft:composite","models":[\
+                {"type":"minecraft:model","model":"minecraft:item/%1$s_open_back"},\
+                {"type":"minecraft:bundle/selected_item"},\
+                {"type":"minecraft:model","model":"minecraft:item/%1$s_open_front"}]},\
+                "on_false":{"type":"minecraft:model","model":"minecraft:item/%1$s"}}}],\
+                "fallback":{"type":"minecraft:model","model":"minecraft:item/%1$s"}}""".formatted(material);
     }
 
     public static boolean apply(ItemMeta meta, ModelMode mode, String id, Material material) {

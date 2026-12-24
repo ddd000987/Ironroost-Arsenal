@@ -24,7 +24,7 @@ LANG = {ART + "lang/" + code + ".json" for code in ("en_us", "zh_tw")}
 CREDIT = "Original work made for Ironroost"
 GUNS = "pistol revolver smg rifle marksman-rifle shotgun sniper lmg rocket-launcher".split()
 TOOLS = "grenade flashbang cluster-grenade airstrike stim".split()
-AMMO = "pistol-round rifle-round shotgun-shell light-shell heavy-shell rocket energy-cell infinite-box".split()
+AMMO = "pistol-round rifle-round shotgun-shell light-shell heavy-shell rocket energy-cell infinite-box ammo-bag ammo-crate".split()
 TOWERS = "rapid machine_gun siege slowness healing".split()
 DRONES = "machine_gun laser healing mortar faf_missile shield_generator".split()
 FILES = {}
@@ -80,7 +80,7 @@ INK, STEEL, EDGE, BRONZE, GOLD, SUN, OAK, WRAP, DEEP, GEM, LIT, STAR, IVORY, VEL
 COLORS = dict(zip(GUNS + TOOLS + AMMO, (
     "c46aff f69040 40eeca 995aff 60d5ff ff9b3b 54bdff b251fa ff4a27 "
     "ff5726 ffe681 e76cff ffab41 46ea93 "
-    "c46aff 7964ff ff9b3b ff7040 ff3926 ff5627 4df2ff c969ff").split(), strict=True))
+    "c46aff 7964ff ff9b3b ff7040 ff3926 ff5627 4df2ff c969ff 40eeca ff8a3d").split(), strict=True))
 TINT = dict(zip(TOWERS, "ff653b a570ff ff401d 5ce5ff 48f189".split()))
 SPIRIT = dict(zip(DRONES, "55f2c1 50ceff 53fa91 ff641b b464ff ffd75c".split()))
 
@@ -441,6 +441,43 @@ def accessory(name):
             b(s*3.36,.3,0,.68,5.8,5.57,GOLD)
             m.ring(-2.76,1.13,.42,LIT,x=s*1.31)
             b(0,2.7*s,0,8.52,.53,5.56,BRONZE)
+    elif name=="ammo-bag":
+        # A velvet rune pouch: gathered neck, golden cord and crystals peeping out.
+        for y,w,h,d in [(-5.6,6.6,1,4.6),(-4,9,2.3,6),(-1.6,9.8,2.6,6.4),(.6,8.4,1.8,5.6),(2,6.6,1.1,4.6)]:
+            b(0,y,0,w,h,d,VELVET)
+            b(0,y,0,d*.78,h*.94,d*.78,VELVET,"y",45)
+        b(0,2.9,0,7,.9,5,GOLD)
+        for x in (-3,-1,1,3):
+            for z in (-2.5,2.5):
+                b(x,3.9,z,1.8,1.5,.75,VELVET,"z",-22.5 if x>0 else 22.5)
+        for x in (-3.8,3.8):
+            b(x,3.8,0,.75,1.5,4.4,VELVET)
+        for s in (-1,1):
+            b(s*1.2,1,-3.55,.55,3,.45,SUN,"z",s*22.5)
+            b(s*2,-.55,-3.75,1,1,.8,GOLD,"z",45)
+        b(0,-2.9,-3.6,4,4,.35,GOLD,"z",45)
+        b(0,-2.9,-3.85,3.3,3.3,.35,SIGIL,"z",45)
+        for x,y,z,r in [(-2.2,5.1,0,1.6),(.2,6.3,.4,2.1),(2.4,4.8,-.3,1.45)]:
+            m.jewel(x,y,z,r,"y")
+    elif name=="ammo-crate":
+        # An open oak coffer bound in gold, its lid stood up behind rows of crystals.
+        b(0,-2.6,0,11,7,8,OAK)
+        for s in (-1,1):
+            for z in (-4,4):
+                b(s*5.5,-2.6,z,1.4,7.6,1.4,GOLD)
+                b(s*5.5,1.4,z,1.7,.8,1.7,SUN)
+            b(0,.6,s*4.05,11.2,1.3,.7,BRONZE)
+            b(0,-5.8,s*4.05,11.2,1,.7,BRONZE)
+        b(0,1.05,0,10,.4,7,INK)
+        b(0,4.6,5,11.6,7.4,1.2,OAK,"x",22.5)
+        b(0,4.6,4.3,9,5.2,.5,VELVET,"x",22.5)
+        b(0,8.1,6.45,12,1.1,1.5,GOLD,"x",22.5)
+        for x in (-3.2,0,3.2):
+            for z,r in ((1.5,2.1),(-1.8,1.6)):
+                m.jewel(x,1.2+r,z,r,"y")
+        b(0,-2.6,-4.2,4.2,4.2,.35,GOLD,"z",45)
+        b(0,-2.6,-4.45,3.5,3.5,.35,SIGIL,"z",45)
+        b(0,-2.6,-4.68,1.1,1.1,.3,LIT,"z",45)
     elif name in ("light-shell","heavy-shell"):
         r=4.6 if name=="heavy-shell" else 3.3
         b(0,0,0,r,r,r,STEEL,"z",45)
@@ -684,6 +721,10 @@ energy-cell|Pure Mana Core|Powers Frost Spires, Star Eyes and Grove Wisps.|Also 
 純淨魔力核心|供永霜尖塔、星瞳使魔與森靈使魔使用。|也能為聖盾使魔供能。
 infinite-box|Everfull Coffer|In an ammo bay, grants a tower or familiar endless ammo.|Carry it to reload your weapons without spending ammo.
 無盡魔匣|置入彈藥槽，法塔或使魔的彈藥便取之不盡。|隨身攜帶時，武器裝填不消耗彈藥。
+ammo-bag|Rune Pouch|While you carry it, your weapons reload from within.|Tuck ammo in as into a bundle; right-click draws out a stack.
+符文囊|隨身攜帶時，武器直接取用囊中彈藥裝填。|如束口袋般放入彈藥，右鍵取出一組。
+ammo-crate|Rune Coffer|While you carry it, your weapons reload from within.|Tuck ammo in as into a bundle; right-click draws out a stack.
+符文寶匣|隨身攜帶時，武器直接取用匣中彈藥裝填。|如束口袋般放入彈藥，右鍵取出一組。
 """,
 "turret-types": """
 rapid|Twinflare Spire|Twin foci launch explosive Burst Runes.|Small blasts leave blocks intact.|repelling repeated waves

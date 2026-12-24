@@ -25,6 +25,8 @@ None added.
 | `assets/ironroost/items/drone/machine_gun.json` | editions.py / model bindings |
 | `assets/ironroost/items/drone/mortar.json` | editions.py / model bindings |
 | `assets/ironroost/items/drone/shield_generator.json` | editions.py / model bindings |
+| `assets/ironroost/items/gear/ammo/ammo-bag.json` | editions.py / model bindings |
+| `assets/ironroost/items/gear/ammo/ammo-crate.json` | editions.py / model bindings |
 | `assets/ironroost/items/gear/ammo/energy-cell.json` | editions.py / model bindings |
 | `assets/ironroost/items/gear/ammo/heavy-shell.json` | editions.py / model bindings |
 | `assets/ironroost/items/gear/ammo/infinite-box.json` | editions.py / model bindings |
@@ -255,6 +257,8 @@ None added.
 | `assets/ironroost/textures/item/turret/rapid.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/turret/siege.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/turret/slowness.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost_gear/models/item/ammo/ammo-bag.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost_gear/models/item/ammo/ammo-crate.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/ammo/energy-cell.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/ammo/heavy-shell.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/ammo/infinite-box.json` | editions.py / original geometry and pixel art |
@@ -269,6 +273,8 @@ None added.
 | `assets/ironroost_gear/models/item/turret/rapid.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/turret/siege.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/turret/slowness.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost_gear/textures/item/ammo/ammo-bag.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost_gear/textures/item/ammo/ammo-crate.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/ammo/energy-cell.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/ammo/heavy-shell.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/ammo/infinite-box.png` | editions.py / original geometry and pixel art |

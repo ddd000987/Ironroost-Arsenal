@@ -15,9 +15,9 @@ GUNS = "pistol revolver smg rifle shotgun lmg marksman-rifle sniper rocket-launc
 TOOLS = "grenade cluster-grenade flashbang airstrike stim".split()
 TOWERS = "rapid machine_gun siege healing slowness".split()
 DRONES = "machine_gun laser healing faf_missile mortar shield_generator".split()
-AMMO = "pistol-round rifle-round shotgun-shell light-shell heavy-shell rocket energy-cell infinite-box".split()
+AMMO = "pistol-round rifle-round shotgun-shell light-shell heavy-shell rocket energy-cell infinite-box ammo-bag ammo-crate".split()
 ACCENTS = dict(zip(GUNS + TOOLS, "3dfaff ff764b 77ff94 35d7ff f76aff ffbc42 4affce b882ff ff547d ff683d ffb93a ffef88 ff4674 5affaf".split()))
-ACCENTS.update(zip(AMMO, "3dfaff 35adff f76aff ffba3d ff6339 ff547d 62ffbb c175ff".split()))
+ACCENTS.update(zip(AMMO, "3dfaff 35adff f76aff ffba3d ff6339 ff547d 62ffbb c175ff 45ffd0 ffd23d".split()))
 ACCENTS.update(zip(TOWERS + DRONES, "ffb33b ff7044 ff414e 4cffaf 52a4ff ff7044 00f6fb 4cffaf ffad32 e678ff 5c99ff".split()))
 DARK, RUBBER, STEEL, EDGE, BODY, PLATE, TRIM, LIGHT, SIGNAL, WHITE, RED, BRASS, SCREEN, GLOW, VENT, BOLT = range(16)
 CREDIT = "Original Ironroost artwork / see CREDITS.md"
@@ -43,7 +43,10 @@ def atlas(item, size):
         colors = "090c23 171e42 304372 7085bd 94b4d8 d9f5ff 5967ab f8ffff".split()
     else:
         paint = ["605f48 908965", "735944 b08d63", "44554b 79836a", "4b5961 84949a"]
-        scheme = (GUNS + TOOLS + TOWERS + DRONES + AMMO + ["controller"]).index(item) % 4
+        # The carriers pick their own cloth and paint and leave everybody else's place in the list alone.
+        scheme = {"ammo-bag": 1, "ammo-crate": 0}.get(item)
+        if scheme is None:
+            scheme = (GUNS + TOOLS + TOWERS + DRONES + AMMO[:8] + ["controller"]).index(item) % 4
         colors = ("11161a 24292c 414c52 8d9ba0 " + paint[scheme] + " 363b34 bcc8bc").split()
         if item in GUNS or item == "controller":
             accent = "ffa339"
@@ -411,8 +414,90 @@ def utility(m,n):
                 b(0,-1.53+j*1.58,x,w+.32,1.24,w*.19,[PLATE,BODY,DARK][n])
 
 
+def pouch(m):
+    """A soft drawstring pouch with its ammunition standing out of the open neck."""
+    b=m.box
+    cloth,fold,cord=(STEEL,BODY,SIGNAL) if laser else (BODY,PLATE,LIGHT)
+    for y,w,h,d in [(-6,7.6,1,4.6),(-4.4,10,2.2,6),(-1.9,11,2.8,6.6),(.4,9.8,1.8,5.8),(1.9,8,1.2,4.8)]:
+        b(0,y,0,w,h,d,cloth)
+        b(0,y,0,d*.78,h*.94,d*.78,cloth,"y",45)
+    # Drawstring, knot, hanging ends and the gathered rim.
+    b(0,2.9,0,8.4,.9,5.2,cord)
+    for x in (-3.6,-1.2,1.2,3.6):
+        for z in (-2.7,2.7):
+            b(x,4.1 if abs(x)>2 else 3.8,z,2.1,1.5,.8,fold,"z",-22.5 if x>0 else 22.5)
+    for x in (-4.4,4.4):
+        b(x,3.9,0,.8,1.5,4.8,fold)
+    b(0,2.7,-3.2,1.6,1.4,.8,cord)
+    for s in (-1,1):
+        b(s*1.25,1,-3.75,.7,3,.45,cord,"z",s*22.5)
+        b(s*5,-3.6,0,.8,3.6,4.6,fold,"z",s*22.5)
+    b(0,-3.1,-3.75,5,3.6,.5,fold)
+    if laser:
+        b(0,-3.1,-4.15,1.9,1.9,.3,GLOW,"z",45)
+        for x,h,z in [(-2.7,5.2,0),(0,6.8,.5),(2.7,4.4,-.3)]:
+            b(x,3.6+h/2,z,1.9,h,1.9,SIGNAL,"y",45)
+            b(x,3.9+h/2,z,1,h,1,GLOW)
+            b(x,4.6,z,2.3,.8,2.3,PLATE,"y",45)
+    else:
+        for x in (-.95,.95):
+            b(x,-3.45,-4.15,1.1,1.8,.3,BRASS)
+            b(x,-2.15,-4.15,.7,.8,.3,RED)
+        for x,y,z,w,case,tip in [(-2.9,5.3,-.2,1.9,BRASS,EDGE),(-.3,6.3,.5,1.9,BRASS,BRASS),(2.7,5,-.3,2.2,RED,BRASS)]:
+            b(x,y,z,w,3.6,w,case)
+            if case==RED:
+                b(x,y+2,z,w+.2,.6,w+.2,tip)
+            else:
+                b(x,y+2.3,z,w*.76,1.2,w*.76,tip)
+                b(x,y+3.3,z,w*.42,.9,w*.42,tip)
+
+
+def crate(m):
+    """An open, reinforced box: lid stood up behind, rows of ammunition inside."""
+    b=m.box
+    paint,band=(BODY,STEEL) if laser else (BODY,TRIM)
+    b(0,-2.6,0,11,7,8,paint)
+    for s in (-1,1):
+        for z in (-4,4):
+            b(s*5.5,-2.6,z,1.5,7.6,1.5,band)
+            b(s*5.5,1.4,z,1.6,.7,1.6,EDGE)
+        b(s*5.85,-2,0,.7,1.2,4.2,EDGE)
+        b(0,.6,s*4.05,11.2,1.3,.7,PLATE)
+        b(0,-5.8,s*4.05,11.2,1,.7,band)
+    b(0,1.05,0,10,.4,7,DARK)
+    # Open lid.
+    b(0,4.6,5,11.6,7.4,1.2,paint,"x",22.5)
+    b(0,4.6,4.3,9,5,.5,DARK,"x",22.5)
+    b(0,8.1,6.45,12,1.1,1.5,band,"x",22.5)
+    if laser:
+        for x in (-3.3,0,3.3):
+            for z,h in ((1.8,4.2),(-1.7,3.2)):
+                b(x,1+h/2,z,2.1,h,2.1,SIGNAL,"y",45)
+                b(x,1.3+h/2,z,1.1,h,1.1,GLOW)
+                b(x,1.6,z,2.5,.9,2.5,PLATE,"y",45)
+        b(0,-2.6,-4.2,6.6,3,.4,DARK)
+        for x in (-2,0,2):
+            b(x,-2.6,-4.5,1.1,2,.3,GLOW)
+    else:
+        for x in (-3.3,-1.1,1.1,3.3):
+            for z in (-1.9,1.3):
+                b(x,2.4,z,1.6,2.8,1.6,BRASS)
+                b(x,4.3,z,1.15,1.1,1.15,RED if z>0 else EDGE)
+                b(x,5.15,z,.65,.7,.65,RED if z>0 else EDGE)
+        for x in (-2.4,0,2.4):
+            b(x,-3.2,-4.15,1.3,2.4,.35,LIGHT)
+            b(x,-1.5,-4.15,.8,1.1,.35,LIGHT)
+            b(x,-4,-4.3,1.4,.45,.25,DARK)
+
+
 def supply(m,n):
     b=m.box
+    if n==8:
+        pouch(m)
+        return
+    if n==9:
+        crate(m)
+        return
     if n==7:
         b(0,0,0,12,8,8,STEEL if laser else BODY)
         for s in (-1,1):
@@ -691,7 +776,7 @@ def models():
     for n,name in enumerate(AMMO):
         m=Mesh()
         supply(m,n)
-        m.save("ammo",name,hand_pose(.94 if n in (5,7) else 1.09,tool=True))
+        m.save("ammo",name,hand_pose(.94 if n in (5,7,9) else 1.09,tool=True))
     m=Mesh()
     controller(m)
     m.save("kit","controller",hand_pose(1,tool=True))

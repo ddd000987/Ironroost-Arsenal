@@ -209,11 +209,9 @@ public final class GunCommand {
         guns.repair().tell(p, guns.repair().repairInHand(p));
     }
 
-    /** Everything {@code /ir gun ammo} can give: the ammo kinds and the infinite ammo box. */
+    /** Everything {@code /ir gun ammo} can give: the ammo kinds, the infinite ammo box and the ammo bags. */
     private java.util.List<String> ammoCodes() {
-        var codes = new java.util.ArrayList<>(guns.turrets().ammo().catalog().items().keySet());
-        codes.add(tw.sunlittown.ironroost.ammo.AmmoCatalog.BOX_ID);
-        return codes;
+        return guns.turrets().ammo().catalog().sellableCodes();
     }
 
     /** {@code /ir gun ammo <player> <ammo> [amount]}: gives ammo items (G06; the same items turrets and drones take). */

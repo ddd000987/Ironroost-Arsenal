@@ -1,5 +1,6 @@
 package tw.sunlittown.turrets.platform;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
@@ -68,6 +69,8 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
     private final JavaPlugin plugin;
     private final NamespacedKey typeKey;
     private final NamespacedKey ammoKey;
+    private final NamespacedKey bagKey;
+    private final NamespacedKey standInKey;
     private final NamespacedKey levelKey;
     private final NamespacedKey usedKey;
     /** Every display entity of the placed turrets: the floating texts here, heads and bases in the visuals. */
@@ -105,6 +108,8 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
         this.plugin = plugin;
         this.typeKey = new NamespacedKey(plugin, TURRET_TYPE_KEY);
         this.ammoKey = new NamespacedKey(plugin, AMMO_KEY);
+        this.bagKey = new NamespacedKey(plugin, "ammo_bag");
+        this.standInKey = new NamespacedKey(plugin, "ammo_bag_bar");
         this.levelKey = new NamespacedKey(plugin, TURRET_LEVEL_KEY);
         this.usedKey = new NamespacedKey(plugin, TURRET_USED_KEY);
         this.turretEntities = new TurretEntities(plugin);
@@ -870,7 +875,8 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
         return (slot >= 0 && slot <= 35) || slot == OFF_HAND;
     }
 
-    private Stack describe(ItemStack item) {
+    @Override
+    public Stack describe(ItemStack item) {
         if (item == null || item.isEmpty()) {
             return null;
         }
@@ -1036,6 +1042,83 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
         meta.getPersistentDataContainer().set(ammoKey, PersistentDataType.STRING, a.id());
         item.setItemMeta(meta);
         return item;
+    }
+
+    @Override
+    public Bag bag(ItemStack item) {
+        if (item == null || item.isEmpty() || !item.getType().name().endsWith("BUNDLE")) {
+            return null;
+        }
+        var data = item.getPersistentDataContainer();
+        if (!data.has(bagKey, PersistentDataType.STRING) || !data.has(ammoKey, PersistentDataType.STRING)) {
+            return null;
+        }
+        java.util.Map<String, Integer> holds = new java.util.LinkedHashMap<>();
+        for (String part : data.get(bagKey, PersistentDataType.STRING).split(";")) {
+            int eq = part.indexOf('=');
+            try {
+                int n = eq < 1 ? 0 : Integer.parseInt(part.substring(eq + 1));
+                if (n > 0) {
+                    holds.put(part.substring(0, eq), n);
+                }
+            } catch (NumberFormatException ignored) {
+                // not written by this plugin
+            }
+        }
+        return new Bag(data.get(ammoKey, PersistentDataType.STRING), holds);
+    }
+
+    @Override
+    public ItemStack bag(ItemStack old, tw.sunlittown.ironroost.ammo.AmmoItem kind, java.util.Map<String, Integer> holds,
+                         ItemStack shown, Component name, List<Component> lore) {
+        ItemStack item = old == null ? ammo(kind, 1, name, lore) : old.clone();
+        String text = holds.entrySet().stream().map(e -> e.getKey() + "=" + e.getValue())
+                .collect(java.util.stream.Collectors.joining(";"));
+        item.editMeta(meta -> {
+            meta.displayName(Lang.noItalic(name));
+            meta.lore(lore.stream().map(Lang::noItalic).toList());
+            meta.setMaxStackSize(1);
+            meta.getPersistentDataContainer().set(bagKey, PersistentDataType.STRING, text);
+        });
+        var contents = io.papermc.paper.datacomponent.item.BundleContents.bundleContents();
+        if (shown != null) {
+            shown.editMeta(meta -> {
+                meta.setMaxStackSize(64); // a bundle counts an item by its stack size
+                meta.getPersistentDataContainer().remove(ammoKey);
+                meta.getPersistentDataContainer().set(standInKey, PersistentDataType.BOOLEAN, true);
+            });
+            contents.add(shown);
+        }
+        item.setData(DataComponentTypes.BUNDLE_CONTENTS, contents.build());
+        item.setData(DataComponentTypes.TOOLTIP_DISPLAY, io.papermc.paper.datacomponent.item.TooltipDisplay.tooltipDisplay()
+                .addHiddenComponents(DataComponentTypes.BUNDLE_CONTENTS).build());
+        // the game starts using a bundle in the off hand while a gun fires: it must not slow the player down
+        item.setData(DataComponentTypes.USE_EFFECTS, io.papermc.paper.datacomponent.item.UseEffects.useEffects()
+                .canSprint(true).speedMultiplier(1f).build());
+        return item;
+    }
+
+    @Override
+    public List<ItemStack> inBundle(ItemStack bundle) {
+        var contents = bundle.getData(DataComponentTypes.BUNDLE_CONTENTS);
+        return contents == null ? List.of() : contents.contents().stream().filter(i -> !isStandIn(i)).toList();
+    }
+
+    @Override
+    public boolean isStandIn(ItemStack item) {
+        return item != null && !item.isEmpty() && item.getPersistentDataContainer().has(standInKey);
+    }
+
+    @Override
+    public ItemStack item(Player p, int slot) {
+        return usable(slot) ? p.getInventory().getItem(slot) : null;
+    }
+
+    @Override
+    public void setItem(Player p, int slot, ItemStack item) {
+        if (usable(slot)) {
+            p.getInventory().setItem(slot, item);
+        }
     }
 
     @Override

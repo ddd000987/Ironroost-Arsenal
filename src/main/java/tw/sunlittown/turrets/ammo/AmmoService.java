@@ -90,6 +90,7 @@ public final class AmmoService {
     private final TypeRegistry types;
     private final TurretService service;
     private final Supplier<Lang> lang;
+    private final AmmoBagItems bags;
     private final Map<UUID, Long> lastNotice = new HashMap<>();
     /** Turrets whose owner was told they ran dry; told again only after they could fire again. */
     private final Set<UUID> toldEmpty = new HashSet<>();
@@ -106,7 +107,11 @@ public final class AmmoService {
         this.types = types;
         this.service = service;
         this.lang = lang;
+        this.bags = new AmmoBagItems(this, platform::inventories, lang);
     }
+
+    /** The bags players carry ammo in for their guns. */
+    public AmmoBagItems bags() { return bags; }
 
     public AmmoConfig config() { return config; }
 
@@ -825,7 +830,7 @@ public final class AmmoService {
 
     /** Items in one stack of this: the infinite ammo box never stacks. */
     public int stackSize(AmmoItem a) {
-        return AmmoCatalog.BOX_ID.equals(a.id()) ? 1 : Math.max(1, platform.inventories().maxStack(a.material()));
+        return AmmoCatalog.BOX_ID.equals(a.id()) || catalog.bags().get(a.id()) != null ? 1 : Math.max(1, platform.inventories().maxStack(a.material()));
     }
 
     private void giveItems(Player p, AmmoItem a, long items, BlockPos dropAt) {
@@ -853,15 +858,21 @@ public final class AmmoService {
         if (!a.custom()) {
             return platform.inventories().plain(a.material(), amount);
         }
+        tw.sunlittown.ironroost.ammo.AmmoBag bag = catalog.bags().get(a.id());
+        if (bag != null) {
+            return bags.make(bag);
+        }
         Lang l = lang.get();
         String key = "ammo-items." + a.id();
         boolean ownName = !a.displayName().isBlank();
         net.kyori.adventure.text.Component name = ownName ? Lang.parse(a.displayName())
                 : l.has(key + ".name") ? l.get(key + ".name") : null;
-        List<net.kyori.adventure.text.Component> lore = a.lore() != null
-                ? a.lore().stream().map(Lang::parse).toList()
-                : l.itemList(key + ".lore");
-        return platform.inventories().ammo(a, amount, name, lore);
+        return platform.inventories().ammo(a, amount, name, lore(a, l));
+    }
+
+    /** The description on an ammo item. */
+    List<net.kyori.adventure.text.Component> lore(AmmoItem a, Lang l) {
+        return a.lore() != null ? a.lore().stream().map(Lang::parse).toList() : l.itemList("ammo-items." + a.id() + ".lore");
     }
 
     /** The name players see for an ammo kind. */

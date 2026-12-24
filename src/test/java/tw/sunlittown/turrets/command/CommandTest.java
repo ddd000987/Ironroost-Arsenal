@@ -305,7 +305,7 @@ class CommandTest {
         assertEquals(t.msg("command.no-permission"), bob.lastMessage());
         assertEquals(List.of("arrow", "spectral", "shell", "tnt", "light", "energy", "warhead", "guided", "fuel", "medical",
                         "shield_cell", "phase_cell", "pistol-round", "rifle-round", "shotgun-shell", "sniper-round", "rocket",
-                        "infinite-box"),
+                        "infinite-box", "ammo-bag", "ammo-crate"),
                 cmd.onTabComplete(admin.player, command, "st", new String[]{"giveammo", "Bob", ""}));
     }
 

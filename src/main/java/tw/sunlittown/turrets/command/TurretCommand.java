@@ -191,11 +191,10 @@ public final class TurretCommand implements TabExecutor {
             lang(s).send(s, "command.player-not-found", "player", args[1]);
             return;
         }
-        var items = core.ammo().catalog().items();
         AmmoItem a = core.ammo().catalog().sellable(args[2].toLowerCase(Locale.ROOT));
         if (a == null) {
             lang(s).send(s, "command.unknown-ammo", "ammo", args[2],
-                    "list", String.join(", ", items.keySet()) + ", " + tw.sunlittown.ironroost.ammo.AmmoCatalog.BOX_ID);
+                    "list", String.join(", ", core.ammo().catalog().sellableCodes()));
             return;
         }
         int amount = 1;
@@ -664,8 +663,7 @@ public final class TurretCommand implements TabExecutor {
                 out.add(p.getName());
             }
         } else if (args.length == 3 && args[0].equalsIgnoreCase("giveammo") && s.hasPermission(P + "giveammo")) {
-            out.addAll(core.ammo().catalog().items().keySet());
-            out.add(tw.sunlittown.ironroost.ammo.AmmoCatalog.BOX_ID);
+            out.addAll(core.ammo().catalog().sellableCodes());
         } else if (args.length == 3 && args[0].equalsIgnoreCase("sethealth") && s.hasPermission(P + "sethealth")) {
             out.add("full");
         } else if (args.length == 3 && args[0].equalsIgnoreCase("setlevel") && s.hasPermission(P + "setlevel")) {

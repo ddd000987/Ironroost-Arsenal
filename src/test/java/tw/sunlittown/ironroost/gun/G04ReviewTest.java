@@ -107,7 +107,8 @@ class G04ReviewTest {
             // The unit selectors have special vanilla fallbacks, checked separately by AssetCreditsTest.
             if (List.of("assets/minecraft/items/crossbow.json", "assets/minecraft/items/dispenser.json",
                     "assets/minecraft/items/golden_apple.json", "assets/minecraft/items/blue_ice.json",
-                    "assets/minecraft/items/air.json", "assets/minecraft/items/player_head.json").contains(path)) {
+                    "assets/minecraft/items/air.json", "assets/minecraft/items/player_head.json",
+                    "assets/minecraft/items/bundle.json", "assets/minecraft/items/green_bundle.json").contains(path)) {
                 continue;
             }
             String base = path.substring("assets/minecraft/items/".length(), path.length() - ".json".length());

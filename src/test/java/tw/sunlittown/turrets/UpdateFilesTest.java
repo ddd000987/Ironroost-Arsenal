@@ -56,7 +56,7 @@ class UpdateFilesTest {
             sb.append(line).append('\n');
         }
         oldConfig = sb.toString();
-        assertFalse(oldConfig.contains("  energy-cell:"));
+        assertFalse(oldConfig.contains("\n  energy-cell:"));
         Files.writeString(dir.resolve("ammo.yml"), oldConfig);
 
         TestCore t = new TestCore(dir);

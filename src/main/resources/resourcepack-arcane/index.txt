@@ -6,6 +6,8 @@ assets/ironroost/items/drone/laser.json
 assets/ironroost/items/drone/machine_gun.json
 assets/ironroost/items/drone/mortar.json
 assets/ironroost/items/drone/shield_generator.json
+assets/ironroost/items/gear/ammo/ammo-bag.json
+assets/ironroost/items/gear/ammo/ammo-crate.json
 assets/ironroost/items/gear/ammo/energy-cell.json
 assets/ironroost/items/gear/ammo/heavy-shell.json
 assets/ironroost/items/gear/ammo/infinite-box.json
@@ -236,6 +238,8 @@ assets/ironroost/textures/item/turret/machine_gun.png
 assets/ironroost/textures/item/turret/rapid.png
 assets/ironroost/textures/item/turret/siege.png
 assets/ironroost/textures/item/turret/slowness.png
+assets/ironroost_gear/models/item/ammo/ammo-bag.json
+assets/ironroost_gear/models/item/ammo/ammo-crate.json
 assets/ironroost_gear/models/item/ammo/energy-cell.json
 assets/ironroost_gear/models/item/ammo/heavy-shell.json
 assets/ironroost_gear/models/item/ammo/infinite-box.json
@@ -250,6 +254,8 @@ assets/ironroost_gear/models/item/turret/machine_gun.json
 assets/ironroost_gear/models/item/turret/rapid.json
 assets/ironroost_gear/models/item/turret/siege.json
 assets/ironroost_gear/models/item/turret/slowness.json
+assets/ironroost_gear/textures/item/ammo/ammo-bag.png
+assets/ironroost_gear/textures/item/ammo/ammo-crate.png
 assets/ironroost_gear/textures/item/ammo/energy-cell.png
 assets/ironroost_gear/textures/item/ammo/heavy-shell.png
 assets/ironroost_gear/textures/item/ammo/infinite-box.png

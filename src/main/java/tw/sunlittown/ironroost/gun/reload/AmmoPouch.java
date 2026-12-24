@@ -9,7 +9,7 @@ import tw.sunlittown.ironroost.ammo.AmmoItem;
  */
 public interface AmmoPouch {
 
-    /** How many items of this kind the player carries (main inventory and off hand). */
+    /** How many items of this kind the player carries (main inventory and off hand, ammo bags included). */
     long count(Player p, AmmoItem kind);
 
     /** True if the player carries an infinite ammo box: their guns reload without taking ammo items. */

@@ -325,7 +325,7 @@ public final class GunsCore {
             applyZoom(zoom);
             // prices are read once the reload is accepted: an "ammo:" part needs the ammo kinds now in use (G06)
             repair.apply(repairSection, repairRules, found);
-            shop.load(shopRaw, turrets.upgrades().costKinds(), turrets.ammo().catalog().items(), found);
+            shop.load(shopRaw, turrets.upgrades().costKinds(), turrets.ammo().catalog(), found);
             checkMoney(found);
         };
     }

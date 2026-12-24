@@ -21,6 +21,8 @@ None.
 | `assets/ironroost/items/drone/machine_gun.json` | arcane.py / Ironroost item binding |
 | `assets/ironroost/items/drone/mortar.json` | arcane.py / Ironroost item binding |
 | `assets/ironroost/items/drone/shield_generator.json` | arcane.py / Ironroost item binding |
+| `assets/ironroost/items/gear/ammo/ammo-bag.json` | arcane.py / Ironroost item binding |
+| `assets/ironroost/items/gear/ammo/ammo-crate.json` | arcane.py / Ironroost item binding |
 | `assets/ironroost/items/gear/ammo/energy-cell.json` | arcane.py / Ironroost item binding |
 | `assets/ironroost/items/gear/ammo/heavy-shell.json` | arcane.py / Ironroost item binding |
 | `assets/ironroost/items/gear/ammo/infinite-box.json` | arcane.py / Ironroost item binding |
@@ -251,6 +253,8 @@ None.
 | `assets/ironroost/textures/item/turret/rapid.png` | arcane.py / original pixel art |
 | `assets/ironroost/textures/item/turret/siege.png` | arcane.py / original pixel art |
 | `assets/ironroost/textures/item/turret/slowness.png` | arcane.py / original pixel art |
+| `assets/ironroost_gear/models/item/ammo/ammo-bag.json` | arcane.py / original geometry with Ironroost display anchors |
+| `assets/ironroost_gear/models/item/ammo/ammo-crate.json` | arcane.py / original geometry with Ironroost display anchors |
 | `assets/ironroost_gear/models/item/ammo/energy-cell.json` | arcane.py / original geometry with Ironroost display anchors |
 | `assets/ironroost_gear/models/item/ammo/heavy-shell.json` | arcane.py / original geometry with Ironroost display anchors |
 | `assets/ironroost_gear/models/item/ammo/infinite-box.json` | arcane.py / original geometry with Ironroost display anchors |
@@ -265,6 +269,8 @@ None.
 | `assets/ironroost_gear/models/item/turret/rapid.json` | arcane.py / original geometry with Ironroost display anchors |
 | `assets/ironroost_gear/models/item/turret/siege.json` | arcane.py / original geometry with Ironroost display anchors |
 | `assets/ironroost_gear/models/item/turret/slowness.json` | arcane.py / original geometry with Ironroost display anchors |
+| `assets/ironroost_gear/textures/item/ammo/ammo-bag.png` | arcane.py / original pixel art |
+| `assets/ironroost_gear/textures/item/ammo/ammo-crate.png` | arcane.py / original pixel art |
 | `assets/ironroost_gear/textures/item/ammo/energy-cell.png` | arcane.py / original pixel art |
 | `assets/ironroost_gear/textures/item/ammo/heavy-shell.png` | arcane.py / original pixel art |
 | `assets/ironroost_gear/textures/item/ammo/infinite-box.png` | arcane.py / original pixel art |

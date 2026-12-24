@@ -7,6 +7,7 @@ import tw.sunlittown.ironroost.ammo.AmmoItem;
 import tw.sunlittown.ironroost.ammo.AmmoMatcher;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Reading and changing what is in a player's inventory, for ammo and upgrade costs. Only the main
@@ -58,6 +59,38 @@ public interface PlayerItems {
             return !s.tagged() && material.equals(s.material());
         }
     }
+
+    /** What an ammo bag holds: ammo code -> items, the kind put in last at the end. */
+    record Bag(String id, Map<String, Integer> holds) {
+        public Bag {
+            holds = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(holds));
+        }
+    }
+
+    /** The ammo bag this item is, or null. */
+    Bag bag(ItemStack item);
+
+    /**
+     * An ammo bag with these contents: {@code old} with its look renewed, or a new item when it is null. {@code shown}
+     * (may be null) is put into the bundle for its bar only: it is marked, see {@link #isStandIn}.
+     */
+    ItemStack bag(ItemStack old, AmmoItem kind, Map<String, Integer> holds, ItemStack shown,
+                  net.kyori.adventure.text.Component name, List<net.kyori.adventure.text.Component> lore);
+
+    /** The items lying in a bundle itself, apart from stand-ins (put there by a creative client). */
+    List<ItemStack> inBundle(ItemStack bundle);
+
+    /** True for one of the worthless items that only draw an ammo bag's bar. */
+    boolean isStandIn(ItemStack item);
+
+    /** What an item is, by the rules of {@link #slot}; null for none. */
+    Stack describe(ItemStack item);
+
+    /** The item in slot 0-35 or the off hand, or null. */
+    ItemStack item(Player p, int slot);
+
+    /** Puts an item in slot 0-35 or the off hand. */
+    void setItem(Player p, int slot, ItemStack item);
 
     /** The item in a slot of the player's inventory, or null if it is empty. */
     Stack slot(Player p, int slot);

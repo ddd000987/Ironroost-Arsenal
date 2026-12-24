@@ -190,7 +190,8 @@ public final class GunMenus {
                 }
                 GunShop.Offer offer = e.getValue();
                 GunShop.Answer denied = shop.ammoDenial(viewer, kind.id());
-                String state = denied == null ? null : "denied";
+                var bag = core.turrets().ammo().catalog().bags().get(kind.id());
+                String state = denied == null ? bag == null ? null : "bag" : bag == null ? "denied" : "bag-denied";
                 List<Component> extra = new ArrayList<>(shop.describe(viewer, offer.cost()));
                 if (denied != null) {
                     extra.add(Lang.noItalic(lang().get("gun.shop." + denied.key(), denied.placeholders())));
@@ -201,7 +202,7 @@ public final class GunMenus {
                         .map(t -> !box && t.reload().ammoPerShot() > 1
                                 ? t.id() + " ×" + t.reload().ammoPerShot() : t.id()).toList();
                 ItemStack button = s.icon(spec, state, kind.material(), extra, "ammo", shop.ammoName(kind),
-                        "amount", offer.amount(), "rounds", box
+                        "amount", offer.amount(), "capacity", bag == null ? 0 : bag.capacity(), "rounds", box
                                 ? tw.sunlittown.turrets.config.LocalText.key("ammo.infinite")
                                 : (long) offer.amount() * kind.rounds(),
                         "guns", takenBy.isEmpty() ? "-" : String.join(", ", takenBy));

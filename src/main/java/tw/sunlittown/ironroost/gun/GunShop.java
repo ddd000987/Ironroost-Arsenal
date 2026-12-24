@@ -89,6 +89,14 @@ public final class GunShop {
         if (box != null) {
             a.put(tw.sunlittown.ironroost.ammo.AmmoCatalog.BOX_ID, box);
         }
+        ConfigurationSection bags = ammoFile == null ? null
+                : ammoFile.getConfigurationSection(tw.sunlittown.ironroost.ammo.AmmoBags.SECTION + ".types");
+        for (String id : bags == null ? List.<String>of() : List.copyOf(bags.getKeys(false))) {
+            ConfigurationSection s = bags.getConfigurationSection(id + ".shop");
+            if (s != null) {
+                a.putIfAbsent(id.toLowerCase(java.util.Locale.ROOT), s);
+            }
+        }
         return new Raw(g, a);
     }
 
@@ -96,7 +104,7 @@ public final class GunShop {
      * Turns the shop sections into prices (after the reload was accepted: an {@code ammo:} part of a price needs the
      * new ammo kinds). Problems go to {@code problems}; a gun or kind whose shop section is switched off isn't sold.
      */
-    void load(Raw raw, Map<String, CostKind> kinds, Map<String, AmmoItem> kindsInUse, List<String> problems) {
+    void load(Raw raw, Map<String, CostKind> kinds, tw.sunlittown.ironroost.ammo.AmmoCatalog catalog, List<String> problems) {
         Map<String, Offer> g = new LinkedHashMap<>();
         for (Map.Entry<String, ConfigurationSection> e : raw.guns().entrySet()) {
             Offer o = offer(e.getValue(), kinds, problems, "guns/" + e.getKey() + ".yml shop");
@@ -106,12 +114,10 @@ public final class GunShop {
         }
         Map<String, Offer> a = new LinkedHashMap<>();
         for (Map.Entry<String, ConfigurationSection> e : raw.ammo().entrySet()) {
-            boolean box = tw.sunlittown.ironroost.ammo.AmmoCatalog.BOX_ID.equals(e.getKey());
-            if (!box && !kindsInUse.containsKey(e.getKey())) {
+            if (catalog.sellable(e.getKey()) == null) {
                 continue; // a kind the catalog refused is reported there
             }
-            Offer o = offer(e.getValue(), kinds, problems,
-                    "ammo.yml " + (box ? "" : "items.") + e.getKey() + ".shop");
+            Offer o = offer(e.getValue(), kinds, problems, "ammo.yml " + e.getValue().getCurrentPath());
             if (o != null) {
                 a.put(e.getKey(), o);
             }
