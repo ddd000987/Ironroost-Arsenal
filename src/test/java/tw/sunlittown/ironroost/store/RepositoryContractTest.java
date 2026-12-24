@@ -80,6 +80,33 @@ abstract class RepositoryContractTest {
     }
 
     @Test
+    void aProfileFromBeforeThePackChoiceIsKeptAndTheColumnIsAddedOnce() throws Exception {
+        UUID p = UUID.randomUUID();
+        assertEquals(WriteResult.DONE, units.saveProfile(new ProfileRecord(p, "pvp", null, false, 1), 0));
+        // the column was added, but the start was cut off before the version was recorded
+        db.read(c -> {
+            try (java.sql.Statement st = c.createStatement()) {
+                st.execute("UPDATE " + db.table("profiles") + " SET pack_choice = NULL");
+                return st.executeUpdate("DELETE FROM " + db.table("schema_history") + " WHERE version = 3");
+            }
+        });
+        assertEquals(2, Schema.upgrade(db, "test"));
+        assertEquals(Schema.CURRENT, Schema.version(db));
+        assertEquals(new ProfileRecord(p, "pvp", null, false, List.of(), PackChoice.UNASKED, 1), units.loadProfile(p).orElseThrow());
+    }
+
+    @Test
+    void aProfileKeepsThePackChoice() throws Exception {
+        UUID p = UUID.randomUUID();
+        ProfileRecord on = new ProfileRecord(p, "default", null, false, List.of(), PackChoice.ON, 1);
+        ProfileRecord off = new ProfileRecord(p, "default", null, false, List.of(), PackChoice.OFF, 2);
+        assertEquals(WriteResult.DONE, units.saveProfile(on, 0));
+        assertEquals(on, units.loadProfile(p).orElseThrow());
+        assertEquals(WriteResult.DONE, units.saveProfile(off, 1));
+        assertEquals(off, units.loadProfile(p).orElseThrow());
+    }
+
+    @Test
     void serversStartingTogetherSetUpTheTablesOnce() throws Exception {
         dropTables();
         int n = db.dialect() == Dialect.SQLITE ? 1 : 4; // one SQLite file belongs to one server

@@ -1,23 +1,14 @@
 package tw.sunlittown.ironroost.gun.pack;
 
-import org.bukkit.configuration.ConfigurationSection;
-import tw.sunlittown.ironroost.core.UnitKind;
-import tw.sunlittown.ironroost.weapon.UnitCatalog;
-import tw.sunlittown.ironroost.weapon.UnitTypeDef;
-import tw.sunlittown.ironroost.weapon.WeaponDef;
 import tw.sunlittown.turrets.platform.Visuals;
 import tw.sunlittown.turrets.type.TurretType;
 
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
 
 /**
  * Bundled resource-pack sound mappings for the 9 built-in turret and drone weapons: shoot cues, hit cues, and
- * explosion/blast cues, all paired with rare vanilla fallbacks from {@link PackBuilder#RARE_FALLBACKS} so that
- * {@link PackSettings.SoundMode#BOTH} routes them without requiring any player command while preserving custom admin
- * sound overrides untouched.
+ * explosion/blast cues. A weapon file that names another sound than the bundled one keeps it, for everyone.
  */
 public final class UnitSounds {
 
@@ -54,7 +45,7 @@ public final class UnitSounds {
 
     /**
      * Returns {@code ironroost:unit.<weapon>.shoot} when {@code weaponId} is a bundled weapon and
-     * {@code e.shootSound()} still matches its bundled rare fallback, or {@code null} to leave custom sounds untouched.
+     * {@code e.shootSound()} is still its bundled one, or {@code null} to leave custom sounds untouched.
      */
     public static PackSoundRouter.Cue shootCue(String weaponId, TurretType.Effects e) {
         if (weaponId == null || e == null || e.shootSound() == null || e.shootSound().isBlank()) {
@@ -70,7 +61,7 @@ public final class UnitSounds {
 
     /**
      * Returns {@code ironroost:unit.<weapon>.hit} when {@code weaponId} is a bundled weapon with an audible hit sound
-     * and {@code e.hitSound()} still matches its bundled rare fallback, or {@code null} to leave custom sounds untouched.
+     * and {@code e.hitSound()} is still its bundled one, or {@code null} to leave custom sounds untouched.
      */
     public static PackSoundRouter.Cue hitCue(String weaponId, TurretType.Effects e) {
         if (weaponId == null || e == null || e.hitSound() == null || e.hitSound().isBlank()) {
@@ -86,7 +77,7 @@ public final class UnitSounds {
 
     /**
      * Returns {@code ironroost:unit.<weapon>.hit} when {@code weaponId} is a bundled explosive weapon and
-     * {@code style.sound()} still matches its bundled rare fallback, or {@code null} to leave custom sounds untouched.
+     * {@code style.sound()} is still its bundled one, or {@code null} to leave custom sounds untouched.
      */
     public static PackSoundRouter.Cue blastCue(String weaponId, Visuals.BlastStyle style) {
         if (style == null) {
@@ -106,55 +97,6 @@ public final class UnitSounds {
             return null;
         }
         return new PackSoundRouter.Cue("ironroost:unit." + id + ".hit", volume, 1.0f);
-    }
-
-    /**
-     * Collects every bundled vanilla fallback sound actively used by the loaded weapons, turrets and drones in
-     * {@code catalog}, so {@link GunPackService} silences them in {@code assets/minecraft/sounds.json} under
-     * {@link PackSettings.SoundMode#BOTH}. Custom sound overrides are never collected.
-     */
-    public static Set<String> fallbackSounds(UnitCatalog catalog) {
-        Set<String> out = new TreeSet<>();
-        if (catalog == null) {
-            return out;
-        }
-        for (WeaponDef w : catalog.weapons().values()) {
-            collectFromSection(w.id(), w.behavior(), w.section(), out);
-        }
-        for (UnitKind kind : UnitKind.values()) {
-            for (UnitTypeDef u : catalog.types(kind)) {
-                if (u.weapon() != null) {
-                    collectFromSection(u.weapon().id(), u.weapon().behavior(), u.settings(), out);
-                }
-            }
-        }
-        return out;
-    }
-
-    private static void collectFromSection(String weaponId, String behavior, ConfigurationSection section, Set<String> out) {
-        if (weaponId == null || section == null) {
-            return;
-        }
-        ConfigurationSection fxSec = section.getConfigurationSection("effects");
-        if (fxSec != null) {
-            TurretType.Effects fx = TurretType.Effects.read(fxSec);
-            if (shootCue(weaponId, fx) != null) {
-                out.add(normalize(fx.shootSound()));
-            }
-            if (hitCue(weaponId, fx) != null) {
-                out.add(normalize(fx.hitSound()));
-            }
-        }
-        if (behavior != null && !behavior.isBlank()) {
-            ConfigurationSection beh = section.getConfigurationSection(behavior);
-            ConfigurationSection blast = beh == null ? null : beh.getConfigurationSection("blast");
-            if (blast != null) {
-                String blastSound = blast.getString("sound", "");
-                if (blastCue(weaponId, blastSound, 1.0f) != null) {
-                    out.add(normalize(blastSound));
-                }
-            }
-        }
     }
 
     /** Normalises a sound key to lowercase with explicit {@code minecraft:} namespace when omitted. */

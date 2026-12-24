@@ -12,44 +12,13 @@ import java.util.regex.Pattern;
  * it ({@code model-mode} is read by {@link tw.sunlittown.ironroost.gun.GunSettings}). Wrong values are reported and replaced by the default.
  */
 public record PackSettings(boolean enabled, Delivery delivery, String url, String bind, int port, String publicAddress,
-                           boolean required, int sendDelayTicks, int packFormat, boolean assumeLoaded, SoundMode sounds, String theme) {
+                           boolean required, int sendDelayTicks, int packFormat, boolean assumeLoaded, String theme) {
 
-    public PackSettings(boolean enabled, Delivery delivery, String url, String bind, int port, String publicAddress,
-                        boolean required, int sendDelayTicks, int packFormat, boolean assumeLoaded, SoundMode sounds) {
-        this(enabled, delivery, url, bind, port, publicAddress, required, sendDelayTicks, packFormat, assumeLoaded,
-                sounds, PackStyle.DEFAULT);
-    }
-
-    /**
-     * How the guns' sounds reach players with and without the pack ({@code guns.resource-pack.sounds}).
-     * <ul>
-     * <li>{@code both} (default): every effect that has {@code pack-sounds} plays both its pack sound and its vanilla
-     * sound to everyone. Players without the pack can't hear the pack sound (their game doesn't know it); the pack
-     * silences the vanilla sounds those effects use, so players with the pack hear only the pack sound. Works with every
-     * delivery, {@code none} included, so the server never has to know who has the pack. The vanilla sounds the
-     * bundled guns use for this are rare ones (see {@link PackBuilder#RARE_FALLBACKS}); players with the pack no longer
-     * hear those events anywhere.</li>
-     * <li>{@code per-player}: each player hears one or the other, by what the server knows of their pack (G04R).</li>
-     * </ul>
-     */
-    public enum SoundMode {
-        BOTH, PER_PLAYER;
-
-        static SoundMode of(String s) {
-            String t = s == null ? "" : s.trim().toLowerCase(Locale.ROOT);
-            return switch (t) {
-                case "both" -> BOTH;
-                case "per-player" -> PER_PLAYER;
-                default -> null;
-            };
-        }
-    }
-
-    /** The settings without a sound mode (the G04R ones), with sounds as {@link SoundMode#BOTH}. */
+    /** The settings with the default style. */
     public PackSettings(boolean enabled, Delivery delivery, String url, String bind, int port, String publicAddress,
                         boolean required, int sendDelayTicks, int packFormat, boolean assumeLoaded) {
         this(enabled, delivery, url, bind, port, publicAddress, required, sendDelayTicks, packFormat, assumeLoaded,
-                SoundMode.BOTH);
+                PackStyle.DEFAULT);
     }
 
     public static final String PATH = "guns.resource-pack";
@@ -132,14 +101,8 @@ public record PackSettings(boolean enabled, Delivery delivery, String url, Strin
                     "must be a whole number above 0; " + d.packFormat() + " is used"));
             format = d.packFormat();
         }
-        SoundMode sounds = SoundMode.of(section.getString("sounds", "both"));
-        if (sounds == null) {
-            problems.add(ConfigProblems.format(file, at + "sounds", section.get("sounds"),
-                    "must be both or per-player; both is used"));
-            sounds = SoundMode.BOTH;
-        }
         return new PackSettings(enabled, delivery, url, bind, port, publicAddress, section.getBoolean("required", d.required()),
-                delay, format, section.getBoolean("assume-loaded", d.assumeLoaded()), sounds, theme);
+                delay, format, section.getBoolean("assume-loaded", d.assumeLoaded()), theme);
     }
 
     /** True for a base item id Ironroost-Arsenal can name a definition file after ({@code feather}, {@code iron_hoe} …). */

@@ -789,12 +789,13 @@ menu:
       "on":
         name: "<white>Weapon resource pack: <green>installed"
         lore:
-          - "<white>You see the weapons' models."
+          - "<white>Weapons play the pack's sounds."
+          - "<white>If weapons are silent, you don't have it."
           - "<yellow>Click</yellow> <white>if you don't have it"
       "off":
         name: "<white>Weapon resource pack: <red>not installed"
         lore:
-          - "<white>Weapons look like ordinary items."
+          - "<white>Weapons play vanilla sounds."
           - "<yellow>Click</yellow> <white>if you have it"
       sent:
         name: "<white>Weapon resource pack: <state>"
@@ -1811,7 +1812,6 @@ gun:
     header: "<aqua>Ironroost-Arsenal weapon commands:"
     ammo: "<yellow>/<label> ammo <player> <ammo> [amount]</yellow> <white>give ammo items"
     pack: "<yellow>/<label> pack [status|rebuild]</yellow> <white>the weapons' resource pack: who has it, or build it again"
-    pack-manual: "<yellow>/<label> pack manual <on|off></yellow> <white>tell the server whether you loaded the resource pack locally (this session)"
   list:
     none: "<white>No weapons are set up yet (add files to guns/)."
     header: "<aqua>Weapons (<count>):"
@@ -1880,11 +1880,14 @@ gun:
     fallback: "<white>You're playing without the weapons' resource pack: weapons look like plain items and use vanilla sounds. Everything else works the same."
     switched-off: "<white>The weapons' resource pack is switched off (config.yml guns.resource-pack.enabled)."
     usage: "<red>Use: /<label> pack [status|rebuild]"
-    manual:
-      usage: "<red>Use: /<label> pack manual <on|off>"
-      delivery-not-none: "<red>Manual resource pack mode is only available when the server uses delivery: none."
-      "on": "<green>Manual resource pack mode on for this session: you will hear pack sounds for supported effects."
-      "off": "<white>Manual resource pack mode off for this session: you will hear vanilla fallback sounds."
+    ask:
+      question: "<white>Did you install the weapons' resource pack? <yes> <no> <white>You can change this later in the settings menu."
+      "yes": "<green>[I have it]"
+      "no": "<red>[I don't]"
+    choice:
+      syncing: "<white>Your data is still loading, try again in a moment."
+      "on": "<green>Saved: you have the resource pack, so weapons play its sounds."
+      "off": "<white>Saved: you don't have the resource pack, so weapons play vanilla sounds."
     rebuilt: "<green>Resource pack rebuilt (SHA-1 <sha1>). Sent again to <yellow><count></yellow> player(s)."
     unchanged: "<white>The resource pack is unchanged; nothing was sent again."
     delivery:
@@ -1896,7 +1899,7 @@ gun:
       file: "<white>File: <yellow><file></yellow> (<size> KB, <models> weapon model(s))"
       sha1: "<white>SHA-1: <yellow><sha1>"
       delivery: "<white>Sent by: <yellow><delivery>"
-      none-hint: "<white>Ironroost-Arsenal sends nothing. Put the zip's files into your server pack; set assume-loaded: true if every player has them."
+      none-hint: "<white>Ironroost-Arsenal sends nothing. Give players the zip, or put its files into your server pack; set assume-loaded: true if every player has them."
       url: "<white>Address: <yellow><url></yellow> <white>(upload the file again after every change: the SHA-1 must match)"
       url-mismatch: "<white>Some players failed to load the pack. Check that the file at the address is the current one (same SHA-1)."
       serving: "<white>Serving on port <yellow><port></yellow> at <yellow><address>"

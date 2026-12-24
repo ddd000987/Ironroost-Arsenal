@@ -720,12 +720,13 @@ The optional pack adds models for 14 handheld weapons, five turrets and six dron
 Vorbis effects. Use a vanilla client with the default `custom-model-data` mode. No client mod is required.
 The opt-in `item-model` mode leaves unit heads in their vanilla form and requires the pack for custom gun models.
 
-With `sounds: both` (the default), both gun sounds and turret/drone shoot, hit and blast sounds from the resource
-pack work automatically without any player command: players without the pack hear rare vanilla fallback sounds, which
-the pack silences for players who have it. Custom sound overrides in weapon or unit files are left untouched. For
-merged server packs with `delivery: none`, set `guns.resource-pack.assume-loaded: true` so Ironroost-Arsenal treats everyone
-as having the pack (live ammo bars, and pack sounds under `sounds: per-player`). For automatic delivery, keep
-`required: false` and use `sounds: per-player` to route sounds by the actual download result.
+Each player hears either the pack's sounds or vanilla ones, never both, for guns, turrets and drones alike. The game
+doesn't tell the server which packs a player installed, so with `delivery: none` players say so themselves: they are
+asked once in the chat, the first time they hold a gun, and can change the answer in the settings menu
+(`/ars` → Settings). It is saved in the database, so it is remembered on every server that shares it. If everyone gets the
+pack with your own server pack, set `guns.resource-pack.assume-loaded: true` and nobody is asked. When Ironroost-Arsenal
+sends the pack, it goes by whether the download worked. Models, menu pictures and names always follow the pack by themselves.
+Custom sounds in weapon or unit files are left untouched.
 
 **Styles.** A pack style decides how everything looks, sounds and reads; the weapons work the same in all of them.
 The bundled style, `modern`, is present-day military gear, and you can add your own. The server writes one zip per style,
@@ -752,10 +753,7 @@ without it:
 
 - Players without the pack see each weapon as a different vanilla item (an iron hoe for the assault rifle, a stone hoe
   for the pistol, a fire charge for the grenade and so on), read the neutral names and hear vanilla sounds.
-- Players with the pack see the gun models and hear the pack's gun sounds. With `sounds: both` (the default) both
-  sounds are played and the pack silences the rare vanilla sounds the guns borrow, so each player hears one or the
-  other. Players with the pack stop hearing those few vanilla sounds anywhere (a zombie hitting an iron door, the
-  dragon's fireball, vault shutters, a witch's throw, the wither firing a skull).
+- Players with the pack see the gun models, and hear its sounds once they said they have it.
 
 Other ways to deliver it (`guns.resource-pack` in `config.yml`; `theme` is the style the server sends). A pack the server
 sends lies above the player's own packs, so everyone gets that style:

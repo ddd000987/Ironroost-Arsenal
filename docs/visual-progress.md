@@ -21,15 +21,9 @@
 
 Use the default custom-model-data setting. The opt-in item-model mode preserves its existing promise to leave vanilla definitions alone, so the unit skins remain vanilla there. Equipment and combat rules are shared. No client mod is needed.
 
-With `delivery: none` and the default `sounds: both`, both gun sounds and the 13 bundled turret/drone weapons' shoot,
-hit and blast sounds from the resource pack work automatically without any player command (players without the pack
-hear rare vanilla fallback sounds, which the pack silences for players who have it; custom sound overrides are left
-untouched). For merged server packs with `delivery: none`, set `guns.resource-pack.assume-loaded: true` so Ironroost
-treats everyone as having the pack (live ammo bars, private equip/hit cues, and pack sounds under `sounds: per-player`).
-`/ir gun pack manual on|off` remains available per session for individual players on `delivery: none` servers who want
-private equip and hit cues without `assume-loaded`. For hosted optional delivery prefer `per-player` with `required: false`.
-
-The both mode mute file still affects rare vanilla events globally. An owner override sharing a muted fallback event with a packed gun may be silent on packed clients. A non-muted fallback paired with a pack sound can double up. Use per-player routing for custom sound sets. Keep existing resource pack overrides in mind when checking a deployed server.
+Each player hears the pack's sounds or the vanilla ones, by whether they have the pack. With `delivery: none` they say so
+once in the chat or in the settings menu; `guns.resource-pack.assume-loaded: true` counts everyone who hasn't said.
+Custom sound overrides are left untouched, and the pack never silences a sound of the game itself.
 
 ## Verification
 

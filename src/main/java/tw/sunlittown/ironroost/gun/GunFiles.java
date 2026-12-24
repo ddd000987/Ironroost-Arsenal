@@ -23,8 +23,8 @@ public final class GunFiles {
      * The layout of gun files this version reads.
      * <ul>
      *   <li>1: the first 1.1 test builds (G01 to G04)</li>
-     *   <li>2: G05: each bundled gun has its own vanilla base item, and its vanilla sounds are rare events the resource
-     *       pack can silence ({@code guns.resource-pack.sounds: both}); see {@link #V1_DEFAULTS}</li>
+     *   <li>2: G05: each bundled gun has its own vanilla base item, and its vanilla sounds are other ones;
+     *       see {@link #V1_DEFAULTS}</li>
      *   <li>3: the bundled guns may be fired while sprinting (less accurately, {@code shoot.spread.sprinting}); see
      *       {@link #V2_DEFAULTS}</li>
      * </ul>

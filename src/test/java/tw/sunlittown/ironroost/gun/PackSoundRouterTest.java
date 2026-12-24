@@ -18,12 +18,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/**
- * Unmuted positional and private routing in {@link PackSoundRouter} (P05/P06): vanilla events that cannot be globally
- * silenced never play alongside pack cues to the same listener, and in {@code sounds: both} only confirmed
- * {@code LOADED} listeners receive the enhanced cue.
- */
-class PackSoundRouterUnmutedTest {
+/** {@link PackSoundRouter}: each player hears the pack's sound or the vanilla one, never both. */
+class PackSoundRouterTest {
 
     @TempDir
     Path dir;
@@ -64,9 +60,8 @@ class PackSoundRouterUnmutedTest {
     }
 
     @Test
-    void bothModeUsesOnlyConfirmedLoadedListenersAndNeverPlaysBoth() {
-        GunWorld w = start("delivery: url", "url: " + URL, "send-delay-ticks: 0", "sounds: both");
-        assertTrue(w.guns().pack().bothSounds());
+    void onlyConfirmedLoadedListenersHearThePackAndNobodyHearsBoth() {
+        GunWorld w = start("delivery: url", "url: " + URL, "send-delay-ticks: 0");
         Mocks.TestPlayer loaded = PackWorld.join(w, "Loaded", null);
         Mocks.TestPlayer declined = PackWorld.join(w, "Declined", null);
         Mocks.TestPlayer pending = PackWorld.join(w, "Pending", null);
@@ -78,7 +73,7 @@ class PackSoundRouterUnmutedTest {
 
         Location at = new Location(Mocks.WORLD, 0, 64, 0);
         w.platform.visuals.sounds.clear();
-        w.guns().soundRouter().playUnmuted(at, VANILLA, PACKED);
+        w.guns().soundRouter().play(at, VANILLA, PACKED);
 
         assertEquals(List.of(), w.platform.visuals.sounds, "per-listener delivery must not also play world sound");
         verify(loaded.player).playSound(at, PACKED.name(), PACKED.volume(), PACKED.pitch());
@@ -90,36 +85,21 @@ class PackSoundRouterUnmutedTest {
     }
 
     @Test
-    void bothModeWithDeliveryNonePlaysVanillaWorldSoundEvenWhenAssumeLoadedIsTrue() {
-        GunWorld w = start("delivery: none", "assume-loaded: true", "sounds: both");
-        assertTrue(w.guns().pack().bothSounds());
+    void assumeLoadedUsesPackCue() {
+        GunWorld w = start("delivery: none", "assume-loaded: true");
         Mocks.TestPlayer ann = PackWorld.join(w, "Ann", null);
         Location at = new Location(Mocks.WORLD, 0, 64, 0);
         w.platform.visuals.sounds.clear();
 
-        w.guns().soundRouter().playUnmuted(at, VANILLA, PACKED);
-
-        assertEquals(List.of(VANILLA.name()), w.platform.visuals.sounds);
-        verify(ann.player, never()).playSound(any(Location.class), anyString(), anyFloat(), anyFloat());
-    }
-
-    @Test
-    void perPlayerModeWithDeliveryNoneAndAssumeLoadedUsesPackCue() {
-        GunWorld w = start("delivery: none", "assume-loaded: true", "sounds: per-player");
-        assertFalse(w.guns().pack().bothSounds());
-        Mocks.TestPlayer ann = PackWorld.join(w, "Ann", null);
-        Location at = new Location(Mocks.WORLD, 0, 64, 0);
-        w.platform.visuals.sounds.clear();
-
-        w.guns().soundRouter().playUnmuted(at, VANILLA, PACKED);
+        w.guns().soundRouter().play(at, VANILLA, PACKED);
 
         assertEquals(List.of(), w.platform.visuals.sounds);
         verify(ann.player).playSound(at, PACKED.name(), PACKED.volume(), PACKED.pitch());
     }
 
     @Test
-    void playUnmutedRespectsHearingRange() {
-        GunWorld w = start("delivery: url", "url: " + URL, "send-delay-ticks: 0", "sounds: both");
+    void playRespectsHearingRange() {
+        GunWorld w = start("delivery: url", "url: " + URL, "send-delay-ticks: 0");
         Mocks.TestPlayer near = PackWorld.join(w, "Near", null);
         Mocks.TestPlayer far = PackWorld.join(w, "Far", null);
         when(far.player.getLocation()).thenReturn(new Location(Mocks.WORLD, 50, 64, 0));
@@ -129,15 +109,15 @@ class PackSoundRouterUnmutedTest {
         w.guns().pack().statusChanged(far.player, GunPackService.PACK_ID, Status.SUCCESSFULLY_LOADED);
 
         Location at = new Location(Mocks.WORLD, 0, 64, 0);
-        w.guns().soundRouter().playUnmuted(at, VANILLA, PACKED);
+        w.guns().soundRouter().play(at, VANILLA, PACKED);
 
         verify(near.player).playSound(at, PACKED.name(), PACKED.volume(), PACKED.pitch());
         verify(far.player, never()).playSound(any(Location.class), anyString(), anyFloat(), anyFloat());
     }
 
     @Test
-    void playPrivateRoutesPerListenerInBothMode() {
-        GunWorld w = start("delivery: url", "url: " + URL, "send-delay-ticks: 0", "sounds: both");
+    void playPrivateRoutesPerListener() {
+        GunWorld w = start("delivery: url", "url: " + URL, "send-delay-ticks: 0");
         Mocks.TestPlayer loaded = PackWorld.join(w, "Loaded", null);
         Mocks.TestPlayer declined = PackWorld.join(w, "Declined", null);
         w.tick();

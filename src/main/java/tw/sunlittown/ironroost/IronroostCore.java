@@ -54,6 +54,15 @@ public final class IronroostCore {
             bp.inventoryArt(() -> guns.pack().settings().enabled() ? guns.settings().modelMode() : null);
             bp.damageByObserver(gunHitFeedback::onDamageResult);
         }
+        guns.pack().choices(new tw.sunlittown.ironroost.gun.pack.PackChoices() {
+            public tw.sunlittown.ironroost.store.PackChoice of(java.util.UUID player) {
+                return drones.packChoice(player);
+            }
+
+            public boolean set(java.util.UUID player, tw.sunlittown.ironroost.store.PackChoice choice) {
+                return drones.setPackChoice(player, choice);
+            }
+        });
         guns.friends((owner, other) -> {
             tw.sunlittown.ironroost.drone.PlayerDrones pd = drones.player(owner);
             return pd != null && pd.isFriend(other);

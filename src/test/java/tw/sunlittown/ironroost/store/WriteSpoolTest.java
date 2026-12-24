@@ -119,7 +119,7 @@ abstract class WriteSpoolTest {
         UUID owner = UUID.randomUUID();
         UnitRecord drone = Fixtures.drone(owner, 1);
         ProfileRecord profile = new ProfileRecord(owner, "default", "machine_gun", true,
-                List.of(new UnitRecord.TrustEntry(UUID.randomUUID(), "Friend", "")), 1);
+                List.of(new UnitRecord.TrustEntry(UUID.randomUUID(), "Friend", "")), PackChoice.ON, 1);
         s.close();
         WriteSpool.write(dir, server(), here(), 1, List.of(new PendingWrite.SaveUnit(drone, 0), new PendingWrite.SaveProfile(profile, 0)));
         StorageService again = open();

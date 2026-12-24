@@ -787,12 +787,13 @@ menu:
       "on":
         name: "<white>武器材質包：<green>已安裝"
         lore:
-          - "<white>你會看到武器的模型。"
+          - "<white>武器會播放材質包的音效。"
+          - "<white>聽不到武器的聲音，就改成沒有安裝。"
           - "<yellow>點一下</yellow> <white>改成沒有安裝"
       "off":
         name: "<white>武器材質包：<red>沒有安裝"
         lore:
-          - "<white>武器會顯示成一般物品。"
+          - "<white>武器會播放原版音效。"
           - "<yellow>點一下</yellow> <white>改成已經安裝"
       sent:
         name: "<white>武器材質包：<state>"
@@ -1806,7 +1807,6 @@ gun:
     header: "<aqua>鐵巢-軍備 武器指令："
     ammo: "<yellow>/<label> ammo <玩家> <彈藥> [數量]</yellow> <white>給予彈藥物品"
     pack: "<yellow>/<label> pack [status|rebuild]</yellow> <white>武器資源包：誰有載入，或重新產生"
-    pack-manual: "<yellow>/<label> pack manual <on|off></yellow> <white>告知伺服器你本次連線是否已在本機載入資源包"
   list:
     none: "<white>還沒有設定任何武器（在 guns/ 加檔案）。"
     header: "<aqua>武器（<count> 種）："
@@ -1875,11 +1875,14 @@ gun:
     fallback: "<white>你沒有載入武器資源包：武器會顯示成普通物品、聽到原版音效，其他功能都一樣。"
     switched-off: "<white>武器資源包已關閉（config.yml 的 guns.resource-pack.enabled）。"
     usage: "<red>用法：/<label> pack [status|rebuild]"
-    manual:
-      usage: "<red>用法：/<label> pack manual <on|off>"
-      delivery-not-none: "<red>只有在伺服器的送包方式為 delivery: none 時，才能手動設定資源包狀態。"
-      "on": "<green>已為本次連線開啟手動資源包模式：支援的效果將播放資源包音效。"
-      "off": "<white>已為本次連線關閉手動資源包模式：將播放原版備援音效。"
+    ask:
+      question: "<white>你有安裝武器的材質包嗎？ <yes> <no> <white>之後可以在「設定」選單更改。"
+      "yes": "<green>[有安裝]"
+      "no": "<red>[沒有安裝]"
+    choice:
+      syncing: "<white>你的資料還在載入，請稍後再試一次。"
+      "on": "<green>已記住你有安裝材質包，武器會播放材質包的音效。"
+      "off": "<white>已記住你沒有安裝材質包，武器會播放原版音效。"
     rebuilt: "<green>資源包已重新產生（SHA-1 <sha1>），已重新送給 <yellow><count></yellow> 位玩家。"
     unchanged: "<white>資源包內容沒變，沒有重新送出。"
     delivery:
@@ -1891,7 +1894,7 @@ gun:
       file: "<white>檔案：<yellow><file></yellow>（<size> KB，<models> 個武器模型）"
       sha1: "<white>SHA-1：<yellow><sha1>"
       delivery: "<white>送包方式：<yellow><delivery>"
-      none-hint: "<white>鐵巢-軍備不送包。請把 zip 裡的檔案放進你的伺服器資源包；確定每位玩家都有的話，設定 assume-loaded: true。"
+      none-hint: "<white>鐵巢-軍備不送包。把 zip 給玩家自己安裝，或把裡面的檔案放進你的伺服器資源包；確定每位玩家都有的話，設定 assume-loaded: true。"
       url: "<white>網址：<yellow><url></yellow> <white>（每次更新後都要重新上傳，SHA-1 必須一致）"
       url-mismatch: "<white>有玩家載入失敗。請確認網址上的檔案是目前這一版（SHA-1 相同）。"
       serving: "<white>正在提供下載：連接埠 <yellow><port></yellow>，網址 <yellow><address>"

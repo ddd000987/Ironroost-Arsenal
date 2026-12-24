@@ -17,7 +17,6 @@ import org.junit.jupiter.api.io.TempDir;
 import tw.sunlittown.ironroost.IronroostCore;
 import tw.sunlittown.ironroost.core.UnitKind;
 import tw.sunlittown.ironroost.gun.pack.GunPackService;
-import tw.sunlittown.ironroost.gun.pack.PackBuilder;
 import tw.sunlittown.ironroost.gun.pack.PackSoundRouter;
 import tw.sunlittown.ironroost.gun.pack.UnitSounds;
 import tw.sunlittown.ironroost.weapon.ResolvedStats;
@@ -44,9 +43,8 @@ import static org.mockito.Mockito.*;
 
 /**
  * Bundled turret and drone firing, hit and explosion sound routing through {@link PackSoundRouter#play} in
- * {@link BukkitPlatform} and {@link BukkitVisuals}: works in {@code sounds: both} even under {@code delivery: none}
- * without any player command, preserves custom sound/weapon configurations, and validates all bundled weapons'
- * rare fallbacks and distinct pack clips.
+ * {@link BukkitPlatform} and {@link BukkitVisuals}: preserves custom sound/weapon configurations, and validates all
+ * bundled weapons' distinct pack clips.
  */
 class BukkitPlatformUnitSoundTest {
 
@@ -97,7 +95,7 @@ class BukkitPlatformUnitSoundTest {
     }
 
     @Test
-    void everyBundledWeaponFallbackIsRareHasPackEventWithExistingFileAndUniqueShootClip() throws Exception {
+    void everyBundledWeaponHasPackEventWithExistingFileAndUniqueShootClip() throws Exception {
         JsonObject sounds = JsonParser.parseString(Files.readString(
                 PACK_ROOT.resolve("assets/ironroost/sounds.json"), StandardCharsets.UTF_8)).getAsJsonObject();
         Map<String, String> shootClipOwner = new HashMap<>();
@@ -107,10 +105,6 @@ class BukkitPlatformUnitSoundTest {
             YamlConfiguration cfg = YamlConfiguration.loadConfiguration(yml.toFile());
             TurretType.Effects fx = TurretType.Effects.read(cfg.getConfigurationSection("effects"));
 
-            // Shoot fallback must be in RARE_FALLBACKS
-            String shootFallback = UnitSounds.normalize(fx.shootSound());
-            assertTrue(PackBuilder.RARE_FALLBACKS.contains(shootFallback),
-                    id + " shoot-sound must be in PackBuilder.RARE_FALLBACKS: " + shootFallback);
 
             // Shoot pack event must exist in sounds.json with existing OGG file(s) and unique clip per weapon
             String shootEvent = "unit." + id + ".shoot";
@@ -131,25 +125,19 @@ class BukkitPlatformUnitSoundTest {
                         "weapons " + prev + " and " + id + " share shoot clip " + clip);
             }
 
-            // Audible hit-sound fallback must be in RARE_FALLBACKS with existing pack event and file
+            // Audible hit-sound must have an existing pack event and file
             if (fx.hitSound() != null && !fx.hitSound().isBlank()) {
-                String hitFallback = UnitSounds.normalize(fx.hitSound());
-                assertTrue(PackBuilder.RARE_FALLBACKS.contains(hitFallback),
-                        id + " hit-sound must be in PackBuilder.RARE_FALLBACKS: " + hitFallback);
                 assertNotNull(UnitSounds.hitCue(id, fx), id + " hit-sound must resolve to hit cue");
                 assertPackEventHasExistingOgg(sounds, "unit." + id + ".hit");
             }
 
-            // Blast sound fallback (where configured) must be in RARE_FALLBACKS with existing pack event and file
+            // Blast sound fallback (where configured) must have an existing pack event and file
             String behavior = cfg.getString("behavior", "");
             ConfigurationSection beh = behavior.isBlank() ? null : cfg.getConfigurationSection(behavior);
             ConfigurationSection blast = beh == null ? null : beh.getConfigurationSection("blast");
             if (blast != null) {
                 String blastSound = blast.getString("sound", "");
                 if (!blastSound.isBlank()) {
-                    String blastFallback = UnitSounds.normalize(blastSound);
-                    assertTrue(PackBuilder.RARE_FALLBACKS.contains(blastFallback),
-                            id + " blast.sound must be in PackBuilder.RARE_FALLBACKS: " + blastFallback);
                     assertNotNull(UnitSounds.blastCue(id, blastSound, 1.0f), id + " blast.sound must resolve to blast cue");
                     assertPackEventHasExistingOgg(sounds, "unit." + id + ".hit");
                 }
@@ -191,18 +179,21 @@ class BukkitPlatformUnitSoundTest {
     }
 
     @Test
-    void bothModeWithDeliveryNonePlaysRareFallbackAndPackCueWithoutAnyCommand() throws Exception {
+    void shotsHitsAndBlastsPlayThePackToThoseWhoHaveIt() throws Exception {
         Files.createDirectories(dir);
         Files.writeString(dir.resolve("config.yml"), """
                 config-version: 1
                 guns:
                   resource-pack:
                     delivery: none
-                    sounds: both
+                    assume-loaded: true
                 """);
         FakePlatform fake = new FakePlatform(dir);
         started = new IronroostCore(fake, new SplittableRandom(1));
         started.start();
+        Mocks.TestPlayer ann = Mocks.player(fake, "Ann");
+        started.playerJoined(ann.id);
+        started.guns().playerJoined(ann.player);
 
         JavaPlugin plugin = mock(JavaPlugin.class);
         when(plugin.namespace()).thenReturn("ironroost");
@@ -220,25 +211,25 @@ class BukkitPlatformUnitSoundTest {
                 List.of(mgDrone, laserDrone));
         bp.unitSounds(started.guns().soundRouter(), () -> catalog);
 
-        // Shoot plays both rare fallback and pack cue to the world (no command needed!)
         Location at = new Location(Mocks.WORLD, 0, 64, 0);
         fake.visuals.sounds.clear();
         TurretType.Effects mgFx = new TurretType.Effects("CRIT", 0.6, "minecraft:entity.zombie.attack_iron_door", 0.6f, 1.6f, "", 0.6f, 1.2f);
         bp.shoot(mgFx, "drones/heavy_mg.yml", at);
-        assertEquals(List.of("minecraft:entity.zombie.attack_iron_door", "ironroost:unit.machine_gun.shoot"), fake.visuals.sounds);
+        assertEquals(List.of(), fake.visuals.sounds, "no vanilla sound besides");
+        verify(ann.player).playSound(eq(at), eq("ironroost:unit.machine_gun.shoot"), anyFloat(), anyFloat());
 
-        // Beam hit plays both rare hit fallback and pack hit cue to the world
         fake.visuals.sounds.clear();
         var target = Mocks.mob(org.bukkit.entity.Zombie.class, org.bukkit.entity.EntityType.ZOMBIE, 2, 64, 0, 20);
         TurretType.Effects laserFx = new TurretType.Effects("NONE", 0.4, "minecraft:entity.illusioner.cast_spell", 0.6f, 1.8f,
                 "minecraft:entity.illusioner.cast_spell", 0.5f, 2.0f);
         bp.beam(laserFx, "drones/laser.yml", at, target, true);
-        assertEquals(List.of("minecraft:entity.illusioner.cast_spell", "ironroost:unit.laser.hit"), fake.visuals.sounds);
+        assertEquals(List.of(), fake.visuals.sounds, "no vanilla sound besides");
+        verify(ann.player).playSound(any(Location.class), eq("ironroost:unit.laser.hit"), anyFloat(), anyFloat());
 
-        // Explosion blast plays both rare blast fallback and pack hit cue to the world
         fake.visuals.sounds.clear();
         bp.visuals().blast("siege", at, 3.0, new Visuals.BlastStyle("NONE", 0, "minecraft:entity.dragon_fireball.explode", 1.0f, 1.0f));
-        assertEquals(List.of("minecraft:entity.dragon_fireball.explode", "ironroost:unit.siege.hit"), fake.visuals.sounds);
+        assertEquals(List.of(), fake.visuals.sounds, "no vanilla sound besides");
+        verify(ann.player).playSound(eq(at), eq("ironroost:unit.siege.hit"), anyFloat(), anyFloat());
 
         // Custom shoot-sound override bypasses pack routing and plays world sound directly
         World world = mock(World.class);
@@ -249,7 +240,7 @@ class BukkitPlatformUnitSoundTest {
     }
 
     @Test
-    void perPlayerModeRoutesLoadedToPackCueAndDeclinedToVanilla() throws Exception {
+    void routesLoadedToPackCueAndDeclinedToVanilla() throws Exception {
         Files.createDirectories(dir);
         Files.writeString(dir.resolve("config.yml"), """
                 config-version: 1
@@ -258,7 +249,6 @@ class BukkitPlatformUnitSoundTest {
                     delivery: url
                     url: https://files.example.com/Ironroost-Arsenal-pack.zip
                     send-delay-ticks: 0
-                    sounds: per-player
                 """);
         FakePlatform fake = new FakePlatform(dir);
         started = new IronroostCore(fake, new SplittableRandom(1));

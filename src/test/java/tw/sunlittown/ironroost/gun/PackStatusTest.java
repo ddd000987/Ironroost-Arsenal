@@ -22,8 +22,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 /**
- * G04R: each player's answer to the pack is kept (with {@code sounds: per-player}; G05's {@code both} is in
- * {@code PackSoundsBothTest}); players who declined or failed fall back to vanilla sounds (and are
+ * G04R: each player's answer to the pack is kept; players who declined or failed fall back to vanilla sounds (and are
  * told once), players who loaded it hear the pack's sounds, and guns work the same either way.
  */
 class PackStatusTest {
@@ -65,7 +64,7 @@ class PackStatusTest {
     }
 
     GunWorld world() {
-        return start("delivery: url", "url: " + URL, "send-delay-ticks: 0", "sounds: per-player");
+        return start("delivery: url", "url: " + URL, "send-delay-ticks: 0");
     }
 
     @Test
@@ -220,7 +219,7 @@ class PackStatusTest {
 
     @Test
     void noneDeliveryWithAssumeLoadedPlaysPackSoundsToEveryone() {
-        GunWorld w = start("delivery: none", "assume-loaded: true", "sounds: per-player");
+        GunWorld w = start("delivery: none", "assume-loaded: true");
         Mocks.TestPlayer ann = PackWorld.join(w, "Ann", null);
         assertTrue(w.guns().pack().usesPackSounds(ann.id));
         assertTrue(w.guns().pack().anyPackSounds());
@@ -231,11 +230,10 @@ class PackStatusTest {
     }
 
     @Test
-    void noneDeliveryWithDefaultAssumeLoadedAndPerPlayerUsesVanillaSounds() {
-        GunWorld w = start("delivery: none", "sounds: per-player");
+    void noneDeliveryWithDefaultAssumeLoadedUsesVanillaSounds() {
+        GunWorld w = start("delivery: none");
         GunPackService pack = w.guns().pack();
         assertFalse(pack.settings().assumeLoaded());
-        assertFalse(pack.bothSounds());
         Mocks.TestPlayer ann = PackWorld.join(w, "Ann", null);
         pack.statusChanged(ann.player, GunPackService.PACK_ID, Status.SUCCESSFULLY_LOADED);
         assertFalse(pack.usesPackSounds(ann.id));

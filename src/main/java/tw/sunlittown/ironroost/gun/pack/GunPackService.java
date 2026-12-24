@@ -3,10 +3,12 @@ package tw.sunlittown.ironroost.gun.pack;
 import net.kyori.adventure.resource.ResourcePackInfo;
 import net.kyori.adventure.resource.ResourcePackRequest;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerResourcePackStatusEvent;
 import tw.sunlittown.ironroost.config.ConfigProblems;
 import tw.sunlittown.ironroost.gun.ModelMode;
+import tw.sunlittown.ironroost.store.PackChoice;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.platform.Platform;
 
@@ -44,7 +46,7 @@ public final class GunPackService {
 
     /** What {@link #prepare} worked out, put in use by {@link #apply}: the pack of each style, none when off. */
     public record Prepared(PackSettings settings, ModelMode mode, List<PackModel> models,
-                           Map<String, PackBuilder.Result> styles, java.util.Set<String> muted) {
+                           Map<String, PackBuilder.Result> styles) {
         /** True when config.yml's theme is one of the styles; when it isn't, no pack is sent. */
         boolean known() {
             return styles.containsKey(settings.theme());
@@ -69,9 +71,8 @@ public final class GunPackService {
     private final Platform platform;
     private final Supplier<Lang> lang;
     private final LongSupplier now;
-    private java.util.Set<String> muted = java.util.Set.of();
     private final Map<UUID, PackState> states = new ConcurrentHashMap<>();
-    private final Map<UUID, Boolean> manualLoaded = new ConcurrentHashMap<>();
+    private PackChoices choices = PackChoices.NONE;
     private final Map<UUID, Long> due = new LinkedHashMap<>();
     private final Set<UUID> told = new HashSet<>();
     private volatile PackSettings settings = PackSettings.defaults();
@@ -93,6 +94,11 @@ public final class GunPackService {
         this.now = now;
     }
 
+    /** Where players' own words about the pack are kept. */
+    public void choices(PackChoices store) {
+        choices = store;
+    }
+
     public Path folder() {
         return platform.dataFolder().resolve(FOLDER);
     }
@@ -110,23 +116,11 @@ public final class GunPackService {
      */
     public Prepared prepare(org.bukkit.configuration.ConfigurationSection section, ModelMode mode, List<PackModel> models,
                             List<String> found) {
-        return prepare(section, mode, models, java.util.Set.of(), found);
-    }
-
-    /**
-     * As {@link #prepare(org.bukkit.configuration.ConfigurationSection, ModelMode, List, List)}; {@code fallbacks} are
-     * the vanilla sounds the guns play next to their pack sounds, which the pack silences when
-     * {@code sounds: both} (see {@link PackSettings.SoundMode#BOTH}).
-     */
-    public Prepared prepare(org.bukkit.configuration.ConfigurationSection section, ModelMode mode, List<PackModel> models,
-                            java.util.Set<String> fallbacks, List<String> found) {
         PackSettings next = PackSettings.read(section, found);
-        java.util.Set<String> muted = next.sounds() == PackSettings.SoundMode.BOTH ? java.util.Set.copyOf(fallbacks)
-                : java.util.Set.of();
         if (!next.enabled()) {
-            return new Prepared(next, mode, models, Map.of(), muted);
+            return new Prepared(next, mode, models, Map.of());
         }
-        Prepared p = new Prepared(next, mode, models, build(next, mode, models, muted, found), muted);
+        Prepared p = new Prepared(next, mode, models, build(next, mode, models, found));
         if (!p.known()) {
             found.add(ConfigProblems.format("config.yml", PackSettings.PATH + ".theme", next.theme(),
                     "is not a pack style (there are " + String.join(", ", p.styles().keySet()) + "); no pack is sent"));
@@ -136,7 +130,7 @@ public final class GunPackService {
 
     /** The pack of every style. A model a gun lacks is reported for the style in use only. */
     private Map<String, PackBuilder.Result> build(PackSettings s, ModelMode mode, List<PackModel> models,
-                                                  java.util.Set<String> muted, List<String> found) {
+                                                  List<String> found) {
         List<String> warnings = new ArrayList<>();
         Map<String, PackStyle> all = PackStyle.all(platform::resource, folder(), warnings);
         Map<String, Map<String, byte[]>> builtIn = new LinkedHashMap<>();
@@ -153,7 +147,7 @@ public final class GunPackService {
             if (!missing.isEmpty()) {
                 warnings.add(style.missingWarning(missing));
             }
-            PackBuilder.Result r = PackBuilder.build(files.builtIn(), files.owner(), s, style, missing, mode, models, muted);
+            PackBuilder.Result r = PackBuilder.build(files.builtIn(), files.owner(), s, style, missing, mode, models);
             if (style.id().equals(used)) {
                 warnings.addAll(r.warnings());
             }
@@ -174,15 +168,11 @@ public final class GunPackService {
         settings = p.settings();
         mode = p.mode();
         models = List.copyOf(p.models());
-        muted = p.muted();
         built = p.built();
         styles = p.styles();
         style = p.style();
         known = !p.settings().enabled() || p.known();
         warnedNoAddress = false;
-        if (beforeDelivery != settings.delivery() || !settings.enabled()) {
-            manualLoaded.clear();
-        }
         write();
         server();
         if (!sending()) {
@@ -225,7 +215,7 @@ public final class GunPackService {
             return new RebuildResult(false, false, List.of(), 0);
         }
         List<String> warnings = new ArrayList<>();
-        Prepared next = new Prepared(settings, mode, models, build(settings, mode, models, muted, warnings), muted);
+        Prepared next = new Prepared(settings, mode, models, build(settings, mode, models, warnings));
         boolean sent = built == null || !built.sha1Hex().equals(next.built().sha1Hex());
         boolean changed = sent || !sha1s(styles).equals(sha1s(next.styles()));
         int resent = 0;
@@ -315,7 +305,6 @@ public final class GunPackService {
 
     public void playerJoined(Player p) {
         states.put(p.getUniqueId(), PackState.NOT_SENT);
-        manualLoaded.remove(p.getUniqueId());
         told.remove(p.getUniqueId());
         if (sending()) {
             due.put(p.getUniqueId(), now.getAsLong() + settings.sendDelayTicks());
@@ -324,7 +313,6 @@ public final class GunPackService {
 
     public void playerLeft(UUID player) {
         states.remove(player);
-        manualLoaded.remove(player);
         due.remove(player);
         told.remove(player);
     }
@@ -451,93 +439,75 @@ public final class GunPackService {
         return states.getOrDefault(player, PackState.NOT_SENT);
     }
 
-    /** True when players may voluntarily declare a local pack for this session ({@code delivery: none} and enabled). */
-    public boolean manualAllowed() {
+    /** True when players say themselves whether they have the pack ({@code delivery: none}): nothing else can tell. */
+    public boolean playersChoose() {
         return settings.enabled() && settings.delivery() == Delivery.NONE;
     }
 
-    /**
-     * Records a player's per-session declaration that they loaded ({@code true}) or did not load ({@code false}) the
-     * local pack. Only accepted when {@link #manualAllowed()} is true.
-     */
-    public boolean setManualLoaded(UUID player, boolean loaded) {
-        if (player == null || !manualAllowed()) {
-            return false;
-        }
-        manualLoaded.put(player, loaded);
-        return true;
-    }
-
-    /** The player's current manual declaration, or {@code null} when undeclared or when delivery is not {@code none}. */
-    public Boolean manualLoaded(UUID player) {
-        if (player == null || !manualAllowed()) {
-            return null;
-        }
-        return manualLoaded.get(player);
+    /** Saves whether a player has the pack. False when that isn't theirs to say, or while their data isn't here. */
+    public boolean choose(UUID player, boolean has) {
+        return playersChoose() && choices.set(player, has ? PackChoice.ON : PackChoice.OFF);
     }
 
     /**
-     * True when this player is confirmed to have the pack loaded: via {@link PackState#LOADED} under automatic
-     * delivery, or via an explicit per-session manual {@code on} declaration under {@code delivery: none}.
+     * True when this player is to be asked whether they have the pack, which happens once: with
+     * {@code assume-loaded: true} everyone has it already.
      */
-    public boolean hasConfirmedPack(UUID player) {
+    boolean mayAsk(UUID player) {
+        return playersChoose() && !settings.assumeLoaded() && choices.of(player) == PackChoice.UNASKED;
+    }
+
+    /** Asks a player, once ever, whether they installed the pack; a click on an answer in the chat is saved. */
+    public void ask(Player p) {
+        UUID id = p.getUniqueId();
+        if (mayAsk(id) && choices.set(id, PackChoice.ASKED)) {
+            Lang l = lang.get();
+            l.send(p, "gun.pack.ask.question", "yes", answer(l, id, true), "no", answer(l, id, false));
+        }
+    }
+
+    private Component answer(Lang l, UUID id, boolean has) {
+        return l.get(has ? "gun.pack.ask.yes" : "gun.pack.ask.no")
+                .clickEvent(ClickEvent.callback(clicked -> platform.sync(() -> {
+                    Player p = platform.player(id);
+                    if (p != null) {
+                        answered(p, has);
+                    }
+                })));
+    }
+
+    /** A player said whether they have the pack (in the chat or the settings menu): it is saved, and they are told. */
+    public void answered(Player p, boolean has) {
+        if (playersChoose()) {
+            lang.get().send(p, !choose(p.getUniqueId(), has) ? "gun.pack.choice.syncing"
+                    : has ? "gun.pack.choice.on" : "gun.pack.choice.off");
+        }
+    }
+
+    /**
+     * Whether this player has the pack, as far as the server knows: what their game answered when Ironroost-Arsenal
+     * sent it; with {@code delivery: none} what they said, else {@code assume-loaded}. They hear the pack's sounds
+     * ({@code pack-sounds}) instead of the vanilla ones then.
+     */
+    public boolean usesPackSounds(UUID player) {
         if (player == null || !settings.enabled() || built == null) {
             return false;
         }
-        if (settings.delivery() == Delivery.NONE) {
-            return Boolean.TRUE.equals(manualLoaded.get(player));
+        if (settings.delivery() != Delivery.NONE) {
+            return states.get(player) == PackState.LOADED;
         }
-        return states.get(player) == PackState.LOADED;
-    }
-
-    /** True when at least one player currently has a confirmed pack (loaded via delivery, or manually declared on). */
-    public boolean anyConfirmedPack() {
-        if (!settings.enabled() || built == null) {
-            return false;
-        }
-        if (settings.delivery() == Delivery.NONE) {
-            return manualLoaded.containsValue(Boolean.TRUE);
-        }
-        return states.containsValue(PackState.LOADED);
-    }
-
-    /**
-     * Whether this player hears the pack's sounds ({@code pack-sounds}) instead of the vanilla ones. With
-     * {@code delivery: none}, an explicit manual declaration wins; otherwise it goes by {@code assume-loaded}.
-     */
-    public boolean usesPackSounds(UUID player) {
-        if (!settings.enabled() || built == null) {
-            return false;
-        }
-        if (settings.delivery() == Delivery.NONE) {
-            if (player != null) {
-                Boolean declared = manualLoaded.get(player);
-                if (declared != null) {
-                    return declared;
-                }
-            }
-            return settings.assumeLoaded();
-        }
-        return player != null && states.get(player) == PackState.LOADED;
-    }
-
-    /**
-     * True when every effect with pack sounds plays both its pack and its vanilla sounds to everyone (the pack silences
-     * the vanilla ones; {@link PackSettings.SoundMode#BOTH}).
-     */
-    public boolean bothSounds() {
-        return settings.enabled() && built != null && settings.sounds() == PackSettings.SoundMode.BOTH;
+        PackChoice said = choices.of(player);
+        return said != null && said.answered() ? said == PackChoice.ON : settings.assumeLoaded();
     }
 
     /** True when at least one online player hears pack sounds (otherwise sounds play the plain way, to everyone). */
     public boolean anyPackSounds() {
-        if (!settings.enabled() || built == null) {
-            return false;
+        for (Player p : platform.onlinePlayers()) {
+            if (usesPackSounds(p.getUniqueId())) {
+                return true;
+            }
         }
-        if (settings.delivery() == Delivery.NONE) {
-            return settings.assumeLoaded() || manualLoaded.containsValue(Boolean.TRUE);
-        }
-        return states.containsValue(PackState.LOADED);
+        return false;
     }
 
     public Report report() {

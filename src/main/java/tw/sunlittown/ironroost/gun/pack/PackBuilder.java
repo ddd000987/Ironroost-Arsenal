@@ -20,7 +20,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -38,7 +37,6 @@ import tw.sunlittown.ironroost.gun.ModelMode;
  */
 public final class PackBuilder {
 
-    private static final java.util.regex.Pattern SOUND_EVENT = java.util.regex.Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
 
     /** Where the built-in files are inside the jar. */
     public static final String RESOURCE_ROOT = "resourcepack/";
@@ -165,60 +163,9 @@ public final class PackBuilder {
      */
     public static Result build(Map<String, byte[]> builtIn, Map<String, byte[]> overrides, PackSettings settings,
                                ModelMode mode, List<PackModel> models) {
-        return build(builtIn, overrides, settings, mode, models, Set.of());
-    }
-
-    /**
-     * The vanilla sound events the bundled guns play for players without the pack, next to their pack sounds. They are
-     * events the game itself almost never plays (a zombie hitting an iron door, the ender dragon's fireball, a trial
-     * vault's shutter, a witch throwing a potion, the wither's skull), because players with the pack stop hearing them
-     * everywhere. Only these are ever silenced; a gun file that uses any other event this way gets a warning (players with
-     * the pack then hear both sounds).
-     */
-    public static final Set<String> RARE_FALLBACKS = Set.of(
-            "minecraft:entity.zombie.attack_iron_door",
-            "minecraft:entity.dragon_fireball.explode",
-            "minecraft:entity.wither.shoot",
-            "minecraft:entity.witch.throw",
-            "minecraft:block.vault.insert_item_fail",
-            "minecraft:block.vault.open_shutter",
-            "minecraft:block.vault.close_shutter",
-            "minecraft:entity.illusioner.cast_spell",
-            "minecraft:entity.illusioner.mirror_move",
-            "minecraft:entity.illusioner.prepare_blindness",
-            "minecraft:entity.illusioner.prepare_mirror");
-
-    /** The file that silences vanilla sound events for players with the pack ({@link PackSettings.SoundMode#BOTH}). */
-    public static final String MUTE_FILE = "assets/minecraft/sounds.json";
-
-    /**
-     * {@code assets/minecraft/sounds.json} that silences these vanilla events (each replaced by no sound at all), or
-     * null for none.
-     */
-    static String muteFile(Set<String> muted) {
-        if (muted.isEmpty()) {
-            return null;
-        }
-        StringBuilder sb = new StringBuilder("{\n");
-        List<String> sorted = new ArrayList<>(new TreeSet<>(muted));
-        for (int i = 0; i < sorted.size(); i++) {
-            String event = sorted.get(i).startsWith("minecraft:") ? sorted.get(i).substring("minecraft:".length())
-                    : sorted.get(i);
-            sb.append("  \"").append(event).append("\": {\"replace\": true, \"sounds\": []}")
-                    .append(i + 1 < sorted.size() ? ",\n" : "\n");
-        }
-        return sb.append("}\n").toString();
-    }
-
-    /**
-     * {@link #build(Map, Map, PackSettings, ModelMode, List)}, silencing the vanilla sound events in {@code muted} for
-     * players with the pack (only {@code minecraft:} events; see {@link PackSettings.SoundMode#BOTH}).
-     */
-    public static Result build(Map<String, byte[]> builtIn, Map<String, byte[]> overrides, PackSettings settings,
-                               ModelMode mode, List<PackModel> models, Set<String> muted) {
         Map<String, PackStyle> bundled = PackStyle.bundled(PackBuilder.class.getClassLoader()::getResourceAsStream);
         PackStyle style = bundled.getOrDefault(settings.theme(), bundled.get(PackStyle.DEFAULT));
-        return build(builtIn, overrides, settings, style, Set.of(), mode, models, muted);
+        return build(builtIn, overrides, settings, style, Set.of(), mode, models);
     }
 
     /**
@@ -226,8 +173,7 @@ public final class PackBuilder {
      * has already been warned about.
      */
     static Result build(Map<String, byte[]> builtIn, Map<String, byte[]> overrides, PackSettings settings,
-                        PackStyle style, Set<String> reported, ModelMode mode, List<PackModel> models,
-                        Set<String> muted) {
+                        PackStyle style, Set<String> reported, ModelMode mode, List<PackModel> models) {
         List<String> warnings = new ArrayList<>();
         Map<String, byte[]> files = new TreeMap<>(builtIn);
         // Explicit item-model mode leaves vanilla item definitions to the server owner.
@@ -268,26 +214,6 @@ public final class PackBuilder {
         }
         // Each gun type has its own base item (G05, so players without the pack can tell them apart); in
         // custom-model-data mode the pack replaces the look of each of those items. That is expected, so no warning.
-        Set<String> mute = new TreeSet<>();
-        for (String m : muted) {
-            String key = m == null ? "" : m.trim().toLowerCase(Locale.ROOT);
-            if (!key.startsWith("minecraft:") || !SOUND_EVENT.matcher(key).matches()) {
-                continue; // only vanilla events need silencing; the pack's own are unknown to players without it
-            }
-            if (RARE_FALLBACKS.contains(key)) {
-                mute.add(key);
-            } else {
-                // never silenced: a common event (an explosion, a hit) silenced everywhere would hide the game's own
-                // warnings (a creeper, TNT) from every player with the pack, so they hear both sounds instead
-                warnings.add("Sound " + key + " is played next to pack-sounds; it is not one of the rare events the pack "
-                        + "silences, so players with the pack hear both sounds. Use a rare event (see the bundled guns) "
-                        + "or set guns.resource-pack.sounds: per-player");
-            }
-        }
-        String muteJson = muteFile(mute);
-        if (muteJson != null) {
-            files.putIfAbsent(MUTE_FILE, muteJson.getBytes(StandardCharsets.UTF_8));
-        }
         MenuArt.models(files.keySet()).forEach((path, json) -> files.put(path, json.getBytes(StandardCharsets.UTF_8)));
         ItemDefinitions.files(mode, used, m -> {
             List<String> states = new ArrayList<>();

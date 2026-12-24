@@ -29,7 +29,7 @@ class MenuArtTest {
 
     private static Map<String, byte[]> pack(PackStyle style, ModelMode mode, Map<String, byte[]> overrides) {
         return PackBuilder.build(PackBuilder.builtIn(JAR, style), overrides, PackSettings.defaults(), style, Set.of(), mode,
-                List.of(new PackModel("rifle", "iron_hoe")), Set.of()).entries();
+                List.of(new PackModel("rifle", "iron_hoe"))).entries();
     }
 
     private static JsonObject json(Map<String, byte[]> pack, String path) {
@@ -108,7 +108,7 @@ class MenuArtTest {
     @Test
     void aPackWithoutPicturesChangesNothing() {
         Map<String, byte[]> pack = PackBuilder.build(Map.of(), Map.of(), PackSettings.defaults(), STYLES.get(PackStyle.DEFAULT),
-                Set.of(), ModelMode.CUSTOM_MODEL_DATA, List.of(), Set.of()).entries();
+                Set.of(), ModelMode.CUSTOM_MODEL_DATA, List.of()).entries();
         assertEquals(Set.of("pack.mcmeta"), pack.keySet());
     }
 

@@ -86,9 +86,8 @@ class IronroostCommandTest {
                 cmd.onTabComplete(admin.player, command, "ars", new String[] {""}));
         assertEquals(List.of("turret"), cmd.onTabComplete(bob.player, command, "ars", new String[] {"tu"}));
         // the gun command is only there for the pack: guns are bought in the shop and given by /ars give
-        assertEquals(List.of("pack"), cmd.onTabComplete(bob.player, command, "ars", new String[] {"gun", ""}),
-                "pack manual is available under delivery: none");
-        assertEquals(List.of("manual"), cmd.onTabComplete(bob.player, command, "ars", new String[] {"gun", "pack", ""}));
+        assertEquals(List.of(), cmd.onTabComplete(bob.player, command, "ars", new String[] {"gun", ""}));
+        assertEquals(List.of(), cmd.onTabComplete(bob.player, command, "ars", new String[] {"gun", "pack", ""}));
         assertTrue(cmd.onTabComplete(bob.player, command, "ars", new String[] {"gun", "shop", ""}).isEmpty());
         assertTrue(cmd.onTabComplete(admin.player, command, "ars", new String[] {"gun", "give", "Bob", ""}).contains("rifle"),
                 "a hidden subcommand's arguments still complete");

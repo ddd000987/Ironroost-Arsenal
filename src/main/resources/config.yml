@@ -223,8 +223,8 @@ guns:
     enabled: true
     # Ticks at least between two live updates of the bar while firing, for players with the resource pack (1 = live)
     update-ticks: 1
-    # The same for players not known to have the pack: their hand bobs at every update. With delivery: none Ironroost-Arsenal
-    # can't tell who has the pack: set resource-pack.assume-loaded: true when everyone gets it with your own pack
+    # The same for players not known to have the pack: their hand bobs at every update. With delivery: none that is
+    # everyone who didn't say they have it (see resource-pack.assume-loaded)
     update-ticks-without-pack: 20
   # Master switch for gun wear. When false, no gun wears out, worn guns can still fire, and repair is hidden / not
   # needed; each gun keeps its stored wear if you switch this back on later.
@@ -321,18 +321,9 @@ guns:
     state-models: false
     # The pack format number written in pack.mcmeta (change it if the game says the pack is incompatible)
     pack-format: 104
-    # How gun sounds reach players with and without the pack:
-    #   both       = every gun sound that has a pack sound plays both to everyone: players without the pack only hear
-    #                the vanilla one, and the pack silences those vanilla sounds so players with it only hear the pack's.
-    #                Works with every delivery (none too). The bundled guns use vanilla sounds the game itself almost
-    #                never plays (a zombie hitting an iron door, the dragon's fireball, trial vault shutters, a witch's
-    #                throw, the wither's skull); players with the pack stop hearing those anywhere. Only these rare
-    #                sounds are silenced: a gun file using another vanilla sound is warned about, and players with the
-    #                pack hear both sounds for it.
-    #   per-player = each player hears one or the other, by what the server knows of their pack (see assume-loaded)
-    sounds: both
-    # With delivery: none Ironroost-Arsenal can't tell who has the pack: true = treat everyone as having it (live ammo bars, and
-    # the pack's sounds with sounds: per-player)
+    # Each player hears the pack's sounds or the vanilla ones, by whether they have the pack. With delivery: none only
+    # they can tell: they are asked once, with their first gun in hand, and can change it in the settings menu. This is
+    # what counts for a player who hasn't said: false = no pack; true = everyone has it, and nobody is asked
     assume-loaded: false
 
 protection:

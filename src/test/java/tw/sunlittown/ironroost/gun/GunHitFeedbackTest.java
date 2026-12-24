@@ -71,7 +71,7 @@ class GunHitFeedbackTest {
 
     @Test
     void confirmedLoadedShooterGetsPackHitHeadshotAndKillCues() {
-        GunWorld w = start("delivery: url", "url: " + URL, "send-delay-ticks: 0", "sounds: both");
+        GunWorld w = start("delivery: url", "url: " + URL, "send-delay-ticks: 0");
         Mocks.TestPlayer ann = PackWorld.join(w, "Ann", null);
         w.tick();
         w.guns().pack().statusChanged(ann.player, GunPackService.PACK_ID, Status.SUCCESSFULLY_LOADED);
@@ -107,8 +107,8 @@ class GunHitFeedbackTest {
     }
 
     @Test
-    void unconfirmedShooterInBothModeGetsVanillaFallbackCues() {
-        GunWorld w = start("delivery: none", "sounds: both");
+    void unconfirmedShooterGetsVanillaFallbackCues() {
+        GunWorld w = start("delivery: none");
         Mocks.TestPlayer bob = PackWorld.join(w, "Bob", null);
         GunHitFeedback feedback = w.core.gunHitFeedback();
         LivingEntity mob = target();
@@ -136,7 +136,7 @@ class GunHitFeedbackTest {
 
     @Test
     void hitSoundsFalseSilencesEveryCueUntilSwitchedBackOn() throws Exception {
-        GunWorld w = start("delivery: none", "sounds: both");
+        GunWorld w = start("delivery: none");
         assertTrue(w.guns().settings().hitSounds(), "on for servers whose config.yml doesn't have the setting yet");
         Mocks.TestPlayer ann = PackWorld.join(w, "Ann", null);
         LivingEntity mob = target();
@@ -165,7 +165,7 @@ class GunHitFeedbackTest {
 
     @Test
     void shotgunPelletsAndHeadshotKillsCoalesceToOneSoundPerTick() {
-        GunWorld w = start("delivery: url", "url: " + URL, "send-delay-ticks: 0", "sounds: both");
+        GunWorld w = start("delivery: url", "url: " + URL, "send-delay-ticks: 0");
         Mocks.TestPlayer ann = PackWorld.join(w, "Ann", null);
         w.tick();
         w.guns().pack().statusChanged(ann.player, GunPackService.PACK_ID, Status.SUCCESSFULLY_LOADED);
@@ -197,7 +197,7 @@ class GunHitFeedbackTest {
 
     @Test
     void cancelledZeroDamageSelfDroneAndNonGunHitsPlayNothing() {
-        GunWorld w = start("delivery: none", "sounds: both");
+        GunWorld w = start("delivery: none");
         Mocks.TestPlayer ann = PackWorld.join(w, "Ann", null);
         GunHitFeedback feedback = w.core.gunHitFeedback();
         LivingEntity mob = target();

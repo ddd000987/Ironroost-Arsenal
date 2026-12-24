@@ -378,6 +378,20 @@ class MenuPagesTest {
     }
 
     @Test
+    void thePackSwitchShowsWhatThePlayerHearsAndIsSaved() {
+        run(ann, "");
+        click(ann, "settings");
+        assertTrue(icon(button(ann, "pack")).name().contains("not installed"), icon(button(ann, "pack")).name());
+        click(ann, "pack");
+        assertTrue(last(ann).contains("you have the resource pack"), last(ann));
+        assertFalse(icon(button(ann, "pack")).name().contains("not installed"), icon(button(ann, "pack")).name());
+        assertTrue(core.guns().pack().usesPackSounds(ann.id));
+        click(ann, "pack");
+        assertTrue(icon(button(ann, "pack")).name().contains("not installed"), icon(button(ann, "pack")).name());
+        assertFalse(core.guns().pack().usesPackSounds(ann.id));
+    }
+
+    @Test
     void withoutTurretsTheSwitchesSaySo() {
         run(ann, "");
         click(ann, "settings");

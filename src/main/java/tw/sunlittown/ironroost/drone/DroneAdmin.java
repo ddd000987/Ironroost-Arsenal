@@ -200,7 +200,7 @@ final class DroneAdmin {
         Optional<ProfileRecord> p = storage.units().loadProfile(owner);
         long expected = p.map(ProfileRecord::revision).orElse(0L);
         ProfileRecord next = p.map(old -> new ProfileRecord(owner, group, old.lastDroneType(), old.resumeRequested(), old.friends(),
-                expected + 1)).orElse(new ProfileRecord(owner, group, null, false, List.of(), 1));
+                old.packChoice(), expected + 1)).orElse(new ProfileRecord(owner, group, null, false, List.of(), 1));
         return storage.units().saveProfile(next, expected);
     }
 }

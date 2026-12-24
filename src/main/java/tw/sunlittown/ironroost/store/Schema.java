@@ -23,7 +23,7 @@ import java.util.List;
 public final class Schema {
 
     /** The newest version this plugin knows. */
-    public static final int CURRENT = 2;
+    public static final int CURRENT = 3;
 
     private Schema() {
     }
@@ -72,6 +72,10 @@ public final class Schema {
             return List.of("CREATE TABLE {p}ammo_rates (source_id VARCHAR(64) NOT NULL PRIMARY KEY, rounds BIGINT NOT NULL,"
                     + " material VARCHAR(64) NOT NULL, updated_at BIGINT NOT NULL)" + o);
         }
+        if (version == 3) {
+            // whether a player installed the resource pack themselves (PackChoice)
+            return List.of("ALTER TABLE {p}profiles ADD COLUMN pack_choice VARCHAR(16)");
+        }
         throw new IllegalArgumentException("no schema step " + version);
     }
 
@@ -94,7 +98,7 @@ public final class Schema {
     /**
      * Brings the tables up to {@link #CURRENT}. Each step runs on its own and is recorded. In MySQL/MariaDB, where
      * {@code CREATE TABLE} can't be rolled back, servers starting at the same moment take turns (a named lock), and a
-     * step skips the tables and indexes an interrupted earlier try already made, so a half-done step is finished on
+     * step skips the tables, indexes and columns an interrupted earlier try already made, so a half-done step is finished on
      * the next start instead of failing forever.
      */
     public static int upgrade(Database db, String pluginVersion) throws StorageException {
@@ -213,11 +217,25 @@ public final class Schema {
     private static final java.util.regex.Pattern CREATE_TABLE = java.util.regex.Pattern.compile("^CREATE TABLE (\\w+) ");
     private static final java.util.regex.Pattern CREATE_INDEX = java.util.regex.Pattern.compile("^CREATE INDEX (\\w+) ON (\\w+) ");
 
-    /** True for a CREATE TABLE or CREATE INDEX whose table or index is already there (from an interrupted try). */
+    private static final java.util.regex.Pattern ADD_COLUMN = java.util.regex.Pattern.compile("^ALTER TABLE (\\w+) ADD COLUMN (\\w+) ");
+
+    /** True for a statement whose table, index or column is already there (from an interrupted try). */
     static boolean alreadyMade(Connection c, Database db, String sql) throws SQLException {
         java.util.regex.Matcher t = CREATE_TABLE.matcher(sql);
         if (t.find()) {
             return tableExists(c, t.group(1));
+        }
+        java.util.regex.Matcher a = ADD_COLUMN.matcher(sql);
+        if (a.find()) {
+            try (ResultSet rs = c.getMetaData().getColumns(c.getCatalog(), null, a.group(1), null)) {
+                while (rs.next()) {
+                    if (rs.getString("TABLE_NAME").equalsIgnoreCase(a.group(1))
+                            && rs.getString("COLUMN_NAME").equalsIgnoreCase(a.group(2))) {
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
         java.util.regex.Matcher i = CREATE_INDEX.matcher(sql);
         if (i.find()) {

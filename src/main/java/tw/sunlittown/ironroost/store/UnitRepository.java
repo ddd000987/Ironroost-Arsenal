@@ -523,8 +523,9 @@ public final class UnitRepository {
             String group;
             String last;
             boolean resume;
+            PackChoice pack;
             long revision;
-            try (PreparedStatement ps = c.prepareStatement("SELECT group_id, last_drone_type, resume_requested, revision FROM "
+            try (PreparedStatement ps = c.prepareStatement("SELECT group_id, last_drone_type, resume_requested, pack_choice, revision FROM "
                     + db.table("profiles") + " WHERE owner_uuid = ?")) {
                 ps.setString(1, owner.toString());
                 try (ResultSet rs = ps.executeQuery()) {
@@ -534,7 +535,8 @@ public final class UnitRepository {
                     group = rs.getString(1);
                     last = rs.getString(2);
                     resume = rs.getInt(3) != 0;
-                    revision = rs.getLong(4);
+                    pack = PackChoice.of(rs.getString(4));
+                    revision = rs.getLong(5);
                 }
             }
             afterFirstQuery();
@@ -549,7 +551,7 @@ public final class UnitRepository {
                 }
             }
             friends.sort(ProfileRecord.FRIEND_ORDER); // the same order on every database
-            return Optional.of(new ProfileRecord(owner, group, last, resume, friends, revision));
+            return Optional.of(new ProfileRecord(owner, group, last, resume, friends, pack, revision));
         });
     }
 
@@ -565,23 +567,25 @@ public final class UnitRepository {
             int changed;
             if (expected == 0) {
                 try (PreparedStatement ps = c.prepareStatement(db.dialect().insertIgnore() + " INTO " + db.table("profiles")
-                        + " (owner_uuid, group_id, last_drone_type, resume_requested, revision) VALUES (?, ?, ?, ?, ?)")) {
+                        + " (owner_uuid, group_id, last_drone_type, resume_requested, pack_choice, revision) VALUES (?, ?, ?, ?, ?, ?)")) {
                     ps.setString(1, p.owner().toString());
                     ps.setString(2, p.groupId());
                     ps.setString(3, p.lastDroneType());
                     ps.setInt(4, p.resumeRequested() ? 1 : 0);
-                    ps.setLong(5, p.revision());
+                    ps.setString(5, p.packChoice().name());
+                    ps.setLong(6, p.revision());
                     changed = ps.executeUpdate();
                 }
             } else {
                 try (PreparedStatement ps = c.prepareStatement("UPDATE " + db.table("profiles") + " SET group_id = ?, last_drone_type = ?,"
-                        + " resume_requested = ?, revision = ? WHERE owner_uuid = ? AND revision = ?")) {
+                        + " resume_requested = ?, pack_choice = ?, revision = ? WHERE owner_uuid = ? AND revision = ?")) {
                     ps.setString(1, p.groupId());
                     ps.setString(2, p.lastDroneType());
                     ps.setInt(3, p.resumeRequested() ? 1 : 0);
-                    ps.setLong(4, p.revision());
-                    ps.setString(5, p.owner().toString());
-                    ps.setLong(6, expected);
+                    ps.setString(4, p.packChoice().name());
+                    ps.setLong(5, p.revision());
+                    ps.setString(6, p.owner().toString());
+                    ps.setLong(7, expected);
                     changed = ps.executeUpdate();
                 }
             }

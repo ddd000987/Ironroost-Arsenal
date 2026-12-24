@@ -1,7 +1,7 @@
 # Real-server test script: explosions, grenades and rockets (G05)
 
 Everything added in G05 was tested on the simulated server only (`gun/explode/ExplosionShapeTest`,
-`gun/explode/ExposureTest`, `gun/ThrowableTest`, `gun/BlockDamageProtectionTest`, `gun/PackSoundsBothTest`,
+`gun/explode/ExposureTest`, `gun/ThrowableTest`, `gun/BlockDamageProtectionTest`, `gun/PackSoundsTest`,
 `hooks/ProtectionHookTest`). Nobody has yet thrown a grenade or fired a rocket in a real game client. This script is
 what is worth checking by hand on a **test** server. Each step says what to look for; write down anything that feels
 wrong and what happened.
@@ -27,9 +27,8 @@ wrong and what happened.
    - P hears only the pack's gunshot (no metal clank on top);
    - Q hears only a metallic clank (a zombie hitting an iron door, sped up);
    - **write down** if P hears both, or Q hears nothing.
-   - Side effect to confirm: with the pack, P no longer hears these vanilla events anywhere: a zombie hitting an iron
-     door, the ender dragon's fireball hitting, a trial vault's shutters and its "wrong key" click, a witch throwing a
-     potion, the wither shooting a skull. Check one (a vault in a trial chamber).
+   - P must have said they have the pack (asked in the chat with the first gun in hand, or the settings menu). P still
+     hears the game's own sounds: check a vault in a trial chamber, or a witch throwing a potion.
 3. **Grenades stack and throw.** `/ir gun give P grenade 5`: one stack of 5. Right-click: one grenade flies (P with the
    pack sees the grenade model fly, Q sees a fire charge), the stack shows 4. Right-click again at once: nothing (one
    second between throws). Q drops (Q key) a grenade: it really drops, it doesn't "reload".

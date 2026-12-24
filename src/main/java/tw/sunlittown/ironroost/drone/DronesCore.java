@@ -16,6 +16,7 @@ import tw.sunlittown.ironroost.core.UnitKind;
 import tw.sunlittown.ironroost.drone.weapon.DroneWeapon;
 import tw.sunlittown.ironroost.store.PlayerLeases;
 import tw.sunlittown.turrets.ammo.HeldHandOvers;
+import tw.sunlittown.ironroost.store.PackChoice;
 import tw.sunlittown.ironroost.store.ProfileRecord;
 import tw.sunlittown.ironroost.store.StorageService;
 import tw.sunlittown.ironroost.store.UnitRecord;
@@ -1525,6 +1526,25 @@ public final class DronesCore {
 
     static BlockPos pos(Location l) {
         return new BlockPos(l.getWorld() == null ? "world" : l.getWorld().getName(), l.getBlockX(), l.getBlockY(), l.getBlockZ());
+    }
+
+    // ------------------------------------------------------------------ the resource pack
+
+    /** What the player said about the resource pack (kept in the same profile), or null while it isn't read yet. */
+    public PackChoice packChoice(UUID player) {
+        PlayerDrones s = sessions.get(player);
+        return s == null || !s.ready() ? null : s.packChoice();
+    }
+
+    /** Saves what the player said about the resource pack. False while their data isn't here. */
+    public boolean setPackChoice(UUID player, PackChoice choice) {
+        PlayerDrones s = sessions.get(player);
+        if (s == null || !s.ready() || !leases().ready(player)) {
+            return false;
+        }
+        s.setPackChoice(choice);
+        capture(s);
+        return true;
     }
 
     // ------------------------------------------------------------------ friends and target groups

@@ -126,11 +126,12 @@ Source: `src/main/java/`.
   each `PackStyle`: the bundled ones are listed in `pack-styles.yml` (a folder such as `resourcepack/` with its
   `index.txt`; one without it is left out), the owner's are folders under `resourcepack/styles/`. On top come the server's `overrides/`, then the
   generated `pack.mcmeta` and item definitions (`ItemDefinitions`, every one with `hand_animation_on_swap: false`).
-  `UnitSounds` maps the 13 bundled turret and drone weapons' shoot, hit and blast sounds to rare vanilla fallbacks so
-  `sounds: both` routes them without any player command.
+  `UnitSounds` maps the 13 bundled turret and drone weapons' shoot, hit and blast sounds to the pack's, and
+  `PackSoundRouter` plays each player the pack's sound or the vanilla one.
   Entries are sorted with a fixed time, so the same files always give the same SHA-1. `GunPackService` builds them on
   start and reload, sends the one `theme` names (`url`, or `self-host` through `SelfHostServer`, which only answers
-  `GET /Ironroost-Arsenal-pack.zip`) and tracks each player's answer for `/ars gun pack status` and per-player sounds.
+  `GET /Ironroost-Arsenal-pack.zip`) and tracks each player's answer for `/ars gun pack status` and their sounds. With
+  `delivery: none` players say themselves whether they have the pack (`PackChoice`, saved in their profile).
   Names and lore: `Lang` sends the keys of `gun-types`, `ammo-items`, `turret-types` and `drone-types` as translatable
   text `ironroost.<key>` with the server's neutral text as fallback; each style has them in
   `assets/ironroost/lang/*.json` (`PackContractTest` keeps all files in step). `build-support/gun-assets/EDITIONS.md`

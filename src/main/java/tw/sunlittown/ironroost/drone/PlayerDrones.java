@@ -1,5 +1,6 @@
 package tw.sunlittown.ironroost.drone;
 
+import tw.sunlittown.ironroost.store.PackChoice;
 import tw.sunlittown.ironroost.store.ProfileRecord;
 import tw.sunlittown.ironroost.store.UnitRecord;
 
@@ -31,6 +32,7 @@ public final class PlayerDrones {
     private String permissionGroup;
     private String lastType;
     private boolean resumeRequested;
+    private PackChoice packChoice = PackChoice.UNASKED;
     /** The player's friends: id → last known name. */
     private final Map<UUID, String> friends = new LinkedHashMap<>();
     private final Map<String, Drone> drones = new LinkedHashMap<>();
@@ -103,6 +105,7 @@ public final class PlayerDrones {
             group = profile.groupId() == null || profile.groupId().isBlank() ? "default" : profile.groupId();
             lastType = profile.lastDroneType();
             resumeRequested = profile.resumeRequested();
+            packChoice = profile.packChoice();
             for (UnitRecord.TrustEntry t : profile.friends()) {
                 friends.put(t.member(), t.name());
             }
@@ -129,6 +132,8 @@ public final class PlayerDrones {
 
     boolean resumeRequested() { return resumeRequested; }
     void setResumeRequested(boolean b) { resumeRequested = b; }
+    PackChoice packChoice() { return packChoice; }
+    void setPackChoice(PackChoice c) { packChoice = c; }
 
     /** The profile as it is now, to save. */
     ProfileRecord profile() {
@@ -136,6 +141,6 @@ public final class PlayerDrones {
         for (Map.Entry<UUID, String> e : friends.entrySet()) {
             list.add(new UnitRecord.TrustEntry(e.getKey(), e.getValue(), ""));
         }
-        return new ProfileRecord(player, group, lastType, resumeRequested, list, 0);
+        return new ProfileRecord(player, group, lastType, resumeRequested, list, packChoice, 0);
     }
 }

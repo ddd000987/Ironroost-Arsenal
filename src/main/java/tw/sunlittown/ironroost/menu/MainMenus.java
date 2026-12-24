@@ -251,21 +251,19 @@ public final class MainMenus {
 
     // ------------------------------------------------------------------ the resource pack
 
-    /** Says whether the player's guns show their models; where players load the pack themselves, a click tells so. */
+    /** Whether the player has the weapons' pack; where they install it themselves, a click changes what they said. */
     private Button pack(MenuSession s, ButtonSpec spec) {
         var pack = core.guns().pack();
         Player viewer = s.viewer();
         if (!pack.settings().enabled() || !viewer.hasPermission(GunsCore.PERM_USE)) {
             return null;
         }
-        if (!pack.manualAllowed()) {
+        if (!pack.playersChoose()) {
             return Button.display(s.icon(spec, "sent", "state", lang().get(pack.state(viewer.getUniqueId()).langKey())));
         }
-        Boolean told = pack.manualLoaded(viewer.getUniqueId());
-        boolean on = told == null ? pack.settings().assumeLoaded() : told;
+        boolean on = pack.usesPackSounds(viewer.getUniqueId());
         return Button.of(s.icon(spec, on ? "on" : "off"), c -> {
-            pack.setManualLoaded(c.player().getUniqueId(), !on);
-            lang().send(c.player(), on ? "gun.pack.manual.off" : "gun.pack.manual.on");
+            pack.answered(c.player(), !on);
             s.redraw();
         });
     }

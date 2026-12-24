@@ -1,12 +1,9 @@
 package tw.sunlittown.ironroost.gun;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tw.sunlittown.ironroost.gun.pack.PackBuilder;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -15,10 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
-import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
@@ -119,50 +113,14 @@ class G05ReviewTest {
     }
 
     @Test
-    void aServerUpgradedFromAG04BuildGetsTheNewLookAndOnlyRareSoundsSilenced() throws Exception {
-        GunWorld w = PackSoundsBothTest.PackWorldWith.gun(dir, "rifle.yml", resource("/guns-v1/rifle.yml"));
+    void aServerUpgradedFromAG04BuildGetsTheNewLook() throws Exception {
+        GunWorld w = PackSoundsTest.PackWorldWith.gun(dir, "rifle.yml", resource("/guns-v1/rifle.yml"));
         GunWorld.write(dir, "shotgun.yml", resource("/guns-v1/shotgun.yml"));
         w.core.turrets().reload();
         assertEquals("IRON_HOE", w.type("rifle").item().material());
         assertEquals("IRON_SHOVEL", w.type("shotgun").item().material());
         assertTrue(Files.readString(dir.resolve("guns/rifle.yml")).contains("config-version: 3"), "saved");
         assertTrue(Files.readString(dir.resolve("guns/shotgun.yml")).contains("material: iron_shovel"), "saved");
-        assertEquals(PackWorld.bundledFallbacks(), muted(w));
-        assertTrue(w.platform.warnings.stream().noneMatch(m -> m.contains("hear both")), w.platform.warnings.toString());
-    }
-
-    // ------------------------------------------------------------------ sounds both: common sounds are never silenced
-
-    @Test
-    void aCommonVanillaSoundNextToPackSoundsIsNeverSilenced() {
-        GunWorld w = PackSoundsBothTest.PackWorldWith.gun(dir, "loud.yml", """
-                shoot:
-                  mode: semi
-                reload:
-                  ammo: none
-                effects:
-                  shoot:
-                    sounds: ["entity.generic.explode 1 1"]
-                    pack-sounds: ["ironroost:gun.rifle.shoot 1 1"]
-                """);
-        Set<String> muted = muted(w);
-        assertFalse(muted.contains("minecraft:entity.generic.explode"),
-                "creepers and TNT would go silent for every player with the pack");
-        assertEquals(PackWorld.bundledFallbacks(), muted, "the bundled guns' rare ones still are");
-        assertTrue(w.platform.warnings.stream().anyMatch(m -> m.contains("minecraft:entity.generic.explode")
-                && m.contains("hear both")), w.platform.warnings.toString());
-    }
-
-    static Set<String> muted(GunWorld w) {
-        byte[] mute = w.guns().pack().built().entries().get(PackBuilder.MUTE_FILE);
-        Set<String> out = new TreeSet<>();
-        if (mute != null) {
-            JsonObject json = JsonParser.parseString(new String(mute, StandardCharsets.UTF_8)).getAsJsonObject();
-            for (Map.Entry<String, ?> e : json.entrySet()) {
-                out.add("minecraft:" + e.getKey());
-            }
-        }
-        return out;
     }
 
     // ------------------------------------------------------------------ regeneration

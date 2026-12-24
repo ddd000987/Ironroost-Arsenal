@@ -147,22 +147,17 @@ class PackDeliveryTest {
         assertEquals(Delivery.NONE, tw.sunlittown.ironroost.gun.pack.PackSettings.defaults().delivery(),
                 "a public plugin must not open a port on a stranger's server by itself (plan 6.6, 14)");
         assertFalse(tw.sunlittown.ironroost.gun.pack.PackSettings.defaults().assumeLoaded());
-        assertEquals(tw.sunlittown.ironroost.gun.pack.PackSettings.SoundMode.BOTH,
-                tw.sunlittown.ironroost.gun.pack.PackSettings.defaults().sounds());
         org.bukkit.configuration.file.YamlConfiguration shipped = new org.bukkit.configuration.file.YamlConfiguration();
         try (var in = getClass().getClassLoader().getResourceAsStream("config.yml")) {
             shipped.loadFromString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
         }
         assertEquals("none", shipped.getString("guns.resource-pack.delivery"), "config.yml ships delivery: none");
-        assertEquals("both", shipped.getString("guns.resource-pack.sounds"), "config.yml ships sounds: both");
         assertFalse(shipped.getBoolean("guns.resource-pack.assume-loaded", true), "config.yml ships assume-loaded: false");
         // a real server (ports allowed) with only the shipped settings
         GunWorld w = start(true, "send-delay-ticks: 0");
         try {
             assertEquals(Delivery.NONE, w.guns().pack().settings().delivery());
             assertFalse(w.guns().pack().settings().assumeLoaded());
-            assertEquals(tw.sunlittown.ironroost.gun.pack.PackSettings.SoundMode.BOTH, w.guns().pack().settings().sounds());
-            assertTrue(w.guns().pack().bothSounds());
             assertEquals(-1, w.guns().pack().servingPort(), "no web server");
             assertNull(w.guns().pack().report().serverProblem());
             Mocks.TestPlayer ann = PackWorld.join(w, "Ann", "play.example.com");

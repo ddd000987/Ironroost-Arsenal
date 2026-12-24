@@ -62,7 +62,7 @@ public final class GunsCore {
             "marksman-rifle.yml"   // G07
     );
 
-    /** Bundled firearm ids eligible for subtle pack mechanism cues (equip and unmuted action fallbacks). */
+    /** Bundled firearm ids eligible for subtle pack mechanism cues (equip and action fallbacks). */
     public static final java.util.Set<String> BUNDLED_FIREARM_IDS = java.util.Set.of(
             "rifle",
             "pistol",
@@ -75,13 +75,13 @@ public final class GunsCore {
             "marksman-rifle"
     );
 
-    /** Subtle private pack-only equip cue for confirmed packed listeners. */
+    /** Subtle equip cue only the player hears, if they have the pack. */
     public static final tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue EQUIP_CUE =
             new tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue("ironroost:mechanism.equip", 0.35f, 1.0f);
-    /** Packed action-open cue routed via {@code playUnmuted} when a bundled gun configures vanilla action-open without explicit pack-sounds. */
+    /** Packed action-open cue, played when a bundled gun configures vanilla action-open without explicit pack-sounds. */
     public static final tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue ACTION_OPEN_CUE =
             new tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue("ironroost:mechanism.open", 0.5f, 1.0f);
-    /** Packed action-close cue routed via {@code playUnmuted} when a bundled gun configures vanilla action-close without explicit pack-sounds. */
+    /** Packed action-close cue, played when a bundled gun configures vanilla action-close without explicit pack-sounds. */
     public static final tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue ACTION_CLOSE_CUE =
             new tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue("ironroost:mechanism.close", 0.5f, 1.0f);
 
@@ -309,7 +309,7 @@ public final class GunsCore {
         GunSettings next = GunSettings.read(config.getConfigurationSection("guns"), found);
         GunCombatSettings combat = GunCombatSettings.read(config.getConfigurationSection("guns"), bundledHitboxes(), found);
         var packNext = pack.prepare(config.getConfigurationSection("guns.resource-pack"), next.modelMode(), packModels(types),
-                fallbackSounds(types, files.unitCatalog()), found);
+                found);
         var zoom = tw.sunlittown.ironroost.gun.scope.ZoomSettings.read(config.getConfigurationSection("guns.zoom"), found);
         boolean blockDamage = config.getBoolean("guns.block-damage", false);
         org.bukkit.configuration.ConfigurationSection repairSection = config.getConfigurationSection("guns.repair");
@@ -367,39 +367,6 @@ public final class GunsCore {
         List<String> log = scoping.backendChanged();
         lastZoomLog = String.join(" ", log);
         log.forEach(platform.logger()::info);
-    }
-
-    /**
-     * The vanilla sounds the guns play next to pack sounds: the {@code sounds:} written in every {@code effects.<effect>}
-     * that also has {@code pack-sounds}. The pack silences the rare ones ({@link tw.sunlittown.ironroost.gun.pack.PackBuilder#RARE_FALLBACKS})
-     * for its players ({@code guns.resource-pack.sounds: both}); any other is only warned about.
-     * Default sounds an effect plays when it names none are never silenced.
-     */
-    static java.util.Set<String> fallbackSounds(Map<String, GunType> types) {
-        return fallbackSounds(types, null);
-    }
-
-    static java.util.Set<String> fallbackSounds(Map<String, GunType> types, tw.sunlittown.ironroost.weapon.UnitCatalog units) {
-        java.util.Set<String> out = new java.util.TreeSet<>();
-        for (GunType t : types.values()) {
-            PackSounds ps = t.part(PackSounds.class);
-            if (ps == null) {
-                continue;
-            }
-            for (Map.Entry<String, List<ShotEffects.Sound>> e : ps.byEffect().entrySet()) {
-                if (e.getValue().isEmpty()) {
-                    continue;
-                }
-                for (Object line : t.settings().getList("effects." + e.getKey() + ".sounds", List.of())) {
-                    String[] parts = String.valueOf(line).trim().split("\\s+");
-                    if (parts.length > 0 && !parts[0].isEmpty()) {
-                        out.add(ShotEffects.soundKey(parts[0]));
-                    }
-                }
-            }
-        }
-        out.addAll(tw.sunlittown.ironroost.gun.pack.UnitSounds.fallbackSounds(units));
-        return out;
     }
 
     /** The looks the guns need in the resource pack: every gun with a model, on its base item. */
@@ -635,6 +602,9 @@ public final class GunsCore {
                     showState(p, hand);
                     syncAmmoBar(p, hand, now);
                 }
+                if (h.holding()) {
+                    pack.ask(p);
+                }
             }
         }
     }
@@ -680,7 +650,7 @@ public final class GunsCore {
         if (packed == null && type != null) {
             tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue mechanism = defaultActionPackSound(type, effect, vanilla);
             if (mechanism != null) {
-                soundRouter.playUnmuted(at, toCues(vanilla), List.of(mechanism));
+                soundRouter.play(at, toCues(vanilla), List.of(mechanism));
                 return;
             }
         }
@@ -1102,7 +1072,7 @@ public final class GunsCore {
         if (held != null && settings.enabled() && !p.isDead() && p.getGameMode() != GameMode.SPECTATOR
                 && (previousSlot != held.slot() || !held.stack().gunId().equals(previousGunId))
                 && isBundledFirearm(held.type())) {
-            soundRouter.playPrivateConfirmed(p, EQUIP_CUE);
+            soundRouter.playPrivate(p, null, EQUIP_CUE);
         }
     }
 

@@ -315,7 +315,7 @@ public final class WriteSpool {
             }
             out.writeLong(r.revision());
         } else if (w instanceof PendingWrite.SaveProfile p) {
-            out.writeByte(3);
+            out.writeByte(4);
             out.writeLong(p.expected());
             ProfileRecord r = p.profile();
             uuid(out, r.owner());
@@ -328,6 +328,7 @@ public final class WriteSpool {
                 out.writeUTF(t.name());
                 out.writeUTF(t.permissions());
             }
+            out.writeUTF(r.packChoice().name());
             out.writeLong(r.revision());
         } else {
             PendingWrite.DeleteUnit d = (PendingWrite.DeleteUnit) w;
@@ -374,7 +375,7 @@ public final class WriteSpool {
         if (kind == 2) {
             return new PendingWrite.DeleteUnit(uuid(in), in.readLong(), in.readLong());
         }
-        if (kind == 3) {
+        if (kind == 3 || kind == 4) { // 3: written before profiles had a pack choice
             long expected = in.readLong();
             UUID owner = uuid(in);
             String group = nullable(in);
@@ -385,8 +386,9 @@ public final class WriteSpool {
             for (int i = 0; i < nf; i++) {
                 friends.add(new UnitRecord.TrustEntry(uuid(in), in.readUTF(), in.readUTF()));
             }
+            PackChoice pack = kind == 4 ? PackChoice.of(in.readUTF()) : PackChoice.UNASKED;
             long revision = in.readLong();
-            return new PendingWrite.SaveProfile(new ProfileRecord(owner, group, last, resume, friends, revision), expected);
+            return new PendingWrite.SaveProfile(new ProfileRecord(owner, group, last, resume, friends, pack, revision), expected);
         }
         throw new IOException("unknown entry " + kind);
     }

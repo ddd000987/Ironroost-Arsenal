@@ -1,7 +1,5 @@
 package tw.sunlittown.ironroost.gun;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.event.player.PlayerItemHeldEvent;
@@ -13,12 +11,10 @@ import org.junit.jupiter.api.io.TempDir;
 import tw.sunlittown.ironroost.IronroostCore;
 import tw.sunlittown.ironroost.ammo.AmmoItem;
 import tw.sunlittown.ironroost.gun.pack.GunPackService;
-import tw.sunlittown.ironroost.gun.pack.PackBuilder;
 import tw.sunlittown.turrets.testkit.Mocks;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -31,7 +27,7 @@ import static org.mockito.Mockito.*;
 
 /**
  * P04 mechanism sounds: subtle one-time private firearm equip sound for confirmed packed listeners only
- * ({@code ironroost:mechanism.equip}), and unmuted packed action-open / action-close cues
+ * ({@code ironroost:mechanism.equip}), and packed action-open / action-close cues
  * ({@code ironroost:mechanism.open}, {@code ironroost:mechanism.close}) for bundled firearms that configure vanilla
  * action sounds without explicit {@code pack-sounds}.
  */
@@ -101,8 +97,8 @@ class P04MechanismSoundsTest {
 
     @Test
     void equipSoundPlaysPrivatelyOnceForConfirmedPackedListenersAndRespectsPreference() {
-        // Automatic delivery (url, sounds: both): LOADED hears equip once, DECLINED and SENT hear nothing
-        GunWorld urlWorld = start(dir.resolve("url"), "delivery: url", "url: " + URL, "send-delay-ticks: 0", "sounds: both");
+        // Automatic delivery (url): LOADED hears equip once, DECLINED and SENT hear nothing
+        GunWorld urlWorld = start(dir.resolve("url"), "delivery: url", "url: " + URL, "send-delay-ticks: 0");
         Mocks.TestPlayer loaded = PackWorld.join(urlWorld, "Loaded", null);
         Mocks.TestPlayer declined = PackWorld.join(urlWorld, "Declined", null);
         Mocks.TestPlayer pending = PackWorld.join(urlWorld, "Pending", null);
@@ -130,27 +126,17 @@ class P04MechanismSoundsTest {
         verify(declined.player, never()).playSound(any(Location.class), eq(GunsCore.EQUIP_CUE.name()), anyFloat(), anyFloat());
         verify(pending.player, never()).playSound(any(Location.class), eq(GunsCore.EQUIP_CUE.name()), anyFloat(), anyFloat());
 
-        // Manual delivery with assume-loaded: true in per-player mode: still requires confirmed manual on, respects manual off
-        GunWorld manualWorld = start(dir.resolve("manual"), "delivery: none", "assume-loaded: true", "sounds: per-player");
-        GunCommand cmd = new GunCommand(manualWorld.guns());
-        Mocks.TestPlayer ann = PackWorld.join(manualWorld, "Ann", null);
-        manualWorld.port().put(ann.player, 1, manualWorld.guns().newItem(manualWorld.type("pistol")));
-
-        // Undeclared -> no equip sound even with assume-loaded: true
-        switchHotbar(manualWorld, ann, 0, 1);
-        verify(ann.player, never()).playSound(any(Location.class), eq(GunsCore.EQUIP_CUE.name()), anyFloat(), anyFloat());
-
-        // Manual on -> confirmed -> plays once when switching onto the firearm
-        switchHotbar(manualWorld, ann, 1, 0);
-        cmd.onCommand(ann.player, null, "ars gun", new String[] {"pack", "manual", "on"});
-        switchHotbar(manualWorld, ann, 0, 1);
+        // delivery: none: whoever is taken to have the pack hears it, until they say they don't
+        GunWorld own = start(dir.resolve("own"), "delivery: none", "assume-loaded: true");
+        Mocks.TestPlayer ann = PackWorld.join(own, "Ann", null);
+        own.port().put(ann.player, 1, own.guns().newItem(own.type("pistol")));
+        switchHotbar(own, ann, 0, 1);
         verify(ann.player, times(1)).playSound(any(Location.class), eq(GunsCore.EQUIP_CUE.name()),
                 eq(GunsCore.EQUIP_CUE.volume()), eq(GunsCore.EQUIP_CUE.pitch()));
 
-        // Manual off -> respects player preference -> silent on subsequent equip
-        switchHotbar(manualWorld, ann, 1, 0);
-        cmd.onCommand(ann.player, null, "ars gun", new String[] {"pack", "manual", "off"});
-        switchHotbar(manualWorld, ann, 0, 1);
+        switchHotbar(own, ann, 1, 0);
+        own.guns().pack().answered(ann.player, false);
+        switchHotbar(own, ann, 0, 1);
         verify(ann.player, times(1)).playSound(any(Location.class), eq(GunsCore.EQUIP_CUE.name()), anyFloat(), anyFloat());
     }
 
@@ -164,7 +150,7 @@ class P04MechanismSoundsTest {
                 reload:
                   magazine: 10
                   ammo: none
-                """}), true, "delivery: url", "url: " + URL, "send-delay-ticks: 0", "sounds: both");
+                """}), true, "delivery: url", "url: " + URL, "send-delay-ticks: 0");
 
         Mocks.TestPlayer ann = PackWorld.join(w, "Ann", null);
         w.tick();
@@ -218,8 +204,8 @@ class P04MechanismSoundsTest {
     }
 
     @Test
-    void actionOpenAndCloseUsePlayUnmutedForBundledShotgunAndSniperAndCancelCleanlyOnInterrupt() {
-        GunWorld w = start(dir.resolve("actions"), "delivery: url", "url: " + URL, "send-delay-ticks: 0", "sounds: both");
+    void actionOpenAndCloseUseThePackForBundledShotgunAndSniperAndCancelCleanlyOnInterrupt() {
+        GunWorld w = start(dir.resolve("actions"), "delivery: url", "url: " + URL, "send-delay-ticks: 0");
         Mocks.TestPlayer loaded = PackWorld.join(w, "Loaded", null);
         Mocks.TestPlayer declined = PackWorld.join(w, "Declined", null);
         w.tick();
@@ -235,9 +221,9 @@ class P04MechanismSoundsTest {
         w.ticks(10);
 
         assertFalse(w.platform.visuals.sounds.contains("minecraft:block.piston.contract"),
-                "unmuted action-open must not play world vanilla when a confirmed listener is online");
+                "action-open must not play world vanilla when a confirmed listener is online");
         assertFalse(w.platform.visuals.sounds.contains("minecraft:block.piston.extend"),
-                "unmuted action-close must not play world vanilla when a confirmed listener is online");
+                "action-close must not play world vanilla when a confirmed listener is online");
         verify(loaded.player, times(1)).playSound(any(Location.class), eq(GunsCore.ACTION_OPEN_CUE.name()),
                 eq(GunsCore.ACTION_OPEN_CUE.volume()), eq(GunsCore.ACTION_OPEN_CUE.pitch()));
         verify(loaded.player, times(1)).playSound(any(Location.class), eq(GunsCore.ACTION_CLOSE_CUE.name()),
@@ -323,7 +309,7 @@ class P04MechanismSoundsTest {
                           action-close:
                             sounds: ["block.note_block.hat 0.5 1.2"]
                         """}
-        ), true, "delivery: url", "url: " + URL, "send-delay-ticks: 0", "sounds: both");
+        ), true, "delivery: url", "url: " + URL, "send-delay-ticks: 0");
 
         Mocks.TestPlayer loaded = PackWorld.join(w, "Loaded", null);
         w.tick();
@@ -344,11 +330,11 @@ class P04MechanismSoundsTest {
         verify(loaded.player, never()).playSound(any(Location.class), eq(GunsCore.ACTION_CLOSE_CUE.name()), anyFloat(), anyFloat());
 
         // 3. Explicit custom pack-sounds on bundled sniper action-open -> custom pack sound preserved;
-        //    missing pack-sounds on action-close -> unmuted mechanism.close
+        //    missing pack-sounds on action-close -> mechanism.close
         GunType sniper = w.type("sniper");
         w.platform.visuals.sounds.clear();
         w.guns().sound(sniper, "action-open", at, sniper.part(ReloadEffects.class).open());
-        assertTrue(w.platform.visuals.sounds.contains("custom:bolt.open"), w.platform.visuals.sounds.toString());
+        verify(loaded.player, times(1)).playSound(any(Location.class), eq("custom:bolt.open"), anyFloat(), anyFloat());
         verify(loaded.player, never()).playSound(any(Location.class), eq(GunsCore.ACTION_OPEN_CUE.name()), anyFloat(), anyFloat());
 
         w.platform.visuals.sounds.clear();
@@ -370,25 +356,5 @@ class P04MechanismSoundsTest {
         w.guns().sound(rifle, "action-open", at, rifle.part(ReloadEffects.class).open());
         assertEquals(List.of("minecraft:block.note_block.hat"), w.platform.visuals.sounds);
         verify(loaded.player, never()).playSound(any(Location.class), eq(GunsCore.ACTION_OPEN_CUE.name()), anyFloat(), anyFloat());
-
-        // 6. Regular gun shoot and BOTH muting are completely unchanged
-        GunWorld defaultWorld = start(dir.resolve("defaults"), "delivery: none", "sounds: both");
-        assertEquals(PackWorld.bundledFallbacks(),
-                GunsCore.fallbackSounds(defaultWorld.guns().registry().all(), defaultWorld.core.catalog()));
-        byte[] mute = defaultWorld.guns().pack().built().entries().get(PackBuilder.MUTE_FILE);
-        assertNotNull(mute);
-        JsonObject muteJson = JsonParser.parseString(new String(mute, StandardCharsets.UTF_8)).getAsJsonObject();
-        assertFalse(muteJson.has("block.note_block.hat"));
-        assertFalse(muteJson.has("block.piston.contract"));
-        assertFalse(muteJson.has("block.piston.extend"));
-
-        Mocks.TestPlayer shooter = PackWorld.join(defaultWorld, "Shooter", null);
-        defaultWorld.hold(shooter, "rifle", 0);
-        defaultWorld.platform.visuals.sounds.clear();
-        defaultWorld.guns().input(shooter.player, GunTrigger.Key.RIGHT_CLICK);
-        assertTrue(defaultWorld.platform.visuals.sounds.contains("minecraft:entity.zombie.attack_iron_door"),
-                defaultWorld.platform.visuals.sounds.toString());
-        assertTrue(defaultWorld.platform.visuals.sounds.contains("ironroost:gun.rifle.shoot"),
-                defaultWorld.platform.visuals.sounds.toString());
     }
 }
