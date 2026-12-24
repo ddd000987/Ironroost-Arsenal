@@ -27,13 +27,13 @@ public final class StatLayers {
 
     /** The numbers any layer may set. */
     public static final Set<String> STAT_KEYS = Set.of("range", "damage", "cooldown-ticks", "max-targets", "accuracy",
-            "max-ammo", "health", "scan-interval-ticks", "wear-every-rounds");
+            "max-ammo", "health", "scan-interval-ticks");
 
     /** The extras every layer may set, besides the five numbers every level has. */
-    static final Set<String> EXTRA_STAT_KEYS = Set.of("max-ammo", "health", "scan-interval-ticks", "wear-every-rounds");
+    static final Set<String> EXTRA_STAT_KEYS = Set.of("max-ammo", "health", "scan-interval-ticks");
 
     /** Extras that count something, so they must be whole numbers. */
-    private static final Set<String> WHOLE_EXTRAS = Set.of("max-ammo", "scan-interval-ticks", "wear-every-rounds");
+    private static final Set<String> WHOLE_EXTRAS = Set.of("max-ammo", "scan-interval-ticks");
 
     private static final Set<String> CORE = Set.of("range", "damage", "cooldown-ticks", "max-targets", "accuracy");
 
@@ -252,7 +252,6 @@ public final class StatLayers {
             case "max-targets" -> "1";
             case "max-ammo" -> "256";
             case "health" -> "40";
-            case "wear-every-rounds" -> "20";
             default -> "4.5";
         };
     }

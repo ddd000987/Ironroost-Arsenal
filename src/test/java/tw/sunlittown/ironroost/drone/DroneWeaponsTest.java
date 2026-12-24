@@ -79,10 +79,10 @@ class DroneWeaponsTest {
     }
 
     @Test
-    void theMachineGunThrowsOutACaseAndShowsABulletForEveryShotAndTheLaserNothing() {
+    void theMachineGunThrowsOutACaseForEveryShotAndTheLaserNothing() {
         DroneWorld w = new DroneWorld(dir);
         Mocks.TestPlayer p = w.join("Pilot");
-        Zombie z = w.zombie(6, 64, 0);
+        w.zombie(6, 64, 0);
         for (String type : List.of("laser", "machine_gun")) {
             Drone d = w.unlock(p, type);
             long before = w.give(d, type.equals("laser") ? "energy" : "light", 10);
@@ -91,9 +91,29 @@ class DroneWeaponsTest {
             long used = before - d.ammo().total();
             assertTrue(used > 0, type + " fires");
             assertEquals(type.equals("laser") ? 0 : used, w.platform.visuals.cases.size(), type);
-            assertEquals(type.equals("laser") ? 0 : used, w.platform.visuals.bullets.size(), type);
         }
-        assertSame(z, w.platform.visuals.bullets.getFirst().target());
+    }
+
+    @Test
+    void dronesWithAGunShowFireAndLightByTheirCaliber() {
+        Map<String, Double> fire = new java.util.HashMap<>(), light = new java.util.HashMap<>();
+        for (String type : List.of("laser", "machine_gun", "faf_missile", "mortar")) {
+            DroneWorld w = new DroneWorld(dir.resolve(type));
+            Mocks.TestPlayer p = w.join("Pilot");
+            w.zombie(type.equals("laser") || type.equals("machine_gun") ? 6 : 12, 64, 0);
+            Drone d = w.unlock(p, type);
+            w.give(d, w.drones().ammoRules(d).order().getFirst(), 10);
+            w.summon(p, type);
+            w.ticks(80);
+            assertTrue(d.ammo().total() < 10, type + " fires");
+            w.platform.visuals.flashes.forEach(f -> fire.put(type, f.size()));
+            w.platform.visuals.lights.forEach(f -> light.put(type, f.size()));
+            w.core.stop();
+        }
+        for (var by : List.of(fire, light)) {
+            assertEquals(Set.of("machine_gun", "faf_missile", "mortar"), by.keySet(), "the laser burns no powder");
+            assertTrue(by.get("machine_gun") < by.get("faf_missile") && by.get("faf_missile") < by.get("mortar"), "" + by);
+        }
     }
 
     // ------------------------------------------------------------------ laser
@@ -121,13 +141,14 @@ class DroneWeaponsTest {
         w.edit("drones/healing.yml", "        max-ammo: 160\n", "        max-ammo: 160\n        heal: 30\n");
         Mocks.TestPlayer p = w.join("Pilot");
         Mocks.TestPlayer a = w.join("Ann").at(3, 64, 1);
-        Mocks.TestPlayer b = w.join("Ben").at(3, 64, -1);
+        Mocks.TestPlayer b = w.join("Ben").at(3, 64, -3); // not in the circle around Ann
         Mocks.TestPlayer enemy = w.join("Eve").at(2, 64, 2);
         Drone d = w.unlock(p, "healing");
         assertTrue(w.drones().trust(p.player, "Ann").ok());
         assertTrue(w.drones().trust(p.player, "Ben").ok());
-        a.health = 4;          // 4 of 20
+        a.health = 7;          // 7 of 40
         b.health = 6;          // 6 of 40: the most hurt by share
+        w.platform.actions.maxHealth.put(a.player, 40.0);
         w.platform.actions.maxHealth.put(b.player, 40.0);
         enemy.health = 1;
         for (Mocks.TestPlayer t : List.of(p, a, b, enemy)) {
@@ -136,15 +157,17 @@ class DroneWeaponsTest {
         w.give(d, "medical", 10);
         w.summon(p, "healing");
         w.ticks(5);
-        assertEquals(36.0, w.platform.actions.healed.get(b.player), "6/40 first (6 + 30)");
-        assertNull(w.platform.actions.healed.get(a.player), "one friend a heal");
+        assertEquals(16.0, w.platform.actions.healed.get(b.player), "6/40 first (6 + 10: a third of 30 every 10 of 30 ticks)");
+        assertNull(w.platform.actions.healed.get(a.player), "one beam");
+        assertEquals(10, d.ammo().total(), "paid for once all 30 are given");
+        w.ticks(20);
         assertEquals(9, d.ammo().total());
         b.health = 40;
         w.ticks(30);
-        assertEquals(20.0, w.platform.actions.healed.get(a.player), "then 4/20");
+        assertEquals(37.0, w.platform.actions.healed.get(a.player), "then 7/40 (7 + 30)");
         assertNull(w.platform.actions.healed.get(enemy.player), "never an enemy");
         assertEquals(8, d.ammo().total());
-        a.health = 20;
+        a.health = 40;
         w.ticks(300);
         assertEquals(8, d.ammo().total(), "nobody hurt: nothing paid");
         assertTrue(w.platform.droneHits.isEmpty(), "healing never hurts");
@@ -157,11 +180,8 @@ class DroneWeaponsTest {
         w.unlock(p, "healing");
         w.summon(p, "healing");
         Zombie z = w.zombie(4, 64, 0);
-        w.platform.giveController(p.player, false);
-        assertEquals("controller.manual", w.drones().controllerClick(p.player, false, DronesCore.Click.RIGHT, true, null).key());
-        DronesCore.Answer refused = w.drones().controllerClick(p.player, false, DronesCore.Click.LEFT, false, z);
+        DronesCore.Answer refused = w.drones().control().lock(p.player, z);
         assertEquals("controller.refused", refused.key());
-        assertEquals("not-friend", refused.placeholders()[1]);
     }
 
     @Test
@@ -170,14 +190,11 @@ class DroneWeaponsTest {
         Mocks.TestPlayer p = w.join("Pilot");
         Mocks.TestPlayer q = w.join("Quinn").at(4, 64, 0);
         Drone d = w.unlock(p, "healing");
-        assertTrue(w.drones().trust(p.player, "Quinn").ok());
         w.platform.entities.add(q.player);
         w.give(d, "medical", 5);
         w.summon(p, "healing");
-        w.platform.giveController(p.player, false);
-        assertEquals("controller.manual", w.drones().controllerClick(p.player, false, DronesCore.Click.RIGHT, true, null).key());
-        assertEquals("controller.selected", w.drones().controllerClick(p.player, false, DronesCore.Click.LEFT, false, q.player).key(),
-                "a friend may be picked by hand");
+        assertEquals("controller.healing", w.drones().control().lock(p.player, q.player).key(),
+                "anybody may be picked by hand");
         w.ticks(250);
         assertEquals(5, d.ammo().total(), "full health: nothing healed, nothing paid");
         q.health = 12;
@@ -392,71 +409,7 @@ class DroneWeaponsTest {
         assertTrue(w.platform.warnings.stream().noneMatch(s -> s.contains("Error")), w.platform.warnings.toString());
     }
 
-    // ------------------------------------------------------------------ shield (D03)
-
-    @Test
-    void d03TheShieldTakesPartOfAHitThenRestsForItsCooldownAndACancelledHitCostsNothing() {
-        DroneWorld w = new DroneWorld(dir);
-        Mocks.TestPlayer p = w.join("Pilot");
-        Drone d = w.unlock(p, "shield_generator");
-        w.give(d, "shield_cell", 5);
-        w.summon(p, "shield_generator");
-        Zombie z = w.zombie(3, 64, 0);
-        // a hit another plugin cancels: the shield took part, but nothing is paid and it stays ready
-        double first = w.drones().shieldHit(p.player, z, 10);
-        assertTrue(first >= 4 && first <= 6, "40 to 60 % off: " + first);
-        w.drones().shieldDone(p.player, true);
-        assertEquals(5, d.ammo().total());
-        assertFalse(d.ammo().busy());
-        // a real hit: paid once, then it rests
-        double second = w.drones().shieldHit(p.player, z, 10);
-        assertTrue(second < 10);
-        w.drones().shieldDone(p.player, false);
-        assertEquals(4, d.ammo().total());
-        assertTrue(p.lastMessage().contains("%"), p.lastMessage());
-        w.ticks(49);
-        assertEquals(10, w.drones().shieldHit(p.player, z, 10), "tick 49: still resting");
-        w.drones().shieldDone(p.player, false);
-        assertEquals(4, d.ammo().total());
-        w.tick();
-        assertTrue(w.drones().shieldHit(p.player, z, 10) < 10, "tick 50: ready");
-        w.drones().shieldDone(p.player, false);
-        assertEquals(3, d.ammo().total());
-        assertTrue(w.platform.droneHits.isEmpty(), "a shield never shoots");
-    }
-
-    @Test
-    void theShieldNeedsAmmoAndIgnoresTheOwnersOwnHits() {
-        DroneWorld w = new DroneWorld(dir);
-        Mocks.TestPlayer p = w.join("Pilot");
-        w.unlock(p, "shield_generator");
-        w.summon(p, "shield_generator");
-        Zombie z = w.zombie(3, 64, 0);
-        assertEquals(10, w.drones().shieldHit(p.player, z, 10), "no ammo: no shield");
-        w.drones().shieldDone(p.player, false);
-        assertEquals(10, w.drones().shieldHit(p.player, p.player, 10), "their own hit");
-    }
-
     // ------------------------------------------------------------------ one shared path
-
-    @Test
-    void wearAndDeathAreTheSharedOnesForEveryWeapon() {
-        DroneWorld w = new DroneWorld(dir);
-        Mocks.TestPlayer p = w.join("Pilot");
-        w.edit("drones/laser.yml", "wear-every-rounds: 10", "wear-every-rounds: 1");
-        Drone d = w.unlock(p, "laser");
-        w.give(d, "energy", 10);
-        d.setDamageTaken(38);
-        w.summon(p, "laser");
-        w.zombie(6, 64, 0);
-        w.ticks(5);
-        assertEquals(39, d.damageTaken(), "one shot, one health");
-        w.ticks(40);
-        assertNull(w.drones().activeOf(p.player), "worn out on the second");
-        assertFalse(d.unlocked(), "the type's dead rules: locked again");
-        assertEquals(0, d.ammo().total(), "and its rounds are gone");
-        assertEquals(1, p.messages.stream().filter(m -> m.contains("wore out")).count(), "told once");
-    }
 
     @Test
     void everyDroneWeaponIsFoundByItsBehaviorInTheOneRegistry() {

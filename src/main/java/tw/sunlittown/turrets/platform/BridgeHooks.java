@@ -71,6 +71,7 @@ public final class BridgeHooks {
                 Boolean ok = towns().canDestroy(player, at);
                 return ok == null ? Answer.UNKNOWN : ok ? Answer.ALLOW : Answer.DENY;
             }
+            public boolean hasTowns() { return true; }
             public Relation relation(UUID owner, UUID other) {
                 return switch (towns().relation(owner, other)) {
                     case SAME_TOWN -> Relation.SAME_TOWN;

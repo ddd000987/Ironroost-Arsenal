@@ -1,10 +1,11 @@
-# Healing turret: heals the owner, trusted players and town members nearby, several at a time. Needs no ammo.
+# Healing turret: a beam heals the most hurt of the owner, trusted players and town members, and a circle around them
+# heals the others there. Needs no ammo.
 id: healing
 enabled: true
 # Name and description: turret-types.healing in lang/*.yml (see rapid.yml to set a fixed text here instead)
 block: SEA_LANTERN
 item-model: ""
-# The weapon it fires, from weapons/ (rapid, machine_gun, siege, slowness, healing or one of your own). This file can
+# The weapon it fires, from weapons/ (rapid, machine_gun, siege, freeze, healing or one of your own). This file can
 # override any of the weapon's values: its numbers per level below, or a section such as ammo or effects.
 weapon: healing
 permission: ""
@@ -39,29 +40,30 @@ ammo:
   starting-ammo: 0
 
 # Stats per level (as in rapid.yml). The healing turret adds:
-#   heal per heal (1 = half a heart)
-#   max-targets is how many it heals at once; damage and accuracy are unused
+#   heal health the friend in the beam gets back every cooldown-ticks, a little at a time (1 = half a heart)
+#   heal-radius how far the circle around them reaches (blocks); others in it get half (circle-share in the weapon's file)
+#   max-targets is how many beams it has; damage and accuracy are unused
 #   crit-chance lets it sometimes heal more (critical.applies-to-healing in config.yml)
 # Level 1 starts from the weapon's numbers (damage, cooldown-ticks, accuracy and max-targets in weapons/healing.yml).
-# A turret fires exactly on cooldown-ticks, so any number of ticks works.
 levels:
   1:
     range: 8
     heal: 2.0
+    heal-radius: 2.5
     health: 40
   2:
     range: 10
     heal: 3.0
+    heal-radius: 3.0
     cooldown-ticks: 35
-    max-targets: 3
     health: 70
     cost:
       money: 1000
   3:
     range: 12
     heal: 4.0
+    heal-radius: 3.5
     cooldown-ticks: 30
-    max-targets: 5
     health: 120
     cost:
       money: 2500

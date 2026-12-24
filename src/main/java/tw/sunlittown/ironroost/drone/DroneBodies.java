@@ -3,6 +3,7 @@ package tw.sunlittown.ironroost.drone;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
+import tw.sunlittown.ironroost.target.Gunsight;
 
 import java.util.UUID;
 import java.util.function.BiPredicate;
@@ -58,6 +59,10 @@ public interface DroneBodies {
             return null;
         }
 
+        /** It fired a shot: what moves on its gun starts moving. Only for what players see. */
+        default void fired() {
+        }
+
         /** False once it is gone from the world (removed, its chunk unloaded …). */
         boolean valid();
 
@@ -67,8 +72,20 @@ public interface DroneBodies {
         /** Turns its head towards a point, or back to level when null. */
         void lookAt(Location target);
 
+        /** How far from where it looks now a point is, in degrees. */
+        default double off(Location target) {
+            Location eye = eye(), at = location();
+            Location wanted = Flight.facing(eye, target);
+            return Gunsight.apart(at.getYaw(), at.getPitch(), wanted.getYaw(), wanted.getPitch());
+        }
+
         /** Takes it out of the world. Doing it twice does nothing. */
         void remove();
+
+        /** The entity mobs may go for, or null. */
+        default org.bukkit.entity.LivingEntity entity() {
+            return null;
+        }
 
         /** The body's entity id (to recognise it in events). */
         UUID entityId();
@@ -76,6 +93,19 @@ public interface DroneBodies {
 
     /** Puts a body in the world, marked with the unit, generation and owner. Null if it can't (no world, chunk …). */
     Body spawn(Tag tag, Location at, Look look);
+
+    /**
+     * Puts a drone that is nobody's on the ground at {@code at}, standing or, {@code broken}, tipped over. Marked with
+     * {@link LooseDrones#GENERATION}. Null if it can't.
+     */
+    default Body lay(Tag tag, Location at, Look look, boolean broken) {
+        return spawn(tag, at, look);
+    }
+
+    /** The ground straight below a point, or null if there is only the void or lava. */
+    default Location floor(Location from) {
+        return from.clone();
+    }
 
     /** True if nothing solid stands on the straight line between the points (both in the same world). */
     boolean clearPath(Location from, Location to);

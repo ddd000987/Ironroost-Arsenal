@@ -119,6 +119,14 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
     /** An entity came into the world; a turret's display entity that nobody holds any more is removed. */
     public void entityAddedToWorld(org.bukkit.entity.Entity entity) {
         turretEntities.added(entity);
+        airEntities.added(entity);
+    }
+
+    private final AirEntities airEntities = new AirEntities(this::clearBelow);
+
+    @Override
+    public void airThreats(java.util.function.Consumer<tw.sunlittown.ironroost.target.AirThreat> to) {
+        airEntities.each(to);
     }
 
     // ------------------------------------------------------------------ Platform
@@ -352,6 +360,16 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
     // ------------------------------------------------------------------ WorldBridge
 
     @Override
+    public boolean mobGriefing(World world) {
+        return !Boolean.FALSE.equals(world.getGameRuleValue(org.bukkit.GameRules.MOB_GRIEFING));
+    }
+
+    @Override
+    public World world(String name) {
+        return Bukkit.getWorld(name);
+    }
+
+    @Override
     public boolean isLoaded(BlockPos pos) {
         World w = Bukkit.getWorld(pos.world());
         return w != null && w.isChunkLoaded(pos.chunkX(), pos.chunkZ());
@@ -392,7 +410,15 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
         return clear(from, TargetSelector.aimPoint(target)) || clear(from, target.getEyeLocation());
     }
 
-    private static boolean clear(Location from, Location to) {
+    @Override
+    public boolean clearBelow(org.bukkit.entity.Entity entity, double depth) {
+        org.bukkit.util.BoundingBox b = entity.getBoundingBox();
+        return !entity.getWorld().hasCollisionsIn(new org.bukkit.util.BoundingBox(b.getMinX(), b.getMinY() - depth, b.getMinZ(),
+                b.getMaxX(), b.getMinY() - 0.01, b.getMaxZ()));
+    }
+
+    @Override
+    public boolean clear(Location from, Location to) {
         if (from.getWorld() == null) {
             return false;
         }
@@ -565,16 +591,52 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
 
     @Override
     public void shoot(TurretType type, Location muzzle) {
+        shoot(type, muzzle, -1);
+    }
+
+    @Override
+    public void shoot(TurretType type, Location muzzle, int firingFor) {
         String weaponId = type != null && type.weapon() != null ? type.weapon().id() : null;
-        playUnitShoot(weaponId, type == null ? null : type.effects(), muzzle);
+        playUnitShoot(weaponId, type == null ? null : type.effects(), muzzle, firingFor);
+    }
+
+    @Override
+    public void stopped(TurretType type, Location muzzle) {
+        playPackOnly(muzzle, tw.sunlittown.ironroost.gun.pack.UnitSounds.stopCue(weaponId(type), type.effects()));
+    }
+
+    @Override
+    public void stopped(TurretType.Effects e, String where, Location muzzle) {
+        playPackOnly(muzzle, tw.sunlittown.ironroost.gun.pack.UnitSounds.stopCue(resolveWeaponId(where), e));
+    }
+
+    @Override
+    public void hum(TurretType type, Location muzzle, int piece) {
+        playPackOnly(muzzle, tw.sunlittown.ironroost.gun.pack.UnitSounds.humCue(weaponId(type), type.effects(), piece));
+    }
+
+    @Override
+    public void hum(TurretType.Effects e, String where, Location muzzle, int piece) {
+        playPackOnly(muzzle, tw.sunlittown.ironroost.gun.pack.UnitSounds.humCue(resolveWeaponId(where), e, piece));
+    }
+
+    private static String weaponId(TurretType type) {
+        return type.weapon() == null ? null : type.weapon().id();
+    }
+
+    /** A sound that players without the pack don't hear anything for. */
+    private void playPackOnly(Location at, tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue packed) {
+        if (packed != null && unitSoundRouter != null && at != null && at.getWorld() != null) {
+            unitSoundRouter.play(at, null, packed);
+        }
     }
 
     @Override
     public void shoot(TurretType.Effects e, String where, Location muzzle) {
-        playUnitShoot(resolveWeaponId(where), e, muzzle);
+        playUnitShoot(resolveWeaponId(where), e, muzzle, -1);
     }
 
-    private void playUnitShoot(String weaponId, TurretType.Effects e, Location muzzle) {
+    private void playUnitShoot(String weaponId, TurretType.Effects e, Location muzzle, int firingFor) {
         if (e == null || muzzle == null || muzzle.getWorld() == null) {
             return;
         }
@@ -582,7 +644,7 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
         if (sound == null || sound.isBlank()) {
             return;
         }
-        tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue packed = bundledUnitShootCue(weaponId, e);
+        tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue packed = tw.sunlittown.ironroost.gun.pack.UnitSounds.shootCue(weaponId, e, firingFor);
         tw.sunlittown.ironroost.gun.pack.PackSoundRouter router = unitSoundRouter;
         if (packed != null && router != null && NamespacedKey.fromString(sound) != null) {
             router.play(muzzle,
@@ -633,14 +695,36 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
         playUnitBeam(resolveWeaponId(where), e, where, from, target, hit);
     }
 
-    private void playUnitBeam(String weaponId, TurretType.Effects e, String where, Location from, LivingEntity target, boolean hit) {
-        World w = from.getWorld();
-        if (w == null) {
-            return;
+    @Override
+    public void beam(TurretType type, Location from, Location to, boolean hit) {
+        if (from.getWorld() != null) {
+            line(type.effects(), "turrets/" + type.id(), from, to, hit);
         }
-        Particle particle = particle(e.particle(), where);
-        if (particle != null) {
-            Location to = TargetSelector.aimPoint(target);
+    }
+
+    @Override
+    public void shoot(String weaponId, TurretType.Effects effects, Location muzzle) {
+        playUnitShoot(weaponId, effects, muzzle, -1);
+    }
+
+    /** What is seen of a shot between its two ends. */
+    private void line(TurretType.Effects e, String where, Location from, Location to, boolean hit) {
+        World w = from.getWorld();
+        int tracer = Tracer.color(e.particle());
+        Particle particle = tracer >= 0 ? null : particle(e.particle(), where);
+        if (tracer >= 0) {
+            Vector start = from.toVector();
+            Vector end = to.toVector();
+            if (!hit) {
+                end.add(new Vector(0.6, 0.3, -0.6)); // a miss flies a little to the side
+            }
+            Vector way = end.clone().subtract(start);
+            double length = way.length();
+            if (length > 1e-6) {
+                Tracer.fly(visuals, Tracer.near(w.getPlayers(), from, way.multiply(1 / length), length), w, start, end,
+                        tracer, Tracer.DOTS);
+            }
+        } else if (particle != null) {
             Vector step = to.toVector().subtract(from.toVector());
             double len = step.length();
             if (!hit) {
@@ -654,22 +738,44 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
                 at.add(step);
             }
         }
-        if (hit) {
-            String sound = e.hitSound();
-            if (sound == null || sound.isBlank()) {
-                return;
-            }
-            Location at = target.getLocation();
-            tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue packed = bundledUnitHitCue(weaponId, e);
-            tw.sunlittown.ironroost.gun.pack.PackSoundRouter router = unitSoundRouter;
-            if (packed != null && router != null && NamespacedKey.fromString(sound) != null) {
-                router.play(at,
-                        new tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue(sound, e.hitVolume(), e.hitPitch()),
-                        packed);
-                return;
-            }
-            visuals.play(w, at, sound, e.hitVolume(), e.hitPitch());
+    }
+
+    private void playUnitBeam(String weaponId, TurretType.Effects e, String where, Location from, LivingEntity target, boolean hit) {
+        World w = from.getWorld();
+        if (w == null) {
+            return;
         }
+        line(e, where, from, TargetSelector.aimPoint(target), hit);
+        if (hit) {
+            playUnitHit(weaponId, e, target);
+        }
+    }
+
+    private void playUnitHit(String weaponId, TurretType.Effects e, LivingEntity target) {
+        String sound = e.hitSound();
+        Location at = target.getLocation();
+        if (sound == null || sound.isBlank() || at.getWorld() == null) {
+            return;
+        }
+        tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue packed = bundledUnitHitCue(weaponId, e);
+        tw.sunlittown.ironroost.gun.pack.PackSoundRouter router = unitSoundRouter;
+        if (packed != null && router != null && NamespacedKey.fromString(sound) != null) {
+            router.play(at,
+                    new tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue(sound, e.hitVolume(), e.hitPitch()),
+                    packed);
+            return;
+        }
+        visuals.play(at.getWorld(), at, sound, e.hitVolume(), e.hitPitch());
+    }
+
+    @Override
+    public void struck(TurretType type, LivingEntity target) {
+        playUnitHit(type.weapon() == null ? null : type.weapon().id(), type.effects(), target);
+    }
+
+    @Override
+    public void struck(TurretType.Effects e, String where, LivingEntity target) {
+        playUnitHit(resolveWeaponId(where), e, target);
     }
 
     @Override

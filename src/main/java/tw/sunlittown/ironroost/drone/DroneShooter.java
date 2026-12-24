@@ -1,5 +1,6 @@
 package tw.sunlittown.ironroost.drone;
 
+import org.bukkit.entity.LivingEntity;
 import tw.sunlittown.ironroost.core.UnitKind;
 import tw.sunlittown.ironroost.core.UnitRef;
 import tw.sunlittown.ironroost.target.Priority;
@@ -12,8 +13,16 @@ import java.util.UUID;
 /**
  * A drone as the shared target rules see it. Its trusted players are its owner's own friends list (plan 1.2: friends
  * are per player). Made fresh for each check.
+ *
+ * @param chosen the target its owner locked it onto, or null
  */
-public record DroneShooter(Drone drone, DroneType type, PlayerDrones pilot, double range) implements Shooter {
+public record DroneShooter(Drone drone, DroneType type, PlayerDrones pilot, double range, LivingEntity chosen)
+        implements Shooter {
+
+    /** One whose owner didn't point it at anybody. */
+    public DroneShooter(Drone drone, DroneType type, PlayerDrones pilot, double range) {
+        this(drone, type, pilot, range, null);
+    }
 
     @Override
     public UnitRef ref() {
@@ -29,6 +38,11 @@ public record DroneShooter(Drone drone, DroneType type, PlayerDrones pilot, doub
     @Override
     public boolean targets(TargetCategory category) {
         return GuardDuty.guards(drone) || drone.targets(category);
+    }
+
+    @Override
+    public boolean ordered(LivingEntity target) {
+        return chosen != null && chosen.equals(target);
     }
 
     @Override

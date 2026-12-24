@@ -7,8 +7,10 @@ package tw.sunlittown.turrets.platform;
 public enum Casing {
     /** The machine-gun turret's rounds. */
     RIFLE("casing_rifle", 0.26f, 0.11, 0.13, 34, 16),
-    /** The same from the machine-gun drone, whose guns are smaller. */
-    DRONE_RIFLE("casing_rifle", 0.16f, 0.08, 0.09, 38, 16),
+    /** The same from the machine-gun drone: as wide as one of its barrels, and thrown low, past the arms of its propellers. */
+    DRONE_RIFLE("casing_rifle", 0.07f, 0.07, 0.04, 38, 16),
+    /** The anti-air turret's: as wide as its finer barrels, and thrown flat, below its launch tubes. */
+    ANTI_AIR("casing_rifle", 0.2f, 0.13, 0.02, 34, 16),
     /** The rapid turret's light shells. */
     LIGHT("casing_light", 0.43f, 0.10, 0.13, 27, 16),
     /** The siege turret's bombs: heavy, it drops behind the gun turning end over end. */

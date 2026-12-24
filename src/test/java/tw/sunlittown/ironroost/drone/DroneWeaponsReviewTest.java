@@ -26,25 +26,6 @@ class DroneWeaponsReviewTest {
     }
 
     /**
-     * The shield takes its share of any entity's hit on its owner, other players' drones included (their
-     * damage is dealt in their owner's name, so it is an entity's hit like any other).
-     */
-    @Test
-    void theShieldAlsoTakesItsShareOfAHitFromAnotherPlayersDrone() {
-        DroneWorld w = new DroneWorld(dir);
-        Mocks.TestPlayer p = w.join("Pilot");
-        Mocks.TestPlayer foe = w.join("Foe");
-        Drone d = w.unlock(p, "shield_generator");
-        w.give(d, "shield_cell", 5);
-        w.summon(p, "shield_generator");
-        double after = DroneDamage.run(new DroneDamage.Source(UUID.randomUUID(), foe.id, "mortar"),
-                () -> w.drones().shieldHit(p.player, foe.player, 10));
-        w.drones().shieldDone(p.player, false);
-        assertTrue(after >= 4 && after <= 6, "40 to 60 % taken off a drone's hit: " + after);
-        assertEquals(4, d.ammo().total(), "paid once");
-    }
-
-    /**
      * Plan 5.1: a projectile never loads a chunk. One that would fly into an unloaded chunk ends there quietly (the
      * server would otherwise load the chunk, or even generate it, on the main thread to answer the wall check).
      */

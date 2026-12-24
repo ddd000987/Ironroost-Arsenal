@@ -107,6 +107,8 @@ public final class Menus {
                 int slot = b.getInt(id + ".slot", -1);
                 if (slot < 0 || slot >= Math.max(1, Math.min(6, rows)) * 9) {
                     problems.add("menus.yml " + page + ".buttons." + id + ".slot: " + slot + " is outside this page");
+                } else if (b.getBoolean(id + ".shared")) {
+                    continue; // meant to: only one of the two is ever there
                 } else if (used.containsKey(slot)) {
                     problems.add("menus.yml " + page + ": " + id + " and " + used.get(slot) + " are both in slot " + slot);
                 } else {

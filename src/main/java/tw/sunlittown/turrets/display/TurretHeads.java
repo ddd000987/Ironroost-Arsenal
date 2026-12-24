@@ -6,9 +6,11 @@ import org.bukkit.configuration.MemoryConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
+import tw.sunlittown.ironroost.target.Gunsight;
 import tw.sunlittown.turrets.TurretService;
 import tw.sunlittown.turrets.combat.CombatHooks;
 import tw.sunlittown.turrets.combat.FireContext;
+import tw.sunlittown.turrets.combat.HealingAttack;
 import tw.sunlittown.turrets.combat.SiegeAttack;
 import tw.sunlittown.turrets.config.Merge;
 import tw.sunlittown.turrets.health.TurretHealth;
@@ -42,8 +44,8 @@ public final class TurretHeads {
     }
 
     /** The head item of each attack when a type file doesn't name one. */
-    static final Map<String, String> DEFAULT_ITEMS = Map.of("hitscan", "CROSSBOW", "siege", "DISPENSER",
-            "slowness", "BLUE_ICE", "healing", "GOLDEN_APPLE");
+    static final Map<String, String> DEFAULT_ITEMS = Map.of("hitscan", "CROSSBOW", "siege", "DISPENSER", "anti_air", "DISPENSER",
+            "freeze", "BLUE_ICE", "healing", "GOLDEN_APPLE");
 
     /** Bundled turret types and the base head item each bundled custom model targets. */
     static final Map<String, String> BUNDLED_HEAD_ITEMS = Map.of(
@@ -51,7 +53,8 @@ public final class TurretHeads {
             "machine_gun", "CROSSBOW",
             "siege", "DISPENSER",
             "healing", "GOLDEN_APPLE",
-            "slowness", "BLUE_ICE");
+            "freeze", "BLUE_ICE",
+            "anti_air", "DISPENSER");
 
     /** Ticks between two looks at a locked target; also the least time between two turns towards it. */
     static final int TRACK_TICKS = 3;
@@ -83,6 +86,8 @@ public final class TurretHeads {
     static final int SPIN_FIRING_TICKS = 6;
     /** How far a large turret's barrel reaches from the point its head turns about, in blocks. */
     static final double BARREL_LENGTH = 1.2;
+    /** The same between launch tubes, where the gun is shorter. */
+    static final double TUBED_BARREL_LENGTH = 15.3 / 16;
     static final double LOW_HEALTH_SMOKE_RATIO = 0.25;
     static final String LOW_HEALTH_SMOKE_PARTICLE = "SMOKE";
     static final int LOW_HEALTH_SMOKE_COUNT = 2;
@@ -99,6 +104,24 @@ public final class TurretHeads {
     static final double CASE_BACK = 0.25;
     /** The siege turret's come out behind it. */
     static final double CASE_BEHIND = 0.55;
+
+    /**
+     * The launch tubes of a turret that has some, from the point the head turns about (build-support/gun-assets): to the
+     * side, up (lower and upper row) and ahead. Tubes 0 to 3: left upper, right upper, left lower, right lower.
+     */
+    static final double TUBE_SIDE = 9.2 / 16;
+    static final double TUBE_LOW = 1.2 / 16;
+    static final double TUBE_HIGH = 5.2 / 16;
+    static final double TUBE_AHEAD = 5.3 / 16;
+    /** Where the gun between them throws out its cases: below the tubes, behind the arm that holds the head. */
+    static final double TUBED_CASE_SIDE = 0.25;
+    static final double TUBED_CASE_UP = -3.4 / 16;
+    static final double TUBED_CASE_BACK = 3.6 / 16;
+    /** Least ticks between two of them; with one for each shot it would soon have as many in the air as it may. */
+    static final int CASE_TICKS = 2;
+    /** Ticks between two moves of an antenna, and ticks a threat is followed after the turret last asked for it. */
+    static final int RADAR_TICKS = 5;
+    static final int THREAT_TICKS = 4;
 
     private record HealthView(boolean enabled, double defaultMax) {
         static final HealthView DEFAULT = new HealthView(true, 40.0);
@@ -119,6 +142,8 @@ public final class TurretHeads {
     private BiFunction<Turret, LivingEntity, LivingEntity> locks = (turret, preferred) -> null;
     /** Heads pushed back by a shot, and the ticks until each one returns. */
     private final Map<UUID, Integer> recoiling = new HashMap<>();
+    /** Which launch tubes of a turret are loaded. */
+    private java.util.function.ToIntFunction<UUID> tubes = id -> -1;
 
     public TurretHeads(Platform platform, TurretRegistry turrets, TypeRegistry types, TurretService service) {
         this.platform = platform;
@@ -162,9 +187,17 @@ public final class TurretHeads {
         platform.visuals().shotStyle(!config.enabled() ? Visuals.ShotStyle.NONE
                 : new Visuals.ShotStyle(s.getBoolean("shots.casings", true),
                 (int) Merge.clamp(s, "shots.max-casings-per-unit", 10, 1, 100, problems, w),
-                (int) Merge.clamp(s, "shots.bullet-every", 3, 0, 1000, problems, w),
                 (int) Merge.clamp(s, "shots.max-in-air", 120, 0, 2000, problems, w),
-                Merge.clamp(s, "shots.view-distance", 32, 1, 128, problems, w)));
+                Merge.clamp(s, "shots.view-distance", 32, 1, 128, problems, w),
+                s.getBoolean("shots.muzzle-flash", true)));
+        ConfigurationSection light = file.getConfigurationSection("muzzle-light");
+        if (light == null) {
+            light = new MemoryConfiguration();
+        }
+        platform.visuals().lightStyle(new Visuals.LightStyle(
+                Merge.choice(light, "mode", Visuals.LightMode.STEADY, problems, "config.yml muzzle-light"),
+                Merge.clamp(light, "view-distance", 32, 1, 128, problems, "config.yml muzzle-light"),
+                (int) Merge.clamp(light, "max-at-once", 24, 0, 500, problems, "config.yml muzzle-light")));
         ConfigurationSection health = file.getConfigurationSection("health");
         boolean globalHealthEnabled = health == null || health.getBoolean("enabled", true);
         double globalDefaultMax = health == null ? 40.0 : Math.max(1.0, health.getDouble("default-max-health", 40.0));
@@ -222,14 +255,17 @@ public final class TurretHeads {
 
     /** The end of a large turret's barrel when it faces its first target, never past the middle of the way there. */
     private Location barrelEnd(FireContext ctx) {
-        if (ctx.muzzle() == null || ctx.targets().isEmpty() || !isLarge(ctx.type())) {
+        if (ctx.muzzle() == null || ctx.aimPoint() == null || !isLarge(ctx.type())) {
             return null;
         }
-        Aim aim = aim(ctx.muzzle(), ctx.targets().getFirst(), lobs(ctx.type()));
+        Aim aim = aim(ctx.muzzle(), ctx.aimPoint(), lobs(ctx.type()));
         if (aim == null) {
             return null;
         }
-        double length = Math.min(BARREL_LENGTH, aim.distance() / 2);
+        if (ctx.tube() >= 0 && style(ctx.type()).tubes()) {
+            return tube(ctx.muzzle(), aim, ctx.tube());
+        }
+        double length = Math.min(style(ctx.type()).tubes() ? TUBED_BARREL_LENGTH : BARREL_LENGTH, aim.distance() / 2);
         double y = Math.toRadians(aim.yaw()), p = Math.toRadians(aim.pitch());
         // the left barrel is on the side of the model's x axis, which faces east when the turret faces south
         double side = !style(ctx.type()).twin() ? 0 : pose(ctx.turret()).rightNext ? -BARREL_SIDE : BARREL_SIDE;
@@ -237,12 +273,22 @@ public final class TurretHeads {
                 Math.cos(y) * Math.cos(p) * length + Math.sin(y) * side);
     }
 
+    /** The front end of a launch tube. */
+    private static Location tube(Location middle, Aim aim, int n) {
+        double y = Math.toRadians(aim.yaw()), p = Math.toRadians(aim.pitch());
+        double side = n % 2 == 0 ? TUBE_SIDE : -TUBE_SIDE, high = n < 2 ? TUBE_HIGH : TUBE_LOW;
+        Vector ahead = new Vector(-Math.sin(y) * Math.cos(p), -Math.sin(p), Math.cos(y) * Math.cos(p));
+        Vector up = new Vector(-Math.sin(y) * Math.sin(p), Math.cos(p), Math.cos(y) * Math.sin(p));
+        return middle.clone().add(new Vector(Math.cos(y), 0, Math.sin(y)).multiply(side)).add(up.multiply(high))
+                .add(ahead.multiply(TUBE_AHEAD));
+    }
+
     /**
      * Where a large turret's gun throws out the case of the shot just fired, looking the way it goes: to the right of the
-     * machine gun, on the side of the rapid turret's barrel that fired, and behind the siege turret. Null for no case.
+     * machine gun and the anti-air gun, on the side of the rapid turret's barrel that fired, and behind the siege turret. Null for no case.
      */
     private Location breech(FireContext ctx, Casing casing) {
-        Aim aim = aim(ctx.muzzle(), ctx.targets().getFirst(), lobs(ctx.type()));
+        Aim aim = aim(ctx.muzzle(), ctx.aimPoint(), lobs(ctx.type()));
         if (aim == null) {
             return null;
         }
@@ -253,40 +299,59 @@ public final class TurretHeads {
             out = new Vector(Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p));
             at.add(out.clone().multiply(CASE_BEHIND));
         } else {
+            boolean tubed = style(ctx.type()).tubes();
             boolean left = style(ctx.type()).twin() && !pose(ctx.turret()).rightNext;
             out = new Vector(-Math.cos(y), 0, -Math.sin(y)).multiply(left ? -1 : 1);
             Vector ahead = new Vector(-Math.sin(y) * Math.cos(p), -Math.sin(p), Math.cos(y) * Math.cos(p));
             Vector up = new Vector(-Math.sin(y) * Math.sin(p), Math.cos(p), Math.cos(y) * Math.sin(p));
-            at.add(out.clone().multiply(CASE_SIDE)).add(up.multiply(CASE_UP)).add(ahead.multiply(-CASE_BACK));
+            at.add(out.clone().multiply(tubed ? TUBED_CASE_SIDE : CASE_SIDE)).add(up.multiply(tubed ? TUBED_CASE_UP : CASE_UP))
+                    .add(ahead.multiply(tubed ? -TUBED_CASE_BACK : -CASE_BACK));
         }
         return at.setDirection(out);
     }
 
-    /** What is seen of a shot besides its shell: the empty case, and now and then the machine gun's bullet. */
-    private void showShot(FireContext ctx, boolean hit) {
-        Casing casing = style(ctx.type()).casing();
-        Location breech = casing == null ? null : breech(ctx, casing);
-        if (breech == null) {
-            return;
+    /** What is seen of a shot besides its shell or line: the fire at the muzzle and its light, and the empty case. */
+    private void showShot(FireContext ctx) {
+        TurretType.Effects fx = ctx.type().effects();
+        Aim aim = fx == null || fx.flash() <= 0 && fx.light() <= 0 ? null
+                : aim(ctx.muzzle(), ctx.aimPoint(), lobs(ctx.type()));
+        if (aim != null) {
+            Location muzzle = ctx.barrelEnd().clone();
+            muzzle.setYaw(aim.yaw());
+            muzzle.setPitch(aim.pitch());
+            platform.visuals().flash(ctx.turret().id(), muzzle, fx.flash());
+            platform.visuals().light(ctx.turret().id(), muzzle, fx.light(), ctx.stats().cooldownTicks());
         }
-        platform.visuals().casing(ctx.turret().id(), casing, breech);
-        if (style(ctx.type()).rotor()) {
-            platform.visuals().bullet(ctx.turret().id(), ctx.barrelEnd(), ctx.targets().getFirst(), hit);
+        Casing casing = ctx.tube() >= 0 ? null : style(ctx.type()).casing();
+        Location breech = casing == null ? null : breech(ctx, casing);
+        HeadPose h = pose(ctx.turret());
+        if (breech != null && (casing != Casing.ANTI_AIR || ticks - h.casedAt >= CASE_TICKS)) {
+            h.casedAt = ticks;
+            platform.visuals().casing(ctx.turret().id(), casing, breech);
         }
     }
 
     public void register(CombatHooks hooks) {
         hooks.barrelEnd = this::barrelEnd;
+        hooks.pointed = this::pointed;
+        hooks.pointedAt = this::pointedAt;
         hooks.afterFire.add(new CombatHooks.AfterFire() {
             public String id() { return "turret-heads"; }
             public void afterFire(FireContext ctx, int shots, int hits) {
-                if (!config.enabled() || ctx.targets().isEmpty() || style(ctx.type()) == null) {
+                if (!config.enabled() || ctx.aimPoint() == null || style(ctx.type()) == null) {
                     return;
                 }
                 if (shots > 0) {
-                    showShot(ctx, hits > 0); // before the turn, which makes it the other barrel's go
+                    showShot(ctx); // before the turn, which makes it the other barrel's go
                 }
-                aimAt(ctx.turret(), ctx.muzzle(), ctx.targets().get(0), lobs(ctx.type()));
+                if (HealingAttack.ID.equals(ctx.type().attack())) {
+                    return; // a beam has no kick, and the head already follows whoever it is on
+                }
+                if (ctx.targets().isEmpty()) {
+                    pose(ctx.turret()).firedAt = ticks; // it already follows what it shot at
+                } else if (ctx.tube() < 0) {
+                    aimAt(ctx.turret(), ctx.muzzle(), ctx.targets().get(0), lobs(ctx.type()));
+                }
             }
         });
     }
@@ -301,11 +366,16 @@ public final class TurretHeads {
 
     private Aim aim(Location from, LivingEntity target, boolean lob) {
         Location to = target.getLocation();
+        return from == null || to == null ? null
+                : aim(from, to.clone().add(0, Math.max(0.5, target.getHeight()) / 2, 0), lob);
+    }
+
+    private Aim aim(Location from, Location to, boolean lob) {
         if (from == null || to == null) {
             return null;
         }
         double dx = to.getX() - from.getX();
-        double dy = to.getY() + Math.max(0.5, target.getHeight()) / 2 - from.getY();
+        double dy = to.getY() - from.getY();
         double dz = to.getZ() - from.getZ();
         float y = (float) Math.toDegrees(Math.atan2(-dx, dz));
         float p = lob ? (float) config.siegePitch()
@@ -318,6 +388,74 @@ public final class TurretHeads {
         this.locks = locks;
     }
 
+    /** Where the heads look up which launch tubes of a turret are loaded. */
+    public void tubes(java.util.function.ToIntFunction<UUID> tubes) {
+        this.tubes = tubes;
+    }
+
+    /**
+     * True once the gun points at the target; if it doesn't, it starts to turn there now. A turn takes the same time
+     * from anywhere, and after it the gun follows its target, so a fast one can't keep the turret from firing. True for
+     * a turret without a head, and while nobody can see it.
+     */
+    private boolean pointed(Turret t, TurretType type, Location from, LivingEntity target) {
+        if (!shown(t, type)) {
+            return true;
+        }
+        Aim aim = aim(from, target, lobs(type));
+        if (aim == null) {
+            return true;
+        }
+        HeadPose h = pose(t);
+        engage(h, target); // of several targets it follows this one
+        return pointed(h, t, target, aim);
+    }
+
+    /** The same for something in the air that isn't a creature. */
+    private boolean pointedAt(Turret t, TurretType type, Location from, Object key, Location target) {
+        if (!shown(t, type)) {
+            return true;
+        }
+        Aim aim = aim(from, target, false);
+        if (aim == null) {
+            return true;
+        }
+        HeadPose h = pose(t);
+        h.threat = key;
+        h.threatAt = target;
+        h.threatSeen = ticks;
+        engage(h, h.focus);
+        return pointed(h, t, key, aim);
+    }
+
+    private boolean shown(Turret t, TurretType type) {
+        return config != null && config.enabled() && config.turnTicks() != 0 && style(type) != null
+                && platform.visuals().watched(t.id());
+    }
+
+    private boolean pointed(HeadPose h, Turret t, Object target, Aim aim) {
+        if (mustTurn(h, target, aim)) {
+            if (spinning(h)) { // spin() turns it, at its next step
+                h.arrives = ticks + TRACK_TICKS - (ticks + h.offset) % TRACK_TICKS + TRACK_TICKS;
+            } else {
+                h.arrives = ticks + config.turnTicks();
+                h.yaw = aim.yaw();
+                h.pitch = aim.pitch();
+                platform.visuals().aim(t.id(), h.yaw, h.pitch, config.turnTicks(), 0f);
+            }
+        }
+        h.aimed = target;
+        return ticks >= h.arrives;
+    }
+
+    /** True if the gun points elsewhere: at another target than this one, or far behind it. It keeps up with a shell. */
+    private static boolean mustTurn(HeadPose h, Object target, Aim aim) {
+        if (target == h.threat && h.aimed == target) {
+            return false;
+        }
+        return !Gunsight.on(Gunsight.apart(h.yaw, h.pitch, aim.yaw(), aim.pitch()), h.aimed == target);
+    }
+
     /** A shot: turns to the target at once, with the kick. */
     void aimAt(Turret t, Location from, LivingEntity target, boolean lob) {
         Aim aim = aim(from, target, lob);
@@ -326,6 +464,7 @@ public final class TurretHeads {
         }
         HeadPose h = pose(t);
         engage(h, target);
+        h.aimed = target;
         h.yaw = aim.yaw();
         h.pitch = aim.pitch();
         Visuals.HeadStyle style = style(types.get(t.typeId()));
@@ -365,18 +504,25 @@ public final class TurretHeads {
     /** Follows the locked target; without one, turns back to the facing after a while and then sweeps around it. */
     private void move(HeadPose h, boolean sweepStep) {
         Turret t = h.turret;
-        LivingEntity target = locks.apply(t, h.focus);
-        if (target != null && !target.isDead()) {
+        LivingEntity creature = locks.apply(t, h.focus);
+        Object target = goal(h, creature);
+        if (target != null) {
             TurretType type = types.get(t.typeId());
-            Aim aim = type == null ? null : aim(platform.worlds().muzzle(t.pos(), type.muzzleHeight()), target,
-                    lobs(type));
+            Aim aim = type == null ? null : aim(h, platform.worlds().muzzle(t.pos(), type.muzzleHeight()), target, type);
             if (aim != null) {
-                engage(h, target);
-                turn(h, aim.yaw(), aim.pitch(), config.turnTicks());
+                engage(h, creature);
+                boolean far = mustTurn(h, target, aim);
+                // a turn on its way still ends on time, wherever the target went meanwhile
+                int over = !far && ticks < h.arrives ? (int) (h.arrives - ticks) : config.turnTicks();
+                if (turn(h, aim.yaw(), aim.pitch(), over)) {
+                    h.arrives = far ? ticks + over : h.arrives;
+                    h.aimed = target;
+                }
             }
             return;
         }
         h.focus = null;
+        h.aimed = null;
         if (h.engaged) {
             if (platform.nowMillis() - h.targetSeenAt < config.idleAfterSeconds() * 1000) {
                 return;
@@ -397,6 +543,15 @@ public final class TurretHeads {
         turn(h, wrapYaw(Facing.of(t) + swept), 0f, SWEEP_TICKS);
     }
 
+    /** What the gun follows now: a threat it was just told of, else its target if that lives, else nothing. */
+    private Object goal(HeadPose h, LivingEntity creature) {
+        return ticks - h.threatSeen <= THREAT_TICKS ? h.threat : creature != null && !creature.isDead() ? creature : null;
+    }
+
+    private Aim aim(HeadPose h, Location from, Object goal, TurretType type) {
+        return goal == h.threat ? aim(from, h.threatAt, false) : aim(from, (LivingEntity) goal, lobs(type));
+    }
+
     private boolean spinning(HeadPose h) {
         return h.spin > 0 || ticks - h.firedAt <= SPIN_FIRING_TICKS;
     }
@@ -409,15 +564,22 @@ public final class TurretHeads {
             h.spin = 0;
         }
         h.turned = (h.turned + h.spin * TRACK_TICKS) % 360;
-        LivingEntity target = locks.apply(h.turret, h.focus);
+        LivingEntity creature = locks.apply(h.turret, h.focus);
+        Object target = goal(h, creature);
         TurretType type = types.get(h.turret.typeId());
-        if (target != null && !target.isDead() && type != null) {
-            Aim aim = aim(platform.worlds().muzzle(h.turret.pos(), type.muzzleHeight()), target, lobs(type));
+        if (target != null && type != null) {
+            Aim aim = aim(h, platform.worlds().muzzle(h.turret.pos(), type.muzzleHeight()), target, type);
             if (aim != null) {
-                engage(h, target);
+                engage(h, creature);
+                if (mustTurn(h, target, aim) || ticks < h.arrives) {
+                    h.arrives = ticks + TRACK_TICKS;
+                }
+                h.aimed = target;
                 h.yaw = aim.yaw();
                 h.pitch = aim.pitch();
             }
+        } else {
+            h.aimed = null;
         }
         if (platform.visuals().watched(h.turret.id())) {
             platform.visuals().aim(h.turret.id(), h.yaw, h.pitch, TRACK_TICKS, 0f, // only the rotor moves, not the gun
@@ -460,6 +622,7 @@ public final class TurretHeads {
         }
         for (HeadPose h : poses.values()) {
             long slot = ticks + h.offset;
+            extras(h, slot % RADAR_TICKS == 0);
             if (slot % TRACK_TICKS == 0 && !recoiling.containsKey(h.turret.id())) {
                 if (spinning(h)) {
                     spin(h);
@@ -467,6 +630,23 @@ public final class TurretHeads {
                     move(h, slot % SWEEP_TICKS == 0);
                 }
             }
+        }
+    }
+
+    /** The antenna turns as long as the turret is on, and the launch tubes look as they are. */
+    private void extras(HeadPose h, boolean radarStep) {
+        Visuals.HeadStyle style = style(types.get(h.turret.typeId()));
+        if (style == null) {
+            return;
+        }
+        UUID id = h.turret.id();
+        if (style.radar() && radarStep && h.turret.settings().enabled() && platform.visuals().watched(id)) {
+            platform.visuals().radar(id, RADAR_TICKS);
+        }
+        int loaded = style.tubes() ? tubes.applyAsInt(id) : -1;
+        if (loaded != h.tubes) {
+            h.tubes = loaded;
+            platform.visuals().tubes(id, loaded);
         }
     }
 
@@ -516,6 +696,8 @@ public final class TurretHeads {
             if (made) { // new entities point where the turret faces
                 h.yaw = wrapYaw(facing);
                 h.pitch = 0f;
+                h.aimed = null;
+                h.tubes = -1;
             }
             lowHealthSmoke(t, type, style);
         }

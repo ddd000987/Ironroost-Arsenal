@@ -171,9 +171,7 @@ class GuardDroneTest {
         assertTrue(shots(z) > 0);
         assertEquals("attack-mode.set-hold", w.drones().setMode(owner.player, null, AttackMode.HOLD).key());
         assertEquals(0, shots(z));
-        ActiveDrone a = w.drones().activeOf(owner.player);
-        a.setManual(true);
-        assertTrue(w.drones().aim(w.drones().player(owner.id), a, z).allowed());
+        assertTrue(w.drones().control().lock(owner.player, z).ok());
         assertTrue(shots(z) > 0);
     }
 
@@ -232,7 +230,7 @@ class GuardDroneTest {
         setUp();
         Mocks.TestPlayer bad = other("Bad", 5);
         DroneBodies.Tag tag = w.platform.bodies.spawned.getLast().tag;
-        assertTrue(w.drones().bodyHit(tag, bad.player));
+        assertTrue(w.drones().bodyHit(tag, bad.player, 1));
         assertTrue(shots(bad.player) > 0);
     }
 
@@ -274,14 +272,12 @@ class GuardDroneTest {
     @Test
     void splashWeaponsOnlyPickFoesAndAHandPickStillWins() {
         setUp();
-        ActiveDrone a = w.drones().activeOf(owner.player);
         Zombie foe = w.zombie(5, 64, 0);
         Zombie bystander = w.zombie(0, 64, 5);
         hit(owner.player, foe);
         assertTrue(w.drones().guard().holdsBack(drone, owner.id, bystander));
         assertTrue(!w.drones().guard().holdsBack(drone, owner.id, foe));
-        a.setManual(true);
-        assertTrue(w.drones().aim(w.drones().player(owner.id), a, bystander).allowed());
+        assertTrue(w.drones().control().lock(owner.player, bystander).ok());
         assertTrue(shots(bystander) > 0);
     }
 

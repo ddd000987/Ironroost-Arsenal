@@ -15,12 +15,18 @@ public final class UnitUpgradeEvent extends IronroostEvent implements Cancellabl
     private final Player player;
     private final UnitView unit;
     private final int toLevel;
+    private final String upgrade;
     private boolean cancelled;
 
     public UnitUpgradeEvent(Player player, UnitView unit, int toLevel) {
+        this(player, unit, toLevel, "level");
+    }
+
+    public UnitUpgradeEvent(Player player, UnitView unit, int toLevel, String upgrade) {
         this.player = player;
         this.unit = unit;
         this.toLevel = toLevel;
+        this.upgrade = upgrade;
     }
 
     public Player player() {
@@ -31,8 +37,17 @@ public final class UnitUpgradeEvent extends IronroostEvent implements Cancellabl
         return unit;
     }
 
+    /** The level {@link #upgrade} goes up to. */
     public int toLevel() {
         return toLevel;
+    }
+
+    /**
+     * What is upgraded: {@code level} for a unit that goes up as a whole (turrets), else one part of a drone:
+     * {@code power}, {@code fire-rate}, {@code range}, {@code speed}, {@code durability} or {@code ammo}.
+     */
+    public String upgrade() {
+        return upgrade;
     }
 
     @Override

@@ -95,7 +95,7 @@ class G04ReviewTest {
         assertEquals(104, pack.get("min_format").getAsInt());
         assertEquals(104, pack.get("max_format").getAsInt());
 
-        // G05: each bundled gun has its own vanilla base item (so players without the pack can tell them apart); each
+        // G05: the bundled guns have vanilla base items (spears; some are shared); each
         // base item's definition picks the gun model by the custom model data string and falls back to that item
         TreeSet<String> guns = new TreeSet<>();
         List<String> textures = new ArrayList<>();
@@ -125,6 +125,10 @@ class G04ReviewTest {
             assertEquals("minecraft:select", model.get("type").getAsString());
             assertEquals("minecraft:custom_model_data", model.get("property").getAsString());
             JsonObject fallback = model.getAsJsonObject("fallback");
+            if (base.endsWith("_spear")) { // the game draws a spear in the hand with another model than its icon
+                assertEquals("minecraft:item/" + base + "_in_hand", fallback.getAsJsonObject("fallback").get("model").getAsString());
+                fallback = fallback.getAsJsonArray("cases").get(0).getAsJsonObject().getAsJsonObject("model");
+            }
             // a chest is drawn by the game itself ("special"), on a base model of its own
             boolean special = fallback.get("type").getAsString().equals("minecraft:special");
             String plain = fallback.get(special ? "base" : "model").getAsString();
@@ -164,7 +168,7 @@ class G04ReviewTest {
                 }
             }
         }
-        assertEquals(14, definitions, "one definition per gun, each on its own base item");
+        assertEquals(12, definitions, "seven spears for the nine guns, and one item for each of the other five");
         assertEquals(new TreeSet<>(List.of("ironroost:lmg", "ironroost:pistol", "ironroost:rifle", "ironroost:shotgun",
                 "ironroost:sniper", "ironroost:smg", "ironroost:grenade", "ironroost:rocket-launcher",
                 // G07

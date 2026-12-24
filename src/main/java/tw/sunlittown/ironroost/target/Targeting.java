@@ -16,6 +16,7 @@ import java.util.Set;
  * <p>{@code keepTarget}: keep shooting the same target while it stays allowed and in sight, instead of picking the
  * best one again for every shot. {@code excludedRegions}: WorldGuard region ids, per target group, where that group
  * is never shot ({@code __global__} means everywhere); only used when WorldGuard is installed.
+ * {@code airborneOnly}: only what is in the air is shot ({@link Airborne}).
  */
 public record Targeting(
         boolean lineOfSight,
@@ -30,7 +31,8 @@ public record Targeting(
         Set<String> excludedEntityTypes,
         Map<String, TargetCategory> categoryOverrides,
         boolean keepTarget,
-        Map<TargetCategory, Set<String>> excludedRegions) {
+        Map<TargetCategory, Set<String>> excludedRegions,
+        boolean airborneOnly) {
 
     public Targeting {
         excludedEntityTypes = Set.copyOf(excludedEntityTypes);
@@ -43,7 +45,7 @@ public record Targeting(
                      boolean ignoreSpectator, boolean neverTargetOwner, boolean ignoreOwnerPets, boolean bypassPermission,
                      boolean ignoreNamedMobs, Set<String> excludedEntityTypes, Map<String, TargetCategory> categoryOverrides) {
         this(lineOfSight, ignoreInvisible, ignoreVanished, ignoreCreative, ignoreSpectator, neverTargetOwner,
-                ignoreOwnerPets, bypassPermission, ignoreNamedMobs, excludedEntityTypes, categoryOverrides, false, Map.of());
+                ignoreOwnerPets, bypassPermission, ignoreNamedMobs, excludedEntityTypes, categoryOverrides, false, Map.of(), false);
     }
 
     /** WorldGuard region ids where this group is never shot (lower case). */
@@ -111,6 +113,7 @@ public record Targeting(
                 Set.copyOf(excluded),
                 Map.copyOf(overrides),
                 s.getBoolean("keep-target", base.keepTarget),
-                regions);
+                regions,
+                s.getBoolean("airborne-only", base.airborneOnly));
     }
 }

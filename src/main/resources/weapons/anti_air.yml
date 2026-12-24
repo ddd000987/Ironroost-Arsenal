@@ -1,0 +1,120 @@
+# A weapon: what fires and how. turrets/anti_air.yml uses it; any unit file may override a value below for its own type.
+# To make a new weapon, copy this file, change the id, then /ars reload.
+id: anti_air
+# How it fires: anti_air (a fast gun for near targets, missiles for far ones; the gun also shoots down projectiles)
+behavior: anti_air
+# Damage type of the bullets and the missiles (affects armour and the death message)
+damage-type: "minecraft:arrow"
+
+# Numbers of level 1 of every unit using this weapon. A unit file's levels can change them;
+# a value a level leaves out is taken from the level before.
+# Damage of one bullet (1 = half a heart). The missiles' damage is missile-damage in the turret's levels
+damage: 0.75
+# Ticks between two bullets (20 = 1 second); 1 is the fastest there is, 20 bullets a second
+cooldown-ticks: 1
+# How often a bullet hits (0 to 1, 1 = never misses). A miss costs ammo too. Missiles follow their target
+accuracy: 0.85
+# A creature that was just hurt takes no more damage for half a second. true = this weapon's hits still count then (and
+# neither use that time up nor push the creature), which a weapon that fires faster than that needs
+ignore-hurt-cooldown: true
+targeting:
+  # Leave this at 1: the gun and the missiles take one target at a time
+  max-targets: 1
+  # true = it only shoots what is in the air: fliers from about one block above the ground on, anything else once it is
+  # three blocks up for half a second (a jump doesn't count). It goes by what a creature or player does, not by its kind,
+  # and works for any turret or drone
+  airborne-only: true
+
+# Ammo (has no effect when ammo.enabled in config.yml is false)
+ammo:
+  # false = it works without ammo
+  required: true
+  # Which ammo it takes (codes from ammo.yml)
+  items:
+    - pistol-round
+  # Rounds used for each bullet
+  rounds-per-shot: 1
+
+# Effects of the gun
+# The resource pack replaces the sounds below with its own; another sound written here is heard as it is
+effects:
+  # What is seen of a shot: tracer = a streak of light that flies to the target, "tracer #RRGGBB" in another color, or a
+  # particle along the line to the target (NONE = nothing)
+  particle: tracer
+  # Blocks between two particles (a tracer doesn't use it)
+  particle-spacing: 0.8
+  # Firing sound ("" = none), its volume and pitch
+  shoot-sound: "minecraft:entity.zombie.attack_iron_door"
+  shoot-volume: 0.6
+  shoot-pitch: 2.0
+  # Sound at the target when it is hit ("" = none)
+  hit-sound: ""
+  hit-volume: 0.5
+  hit-pitch: 1.2
+  # Fire at the muzzle with every shot: how long it is in blocks (0 = none). The bigger the gun, the bigger the fire
+  muzzle-flash: 0.5
+  # Light a shot throws on what is around the muzzle, as a light level of the game: 0 (none) to 15. A light reaches one
+  # block less than its level. config.yml muzzle-light says how often a fast gun may do that
+  muzzle-light: 10
+
+# The missiles, for targets further away than gun-range (in the turret's levels). There are four launch tubes. Once all are
+# empty they are loaded again (missile-reload-ticks); without a target, half empty ones are filled up too
+missile:
+  # Rounds one missile uses up (times rounds-per-shot above)
+  rounds: 30
+  # Ticks between two launches
+  interval-ticks: 20
+  # Most missiles of one turret that follow the same target at once (1 to 4)
+  per-target: 2
+  # Flying speed (blocks per tick; 3 = 60 blocks a second). A target that is faster gets away. A player gliding with
+  # rockets makes about 1.7
+  speed: 3.0
+  # How sharply it turns after its target (degrees per tick)
+  turn-degrees: 25
+  # It explodes when it comes this close to its target (blocks)
+  trigger-distance: 1.0
+  # Longest flight (ticks); then it explodes where it is
+  max-flight-ticks: 100
+  # Particle it leaves behind (NONE = none)
+  trail-particle: SMOKE
+  # What the flying missile looks like. item NONE = only the particles it leaves behind. The resource pack gives
+  # LIGHTNING_ROD a model of its own; another item or item-model is shown as it is
+  shell:
+    item: LIGHTNING_ROD
+    item-model: ""
+    scale: 0.6
+  # Launch sound
+  effects:
+    shoot-sound: "minecraft:entity.wither.shoot"
+    shoot-volume: 0.75
+    shoot-pitch: 1.5
+  # Look and sound of the blast. It never breaks blocks, and only hurts what the turret may shoot
+  blast:
+    particle: EXPLOSION
+    particle-count: 2
+    sound: "minecraft:entity.dragon_fireball.explode"
+    volume: 1.2
+    pitch: 1.2
+
+# Shooting down projectiles with the gun, before anything else it could shoot. Those of the turret's owner, of players the
+# owner trusts and of their town are left alone, and so is TNT that was lit on the ground
+intercept:
+  enabled: true
+  # Only those that will come within this many blocks of the turret
+  radius: 8
+  # Ticks between two bullets at them
+  cooldown-ticks: 1
+  # Bullets that have to hit before one is shot down (0 = this kind is left alone)
+  hits:
+    # Rockets, grenades and airstrike bombs of guns
+    rocket: 3
+    # Missiles of drones and of other anti-air turrets
+    missile: 3
+    # Shells of turrets and mortar drones
+    shell: 5
+    # Lit TNT in the air, also when it is nobody's (fired by a dispenser)
+    tnt: 8
+    # Fireballs of ghasts and dragons, wither skulls
+    fireball: 3
+  # true = it also shoots other players' drones, where PvP is allowed (friends' drones never)
+  enemy-drones: false

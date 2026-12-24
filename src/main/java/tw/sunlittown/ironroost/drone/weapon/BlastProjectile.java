@@ -105,6 +105,16 @@ abstract class BlastProjectile implements DroneShot.Projectile {
     }
 
     @Override
+    public UUID owner() {
+        return owner;
+    }
+
+    @Override
+    public Location goal() {
+        return target.getLocation();
+    }
+
+    @Override
     public void gone() {
         if (shown != null) {
             shown.remove();

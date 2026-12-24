@@ -35,13 +35,31 @@ public interface Visuals {
 
     /**
      * What is seen of a unit's shots besides its shells. {@code casings}: guns throw out empty cases, at most
-     * {@code casingsPerUnit} of one unit at a time. {@code bulletEvery}: of a gun that hits at once, one shot in this many
-     * is seen as a bullet (0 = none). At most {@code mostInAir} of both on the whole server, and only for players at most
-     * {@code viewDistance} blocks away.
+     * {@code casingsPerUnit} of one unit at a time and {@code mostInAir} on the whole server, and only for players at most
+     * {@code viewDistance} blocks away. {@code flashes}: fire is seen at the muzzle.
      */
-    record ShotStyle(boolean casings, int casingsPerUnit, int bulletEvery, int mostInAir, double viewDistance) {
-        public static final ShotStyle DEFAULT = new ShotStyle(true, 10, 3, 120, 32);
-        public static final ShotStyle NONE = new ShotStyle(false, 0, 0, 0, 0);
+    record ShotStyle(boolean casings, int casingsPerUnit, int mostInAir, double viewDistance, boolean flashes) {
+        public static final ShotStyle DEFAULT = new ShotStyle(true, 10, 120, 32, true);
+        public static final ShotStyle NONE = new ShotStyle(false, 0, 0, 0, false);
+    }
+
+    /** When a shot lights up what is around its muzzle. */
+    enum LightMode {
+        NONE,
+        /** With every shot of a slow gun, and about three times a second while a fast one fires. */
+        PULSE,
+        /** With every shot. */
+        EVERY_SHOT,
+        /** All the time a gun fires, and a moment with a shot of a slow one. */
+        STEADY
+    }
+
+    /**
+     * The light of a muzzle flash, seen by players at most {@code viewDistance} blocks away; at most {@code most} on the
+     * whole server at a time.
+     */
+    record LightStyle(LightMode mode, double viewDistance, int most) {
+        public static final LightStyle DEFAULT = new LightStyle(LightMode.STEADY, 32, 24);
     }
 
     default void shotStyle(ShotStyle style) {
@@ -51,8 +69,25 @@ public interface Visuals {
     default void casing(UUID unit, Casing kind, Location at) {
     }
 
-    /** One shot of a unit's gun that hits at once; now and then a bullet is seen on its way to the target. */
-    default void bullet(UUID unit, Location from, org.bukkit.entity.LivingEntity target, boolean hit) {
+    /** Fire at a unit's muzzle, {@code size} blocks long, the way that location looks. */
+    default void flash(UUID unit, Location at, double size) {
+    }
+
+    /**
+     * A hit lands on somebody's shield: a sheet {@code size} blocks high that faces the way the location looks and fades at
+     * once. {@code wearer} doesn't see it, for whom it would fill the screen.
+     */
+    default void barrier(Location at, double size, UUID wearer) {
+    }
+
+    default void lightStyle(LightStyle style) {
+    }
+
+    /**
+     * The flash of a shot lights up what is around it: {@code level} is a light level of the game (1 to 15).
+     * {@code pause}: ticks to the shooter's next shot if it goes on firing; 0 for one that fires shot by shot.
+     */
+    default void light(UUID shooter, Location at, int level, int pause) {
     }
 
     /** Shows a projectile that flies along {@code motion}, until it is removed. The trail is up to whoever moves it. */
@@ -62,9 +97,10 @@ public interface Visuals {
 
     /**
      * Throws a shell in an arc from one point to another over the given ticks, then runs onLand (on the main
-     * thread). arcHeight is how far above the straight line the middle of the flight goes.
+     * thread). arcHeight is how far above the straight line the middle of the flight goes. Removing what is returned ends
+     * the flight without a landing.
      */
-    void lob(Location from, Location to, int flightTicks, double arcHeight, ShellStyle style, Runnable onLand);
+    Shown lob(Location from, Location to, int flightTicks, double arcHeight, ShellStyle style, Runnable onLand);
 
     record BlastStyle(String particle, int particleCount, String sound, float volume, float pitch) {
     }
@@ -84,6 +120,14 @@ public interface Visuals {
     void breakBlocks(Location at, float power, boolean breakBlocks, boolean fire);
 
     void particle(Location at, String particle, int count, double spread);
+
+    /** The same, seen by these players only. */
+    default void particle(Collection<? extends Player> viewers, Location at, String particle, int count, double spread) {
+    }
+
+    /** A dot of light that flies from one place to the other in {@code ticks}, seen by these players only. */
+    default void tracer(Collection<? extends Player> viewers, Location from, Location to, org.bukkit.Color color, int ticks) {
+    }
 
     void sound(Location at, String sound, float volume, float pitch);
 
@@ -109,17 +153,19 @@ public interface Visuals {
         public static final float LARGE_SCALE = 1f;
         /** The bundled heads (custom model data) with the pack's other parts, named {@code _base} and {@code _shell}. */
         public static final java.util.Set<String> BUNDLED = java.util.Set.of("ironroost:turret/rapid",
-                "ironroost:turret/machine_gun", "ironroost:turret/siege", "ironroost:turret/healing", "ironroost:turret/slowness");
+                "ironroost:turret/machine_gun", "ironroost:turret/siege", "ironroost:turret/healing", "ironroost:turret/freeze",
+                "ironroost:turret/anti_air");
 
         /** The barrels each bundled head has as models of their own ({@code _left}, {@code _right}, {@code _rotor}). */
         private static final java.util.Map<String, java.util.List<String>> MOVING = java.util.Map.of(
                 "ironroost:turret/rapid", java.util.List.of("left", "right"),
-                "ironroost:turret/machine_gun", java.util.List.of("rotor"));
+                "ironroost:turret/machine_gun", java.util.List.of("rotor"),
+                "ironroost:turret/anti_air", java.util.List.of("rotor", "radar", "missile_1", "missile_2", "missile_3", "missile_4"));
 
         /** The bundled heads whose guns throw out an empty case with every shot. */
         private static final java.util.Map<String, Casing> CASINGS = java.util.Map.of(
                 "ironroost:turret/machine_gun", Casing.RIFLE, "ironroost:turret/rapid", Casing.LIGHT,
-                "ironroost:turret/siege", Casing.HEAVY);
+                "ironroost:turret/siege", Casing.HEAVY, "ironroost:turret/anti_air", Casing.ANTI_AIR);
 
         /** The case this head throws out with a shot, or null. */
         public Casing casing() {
@@ -140,6 +186,16 @@ public interface Visuals {
         /** True for barrels that turn around their middle while firing. */
         public boolean rotor() {
             return moving().contains("rotor");
+        }
+
+        /** True for a head with an antenna that always turns. */
+        public boolean radar() {
+            return moving().contains("radar");
+        }
+
+        /** True for a head with missiles in launch tubes. */
+        public boolean tubes() {
+            return moving().contains("missile_1");
         }
 
         /** True for a bundled head at its own height and size: only there does the armour around the block fit. */
@@ -179,6 +235,17 @@ public interface Visuals {
     /** {@link #aim(UUID, float, float, int, float)}, moving the head's own barrels over the same ticks. */
     default void aim(UUID turret, float yaw, float pitch, int turnTicks, float recoil, Barrels barrels) {
         aim(turret, yaw, pitch, turnTicks, recoil);
+    }
+
+    /** The head's antenna turns on for this many ticks; called again before they are over it never stops. */
+    default void radar(UUID turret, int ticks) {
+    }
+
+    /**
+     * Which of the head's launch tubes have a missile (bit n for tube n). One that is fired is gone at once; a new one
+     * slides in from behind.
+     */
+    default void tubes(UUID turret, int loaded) {
     }
 
     void removeHead(UUID turret);

@@ -86,7 +86,7 @@ items:
       amount: 1
       cost:
         money: 10
-  # Slowness turrets; laser, healing and shield drones
+  # Freeze turrets; laser, healing and shield drones
   energy-cell:
     material: PRISMARINE_CRYSTALS
     custom: true

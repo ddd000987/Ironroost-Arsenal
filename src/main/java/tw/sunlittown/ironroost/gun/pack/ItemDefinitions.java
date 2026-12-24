@@ -81,7 +81,7 @@ public final class ItemDefinitions {
             sb.append("{\n  \"model\": {\n    \"type\": \"minecraft:select\",\n    \"property\": \"minecraft:custom_model_data\",\n")
                     .append("    \"index\": 0,\n    \"cases\": [\n").append(String.join(",\n", cases))
                     .append("\n    ],\n    \"fallback\": ")
-                    .append(art != null ? art.fallback() : vanilla != null ? vanilla : plain(vanillaModel(material)))
+                    .append(art != null ? art.fallback() : vanilla != null ? vanilla : vanillaLook(material))
                     .append("\n  }").append(art == null && list.isEmpty() ? "\n}\n" // only menu buttons: in the hand it stays as it is
                             : ",\n  \"hand_animation_on_swap\": false\n}\n");
             out.put("assets/minecraft/items/" + material + ".json", sb.toString());
@@ -133,6 +133,15 @@ public final class ItemDefinitions {
      */
     static String vanillaModel(String material) {
         return "minecraft:item/" + material;
+    }
+
+    /** The vanilla look of a base item: a spear (the guns' base item) is another model in the hand than as an icon. */
+    private static String vanillaLook(String material) {
+        String model = vanillaModel(material);
+        return !material.endsWith("_spear") ? plain(model)
+                : "{\"type\": \"minecraft:select\", \"property\": \"minecraft:display_context\", \"cases\": [{\"when\": "
+                + "[\"gui\", \"ground\", \"fixed\", \"on_shelf\"], \"model\": " + plain(model) + "}], \"fallback\": "
+                + plain(model + "_in_hand") + "}";
     }
 
     /** A gun's model: plain, or with state models a select on the state string (custom model data index 1). */

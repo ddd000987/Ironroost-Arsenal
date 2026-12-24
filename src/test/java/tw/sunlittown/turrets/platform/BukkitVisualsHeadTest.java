@@ -225,7 +225,7 @@ class BukkitVisualsHeadTest {
     @Test
     void onlyBundledHeadsWhoseBaseItemIsHiddenInTheBlockGetABase() {
         assertTrue(BukkitVisuals.hasBase(new Visuals.HeadStyle("CROSSBOW", "", "ironroost:turret/healing", 1.3, 0.5f)));
-        assertTrue(BukkitVisuals.hasBase(new Visuals.HeadStyle("BLUE_ICE", "", "ironroost:turret/slowness", 1.3, 0.45f)));
+        assertTrue(BukkitVisuals.hasBase(new Visuals.HeadStyle("BLUE_ICE", "", "ironroost:turret/freeze", 1.3, 0.45f)));
         assertFalse(BukkitVisuals.hasBase(new Visuals.HeadStyle("CROSSBOW", "", "", 1.3, 0.5f)), "a plain head");
         assertFalse(BukkitVisuals.hasBase(new Visuals.HeadStyle("CROSSBOW", "own:head", "ironroost:turret/healing", 1.3, 0.5f)));
         assertFalse(BukkitVisuals.hasBase(new Visuals.HeadStyle("CROSSBOW", "", "ironroost:turret/healing", 2.5, 0.5f)),
@@ -301,6 +301,18 @@ class BukkitVisualsHeadTest {
         Transformation spun = BukkitVisuals.headTransformation(40f, 20f, 1f, 0f, 144f);
         assertEquals(BukkitVisuals.headTransformation(40f, 20f, 1f, 0f).getLeftRotation(), spun.getLeftRotation());
         assertEquals(144, Math.toDegrees(spun.getRightRotation().angle()), 1e-3, "around the barrels' own middle");
+    }
+
+    @Test
+    void anEmptyTubeWaitsTooSmallToSeeBehindItAndAnAntennaTurnsAboutItsOwnMiddle() {
+        Transformation head = BukkitVisuals.headTransformation(90f, 0f, 1f, 0f);
+        assertEquals(head, BukkitVisuals.tubeTransformation(90f, 0f, 1f, 0f, true));
+        Transformation empty = BukkitVisuals.tubeTransformation(90f, 0f, 1f, 0f, false);
+        assertTrue(empty.getScale().x() < 0.05f);
+        assertEquals(0.5f, empty.getTranslation().x(), 1e-4, "facing west, behind is east");
+        Transformation radar = BukkitVisuals.radarTransformation(90f, 30f, 1f, 0f, 90);
+        assertEquals(BukkitVisuals.headTransformation(90f, 30f, 1f, 0f).getLeftRotation(), radar.getLeftRotation());
+        assertTrue(new org.joml.Vector3f(0f, 1f, 0f).equals(radar.getRightRotation().transform(new org.joml.Vector3f(0f, 1f, 0f)), 1e-4f));
     }
 
     @Test

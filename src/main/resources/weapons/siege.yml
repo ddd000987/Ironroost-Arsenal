@@ -2,7 +2,7 @@
 # and may override any value below for their own type, for example a different damage or other ammo.
 # To make a new weapon, copy this file, change the id, then /ars reload.
 id: siege
-# How it fires: hitscan (instant hit), siege (a shell that explodes), slowness (hits and slows), healing (heals friends)
+# How it fires: hitscan (instant hit), siege (a shell that explodes), freeze (a beam that bursts and freezes), healing (heals friends)
 behavior: siege
 damage-type: "minecraft:explosion"
 
@@ -29,11 +29,16 @@ effects:
   particle: NONE
   particle-spacing: 0.4
   shoot-sound: "minecraft:entity.dragon_fireball.explode"
-  shoot-volume: 0.5
+  shoot-volume: 0.75
   shoot-pitch: 1.8
   hit-sound: ""
   hit-volume: 0.6
   hit-pitch: 1.0
+  # Fire at the muzzle with every shot: how long it is in blocks (0 = none). The bigger the gun, the bigger the fire
+  muzzle-flash: 1.7
+  # Light a shot throws on what is around the muzzle, as a light level of the game: 0 (none) to 15. A light reaches one
+  # block less than its level. config.yml muzzle-light says how often a fast gun may do that
+  muzzle-light: 15
 
 # Siege turret settings
 siege:
@@ -73,9 +78,9 @@ siege:
   # The block-breaking explosion also hurts nearby turrets (there is one only with break-blocks or set-fire on)
   damage-turrets: false
   # What the flying bomb looks like. item NONE = only the trail particles
-  # The resource pack gives the siege turret's FIRE_CHARGE a model of its own; another item or item-model is shown as it is
+  # The resource pack gives the siege turret's LIGHTNING_ROD a model of its own; another item or item-model is shown as it is
   shell:
-    item: FIRE_CHARGE
+    item: LIGHTNING_ROD
     item-model: ""
     scale: 0.6
     trail-particle: SMOKE
@@ -84,5 +89,5 @@ siege:
     particle: EXPLOSION
     particle-count: 3
     sound: "minecraft:entity.dragon_fireball.explode"
-    volume: 1.0
+    volume: 1.4
     pitch: 1.0

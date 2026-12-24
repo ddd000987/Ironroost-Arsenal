@@ -32,21 +32,16 @@ public final class ProjectileDisplay {
      * the look says; without one it always faces the viewer.
      */
     public static ProjectileDisplay show(Location at, Vector motion, ItemStack item, ProjectileLook look, float scale) {
-        ProjectileLook.Way way = look == null ? ProjectileLook.Way.VIEWER : look.way();
         if (look != null) {
             ItemMeta meta = item.getItemMeta();
             if (BukkitVisuals.applyItemLook(meta, null, look.mark())) {
                 item.setItemMeta(meta);
             }
         }
-        boolean pointed = way == ProjectileLook.Way.POINTED;
+        boolean pointed = look != null && look.way() == ProjectileLook.Way.POINTED;
         return spawn(turned(at, pointed ? motion : null), pointed, d -> {
             d.setItemStack(item);
-            d.setBillboard(way == ProjectileLook.Way.VIEWER ? Display.Billboard.CENTER : Display.Billboard.FIXED);
-            if (look != null && way == ProjectileLook.Way.VIEWER) {
-                // lets the pack turn and size it in the model's own "fixed" display; the plain item looks the same
-                d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
-            }
+            d.setBillboard(look == null ? Display.Billboard.CENTER : Display.Billboard.FIXED);
             d.setTransformation(new Transformation(new Vector3f(), pointed ? new Quaternionf(TOP_AHEAD) : new Quaternionf(),
                     new Vector3f(scale), new Quaternionf()));
         });

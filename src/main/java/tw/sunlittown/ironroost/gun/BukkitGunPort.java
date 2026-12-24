@@ -226,6 +226,7 @@ public final class BukkitGunPort implements GunPort {
             GunItemData.write(new Store(meta.getPersistentDataContainer()), stack);
             showAmmoBar(meta, stack);
         });
+        SpearHold.disarm(item);
         return item;
     }
 

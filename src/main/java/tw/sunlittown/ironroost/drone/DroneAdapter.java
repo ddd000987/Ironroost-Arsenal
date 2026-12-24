@@ -36,7 +36,8 @@ public final class DroneAdapter implements UnitPort {
     static boolean owned(String key) {
         String k = key.toLowerCase(Locale.ROOT);
         return k.startsWith(Drone.CATEGORY) || k.equals(Drone.PRIORITY) || k.equals(Drone.ATTACK_MODE)
-                || k.equals(Drone.FIRST_ATTACKERS_ONLY);
+                || k.equals(Drone.FIRST_ATTACKERS_ONLY) || tw.sunlittown.ironroost.target.HealTargets.owns(k)
+                || k.equals(tw.sunlittown.ironroost.drone.weapon.ShieldRules.PRIORITY);
     }
 
     private final DronesCore core;
@@ -115,7 +116,7 @@ public final class DroneAdapter implements UnitPort {
                 traits.put(e.getKey(), e.getValue());
             }
         }
-        return new UnitSnapshot(ref(d), revision, d.level(), f.owner().group(), Math.min(max, d.health(max)), max, d.wear(),
+        return new UnitSnapshot(ref(d), revision, d.level(), f.owner().group(), Math.min(max, d.health(max)), max, 0,
                 d.unlocked(), new TargetPrefs(groups, d.priority().name()), new AmmoView(d.ammo().asMap()), traits);
     }
 
@@ -182,9 +183,6 @@ public final class DroneAdapter implements UnitPort {
         if (change.hp() != null) {
             double max = core.maxHealth(f.owner(), d);
             d.setDamageTaken(max - change.hp());
-        }
-        if (change.wear() != null) {
-            d.setWear(change.wear());
         }
         change.removeTraits().forEach(d.settings()::remove);
         d.settings().putAll(change.setTraits());

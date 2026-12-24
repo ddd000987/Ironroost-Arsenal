@@ -45,6 +45,7 @@ public final class DroneStore {
     /** Any thread: how often the database refused each unit's (or player's) writes. */
     private final Map<UUID, AtomicLong> refusals = new ConcurrentHashMap<>();
     private Refused onRefused = owner -> { };
+    private java.util.function.Consumer<UUID> onLooseRefused = unit -> { };
 
     /** Every key ever queued for a player, so a read can tell whether something of theirs still waits. */
     private final Map<UUID, java.util.Set<String>> keys = new ConcurrentHashMap<>();
@@ -72,6 +73,11 @@ public final class DroneStore {
         this.onRefused = r;
     }
 
+    /** Told (main thread) of a drone whose way out of a bay the database refused: it is still in there. */
+    void onLooseRefused(java.util.function.Consumer<UUID> r) {
+        this.onLooseRefused = r;
+    }
+
     public StorageService storage() {
         return storage;
     }
@@ -91,6 +97,11 @@ public final class DroneStore {
         for (UUID id : drones) {
             sentDrones.remove(id);
         }
+    }
+
+    /** Forgets a drone that made room for another one. */
+    void forgetDrone(UUID drone) {
+        sentDrones.remove(drone);
     }
 
     /** The revision last sent for a drone (0 if never). */
@@ -115,6 +126,15 @@ public final class DroneStore {
         sentDrones.put(d.id(), now);
         queued(now.owner(), new SaveDrone(now, rev));
         return true;
+    }
+
+    /** Queues the write that takes a drone out of its owner's bay; from here on {@link LooseDrones} sees to it. */
+    UnitRecord release(UnitRecord loose) {
+        UnitRecord last = sentDrones.remove(loose.unitId());
+        long rev = last == null ? 0 : last.revision();
+        UnitRecord now = loose.withRevision(rev + 1);
+        queued(now.owner(), new SaveDrone(now, rev));
+        return now;
     }
 
     /** Queues the profile if it changed since the last save. */
@@ -158,6 +178,9 @@ public final class DroneStore {
                 + " This server reads the player's drones again instead of overwriting them.");
         main.execute(() -> {
             storage.queue().cancel(op.key());
+            if (op instanceof SaveDrone s && s.record.kind() == tw.sunlittown.ironroost.core.UnitKind.LOOSE_DRONE) {
+                onLooseRefused.accept(id);
+            }
             onRefused.refused(owner);
         });
     }

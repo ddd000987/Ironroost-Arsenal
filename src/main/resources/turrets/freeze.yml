@@ -1,0 +1,108 @@
+# Freeze turret: a beam that bursts on its target and freezes every enemy around it; it does little damage.
+id: freeze
+enabled: true
+# Name and description: turret-types.freeze in lang/*.yml (see rapid.yml to set a fixed text here instead)
+block: PACKED_ICE
+item-model: ""
+# The weapon it fires, from weapons/ (rapid, machine_gun, siege, freeze, healing or one of your own). This file can
+# override any of the weapon's values: its numbers per level below, or a section such as ammo or effects.
+weapon: freeze
+permission: ""
+muzzle-height: 1.65
+# How far the gun can tilt from level, in degrees (see rapid.yml)
+aim-up-degrees: 45
+aim-down-degrees: 40
+
+defaults:
+  enabled: true
+  targets:
+    players: false
+    monsters: true
+    animals: false
+    others: false
+  priority: CLOSEST
+
+player-can-change:
+  enabled: true
+  players: true
+  monsters: true
+  animals: true
+  others: true
+  priority: true
+
+allowed-priorities:
+  - CLOSEST
+  - FARTHEST
+  - LOWEST_HEALTH
+  - HIGHEST_HEALTH
+
+targeting: {}
+
+# Ammo. Which ammo it takes and how much each shot uses come from the weapon; set them here to override
+ammo:
+  starting-ammo: 32
+
+# Stats per level (as in rapid.yml). The freeze turret adds:
+#   splash-radius   how many blocks around the target the burst freezes
+#   splash-falloff  how much less damage at the edge (0 = none, 1 = no damage there); the freezing is the same everywhere
+#   slow-seconds    how long the slowness and the freezing last
+#   slow-amplifier  slowness level (0 = I, 1 = II...)
+# Level 1 starts from the weapon's numbers (damage, cooldown-ticks, accuracy and max-targets in weapons/freeze.yml).
+# A turret fires exactly on cooldown-ticks, so any number of ticks works.
+levels:
+  1:
+    range: 14
+    max-ammo: 250
+    health: 40
+    splash-radius: 2.0
+    splash-falloff: 0.5
+    slow-seconds: 3
+    slow-amplifier: 1
+  2:
+    range: 17
+    damage: 1.5
+    cooldown-ticks: 25
+    max-ammo: 500
+    health: 70
+    splash-radius: 2.5
+    slow-seconds: 4
+    slow-amplifier: 2
+    cost:
+      money: 1000
+  3:
+    range: 20
+    damage: 2.0
+    cooldown-ticks: 20
+    max-ammo: 1000
+    health: 120
+    splash-radius: 3.0
+    slow-seconds: 5
+    slow-amplifier: 3
+    cost:
+      money: 2500
+
+head:
+  enabled: true
+  item: BLUE_ICE
+  item-model: ""
+  height: 1.65
+  scale: 1.0
+
+# Extra effects on everything the burst hits, for example a push:
+#   - type: knockback
+#     strength: 0.4
+on-hit: []
+
+peacekeeping: {}
+owner-offline: {}
+placement:
+  max-per-player: -1
+
+# Sold on the turret page of /ars shop (see rapid.yml)
+shop:
+  enabled: true
+  cost:
+    money: 150
+
+# Which version of this file the plugin wrote; leave it alone
+config-version: 2

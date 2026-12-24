@@ -77,11 +77,13 @@ class ProjectileDisplayTest {
     }
 
     @Test
-    void aShellFacesTheViewerAndABombStaysUpright() {
-        show(ProjectileLook.RAPID, new Vector(1, 0, 0));
-        verify(entity).setBillboard(Display.Billboard.CENTER);
-        verify(entity).setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
-        clearInvocations(entity);
+    void aShellFliesNoseFirstAndABombStaysUpright() {
+        for (ProjectileLook shell : List.of(ProjectileLook.RAPID, ProjectileLook.SIEGE, ProjectileLook.MORTAR)) {
+            show(shell, new Vector(3, 4, 0));
+            verify(entity).setBillboard(Display.Billboard.FIXED);
+            assertEquals(0, top().distance(new Vector(0.6, 0.8, 0)), 1e-3, shell.name());
+            clearInvocations(entity);
+        }
         ProjectileDisplay bomb = show(ProjectileLook.AIRSTRIKE, new Vector(0, -1, 0));
         verify(entity).setBillboard(Display.Billboard.FIXED);
         bomb.move(new Location(world, 0, 60, 0));

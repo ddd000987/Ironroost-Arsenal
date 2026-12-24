@@ -1,6 +1,13 @@
 package tw.sunlittown.ironroost.drone;
 
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
+import org.bukkit.FluidCollisionMode;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.ComplexEntityPart;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -15,45 +22,46 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
 
 /**
  * Server events for drones: the controller's clicks, hits on drone bodies (players only; the body itself never takes
  * vanilla damage), and the owner teleporting, changing world or dying. Each handler only reads the event and hands it
  * to {@link DronesCore}, which checks everything.
  *
- * <p>A body is an invulnerable armour stand, and the server never sends a damage event for an invulnerable entity hit
- * by a player in survival (nor for an arrow, which just bounces off). So hits are read where the server still tells
- * us: {@link PrePlayerAttackEntityEvent} for a melee hit and {@link ProjectileHitEvent} for a projectile. The damage event is only cancelled (it comes for creative players and /kill).
+ * <p>A body is an armour stand that the server lets everything hurt, which makes mobs take it for a target and gives every
+ * hit its real damage: enchantments, a charged swing, how near an explosion was. The damage event is always cancelled and
+ * its damage taken off the drone's health.
  */
 public final class DroneListener implements Listener {
 
+    /** How much wider than they are somebody is for a click with the controller (blocks). */
+    private static final double AIM_SIZE = 0.3;
+
     private final DronesCore drones;
     private final Plugin plugin;
-    private final java.util.function.BooleanSupplier pluginHitOpen;
     private final java.util.function.Predicate<Player> holdsGun;
+    /** When each player last did something the game may follow with a swing, which is no click of its own. */
+    private final java.util.Map<java.util.UUID, Long> acted = new java.util.HashMap<>();
 
     public DroneListener(DronesCore drones, Plugin plugin) {
-        this(drones, plugin, () -> false, p -> false);
+        this(drones, plugin, p -> false);
     }
 
-    /**
-     * @param pluginHitOpen true while Ironroost-Arsenal itself is dealing a hit (a gun's bullet or blast, a turret's or drone's
-     *                      shot), so a hit that lands while the shooter happens to hold the controller is never taken
-     *                      for a left click with it
-     * @param holdsGun      true for a player with a gun in hand, whose right click is a shot
-     */
-    public DroneListener(DronesCore drones, Plugin plugin, java.util.function.BooleanSupplier pluginHitOpen,
-                         java.util.function.Predicate<Player> holdsGun) {
+    /** @param holdsGun true for a player with a gun in hand, whose right click is a shot */
+    public DroneListener(DronesCore drones, Plugin plugin, java.util.function.Predicate<Player> holdsGun) {
         this.drones = drones;
         this.plugin = plugin;
-        this.pluginHitOpen = pluginHitOpen == null ? () -> false : pluginHitOpen;
         this.holdsGun = holdsGun;
     }
 
@@ -63,25 +71,129 @@ public final class DroneListener implements Listener {
 
     // ------------------------------------------------------------------ the controller
 
+    /** Ticks after a click in which the swing the game sends along with it is left out. */
+    private static final int SWING_TICKS = 2;
+
+    /** A controller never breaks, places, opens or uses anything, nor does what is in the other hand meanwhile. */
+    private boolean controls(Player p, EquipmentSlot hand) {
+        DroneControl c = drones.control();
+        return c.holds(p, false) || hand == EquipmentSlot.OFF_HAND && c.holds(p, true);
+    }
+
     @EventHandler(priority = EventPriority.HIGH)
     public void onClick(PlayerInteractEvent e) {
-        Action action = e.getAction();
-        if (action == Action.PHYSICAL || e.getHand() == null) {
-            return;
-        }
         Player p = e.getPlayer();
-        boolean offHand = e.getHand() == EquipmentSlot.OFF_HAND;
-        if (!drones.platform().droneItems().isController(drones.platform().droneItems().held(p, offHand))) {
+        if (e.getAction() == Action.PHYSICAL || e.getHand() == null || !controls(p, e.getHand())) {
             return;
         }
-        e.setCancelled(true); // the controller never breaks, places or uses anything
-        boolean left = action == Action.LEFT_CLICK_AIR || action == Action.LEFT_CLICK_BLOCK;
-        LivingEntity aimed = null;
-        if (left && !p.isSneaking()) {
-            Entity t = p.getTargetEntity((int) Math.ceil(drones.settings().controllerReach()));
-            aimed = t instanceof LivingEntity le && bodies().tagOf(t) == null ? le : null;
+        e.setCancelled(true);
+        if (e.getHand() == EquipmentSlot.OFF_HAND) {
+            return;
         }
-        answer(p, drones.controllerClick(p, offHand, left ? DronesCore.Click.LEFT : DronesCore.Click.RIGHT, p.isSneaking(), aimed));
+        switch (e.getAction()) {
+            case RIGHT_CLICK_AIR, RIGHT_CLICK_BLOCK -> open(p);
+            case LEFT_CLICK_BLOCK -> {
+                act(p);
+                command(p, e.getClickedBlock(), e.getBlockFace());
+            }
+            default -> {
+                if (!justActed(p)) {
+                    act(p);
+                    command(p, null, null);
+                }
+            }
+        }
+    }
+
+    private void act(Player p) {
+        acted.put(p.getUniqueId(), drones.clock().now());
+    }
+
+    private boolean justActed(Player p) {
+        Long at = acted.get(p.getUniqueId());
+        return at != null && drones.clock().now() - at <= SWING_TICKS;
+    }
+
+    /** A right click with the controller; one click can reach the server as more than one event. */
+    private void open(Player p) {
+        boolean again = justActed(p);
+        act(p);
+        if (!again) {
+            drones.control().open(p);
+        }
+    }
+
+    /**
+     * A left click with the controller: somebody in front of the player, else the block they look at, else the air.
+     * {@code block}: the block the game says was clicked, for one that is no obstacle (grass, a vine …).
+     */
+    private void command(Player p, Block block, BlockFace side) {
+        double reach = drones.settings().controller().reach();
+        Location eye = p.getEyeLocation();
+        Vector way = eye.getDirection();
+        RayTraceResult hit = eye.getWorld().rayTrace(eye, way, reach, FluidCollisionMode.NEVER, true, AIM_SIZE,
+                t -> !t.equals(p) && living(t) != null);
+        if (hit != null && hit.getHitEntity() != null) {
+            lock(p, living(hit.getHitEntity()));
+            return;
+        }
+        if (!p.isUnderWater()) { // the water's surface is a place, too
+            RayTraceResult water = eye.getWorld().rayTraceBlocks(eye, way, reach, FluidCollisionMode.ALWAYS, true);
+            hit = water != null ? water : hit;
+        }
+        DronesCore.Answer a;
+        if (hit != null) {
+            BlockFace face = hit.getHitBlockFace();
+            a = drones.control().send(p, hit.getHitPosition().toLocation(eye.getWorld()),
+                    (face == null ? BlockFace.UP : face).getDirection());
+        } else if (block != null) {
+            Vector out = (side == null ? BlockFace.UP : side).getDirection();
+            a = drones.control().send(p, block.getLocation().add(0.5, 0.5, 0.5).add(out.clone().multiply(0.5)), out);
+        } else {
+            a = drones.control().recall(p);
+        }
+        drones.control().tell(p, a);
+    }
+
+    private void lock(Player p, LivingEntity target) {
+        drones.control().tell(p, drones.control().lock(p, target));
+    }
+
+    /** Whom a click on this entity means, or null for nobody (drones and armour stands are looked through). */
+    private LivingEntity living(Entity e) {
+        Entity whole = e instanceof ComplexEntityPart part ? part.getParent() : e;
+        return whole instanceof LivingEntity le && !(le instanceof ArmorStand) && !le.isDead() && bodies().tagOf(le) == null
+                && !(le instanceof Player other && other.getGameMode() == GameMode.SPECTATOR) ? le : null;
+    }
+
+    /** A left click on somebody with the controller picks them instead of hitting them. */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onControllerHit(PrePlayerAttackEntityEvent e) {
+        Player p = e.getPlayer();
+        if (!drones.control().holds(p, false)) {
+            return;
+        }
+        e.setCancelled(true);
+        act(p);
+        LivingEntity target = living(e.getAttacked());
+        if (target != null) {
+            lock(p, target);
+        } else {
+            command(p, null, null);
+        }
+    }
+
+    /** Throwing something out swings the arm, too. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onDrop(PlayerDropItemEvent e) {
+        if (drones.control().holds(e.getPlayer(), false)) {
+            act(e.getPlayer());
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onQuit(PlayerQuitEvent e) {
+        acted.remove(e.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -90,13 +202,12 @@ public final class DroneListener implements Listener {
             e.setCancelled(true); // onClickAtEntity saw to it
             return;
         }
-        Player p = e.getPlayer();
-        boolean offHand = e.getHand() == EquipmentSlot.OFF_HAND;
-        if (!drones.platform().droneItems().isController(drones.platform().droneItems().held(p, offHand))) {
-            return;
+        if (controls(e.getPlayer(), e.getHand())) {
+            e.setCancelled(true);
+            if (e.getHand() != EquipmentSlot.OFF_HAND) {
+                open(e.getPlayer());
+            }
         }
-        e.setCancelled(true);
-        answer(p, drones.controllerClick(p, offHand, DronesCore.Click.RIGHT, p.isSneaking(), null));
     }
 
     /**
@@ -113,8 +224,10 @@ public final class DroneListener implements Listener {
         e.setCancelled(true);
         Player p = e.getPlayer();
         boolean offHand = e.getHand() == EquipmentSlot.OFF_HAND;
-        if (drones.platform().droneItems().isController(drones.platform().droneItems().held(p, offHand))) {
-            answer(p, drones.controllerClick(p, offHand, DronesCore.Click.RIGHT, p.isSneaking(), null));
+        if (controls(p, e.getHand())) {
+            if (!offHand) {
+                open(p);
+            }
         } else if (!offHand && !holdsGun.test(p)) {
             drones.bodyClicked(tag, p);
         }
@@ -127,70 +240,52 @@ public final class DroneListener implements Listener {
         }
     }
 
-    private void answer(Player p, DronesCore.Answer a) {
-        if (a.key().equals("controller.not-held") || a.key().equals("controller.other-hand")) {
-            return;
-        }
-        drones.tell(p, a);
-    }
-
-    // ------------------------------------------------------------------ hits on drones, and the controller's left click on mobs
+    // ------------------------------------------------------------------ hits on drones
 
     @EventHandler(priority = EventPriority.LOW)
     public void onDamage(EntityDamageByEntityEvent e) {
         DroneBodies.Tag tag = bodies().tagOf(e.getEntity());
         if (tag != null) {
-            // the body never takes vanilla damage; hits are counted by onAttack and onProjectileHit, never twice here
             e.setCancelled(true);
             if (e.getDamager() instanceof Projectile pr) {
                 pr.remove();
             }
-            return;
-        }
-        if (e.getDamager() instanceof Player p && controllerSwing(e)
-                && drones.platform().droneItems().isController(drones.platform().droneItems().held(p, false))
-                && e.getEntity() instanceof LivingEntity target) {
-            // a left click on a mob with the controller picks it instead of hitting it
-            e.setCancelled(true);
-            answer(p, drones.controllerClick(p, false, DronesCore.Click.LEFT, p.isSneaking(), p.isSneaking() ? null : target));
+            // (what drones and turrets do to others never counts here)
+            if (DroneDamage.current() == null && tw.sunlittown.turrets.combat.TurretDamage.current() == null) {
+                drones.struck(tag, GuardDuty.attacker(e), e.getDamage());
+            }
         }
     }
 
-    /**
-     * True if this damage is the player's own swing (a vanilla melee hit), not a hit Ironroost-Arsenal deals in their name: a
-     * grenade or rocket thrown before the player switched to the controller lands later with the player as attacker,
-     * and must hurt its victims rather than count as a controller click on each of them (R3).
-     */
-    private boolean controllerSwing(EntityDamageByEntityEvent e) {
-        if (DroneDamage.current() != null || pluginHitOpen.getAsBoolean()) {
-            return false;
-        }
-        var cause = e.getCause();
-        return cause == org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_ATTACK
-                || cause == org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK;
-    }
-
-    /** A player swings at a drone body (fired before the server's own checks, so also for an invulnerable body). */
+    /** A swing at one's own drone or at one that lies on the ground is none; any other goes on to {@link #onDamage}. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onAttack(PrePlayerAttackEntityEvent e) {
         DroneBodies.Tag tag = bodies().tagOf(e.getAttacked());
-        if (tag == null) {
+        if (tag == null || drones.control().holds(e.getPlayer(), false)) { // onControllerHit sees to the controller
             return;
         }
-        e.setCancelled(true); // no swing at the armour stand itself
-        drones.bodyHit(tag, e.getPlayer());
+        if (tag.generation() == LooseDrones.GENERATION || tag.owner().equals(e.getPlayer().getUniqueId())) {
+            e.setCancelled(true);
+        }
     }
 
-    /** A player's projectile reaches a drone body: it counts as a hit and the projectile is used up. */
+    /** What its owner shoots flies past a drone, as everything does past one on the ground. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onProjectileHit(ProjectileHitEvent e) {
         DroneBodies.Tag tag = bodies().tagOf(e.getHitEntity());
-        if (tag == null || !(e.getEntity().getShooter() instanceof Player shooter)) {
+        if (tag == null) {
             return;
         }
-        e.setCancelled(true);
-        e.getEntity().remove();
-        drones.bodyHit(tag, shooter);
+        var shooter = e.getEntity().getShooter();
+        boolean mob = shooter instanceof org.bukkit.entity.Mob;
+        if (tag.generation() == LooseDrones.GENERATION || shooter instanceof Player p && p.getUniqueId().equals(tag.owner())
+                || mob && drones.settings().mobs() == DroneSettings.Mobs.IGNORE) {
+            e.setCancelled(true);
+        } else if (mob && !drones.grudges().griefing(e.getEntity().getWorld())) { // the game wouldn't let it do anything
+            e.setCancelled(true);
+            e.getEntity().remove();
+            drones.struck(tag, (LivingEntity) shooter, MobGrudges.shot(e.getEntity()));
+        }
     }
 
     @EventHandler(priority = EventPriority.LOW)
@@ -202,29 +297,14 @@ public final class DroneListener implements Listener {
 
     // ------------------------------------------------------------------ the shield drone
 
-    /**
-     * An entity hurts a player: a shield drone of theirs may take its share of the hit (changing the damage before
-     * armour, so armour isn't counted twice). Paid for only at {@link #onOwnerHurtDone} if no plugin cancelled the hit.
-     */
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onOwnerHurt(EntityDamageByEntityEvent e) {
-        // a hit that would do nothing anyway (blocked with a vanilla shield…) isn't the drone's to pay for
-        if (e.getEntity() instanceof Player p && bodies().tagOf(p) == null && beforeAbsorption(e) > 0) {
-            double now = e.getDamage();
-            double shielded = drones.shieldHit(p, e.getDamager(), now);
-            if (shielded != now) {
-                e.setDamage(shielded);
-            }
-        }
-    }
-
-    /** The end of the hit: the shield is paid for (and rests) only if the hit really happened. */
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onOwnerHurtDone(EntityDamageByEntityEvent e) {
-        if (e.getEntity() instanceof Player p) {
-            // a shield that takes all of the hit leaves no damage, and the hit still happened
-            drones.shieldDone(p, e.isCancelled()
-                    || !drones.shieldTakesAll(p.getUniqueId()) && beforeAbsorption(e) <= 0);
+    /** An entity really hurt somebody: shield drones may come, and a shield they have already shows the hit. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onFriendHurt(EntityDamageByEntityEvent e) {
+        double damage = beforeAbsorption(e);
+        // a hit that does nothing (blocked with a vanilla shield …) calls nobody
+        if (damage > 0 && e.getEntity() instanceof LivingEntity victim && bodies().tagOf(victim) == null) {
+            LivingEntity attacker = GuardDuty.attacker(e);
+            drones.shields().struck(victim, attacker, (attacker != null ? attacker : e.getDamager()).getLocation(), damage);
         }
     }
 

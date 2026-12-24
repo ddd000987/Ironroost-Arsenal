@@ -4,6 +4,7 @@ import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Skeleton;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -39,7 +40,7 @@ class DroneHitEventsTest {
         java.util.UUID id = w.platform.bodies.spawned.getLast().id;
         when(body.getUniqueId()).thenReturn(id);
         boolean[] gun = {true};
-        DroneListener listener = new DroneListener(w.drones(), null, () -> false, p -> gun[0]);
+        DroneListener listener = new DroneListener(w.drones(), null, p -> gun[0]);
         var main = org.bukkit.inventory.EquipmentSlot.HAND;
         var shot = rightClick(owner, body, main);
         listener.onClickAtEntity(shot);
@@ -71,91 +72,81 @@ class DroneHitEventsTest {
         return arrow;
     }
 
+    private static EntityDamageByEntityEvent damage(org.bukkit.entity.Entity by, ArmorStand body, double amount) {
+        EntityDamageByEntityEvent e = mock(EntityDamageByEntityEvent.class);
+        when(e.getDamager()).thenReturn(by);
+        when(e.getEntity()).thenReturn(body);
+        when(e.getDamage()).thenReturn(amount);
+        when(e.getDamageSource()).thenReturn(mock(org.bukkit.damage.DamageSource.class));
+        return e;
+    }
+
     @Test
-    void aSurvivalPlayersSwingAndArrowReachTheInvulnerableBodyThroughTheEventsTheServerStillSends() {
+    void whatHitsABodyCountsByItsDamageAndNeverHurtsTheStand() {
         DroneWorld w = new DroneWorld(dir);
         Mocks.TestPlayer p = w.join("Pilot");
         Mocks.TestPlayer enemy = w.join("Enemy");
         Drone d = w.unlock(p);
         ActiveDrone a = w.summon(p);
-        FakePlatform.FakeBody body = (FakePlatform.FakeBody) a.body();
-        ArmorStand stand = standOf(body);
+        ArmorStand stand = standOf((FakePlatform.FakeBody) a.body());
         DroneListener listener = new DroneListener(w.drones(), null);
 
-        // the owner's own swing: cancelled (no swing at the stand) but no damage
+        // the owner's own swing never gets as far as the damage
         PrePlayerAttackEntityEvent own = new PrePlayerAttackEntityEvent(p.player, stand, true);
         listener.onAttack(own);
         assertTrue(own.isCancelled());
-        assertEquals(0, d.damageTaken());
-
-        // another player's swing counts once
         PrePlayerAttackEntityEvent swing = new PrePlayerAttackEntityEvent(enemy.player, stand, true);
         listener.onAttack(swing);
-        assertTrue(swing.isCancelled());
-        assertEquals(1, d.damageTaken());
+        assertFalse(swing.isCancelled());
+        var hit = damage(enemy.player, stand, 7);
+        listener.onDamage(hit);
+        verify(hit).setCancelled(true);
+        assertEquals(7, d.damageTaken());
 
-        // after the cooldown, their arrow counts too and is used up
         w.ticks(10);
         Arrow arrow = arrowFrom(enemy.player);
-        ProjectileHitEvent hit = new ProjectileHitEvent(arrow, stand, null, null);
-        listener.onProjectileHit(hit);
-        assertTrue(hit.isCancelled());
+        listener.onDamage(damage(arrow, stand, 6));
         verify(arrow).remove();
-        assertEquals(2, d.damageTaken());
+        assertEquals(13, d.damageTaken());
 
-        // a projectile no player shot (a skeleton's) is left to the server; a swing at another entity is not ours
         w.ticks(10);
-        Arrow mobArrow = arrowFrom(mock(Skeleton.class));
-        ProjectileHitEvent mobHit = new ProjectileHitEvent(mobArrow, stand, null, null);
-        listener.onProjectileHit(mobHit);
-        assertFalse(mobHit.isCancelled());
-        verify(mobArrow, never()).remove();
-        ArmorStand other = mock(ArmorStand.class);
-        when(other.getUniqueId()).thenReturn(UUID.randomUUID());
-        PrePlayerAttackEntityEvent elsewhere = new PrePlayerAttackEntityEvent(enemy.player, other, true);
-        listener.onAttack(elsewhere);
-        assertFalse(elsewhere.isCancelled());
-        assertEquals(2, d.damageTaken());
+        Skeleton skeleton = Mocks.mob(Skeleton.class, org.bukkit.entity.EntityType.SKELETON, 5, 64, 0, 20);
+        Arrow mobArrow = arrowFrom(skeleton);
+        ProjectileHitEvent flies = new ProjectileHitEvent(mobArrow, stand, null, null);
+        listener.onProjectileHit(flies);
+        assertFalse(flies.isCancelled());
+        listener.onDamage(damage(mobArrow, stand, 4));
+        assertEquals(17, d.damageTaken());
+
+        // the owner's arrow flies past; so does a mob's where mobs are to leave drones alone
+        ProjectileHitEvent past = new ProjectileHitEvent(arrowFrom(p.player), stand, null, null);
+        listener.onProjectileHit(past);
+        assertTrue(past.isCancelled());
+        w.edit("config.yml", "  mobs: neutral", "  mobs: ignore");
+        ProjectileHitEvent ignored = new ProjectileHitEvent(mobArrow, stand, null, null);
+        listener.onProjectileHit(ignored);
+        assertTrue(ignored.isCancelled());
+        assertEquals(17, d.damageTaken());
         w.core.stop();
     }
 
-    /**
-     * R3: a hit Ironroost-Arsenal deals in a player's name (a grenade that lands after they switched to the controller) is not
-     * a left click with the controller; only the player's own melee swing is.
-     */
+    /** A left click on somebody with the controller locks the drone onto them instead of hitting them. */
     @Test
-    void aGunHitThatLandsWhileTheShooterHoldsTheControllerIsNotAControllerClick() {
+    void aSwingWithTheControllerPicksWhoeverItHits() {
         DroneWorld w = new DroneWorld(dir);
         Mocks.TestPlayer p = w.join("Pilot");
         w.unlock(p);
-        w.summon(p);
+        ActiveDrone a = w.summon(p);
+        org.bukkit.entity.Zombie victim = w.zombie(6, 64, 0);
+        DroneListener listener = new DroneListener(w.drones(), null);
+        var bare = new io.papermc.paper.event.player.PrePlayerAttackEntityEvent(p.player, victim, true);
+        listener.onControllerHit(bare);
+        assertFalse(bare.isCancelled(), "without the controller it is a hit");
         w.platform.giveController(p.player, false);
-        boolean[] pluginHit = {true};
-        DroneListener listener = new DroneListener(w.drones(), null, () -> pluginHit[0], who -> false);
-        org.bukkit.entity.Zombie victim = mock(org.bukkit.entity.Zombie.class);
-        when(victim.getUniqueId()).thenReturn(UUID.randomUUID());
-        org.bukkit.damage.DamageSource source = mock(org.bukkit.damage.DamageSource.class);
-
-        var blast = new org.bukkit.event.entity.EntityDamageByEntityEvent(p.player, victim,
-                org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_EXPLOSION, source, 8);
-        listener.onDamage(blast);
-        assertFalse(blast.isCancelled(), "the grenade's damage lands");
-
-        var stab = new org.bukkit.event.entity.EntityDamageByEntityEvent(p.player, victim,
-                org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_ATTACK, source, 8);
-        listener.onDamage(stab);
-        assertFalse(stab.isCancelled(), "a plugin hit with player_attack (a knife) is not a click either");
-
-        pluginHit[0] = false;
-        var swing = new org.bukkit.event.entity.EntityDamageByEntityEvent(p.player, victim,
-                org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_ATTACK, source, 1);
-        listener.onDamage(swing);
-        assertTrue(swing.isCancelled(), "the player's own swing with the controller picks the mob");
-
-        var late = new org.bukkit.event.entity.EntityDamageByEntityEvent(p.player, victim,
-                org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_EXPLOSION, source, 8);
-        listener.onDamage(late);
-        assertFalse(late.isCancelled(), "an explosion is never a swing");
+        var swing = new io.papermc.paper.event.player.PrePlayerAttackEntityEvent(p.player, victim, true);
+        listener.onControllerHit(swing);
+        assertTrue(swing.isCancelled());
+        assertEquals(victim, a.chosen());
         w.core.stop();
     }
 }

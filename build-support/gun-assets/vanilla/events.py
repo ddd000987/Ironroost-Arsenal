@@ -13,13 +13,14 @@ SHOTS = {
 UNITS = {
     'rapid': ('block.dispenser.launch', 1.17),
     'machine_gun': ('entity.arrow.shoot', 1.08),
+    'anti_air': ('entity.firework_rocket.blast', .5),
     'siege': ('entity.generic.explode', .62),
     'mortar': ('entity.firework_rocket.launch', .7),
     'healing': ('block.amethyst_block.chime', 1.26),
-    'slowness': ('block.glass.break', .83),
+    'freeze': ('block.glass.break', .83),
     'laser': ('block.beacon.activate', 1.65),
     'faf_missile': ('entity.firework_rocket.launch', 1.22),
-    'shield_generator': ('item.shield.block', 1.12),
+    'shield_generator': ('block.beacon.power_select', 1.12),
 }
 OTHER = {
     'empty': ('block.dispenser.fail', 1.18),
@@ -31,8 +32,9 @@ OTHER = {
     'gun.flashbang.explode': ('entity.firework_rocket.blast', 1.55),
     'gun.airstrike.explode': ('entity.generic.explode', .67),
     'gun.cluster-grenade.explode': ('entity.firework_rocket.large_blast', .73),
+    'unit.anti_air.shoot.stop': ('entity.firework_rocket.blast_far', .5),
     'unit.healing.hit': ('block.amethyst_block.hit', 1.35),
-    'unit.slowness.hit': ('block.glass.break', 1.27),
+    'unit.freeze.hit': ('block.glass.break', 1.27),
     'unit.laser.hit': ('block.amethyst_block.break', 1.45),
     'feedback.hit': ('entity.arrow.hit_player', .94),
     'feedback.headshot': ('entity.arrow.hit_player', 1.44),
@@ -43,17 +45,31 @@ OTHER = {
 }
 
 
+# Only a style with a hum of its own plays these; the client wants a sound for every event, at more than no volume.
+SILENT = ('unit.healing.loop.', 'unit.healing.stop')
+
+
 def sounds(keys):
     result = {}
     for key in keys:
+        if key.startswith(SILENT):
+            result[key] = dict(sounds=[dict(type='event', name='minecraft:block.amethyst_block.hit', pitch=1, volume=.001)])
+            continue
         *prefix, action = key.split('.')
+        rise = 0
+        if action.isdigit():                    # the pieces of the anti-air gun's growl
+            rise = min(int(action)-1, 5)/5
+            *prefix, action = prefix
         if action == 'shoot':
             event, pitch = (SHOTS if prefix[0]=='gun' else UNITS)[prefix[1]]
+            pitch = round(pitch+.12*rise, 3)
         else:
             event, pitch = OTHER[key] if key in OTHER else OTHER[action]
         volume = .46 if action in ('hit','shoot') else .68
         if action == 'explode' or event == 'entity.generic.explode':
             volume = .38
+        if key.startswith('unit.anti_air.shoot.'):
+            volume = .21                        # the server plays these pieces louder (UnitSounds.GROWL_VOLUME)
         result[key] = dict(sounds=[dict(type='event', name='minecraft:'+event,
                                         pitch=pitch, volume=volume)])
     return result

@@ -37,7 +37,7 @@ public final class HomingMissileWeapon implements DroneWeapon {
      * A missile that flies at one {@code speed} and turns towards its target by at most {@code turn-degrees} a tick.
      * A target near enough to be inside its turning circle is turned to at once, so it doesn't circle one it can't reach.
      */
-    private static final class Missile extends BlastProjectile {
+    public static final class Missile extends BlastProjectile {
 
         /** However slowly it turns, it doesn't turn at once towards a target further away than this (blocks). */
         private static final double MOST_CLOSE_IN = 4;
@@ -74,21 +74,8 @@ public final class HomingMissileWeapon implements DroneWeapon {
                 return explode(at);
             }
             way.multiply(1 / left);
-            heading = heading == null || left < closeIn ? way : turned(heading, way, turn);
+            heading = heading == null || left < closeIn ? way : Aim.turned(heading, way, turn);
             return fly(at.clone().add(heading.clone().multiply(Math.min(speed, left))), false);
-        }
-
-        /** {@code from} turned towards {@code to} by at most {@code most} radians (all of them one block long). */
-        private static Vector turned(Vector from, Vector to, double most) {
-            double cos = Math.max(-1, Math.min(1, from.dot(to)));
-            if (Math.acos(cos) <= most) {
-                return to;
-            }
-            Vector side = to.clone().subtract(from.clone().multiply(cos));
-            if (side.lengthSquared() < 1e-9) { // straight back: any side will do
-                side = Math.abs(from.getY()) < 0.9 ? new Vector(-from.getZ(), 0, from.getX()) : new Vector(1, 0, 0);
-            }
-            return from.clone().multiply(Math.cos(most)).add(side.normalize().multiply(Math.sin(most))).normalize();
         }
     }
 }

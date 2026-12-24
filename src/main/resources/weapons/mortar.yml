@@ -35,12 +35,17 @@ effects:
   particle: NONE
   # Firing sound ("" = none), its volume and pitch
   shoot-sound: "minecraft:entity.dragon_fireball.explode"
-  shoot-volume: 0.5
+  shoot-volume: 0.75
   shoot-pitch: 0.7
   # Unused here
   hit-sound: ""
   hit-volume: 0.5
   hit-pitch: 1.0
+  # Fire at the muzzle with every shot: how long it is in blocks (0 = none). The bigger the gun, the bigger the fire
+  muzzle-flash: 0.6
+  # Light a shot throws on what is around the muzzle, as a light level of the game: 0 (none) to 15. A light reaches one
+  # block less than its level. config.yml muzzle-light says how often a fast gun may do that
+  muzzle-light: 13
 
 # Shell settings. A level can change each number
 mortar:
@@ -54,10 +59,10 @@ mortar:
   trigger-distance: 0.8
   # Longest flight (ticks); then it explodes where it is
   max-flight-ticks: 160
-  # What the flying shell looks like. item NONE = only the particles it leaves behind. The resource pack gives FIRE_CHARGE a
+  # What the flying shell looks like. item NONE = only the particles it leaves behind. The resource pack gives LIGHTNING_ROD a
   # model of its own; another item or item-model is shown as it is
   shell:
-    item: FIRE_CHARGE
+    item: LIGHTNING_ROD
     item-model: ""
     scale: 0.4
   # Particle it leaves behind (NONE = none)
@@ -81,7 +86,7 @@ mortar:
     particle: EXPLOSION
     particle-count: 3
     sound: "minecraft:entity.dragon_fireball.explode"
-    volume: 1.0
+    volume: 1.4
     pitch: 0.9
   # Potion effects for whoever the blast really hurt
   on-hit:

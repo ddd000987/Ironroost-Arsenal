@@ -35,12 +35,17 @@ effects:
   particle: NONE
   # Firing sound ("" = none), its volume and pitch
   shoot-sound: "minecraft:entity.wither.shoot"
-  shoot-volume: 0.4
+  shoot-volume: 0.6
   shoot-pitch: 1.5
   # Unused here
   hit-sound: ""
   hit-volume: 0.5
   hit-pitch: 1.0
+  # Fire at the muzzle with every shot: how long it is in blocks (0 = none). The bigger the gun, the bigger the fire
+  muzzle-flash: 0.5
+  # Light a shot throws on what is around the muzzle, as a light level of the game: 0 (none) to 15. A light reaches one
+  # block less than its level. config.yml muzzle-light says how often a fast gun may do that
+  muzzle-light: 12
 
 # Missile settings. A level can change each number
 homing_missile:
@@ -83,7 +88,7 @@ homing_missile:
     particle: EXPLOSION
     particle-count: 2
     sound: "minecraft:entity.dragon_fireball.explode"
-    volume: 0.8
+    volume: 1.2
     pitch: 1.2
   # Potion effects for whoever the blast really hurt
   on-hit:

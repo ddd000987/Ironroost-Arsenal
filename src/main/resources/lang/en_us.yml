@@ -45,6 +45,8 @@ remove:
 menu:
   not-yours: "<red>This turret belongs to <yellow><owner></yellow>. Only its owner can change it."
   turret-gone: "<red>This turret is gone."
+  heal-nobody: "<red>Everything is off: it heals nobody."
+  protect-nobody: "<red>Everything is off: it protects nobody."
   locked: "<red>The server doesn't allow changing this option."
 
   main:
@@ -62,6 +64,16 @@ menu:
         - "<white>Accuracy: <yellow><accuracy>%"
         - "<gray><world> <x> <y> <z>"
         - "<gray>Id: <id>"
+      healing:
+        lore:
+          - "<white>Owner: <yellow><owner>"
+          - "<white>Status: <state>"
+          - "<white>Level: <yellow><level>/<max_level>"
+          - "<white>Range: <yellow><range></yellow> blocks"
+          - "<white>Heals: <yellow><heal></yellow> a second"
+          - "<white>Healing circle: <yellow><radius></yellow> blocks"
+          - "<gray><world> <x> <y> <z>"
+          - "<gray>Id: <id>"
       unknown:
         name: "<red>Unknown type (<type>)"
         lore:
@@ -94,6 +106,70 @@ menu:
       name: "<white>Attack first: <yellow><priority>"
       lore:
         - "<white>Left-click: next. Right-click: previous."
+    heal-owner:
+      "on":
+        name: "<green>Heals its owner"
+        lore:
+          - "<white>Click to switch."
+      "off":
+        name: "<white>Doesn't heal its owner"
+        lore:
+          - "<white>Click to switch."
+    heal-trusted:
+      "on":
+        name: "<green>Heals trusted players"
+        lore:
+          - "<white>Those on this turret's trusted list."
+          - "<white>Click to switch."
+      "off":
+        name: "<white>Doesn't heal trusted players"
+        lore:
+          - "<white>Those on this turret's trusted list."
+          - "<white>Click to switch."
+    heal-town:
+      "on":
+        name: "<green>Heals town members and allies"
+        lore:
+          - "<white>Same town, same nation and allies."
+          - "<white>Click to switch."
+      "off":
+        name: "<white>Doesn't heal town members and allies"
+        lore:
+          - "<white>Same town, same nation and allies."
+          - "<white>Click to switch."
+    heal-pets:
+      "on":
+        name: "<green>Heals pets"
+        lore:
+          - "<white>Animals its owner tamed."
+          - "<white>Click to switch."
+      "off":
+        name: "<white>Doesn't heal pets"
+        lore:
+          - "<white>Animals its owner tamed."
+          - "<white>Click to switch."
+    heal-everyone:
+      "on":
+        name: "<green>Heals every player"
+        lore:
+          - "<white>Anyone in range, whatever the switches beside this one say."
+          - "<white>Click to switch."
+      "off":
+        name: "<white>Doesn't heal every player"
+        lore:
+          - "<white>Anyone in range, whatever the switches beside this one say."
+          - "<white>Click to switch."
+    heal-owner-first:
+      "on":
+        name: "<white>Heals first: <yellow>the owner"
+        lore:
+          - "<white>A hurt owner goes first, then the most hurt."
+          - "<white>Click to switch."
+      "off":
+        name: "<white>Heals first: <yellow>the most hurt"
+        lore:
+          - "<white>Whoever has the least of their health left."
+          - "<white>Click to switch."
     peacekeeping:
       "on":
         name: "<white>Peacekeeping: <state>"
@@ -232,6 +308,12 @@ menu:
         - "<white>Accuracy: <yellow><accuracy>%"
         - "<white>Max ammo: <yellow><max_ammo>"
         - "<white>Health: <yellow><health>"
+      healing:
+        lore:
+          - "<white>Range: <yellow><range></yellow> blocks"
+          - "<white>Heals: <yellow><heal></yellow> a second"
+          - "<white>Healing circle: <yellow><radius></yellow> blocks"
+          - "<white>Health: <yellow><health>"
     next:
       name: "<aqua>Next: level <next_level>"
       lore:
@@ -242,6 +324,12 @@ menu:
         - "<white>Accuracy: <yellow><accuracy>%</yellow> → <aqua><next_accuracy>%"
         - "<white>Max ammo: <yellow><max_ammo></yellow> → <aqua><next_max_ammo>"
         - "<white>Health: <yellow><health></yellow> → <aqua><next_health>"
+      healing:
+        lore:
+          - "<white>Range: <yellow><range></yellow> → <aqua><next_range></aqua> blocks"
+          - "<white>Heals: <yellow><heal></yellow> → <aqua><next_heal></aqua> a second"
+          - "<white>Healing circle: <yellow><radius></yellow> → <aqua><next_radius></aqua> blocks"
+          - "<white>Health: <yellow><health></yellow> → <aqua><next_health>"
       max:
         name: "<aqua>Top level reached"
         lore:
@@ -319,6 +407,11 @@ menu:
         - ""
         - "<yellow>Left click: <white>bring out / put away"
         - "<yellow>Right click: <white>this drone's page"
+      broken:
+        name: "<red><type> <red>(broken)"
+        lore:
+          - "<white>Lies at <yellow><world> <x> <y> <z>"
+          - "<white>Pick it up and have it repaired in the shop."
       syncing:
         name: "<yellow>Your drone data is being synced…"
         lore: []
@@ -338,13 +431,23 @@ menu:
   drone:
     title: "<dark_gray>Drone: <drone>"
     info:
-      name: "<type> <white>(level <yellow><level>/<max_level></yellow>)"
+      name: "<type> <white>(<yellow><upgrades>/<max_upgrades></yellow> upgrades)"
       lore:
         - "<white>Health: <yellow><health>/<max></yellow>"
         - "<white>Ammo: <yellow><ammo>/<capacity></yellow>"
         - "<white>Range: <yellow><range></yellow> blocks, damage <yellow><damage>"
+        - "<white>Flight speed: <yellow><speed></yellow> blocks/s"
         - "<white>Group: <yellow><group>"
         - "<white>State: <state><white>, <mode>"
+      shield:
+        lore:
+          - "<white>Health: <yellow><health>/<max></yellow>"
+          - "<white>Ammo: <yellow><ammo>/<capacity></yellow>"
+          - "<white>Protects within: <yellow><range></yellow> blocks"
+          - "<white>Shield: <yellow><radius></yellow> blocks around it, <yellow><seconds></yellow> seconds"
+          - "<white>Flight speed: <yellow><speed></yellow> blocks/s"
+          - "<white>Group: <yellow><group>"
+          - "<white>State: <state>"
       unknown:
         name: "<red>You don't have this drone"
         lore: []
@@ -377,19 +480,13 @@ menu:
       lore:
         - "<white>Takes the ammo you put in back out."
     upgrade:
-      name: "<aqua>Upgrade to level <next>"
+      name: "<aqua>Upgrades <white>(<yellow><upgrades>/<max_upgrades></yellow>)"
       lore:
-        - "<white>Range: <yellow><range></yellow> → <aqua><range_next>"
-        - "<white>Damage: <yellow><damage></yellow> → <aqua><damage_next>"
-        - "<white>Health: <yellow><health></yellow> → <aqua><health_next>"
-        - "<white>Max ammo: <yellow><ammo></yellow> → <aqua><ammo_next>"
-        - "<white>Price:"
-      denied:
-        name: "<red>Upgrade to level <next>"
+        - "<white>Power, fire rate, speed… each on its own."
       max:
-        name: "<aqua>Top level reached"
+        name: "<aqua>Fully upgraded"
         lore:
-          - "<white>Level <yellow><level>/<max_level></yellow>"
+          - "<white>Upgrades: <yellow><upgrades>/<max_upgrades></yellow>"
     repair:
       name: "<green>Repair <white>(+<yellow><health></yellow> health)"
       lore:
@@ -400,6 +497,10 @@ menu:
       full:
         name: "<white>Not damaged"
         lore: []
+    take-out:
+      name: "<yellow>Take out as an item"
+      lore:
+        - "<white>Its upgrades and ammo stay in it."
     target-players:
       "on":
         name: "<green>Shoots players"
@@ -434,6 +535,140 @@ menu:
       "off":
         name: "<white>Leaves other creatures alone"
         lore: []
+    heal-owner:
+      "on":
+        name: "<green>Heals you"
+        lore:
+          - "<white>Click to switch."
+      "off":
+        name: "<white>Doesn't heal you"
+        lore:
+          - "<white>Click to switch."
+    heal-trusted:
+      "on":
+        name: "<green>Heals your drone friends"
+        lore:
+          - "<white>Those on your drone friends list."
+          - "<white>Click to switch."
+      "off":
+        name: "<white>Doesn't heal your drone friends"
+        lore:
+          - "<white>Those on your drone friends list."
+          - "<white>Click to switch."
+    heal-town:
+      "on":
+        name: "<green>Heals town members and allies"
+        lore:
+          - "<white>Same town, same nation and allies."
+          - "<white>Click to switch."
+      "off":
+        name: "<white>Doesn't heal town members and allies"
+        lore:
+          - "<white>Same town, same nation and allies."
+          - "<white>Click to switch."
+    heal-pets:
+      "on":
+        name: "<green>Heals pets"
+        lore:
+          - "<white>Animals you tamed."
+          - "<white>Click to switch."
+      "off":
+        name: "<white>Doesn't heal pets"
+        lore:
+          - "<white>Animals you tamed."
+          - "<white>Click to switch."
+    heal-everyone:
+      "on":
+        name: "<green>Heals every player"
+        lore:
+          - "<white>Anyone in range, whatever the switches beside this one say."
+          - "<white>Click to switch."
+      "off":
+        name: "<white>Doesn't heal every player"
+        lore:
+          - "<white>Anyone in range, whatever the switches beside this one say."
+          - "<white>Click to switch."
+    heal-owner-first:
+      "on":
+        name: "<white>Heals first: <yellow>the owner"
+        lore:
+          - "<white>A hurt owner goes first, then the most hurt."
+          - "<white>Click to switch."
+      "off":
+        name: "<white>Heals first: <yellow>the most hurt"
+        lore:
+          - "<white>Whoever has the least of their health left."
+          - "<white>Click to switch."
+    protect-owner:
+      "on":
+        name: "<green>Protects you"
+        lore:
+          - "<white>Click to switch."
+      "off":
+        name: "<white>Doesn't protect you"
+        lore:
+          - "<white>Click to switch."
+    protect-trusted:
+      "on":
+        name: "<green>Protects your drone friends"
+        lore:
+          - "<white>Those on your drone friends list."
+          - "<white>Click to switch."
+      "off":
+        name: "<white>Doesn't protect your drone friends"
+        lore:
+          - "<white>Those on your drone friends list."
+          - "<white>Click to switch."
+    protect-town:
+      "on":
+        name: "<green>Protects town members and allies"
+        lore:
+          - "<white>Same town, same nation and allies."
+          - "<white>Click to switch."
+      "off":
+        name: "<white>Doesn't protect town members and allies"
+        lore:
+          - "<white>Same town, same nation and allies."
+          - "<white>Click to switch."
+    protect-pets:
+      "on":
+        name: "<green>Protects pets"
+        lore:
+          - "<white>Animals you tamed."
+          - "<white>Click to switch."
+      "off":
+        name: "<white>Doesn't protect pets"
+        lore:
+          - "<white>Animals you tamed."
+          - "<white>Click to switch."
+    protect-everyone:
+      "on":
+        name: "<green>Protects every player"
+        lore:
+          - "<white>Anyone in range, whatever the switches beside this one say."
+          - "<white>Click to switch."
+      "off":
+        name: "<white>Doesn't protect every player"
+        lore:
+          - "<white>Anyone in range, whatever the switches beside this one say."
+          - "<white>Click to switch."
+    protect-first:
+      owner:
+        name: "<white>Protects first: <yellow>the owner"
+        lore:
+          - "<white>When you are hit it comes to you, even on its way to others."
+          - "<white>If its last shield missed you, it needn't recharge first."
+          - "<white>Left click: next, right click: the one before."
+      hurt:
+        name: "<white>Protects first: <yellow>the most hurt"
+        lore:
+          - "<white>Whoever has the least of their health left."
+          - "<white>Left click: next, right click: the one before."
+      first:
+        name: "<white>Protects first: <yellow>the first one hit"
+        lore:
+          - "<white>Whoever was hit first; it never turns back."
+          - "<white>Left click: next, right click: the one before."
     attack-mode:
       alert:
         name: "<white>Attack mode: <yellow>Alert"
@@ -463,6 +698,43 @@ menu:
       name: "<yellow>Move it here"
       lore:
         - "<white>Brings the parked drone to where you stand."
+  drone-upgrade:
+    title: "<dark_gray>Upgrades: <drone>"
+    info:
+      name: "<type> <white>(<yellow><upgrades>/<max_upgrades></yellow> upgrades)"
+      lore:
+        - "<white>Click one of these to raise it a level."
+      unknown:
+        name: "<red>You don't have this drone"
+        lore: []
+    power:
+      name: "<aqua>Power <yellow><level>/<max_level>"
+      lore:
+        - "<white>Every shot does more."
+    fire-rate:
+      name: "<aqua>Fire rate <yellow><level>/<max_level>"
+      lore:
+        - "<white>Less time between two shots."
+    range:
+      name: "<aqua>Range <yellow><level>/<max_level>"
+      lore:
+        - "<white>Reaches farther."
+    level:
+      name: "<aqua>Level <yellow><level>/<max_level>"
+      lore:
+        - "<white>Everything about it at once."
+    speed:
+      name: "<aqua>Flight speed <yellow><level>/<max_level>"
+      lore:
+        - "<white>Faster after a target, to a place and back."
+    durability:
+      name: "<aqua>Durability <yellow><level>/<max_level>"
+      lore:
+        - "<white>Takes more and recovers faster."
+    ammo:
+      name: "<aqua>Ammo capacity <yellow><level>/<max_level>"
+      lore:
+        - "<white>Holds more ammo."
   drone-ammo:
     title: "<dark_gray><drone><dark_gray> ammo <black><ammo>"
     info:
@@ -497,20 +769,49 @@ menu:
         lore:
           - "<white>The rounds put in stay."
 
+  drone-repair:
+    title: "<dark_gray>Repair drones"
+    info:
+      name: "<aqua>Repairs"
+      lore:
+        - "<white>Carry a broken drone with you to see it here."
+        - "<white>It gets full health and is yours, as an item."
+    entries:
+      name: "<red><type> <red>(broken)"
+      lore:
+        - "<white>Upgrades: <yellow><upgrades></yellow>"
+        - "<white>Price: <yellow><price></yellow>"
+        - "<yellow>Click to repair."
+      none:
+        name: "<white>You carry no broken drone"
+        lore: []
+    back:
+      name: "<yellow>Back"
+    prev:
+      name: "<yellow>Previous page"
+      lore:
+        - "<white>Page <yellow><page>/<pages></yellow>"
+    next:
+      name: "<yellow>Next page"
+      lore:
+        - "<white>Page <yellow><page>/<pages></yellow>"
   drone-shop:
     title: "<dark_gray>Drone shop"
     entries:
       name: "<type>"
       lore:
-        - "<white>Up to level <yellow><max_level>"
+        - "<white>Upgrades: <yellow><upgrades></yellow>, each up to level <yellow><max_level>"
         - "<yellow>Click to buy. <white>Price:"
       owned:
-        name: "<type> <green>(yours)"
-        lore: []
+        name: "<type> <green>(you have one)"
+        lore:
+          - "<white>Upgrades: <yellow><upgrades></yellow>, each up to level <yellow><max_level>"
+          - "<white>Your bay has one: this one would be an item."
+          - "<yellow>Click to buy. <white>Price:"
       denied:
         name: "<type>"
         lore:
-          - "<white>Up to level <yellow><max_level>"
+          - "<white>Upgrades: <yellow><upgrades></yellow>, each up to level <yellow><max_level>"
           - "<white>Price:"
       syncing:
         name: "<yellow>Your drone data is being synced…"
@@ -528,6 +829,20 @@ menu:
       name: "<yellow>Next page"
       lore:
         - "<white>Page <yellow><page>/<pages></yellow>"
+    repairs:
+      name: "<green>Repair broken drones"
+      lore:
+        - "<white>Those you carry with you."
+    controller:
+      name: "<light_purple>Drone Controller"
+      lore:
+        - "<white>Commands the drone you have out"
+        - "<yellow>Right click</yellow> <white>to open your drone's page"
+        - "<yellow>Left click a mob or player</yellow> <white>to lock on"
+        - "<yellow>Left click a block</yellow> <white>to send it there"
+        - "<yellow>Left click the air</yellow> <white>to call it back"
+        - ""
+        - "<yellow>Click to buy. <white>Price: <yellow><price>"
   gun-shop:
     title: "<dark_gray>Weapon shop"
     entries:
@@ -1067,7 +1382,7 @@ menu:
       unlocked:
         name: "<white>Drone"
         lore:
-          - "<green>Unlocked  <white>Level: <yellow><level>/<max_level>"
+          - "<green>Unlocked  <white>Upgrades: <yellow><upgrades>/<max_upgrades>"
           - "<yellow>Click</yellow> <white>to manage it"
       locked:
         name: "<white>Drone"
@@ -1099,7 +1414,7 @@ menu:
       unlocked:
         name: "<white>Drone"
         lore:
-          - "<green>Unlocked  <white>Level: <yellow><level>/<max_level>"
+          - "<green>Unlocked  <white>Upgrades: <yellow><upgrades>/<max_upgrades>"
       locked:
         name: "<white>Drone"
         lore:
@@ -1121,7 +1436,7 @@ menu:
       lore:
         - "<white>The player can't use it; its level and ammo are kept."
     level:
-      name: "<white>Level: <yellow><level>/<max_level>"
+      name: "<white>All upgrades: <yellow>level <level>/<max_level>"
       lore:
         - "<yellow>Left click</yellow> <white>+1  <yellow>right click</yellow> <white>-1"
         - "<yellow>Shift + click</yellow> <white>to type a level"
@@ -1483,18 +1798,24 @@ turret-types:
       - "<white>Six spinning barrels hit foes instantly."
       - "<white>Very fast, and hungry for ammo."
       - "<white>Good for: <yellow>shredding single targets"
+  anti_air:
+    name: "<aqua>Anti-air Turret"
+    lore:
+      - "<white>Only fires at the sky: rapid fire up close, seekers far off."
+      - "<white>Destroys incoming projectiles and flying TNT."
+      - "<white>Good for: <yellow>guarding the sky above a base"
   siege:
     name: "<red>Siege Turret"
     lore:
       - "<white>Lobs arcing charges with splash damage."
       - "<white>Does not break blocks by default."
       - "<white>Good for: <yellow>clearing groups of enemies"
-  slowness:
-    name: "<aqua>Slowness Turret"
+  freeze:
+    name: "<aqua>Freeze Turret"
     lore:
-      - "<white>Chills targets and slows them down."
-      - "<white>Prefers enemies not slowed yet."
-      - "<white>Good for: <yellow>stalling enemies in kill zones"
+      - "<white>Its beam bursts and freezes all nearby."
+      - "<white>Prefers enemies not frozen yet."
+      - "<white>Good for: <yellow>stalling groups of enemies"
   healing:
     name: "<green>Healing Turret"
     lore:
@@ -1541,8 +1862,8 @@ ammo-items:
   energy-cell:
     name: "<aqua>Energy Cell"
     lore:
-      - "<white>For slowness turrets and laser and healing drones."
-      - "<white>Shield drones use several a hit."
+      - "<white>For freeze turrets and laser and healing drones."
+      - "<white>Shield drones use several a shield."
   infinite-box:
     name: "<aqua>Infinite Ammo Box"
     lore:
@@ -1604,9 +1925,9 @@ drone-types:
   shield_generator:
     name: "<aqua>Shield Generator Drone"
     lore:
-      - "<white>Absorbs part of a hit you take."
-      - "<white>Recharges on a cooldown after blocking."
-      - "<white>Good for: <yellow>soaking sudden burst damage"
+      - "<white>Flies to a friend who is hit and shields all near."
+      - "<white>Shields give absorption hearts and resistance."
+      - "<white>Good for: <yellow>holding out as a team"
 drone:
   disabled: "<red>Drones can't be used on this server."
   syncing: "<white>Your drone data is still being synced, try again in a moment."
@@ -1627,11 +1948,6 @@ drone:
   owner-died: "<white>Your drone was put away when you died."
   type-gone: "<white>Your drone's type no longer exists, so it was put away."
   hit: "<red>Your drone was hit! <white>Health: <yellow><health>/<max></yellow>"
-  destroyed-hit: "<red>Your <type><red> was destroyed."
-  destroyed-wear: "<red>Your <type><red> wore out and was destroyed."
-  shield:
-    blocked: "<aqua>Your shield drone took <yellow><percent>%</yellow> of that hit."
-  target-lost: "<white>Your drone stopped: its target can't be shot any more (<reason>)."
   box-loaded: "<green>Put in the infinite ammo box: this drone now has infinite ammo."
   box-already: "<red>There is already an infinite ammo box in it."
   no-ammo-needed: "<white>That drone doesn't use ammo."
@@ -1668,7 +1984,7 @@ drone:
   locked-now: "<green><yellow><player></yellow>'s <type> drone is locked."
   controller-given: "<green>Gave <yellow><player></yellow> a drone controller."
   info-none: "<white>You have no drones yet."
-  info-line: "<type> <white>level <yellow><level>/<max_level></yellow>, health <yellow><health>/<max></yellow>, ammo <yellow><ammo>/<capacity></yellow> <white>(<state><white>, <mode><white>)"
+  info-line: "<type> <white><yellow><upgrades>/<max_upgrades></yellow> upgrades, health <yellow><health>/<max></yellow>, ammo <yellow><ammo>/<capacity></yellow> <white>(<state><white>, <mode><white>)"
   state-out: "<green>out"
   state-ready: "<white>ready"
   state-locked: "<red>locked"
@@ -1702,19 +2018,49 @@ drone:
   shop:
     not-sold: "<red><type><red> isn't sold here."
     no-permission: "<red>You may not buy <type><red>."
-    owned: "<white>You already have <type><white>."
+    bought-item: "<green>You bought another <type><green>. It is in your inventory, since your bay has one."
     payment-unavailable: "<red><type><red> can't be bought right now: its price can't be paid on this server."
     cant-afford: "<red>You can't pay for <type><red>: <yellow><price></yellow>"
     cancelled: "<red>Buying <type><red> was stopped."
     bought: "<green>You bought <type><green>! Summon it with /drone activate."
+    bought-controller: "<green>You bought a <type><green>!"
+  upgrade-names:
+    power: "Power"
+    fire-rate: "Fire rate"
+    range: "Range"
+    level: "Level"
+    speed: "Flight speed"
+    durability: "Health"
+    ammo: "Ammo capacity"
+  upgrade-lines:
+    next: "<white> → <aqua><next>"
+    price: "<white>Price:"
+    damage: "<white>Damage: <yellow><now></yellow>"
+    heal: "<white>Heals a second: <yellow><now></yellow>"
+    heal-radius: "<white>Healing circle: <yellow><now></yellow> blocks"
+    splash-radius: "<white>Blast radius: <yellow><now></yellow> blocks"
+    push: "<white>Push: <yellow><now></yellow>"
+    shield-seconds: "<white>Shield: <yellow><now></yellow> s"
+    max-targets: "<white>Targets at once: <yellow><now></yellow>"
+    shield-radius: "<white>Shield radius: <yellow><now></yellow> blocks"
+    hearts: "<white>Absorption hearts: <yellow><now></yellow>"
+    cooldown: "<white>Time between shots: <yellow><now></yellow> s"
+    accuracy: "<white>Accuracy: <yellow><now></yellow>%"
+    guards: "<white>Protects within: <yellow><now></yellow> blocks"
+    range: "<white>Range: <yellow><now></yellow> blocks"
+    speed: "<white>Speed: <yellow><now></yellow> blocks/s"
+    health: "<white>Health: <yellow><now></yellow>"
+    regen: "<white>Health back a minute: <yellow><now></yellow>"
+    ammo: "<white>Max ammo: <yellow><now></yellow>"
   upgrade:
-    max-level: "<white>Your <type><white> is at its top level (<yellow><level></yellow>)."
+    which: "<white>Say what to upgrade about <type><white>: <yellow><list>"
+    max-level: "<white><what> of your <type><white> is at its top level (<yellow><level></yellow>)."
     no-permission: "<red>You may not upgrade drones."
-    level-permission: "<red>You may not upgrade <type><red> to level <yellow><level></yellow>."
-    payment-unavailable: "<red>Level <yellow><level></yellow> can't be bought right now: its price can't be paid on this server."
-    cant-afford: "<red>You can't pay for level <yellow><level></yellow>: <yellow><price></yellow>"
+    level-permission: "<red>You may not raise <what> of <type><red> to level <yellow><level></yellow>."
+    payment-unavailable: "<red><what> level <yellow><level></yellow> can't be bought right now: its price can't be paid on this server."
+    cant-afford: "<red>You can't pay for <what> level <yellow><level></yellow>: <yellow><price></yellow>"
     cancelled: "<red>The upgrade was stopped."
-    done: "<green>Your <type><green> is level <yellow><level>/<max></yellow> now!"
+    done: "<green><what> of your <type><green> is level <yellow><level>/<max></yellow> now!"
   repair:
     disabled: "<red>Drones can't be repaired on this server."
     full: "<white>Your <type><white> isn't damaged."
@@ -1729,7 +2075,7 @@ drone:
     cant-afford: "<red>You can't pay to <action>: <yellow><price></yellow>"
     action:
       park: "park your drone"
-      pursue: "pursue the target"
+      pursue: "lock onto a target"
       swap: "put your drone away with the key"
   peacekeeping:
     disabled: "<red>Peacekeeping is off on this server."
@@ -1741,48 +2087,108 @@ drone:
     unlocked-offline: "<green><yellow><player></yellow> has <type> unlocked now (saved; they will have it when they join)."
     locked-offline: "<green><yellow><player></yellow>'s <type> drone is locked (saved)."
     level-set: "<green><yellow><player></yellow>'s <type> drone is level <yellow><level></yellow> now."
+    upgrade-set: "<green><what> of <yellow><player></yellow>'s <type> drone is level <yellow><level></yellow> now."
+    no-upgrade: "<red><type> has no upgrade called <what>."
     group-set: "<green><yellow><player></yellow>'s drone group is <yellow><group></yellow> now <white>(in use now: <effective>)."
   controller:
-    not-held: ""
-    other-hand: ""
     no-drone: "<white>You have no drone out."
-    manual: "<green>You aim your drone by hand now. Left click a target."
-    automatic: "<green>Your drone picks its own targets now."
-    no-target: "<white>Your drone has no target."
-    cleared: "<green>Your drone let go of its target."
-    pursue-on: "<green>Your drone pursues its target."
-    pursue-off: "<green>Your drone stopped pursuing."
-    cant-pursue: "<white>This drone doesn't pursue: it stays put."
-    automatic-mode: "<white>Switch to aiming by hand first (shift + right click)."
-    nothing-aimed: "<white>Look at a target."
-    too-far: "<white>That is too far away."
-    refused: "<red>Your drone may not shoot that (<reason>)."
-    selected: "<green>Target: <yellow><target>"
+    locked: "<green>Locked on: <yellow><target>"
+    healing: "<green>Healing: <yellow><target>"
+    shielding: "<green>Protecting: <yellow><target>"
+    sent: "<green>Your drone is on its way there."
+    recalled: "<green>Your drone comes back to you."
+    stationary: "<white>This drone stays put."
+    refused: "<red>Can't lock on: <reason>"
+    lost: "<white>Lock ended: <reason>"
+    came-back: "<white>You went too far from your drone. It is coming back."
+    stuck: "<white>Your drone can't get there and stays as near as it can."
+    why:
+      dead: "the target is gone"
+      far: "too far from you"
+      outrun: "it is too fast for your drone"
+      not-friend: "only players and pets with an owner"
+      game-mode: "they aren't in survival mode"
+      no-permission: "you may not attack players with drones"
+      valid: "it can't be attacked"
+      owner: "that is you or your pet"
+      trusted: "that is your friend"
+      relations: "that is your ally"
+      bypass: "drones don't attack them"
+      invisible: "they can't be seen"
+      named: "creatures with a name aren't attacked"
+      armor: "what they wear protects them from drones"
+      peacekeeping: "they didn't attack first"
+      no-pvp: "no fighting players here"
+      claimed-animals: "that animal is on claimed land"
+      regions: "they are in a protected region"
+      world: "no attacks in this world"
+      other: "not a possible target"
+  loose:
+    broke-down: "<red>Your <type><red> broke down. <white>It lies at <yellow><world> <x> <y> <z></yellow>."
+    name-broken: "<red><type> <red>(broken)"
+    name-whole: "<type>"
+    picked-up: "<green>You picked up <type><green>."
+    picked-up-broken: "<green>You picked up the broken <type><green>. <white>The drone shop repairs it."
+    taken: "<white><yellow><player></yellow> picked up your <type><white>."
+    not-yours: "<red>Only <yellow><player></yellow> and those they allow can pick this up."
+    void: "<red>There is no such drone any more: this was a copy, or it was used elsewhere."
+    put-in: "<green>Your <type><green> is in your bay."
+    bay-taken: "<red>Your bay already has a <type><red>. Take that one out first."
+    repair-first: "<red>It is broken. The drone shop repairs it."
+    taken-out: "<green>You took <type><green> out of your bay."
+    take-out-waiting: "<white>The database isn't saving right now. You get the drone once that is saved."
+    put-away-first: "<red>Put the drone away first."
+    just-hit: "<red>Your drone was just hit; you can take it out in <yellow><seconds></yellow> s."
+    wait: "<white>One moment, the last one isn't done yet."
+    cant-place-here: "<red>You can't stand a drone here."
+    placed-most: "<red>You already have <yellow><max></yellow> drones standing on the ground."
+    no-broken: "<red>That broken drone isn't there any more."
+    mended: "<green>Your <type><green> is repaired for <yellow><price></yellow>."
+    item-given: "<green>Gave <yellow><player></yellow> a <type><green>."
+  item:
+    whole:
+      name: "<type>"
+      lore:
+        - "<white>Upgrades: <yellow><upgrades>/<max_upgrades></yellow>"
+        - "<white>Health: <yellow><health>/<max></yellow>"
+        - "<white>Ammo: <yellow><ammo></yellow>"
+        - ""
+        - "<yellow>Right click the air</yellow> <white>to put it in your bay"
+        - "<yellow>Right click a block</yellow> <white>to stand it there"
+    broken:
+      name: "<red><type> <red>(broken)"
+      lore:
+        - "<white>Upgrades: <yellow><upgrades>/<max_upgrades></yellow>"
+        - "<white>Ammo: <yellow><ammo></yellow>"
+        - "<white>Repair: <yellow><price></yellow>"
+        - ""
+        - "<white>The drone shop repairs it."
   controller-item:
     name: "<light_purple>Drone Controller"
     lore:
-      - "<white>Shift + right click: aim by hand / automatic"
-      - "<white>Left click: pick a target"
-      - "<white>Right click: let go of the target"
-      - "<white>Shift + left click: pursue the target"
+      - "<yellow>Right click</yellow> <white>to open your drone's page"
+      - "<yellow>Left click a mob or player</yellow> <white>to lock on"
+      - "<yellow>Left click a block</yellow> <white>to send it there"
+      - "<yellow>Left click the air</yellow> <white>to call it back"
   help:
     header: "<aqua>Ironroost-Arsenal drone commands:"
     page: "<yellow>/<label></yellow> <white>the page of the drone you are using"
     lock: "<yellow>/<label> lock <player> <type></yellow> <white>lock a player's drone type"
-    setlevel: "<yellow>/<label> setlevel <player> <type> <level></yellow> <white>set a player's drone level"
+    setlevel: "<yellow>/<label> setlevel <player> <type> <level> [item]</yellow> <white>set a player's drone level (no item = all upgrades)"
     group: "<yellow>/<label> group <player> <group></yellow> <white>set a player's drone group"
     list: "<yellow>/<label> list [player]</yellow> <white>a player's drones"
     prune: "<yellow>/<label> prune</yellow> <white>remove leftover drone bodies"
     controller: "<yellow>/<label> controller [player]</yellow> <white>give a drone controller"
+    item: "<yellow>/<label> item <player> <type> [level]</yellow> <white>give a drone as an item"
   usage:
     menu: "<white>Use <yellow>/<label> menu</yellow>."
     move: "<white>Use <yellow>/<label> move</yellow>."
     mode: "<white>Use <yellow>/<label> mode [type] <alert|guard|hold></yellow>."
     shop: "<white>Use <yellow>/<label> shop</yellow>."
     buy: "<white>Use <yellow>/<label> buy <type></yellow>."
-    upgrade: "<white>Use <yellow>/<label> upgrade [type]</yellow>."
+    upgrade: "<white>Use <yellow>/<label> upgrade [type] [item]</yellow>."
     repair: "<white>Use <yellow>/<label> repair [type]</yellow>."
-    setlevel: "<white>Use <yellow>/<label> setlevel <player> <type> <level></yellow>."
+    setlevel: "<white>Use <yellow>/<label> setlevel <player> <type> <level> [item]</yellow>."
     group: "<white>Use <yellow>/<label> group <player> <group></yellow> (lowercase letters, digits, _ and -)."
     list: "<white>Use <yellow>/<label> list <player></yellow>."
     prune: "<white>Use <yellow>/<label> prune</yellow>."
@@ -1800,6 +2206,7 @@ drone:
     unlock: "<white>Use <yellow>/<label> unlock <player> <type></yellow>."
     lock: "<white>Use <yellow>/<label> lock <player> <type></yellow>."
     controller: "<white>Use <yellow>/<label> controller [player]</yellow>."
+    item: "<white>Use <yellow>/<label> item <player> <type> [level]</yellow>."
 
 # Hand-held weapons (/ars gun). Each weapon's name and description are in its guns/ file; gun-types.<id>.name is used for a
 # weapon whose file sets no display-name.
@@ -1834,10 +2241,7 @@ gun:
     burst: "burst"
     auto: "auto"
   reload:
-    started: "<white>Reloading <yellow><gun></yellow>..."
-    done: "<green>Reloaded: <white><yellow><rounds>/<magazine></yellow>"
     full: "<white>It is already fully loaded."
-    busy: "<white>Wait until the reload is done."
     no-ammo: "<red>You have no <ammo><red> for this weapon."
     not-enough: "<red>A shot of this weapon takes <yellow><amount></yellow> × <ammo><red>; you don't have that many."
     no-ammo-any: "<red>You have no ammo this weapon takes."
@@ -1928,8 +2332,15 @@ unit-stats:
   damage: "<white>Damage: <yellow><damage></yellow>"
   damage-head: "<white>Damage: <yellow><damage></yellow> <white>(head hit <yellow>x<head></yellow><white>)"
   heal: "<white>Heal: <yellow><amount></yellow>"
-  shield: "<white>Shield: <yellow><amount></yellow>"
+  heal-rate: "<white>Heals: <yellow><amount></yellow> <white>a second"
+  heal-radius: "<white>Healing circle: <yellow><radius></yellow> <white>blocks"
+  shield: "<white>Shield: <yellow><hearts></yellow> <white>absorption hearts for <yellow><seconds></yellow> <white>seconds"
+  shield-radius: "<white>Shield radius: <yellow><radius></yellow> <white>blocks"
+  shield-cooldown: "<white>Shield cooldown: <yellow><seconds></yellow> <white>seconds"
+  shield-range: "<white>Protects within: <yellow><range></yellow> <white>blocks of its owner"
+  flight-speed: "<white>Flight speed: <yellow><speed></yellow> <white>blocks/s"
   slowness: "<white>Slowness: <yellow>Lv.<level></yellow> <white>(<yellow><seconds>s</yellow><white>)"
+  freeze-radius: "<white>Freeze radius: <yellow><radius></yellow> <white>blocks"
   radius: "<white>Radius: <yellow><radius></yellow> <white>blocks"
   fuse: "<white>Delay: <yellow><seconds>s</yellow>"
   range: "<white>Range: <yellow><range></yellow> <white>blocks"
@@ -1943,7 +2354,6 @@ unit-stats:
   health: "<white>Health: <yellow><health></yellow>"
   durability-item: "<white>Durability: <yellow><current> / <max></yellow>"
   durability-shop: "<white>Durability: <yellow><max></yellow>"
-  firing-wear: "<white>Firing wear: <yellow>1</yellow> <white>HP / <yellow><rounds></yellow> <white>shots"
 # Names and descriptions of the bundled weapons, used when the weapon's file (guns/) sets no display-name (or lore)
 gun-types:
   rifle:

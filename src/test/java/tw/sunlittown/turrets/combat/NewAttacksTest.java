@@ -19,7 +19,7 @@ import java.util.SplittableRandom;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The siege, slowness and healing turrets. */
+/** The siege, freeze and healing turrets. */
 class NewAttacksTest {
 
     @TempDir
@@ -181,43 +181,49 @@ class NewAttacksTest {
 
     @Test
     void onlyABundledTurretsOwnShellIsMarkedForThePack() {
-        assertEquals(ProjectileLook.RAPID, ProjectileLook.ofTurret("rapid", "minecraft:FIRE_CHARGE", null));
-        assertNull(ProjectileLook.ofTurret("my-cannon", "FIRE_CHARGE", null), "a custom type");
+        assertEquals(ProjectileLook.RAPID, ProjectileLook.ofTurret("rapid", "minecraft:LIGHTNING_ROD", null));
+        assertNull(ProjectileLook.ofTurret("my-cannon", "LIGHTNING_ROD", null), "a custom weapon");
         assertNull(ProjectileLook.ofTurret("siege", "TNT", ""), "another item is shown as it is");
-        assertNull(ProjectileLook.ofTurret("siege", "FIRE_CHARGE", "my:bomb"), "so is an item-model");
+        assertNull(ProjectileLook.ofTurret("siege", "LIGHTNING_ROD", "my:bomb"), "so is an item-model");
     }
 
-    // ------------------------------------------------------------------ slowness
+    // ------------------------------------------------------------------ freeze
 
     @Test
-    void slownessGivesTheEffectAndPrefersTargetsNotYetSlowed() {
-        Turret turret = t.placeType(owner, "slowness", TestCore.pos(0, 64, 0));
+    void freezeBurstsAroundOneTargetAndPrefersTargetsNotYetSlowed() {
+        Turret turret = t.placeType(owner, "freeze", TestCore.pos(0, 64, 0));
         Zombie a = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 3, 64, 0, 20);
-        Zombie b = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 6, 64, 0, 20);
+        Zombie b = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 8, 64, 0, 20);
+        Zombie near = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 4, 64, 0, 20);
         t.platform.entities.add(a);
         t.platform.entities.add(b);
+        t.platform.entities.add(near);
         t.fire();
         FakeActions.Potion p = t.platform.actions.potions.getFirst();
         assertEquals(a, p.target(), "the closest first");
         assertEquals("SLOWNESS", p.effect());
         assertEquals(60, p.ticks(), "3 seconds");
-        assertEquals(0, p.amplifier());
+        assertEquals(1, p.amplifier());
+        assertEquals("FREEZING", t.platform.actions.potions.get(1).effect());
         assertEquals(1.0, damageTo(a));
+        assertEquals(0.75, damageTo(near), 1e-6, "one block away, half of the way to the edge");
+        assertEquals(4, t.platform.actions.potions.size(), "both effects on the target and the one next to it, none on the one far off");
+        t.platform.actions.potions.clear();
         t.fire();
-        assertEquals(b, t.platform.actions.potions.get(1).target(), "the one already slowed waits");
+        assertEquals(b, t.platform.actions.potions.getFirst().target(), "the ones already slowed wait");
         t.core.upgrades().setLevel(turret, 2);
         t.platform.actions.potions.clear();
         t.platform.actions.effectLevels.clear();
         t.fire();
-        assertEquals(2, t.platform.actions.potions.size(), "two targets at level 2");
-        assertEquals(1, t.platform.actions.potions.getFirst().amplifier(), "slowness II at level 2");
+        assertEquals(4, t.platform.actions.potions.size(), "still one target, and what stands next to it");
+        assertEquals(2, t.platform.actions.potions.getFirst().amplifier(), "slowness III at level 2");
         assertEquals(80, t.platform.actions.potions.getFirst().ticks(), "4 seconds at level 2");
     }
 
     @Test
-    void slownessCanGiveAnotherEffect() {
-        t.edit("weapons/slowness.yml", "  effect: SLOWNESS", "  effect: WEAKNESS");
-        t.placeType(owner, "slowness", TestCore.pos(0, 64, 0));
+    void freezeCanGiveAnotherEffect() {
+        t.edit("weapons/freeze.yml", "  effect: SLOWNESS", "  effect: WEAKNESS");
+        t.placeType(owner, "freeze", TestCore.pos(0, 64, 0));
         t.platform.entities.add(Mocks.mob(Zombie.class, EntityType.ZOMBIE, 3, 64, 0, 20));
         t.fire();
         assertEquals("WEAKNESS", t.platform.actions.potions.getFirst().effect());
@@ -226,7 +232,7 @@ class NewAttacksTest {
     // ------------------------------------------------------------------ healing
 
     @Test
-    void healingHelpsFriendsMostHurtFirstAndNeedsNoAmmo() {
+    void theHealingBeamHelpsTheMostHurtFriendAndThoseAroundThemAndNeedsNoAmmo() {
         Turret turret = t.placeType(owner, "healing", TestCore.pos(0, 64, 0));
         assertEquals(0, turret.ammo());
         Mocks.TestPlayer friend = Mocks.player(t.platform, "Friend").at(2, 64, 0);
@@ -242,12 +248,41 @@ class NewAttacksTest {
         Zombie zombie = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 2, 64, 2, 5);
         t.platform.entities.add(zombie);
         t.fire();
-        assertEquals(8.0, t.platform.actions.healed.get(friend.player), "the most hurt friend got 2");
-        assertEquals(17.0, t.platform.actions.healed.get(owner.player));
+        assertEquals(6.5, t.platform.actions.healed.get(friend.player), "a quarter of 2, for 10 of 40 ticks");
+        assertEquals(15.25, t.platform.actions.healed.get(owner.player), "half of that, in the circle");
         assertNull(t.platform.actions.healed.get(stranger.player), "strangers aren't healed");
         assertNull(t.platform.actions.healed.get(zombie));
         assertTrue(t.platform.hits.isEmpty(), "healing never hurts");
-        assertTrue(t.platform.visuals.numberTexts().contains("+2.0"));
+        assertTrue(t.platform.visuals.numberTexts().isEmpty());
+        for (int i = 0; i < 20; i++) {
+            t.core.healBeams().tick();
+        }
+        assertEquals(java.util.List.of("+0.5", "+0.3"), java.util.List.copyOf(t.platform.visuals.numberTexts()), "added up");
+        assertEquals(1, t.platform.effects.stream().filter("shoot healing"::equals).count());
+    }
+
+    @Test
+    void theOwnerChoosesWhomToHealAndWhoGoesFirst() {
+        Turret turret = t.placeType(owner, "healing", TestCore.pos(0, 64, 0));
+        t.edit("weapons/healing.yml", "circle-share: 0.5", "circle-share: 0");
+        Mocks.TestPlayer friend = Mocks.player(t.platform, "Friend").at(2, 64, 0);
+        owner.at(1, 64, 1);
+        owner.health = 15;
+        friend.health = 6;
+        tw.sunlittown.turrets.rule.TrustedList.add(turret, friend.id, "Friend");
+        t.platform.entities.add(owner.player);
+        t.platform.entities.add(friend.player);
+        turret.data().put("heal-owner-first", "true");
+        t.fire();
+        assertEquals(java.util.Set.of(owner.player), t.platform.actions.healed.keySet(), "the owner first, though hurt less");
+        t.platform.actions.healed.clear();
+        turret.data().put("heal-owner", "false");
+        t.fire();
+        assertEquals(java.util.Set.of(friend.player), t.platform.actions.healed.keySet());
+        t.platform.actions.healed.clear();
+        turret.data().put("heal-trusted", "false");
+        t.fire();
+        assertTrue(t.platform.actions.healed.isEmpty());
     }
 
     @Test
@@ -263,7 +298,7 @@ class NewAttacksTest {
         assertTrue(t.platform.actions.healed.isEmpty(), "behind a wall");
         t.platform.behindWalls.clear();
         t.fire();
-        assertEquals(12.0, t.platform.actions.healed.get(owner.player));
+        assertEquals(10.5, t.platform.actions.healed.get(owner.player));
     }
 
     @Test
@@ -275,7 +310,7 @@ class NewAttacksTest {
         t.platform.entities.add(wolf);
         t.platform.entities.add(other);
         t.fire();
-        assertEquals(6.0, t.platform.actions.healed.get(wolf));
+        assertEquals(4.5, t.platform.actions.healed.get(wolf));
         assertNull(t.platform.actions.healed.get(other));
     }
 
@@ -375,15 +410,15 @@ class NewAttacksTest {
     }
 
     @Test
-    void aCancelledSlownessHitDoesntSlow() {
-        t.placeType(owner, "slowness", TestCore.pos(0, 64, 0));
+    void aCancelledFreezeHitDoesntFreeze() {
+        t.placeType(owner, "freeze", TestCore.pos(0, 64, 0));
         Zombie z = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 4, 64, 0, 20);
         t.platform.entities.add(z);
         t.platform.damageOutcome = e -> tw.sunlittown.ironroost.combat.DamageOutcome.CANCELLED;
         t.fire();
-        assertTrue(t.platform.actions.potions.isEmpty(), "the hit was cancelled, so no slowness (R07)");
+        assertTrue(t.platform.actions.potions.isEmpty(), "the hit was cancelled, so no freezing (R07)");
         t.platform.damageOutcome = e -> tw.sunlittown.ironroost.combat.DamageOutcome.DEALT;
         t.fire();
-        assertEquals(1, t.platform.actions.potions.size());
+        assertEquals(2, t.platform.actions.potions.size(), "slowed and frozen");
     }
 }

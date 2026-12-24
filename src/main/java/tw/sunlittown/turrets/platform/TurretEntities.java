@@ -37,9 +37,9 @@ final class TurretEntities {
 
     /**
      * The entities one turret can have. CLICK is the invisible box that makes the upper half clickable; LEFT, RIGHT and
-     * ROTOR are barrels that move on their own.
+     * ROTOR are barrels that move on their own, RADAR an antenna and MISSILE_1 to 4 what is in the launch tubes.
      */
-    enum Part { TEXT, HEAD, BASE, SHELL, CLICK, LEFT, RIGHT, ROTOR }
+    enum Part { TEXT, HEAD, BASE, SHELL, CLICK, LEFT, RIGHT, ROTOR, RADAR, MISSILE_1, MISSILE_2, MISSILE_3, MISSILE_4 }
 
     static final String ID_KEY = "turret_entity";
     static final String PART_KEY = "turret_part";

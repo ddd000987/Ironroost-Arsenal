@@ -16,6 +16,8 @@ ammo:
   rounds-per-shot: 1
 
 effects:
+  muzzle-flash: 0.6
+  muzzle-light: 13
   particle: CRIT
   shoot-sound: "minecraft:entity.dragon_fireball.explode"
   hit-sound: ""

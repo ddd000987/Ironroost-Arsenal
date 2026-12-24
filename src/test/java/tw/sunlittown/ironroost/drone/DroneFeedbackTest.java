@@ -57,17 +57,17 @@ class DroneFeedbackTest {
     @Test
     void aCountedHitSoundsAndShowsItsDamageOnce() {
         setUp();
-        assertTrue(w.drones().bodyHit(tag(), enemy.player));
+        assertTrue(w.drones().bodyHit(tag(), enemy.player, 1));
         assertEquals(List.of(HIT), w.platform.visuals.sounds);
         assertEquals(List.of("-1"), w.platform.visuals.numberTexts().stream().map(t -> t.replace(".0", "")).toList());
         assertTrue(w.platform.visuals.blasts.isEmpty());
 
         // inside the cooldown, and the owner's own swing: nothing
         quiet();
-        assertFalse(w.drones().bodyHit(tag(), enemy.player));
+        assertFalse(w.drones().bodyHit(tag(), enemy.player, 1));
         w.ticks(10);
         quiet();
-        assertFalse(w.drones().bodyHit(tag(), pilot.player));
+        assertFalse(w.drones().bodyHit(tag(), pilot.player, 1));
         assertTrue(w.platform.visuals.sounds.isEmpty());
         assertTrue(w.platform.visuals.numbers.isEmpty());
         w.core.stop();
@@ -77,24 +77,11 @@ class DroneFeedbackTest {
     void theKillingHitAlsoShowsTheDestruction() {
         setUp();
         leaveOneHealth();
-        assertTrue(w.drones().bodyHit(tag(), enemy.player));
+        assertTrue(w.drones().bodyHit(tag(), enemy.player, 1));
         assertTrue(w.platform.visuals.sounds.contains(HIT));
         assertTrue(destroySeen());
         assertEquals(1, w.platform.visuals.blasts.size());
         assertNull(w.drones().activeOf(pilot.player));
-        w.core.stop();
-    }
-
-    @Test
-    void wearingOutShowsTheDestructionWithoutAHitSound() {
-        setUp();
-        leaveOneHealth();
-        PlayerDrones s = w.drones().player(pilot.id);
-        var stats = w.drones().stats(s, drone);
-        w.drones().wear(s, active, stats, stats.wearEveryRounds());
-        assertTrue(destroySeen());
-        assertFalse(w.platform.visuals.sounds.contains(HIT));
-        assertTrue(w.platform.visuals.numbers.isEmpty());
         w.core.stop();
     }
 
@@ -110,16 +97,16 @@ class DroneFeedbackTest {
     @Test
     void everyPartCanBeSwitchedOff() {
         setUp();
-        assertEquals(List.of(), w.edit("config.yml", "  hit-sound: \"minecraft:block.anvil.land\"\n  hit-volume: 0.4\n  hit-pitch: 1.6\n  # When its health",
-                "  hit-sound: \"\"\n  hit-volume: 0.4\n  hit-pitch: 1.6\n  # When its health"));
-        assertEquals(List.of(), w.edit("config.yml", "    # Explosion particles and sound (no real explosion)\n    effect: true\n    sound: \"minecraft:entity.generic.explode\"\n  # The drone controller",
-                "    # Explosion particles and sound (no real explosion)\n    effect: false\n    sound: \"minecraft:entity.generic.explode\"\n  # The drone controller"));
+        assertEquals(List.of(), w.edit("config.yml", "  hit-sound: \"minecraft:block.anvil.land\"\n  hit-volume: 0.4\n  hit-pitch: 1.6\n  # What mobs do",
+                "  hit-sound: \"\"\n  hit-volume: 0.4\n  hit-pitch: 1.6\n  # What mobs do"));
+        assertEquals(List.of(), w.edit("config.yml", "    # Explosion particles and sound (no real explosion)\n    effect: true\n    sound: \"minecraft:entity.generic.explode\"\n  # Drones on the ground",
+                "    # Explosion particles and sound (no real explosion)\n    effect: false\n    sound: \"minecraft:entity.generic.explode\"\n  # Drones on the ground"));
         assertEquals(List.of(), w.edit("config.yml", "drone-damage: true", "drone-damage: false"));
         active = w.drones().activeOf(pilot.player) != null ? w.drones().activeOf(pilot.player) : w.summon(pilot);
         drone = active.drone();
         leaveOneHealth();
         quiet();
-        assertTrue(w.drones().bodyHit(tag(), enemy.player));
+        assertTrue(w.drones().bodyHit(tag(), enemy.player, 1));
         assertTrue(w.platform.visuals.sounds.stream().noneMatch(s -> s.contains("anvil") || s.contains("explode")));
         assertTrue(w.platform.visuals.numbers.isEmpty());
         assertTrue(w.platform.visuals.blasts.isEmpty());

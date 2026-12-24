@@ -50,10 +50,10 @@ class M09ReviewTest {
         Mocks.TestPlayer p = w.join("Pilot");
         Drone laser = w.unlock(p, "laser");
         w.platform.wallet.set(p.player, 10_000);
-        w.drones().menus().openDrone(p.player, "laser");
+        w.drones().menus().openUpgrades(p.player, "laser");
         MenuView first = w.platform.openMenus.get(p.player);
-        int slot = 13; // the upgrade button in the bundled menus.yml
-        assertEquals("drone", first.page());
+        int slot = 13; // the button of a type that goes up as a whole in the bundled menus.yml
+        assertEquals("drone-upgrade", first.page());
         Button stale = first.at(slot);
         stale.click(new MenuClick(p.player, first, slot, false, false));
         assertEquals(2, laser.level());

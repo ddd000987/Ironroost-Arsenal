@@ -3,21 +3,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:pistol",
+        "name": "ironroost:pistol-1",
         "volume": 0.73,
-        "pitch": 0.968
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:pistol",
+        "name": "ironroost:pistol-2",
         "volume": 0.73,
-        "pitch": 1
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:pistol",
+        "name": "ironroost:pistol-3",
         "volume": 0.73,
-        "pitch": 1.032
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:pistol-4",
+        "volume": 0.73,
+        "pitch": 0.994
       }
     ]
   },
@@ -25,9 +31,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:dry",
-        "volume": 0.37,
-        "pitch": 1.17
+        "name": "ironroost:sfx-empty-light-1",
+        "volume": 0.48,
+        "pitch": 1.028
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-light-2",
+        "volume": 0.48,
+        "pitch": 1.04
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-light-3",
+        "volume": 0.48,
+        "pitch": 1.052
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-light-4",
+        "volume": 0.48,
+        "pitch": 1.035
       }
     ]
   },
@@ -35,9 +59,21 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:mag-out",
-        "volume": 0.47,
-        "pitch": 1.17
+        "name": "ironroost:sfx-reload-start-light-1",
+        "volume": 0.54,
+        "pitch": 1.029
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-start-light-2",
+        "volume": 0.54,
+        "pitch": 1.04
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-start-light-3",
+        "volume": 0.54,
+        "pitch": 1.051
       }
     ]
   },
@@ -45,9 +81,21 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:mag-in",
-        "volume": 0.47,
-        "pitch": 1.17
+        "name": "ironroost:sfx-reload-finish-light-1",
+        "volume": 0.56,
+        "pitch": 1.029
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-finish-light-2",
+        "volume": 0.56,
+        "pitch": 1.04
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-finish-light-3",
+        "volume": 0.56,
+        "pitch": 1.051
       }
     ]
   },
@@ -55,21 +103,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:revolver",
+        "name": "ironroost:revolver-1",
         "volume": 0.79,
-        "pitch": 0.968
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:revolver",
+        "name": "ironroost:revolver-2",
         "volume": 0.79,
-        "pitch": 1
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:revolver",
+        "name": "ironroost:revolver-3",
         "volume": 0.79,
-        "pitch": 1.032
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:revolver-4",
+        "volume": 0.79,
+        "pitch": 0.994
       }
     ]
   },
@@ -77,9 +131,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:dry",
-        "volume": 0.37,
-        "pitch": 1.12
+        "name": "ironroost:sfx-empty-revolver-1",
+        "volume": 0.5,
+        "pitch": 0.988
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-revolver-2",
+        "volume": 0.5,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-revolver-3",
+        "volume": 0.5,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-revolver-4",
+        "volume": 0.5,
+        "pitch": 0.995
       }
     ]
   },
@@ -87,9 +159,21 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:mag-out",
-        "volume": 0.47,
-        "pitch": 1.12
+        "name": "ironroost:sfx-reload-start-revolver-1",
+        "volume": 0.54,
+        "pitch": 0.989
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-start-revolver-2",
+        "volume": 0.54,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-start-revolver-3",
+        "volume": 0.54,
+        "pitch": 1.011
       }
     ]
   },
@@ -97,9 +181,21 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:mag-in",
-        "volume": 0.47,
-        "pitch": 1.12
+        "name": "ironroost:sfx-reload-finish-revolver-1",
+        "volume": 0.58,
+        "pitch": 0.989
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-finish-revolver-2",
+        "volume": 0.58,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-finish-revolver-3",
+        "volume": 0.58,
+        "pitch": 1.011
       }
     ]
   },
@@ -107,21 +203,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:smg",
+        "name": "ironroost:smg-1",
         "volume": 0.57,
-        "pitch": 0.968
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:smg",
+        "name": "ironroost:smg-2",
         "volume": 0.57,
-        "pitch": 1
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:smg",
+        "name": "ironroost:smg-3",
         "volume": 0.57,
-        "pitch": 1.032
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:smg-4",
+        "volume": 0.57,
+        "pitch": 0.994
       }
     ]
   },
@@ -129,9 +231,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:dry",
-        "volume": 0.37,
-        "pitch": 1.07
+        "name": "ironroost:sfx-empty-light-1",
+        "volume": 0.48,
+        "pitch": 0.948
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-light-2",
+        "volume": 0.48,
+        "pitch": 0.96
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-light-3",
+        "volume": 0.48,
+        "pitch": 0.972
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-light-4",
+        "volume": 0.48,
+        "pitch": 0.955
       }
     ]
   },
@@ -139,9 +259,21 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:mag-out",
-        "volume": 0.47,
-        "pitch": 1.07
+        "name": "ironroost:sfx-reload-start-light-1",
+        "volume": 0.54,
+        "pitch": 0.949
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-start-light-2",
+        "volume": 0.54,
+        "pitch": 0.96
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-start-light-3",
+        "volume": 0.54,
+        "pitch": 0.971
       }
     ]
   },
@@ -149,9 +281,21 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:mag-in",
-        "volume": 0.47,
-        "pitch": 1.07
+        "name": "ironroost:sfx-reload-finish-light-1",
+        "volume": 0.56,
+        "pitch": 0.949
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-finish-light-2",
+        "volume": 0.56,
+        "pitch": 0.96
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-finish-light-3",
+        "volume": 0.56,
+        "pitch": 0.971
       }
     ]
   },
@@ -159,21 +303,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:rifle",
+        "name": "ironroost:rifle-1",
         "volume": 0.68,
-        "pitch": 0.968
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:rifle",
+        "name": "ironroost:rifle-2",
         "volume": 0.68,
-        "pitch": 1
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:rifle",
+        "name": "ironroost:rifle-3",
         "volume": 0.68,
-        "pitch": 1.032
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:rifle-4",
+        "volume": 0.68,
+        "pitch": 0.994
       }
     ]
   },
@@ -181,9 +331,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:dry",
-        "volume": 0.37,
+        "name": "ironroost:sfx-empty-rifle-1",
+        "volume": 0.5,
+        "pitch": 1.008
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-rifle-2",
+        "volume": 0.5,
         "pitch": 1.02
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-rifle-3",
+        "volume": 0.5,
+        "pitch": 1.032
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-rifle-4",
+        "volume": 0.5,
+        "pitch": 1.015
       }
     ]
   },
@@ -191,9 +359,21 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:mag-out",
-        "volume": 0.47,
+        "name": "ironroost:sfx-reload-start-rifle-1",
+        "volume": 0.56,
+        "pitch": 1.009
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-start-rifle-2",
+        "volume": 0.56,
         "pitch": 1.02
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-start-rifle-3",
+        "volume": 0.56,
+        "pitch": 1.031
       }
     ]
   },
@@ -201,9 +381,21 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:mag-in",
-        "volume": 0.47,
+        "name": "ironroost:sfx-reload-finish-rifle-1",
+        "volume": 0.58,
+        "pitch": 1.009
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-finish-rifle-2",
+        "volume": 0.58,
         "pitch": 1.02
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-finish-rifle-3",
+        "volume": 0.58,
+        "pitch": 1.031
       }
     ]
   },
@@ -211,21 +403,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:shotgun",
+        "name": "ironroost:shotgun-1",
         "volume": 0.86,
-        "pitch": 0.968
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:shotgun",
+        "name": "ironroost:shotgun-2",
         "volume": 0.86,
-        "pitch": 1
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:shotgun",
+        "name": "ironroost:shotgun-3",
         "volume": 0.86,
-        "pitch": 1.032
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:shotgun-4",
+        "volume": 0.86,
+        "pitch": 0.994
       }
     ]
   },
@@ -233,9 +431,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:dry",
-        "volume": 0.37,
-        "pitch": 0.97
+        "name": "ironroost:sfx-empty-shotgun-1",
+        "volume": 0.52,
+        "pitch": 0.988
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-shotgun-2",
+        "volume": 0.52,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-shotgun-3",
+        "volume": 0.52,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-shotgun-4",
+        "volume": 0.52,
+        "pitch": 0.995
       }
     ]
   },
@@ -243,9 +459,21 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:mag-out",
-        "volume": 0.47,
-        "pitch": 0.97
+        "name": "ironroost:sfx-reload-start-shotgun-1",
+        "volume": 0.54,
+        "pitch": 0.989
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-start-shotgun-2",
+        "volume": 0.54,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-start-shotgun-3",
+        "volume": 0.54,
+        "pitch": 1.011
       }
     ]
   },
@@ -253,9 +481,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:mag-in",
-        "volume": 0.47,
-        "pitch": 0.97
+        "name": "ironroost:sfx-reload-finish-shotgun-1",
+        "volume": 0.58,
+        "pitch": 0.988
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-finish-shotgun-2",
+        "volume": 0.58,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-finish-shotgun-3",
+        "volume": 0.58,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-finish-shotgun-4",
+        "volume": 0.58,
+        "pitch": 0.995
       }
     ]
   },
@@ -263,21 +509,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:lmg",
+        "name": "ironroost:lmg-1",
         "volume": 0.61,
-        "pitch": 0.968
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:lmg",
+        "name": "ironroost:lmg-2",
         "volume": 0.61,
-        "pitch": 1
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:lmg",
+        "name": "ironroost:lmg-3",
         "volume": 0.61,
-        "pitch": 1.032
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:lmg-4",
+        "volume": 0.61,
+        "pitch": 0.994
       }
     ]
   },
@@ -285,9 +537,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:dry",
-        "volume": 0.37,
-        "pitch": 0.92
+        "name": "ironroost:sfx-empty-lmg-1",
+        "volume": 0.52,
+        "pitch": 0.988
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-lmg-2",
+        "volume": 0.52,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-lmg-3",
+        "volume": 0.52,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-lmg-4",
+        "volume": 0.52,
+        "pitch": 0.995
       }
     ]
   },
@@ -295,9 +565,21 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:mag-out",
-        "volume": 0.47,
-        "pitch": 0.92
+        "name": "ironroost:sfx-reload-start-lmg-1",
+        "volume": 0.58,
+        "pitch": 0.989
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-start-lmg-2",
+        "volume": 0.58,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-start-lmg-3",
+        "volume": 0.58,
+        "pitch": 1.011
       }
     ]
   },
@@ -305,9 +587,21 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:mag-in",
-        "volume": 0.47,
-        "pitch": 0.92
+        "name": "ironroost:sfx-reload-finish-lmg-1",
+        "volume": 0.6,
+        "pitch": 0.989
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-finish-lmg-2",
+        "volume": 0.6,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-finish-lmg-3",
+        "volume": 0.6,
+        "pitch": 1.011
       }
     ]
   },
@@ -315,21 +609,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:marksman-rifle",
+        "name": "ironroost:marksman-rifle-1",
         "volume": 0.76,
-        "pitch": 0.968
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:marksman-rifle",
+        "name": "ironroost:marksman-rifle-2",
         "volume": 0.76,
-        "pitch": 1
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:marksman-rifle",
+        "name": "ironroost:marksman-rifle-3",
         "volume": 0.76,
-        "pitch": 1.032
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:marksman-rifle-4",
+        "volume": 0.76,
+        "pitch": 0.994
       }
     ]
   },
@@ -337,9 +637,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:dry",
-        "volume": 0.37,
-        "pitch": 0.87
+        "name": "ironroost:sfx-empty-rifle-1",
+        "volume": 0.5,
+        "pitch": 0.928
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-rifle-2",
+        "volume": 0.5,
+        "pitch": 0.94
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-rifle-3",
+        "volume": 0.5,
+        "pitch": 0.952
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-rifle-4",
+        "volume": 0.5,
+        "pitch": 0.935
       }
     ]
   },
@@ -347,9 +665,21 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:mag-out",
-        "volume": 0.47,
-        "pitch": 0.87
+        "name": "ironroost:sfx-reload-start-rifle-1",
+        "volume": 0.56,
+        "pitch": 0.929
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-start-rifle-2",
+        "volume": 0.56,
+        "pitch": 0.94
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-start-rifle-3",
+        "volume": 0.56,
+        "pitch": 0.951
       }
     ]
   },
@@ -357,9 +687,21 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:mag-in",
-        "volume": 0.47,
-        "pitch": 0.87
+        "name": "ironroost:sfx-reload-finish-rifle-1",
+        "volume": 0.58,
+        "pitch": 0.929
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-finish-rifle-2",
+        "volume": 0.58,
+        "pitch": 0.94
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-finish-rifle-3",
+        "volume": 0.58,
+        "pitch": 0.951
       }
     ]
   },
@@ -367,21 +709,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:sniper",
+        "name": "ironroost:sniper-1",
         "volume": 0.88,
-        "pitch": 0.968
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:sniper",
+        "name": "ironroost:sniper-2",
         "volume": 0.88,
-        "pitch": 1
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:sniper",
+        "name": "ironroost:sniper-3",
         "volume": 0.88,
-        "pitch": 1.032
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sniper-4",
+        "volume": 0.88,
+        "pitch": 0.994
       }
     ]
   },
@@ -389,9 +737,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:dry",
-        "volume": 0.37,
-        "pitch": 0.82
+        "name": "ironroost:sfx-empty-sniper-1",
+        "volume": 0.52,
+        "pitch": 0.988
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-sniper-2",
+        "volume": 0.52,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-sniper-3",
+        "volume": 0.52,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-sniper-4",
+        "volume": 0.52,
+        "pitch": 0.995
       }
     ]
   },
@@ -399,9 +765,21 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:mag-out",
-        "volume": 0.47,
-        "pitch": 0.82
+        "name": "ironroost:sfx-reload-start-sniper-1",
+        "volume": 0.58,
+        "pitch": 0.989
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-start-sniper-2",
+        "volume": 0.58,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-start-sniper-3",
+        "volume": 0.58,
+        "pitch": 1.011
       }
     ]
   },
@@ -409,9 +787,21 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:mag-in",
-        "volume": 0.47,
-        "pitch": 0.82
+        "name": "ironroost:sfx-reload-finish-sniper-1",
+        "volume": 0.6,
+        "pitch": 0.989
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-finish-sniper-2",
+        "volume": 0.6,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-finish-sniper-3",
+        "volume": 0.6,
+        "pitch": 1.011
       }
     ]
   },
@@ -419,21 +809,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:rocket-launcher",
+        "name": "ironroost:rocket-launcher-1",
         "volume": 0.77,
-        "pitch": 0.968
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:rocket-launcher",
+        "name": "ironroost:rocket-launcher-2",
         "volume": 0.77,
-        "pitch": 1
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:rocket-launcher",
+        "name": "ironroost:rocket-launcher-3",
         "volume": 0.77,
-        "pitch": 1.032
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:rocket-launcher-4",
+        "volume": 0.77,
+        "pitch": 0.994
       }
     ]
   },
@@ -441,9 +837,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:dry",
-        "volume": 0.37,
-        "pitch": 0.77
+        "name": "ironroost:sfx-empty-rocket-1",
+        "volume": 0.54,
+        "pitch": 0.988
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-rocket-2",
+        "volume": 0.54,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-rocket-3",
+        "volume": 0.54,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-rocket-4",
+        "volume": 0.54,
+        "pitch": 0.995
       }
     ]
   },
@@ -451,9 +865,21 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:mag-out",
-        "volume": 0.47,
-        "pitch": 0.77
+        "name": "ironroost:sfx-reload-start-rocket-1",
+        "volume": 0.6,
+        "pitch": 0.989
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-start-rocket-2",
+        "volume": 0.6,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-start-rocket-3",
+        "volume": 0.6,
+        "pitch": 1.011
       }
     ]
   },
@@ -461,9 +887,21 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:mag-in",
-        "volume": 0.47,
-        "pitch": 0.77
+        "name": "ironroost:sfx-reload-finish-rocket-1",
+        "volume": 0.62,
+        "pitch": 0.989
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-finish-rocket-2",
+        "volume": 0.62,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-finish-rocket-3",
+        "volume": 0.62,
+        "pitch": 1.011
       }
     ]
   },
@@ -471,9 +909,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:jet",
+        "name": "ironroost:grenade-throw-1",
         "volume": 0.61,
-        "pitch": 0.9
+        "pitch": 0.988
+      },
+      {
+        "type": "file",
+        "name": "ironroost:grenade-throw-2",
+        "volume": 0.61,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:grenade-throw-3",
+        "volume": 0.61,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:grenade-throw-4",
+        "volume": 0.61,
+        "pitch": 0.994
       }
     ]
   },
@@ -481,21 +937,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:thump",
+        "name": "ironroost:grenade-explode-1",
         "volume": 0.78,
-        "pitch": 0.968
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:thump",
+        "name": "ironroost:grenade-explode-2",
         "volume": 0.78,
-        "pitch": 1
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:thump",
+        "name": "ironroost:grenade-explode-3",
         "volume": 0.78,
-        "pitch": 1.032
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:grenade-explode-4",
+        "volume": 0.78,
+        "pitch": 0.994
       }
     ]
   },
@@ -503,9 +965,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:jet",
+        "name": "ironroost:cluster-grenade-throw-1",
         "volume": 0.61,
-        "pitch": 0.98
+        "pitch": 0.988
+      },
+      {
+        "type": "file",
+        "name": "ironroost:cluster-grenade-throw-2",
+        "volume": 0.61,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:cluster-grenade-throw-3",
+        "volume": 0.61,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:cluster-grenade-throw-4",
+        "volume": 0.61,
+        "pitch": 0.994
       }
     ]
   },
@@ -513,21 +993,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:thump",
+        "name": "ironroost:cluster-grenade-explode-1",
         "volume": 0.78,
-        "pitch": 0.891
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:thump",
+        "name": "ironroost:cluster-grenade-explode-2",
         "volume": 0.78,
-        "pitch": 0.92
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:thump",
+        "name": "ironroost:cluster-grenade-explode-3",
         "volume": 0.78,
-        "pitch": 0.949
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:cluster-grenade-explode-4",
+        "volume": 0.78,
+        "pitch": 0.994
       }
     ]
   },
@@ -535,9 +1021,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:jet",
+        "name": "ironroost:flashbang-throw-1",
         "volume": 0.61,
-        "pitch": 1.06
+        "pitch": 0.988
+      },
+      {
+        "type": "file",
+        "name": "ironroost:flashbang-throw-2",
+        "volume": 0.61,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:flashbang-throw-3",
+        "volume": 0.61,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:flashbang-throw-4",
+        "volume": 0.61,
+        "pitch": 0.994
       }
     ]
   },
@@ -545,21 +1049,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:beam",
+        "name": "ironroost:flashbang-explode-1",
         "volume": 0.78,
-        "pitch": 1.326
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:beam",
+        "name": "ironroost:flashbang-explode-2",
         "volume": 0.78,
-        "pitch": 1.37
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:beam",
+        "name": "ironroost:flashbang-explode-3",
         "volume": 0.78,
-        "pitch": 1.414
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:flashbang-explode-4",
+        "volume": 0.78,
+        "pitch": 0.994
       }
     ]
   },
@@ -567,9 +1077,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:jet",
+        "name": "ironroost:airstrike-throw-1",
         "volume": 0.61,
-        "pitch": 1.14
+        "pitch": 0.988
+      },
+      {
+        "type": "file",
+        "name": "ironroost:airstrike-throw-2",
+        "volume": 0.61,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:airstrike-throw-3",
+        "volume": 0.61,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:airstrike-throw-4",
+        "volume": 0.61,
+        "pitch": 0.994
       }
     ]
   },
@@ -577,21 +1105,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:thump",
+        "name": "ironroost:airstrike-explode-1",
         "volume": 0.78,
-        "pitch": 0.687
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:thump",
+        "name": "ironroost:airstrike-explode-2",
         "volume": 0.78,
-        "pitch": 0.71
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:thump",
+        "name": "ironroost:airstrike-explode-3",
         "volume": 0.78,
-        "pitch": 0.733
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:airstrike-explode-4",
+        "volume": 0.78,
+        "pitch": 0.994
       }
     ]
   },
@@ -599,21 +1133,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:thump",
+        "name": "ironroost:rocket-launcher-explode-1",
         "volume": 0.78,
-        "pitch": 0.794
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:thump",
+        "name": "ironroost:rocket-launcher-explode-2",
         "volume": 0.78,
-        "pitch": 0.82
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:thump",
+        "name": "ironroost:rocket-launcher-explode-3",
         "volume": 0.78,
-        "pitch": 0.846
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:rocket-launcher-explode-4",
+        "volume": 0.78,
+        "pitch": 0.994
       }
     ]
   },
@@ -621,21 +1161,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:unit-rapid-shoot",
+        "name": "ironroost:unit-rapid-shoot-1",
         "volume": 0.63,
-        "pitch": 0.968
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:unit-rapid-shoot",
+        "name": "ironroost:unit-rapid-shoot-2",
         "volume": 0.63,
-        "pitch": 1
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:unit-rapid-shoot",
+        "name": "ironroost:unit-rapid-shoot-3",
         "volume": 0.63,
-        "pitch": 1.032
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:unit-rapid-shoot-4",
+        "volume": 0.63,
+        "pitch": 0.994
       }
     ]
   },
@@ -643,21 +1189,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:unit-rapid-hit",
+        "name": "ironroost:unit-rapid-hit-1",
         "volume": 0.63,
-        "pitch": 0.794
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:unit-rapid-hit",
+        "name": "ironroost:unit-rapid-hit-2",
         "volume": 0.63,
-        "pitch": 0.82
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:unit-rapid-hit",
+        "name": "ironroost:unit-rapid-hit-3",
         "volume": 0.63,
-        "pitch": 0.846
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:unit-rapid-hit-4",
+        "volume": 0.63,
+        "pitch": 0.994
       }
     ]
   },
@@ -665,21 +1217,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:unit-machine_gun-shoot",
+        "name": "ironroost:unit-machine_gun-shoot-1",
         "volume": 0.48,
-        "pitch": 0.968
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:unit-machine_gun-shoot",
+        "name": "ironroost:unit-machine_gun-shoot-2",
         "volume": 0.48,
-        "pitch": 1
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:unit-machine_gun-shoot",
+        "name": "ironroost:unit-machine_gun-shoot-3",
         "volume": 0.48,
-        "pitch": 1.032
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:unit-machine_gun-shoot-4",
+        "volume": 0.48,
+        "pitch": 0.994
       }
     ]
   },
@@ -687,21 +1245,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:unit-siege-shoot",
+        "name": "ironroost:unit-siege-shoot-1",
         "volume": 0.63,
-        "pitch": 0.968
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:unit-siege-shoot",
+        "name": "ironroost:unit-siege-shoot-2",
         "volume": 0.63,
-        "pitch": 1
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:unit-siege-shoot",
+        "name": "ironroost:unit-siege-shoot-3",
         "volume": 0.63,
-        "pitch": 1.032
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:unit-siege-shoot-4",
+        "volume": 0.63,
+        "pitch": 0.994
       }
     ]
   },
@@ -709,21 +1273,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:unit-siege-hit",
+        "name": "ironroost:unit-siege-hit-1",
         "volume": 0.63,
-        "pitch": 0.794
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:unit-siege-hit",
+        "name": "ironroost:unit-siege-hit-2",
         "volume": 0.63,
-        "pitch": 0.82
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:unit-siege-hit",
+        "name": "ironroost:unit-siege-hit-3",
         "volume": 0.63,
-        "pitch": 0.846
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:unit-siege-hit-4",
+        "volume": 0.63,
+        "pitch": 0.994
       }
     ]
   },
@@ -731,21 +1301,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:unit-healing-shoot",
-        "volume": 0.48,
-        "pitch": 0.968
+        "name": "ironroost:unit-healing-shoot-1",
+        "volume": 0.5,
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:unit-healing-shoot",
-        "volume": 0.48,
-        "pitch": 1
+        "name": "ironroost:unit-healing-shoot-2",
+        "volume": 0.5,
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:unit-healing-shoot",
-        "volume": 0.48,
-        "pitch": 1.032
+        "name": "ironroost:unit-healing-shoot-3",
+        "volume": 0.5,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:unit-healing-shoot-4",
+        "volume": 0.5,
+        "pitch": 1.0
       }
     ]
   },
@@ -753,65 +1329,115 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:unit-healing-hit",
-        "volume": 0.48,
-        "pitch": 0.794
-      },
-      {
-        "type": "file",
-        "name": "ironroost:unit-healing-hit",
-        "volume": 0.48,
-        "pitch": 0.82
-      },
-      {
-        "type": "file",
-        "name": "ironroost:unit-healing-hit",
-        "volume": 0.48,
-        "pitch": 0.846
-      }
-    ]
-  },
-  "unit.slowness.shoot": {
-    "sounds": [
-      {
-        "type": "file",
-        "name": "ironroost:unit-slowness-shoot",
-        "volume": 0.63,
-        "pitch": 0.968
-      },
-      {
-        "type": "file",
-        "name": "ironroost:unit-slowness-shoot",
-        "volume": 0.63,
+        "name": "ironroost:unit-healing-stop",
+        "volume": 0.001,
         "pitch": 1
-      },
-      {
-        "type": "file",
-        "name": "ironroost:unit-slowness-shoot",
-        "volume": 0.63,
-        "pitch": 1.032
       }
     ]
   },
-  "unit.slowness.hit": {
+  "unit.healing.loop.1": {
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:unit-slowness-hit",
+        "name": "ironroost:unit-healing-loop-1",
+        "volume": 0.667,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "unit.healing.loop.2": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-healing-loop-2",
+        "volume": 0.667,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "unit.healing.loop.3": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-healing-loop-3",
+        "volume": 0.667,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "unit.healing.loop.4": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-healing-loop-4",
+        "volume": 0.667,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "unit.healing.stop": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-healing-stop",
+        "volume": 0.5,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "unit.freeze.shoot": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-freeze-shoot-1",
         "volume": 0.63,
-        "pitch": 0.794
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:unit-slowness-hit",
+        "name": "ironroost:unit-freeze-shoot-2",
         "volume": 0.63,
-        "pitch": 0.82
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:unit-slowness-hit",
+        "name": "ironroost:unit-freeze-shoot-3",
         "volume": 0.63,
-        "pitch": 0.846
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:unit-freeze-shoot-4",
+        "volume": 0.63,
+        "pitch": 0.994
+      }
+    ]
+  },
+  "unit.freeze.hit": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-freeze-hit-1",
+        "volume": 0.63,
+        "pitch": 0.988
+      },
+      {
+        "type": "file",
+        "name": "ironroost:unit-freeze-hit-2",
+        "volume": 0.63,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:unit-freeze-hit-3",
+        "volume": 0.63,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:unit-freeze-hit-4",
+        "volume": 0.63,
+        "pitch": 0.994
       }
     ]
   },
@@ -819,21 +1445,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:unit-laser-shoot",
+        "name": "ironroost:unit-laser-shoot-1",
         "volume": 0.63,
-        "pitch": 0.968
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:unit-laser-shoot",
+        "name": "ironroost:unit-laser-shoot-2",
         "volume": 0.63,
-        "pitch": 1
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:unit-laser-shoot",
+        "name": "ironroost:unit-laser-shoot-3",
         "volume": 0.63,
-        "pitch": 1.032
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:unit-laser-shoot-4",
+        "volume": 0.63,
+        "pitch": 0.994
       }
     ]
   },
@@ -841,21 +1473,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:unit-laser-hit",
-        "volume": 0.63,
-        "pitch": 0.794
+        "name": "ironroost:unit-laser-hit-1",
+        "volume": 0.6,
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:unit-laser-hit",
-        "volume": 0.63,
-        "pitch": 0.82
+        "name": "ironroost:unit-laser-hit-2",
+        "volume": 0.6,
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:unit-laser-hit",
-        "volume": 0.63,
-        "pitch": 0.846
+        "name": "ironroost:unit-laser-hit-3",
+        "volume": 0.6,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:unit-laser-hit-4",
+        "volume": 0.6,
+        "pitch": 0.994
       }
     ]
   },
@@ -863,21 +1501,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:unit-faf_missile-shoot",
-        "volume": 0.63,
-        "pitch": 0.968
+        "name": "ironroost:unit-faf_missile-shoot-1",
+        "volume": 0.68,
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:unit-faf_missile-shoot",
-        "volume": 0.63,
-        "pitch": 1
+        "name": "ironroost:unit-faf_missile-shoot-2",
+        "volume": 0.68,
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:unit-faf_missile-shoot",
-        "volume": 0.63,
-        "pitch": 1.032
+        "name": "ironroost:unit-faf_missile-shoot-3",
+        "volume": 0.68,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:unit-faf_missile-shoot-4",
+        "volume": 0.68,
+        "pitch": 0.994
       }
     ]
   },
@@ -885,21 +1529,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:unit-faf_missile-hit",
-        "volume": 0.63,
-        "pitch": 0.794
+        "name": "ironroost:unit-faf_missile-hit-1",
+        "volume": 0.76,
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:unit-faf_missile-hit",
-        "volume": 0.63,
-        "pitch": 0.82
+        "name": "ironroost:unit-faf_missile-hit-2",
+        "volume": 0.76,
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:unit-faf_missile-hit",
-        "volume": 0.63,
-        "pitch": 0.846
+        "name": "ironroost:unit-faf_missile-hit-3",
+        "volume": 0.76,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:unit-faf_missile-hit-4",
+        "volume": 0.76,
+        "pitch": 0.994
       }
     ]
   },
@@ -907,21 +1557,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:unit-mortar-shoot",
-        "volume": 0.63,
-        "pitch": 0.968
+        "name": "ironroost:unit-mortar-shoot-1",
+        "volume": 0.7,
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:unit-mortar-shoot",
-        "volume": 0.63,
-        "pitch": 1
+        "name": "ironroost:unit-mortar-shoot-2",
+        "volume": 0.7,
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:unit-mortar-shoot",
-        "volume": 0.63,
-        "pitch": 1.032
+        "name": "ironroost:unit-mortar-shoot-3",
+        "volume": 0.7,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:unit-mortar-shoot-4",
+        "volume": 0.7,
+        "pitch": 0.994
       }
     ]
   },
@@ -929,21 +1585,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:unit-mortar-hit",
-        "volume": 0.63,
-        "pitch": 0.794
+        "name": "ironroost:unit-mortar-hit-1",
+        "volume": 0.82,
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:unit-mortar-hit",
-        "volume": 0.63,
-        "pitch": 0.82
+        "name": "ironroost:unit-mortar-hit-2",
+        "volume": 0.82,
+        "pitch": 1.0
       },
       {
         "type": "file",
-        "name": "ironroost:unit-mortar-hit",
-        "volume": 0.63,
-        "pitch": 0.846
+        "name": "ironroost:unit-mortar-hit-3",
+        "volume": 0.82,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:unit-mortar-hit-4",
+        "volume": 0.82,
+        "pitch": 0.994
       }
     ]
   },
@@ -951,21 +1613,217 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:unit-shield_generator-shoot",
-        "volume": 0.63,
-        "pitch": 0.968
+        "name": "ironroost:unit-shield_generator-shoot-1",
+        "volume": 0.66,
+        "pitch": 0.988
       },
       {
         "type": "file",
-        "name": "ironroost:unit-shield_generator-shoot",
-        "volume": 0.63,
+        "name": "ironroost:unit-shield_generator-shoot-2",
+        "volume": 0.66,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:unit-shield_generator-shoot-3",
+        "volume": 0.66,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:unit-shield_generator-shoot-4",
+        "volume": 0.66,
+        "pitch": 0.994
+      }
+    ]
+  },
+  "unit.anti_air.shoot.1": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-anti_air-shoot-01",
+        "volume": 1,
         "pitch": 1
-      },
+      }
+    ]
+  },
+  "unit.anti_air.shoot.2": {
+    "sounds": [
       {
         "type": "file",
-        "name": "ironroost:unit-shield_generator-shoot",
-        "volume": 0.63,
-        "pitch": 1.032
+        "name": "ironroost:unit-anti_air-shoot-02",
+        "volume": 1,
+        "pitch": 1
+      }
+    ]
+  },
+  "unit.anti_air.shoot.3": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-anti_air-shoot-03",
+        "volume": 1,
+        "pitch": 1
+      }
+    ]
+  },
+  "unit.anti_air.shoot.4": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-anti_air-shoot-04",
+        "volume": 1,
+        "pitch": 1
+      }
+    ]
+  },
+  "unit.anti_air.shoot.5": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-anti_air-shoot-05",
+        "volume": 1,
+        "pitch": 1
+      }
+    ]
+  },
+  "unit.anti_air.shoot.6": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-anti_air-shoot-06",
+        "volume": 1,
+        "pitch": 1
+      }
+    ]
+  },
+  "unit.anti_air.shoot.7": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-anti_air-shoot-07",
+        "volume": 1,
+        "pitch": 1
+      }
+    ]
+  },
+  "unit.anti_air.shoot.8": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-anti_air-shoot-08",
+        "volume": 1,
+        "pitch": 1
+      }
+    ]
+  },
+  "unit.anti_air.shoot.9": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-anti_air-shoot-09",
+        "volume": 1,
+        "pitch": 1
+      }
+    ]
+  },
+  "unit.anti_air.shoot.10": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-anti_air-shoot-10",
+        "volume": 1,
+        "pitch": 1
+      }
+    ]
+  },
+  "unit.anti_air.shoot.11": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-anti_air-shoot-11",
+        "volume": 1,
+        "pitch": 1
+      }
+    ]
+  },
+  "unit.anti_air.shoot.12": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-anti_air-shoot-12",
+        "volume": 1,
+        "pitch": 1
+      }
+    ]
+  },
+  "unit.anti_air.shoot.13": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-anti_air-shoot-13",
+        "volume": 1,
+        "pitch": 1
+      }
+    ]
+  },
+  "unit.anti_air.shoot.14": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-anti_air-shoot-14",
+        "volume": 1,
+        "pitch": 1
+      }
+    ]
+  },
+  "unit.anti_air.shoot.15": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-anti_air-shoot-15",
+        "volume": 1,
+        "pitch": 1
+      }
+    ]
+  },
+  "unit.anti_air.shoot.16": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-anti_air-shoot-16",
+        "volume": 1,
+        "pitch": 1
+      }
+    ]
+  },
+  "unit.anti_air.shoot.17": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-anti_air-shoot-17",
+        "volume": 1,
+        "pitch": 1
+      }
+    ]
+  },
+  "unit.anti_air.shoot": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-anti_air-shoot-17",
+        "volume": 1,
+        "pitch": 1
+      }
+    ]
+  },
+  "unit.anti_air.shoot.stop": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-anti_air-shoot-stop",
+        "volume": 1,
+        "pitch": 1
       }
     ]
   },
@@ -973,9 +1831,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:dry",
-        "volume": 0.58,
-        "pitch": 1.32
+        "name": "ironroost:sfx-fb-hit-1",
+        "volume": 0.64,
+        "pitch": 0.988
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-fb-hit-2",
+        "volume": 0.64,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-fb-hit-3",
+        "volume": 0.64,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-fb-hit-4",
+        "volume": 0.64,
+        "pitch": 0.995
       }
     ]
   },
@@ -983,9 +1859,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:mag-in",
-        "volume": 0.58,
-        "pitch": 1.49
+        "name": "ironroost:sfx-fb-headshot-1",
+        "volume": 0.7,
+        "pitch": 0.988
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-fb-headshot-2",
+        "volume": 0.7,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-fb-headshot-3",
+        "volume": 0.7,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-fb-headshot-4",
+        "volume": 0.7,
+        "pitch": 0.995
       }
     ]
   },
@@ -993,9 +1887,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:pulse",
-        "volume": 0.58,
-        "pitch": 1.6
+        "name": "ironroost:sfx-fb-kill-1",
+        "volume": 0.74,
+        "pitch": 0.988
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-fb-kill-2",
+        "volume": 0.74,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-fb-kill-3",
+        "volume": 0.74,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-fb-kill-4",
+        "volume": 0.74,
+        "pitch": 0.995
       }
     ]
   },
@@ -1003,9 +1915,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:mag-in",
-        "volume": 0.58,
-        "pitch": 1.21
+        "name": "ironroost:sfx-mech-equip-1",
+        "volume": 0.56,
+        "pitch": 0.988
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-mech-equip-2",
+        "volume": 0.56,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-mech-equip-3",
+        "volume": 0.56,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-mech-equip-4",
+        "volume": 0.56,
+        "pitch": 0.995
       }
     ]
   },
@@ -1013,9 +1943,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:mag-out",
-        "volume": 0.58,
-        "pitch": 0.78
+        "name": "ironroost:sfx-mech-open-1",
+        "volume": 0.6,
+        "pitch": 0.988
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-mech-open-2",
+        "volume": 0.6,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-mech-open-3",
+        "volume": 0.6,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-mech-open-4",
+        "volume": 0.6,
+        "pitch": 0.995
       }
     ]
   },
@@ -1023,9 +1971,27 @@
     "sounds": [
       {
         "type": "file",
-        "name": "ironroost:mag-in",
-        "volume": 0.58,
-        "pitch": 0.9
+        "name": "ironroost:sfx-mech-close-1",
+        "volume": 0.62,
+        "pitch": 0.988
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-mech-close-2",
+        "volume": 0.62,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-mech-close-3",
+        "volume": 0.62,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-mech-close-4",
+        "volume": 0.62,
+        "pitch": 0.995
       }
     ]
   }

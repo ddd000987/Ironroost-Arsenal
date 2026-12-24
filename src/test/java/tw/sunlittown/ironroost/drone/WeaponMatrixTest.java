@@ -51,7 +51,7 @@ class WeaponMatrixTest {
     static List<Row> rows() {
         return List.of(
                 new Row(true, "burst", "arrow", Scene.ENEMY),
-                new Row(true, "slowness", "arrow", Scene.ENEMY),
+                new Row(true, "freeze", "arrow", Scene.ENEMY),
                 new Row(true, "siege", "tnt", Scene.ENEMY),
                 new Row(true, "healing", null, Scene.HEAL),
                 new Row(false, "machine_gun", "light", Scene.ENEMY),
@@ -73,7 +73,6 @@ class WeaponMatrixTest {
         Drone d;
         Zombie enemy;
         boolean cancelHits;
-        int shielded;
 
         Rig(Row row, DroneWorld w, boolean infinite) {
             this.row = row;
@@ -120,7 +119,10 @@ class WeaponMatrixTest {
                     p.health = 10;
                     w.platform.entities.add(p.player);
                 }
-                case SHIELD -> enemy = w.zombie(3, 64, 0);
+                case SHIELD -> {
+                    enemy = w.zombie(3, 64, 0);
+                    w.platform.entities.add(p.player);
+                }
             }
         }
 
@@ -135,10 +137,8 @@ class WeaponMatrixTest {
                 w.tick();
                 w.landShells();
                 if (row.scene() == Scene.SHIELD && i % 20 == 0 && enemy != null) {
-                    double after = w.drones().shieldHit(p.player, enemy, 10);
-                    w.drones().shieldDone(p.player, cancelHits);
-                    if (after < 10 && !cancelHits) {
-                        shielded++;
+                    if (!cancelHits) { // a cancelled hit is never heard of
+                        w.drones().shields().struck(p.player, enemy, enemy.getLocation(), 10);
                     }
                 }
             }
@@ -148,7 +148,7 @@ class WeaponMatrixTest {
             return switch (row.scene()) {
                 case ENEMY -> row.turret() ? w.turretShotsAt(enemy) : w.droneShotsAt(enemy);
                 case HEAL -> w.platform.actions.healed.containsKey(p.player) ? 1 : 0;
-                case SHIELD -> shielded;
+                case SHIELD -> w.platform.actions.potions.stream().filter(e -> e.effect().equals("RESISTANCE")).count();
             };
         }
 

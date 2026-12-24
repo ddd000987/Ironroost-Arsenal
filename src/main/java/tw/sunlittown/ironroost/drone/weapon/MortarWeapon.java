@@ -64,6 +64,11 @@ public final class MortarWeapon implements DroneWeapon {
         }
 
         @Override
+        public Location goal() {
+            return to.clone();
+        }
+
+        @Override
         public boolean step() {
             tick++;
             if (tick >= ticks) {

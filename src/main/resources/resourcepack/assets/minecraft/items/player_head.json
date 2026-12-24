@@ -12,6 +12,13 @@
         }
       },
       {
+        "when": "ironroost:drone/machine_gun_body",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/drone/machine_gun_body"
+        }
+      },
+      {
         "when": "ironroost:drone/faf_missile",
         "model": {
           "type": "minecraft:model",
@@ -44,6 +51,48 @@
         "model": {
           "type": "minecraft:model",
           "model": "ironroost:item/drone/shield_generator"
+        }
+      },
+      {
+        "when": "ironroost:drone/machine_gun_broken",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/drone/machine_gun_broken"
+        }
+      },
+      {
+        "when": "ironroost:drone/faf_missile_broken",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/drone/faf_missile_broken"
+        }
+      },
+      {
+        "when": "ironroost:drone/mortar_broken",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/drone/mortar_broken"
+        }
+      },
+      {
+        "when": "ironroost:drone/laser_broken",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/drone/laser_broken"
+        }
+      },
+      {
+        "when": "ironroost:drone/healing_broken",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/drone/healing_broken"
+        }
+      },
+      {
+        "when": "ironroost:drone/shield_generator_broken",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/drone/shield_generator_broken"
         }
       }
     ],

@@ -37,6 +37,9 @@ public record TurretType(
         Set<String> playerCanChange,
         List<Priority> allowedPriorities,
         double muzzleHeight,
+        /** How far its gun can tilt up and down from level, in degrees (90 = no limit). */
+        double aimUp,
+        double aimDown,
         Targeting targeting,
         List<LevelStats> levels,
         Effects effects,
@@ -50,8 +53,17 @@ public record TurretType(
     /** Option keys a player may be allowed to change: enabled, priority and the four target groups. */
     public static final List<String> OPTION_KEYS = List.of("enabled", "players", "monsters", "animals", "others", "priority");
 
+    /**
+     * @param flash {@code muzzle-flash}: how long the fire at the muzzle is, in blocks (0 = none)
+     * @param light {@code muzzle-light}: the light level of a shot, 0 to 15 (0 = none)
+     */
     public record Effects(String particle, double particleSpacing, String shootSound, float shootVolume,
-                          float shootPitch, String hitSound, float hitVolume, float hitPitch) {
+                          float shootPitch, String hitSound, float hitVolume, float hitPitch, double flash, int light) {
+
+        public Effects(String particle, double particleSpacing, String shootSound, float shootVolume,
+                       float shootPitch, String hitSound, float hitVolume, float hitPitch) {
+            this(particle, particleSpacing, shootSound, shootVolume, shootPitch, hitSound, hitVolume, hitPitch, 0, 0);
+        }
 
         /** A weapon's or unit's {@code effects} section (null = every default). Turrets and drones read it the same way. */
         public static Effects read(org.bukkit.configuration.ConfigurationSection ef) {
@@ -66,7 +78,9 @@ public record TurretType(
                     (float) ef.getDouble("shoot-pitch", 1.4),
                     ef.getString("hit-sound", "minecraft:entity.arrow.hit"),
                     (float) ef.getDouble("hit-volume", 0.6),
-                    (float) ef.getDouble("hit-pitch", 1.2));
+                    (float) ef.getDouble("hit-pitch", 1.2),
+                    Math.clamp(ef.getDouble("muzzle-flash", 0), 0, 4),
+                    Math.clamp(ef.getInt("muzzle-light", 0), 0, 15));
         }
     }
 

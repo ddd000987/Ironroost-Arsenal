@@ -41,7 +41,7 @@ class TurretHeadsVisualsTest {
         assertEquals("ironroost:turret/rapid", TurretHeads.defaultCustomModelData("rapid", "CROSSBOW", ""));
         assertEquals("ironroost:turret/siege", TurretHeads.defaultCustomModelData("siege", "DISPENSER", ""));
         assertEquals("ironroost:turret/healing", TurretHeads.defaultCustomModelData("healing", "GOLDEN_APPLE", ""));
-        assertEquals("ironroost:turret/slowness", TurretHeads.defaultCustomModelData("slowness", "BLUE_ICE", ""));
+        assertEquals("ironroost:turret/freeze", TurretHeads.defaultCustomModelData("freeze", "BLUE_ICE", ""));
 
         // custom overrides and non-bundled types keep ordinary vanilla fallback
         assertEquals("", TurretHeads.defaultCustomModelData("rapid", "CROSSBOW", "custom:burst_head"));
@@ -68,7 +68,7 @@ class TurretHeadsVisualsTest {
             assertEquals("ironroost:turret/rapid", tc.core.heads().style(tc.core.types().get("rapid")).customModelData());
             assertEquals("ironroost:turret/siege", tc.core.heads().style(tc.core.types().get("siege")).customModelData());
             assertEquals("ironroost:turret/healing", tc.core.heads().style(tc.core.types().get("healing")).customModelData());
-            assertEquals("ironroost:turret/slowness", tc.core.heads().style(tc.core.types().get("slowness")).customModelData());
+            assertEquals("ironroost:turret/freeze", tc.core.heads().style(tc.core.types().get("freeze")).customModelData());
 
             // overriding item-model suppresses bundled custom_model_data
             Path burstFile = tc.platform.dataFolder.resolve("turrets/rapid.yml");
@@ -299,10 +299,12 @@ class TurretHeadsVisualsTest {
     }
 
     @Test
-    void gunsThrowOutTheirCasesAndTheMachineGunShowsItsBullets() throws Exception {
+    void gunsThrowOutTheirCases() throws Exception {
         TestCore tc = new TestCore(dir);
         try {
             assertEquals(Visuals.ShotStyle.DEFAULT, tc.platform.visuals.shotStyle, "config.yml's values");
+            assertEquals(Visuals.LightStyle.DEFAULT, tc.platform.visuals.lightStyle);
+            java.util.Map<String, Double> fire = new java.util.HashMap<>(), light = new java.util.HashMap<>();
             Mocks.TestPlayer bob = Mocks.player(tc.platform, "Bob");
             LivingEntity target = mock(LivingEntity.class);
             when(target.getLocation()).thenReturn(new Location(Mocks.WORLD, 0.5, 64.65, 10.5)); // to the south
@@ -312,14 +314,28 @@ class TurretHeadsVisualsTest {
             tc.core.heads().register(hooks);
             var seen = tc.platform.visuals;
             int x = 0;
-            for (String id : List.of("rapid", "machine_gun", "siege", "healing", "slowness")) {
+            for (String id : List.of("rapid", "machine_gun", "siege", "healing", "freeze")) {
                 Turret turret = tc.placeType(bob, id, new BlockPos("world", x++ * 5, 64, 0));
-                var ctx = new tw.sunlittown.turrets.combat.FireContext(turret, tc.core.types().get(id), null, muzzle,
-                        List.of(target), null, null, hooks, null);
+                var ctx = new tw.sunlittown.turrets.combat.FireContext(turret, tc.core.types().get(id),
+                        tc.core.types().get(id).levels().getFirst(), muzzle, List.of(target), null, null, hooks, null);
                 hooks.afterFire.getFirst().afterFire(ctx, 0, 0);
-                assertTrue(seen.cases.isEmpty(), id + " fired nothing");
+                assertTrue(seen.cases.isEmpty() && seen.flashes.isEmpty() && seen.lights.isEmpty(), id + " fired nothing");
                 hooks.afterFire.getFirst().afterFire(ctx, 1, 1);
                 hooks.afterFire.getFirst().afterFire(ctx, 1, 0);
+                if (!seen.flashes.isEmpty()) {
+                    var flash = seen.flashes.getFirst();
+                    fire.put(id, flash.size());
+                    light.put(id, seen.lights.getFirst().size());
+                    assertEquals(0, flash.at().distance(ctx.barrelEnd()), 0.5, "at the barrel");
+                    assertEquals(id.equals("siege") ? 35 : 0, -flash.at().getPitch(), 0.01, "the way the barrel points");
+                    // all levels: only the machine gun fires so fast that its light stays on
+                    for (var level : tc.core.types().get(id).levels()) {
+                        assertEquals(id.equals("machine_gun"), level.cooldownTicks() <= 5, id);
+                    }
+                    assertEquals(ctx.stats().cooldownTicks(), seen.pauses.getLast(), id);
+                    seen.flashes.clear();
+                    seen.lights.clear();
+                }
                 switch (id) {
                     case "rapid" -> { // a turn without a shot moved it on to the right barrel, whose side is the west
                         assertEquals(-1, seen.cases.get(0).at().getDirection().getX(), 1e-6);
@@ -335,9 +351,7 @@ class TurretHeadsVisualsTest {
                         hooks.afterFire.getFirst().afterFire(ctx, 1, 1);
                         assertEquals(65.65 - (TurretHeads.CASE_BACK - TurretHeads.CASE_UP) * Math.sqrt(0.5),
                                 seen.cases.removeLast().at().getY(), 1e-6);
-                        seen.bullets.removeLast();
                         when(target.getLocation()).thenReturn(new Location(Mocks.WORLD, 0.5, 64.65, 10.5));
-                        assertEquals(List.of(true, false), seen.bullets.stream().map(b -> b.hit()).toList());
                     }
                     case "siege" -> {
                         Location at = seen.cases.getFirst().at();
@@ -346,14 +360,20 @@ class TurretHeadsVisualsTest {
                     }
                     default -> assertTrue(seen.cases.isEmpty(), id + " has no cases");
                 }
-                assertEquals(id.equals("machine_gun") ? 2 : 0, seen.bullets.size(), id);
                 seen.cases.clear();
-                seen.bullets.clear();
+                seen.flashes.clear();
+                seen.lights.clear();
+            }
+            assertEquals(java.util.Set.of("rapid", "machine_gun", "siege"), fire.keySet(), "the rest don't burn powder");
+            for (var by : List.of(fire, light)) {
+                assertTrue(by.get("machine_gun") < by.get("rapid") && by.get("rapid") < by.get("siege"), "by caliber: " + by);
             }
             Path config = tc.platform.dataFolder.resolve("config.yml");
-            Files.writeString(config, Files.readString(config).replace("    casings: true", "    casings: false"));
+            Files.writeString(config, Files.readString(config).replace("    casings: true", "    casings: false")
+                    .replace("  mode: STEADY", "  mode: NONE"));
             tc.core.reload();
             assertFalse(seen.shotStyle.casings());
+            assertEquals(Visuals.LightMode.NONE, seen.lightStyle.mode());
         } finally {
             tc.core.stop();
         }
@@ -406,7 +426,7 @@ class TurretHeadsVisualsTest {
     private static final class RecordingVisuals implements Visuals {
         final List<AimCall> aims = new ArrayList<>();
 
-        @Override public void lob(Location from, Location to, int flightTicks, double arcHeight, ShellStyle style, Runnable onLand) { }
+        @Override public Shown lob(Location from, Location to, int flightTicks, double arcHeight, ShellStyle style, Runnable onLand) { return Shown.NOTHING; }
         @Override public void blast(Location at, double radius, BlastStyle style) { }
         @Override public void breakBlocks(Location at, float power, boolean breakBlocks, boolean fire) { }
         @Override public void particle(Location at, String particle, int count, double spread) { }

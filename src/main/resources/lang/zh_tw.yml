@@ -47,6 +47,8 @@ remove:
 menu:
   not-yours: "<red>這座砲塔是 <yellow><owner></yellow> 的，只有主人能設定。"
   turret-gone: "<red>這座砲塔已經不在了。"
+  heal-nobody: "<red>全部都關著，不會治療任何人。"
+  protect-nobody: "<red>全部都關著，不會保護任何人。"
   locked: "<red>這個選項伺服器設定成不能改。"
 
   main:
@@ -64,6 +66,16 @@ menu:
         - "<white>命中率：<yellow><accuracy>%"
         - "<gray>位置：<world> <x> <y> <z>"
         - "<gray>編號：<id>"
+      healing:
+        lore:
+          - "<white>主人：<yellow><owner>"
+          - "<white>狀態：<state>"
+          - "<white>等級：<yellow><level>/<max_level>"
+          - "<white>射程：<yellow><range></yellow> 格"
+          - "<white>每秒治療：<yellow><heal>"
+          - "<white>光圈半徑：<yellow><radius></yellow> 格"
+          - "<gray>位置：<world> <x> <y> <z>"
+          - "<gray>編號：<id>"
       unknown:
         name: "<red>未知種類（<type>）"
         lore:
@@ -96,6 +108,70 @@ menu:
       name: "<white>優先攻擊：<yellow><priority>"
       lore:
         - "<white>左鍵換下一個，右鍵換上一個。"
+    heal-owner:
+      "on":
+        name: "<green>治療主人"
+        lore:
+          - "<white>點一下切換。"
+      "off":
+        name: "<white>不治療主人"
+        lore:
+          - "<white>點一下切換。"
+    heal-trusted:
+      "on":
+        name: "<green>治療信任的玩家"
+        lore:
+          - "<white>這座砲塔信任名單上的玩家。"
+          - "<white>點一下切換。"
+      "off":
+        name: "<white>不治療信任的玩家"
+        lore:
+          - "<white>這座砲塔信任名單上的玩家。"
+          - "<white>點一下切換。"
+    heal-town:
+      "on":
+        name: "<green>治療城鎮盟友"
+        lore:
+          - "<white>同城鎮、同國家和盟友。"
+          - "<white>點一下切換。"
+      "off":
+        name: "<white>不治療城鎮盟友"
+        lore:
+          - "<white>同城鎮、同國家和盟友。"
+          - "<white>點一下切換。"
+    heal-pets:
+      "on":
+        name: "<green>治療寵物"
+        lore:
+          - "<white>主人馴服的動物。"
+          - "<white>點一下切換。"
+      "off":
+        name: "<white>不治療寵物"
+        lore:
+          - "<white>主人馴服的動物。"
+          - "<white>點一下切換。"
+    heal-everyone:
+      "on":
+        name: "<green>治療所有玩家"
+        lore:
+          - "<white>範圍內的玩家都補，不管旁邊的開關。"
+          - "<white>點一下切換。"
+      "off":
+        name: "<white>不治療所有玩家"
+        lore:
+          - "<white>範圍內的玩家都補，不管旁邊的開關。"
+          - "<white>點一下切換。"
+    heal-owner-first:
+      "on":
+        name: "<white>先治療：<yellow>主人"
+        lore:
+          - "<white>主人受傷就先補主人，再照傷勢補其他人。"
+          - "<white>點一下切換。"
+      "off":
+        name: "<white>先治療：<yellow>傷最重的"
+        lore:
+          - "<white>先補剩餘血量比例最低的。"
+          - "<white>點一下切換。"
     peacekeeping:
       "on":
         name: "<white>維和模式：<state>"
@@ -233,6 +309,12 @@ menu:
         - "<white>命中率：<yellow><accuracy>%"
         - "<white>彈藥上限：<yellow><max_ammo>"
         - "<white>血量：<yellow><health>"
+      healing:
+        lore:
+          - "<white>射程：<yellow><range></yellow> 格"
+          - "<white>每秒治療：<yellow><heal>"
+          - "<white>光圈半徑：<yellow><radius></yellow> 格"
+          - "<white>血量：<yellow><health>"
     next:
       name: "<aqua>下一級：第 <next_level> 級"
       lore:
@@ -243,6 +325,12 @@ menu:
         - "<white>命中率：<yellow><accuracy>%</yellow> → <aqua><next_accuracy>%"
         - "<white>彈藥上限：<yellow><max_ammo></yellow> → <aqua><next_max_ammo>"
         - "<white>血量：<yellow><health></yellow> → <aqua><next_health>"
+      healing:
+        lore:
+          - "<white>射程：<yellow><range></yellow> → <aqua><next_range></aqua> 格"
+          - "<white>每秒治療：<yellow><heal></yellow> → <aqua><next_heal>"
+          - "<white>光圈半徑：<yellow><radius></yellow> → <aqua><next_radius></aqua> 格"
+          - "<white>血量：<yellow><health></yellow> → <aqua><next_health>"
       max:
         name: "<aqua>已經是最高級"
         lore:
@@ -318,6 +406,11 @@ menu:
         - ""
         - "<yellow>左鍵：<white>放出／收回"
         - "<yellow>右鍵：<white>這台無人機的頁面"
+      broken:
+        name: "<red><type><red>（損壞）"
+        lore:
+          - "<white>掉在 <yellow><world> <x> <y> <z>"
+          - "<white>撿起來後，到商店修理。"
       syncing:
         name: "<yellow>正在同步你的無人機資料…"
         lore: []
@@ -337,13 +430,23 @@ menu:
   drone:
     title: "<dark_gray>無人機：<drone>"
     info:
-      name: "<type> <white>（<yellow><level>/<max_level></yellow> 級）"
+      name: "<type> <white>（已強化 <yellow><upgrades>/<max_upgrades></yellow>）"
       lore:
         - "<white>血量：<yellow><health>/<max></yellow>"
         - "<white>彈藥：<yellow><ammo>/<capacity></yellow>"
         - "<white>射程：<yellow><range></yellow> 格，傷害 <yellow><damage>"
+        - "<white>飛行速度：<yellow><speed></yellow> 格/秒"
         - "<white>群組：<yellow><group>"
         - "<white>狀態：<state><white>，<mode>"
+      shield:
+        lore:
+          - "<white>血量：<yellow><health>/<max></yellow>"
+          - "<white>彈藥：<yellow><ammo>/<capacity></yellow>"
+          - "<white>保護範圍：<yellow><range></yellow> 格"
+          - "<white>護盾：半徑 <yellow><radius></yellow> 格，持續 <yellow><seconds></yellow> 秒"
+          - "<white>飛行速度：<yellow><speed></yellow> 格/秒"
+          - "<white>群組：<yellow><group>"
+          - "<white>狀態：<state>"
       unknown:
         name: "<red>你沒有這台無人機"
         lore: []
@@ -376,19 +479,13 @@ menu:
       lore:
         - "<white>把裝進去的彈藥拿出來。"
     upgrade:
-      name: "<aqua>升到 <next> 級"
+      name: "<aqua>強化 <white>（<yellow><upgrades>/<max_upgrades></yellow>）"
       lore:
-        - "<white>射程：<yellow><range></yellow> → <aqua><range_next>"
-        - "<white>傷害：<yellow><damage></yellow> → <aqua><damage_next>"
-        - "<white>血量：<yellow><health></yellow> → <aqua><health_next>"
-        - "<white>彈藥上限：<yellow><ammo></yellow> → <aqua><ammo_next>"
-        - "<white>價格："
-      denied:
-        name: "<red>升到 <next> 級"
+        - "<white>威力、射速、速度……各項分開升級。"
       max:
-        name: "<aqua>已達最高等級"
+        name: "<aqua>已全部強化"
         lore:
-          - "<white>等級 <yellow><level>/<max_level></yellow>"
+          - "<white>已強化 <yellow><upgrades>/<max_upgrades></yellow>"
     repair:
       name: "<green>維修 <white>（+<yellow><health></yellow> 血量）"
       lore:
@@ -399,6 +496,10 @@ menu:
       full:
         name: "<white>沒有受損"
         lore: []
+    take-out:
+      name: "<yellow>取出成物品"
+      lore:
+        - "<white>升級和彈藥都會留在裡面。"
     target-players:
       "on":
         name: "<green>攻擊玩家"
@@ -433,6 +534,140 @@ menu:
       "off":
         name: "<white>不攻擊其他生物"
         lore: []
+    heal-owner:
+      "on":
+        name: "<green>治療你自己"
+        lore:
+          - "<white>點一下切換。"
+      "off":
+        name: "<white>不治療你自己"
+        lore:
+          - "<white>點一下切換。"
+    heal-trusted:
+      "on":
+        name: "<green>治療無人機好友"
+        lore:
+          - "<white>你的無人機好友名單上的玩家。"
+          - "<white>點一下切換。"
+      "off":
+        name: "<white>不治療無人機好友"
+        lore:
+          - "<white>你的無人機好友名單上的玩家。"
+          - "<white>點一下切換。"
+    heal-town:
+      "on":
+        name: "<green>治療城鎮盟友"
+        lore:
+          - "<white>同城鎮、同國家和盟友。"
+          - "<white>點一下切換。"
+      "off":
+        name: "<white>不治療城鎮盟友"
+        lore:
+          - "<white>同城鎮、同國家和盟友。"
+          - "<white>點一下切換。"
+    heal-pets:
+      "on":
+        name: "<green>治療寵物"
+        lore:
+          - "<white>你馴服的動物。"
+          - "<white>點一下切換。"
+      "off":
+        name: "<white>不治療寵物"
+        lore:
+          - "<white>你馴服的動物。"
+          - "<white>點一下切換。"
+    heal-everyone:
+      "on":
+        name: "<green>治療所有玩家"
+        lore:
+          - "<white>範圍內的玩家都補，不管旁邊的開關。"
+          - "<white>點一下切換。"
+      "off":
+        name: "<white>不治療所有玩家"
+        lore:
+          - "<white>範圍內的玩家都補，不管旁邊的開關。"
+          - "<white>點一下切換。"
+    heal-owner-first:
+      "on":
+        name: "<white>先治療：<yellow>主人"
+        lore:
+          - "<white>主人受傷就先補主人，再照傷勢補其他人。"
+          - "<white>點一下切換。"
+      "off":
+        name: "<white>先治療：<yellow>傷最重的"
+        lore:
+          - "<white>先補剩餘血量比例最低的。"
+          - "<white>點一下切換。"
+    protect-owner:
+      "on":
+        name: "<green>保護你自己"
+        lore:
+          - "<white>點一下切換。"
+      "off":
+        name: "<white>不保護你自己"
+        lore:
+          - "<white>點一下切換。"
+    protect-trusted:
+      "on":
+        name: "<green>保護無人機好友"
+        lore:
+          - "<white>你的無人機好友名單上的玩家。"
+          - "<white>點一下切換。"
+      "off":
+        name: "<white>不保護無人機好友"
+        lore:
+          - "<white>你的無人機好友名單上的玩家。"
+          - "<white>點一下切換。"
+    protect-town:
+      "on":
+        name: "<green>保護城鎮盟友"
+        lore:
+          - "<white>同城鎮、同國家和盟友。"
+          - "<white>點一下切換。"
+      "off":
+        name: "<white>不保護城鎮盟友"
+        lore:
+          - "<white>同城鎮、同國家和盟友。"
+          - "<white>點一下切換。"
+    protect-pets:
+      "on":
+        name: "<green>保護寵物"
+        lore:
+          - "<white>你馴服的動物。"
+          - "<white>點一下切換。"
+      "off":
+        name: "<white>不保護寵物"
+        lore:
+          - "<white>你馴服的動物。"
+          - "<white>點一下切換。"
+    protect-everyone:
+      "on":
+        name: "<green>保護所有玩家"
+        lore:
+          - "<white>範圍內的玩家都保護，不管旁邊的開關。"
+          - "<white>點一下切換。"
+      "off":
+        name: "<white>不保護所有玩家"
+        lore:
+          - "<white>範圍內的玩家都保護，不管旁邊的開關。"
+          - "<white>點一下切換。"
+    protect-first:
+      owner:
+        name: "<white>先保護：<yellow>主人"
+        lore:
+          - "<white>你被打時先去保護你，正飛向別人也會掉頭。"
+          - "<white>上一個護盾沒罩到你的話，不等冷卻就能再放一次。"
+          - "<white>左鍵：下一個，右鍵：上一個。"
+      hurt:
+        name: "<white>先保護：<yellow>傷最重的"
+        lore:
+          - "<white>先去剩餘血量比例最低的人那裡。"
+          - "<white>左鍵：下一個，右鍵：上一個。"
+      first:
+        name: "<white>先保護：<yellow>先被打的"
+        lore:
+          - "<white>先去最先被打的人那裡，中途不換人。"
+          - "<white>左鍵：下一個，右鍵：上一個。"
     attack-mode:
       alert:
         name: "<white>攻擊模式：<yellow>警戒"
@@ -462,6 +697,43 @@ menu:
       name: "<yellow>移到我這裡"
       lore:
         - "<white>把停著的無人機移到你站的地方。"
+  drone-upgrade:
+    title: "<dark_gray>強化：<drone>"
+    info:
+      name: "<type> <white>（已強化 <yellow><upgrades>/<max_upgrades></yellow>）"
+      lore:
+        - "<white>點一個項目升一級。"
+      unknown:
+        name: "<red>你沒有這台無人機"
+        lore: []
+    power:
+      name: "<aqua>威力 <yellow><level>/<max_level>"
+      lore:
+        - "<white>每次攻擊更強。"
+    fire-rate:
+      name: "<aqua>射速 <yellow><level>/<max_level>"
+      lore:
+        - "<white>兩次出手之間等得更短。"
+    range:
+      name: "<aqua>射程 <yellow><level>/<max_level>"
+      lore:
+        - "<white>搆得到更遠的目標。"
+    level:
+      name: "<aqua>等級 <yellow><level>/<max_level>"
+      lore:
+        - "<white>整台一起提升。"
+    speed:
+      name: "<aqua>飛行速度 <yellow><level>/<max_level>"
+      lore:
+        - "<white>追擊、前往定點和回程都飛得更快。"
+    durability:
+      name: "<aqua>耐久 <yellow><level>/<max_level>"
+      lore:
+        - "<white>更耐打，也恢復得更快。"
+    ammo:
+      name: "<aqua>彈藥容量 <yellow><level>/<max_level>"
+      lore:
+        - "<white>裝得下更多彈藥。"
   drone-ammo:
     title: "<dark_gray><drone><dark_gray> 彈藥 <black><ammo>"
     info:
@@ -496,20 +768,49 @@ menu:
         lore:
           - "<white>已經放進去的彈藥會留著。"
 
+  drone-repair:
+    title: "<dark_gray>修理無人機"
+    info:
+      name: "<aqua>修理無人機"
+      lore:
+        - "<white>把損壞的無人機帶在身上，就會列在這裡。"
+        - "<white>修好後血量全滿、歸你所有，會變成物品給你。"
+    entries:
+      name: "<red><type><red>（損壞）"
+      lore:
+        - "<white>已強化：<yellow><upgrades></yellow>"
+        - "<white>價格：<yellow><price></yellow>"
+        - "<yellow>點擊修理。"
+      none:
+        name: "<white>你身上沒有損壞的無人機"
+        lore: []
+    back:
+      name: "<yellow>返回"
+    prev:
+      name: "<yellow>上一頁"
+      lore:
+        - "<white>第 <yellow><page>/<pages></yellow> 頁"
+    next:
+      name: "<yellow>下一頁"
+      lore:
+        - "<white>第 <yellow><page>/<pages></yellow> 頁"
   drone-shop:
     title: "<dark_gray>無人機商店"
     entries:
       name: "<type>"
       lore:
-        - "<white>最高 <yellow><max_level></yellow> 級"
+        - "<white>可分項強化：<yellow><upgrades></yellow> 項，各到 <yellow><max_level></yellow> 級"
         - "<yellow>點擊購買。<white>價格："
       owned:
-        name: "<type> <green>（已擁有）"
-        lore: []
+        name: "<type> <green>（已有一台）"
+        lore:
+          - "<white>可升級 <yellow><upgrades></yellow> 項，每項最高 <yellow><max_level></yellow> 級"
+          - "<white>機艙裡已經有一台，再買會拿到物品。"
+          - "<yellow>點擊購買。<white>價格："
       denied:
         name: "<type>"
         lore:
-          - "<white>最高 <yellow><max_level></yellow> 級"
+          - "<white>可分項強化：<yellow><upgrades></yellow> 項，各到 <yellow><max_level></yellow> 級"
           - "<white>價格："
       syncing:
         name: "<yellow>正在同步你的無人機資料…"
@@ -527,6 +828,20 @@ menu:
       name: "<yellow>下一頁"
       lore:
         - "<white>第 <yellow><page>/<pages></yellow> 頁"
+    repairs:
+      name: "<green>修理損壞的無人機"
+      lore:
+        - "<white>列出你背包裡損壞的無人機。"
+    controller:
+      name: "<light_purple>無人機控制器"
+      lore:
+        - "<white>指揮出動中的無人機"
+        - "<yellow>右鍵</yellow> <white>打開無人機面板"
+        - "<yellow>左鍵生物或玩家</yellow> <white>鎖定目標"
+        - "<yellow>左鍵方塊</yellow> <white>飛到那裡停留"
+        - "<yellow>左鍵空中</yellow> <white>叫回身邊"
+        - ""
+        - "<yellow>點擊購買。<white>價格：<yellow><price>"
   gun-shop:
     title: "<dark_gray>武器商店"
     entries:
@@ -1064,7 +1379,7 @@ menu:
       unlocked:
         name: "<white>無人機"
         lore:
-          - "<green>已解鎖　<white>等級：<yellow><level>/<max_level>"
+          - "<green>已解鎖　<white>已強化：<yellow><upgrades>/<max_upgrades>"
           - "<yellow>點一下</yellow> <white>管理"
       locked:
         name: "<white>無人機"
@@ -1096,7 +1411,7 @@ menu:
       unlocked:
         name: "<white>無人機"
         lore:
-          - "<green>已解鎖　<white>等級：<yellow><level>/<max_level>"
+          - "<green>已解鎖　<white>已強化：<yellow><upgrades>/<max_upgrades>"
       locked:
         name: "<white>無人機"
         lore:
@@ -1118,7 +1433,7 @@ menu:
       lore:
         - "<white>玩家不能再用；等級和彈藥會保留。"
     level:
-      name: "<white>等級：<yellow><level>/<max_level>"
+      name: "<white>全部項目：<yellow><level>/<max_level> 級"
       lore:
         - "<yellow>左鍵</yellow> <white>加一級　<yellow>右鍵</yellow> <white>減一級"
         - "<yellow>Shift+點擊</yellow> <white>輸入等級"
@@ -1479,18 +1794,24 @@ turret-types:
       - "<white>六根旋轉砲管瞬間命中射程內的敵人。"
       - "<white>射速極快，彈藥消耗也很快。"
       - "<white>適合：<yellow>集中火力打單一目標"
+  anti_air:
+    name: "<aqua>防空砲塔"
+    lore:
+      - "<white>只打空中目標：近處連射，遠處用會追蹤的投射物。"
+      - "<white>能攔截飛來的投射物和空中的 TNT。"
+      - "<white>適合：<yellow>守住基地上空"
   siege:
     name: "<red>攻城砲塔"
     lore:
       - "<white>拋射爆裂彈藥造成範圍爆炸傷害。"
       - "<white>預設不會破壞周圍方塊。"
       - "<white>適合：<yellow>打擊成群進攻的敵人"
-  slowness:
-    name: "<aqua>緩速砲塔"
+  freeze:
+    name: "<aqua>冰凍砲塔"
     lore:
-      - "<white>命中會讓目標大幅減速。"
-      - "<white>會優先鎖定尚未緩速的敵人。"
-      - "<white>適合：<yellow>牽制敵人配合火力輸出"
+      - "<white>冰凍束命中後爆開，凍住周圍敵人。"
+      - "<white>會優先鎖定尚未被凍住的敵人。"
+      - "<white>適合：<yellow>牽制成群敵人配合火力"
   healing:
     name: "<green>治療砲塔"
     lore:
@@ -1537,7 +1858,7 @@ ammo-items:
   energy-cell:
     name: "<aqua>能量電池"
     lore:
-      - "<white>緩速砲塔，以及雷射、治療無人機使用。"
+      - "<white>冰凍砲塔，以及雷射、治療無人機使用。"
       - "<white>護盾無人機每次會用掉多個。"
   infinite-box:
     name: "<aqua>無限彈藥盒"
@@ -1600,9 +1921,9 @@ drone-types:
   shield_generator:
     name: "<aqua>護盾無人機"
     lore:
-      - "<white>受擊時自動替你吸收部分傷害。"
-      - "<white>每次擋傷後需要短暫冷卻充能。"
-      - "<white>適合：<yellow>降低突發爆發傷害風險"
+      - "<white>有人被打時飛過去，給附近的隊友護盾。"
+      - "<white>護盾有吸收愛心和抗性，放完要冷卻。"
+      - "<white>適合：<yellow>保護隊伍撐過敵人圍攻"
 drone:
   disabled: "<red>這台伺服器不能使用無人機。"
   syncing: "<white>你的無人機資料還在同步，請稍後再試。"
@@ -1623,11 +1944,6 @@ drone:
   owner-died: "<white>你死亡時已收回你的無人機。"
   type-gone: "<white>你的無人機種類已不存在，已收回。"
   hit: "<red>你的無人機被擊中了！<white>生命：<yellow><health>/<max></yellow>"
-  destroyed-hit: "<red>你的<type><red>被擊毀了。"
-  destroyed-wear: "<red>你的<type><red>因磨損而損毀。"
-  shield:
-    blocked: "<aqua>你的護盾無人機擋下了這次傷害的 <yellow><percent>%</yellow>。"
-  target-lost: "<white>無人機停止射擊：目標已經不能攻擊（<reason>）。"
   box-loaded: "<green>已放入無限彈藥盒，這台無人機的彈藥現在是無限的。"
   box-already: "<red>裡面已經有一個無限彈藥盒了。"
   no-ammo-needed: "<white>這台無人機不需要彈藥。"
@@ -1664,7 +1980,7 @@ drone:
   locked-now: "<green>已鎖定 <yellow><player></yellow> 的 <type> 無人機。"
   controller-given: "<green>已給 <yellow><player></yellow> 一個無人機控制器。"
   info-none: "<white>你還沒有無人機。"
-  info-line: "<type> <white>等級 <yellow><level>/<max_level></yellow>，生命 <yellow><health>/<max></yellow>，彈藥 <yellow><ammo>/<capacity></yellow> <white>（<state><white>，<mode><white>）"
+  info-line: "<type> <white>已強化 <yellow><upgrades>/<max_upgrades></yellow>，生命 <yellow><health>/<max></yellow>，彈藥 <yellow><ammo>/<capacity></yellow> <white>（<state><white>，<mode><white>）"
   state-out: "<green>出動中"
   state-ready: "<white>待命"
   state-locked: "<red>未解鎖"
@@ -1698,19 +2014,49 @@ drone:
   shop:
     not-sold: "<red><type><red>沒有在這裡販售。"
     no-permission: "<red>你不能購買<type><red>。"
-    owned: "<white>你已經有<type><white>了。"
+    bought-item: "<green>你又買了一台<type><green>。機艙裡已經有一台，所以放進你的背包。"
     payment-unavailable: "<red>現在不能購買<type><red>：這台伺服器無法支付它的價格。"
     cant-afford: "<red>你付不起<type><red>：<yellow><price></yellow>"
     cancelled: "<red>購買<type><red>被中止了。"
     bought: "<green>你買下了<type><green>！用 /drone activate 放出它。"
+    bought-controller: "<green>你買下了<type><green>！"
+  upgrade-names:
+    power: "威力"
+    fire-rate: "射速"
+    range: "射程"
+    level: "等級"
+    speed: "飛行速度"
+    durability: "血量"
+    ammo: "彈藥容量"
+  upgrade-lines:
+    next: "<white> → <aqua><next>"
+    price: "<white>價格："
+    damage: "<white>傷害：<yellow><now></yellow>"
+    heal: "<white>每秒治療：<yellow><now></yellow>"
+    heal-radius: "<white>光圈半徑：<yellow><now></yellow> 格"
+    splash-radius: "<white>爆炸半徑：<yellow><now></yellow> 格"
+    push: "<white>擊退力道：<yellow><now></yellow>"
+    shield-seconds: "<white>護盾：<yellow><now></yellow> 秒"
+    max-targets: "<white>同時目標：<yellow><now></yellow>"
+    shield-radius: "<white>護盾半徑：<yellow><now></yellow> 格"
+    hearts: "<white>吸收愛心：<yellow><now></yellow>"
+    cooldown: "<white>間隔：<yellow><now></yellow> 秒"
+    accuracy: "<white>命中率：<yellow><now></yellow>%"
+    guards: "<white>保護範圍：<yellow><now></yellow> 格"
+    range: "<white>射程：<yellow><now></yellow> 格"
+    speed: "<white>速度：<yellow><now></yellow> 格/秒"
+    health: "<white>血量：<yellow><now></yellow>"
+    regen: "<white>每分鐘回血：<yellow><now></yellow>"
+    ammo: "<white>彈藥上限：<yellow><now></yellow>"
   upgrade:
-    max-level: "<white>你的<type><white>已經是最高等級（<yellow><level></yellow>）。"
+    which: "<white>請選<type><white>要升哪一項：<yellow><list>"
+    max-level: "<white>你的<type><white>「<what>」已經升到最高（<yellow><level></yellow> 級）。"
     no-permission: "<red>你不能升級無人機。"
-    level-permission: "<red>你不能把<type><red>升到 <yellow><level></yellow> 級。"
-    payment-unavailable: "<red>現在不能購買 <yellow><level></yellow> 級：這台伺服器無法支付它的價格。"
-    cant-afford: "<red>你付不起 <yellow><level></yellow> 級：<yellow><price></yellow>"
+    level-permission: "<red>你不能把<type><red>的「<what>」升到 <yellow><level></yellow> 級。"
+    payment-unavailable: "<red>現在不能購買「<what>」<yellow><level></yellow> 級：這台伺服器無法支付它的價格。"
+    cant-afford: "<red>你付不起「<what>」<yellow><level></yellow> 級：<yellow><price></yellow>"
     cancelled: "<red>升級被中止了。"
-    done: "<green>你的<type><green>現在是 <yellow><level>/<max></yellow> 級！"
+    done: "<green>你的<type><green>「<what>」現在是 <yellow><level>/<max></yellow> 級！"
   repair:
     disabled: "<red>這台伺服器不能維修無人機。"
     full: "<white>你的<type><white>沒有受損。"
@@ -1725,7 +2071,7 @@ drone:
     cant-afford: "<red>你付不起<action>的費用：<yellow><price></yellow>"
     action:
       park: "停泊無人機"
-      pursue: "追擊目標"
+      pursue: "鎖定目標"
       swap: "用按鍵收回無人機"
   peacekeeping:
     disabled: "<red>這台伺服器關閉了維和模式。"
@@ -1737,48 +2083,108 @@ drone:
     unlocked-offline: "<green><yellow><player></yellow> 已解鎖 <type>（已存檔，上線就有）。"
     locked-offline: "<green><yellow><player></yellow> 的 <type> 無人機已鎖定（已存檔）。"
     level-set: "<green><yellow><player></yellow> 的 <type> 無人機現在是 <yellow><level></yellow> 級。"
+    upgrade-set: "<green><yellow><player></yellow> 的 <type> 無人機「<what>」現在是 <yellow><level></yellow> 級。"
+    no-upgrade: "<red><type> 沒有「<what>」這一項可以升級。"
     group-set: "<green><yellow><player></yellow> 的無人機群組設為 <yellow><group></yellow> <white>（目前使用：<effective>）。"
   controller:
-    not-held: ""
-    other-hand: ""
     no-drone: "<white>你沒有出動中的無人機。"
-    manual: "<green>現在由你手動瞄準，左鍵選擇目標。"
-    automatic: "<green>無人機現在會自己選擇目標。"
-    no-target: "<white>你的無人機沒有目標。"
-    cleared: "<green>無人機放開了目標。"
-    pursue-on: "<green>無人機開始追擊目標。"
-    pursue-off: "<green>無人機停止追擊。"
-    cant-pursue: "<white>這台無人機不能追擊：它固定不動。"
-    automatic-mode: "<white>請先切換成手動瞄準（Shift + 右鍵）。"
-    nothing-aimed: "<white>請看著一個目標。"
-    too-far: "<white>目標太遠了。"
-    refused: "<red>你的無人機不能攻擊這個目標（<reason>）。"
-    selected: "<green>目標：<yellow><target>"
+    locked: "<green>鎖定攻擊：<yellow><target>"
+    healing: "<green>鎖定治療：<yellow><target>"
+    shielding: "<green>鎖定保護：<yellow><target>"
+    sent: "<green>無人機前往指定位置。"
+    recalled: "<green>無人機回到你身邊。"
+    stationary: "<white>這台無人機固定不動。"
+    refused: "<red>不能鎖定：<reason>"
+    lost: "<white>解除鎖定：<reason>"
+    came-back: "<white>你離無人機太遠，它回來了。"
+    stuck: "<white>無人機過不去，停在最近的地方。"
+    why:
+      dead: "目標已經不在了"
+      far: "離你太遠了"
+      outrun: "追不上目標"
+      not-friend: "只能選玩家或有主人的寵物"
+      game-mode: "對方不是生存模式"
+      no-permission: "你不能用無人機攻擊玩家"
+      valid: "這種目標不能攻擊"
+      owner: "那是你自己或你的寵物"
+      trusted: "那是你的好友"
+      relations: "那是你的盟友"
+      bypass: "對方不受無人機攻擊"
+      invisible: "看不見對方"
+      named: "有命名的生物不能攻擊"
+      armor: "對方穿著的裝備不會被攻擊"
+      peacekeeping: "對方沒有先動手"
+      no-pvp: "這裡不能打玩家"
+      claimed-animals: "那是領地裡的動物"
+      regions: "目標在保護區裡"
+      world: "這個世界不能攻擊"
+      other: "目標不能選"
+  loose:
+    broke-down: "<red>你的<type><red>損壞了，<white>掉在 <yellow><world> <x> <y> <z></yellow>。"
+    name-broken: "<red><type><red>（損壞）"
+    name-whole: "<type>"
+    picked-up: "<green>你撿起了<type><green>。"
+    picked-up-broken: "<green>你撿起了損壞的<type><green>，<white>可以到無人機商店修理。"
+    taken: "<white><yellow><player></yellow> 撿走了你的<type><white>。"
+    not-yours: "<red>只有 <yellow><player></yellow> 和他允許的人能撿。"
+    void: "<red>這台無人機已經不存在：這是複製品，或已經在別處用掉了。"
+    put-in: "<green>你的<type><green>已放進機艙。"
+    bay-taken: "<red>你的機艙裡已經有一台<type><red>，請先把它取出來。"
+    repair-first: "<red>這台無人機損壞了，請先到無人機商店修理。"
+    taken-out: "<green>你從機艙取出了<type><green>。"
+    take-out-waiting: "<white>資料庫現在存不進去，存好之後無人機才會給你。"
+    put-away-first: "<red>請先收回這台無人機。"
+    just-hit: "<red>無人機剛被攻擊，<yellow><seconds></yellow> 秒後才能取出。"
+    wait: "<white>上一個動作還沒完成，請稍等。"
+    cant-place-here: "<red>這裡不能擺放無人機。"
+    placed-most: "<red>你已經在地上擺了 <yellow><max></yellow> 台無人機，不能再擺了。"
+    no-broken: "<red>找不到那台損壞的無人機。"
+    mended: "<green>你的<type><green>修好了，花費 <yellow><price></yellow>。"
+    item-given: "<green>已給 <yellow><player></yellow> 一台<type><green>。"
+  item:
+    whole:
+      name: "<type>"
+      lore:
+        - "<white>已強化：<yellow><upgrades>/<max_upgrades></yellow>"
+        - "<white>血量：<yellow><health>/<max></yellow>"
+        - "<white>彈藥：<yellow><ammo></yellow>"
+        - ""
+        - "<yellow>對空中按右鍵</yellow> <white>放進機艙"
+        - "<yellow>對方塊按右鍵</yellow> <white>擺在那裡"
+    broken:
+      name: "<red><type><red>（損壞）"
+      lore:
+        - "<white>已強化：<yellow><upgrades>/<max_upgrades></yellow>"
+        - "<white>彈藥：<yellow><ammo></yellow>"
+        - "<white>修理費：<yellow><price></yellow>"
+        - ""
+        - "<white>可以到無人機商店修理。"
   controller-item:
     name: "<light_purple>無人機控制器"
     lore:
-      - "<white>Shift + 右鍵：手動瞄準／自動"
-      - "<white>左鍵：選擇目標"
-      - "<white>右鍵：放開目標"
-      - "<white>Shift + 左鍵：追擊目標"
+      - "<yellow>右鍵</yellow> <white>打開無人機面板"
+      - "<yellow>左鍵生物或玩家</yellow> <white>鎖定目標"
+      - "<yellow>左鍵方塊</yellow> <white>飛到那裡停留"
+      - "<yellow>左鍵空中</yellow> <white>叫回身邊"
   help:
     header: "<aqua>鐵巢-軍備 無人機指令："
     page: "<yellow>/<label></yellow> <white>打開目前使用的無人機頁面"
     lock: "<yellow>/<label> lock <玩家> <型號></yellow> <white>鎖定玩家的某種無人機"
-    setlevel: "<yellow>/<label> setlevel <玩家> <型號> <等級></yellow> <white>設定玩家無人機的等級"
+    setlevel: "<yellow>/<label> setlevel <玩家> <型號> <等級> [項目]</yellow> <white>設定玩家無人機的等級（沒寫項目＝全部）"
     group: "<yellow>/<label> group <玩家> <群組></yellow> <white>設定玩家的無人機群組"
     list: "<yellow>/<label> list [玩家]</yellow> <white>查看玩家的無人機"
     prune: "<yellow>/<label> prune</yellow> <white>清除殘留的無人機身體"
     controller: "<yellow>/<label> controller [玩家]</yellow> <white>給無人機控制器"
+    item: "<yellow>/<label> item <玩家> <型號> [等級]</yellow> <white>給予無人機物品"
   usage:
     menu: "<white>請用 <yellow>/<label> menu</yellow>。"
     move: "<white>請用 <yellow>/<label> move</yellow>。"
     mode: "<white>請用 <yellow>/<label> mode [型號] <alert|guard|hold></yellow>。"
     shop: "<white>請用 <yellow>/<label> shop</yellow>。"
     buy: "<white>請用 <yellow>/<label> buy <型號></yellow>。"
-    upgrade: "<white>請用 <yellow>/<label> upgrade [型號]</yellow>。"
+    upgrade: "<white>請用 <yellow>/<label> upgrade [型號] [項目]</yellow>。"
     repair: "<white>請用 <yellow>/<label> repair [型號]</yellow>。"
-    setlevel: "<white>請用 <yellow>/<label> setlevel <玩家> <型號> <等級></yellow>。"
+    setlevel: "<white>請用 <yellow>/<label> setlevel <玩家> <型號> <等級> [項目]</yellow>。"
     group: "<white>請用 <yellow>/<label> group <玩家> <群組></yellow>（小寫英文字母、數字、_ 與 -）。"
     list: "<white>請用 <yellow>/<label> list <玩家></yellow>。"
     prune: "<white>請用 <yellow>/<label> prune</yellow>。"
@@ -1796,6 +2202,7 @@ drone:
     unlock: "<white>請用 <yellow>/<label> unlock <玩家> <種類></yellow>。"
     lock: "<white>請用 <yellow>/<label> lock <玩家> <種類></yellow>。"
     controller: "<white>請用 <yellow>/<label> controller [玩家]</yellow>。"
+    item: "<white>請用 <yellow>/<label> item <玩家> <型號> [等級]</yellow>。"
 
 # 手持武器（/ars gun）。每件武器的名稱與說明寫在它的 guns/ 檔案裡；檔案沒設 display-name 時才用 gun-types.<id>.name。
 gun:
@@ -1829,10 +2236,7 @@ gun:
     burst: "連發"
     auto: "自動"
   reload:
-    started: "<white>正在換彈：<yellow><gun></yellow>..."
-    done: "<green>換彈完成：<white><yellow><rounds>/<magazine></yellow>"
     full: "<white>彈藥已經是滿的。"
-    busy: "<white>等換彈完成再試。"
     no-ammo: "<red>你身上沒有這件武器用的 <ammo><red>。"
     not-enough: "<red>這件武器一發要 <yellow><amount></yellow> 個 <ammo><red>，你身上的不夠。"
     no-ammo-any: "<red>你身上沒有這件武器能用的彈藥。"
@@ -1923,8 +2327,15 @@ unit-stats:
   damage: "<white>傷害：<yellow><damage></yellow>"
   damage-head: "<white>傷害：<yellow><damage></yellow> <white>（命中頭部 <yellow>x<head></yellow><white>）"
   heal: "<white>治療：<yellow><amount></yellow>"
-  shield: "<white>護盾減傷：<yellow><amount></yellow>"
+  heal-rate: "<white>每秒治療：<yellow><amount></yellow>"
+  heal-radius: "<white>光圈半徑：<yellow><radius></yellow> <white>格"
+  shield: "<white>護盾：吸收 <yellow><hearts></yellow> <white>顆心，持續 <yellow><seconds></yellow> <white>秒"
+  shield-radius: "<white>護盾半徑：<yellow><radius></yellow> <white>格"
+  shield-cooldown: "<white>護盾冷卻：<yellow><seconds></yellow> <white>秒"
+  shield-range: "<white>保護範圍：主人周圍 <yellow><range></yellow> <white>格"
+  flight-speed: "<white>飛行速度：<yellow><speed></yellow> <white>格/秒"
   slowness: "<white>緩速：<yellow><level> 級</yellow> <white>（<yellow><seconds> 秒</yellow><white>）"
+  freeze-radius: "<white>冰凍半徑：<yellow><radius></yellow> <white>格"
   radius: "<white>爆炸半徑：<yellow><radius></yellow> <white>格"
   fuse: "<white>倒數：<yellow><seconds></yellow> <white>秒"
   range: "<white>射程：<yellow><range></yellow> <white>格"
@@ -1938,7 +2349,6 @@ unit-stats:
   health: "<white>血量：<yellow><health></yellow>"
   durability-item: "<white>耐久：<yellow><current> / <max></yellow>"
   durability-shop: "<white>耐久：<yellow><max></yellow>"
-  firing-wear: "<white>發射磨損：每用 <yellow><rounds></yellow> <white>發扣 <yellow>1</yellow> <white>點血"
 # 內建武器的名稱與說明：武器檔（guns/）沒設 display-name（或 lore）時使用
 gun-types:
   rifle:

@@ -19,11 +19,17 @@ None added.
 | --- | --- |
 | `assets/ironroost/font/menu.json` | menus.py / original pixel art |
 | `assets/ironroost/items/drone/faf_missile.json` | editions.py / model bindings |
+| `assets/ironroost/items/drone/faf_missile_broken.json` | editions.py / model bindings |
 | `assets/ironroost/items/drone/healing.json` | editions.py / model bindings |
+| `assets/ironroost/items/drone/healing_broken.json` | editions.py / model bindings |
 | `assets/ironroost/items/drone/laser.json` | editions.py / model bindings |
+| `assets/ironroost/items/drone/laser_broken.json` | editions.py / model bindings |
 | `assets/ironroost/items/drone/machine_gun.json` | editions.py / model bindings |
+| `assets/ironroost/items/drone/machine_gun_broken.json` | editions.py / model bindings |
 | `assets/ironroost/items/drone/mortar.json` | editions.py / model bindings |
+| `assets/ironroost/items/drone/mortar_broken.json` | editions.py / model bindings |
 | `assets/ironroost/items/drone/shield_generator.json` | editions.py / model bindings |
+| `assets/ironroost/items/drone/shield_generator_broken.json` | editions.py / model bindings |
 | `assets/ironroost/items/gear/ammo/ammo-bag.json` | editions.py / model bindings |
 | `assets/ironroost/items/gear/ammo/ammo-crate.json` | editions.py / model bindings |
 | `assets/ironroost/items/gear/ammo/energy-cell.json` | editions.py / model bindings |
@@ -35,19 +41,28 @@ None added.
 | `assets/ironroost/items/gear/ammo/rocket.json` | editions.py / model bindings |
 | `assets/ironroost/items/gear/ammo/shotgun-shell.json` | editions.py / model bindings |
 | `assets/ironroost/items/gear/controller.json` | editions.py / model bindings |
+| `assets/ironroost/items/gear/turret/anti_air.json` | editions.py / model bindings |
+| `assets/ironroost/items/gear/turret/freeze.json` | editions.py / model bindings |
 | `assets/ironroost/items/gear/turret/healing.json` | editions.py / model bindings |
 | `assets/ironroost/items/gear/turret/machine_gun.json` | editions.py / model bindings |
 | `assets/ironroost/items/gear/turret/rapid.json` | editions.py / model bindings |
 | `assets/ironroost/items/gear/turret/siege.json` | editions.py / model bindings |
-| `assets/ironroost/items/gear/turret/slowness.json` | editions.py / model bindings |
 | `assets/ironroost/lang/en_us.json` | hand-written names and lore (not generated; this script only lists it) |
 | `assets/ironroost/lang/zh_tw.json` | hand-written names and lore (not generated; this script only lists it) |
 | `assets/ironroost/models/item/drone/faf_missile.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/drone/faf_missile_broken.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/drone/healing.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/drone/healing_broken.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/drone/laser.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/drone/laser_broken.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/drone/machine_gun.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/drone/machine_gun_body.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/drone/machine_gun_broken.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/drone/machine_gun_rotor.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/drone/mortar.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/drone/mortar_broken.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/drone/shield_generator.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/drone/shield_generator_broken.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/gun/airstrike.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/gun/cluster-grenade.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/gun/flashbang.json` | editions.py / original geometry and pixel art |
@@ -108,15 +123,35 @@ None added.
 | `assets/ironroost/models/item/gun/sniper_sprint.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/gun/stim.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/projectile/airstrike.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/projectile/bullet.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/projectile/barrier_1.json` | barrier.py / original pixel art |
+| `assets/ironroost/models/item/projectile/barrier_2.json` | barrier.py / original pixel art |
+| `assets/ironroost/models/item/projectile/barrier_3.json` | barrier.py / original pixel art |
 | `assets/ironroost/models/item/projectile/casing_heavy.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/projectile/casing_light.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/projectile/casing_rifle.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/projectile/flash_1.json` | flash.py / original pixel art |
+| `assets/ironroost/models/item/projectile/flash_2.json` | flash.py / original pixel art |
+| `assets/ironroost/models/item/projectile/flash_3.json` | flash.py / original pixel art |
+| `assets/ironroost/models/item/projectile/flash_4.json` | flash.py / original pixel art |
+| `assets/ironroost/models/item/projectile/flash_5.json` | flash.py / original pixel art |
+| `assets/ironroost/models/item/projectile/flash_6.json` | flash.py / original pixel art |
 | `assets/ironroost/models/item/projectile/missile.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/projectile/mortar.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/projectile/rapid.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/projectile/rocket.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/projectile/siege.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/turret/anti_air.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/turret/anti_air_base.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/turret/anti_air_missile_1.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/turret/anti_air_missile_2.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/turret/anti_air_missile_3.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/turret/anti_air_missile_4.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/turret/anti_air_radar.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/turret/anti_air_rotor.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/turret/anti_air_shell.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/turret/freeze.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/turret/freeze_base.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/turret/freeze_shell.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/turret/healing.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/turret/healing_base.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/turret/healing_shell.json` | editions.py / original geometry and pixel art |
@@ -132,53 +167,274 @@ None added.
 | `assets/ironroost/models/item/turret/siege.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/turret/siege_base.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/turret/siege_shell.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/turret/slowness.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/turret/slowness_base.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/turret/slowness_shell.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/sounds.json` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/beam.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/dry.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/jet.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/lmg.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/mag-in.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/mag-out.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/marksman-rifle.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/pistol.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/pulse.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/revolver.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/rifle.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/rocket-launcher.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/shotgun.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/smg.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/sniper.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/thump.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/unit-faf_missile-hit.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/unit-faf_missile-shoot.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/unit-healing-hit.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/unit-healing-shoot.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/unit-laser-hit.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/unit-laser-shoot.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/unit-machine_gun-shoot.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/unit-mortar-hit.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/unit-mortar-shoot.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/unit-rapid-hit.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/unit-rapid-shoot.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/unit-shield_generator-shoot.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/unit-siege-hit.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/unit-siege-shoot.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/unit-slowness-hit.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
-| `assets/ironroost/sounds/unit-slowness-shoot.ogg` | synthesis.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds.json` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/airstrike-explode-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/airstrike-explode-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/airstrike-explode-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/airstrike-explode-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/airstrike-throw-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/airstrike-throw-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/airstrike-throw-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/airstrike-throw-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/cluster-grenade-explode-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/cluster-grenade-explode-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/cluster-grenade-explode-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/cluster-grenade-explode-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/cluster-grenade-throw-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/cluster-grenade-throw-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/cluster-grenade-throw-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/cluster-grenade-throw-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/flashbang-explode-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/flashbang-explode-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/flashbang-explode-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/flashbang-explode-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/flashbang-throw-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/flashbang-throw-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/flashbang-throw-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/flashbang-throw-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/grenade-explode-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/grenade-explode-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/grenade-explode-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/grenade-explode-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/grenade-throw-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/grenade-throw-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/grenade-throw-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/grenade-throw-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/lmg-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/lmg-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/lmg-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/lmg-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/marksman-rifle-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/marksman-rifle-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/marksman-rifle-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/marksman-rifle-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/pistol-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/pistol-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/pistol-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/pistol-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/revolver-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/revolver-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/revolver-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/revolver-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/rifle-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/rifle-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/rifle-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/rifle-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/rocket-launcher-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/rocket-launcher-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/rocket-launcher-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/rocket-launcher-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/rocket-launcher-explode-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/rocket-launcher-explode-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/rocket-launcher-explode-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/rocket-launcher-explode-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-light-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-light-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-light-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-light-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-lmg-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-lmg-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-lmg-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-lmg-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-revolver-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-revolver-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-revolver-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-revolver-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-rifle-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-rifle-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-rifle-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-rifle-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-rocket-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-rocket-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-rocket-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-rocket-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-shotgun-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-shotgun-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-shotgun-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-shotgun-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-sniper-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-sniper-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-sniper-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-empty-sniper-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-fb-headshot-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-fb-headshot-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-fb-headshot-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-fb-headshot-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-fb-hit-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-fb-hit-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-fb-hit-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-fb-hit-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-fb-kill-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-fb-kill-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-fb-kill-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-fb-kill-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-mech-close-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-mech-close-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-mech-close-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-mech-close-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-mech-equip-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-mech-equip-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-mech-equip-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-mech-equip-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-mech-open-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-mech-open-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-mech-open-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-mech-open-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-finish-light-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-finish-light-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-finish-light-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-finish-lmg-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-finish-lmg-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-finish-lmg-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-finish-revolver-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-finish-revolver-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-finish-revolver-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-finish-rifle-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-finish-rifle-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-finish-rifle-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-finish-rocket-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-finish-rocket-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-finish-rocket-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-finish-shotgun-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-finish-shotgun-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-finish-shotgun-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-finish-shotgun-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-finish-sniper-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-finish-sniper-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-finish-sniper-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-start-light-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-start-light-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-start-light-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-start-lmg-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-start-lmg-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-start-lmg-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-start-revolver-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-start-revolver-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-start-revolver-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-start-rifle-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-start-rifle-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-start-rifle-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-start-rocket-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-start-rocket-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-start-rocket-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-start-shotgun-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-start-shotgun-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-start-shotgun-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-start-sniper-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-start-sniper-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sfx-reload-start-sniper-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/shotgun-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/shotgun-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/shotgun-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/shotgun-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/smg-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/smg-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/smg-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/smg-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sniper-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sniper-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sniper-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/sniper-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-anti_air-shoot-01.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-anti_air-shoot-02.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-anti_air-shoot-03.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-anti_air-shoot-04.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-anti_air-shoot-05.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-anti_air-shoot-06.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-anti_air-shoot-07.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-anti_air-shoot-08.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-anti_air-shoot-09.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-anti_air-shoot-10.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-anti_air-shoot-11.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-anti_air-shoot-12.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-anti_air-shoot-13.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-anti_air-shoot-14.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-anti_air-shoot-15.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-anti_air-shoot-16.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-anti_air-shoot-17.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-anti_air-shoot-stop.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-faf_missile-hit-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-faf_missile-hit-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-faf_missile-hit-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-faf_missile-hit-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-faf_missile-shoot-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-faf_missile-shoot-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-faf_missile-shoot-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-faf_missile-shoot-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-freeze-hit-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-freeze-hit-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-freeze-hit-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-freeze-hit-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-freeze-shoot-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-freeze-shoot-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-freeze-shoot-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-freeze-shoot-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-healing-loop-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-healing-loop-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-healing-loop-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-healing-loop-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-healing-shoot-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-healing-shoot-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-healing-shoot-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-healing-shoot-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-healing-stop.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-laser-hit-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-laser-hit-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-laser-hit-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-laser-hit-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-laser-shoot-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-laser-shoot-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-laser-shoot-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-laser-shoot-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-machine_gun-shoot-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-machine_gun-shoot-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-machine_gun-shoot-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-machine_gun-shoot-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-mortar-hit-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-mortar-hit-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-mortar-hit-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-mortar-hit-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-mortar-shoot-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-mortar-shoot-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-mortar-shoot-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-mortar-shoot-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-rapid-hit-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-rapid-hit-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-rapid-hit-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-rapid-hit-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-rapid-shoot-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-rapid-shoot-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-rapid-shoot-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-rapid-shoot-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-shield_generator-shoot-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-shield_generator-shoot-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-shield_generator-shoot-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-shield_generator-shoot-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-siege-hit-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-siege-hit-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-siege-hit-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-siege-hit-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-siege-shoot-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-siege-shoot-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-siege-shoot-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-siege-shoot-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/textures/gui/menu/list.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/gui/menu/panel.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/gui/menu/small.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/drone/faf_missile.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/drone/faf_missile_broken.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/drone/healing.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/drone/healing_broken.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/drone/laser.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/drone/laser_broken.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/drone/machine_gun.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/drone/machine_gun_broken.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/drone/mortar.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/drone/mortar_broken.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/drone/rotor.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/drone/rotor.png.mcmeta` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/drone/shield_generator.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/drone/shield_generator_broken.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/gun/airstrike.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/gun/cluster-grenade.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/gun/flashbang.png` | editions.py / original geometry and pixel art |
@@ -210,6 +466,12 @@ None added.
 | `assets/ironroost/textures/item/menu/deposit.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/drones.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/drones_on.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/durability.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/durability_on.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/fire_rate.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/fire_rate_on.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/flight_speed.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/flight_speed_on.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/friends.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/gauge_0.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/gauge_1.png` | menus.py / original pixel art |
@@ -241,19 +503,33 @@ None added.
 | `assets/ironroost/textures/item/menu/partly.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/peace.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/peace_on.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/pets.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/pets_on.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/players.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/players_on.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/power.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/power_on.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/prev.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/priority.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/prune.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/range.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/range_on.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/rebuild.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/reload.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/remove.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/repair.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/repair_bench.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/repair_denied.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/repairs.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/self.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/self_on.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/settings.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/shop.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/take_out.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/town.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/town_on.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/trust.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/trust_on.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/turrets.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/turrets_on.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/unlock.png` | menus.py / original pixel art |
@@ -262,7 +538,25 @@ None added.
 | `assets/ironroost/textures/item/menu/upgrade_max.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/withdraw.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/projectile/airstrike.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/projectile/barrier_1.png` | barrier.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/barrier_2.png` | barrier.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/barrier_3.png` | barrier.py / original pixel art |
 | `assets/ironroost/textures/item/projectile/casing.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/projectile/flash_1.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_1_star.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_2.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_2_side.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_2_star.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_3.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_3_star.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_4.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_4_star.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_5.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_5_side.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_5_star.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_6.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_6_side.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_6_star.png` | flash.py / original pixel art |
 | `assets/ironroost/textures/item/projectile/missile.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/projectile/mortar.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/projectile/rapid.png` | editions.py / original geometry and pixel art |
@@ -276,6 +570,8 @@ None added.
 | `assets/ironroost/textures/item/pulse/energy-cell.png.mcmeta` | pulse.py / animated instrument light |
 | `assets/ironroost/textures/item/pulse/faf_missile.png` | pulse.py / animated instrument light |
 | `assets/ironroost/textures/item/pulse/faf_missile.png.mcmeta` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/freeze.png` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/freeze.png.mcmeta` | pulse.py / animated instrument light |
 | `assets/ironroost/textures/item/pulse/healing.png` | pulse.py / animated instrument light |
 | `assets/ironroost/textures/item/pulse/healing.png.mcmeta` | pulse.py / animated instrument light |
 | `assets/ironroost/textures/item/pulse/infinite-box.png` | pulse.py / animated instrument light |
@@ -296,15 +592,14 @@ None added.
 | `assets/ironroost/textures/item/pulse/shield_generator.png.mcmeta` | pulse.py / animated instrument light |
 | `assets/ironroost/textures/item/pulse/siege.png` | pulse.py / animated instrument light |
 | `assets/ironroost/textures/item/pulse/siege.png.mcmeta` | pulse.py / animated instrument light |
-| `assets/ironroost/textures/item/pulse/slowness.png` | pulse.py / animated instrument light |
-| `assets/ironroost/textures/item/pulse/slowness.png.mcmeta` | pulse.py / animated instrument light |
 | `assets/ironroost/textures/item/pulse/stim.png` | pulse.py / animated instrument light |
 | `assets/ironroost/textures/item/pulse/stim.png.mcmeta` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/turret/anti_air.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/turret/freeze.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/turret/healing.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/turret/machine_gun.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/turret/rapid.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/turret/siege.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost/textures/item/turret/slowness.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/ammo/ammo-bag.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/ammo/ammo-crate.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/ammo/energy-cell.json` | editions.py / original geometry and pixel art |
@@ -316,11 +611,12 @@ None added.
 | `assets/ironroost_gear/models/item/ammo/rocket.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/ammo/shotgun-shell.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/controller.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost_gear/models/item/turret/anti_air.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost_gear/models/item/turret/freeze.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/turret/healing.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/turret/machine_gun.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/turret/rapid.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/turret/siege.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost_gear/models/item/turret/slowness.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/ammo/ammo-bag.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/ammo/ammo-crate.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/ammo/energy-cell.png` | editions.py / original geometry and pixel art |
@@ -332,16 +628,16 @@ None added.
 | `assets/ironroost_gear/textures/item/ammo/rocket.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/ammo/shotgun-shell.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/controller.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost_gear/textures/item/turret/anti_air.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost_gear/textures/item/turret/freeze.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/turret/healing.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/turret/machine_gun.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/turret/rapid.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/turret/siege.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost_gear/textures/item/turret/slowness.png` | editions.py / original geometry and pixel art |
 | `assets/minecraft/items/air.json` | editions.py / model bindings |
 | `assets/minecraft/items/blue_ice.json` | editions.py / model bindings |
 | `assets/minecraft/items/crossbow.json` | editions.py / model bindings |
 | `assets/minecraft/items/dispenser.json` | editions.py / model bindings |
-| `assets/minecraft/items/fire_charge.json` | editions.py / model bindings |
 | `assets/minecraft/items/golden_apple.json` | editions.py / model bindings |
 | `assets/minecraft/items/lightning_rod.json` | editions.py / model bindings |
 | `assets/minecraft/items/player_head.json` | Ironroost-Arsenal routing metadata (kept by hand) |

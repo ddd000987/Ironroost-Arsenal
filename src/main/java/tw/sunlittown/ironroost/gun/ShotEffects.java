@@ -9,8 +9,17 @@ import java.util.Locale;
  * ({@code effects.shoot}) and the click of an empty magazine ({@code effects.empty}). A sound is written
  * {@code "<sound> [volume] [pitch]"}, a particle {@code "<particle> [count] [spread]"}. Later phases add the reload
  * sounds (G03) and the resource pack's sounds (G04R).
+ *
+ * @param muzzle {@code effects.shoot.muzzle}: blocks from the shooter to the gun's muzzle, where its shots are seen to
+ *               start ({@link Muzzle})
+ * @param light  {@code effects.shoot.light}: the light level of a shot, 0 to 15 (0 = none)
  */
-public record ShotEffects(List<Sound> shoot, List<Particle> shootParticles, List<Sound> empty) {
+public record ShotEffects(List<Sound> shoot, List<Particle> shootParticles, List<Sound> empty, double muzzle,
+                          int light) {
+
+    public ShotEffects(List<Sound> shoot, List<Particle> shootParticles, List<Sound> empty) {
+        this(shoot, shootParticles, empty, Muzzle.DEFAULT_REACH, 0);
+    }
 
     public record Sound(String name, float volume, float pitch) {
     }
@@ -34,7 +43,9 @@ public record ShotEffects(List<Sound> shoot, List<Particle> shootParticles, List
         public ShotEffects read(GunReader in) {
             return new ShotEffects(sounds(in, "effects.shoot.sounds"), particles(in, "effects.shoot.particles"),
                     in.has("effects.empty.sounds") ? sounds(in, "effects.empty.sounds")
-                            : List.of(new Sound("minecraft:block.dispenser.fail", 0.6f, 1.6f)));
+                            : List.of(new Sound("minecraft:block.dispenser.fail", 0.6f, 1.6f)),
+                    in.number("effects.shoot.muzzle", Muzzle.DEFAULT_REACH, 0, 4),
+                    (int) in.number("effects.shoot.light", 0, 0, 15));
         }
     };
 

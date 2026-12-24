@@ -56,7 +56,7 @@ public final class RuleButtons {
     private Button peacekeeping(MenuSession s, ButtonSpec spec) {
         Turret t = s.turret();
         Peacekeeping pk = rules.rules(t.typeId()).peacekeeping();
-        if (!pk.enabled()) {
+        if (!pk.enabled() || DefaultButtons.heals(service.types().get(t.typeId()))) {
             return null;
         }
         boolean on = rules.isPeacekeeping(t);

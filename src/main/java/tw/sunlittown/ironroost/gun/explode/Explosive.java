@@ -86,6 +86,9 @@ public final class Explosive<S> {
     /** The living entity a sticky projectile is stuck to and moves with, or null (G07). */
     public org.bukkit.entity.LivingEntity stuckTo() { return stuckTo; }
 
+    /** What its vertical speed loses each tick (blocks). */
+    public double gravityPerTick() { return spec.gravity() / 200; }
+
     /** Lights the fuse: it explodes {@code ticks} ticks from now (a fuse already running is kept). */
     public void light(int ticks) {
         if (fuse < 0) {

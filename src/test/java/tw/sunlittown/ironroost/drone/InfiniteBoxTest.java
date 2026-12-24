@@ -169,25 +169,17 @@ class InfiniteBoxTest {
     }
 
     @Test
-    void aDestroyedDroneKeepsTheBoxWhateverHappensToItsAmmo() {
+    void aBrokenDroneKeepsItsAmmoAndTheBox() {
         DroneWorld w = new DroneWorld(dir);
-        w.edit("drones/machine_gun.yml", "keep-ammo: false", "keep-ammo: true");
         Mocks.TestPlayer p = w.join("Pilot");
         Drone d = w.unlock(p);
-        putBox(w, p, 0);
-        w.drones().loadFrom(p.player, "machine_gun", 0, 1);
         ActiveDrone a = w.summon(p);
-        w.drones().destroy(w.drones().player(p.id), a, "destroyed-hit");
-        assertTrue(d.ammo().hasBox(), "kept with the ammo");
-
-        w.edit("drones/machine_gun.yml", "keep-ammo: true", "keep-ammo: false");
-        w.unlock(p);
-        a = w.summon(p);
         d.ammo().load(List.of(new AmmoAccount.Entry("rifle-round", 10, true),
                 new AmmoAccount.Entry(AmmoCatalog.BOX_ID, 1, true)));
-        w.drones().destroy(w.drones().player(p.id), a, "destroyed-hit");
-        assertEquals(0, d.ammo().total(), "the rounds are lost");
-        assertTrue(d.ammo().hasBox(), "the box isn't");
+        w.drones().destroy(w.drones().player(p.id), a);
+        Drone wreck = DroneRecords.fromRecord(w.drones().loose().all().iterator().next().record);
+        assertTrue(wreck.ammo().hasBox());
+        assertEquals(d.ammo().total(), wreck.ammo().total());
         assertEquals(Map.of(), w.platform.droppedTotals());
     }
 }

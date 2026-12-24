@@ -6,11 +6,14 @@ enabled: true
 # Name and description: turret-types.siege in lang/*.yml (see rapid.yml to set a fixed text here instead)
 block: CHISELED_POLISHED_BLACKSTONE
 item-model: ""
-# The weapon it fires, from weapons/ (rapid, machine_gun, siege, slowness, healing or one of your own). This file can
+# The weapon it fires, from weapons/ (rapid, machine_gun, siege, freeze, healing or one of your own). This file can
 # override any of the weapon's values: its numbers per level below, or a section such as ammo or effects.
 weapon: siege
 permission: ""
 muzzle-height: 1.65
+# How far the gun can tilt from level, in degrees (see rapid.yml)
+aim-up-degrees: 30
+aim-down-degrees: 30
 
 defaults:
   enabled: true

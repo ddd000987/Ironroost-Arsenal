@@ -121,6 +121,8 @@ public final class PlaceholderValues {
                     : cached("drone_name|" + d.typeId(), TEXT_MILLIS, () -> Lang.plain(core.drones().typeName(type)));
             case "drone_level" -> String.valueOf(d.level());
             case "drone_max_level" -> type == null ? String.valueOf(d.level()) : String.valueOf(type.def().maxLevel(s.group()));
+            case "drone_upgrades" -> String.valueOf(core.drones().upgrades(s, d)[0]);
+            case "drone_max_upgrades" -> String.valueOf(core.drones().upgrades(s, d)[1]);
             case "drone_health" -> number(health);
             case "drone_health_max" -> number(max);
             case "drone_health_percent" -> String.valueOf(percent(health, max));

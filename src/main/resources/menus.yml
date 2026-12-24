@@ -11,6 +11,7 @@
 # switch    true draws a line under the icon: green when on, empty when off.
 # glow      true makes the icon glow.
 # hidden    true drops a button.
+# shared    true for a button that may have the slot of another one, because the two are never shown together.
 # filler    a glass pane for all the empty slots (header and footer win over it)
 # background  the picture behind the page for players with Ironroost-Arsenal's resource pack: panel (6 rows), list (6 rows with
 #           slots 10-16, 19-25, 28-34, 37-43) or small (3 rows). Leave it out for none.
@@ -39,8 +40,16 @@ icons:
   upgrade: EXPERIENCE_BOTTLE
   upgrade_max: NETHER_STAR
   upgrade_denied: GLASS_BOTTLE
+  power: BLAZE_POWDER
+  fire_rate: GLOWSTONE_DUST
+  range: ENDER_EYE
+  flight_speed: FEATHER
+  durability: IRON_BLOCK
   repair: ANVIL
   repair_denied: DAMAGED_ANVIL
+  repairs: ANVIL
+  repair_bench: ANVIL
+  take_out: CHEST
   park: LEAD
   move: ENDER_PEARL
   remove: BARRIER
@@ -53,6 +62,9 @@ icons:
   peace: WHITE_BANNER
   guard: SHIELD
   trust: NAME_TAG
+  self: ARMOR_STAND
+  town: BRICKS
+  pets: BONE
   friends: CAKE
   add: WRITABLE_BOOK
   by_name: OAK_SIGN
@@ -133,6 +145,38 @@ main:
       slot: 34
       icon: peace
       switch: true
+    # Whom a healing turret heals: these take the places of the switches above, which healing turrets don't have
+    # (shared: true = another button may have the same slot, because only one of the two is ever shown)
+    heal-owner:
+      slot: 28
+      icon: self
+      switch: true
+      shared: true
+    heal-trusted:
+      slot: 29
+      icon: trust
+      switch: true
+      shared: true
+    # Only with a town or land plugin
+    heal-town:
+      slot: 30
+      icon: town
+      switch: true
+      shared: true
+    heal-pets:
+      slot: 31
+      icon: pets
+      switch: true
+      shared: true
+    heal-everyone:
+      slot: 32
+      icon: players
+      switch: true
+      shared: true
+    heal-owner-first:
+      slot: 34
+      icon: priority
+      shared: true
     # Only when the turret was opened from another page
     back:
       slot: 45
@@ -505,7 +549,6 @@ drone:
       slot: 13
       icon: upgrade
       icon-max: upgrade_max
-      icon-denied: upgrade_denied
     repair:
       slot: 14
       icon: repair
@@ -514,6 +557,10 @@ drone:
       slot: 16
       icon: park
       switch: true
+    # Only while the drone is in its bay: takes it out as an item
+    take-out:
+      slot: 53
+      icon: take_out
     # Shown while the drone stays in one place: brings it to where the player stands
     move:
       slot: 17
@@ -539,11 +586,121 @@ drone:
       icon-alert: attack
       icon-guard: guard
       icon-hold: peace
+    # Whom a healing drone heals: these take the places of the switches above, which healing drones don't have
+    # (shared: true = another button may have the same slot, because only one of the two is ever shown)
+    heal-owner:
+      slot: 28
+      icon: self
+      switch: true
+      shared: true
+    heal-trusted:
+      slot: 29
+      icon: trust
+      switch: true
+      shared: true
+    # Only with a town or land plugin
+    heal-town:
+      slot: 30
+      icon: town
+      switch: true
+      shared: true
+    heal-pets:
+      slot: 31
+      icon: pets
+      switch: true
+      shared: true
+    heal-everyone:
+      slot: 32
+      icon: players
+      switch: true
+      shared: true
+    heal-owner-first:
+      slot: 34
+      icon: priority
+      shared: true
+    # Whom a shield drone protects, and who goes first; only shield drones have these
+    protect-owner:
+      slot: 28
+      icon: self
+      switch: true
+      shared: true
+    protect-trusted:
+      slot: 29
+      icon: trust
+      switch: true
+      shared: true
+    # Only with a town or land plugin
+    protect-town:
+      slot: 30
+      icon: town
+      switch: true
+      shared: true
+    protect-pets:
+      slot: 31
+      icon: pets
+      switch: true
+      shared: true
+    protect-everyone:
+      slot: 32
+      icon: players
+      switch: true
+      shared: true
+    protect-first:
+      slot: 34
+      icon: priority
+      shared: true
     back:
       slot: 45
       icon: back
     home:
       slot: 46
+      icon: home
+
+# What can be upgraded about a drone, each on its own (upgrades: in drones/). A click buys the next level; the line under
+# an icon shows how far it is, and it lights up at the top level
+drone-upgrade:
+  rows: 3
+  background: small
+  header: ORANGE_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
+  buttons:
+    info:
+      slot: 4
+      material: PLAYER_HEAD
+    power:
+      slot: 10
+      icon: power
+      switch: true
+    fire-rate:
+      slot: 11
+      icon: fire_rate
+      switch: true
+    range:
+      slot: 12
+      icon: range
+      switch: true
+    # Only for drones that go up as a whole (levels: in drones/)
+    level:
+      slot: 13
+      icon: upgrade
+      icon-on: upgrade_max
+    speed:
+      slot: 14
+      icon: flight_speed
+      switch: true
+    durability:
+      slot: 15
+      icon: durability
+      switch: true
+    ammo:
+      slot: 16
+      icon: ammo
+      switch: true
+    back:
+      slot: 18
+      icon: back
+    home:
+      slot: 19
       icon: home
 
 # A drone's ammo; works like the turrets' page above
@@ -677,7 +834,7 @@ turret-shop:
       slot: 50
       icon: next
 
-# Drones for sale (drones/*.yml shop:)
+# Drones for sale (drones/*.yml shop:), and the controller (config.yml drones.controller.shop)
 drone-shop:
   rows: 6
   background: list
@@ -704,6 +861,39 @@ drone-shop:
       slots: "10-16,19-25,28-34,37-43"
       material: PLAYER_HEAD
       glow-owned: true
+    back:
+      slot: 45
+      icon: back
+    home:
+      slot: 46
+      icon: home
+    prev:
+      slot: 48
+      icon: prev
+    next:
+      slot: 50
+      icon: next
+    # To the page where broken drones are repaired
+    repairs:
+      slot: 52
+      icon: repairs
+    controller:
+      slot: 53
+      icon: controller
+
+# The broken drones a player carries. A click pays for the repair
+drone-repair:
+  rows: 6
+  background: list
+  header: LIME_STAINED_GLASS_PANE
+  footer: BLACK_STAINED_GLASS_PANE
+  buttons:
+    info:
+      slot: 4
+      icon: repair_bench
+    entries:
+      slots: "10-16,19-25,28-34,37-43"
+      material: PLAYER_HEAD
     back:
       slot: 45
       icon: back

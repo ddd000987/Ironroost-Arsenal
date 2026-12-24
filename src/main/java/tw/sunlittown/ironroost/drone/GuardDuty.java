@@ -69,7 +69,7 @@ public final class GuardDuty implements Listener {
     }
 
     /** Whoever is behind a hit: who swung, shot, threw or lit it; or null. */
-    private static LivingEntity attacker(EntityDamageByEntityEvent e) {
+    static LivingEntity attacker(EntityDamageByEntityEvent e) {
         if (e.getDamageSource().getCausingEntity() instanceof LivingEntity cause) {
             return cause;
         }
@@ -124,7 +124,7 @@ public final class GuardDuty implements Listener {
         excluded.retainAll(NEVER);
         return new Targeting(t.lineOfSight(), t.ignoreInvisible(), t.ignoreVanished(), t.ignoreCreative(),
                 t.ignoreSpectator(), t.neverTargetOwner(), t.ignoreOwnerPets(), t.bypassPermission(), t.ignoreNamedMobs(),
-                excluded, t.categoryOverrides(), t.keepTarget(), t.excludedRegions());
+                excluded, t.categoryOverrides(), t.keepTarget(), t.excludedRegions(), t.airborneOnly());
     }
 
     private long since() {

@@ -76,6 +76,12 @@ public final class UnitRepository {
                 + " WHERE owner_uuid = ? AND kind = ?)", List.of(owner.toString(), kind.name())));
     }
 
+    /** Every loose drone that stands on the ground of the server. */
+    public List<UnitRecord> loadStanding(String serverId, String serverKey) throws SQLException {
+        return db.snapshot(c -> loadWhere(c, " u.kind = ? AND u.unit_uuid IN (SELECT unit_uuid FROM " + db.table("unit_extras")
+                + " WHERE extra_key = ? AND extra_value = ?)", List.of(UnitKind.LOOSE_DRONE.name(), serverKey, serverId)));
+    }
+
     /** One unit, or empty if it isn't stored or was removed. */
     public Optional<UnitRecord> load(UUID id) throws SQLException {
         List<UnitRecord> found = db.snapshot(c -> loadWhere(c, " u.unit_uuid = ?", List.of(id.toString())));
@@ -344,15 +350,7 @@ public final class UnitRepository {
                 ps.executeUpdate();
             }
             if (r.kind() == UnitKind.DRONE) {
-                // one drone of each type per player: a second server (or a late write) can't make a twin
-                try (PreparedStatement ps = c.prepareStatement("INSERT INTO " + db.table("drone_ownership")
-                        + " (unit_uuid, owner_uuid, type_id, unlocked) VALUES (?, ?, ?, ?)")) {
-                    ps.setString(1, id);
-                    ps.setString(2, r.owner().toString());
-                    ps.setString(3, r.typeId());
-                    ps.setInt(4, r.enabled() ? 1 : 0);
-                    ps.executeUpdate();
-                }
+                own(c, r);
             }
             if (r.location() != null) {
                 TurretLocation l = r.location();
@@ -370,14 +368,15 @@ public final class UnitRepository {
             }
         } else {
             int changed;
-            try (PreparedStatement ps = c.prepareStatement("UPDATE " + db.table("units") + " SET type_id = ?, owner_uuid = ?,"
+            try (PreparedStatement ps = c.prepareStatement("UPDATE " + db.table("units") + " SET kind = ?, type_id = ?, owner_uuid = ?,"
                     + " owner_name = ?, level = ?, enabled = ?, damage_taken = ?, wear_progress = ?, revision = ?, updated_at = "
                     + db.dialect().nowMillis() + ", updated_by = ? WHERE unit_uuid = ? AND revision = ? AND deleted = 0")) {
-                fillMain(ps, r, 1);
-                ps.setLong(8, r.revision());
-                ps.setString(9, byServer);
-                ps.setString(10, id);
-                ps.setLong(11, expected);
+                ps.setString(1, r.kind().name());
+                fillMain(ps, r, 2);
+                ps.setLong(9, r.revision());
+                ps.setString(10, byServer);
+                ps.setString(11, id);
+                ps.setLong(12, expected);
                 changed = ps.executeUpdate();
             }
             if (changed == 0) {
@@ -394,12 +393,50 @@ public final class UnitRepository {
                     ps.setString(2, r.typeId());
                     ps.setInt(3, r.enabled() ? 1 : 0);
                     ps.setString(4, id);
-                    ps.executeUpdate();
+                    changed = ps.executeUpdate();
                 }
+                if (changed == 0) { // it was loose until now
+                    dropLocked(c, r, byServer);
+                    own(c, r);
+                }
+            } else if (r.kind() == UnitKind.LOOSE_DRONE) {
+                deleteRows(c, "drone_ownership", id);
             }
         }
         writeChildren(c, r);
         return WriteResult.DONE;
+    }
+
+    /** One drone of each type per player: a second server (or a late write) can't make a twin. */
+    private void own(Connection c, UnitRecord r) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("INSERT INTO " + db.table("drone_ownership")
+                + " (unit_uuid, owner_uuid, type_id, unlocked) VALUES (?, ?, ?, ?)")) {
+            ps.setString(1, r.unitId().toString());
+            ps.setString(2, r.owner().toString());
+            ps.setString(3, r.typeId());
+            ps.setInt(4, r.enabled() ? 1 : 0);
+            ps.executeUpdate();
+        }
+    }
+
+    /** A drone of the same type that its owner may not use makes room for one they put in their bay. */
+    private void dropLocked(Connection c, UnitRecord r, String byServer) throws SQLException {
+        String old = null;
+        try (PreparedStatement ps = c.prepareStatement("SELECT unit_uuid FROM " + db.table("drone_ownership")
+                + " WHERE owner_uuid = ? AND type_id = ? AND unlocked = 0")) {
+            ps.setString(1, r.owner().toString());
+            ps.setString(2, r.typeId());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    old = rs.getString(1);
+                }
+            }
+        }
+        if (old != null) {
+            UUID id = UUID.fromString(old);
+            long revision = state(c, id).revision();
+            delete(c, id, revision, revision + 1, byServer);
+        }
     }
 
     private static void fillMain(PreparedStatement ps, UnitRecord r, int from) throws SQLException {

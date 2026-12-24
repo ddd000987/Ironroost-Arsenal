@@ -55,14 +55,21 @@ final class BukkitVisuals implements EntityActions, Visuals {
     private final Map<UUID, Float> baseYaws = new ConcurrentHashMap<>();
     /** Where the moving barrels of heads that have some were last put. */
     private final Map<UUID, Barrels> barrels = new ConcurrentHashMap<>();
+    /** Where heads with an antenna or launch tubes were last pointed, and which tubes are loaded (all, if not there). */
+    private record Pointed(float yaw, float pitch, float recoil) {
+    }
+
+    private final Map<UUID, Pointed> pointed = new ConcurrentHashMap<>();
+    private final Map<UUID, Integer> tubes = new ConcurrentHashMap<>();
     /** The last pose sent of each part of a head that turns and tilts. */
     private final Map<UUID, Map<TurretEntities.Part, Transformation>> poses = new ConcurrentHashMap<>();
     private final Set<UUID> temporary = ConcurrentHashMap.newKeySet();
     private final Set<String> warned = ConcurrentHashMap.newKeySet();
     private tw.sunlittown.ironroost.gun.pack.PackSoundRouter unitSoundRouter;
 
-    /** Empty cases and the bullets of guns that hit at once, and the task that moves them while there are any. */
+    /** Empty cases and flashes, the light of the flashes, and the task that moves them while there are any. */
     private final ShotDisplays shots;
+    private final MuzzleLights lights = new MuzzleLights(Bukkit::getCurrentTick, BukkitVisuals::lightBlock);
     private BukkitTask shotTask;
 
     void unitSoundRouter(tw.sunlittown.ironroost.gun.pack.PackSoundRouter router) {
@@ -77,14 +84,17 @@ final class BukkitVisuals implements EntityActions, Visuals {
         this.plugin = plugin;
         this.entities = entities;
         this.shots = new ShotDisplays(mark -> {
+            if (mark.equals(ShotDisplays.PANE)) {
+                return new ItemStack(Material.LIGHT_BLUE_STAINED_GLASS_PANE);
+            }
             ItemStack stack = item(BASE_ITEM, "", mark);
             stack.editMeta(meta -> meta.setItemModel(NamespacedKey.fromString(NO_LOOK)));
             return stack;
         }, p -> unitSoundRouter != null && unitSoundRouter.hasPack(p), (p, d) -> p.showEntity(plugin, d),
-                Bukkit::getCurrentTick, new java.util.SplittableRandom());
+                this::flames, Bukkit::getCurrentTick, new java.util.SplittableRandom());
     }
 
-    // ------------------------------------------------------------------ cases and bullets
+    // ------------------------------------------------------------------ what is seen of a shot
 
     @Override
     public void shotStyle(ShotStyle style) {
@@ -98,20 +108,49 @@ final class BukkitVisuals implements EntityActions, Visuals {
     }
 
     @Override
-    public void bullet(UUID unit, Location from, LivingEntity target, boolean hit) {
-        Location to = tw.sunlittown.turrets.combat.TargetSelector.aimPoint(target).clone();
-        shots.bullet(unit, from, hit ? to : to.add(0.6, 0.3, -0.6)); // a miss goes beside it, as its line does
+    public void flash(UUID unit, Location at, double size) {
+        shots.flash(unit, at, size);
         moveShots();
+    }
+
+    @Override
+    public void barrier(Location at, double size, UUID wearer) {
+        shots.barrier(at, size, wearer);
+        moveShots();
+    }
+
+    /** The game's own flames for those who can't see the flash's model. They burn on for a second, so they are few. */
+    private void flames(List<Player> viewers, Location at, double size) {
+        particle(viewers, at, size < 1 ? "SMALL_FLAME" : "FLAME", size < 1 ? 1 : 3, size * 0.06);
+        particle(viewers, at, "SMOKE", size < 1 ? 1 : 3, size * 0.06);
+    }
+
+    @Override
+    public void lightStyle(LightStyle style) {
+        lights.style(style);
+    }
+
+    @Override
+    public void light(UUID shooter, Location at, int level, int pause) {
+        lights.shot(shooter, at, level, pause);
+        moveShots();
+    }
+
+    private static org.bukkit.block.data.BlockData lightBlock(int level) {
+        org.bukkit.block.data.Levelled data = (org.bukkit.block.data.Levelled) Material.LIGHT.createBlockData();
+        data.setLevel(level);
+        return data;
     }
 
     /** One task moves all of them, and only while there are any. */
     private void moveShots() {
-        if (shotTask != null || !shots.busy()) {
+        if (shotTask != null || !shots.busy() && !lights.busy()) {
             return;
         }
         shotTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             shots.tick();
-            if (!shots.busy()) {
+            lights.tick();
+            if (!shots.busy() && !lights.busy()) {
                 shotTask.cancel();
                 shotTask = null;
             }
@@ -351,16 +390,17 @@ final class BukkitVisuals implements EntityActions, Visuals {
     }
 
     @Override
-    public void lob(Location from, Location to, int flightTicks, double arcHeight, ShellStyle style, Runnable onLand) {
+    public Shown lob(Location from, Location to, int flightTicks, double arcHeight, ShellStyle style, Runnable onLand) {
         World w = from.getWorld();
         if (w == null || to.getWorld() == null || !w.equals(to.getWorld())) {
             onLand.run();
-            return;
+            return Shown.NOTHING;
         }
         Particle trail = particle(style.trailParticle());
-        Shown shell = show(from, to.toVector().subtract(from.toVector()), style);
         Vector a = from.toVector();
         Vector delta = to.toVector().subtract(a);
+        // it leaves the barrel the way its arc starts, not straight towards where it lands
+        Shown shell = show(from, delta.clone().add(new Vector(0, 4 * arcHeight, 0)), style);
         int total = Math.max(1, flightTicks);
         final int[] tick = {0};
         final BukkitTask[] task = new BukkitTask[1];
@@ -379,6 +419,17 @@ final class BukkitVisuals implements EntityActions, Visuals {
                 onLand.run();
             }
         }, 1, 1);
+        return new Shown() {
+            @Override
+            public void move(Location to) {
+            }
+
+            @Override
+            public void remove() {
+                task[0].cancel();
+                shell.remove();
+            }
+        };
     }
 
     @Override
@@ -423,6 +474,33 @@ final class BukkitVisuals implements EntityActions, Visuals {
         if (p != null && at.getWorld() != null && count > 0) {
             at.getWorld().spawnParticle(p, at, count, spread, spread, spread, 0);
         }
+    }
+
+    @Override
+    public void particle(Collection<? extends Player> viewers, Location at, String particle, int count, double spread) {
+        Particle p = particle(particle);
+        if (p != null && count > 0) {
+            viewers.stream().filter(v -> sees(v, at))
+                    .forEach(v -> v.spawnParticle(p, at, count, spread, spread, spread, 0));
+        }
+    }
+
+    @Override
+    public void tracer(Collection<? extends Player> viewers, Location from, Location to, org.bukkit.Color color, int ticks) {
+        // the game puts the dot on its goal one tick before it removes it
+        Particle.Trail data = new Particle.Trail(to, color, Math.max(1, ticks) + 1);
+        for (Player v : viewers) {
+            if (sees(v, from)) {
+                // a game leaves out particles that start more than 32 blocks away unless it is told not to; this one
+                // may well pass by its player
+                boolean far = v.getLocation().distanceSquared(from) > 30 * 30;
+                v.spawnParticle(Particle.TRAIL, from, 1, 0, 0, 0, 0, data, far);
+            }
+        }
+    }
+
+    private static boolean sees(Player viewer, Location at) {
+        return at.getWorld() != null && viewer.isOnline() && at.getWorld().equals(viewer.getWorld());
     }
 
     @Override
@@ -491,7 +569,15 @@ final class BukkitVisuals implements EntityActions, Visuals {
 
     private static final TurretEntities.Part[] HEAD_PARTS = {TurretEntities.Part.HEAD, TurretEntities.Part.BASE,
             TurretEntities.Part.SHELL, TurretEntities.Part.CLICK, TurretEntities.Part.LEFT, TurretEntities.Part.RIGHT,
-            TurretEntities.Part.ROTOR};
+            TurretEntities.Part.ROTOR, TurretEntities.Part.RADAR, TurretEntities.Part.MISSILE_1,
+            TurretEntities.Part.MISSILE_2, TurretEntities.Part.MISSILE_3, TurretEntities.Part.MISSILE_4};
+    /** Degrees an antenna turns in a tick, and the longest move it is told at once: less than half a turn. */
+    static final double RADAR_DEGREES = 12;
+    static final int RADAR_TICKS = 14;
+    /** A new missile starts this far behind its tube (blocks), too small to see, and takes this long to slide in. */
+    static final float TUBE_BACK = 0.5f;
+    static final float TUBE_HIDDEN = 0.01f;
+    static final int TUBE_TICKS = 8;
     /** The empty look of nothing at all, which the resource pack fills in for the moving barrels. */
     static final String NO_LOOK = "minecraft:air";
     static final String BASE_ITEM = "BLUE_ICE";
@@ -562,6 +648,7 @@ final class BukkitVisuals implements EntityActions, Visuals {
         });
         entities.track(turret, pos, TurretEntities.Part.HEAD, made);
         headStyles.put(turret, style);
+        pointed.put(turret, new Pointed(facing, 0f, 0f));
         if (baseStack != null) {
             standing(turret, pos, at, style, baseStack, TurretEntities.Part.BASE, facing);
             baseYaws.put(turret, facing);
@@ -681,8 +768,19 @@ final class BukkitVisuals implements EntityActions, Visuals {
             return;
         }
         barrels.put(turret, at);
+        if (style.radar() || style.tubes()) {
+            pointed.put(turret, new Pointed(yaw, pitch, recoil));
+        }
         for (String moving : style.moving()) {
             TurretEntities.Part part = part(moving);
+            if (part == TurretEntities.Part.RADAR) {
+                turnRadar(turret, style, turnTicks);
+                continue;
+            }
+            if (tube(part) >= 0) {
+                poseTube(turret, style, part, turnTicks);
+                continue;
+            }
             ItemDisplay barrel = entities.usable(turret, part, ItemDisplay.class);
             if (barrel == null) {
                 continue;
@@ -690,6 +788,70 @@ final class BukkitVisuals implements EntityActions, Visuals {
             float back = part == TurretEntities.Part.LEFT ? at.left() : part == TurretEntities.Part.RIGHT ? at.right() : 0f;
             pose(turret, part, barrel, headTransformation(yaw, pitch, style.scale(), recoil + back * style.scale(),
                     part == TurretEntities.Part.ROTOR ? at.turned() : 0f), turnTicks);
+        }
+    }
+
+    /** The launch tube (from 0) a part belongs to, or -1. */
+    private static int tube(TurretEntities.Part part) {
+        return part.compareTo(TurretEntities.Part.MISSILE_1) < 0 ? -1 : part.ordinal() - TurretEntities.Part.MISSILE_1.ordinal();
+    }
+
+    /** The antenna turns with the time, so whatever else moves the head, it goes on evenly. */
+    private void turnRadar(UUID turret, HeadStyle style, int ticks) {
+        ItemDisplay d = entities.usable(turret, TurretEntities.Part.RADAR, ItemDisplay.class);
+        if (d == null) {
+            return;
+        }
+        Pointed p = pointed.getOrDefault(turret, new Pointed(0f, 0f, 0f));
+        int over = Math.clamp(ticks, 1, RADAR_TICKS);
+        pose(turret, TurretEntities.Part.RADAR, d, radarTransformation(p.yaw(), p.pitch(), style.scale(), p.recoil(),
+                (Bukkit.getCurrentTick() + over) * RADAR_DEGREES % 360), over);
+    }
+
+    static Transformation radarTransformation(float yaw, float pitch, float scale, float recoil, double turned) {
+        Transformation head = headTransformation(yaw, pitch, scale, recoil);
+        return new Transformation(head.getTranslation(), head.getLeftRotation(), head.getScale(),
+                new Quaternionf().rotateY((float) Math.toRadians(turned)));
+    }
+
+    private void poseTube(UUID turret, HeadStyle style, TurretEntities.Part part, int ticks) {
+        ItemDisplay d = entities.usable(turret, part, ItemDisplay.class);
+        if (d == null) {
+            return;
+        }
+        Pointed p = pointed.getOrDefault(turret, new Pointed(0f, 0f, 0f));
+        boolean loaded = (tubes.getOrDefault(turret, -1) >> tube(part) & 1) != 0;
+        pose(turret, part, d, tubeTransformation(p.yaw(), p.pitch(), style.scale(), p.recoil(), loaded), ticks);
+    }
+
+    static Transformation tubeTransformation(float yaw, float pitch, float scale, float recoil, boolean loaded) {
+        Transformation head = headTransformation(yaw, pitch, scale, recoil);
+        return loaded ? head : new Transformation(head.getTranslation().add(
+                head.getLeftRotation().transform(new Vector3f(0f, 0f, -TUBE_BACK * scale))), head.getLeftRotation(),
+                new Vector3f(TUBE_HIDDEN * scale), new Quaternionf());
+    }
+
+    @Override
+    public void radar(UUID turret, int ticks) {
+        HeadStyle style = headStyles.get(turret);
+        if (style != null && style.radar()) {
+            turnRadar(turret, style, ticks);
+        }
+    }
+
+    @Override
+    public void tubes(UUID turret, int loaded) {
+        HeadStyle style = headStyles.get(turret);
+        if (style == null || !style.tubes()) {
+            return;
+        }
+        int before = tubes.getOrDefault(turret, -1);
+        tubes.put(turret, loaded);
+        for (String moving : style.moving()) {
+            int n = tube(part(moving));
+            if (n >= 0 && ((before ^ loaded) >> n & 1) != 0) {
+                poseTube(turret, style, part(moving), (loaded >> n & 1) != 0 ? TUBE_TICKS : 0);
+            }
         }
     }
 
@@ -712,6 +874,8 @@ final class BukkitVisuals implements EntityActions, Visuals {
         headStyles.remove(turret);
         baseYaws.remove(turret);
         barrels.remove(turret);
+        pointed.remove(turret);
+        tubes.remove(turret);
         poses.remove(turret);
     }
 
@@ -732,8 +896,11 @@ final class BukkitVisuals implements EntityActions, Visuals {
         headStyles.clear();
         baseYaws.clear();
         barrels.clear();
+        pointed.clear();
+        tubes.clear();
         poses.clear();
         shots.clear();
+        lights.clear();
         for (UUID id : Set.copyOf(temporary)) {
             Entity e = Bukkit.getEntity(id);
             if (e != null) {

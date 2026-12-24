@@ -4,18 +4,24 @@ Requires Python 3.11+ and Pillow. Modern is read only. No game files are extract
 """
 import json
 from pathlib import Path
+import random
 import sys
+
+from PIL import Image
 
 from art import badge
 from weapons import BOWS, NOTCH, SIGHT, firearm, utility
 from gear import AMMO, supply
-from units import TOWERS, GOLEMS, turret, golem, projectile
+from mesh import Mesh
+from units import TOWERS, GOLEMS, CHARRED, LAMPS, SCRATCH, turret, golem, golem_rotor, projectile, wreck
 from events import SHOTS, sounds
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import menus
 from pulse import pulse_sheet
+import barrier
+import flash
 
 SOURCE = menus.RES / 'resourcepack'
 ROOT = menus.RES / 'resourcepack-vanilla'
@@ -46,6 +52,29 @@ def emit(path, content, origin):
 def model(path, mesh, rotation, source):
     display = read(path)['display']
     emit(path, mesh.model(display, rotation), 'vanilla/'+source+'.py / original block model, shared poses')
+
+
+def charred(material):
+    """A stepped scorch spreading from one corner, or a dark, faceted inset gem."""
+    rng = random.Random('wreck ' + material)
+    base = bytes.fromhex(CHARRED.get(material, 'dfebee'))
+    image = Image.new('RGB', (16, 16))
+    for y in range(16):
+        for x in range(16):
+            if material in LAMPS:
+                band = min(x,y,15-x,15-y)
+                light = .28 if band<2 else .7 if band<4 and x+y<16 else .44 if band<4 else .52
+                color = [14+c*light for c in base]
+            elif material == SCRATCH:
+                color = base
+            else:
+                d = ((14-x)**2+(y-3)**2)**.5 + rng.uniform(-.86,.86)
+                fade = max(0,min(1,(d-3)/10))
+                edge = .69 if max(x,y)==15 else 1.1 if min(x,y)==0 else .94
+                color = [edge*(a*fade+b*(1-fade)) for a,b in zip(base,(38,29,28))]
+            grain = rng.randint(-5,5)
+            image.putpixel((x,y),tuple(max(0,min(255,int(c+grain))) for c in color))
+    return image
 
 
 def language():
@@ -100,11 +129,31 @@ def models():
         pieces, kit = turret(name)
         for suffix, part in pieces.items():
             model(MODELS+'turret/'+name+suffix+'.json', part, [24,145,0], 'units')
-        model(GEAR+'turret/'+name+'.json', kit, [24,139,0], 'units')
+        model(GEAR+'turret/'+name+'.json', kit, [12,109,0] if name=='anti_air' else [24,139,0], 'units')
     for name in GOLEMS:
         model(MODELS+'drone/'+name+'.json', golem(name), [16,156,0], 'units')
+    model(MODELS+'drone/machine_gun_body.json', golem('machine_gun', gun=False), [16,156,0], 'units')
+    worn = set()
+    for name in GOLEMS:
+        ruin = wreck(name)
+        model(MODELS+'drone/'+name+'_broken.json', ruin, [16,156,0], 'units')
+        worn.update(face['texture'][7:] for part in ruin.parts for face in part['faces'].values()
+                    if face['texture'].startswith('#wreck/'))
+    for material in [*CHARRED, SCRATCH]:
+        short = material.split('/')[-1]
+        if short in worn:
+            emit(ART+'textures/block/wreck/'+short+'.png', charred(material), 'vanilla/generate.py / original pixel art')
+    rotor = Mesh()
+    golem_rotor(rotor)
+    model(MODELS+'drone/machine_gun_rotor.json', rotor, [16,156,0], 'units')
     for name in ('rapid','siege','mortar','rocket','missile','airstrike'):
         model(MODELS+'projectile/'+name+'.json', projectile(name), [18,150,0], 'units')
+    for source in (flash, barrier):
+        origin = source.__name__+'.py / original '
+        for name, data in source.models().items():
+            emit(MODELS+'projectile/'+name+'.json', data, origin+'block model')
+        for name, image in source.sheets('vanilla').items():
+            emit(ART+'textures/item/projectile/'+name+'.png', image, origin+'pixel art')
 
 
 def main():
@@ -115,7 +164,7 @@ def main():
                 # Bows, dispensers and magic leave no brass behind: this style keeps the marks and shows nothing.
                 item = json.loads(data)
                 for case in item['model']['cases']:
-                    if case['when'].startswith('ironroost:projectile/'):
+                    if case['when'].startswith('ironroost:projectile/casing_'):
                         case['model'] = {'type': 'minecraft:empty'}
                 data = item
             emit(path, data, 'Ironroost-Arsenal / shared selectors and original fallbacks')

@@ -55,6 +55,20 @@ class ItemDefinitionTest {
     }
 
     @Test
+    void aSpearNobodyMadeAGunKeepsItsTwoLooks() {
+        Map<String, String> files = ItemDefinitions.files(ModelMode.CUSTOM_MODEL_DATA,
+                List.of(new PackModel("rifle", "iron_spear"), new PackModel("marksman-rifle", "iron_spear")));
+        JsonObject model = json(files.get("assets/minecraft/items/iron_spear.json")).getAsJsonObject("model");
+        assertEquals(2, model.getAsJsonArray("cases").size(), "two guns share it");
+        JsonObject plain = model.getAsJsonObject("fallback");
+        assertEquals("minecraft:display_context", plain.get("property").getAsString());
+        JsonObject icon = plain.getAsJsonArray("cases").get(0).getAsJsonObject();
+        assertEquals("[\"gui\",\"ground\",\"fixed\",\"on_shelf\"]", icon.get("when").toString());
+        assertEquals("minecraft:item/iron_spear", icon.getAsJsonObject("model").get("model").getAsString());
+        assertEquals("minecraft:item/iron_spear_in_hand", plain.getAsJsonObject("fallback").get("model").getAsString());
+    }
+
+    @Test
     void itemModelModeGivesEachGunAFileInIronroostsNamespace() {
         Map<String, String> files = ItemDefinitions.files(ModelMode.ITEM_MODEL, PackModel.BUILT_IN);
         assertEquals(6, files.size());

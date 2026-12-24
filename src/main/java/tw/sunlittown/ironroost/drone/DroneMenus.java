@@ -5,13 +5,18 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import tw.sunlittown.ironroost.ammo.AmmoItem;
 import tw.sunlittown.ironroost.ammo.AmmoRules;
+import tw.sunlittown.ironroost.drone.weapon.ShieldRules;
+import tw.sunlittown.ironroost.target.HealTargets;
 import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.ironroost.weapon.ResolvedStats;
+import tw.sunlittown.turrets.upgrade.Cost;
+import tw.sunlittown.ironroost.weapon.UpgradeTrack;
 import tw.sunlittown.turrets.ammo.AmmoService;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.menu.AmmoGauge;
 import tw.sunlittown.turrets.menu.Button;
 import tw.sunlittown.turrets.menu.ButtonSpec;
+import tw.sunlittown.turrets.menu.HealButtons;
 import tw.sunlittown.turrets.menu.MenuClick;
 import tw.sunlittown.turrets.menu.MenuSession;
 import tw.sunlittown.turrets.menu.Menus;
@@ -22,6 +27,8 @@ import tw.sunlittown.turrets.platform.PlayerItems;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -37,9 +44,13 @@ public final class DroneMenus {
 
     public static final String LIST = "drones";
     public static final String DRONE = "drone";
+    /** What can be upgraded about one drone. */
+    static final String UPGRADES = "drone-upgrade";
     /** One drone's ammo bay. */
     public static final String AMMO = "drone-ammo";
     public static final String SHOP = "drone-shop";
+    /** The broken drones a player carries, to repair. */
+    public static final String REPAIRS = "drone-repair";
     public static final String FRIENDS = "drone-friends";
     /** The first page of /ars with no subcommand: turrets, drones and the shop. */
     public static final String HOME = Menus.HOME;
@@ -97,8 +108,17 @@ public final class DroneMenus {
             m.register(DRONE, "target-" + c.key(), c == TargetCategory.PLAYERS ? this::players : (s, spec) -> target(s, spec, c));
         }
         m.register(DRONE, "attack-mode", this::attackMode);
-        m.register(DRONE, "upgrade", this::upgrade);
+        HealButtons.register(m, DRONE, this::healing, () -> core.turrets().protection().hasTowns());
+        HealButtons.registerProtect(m, DRONE, this::protecting, () -> core.turrets().protection().hasTowns());
+        m.register(DRONE, "protect-first", this::protectFirst);
+        m.register(DRONE, "upgrade", this::upgrades);
+        Nav.register(m, UPGRADES, DRONE);
+        m.register(UPGRADES, "info", (s, spec) -> info(s, spec));
+        for (UpgradeTrack t : UpgradeTrack.values()) {
+            m.register(UPGRADES, t.id(), (s, spec) -> upgrade(s, spec, t));
+        }
         m.register(DRONE, "repair", this::repair);
+        m.register(DRONE, "take-out", this::takeOutOfBay);
 
         m.register(AMMO, "info", this::bayInfo);
         m.registerList(AMMO, "gauge", (s, spec) -> gauge(s).bar(s, spec));
@@ -110,6 +130,11 @@ public final class DroneMenus {
         m.register(AMMO, "withdraw-all", this::takeOut);
 
         m.registerList(SHOP, "entries", this::shopEntries);
+        m.register(SHOP, "controller", this::controllerForSale);
+        m.register(SHOP, "repairs", (s, spec) -> link(s, spec, REPAIRS));
+        Nav.register(m, REPAIRS, SHOP);
+        m.register(REPAIRS, "info", (s, spec) -> Button.display(s.icon(spec, null)));
+        m.registerList(REPAIRS, "entries", this::broken);
 
         m.registerList(FRIENDS, "entries", this::friendEntries);
         m.register(FRIENDS, "add", (s, spec) -> link(s, spec, FRIENDS_ADD));
@@ -171,6 +196,12 @@ public final class DroneMenus {
     public void openDrone(Player p, String typeId) {
         register();
         menus().open(p, null, DRONE, 0, typeId);
+    }
+
+    /** The page where a drone is upgraded. */
+    void openUpgrades(Player p, String typeId) {
+        register();
+        menus().open(p, null, UPGRADES, 0, typeId);
     }
 
     // ------------------------------------------------------------------ shared buttons
@@ -246,10 +277,13 @@ public final class DroneMenus {
         ResolvedStats st = core.stats(s, d);
         boolean out = s.active() != null && s.active().drone() == d;
         double max = core.maxHealth(s, d);
+        int[] had = core.upgrades(s, d);
         return new Object[] {"type", core.typeName(type), "level", d.level(), "max_level", type.def().maxLevel(s.group()),
+                "upgrades", had[0], "max_upgrades", had[1], "speed", DronesCore.fmt(type.speed(st)),
                 "health", DronesCore.fmt(d.health(max)), "max", DronesCore.fmt(max), "ammo", core.ammoShown(d),
                 "capacity", core.capacity(s, d), "range", st == null ? "?" : DronesCore.fmt(st.range()),
                 "damage", st == null ? "?" : DronesCore.fmt(st.values().damage()), "group", s.group(),
+                "radius", extra(st, "shield-radius", 1), "seconds", extra(st, "shield-seconds", 1),
                 "state", lang().get(out ? "drone.state-out" : d.unlocked() ? "drone.state-ready" : "drone.state-locked"),
                 "mode", lang().get("drone.attack-mode." + core.mode(d).key())};
     }
@@ -288,6 +322,51 @@ public final class DroneMenus {
                 }
             });
         }
+        for (LooseDrones.Lying l : core.loose().wrecksOf(s.viewer().getUniqueId())) {
+            DroneType type = core.type(l.record.typeId());
+            if (type != null) {
+                var at = l.spot.block();
+                out.add(Button.display(broken(s, spec, "broken", type, List.of(), "type", core.typeName(type), "world", at.world(),
+                        "x", at.x(), "y", at.y(), "z", at.z())));
+            }
+        }
+        if (out.isEmpty()) {
+            out.add(Button.display(s.icon(spec, "none")));
+        }
+        return out;
+    }
+
+    /** The picture of a broken drone of this type. */
+    private ItemStack broken(MenuSession s, ButtonSpec spec, String state, DroneType type, List<Component> extra, Object... ph) {
+        String key = spec.langKey() + (state == null ? "" : "." + state);
+        List<Component> lore = new ArrayList<>(lang().itemList(key + ".lore", ph));
+        lore.addAll(extra);
+        DroneType.Look look = type.look(null, 1);
+        return core.platform().icons().drone(type.id() + "_broken", look.headTexture(), look.headMaterial(),
+                lang().item(key + ".name", ph), lore, spec.glow(state));
+    }
+
+    /** The broken drones in the player's inventory. A click pays for the repair and gives them a whole one. */
+    private List<Button> broken(MenuSession s, ButtonSpec spec) {
+        Player viewer = s.viewer();
+        List<Button> out = new ArrayList<>();
+        core.loose().carried(viewer).forEach((slot, mark) -> {
+            DroneType type = core.type(mark.type());
+            if (type == null) {
+                return;
+            }
+            double price = core.loose().mendPrice(viewer, mark);
+            DronesCore.Answer denied = core.loose().mendDenial(viewer, mark, price);
+            int had = LooseDrones.parse(mark.levels()).values().stream().mapToInt(l -> l - 1).sum();
+            ItemStack icon = broken(s, spec, null, type, denied == null ? List.of()
+                            : List.of(Lang.noItalic(lang().get("drone." + denied.key(), denied.placeholders()))),
+                    "type", core.typeName(type), "upgrades", had,
+                    "price", price > 0 ? core.platform().wallet().format(price) : lang().get("drone.price-free"));
+            out.add(Button.of(icon, c -> {
+                core.tell(c.player(), core.loose().mend(c.player(), slot, mark.unit(), () -> menus().redraw(c.player(), c.view())));
+                s.open(REPAIRS, s.pageIndex());
+            }));
+        });
         if (out.isEmpty()) {
             out.add(Button.display(s.icon(spec, "none")));
         }
@@ -296,6 +375,19 @@ public final class DroneMenus {
 
     // ------------------------------------------------------------------ one drone
 
+    /** Takes the drone out of the bay as an item. */
+    private Button takeOutOfBay(MenuSession s, ButtonSpec spec) {
+        PlayerDrones p = session(s);
+        Drone d = drone(s);
+        if (p == null || d == null || !d.unlocked() || p.active() != null && p.active().drone() == d) {
+            return null;
+        }
+        return Button.of(s.icon(spec, null), c -> {
+            core.tell(c.player(), core.takeOut(c.player(), d.typeId()));
+            s.open(LIST, (String) null);
+        });
+    }
+
     private Button info(MenuSession s, ButtonSpec spec) {
         PlayerDrones p = session(s);
         Drone d = drone(s);
@@ -303,7 +395,7 @@ public final class DroneMenus {
         if (p == null || d == null || type == null) {
             return Button.display(s.icon(spec, "unknown", "type", typeName(s.context())));
         }
-        return Button.display(head(s, spec, null, type, d.level(), p.group(),
+        return Button.display(head(s, spec, isShield(p, d) ? "shield" : null, type, d.level(), p.group(),
                 tw.sunlittown.ironroost.text.UnitDescriptions.droneFlavour(type, lang()), List.of(), stats(p, d, type)));
     }
 
@@ -359,9 +451,51 @@ public final class DroneMenus {
         });
     }
 
+    /** Whom the page's drone heals, or null if it doesn't heal. */
+    private HealButtons.Unit healing(MenuSession s) {
+        PlayerDrones p = session(s);
+        Drone d = drone(s);
+        HealTargets rules = p == null || d == null ? null : core.healTargets(p, d);
+        return rules == null ? null : new HealButtons.Unit(rules, d.settings(), o -> core.flipHeal(p, d, o));
+    }
+
+    /** Whom the page's drone protects, or null if it is no shield drone. */
+    private HealButtons.Unit protecting(MenuSession s) {
+        PlayerDrones p = session(s);
+        Drone d = drone(s);
+        ShieldRules rules = p == null || d == null ? null : core.shieldRules(p, d);
+        return rules == null ? null : new HealButtons.Unit(rules.whom(), d.settings(), o -> core.flipProtect(p, d, o));
+    }
+
+    /** Who gets the shield first. Left click: the next one; right click: the one before. */
+    private Button protectFirst(MenuSession s, ButtonSpec spec) {
+        PlayerDrones p = session(s);
+        Drone d = drone(s);
+        ShieldRules rules = p == null || d == null ? null : core.shieldRules(p, d);
+        if (rules == null) {
+            return null;
+        }
+        ShieldRules.Priority now = rules.priority(d.settings());
+        return Button.of(s.icon(spec, now.key()), c -> {
+            if (rules.priorityLocked()) {
+                s.lang().send(c.player(), "menu.locked");
+            } else if (core.setShieldPriority(p, d, now.next(c.right()))) {
+                s.redraw();
+            }
+        });
+    }
+
+    private boolean isShield(PlayerDrones p, Drone d) {
+        return core.shieldRules(p, d) != null;
+    }
+
+    private static String extra(ResolvedStats s, String key, double times) {
+        return s == null ? "?" : DronesCore.fmt(s.values().extra(key, 0) * times);
+    }
+
     private Button target(MenuSession s, ButtonSpec spec, TargetCategory c) {
         Drone d = drone(s);
-        if (d == null) {
+        if (d == null || healing(s) != null || protecting(s) != null) {
             return null;
         }
         boolean on = d.targets(c);
@@ -379,7 +513,7 @@ public final class DroneMenus {
     /** Which players: none, only those who attacked first, or all. Left click: the next one; right click: the one before. */
     private Button players(MenuSession s, ButtonSpec spec) {
         Drone d = drone(s);
-        if (d == null) {
+        if (d == null || healing(s) != null || protecting(s) != null) {
             return null;
         }
         PlayerTargets now = core.playerTargets(d);
@@ -412,52 +546,125 @@ public final class DroneMenus {
         };
     }
 
-    private Button upgrade(MenuSession s, ButtonSpec spec) {
+    /** To the page where the drone is upgraded, with how many of its upgrades it has had. */
+    private Button upgrades(MenuSession s, ButtonSpec spec) {
         PlayerDrones p = session(s);
         Drone d = drone(s);
         DroneType type = core.type(s.context());
         if (p == null || d == null || type == null) {
             return null;
         }
-        Player viewer = s.viewer();
-        int max = type.def().maxLevel(p.group());
-        if (d.level() >= max) {
-            return Button.display(s.icon(spec, "max", "level", d.level(), "max_level", max));
+        int[] had = core.upgrades(p, d);
+        return Button.of(s.icon(spec, had[0] >= had[1] ? "max" : null, "upgrades", had[0], "max_upgrades", had[1]),
+                c -> s.open(UPGRADES, s.context()));
+    }
+
+    /** One thing that can be upgraded: its numbers now and at the next level, and the price. A click buys the level. */
+    private Button upgrade(MenuSession s, ButtonSpec spec, UpgradeTrack track) {
+        PlayerDrones p = session(s);
+        Drone d = drone(s);
+        DroneType type = core.type(s.context());
+        var up = p == null || d == null || type == null ? null : type.def().upgrades(p.group());
+        if (up == null || !up.tracks().contains(track)) {
+            return null;
         }
-        DronePrices.LevelPrice next = core.prices(type).level(p.group(), d.level() + 1);
-        boolean free = viewer.hasPermission(DroneTrade.PERM_UPGRADE_FREE);
-        List<Component> price = free ? List.of(Lang.noItalic(lang().get("drone.price-free"))) : core.trade().describe(viewer, next.cost());
-        ResolvedStats now = core.stats(p, d);
-        ResolvedStats then = core.turrets().catalog().stats(tw.sunlittown.ironroost.core.UnitKind.DRONE, d.typeId(), p.group(), d.level() + 1);
-        DronesCore.Answer denied = core.trade().upgradeDenial(viewer, p, d);
-        String state = denied == null ? null : "denied";
-        String key = spec.langKey() + (state == null ? "" : "." + state);
-        String loreKey = lang().has(key + ".lore") ? key + ".lore" : spec.langKey() + ".lore";
-        String nameKey = lang().has(key + ".name") ? key + ".name" : spec.langKey() + ".name";
-        Object[] ph = {"level", d.level(), "next", d.level() + 1, "max_level", max,
-                "range", now == null ? "?" : DronesCore.fmt(now.range()), "range_next", then == null ? "?" : DronesCore.fmt(then.range()),
-                "health", DronesCore.fmt(core.maxHealth(p, d)), "health_next", then == null ? "?" : DronesCore.fmt(then.health(40)),
-                "ammo", core.capacity(p, d), "ammo_next", then == null ? "?" : then.maxAmmo(core.capacity(p, d)),
-                "damage", now == null ? "?" : DronesCore.fmt(now.values().damage()),
-                "damage_next", then == null ? "?" : DronesCore.fmt(then.values().damage())};
-        List<Component> lore = new ArrayList<>(lang().itemList(loreKey, ph));
-        lore.addAll(price);
+        Player viewer = s.viewer();
+        int level = core.level(p, d, track), max = up.max(track);
+        boolean top = level >= max;
+        DronesCore.Answer denied = top ? null : core.trade().upgradeDenial(viewer, p, d, track);
+        String state = top ? "on" : denied != null ? "denied" : null;
+        Object[] ph = {"level", level, "max_level", max};
+        List<Component> lore = new ArrayList<>(lang().itemList(spec.langKey() + ".lore", ph));
+        Map<String, String> first = numbers(type, at(p, d, track, 1)), last = numbers(type, at(p, d, track, max)),
+                now = numbers(type, at(p, d, track, level)), next = numbers(type, at(p, d, track, level + 1));
+        for (Map.Entry<String, String> e : now.entrySet()) {
+            String key = e.getKey();
+            if (Objects.equals(first.get(key), last.get(key))) {
+                continue; // this upgrade never changes it
+            }
+            Component line = lang().get("drone.upgrade-lines." + key, "now", e.getValue());
+            if (!top && next.containsKey(key) && !next.get(key).equals(e.getValue())) {
+                line = line.append(lang().get("drone.upgrade-lines.next", "next", next.get(key)));
+            }
+            lore.add(Lang.noItalic(line));
+        }
+        if (!top) {
+            lore.add(Lang.noItalic(lang().get("drone.upgrade-lines.price")));
+            List<Cost> cost = core.prices(type).level(p.group(), track, level + 1).cost();
+            if (cost.isEmpty() || viewer.hasPermission(DroneTrade.PERM_UPGRADE_FREE)) {
+                lore.add(Lang.noItalic(lang().get("drone.price-free")));
+            } else {
+                lore.addAll(core.trade().describe(viewer, cost));
+            }
+        }
         if (denied != null) {
             lore.add(Lang.noItalic(lang().get("drone." + denied.key(), denied.placeholders())));
         }
-        ItemStack icon = s.menus().icon(spec, state, spec.material(state), lang().item(nameKey, ph), lore);
-        int from = d.level();
+        ItemStack icon = s.menus().icon(spec, state, spec.material(state), lang().item(spec.langKey() + ".name", ph), lore);
+        if (top) {
+            return Button.display(icon);
+        }
+        ItemStack shown = level > 1 ? s.menus().icons().bar(icon, (level - 1.0) / (max - 1)) : icon;
         return new Button() {
-            public ItemStack icon() { return icon; }
+            public ItemStack icon() { return shown; }
             public void click(MenuClick c) {
                 // only the level this page showed (with its price): one click never buys two levels, and a page left
                 // open while the level changed (a double click, an admin's setlevel) buys nothing
-                if (drone(s) == d && d.level() == from) {
-                    core.tell(c.player(), core.upgrade(c.player(), d.typeId()));
+                if (drone(s) == d && core.level(p, d, track) == level) {
+                    core.tell(c.player(), core.upgrade(c.player(), d.typeId(), track));
                 }
-                s.open(DRONE, s.context());
+                s.open(UPGRADES, s.context());
             }
         };
+    }
+
+    /** The drone's numbers if one of its upgrades were at {@code level}. */
+    private ResolvedStats at(PlayerDrones p, Drone d, UpgradeTrack track, int level) {
+        return core.turrets().catalog().stats(tw.sunlittown.ironroost.core.UnitKind.DRONE, d.typeId(), p.group(),
+                t -> t == track ? level : d.level(t));
+    }
+
+    /** What an upgrade may change, as it is written on the page: drone.upgrade-lines.&lt;key&gt; → the number. */
+    Map<String, String> numbers(DroneType type, ResolvedStats st) {
+        Map<String, String> out = new LinkedHashMap<>();
+        if (st == null) {
+            return out;
+        }
+        var v = st.values();
+        var file = type.def().settings();
+        String own = st.behavior() + ".";
+        boolean heals = "healing".equals(st.behavior());
+        if (heals) { // a beam that is always on: what it gives back each second
+            double least = v.extra("heal", v.damage()) * 20 / Math.max(1, st.cooldownTicks());
+            double most = v.extra("heal", v.damageMax()) * 20 / Math.max(1, st.cooldownTicks());
+            out.put("heal", rate(least) + (most > least ? "-" + rate(most) : ""));
+        } else {
+            String hurt = DronesCore.fmt(v.damage());
+            out.put("damage", v.damageMax() > v.damage() ? hurt + "-" + DronesCore.fmt(v.damageMax()) : hurt);
+        }
+        for (String key : List.of("heal-radius", "splash-radius", "push", "shield-seconds")) {
+            out.put(key, DronesCore.fmt(v.extra(key, file.getDouble(own + key, 0))));
+        }
+        out.put("hearts", DronesCore.fmt(v.extra("absorption-level", file.getDouble(own + "absorption-level", 0)) * 2));
+        if (!heals) {
+            out.put("cooldown", java.math.BigDecimal.valueOf(st.cooldownTicks(), 0)
+                    .divide(java.math.BigDecimal.valueOf(20)).stripTrailingZeros().toPlainString());
+        }
+        out.put("max-targets", String.valueOf(v.maxTargets()));
+        out.put("accuracy", DronesCore.fmt(v.accuracy() * 100));
+        out.put("shield".equals(st.behavior()) ? "guards" : "range", DronesCore.fmt(st.range()));
+        out.put("shield-radius", DronesCore.fmt(v.extra("shield-radius", file.getDouble(own + "shield-radius", 0))));
+        out.put("speed", DronesCore.fmt(type.speed(st)));
+        out.put("health", DronesCore.fmt(st.health(40)));
+        double amount = v.extra("regen-amount", file.getDouble("regen.amount", 0));
+        double seconds = v.extra("regen-seconds", file.getDouble("regen.every-seconds", 0));
+        out.put("regen", amount <= 0 || seconds <= 0 ? "0" : DronesCore.fmt(amount * 60 / seconds));
+        out.put("ammo", String.valueOf(st.maxAmmo(0)));
+        return out;
+    }
+
+    private static String rate(double v) {
+        return java.math.BigDecimal.valueOf(v).setScale(2, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
     }
 
     private Button repair(MenuSession s, ButtonSpec spec) {
@@ -599,17 +806,18 @@ public final class DroneMenus {
             }
             Drone d = p.drone(type.id());
             boolean owned = d != null && d.unlocked();
-            DronesCore.Answer denied = owned ? null : core.trade().buyDenial(viewer, p, type);
-            String state = owned ? "owned" : denied == null ? null : "denied";
-            List<Component> extra = new ArrayList<>(owned ? List.of() : core.trade().describe(viewer, prices.shop()));
-            if (prices.shop().isEmpty() && !owned) {
+            DronesCore.Answer denied = core.trade().buyDenial(viewer, p, type);
+            String state = denied != null ? "denied" : owned ? "owned" : null;
+            List<Component> extra = new ArrayList<>(core.trade().describe(viewer, prices.shop()));
+            if (prices.shop().isEmpty()) {
                 extra.add(Lang.noItalic(lang().get("drone.price-free")));
             }
             if (denied != null) {
                 extra.add(Lang.noItalic(lang().get("drone." + denied.key(), denied.placeholders())));
             }
             ItemStack icon = head(s, spec, state, type, 1, p.group(), core.droneDescription(type, p.group(), 1), extra,
-                    "type", core.typeName(type), "max_level", type.def().maxLevel(p.group()));
+                    "type", core.typeName(type), "max_level", type.def().maxLevel(p.group()),
+                    "upgrades", type.def().upgrades(p.group()).tracks().size());
             String id = type.id();
             out.add(new Button() {
                 public ItemStack icon() { return icon; }
@@ -623,6 +831,21 @@ public final class DroneMenus {
             out.add(Button.display(s.icon(spec, "none")));
         }
         return out;
+    }
+
+    private Button controllerForSale(MenuSession s, ButtonSpec spec) {
+        if (!core.control().sold()) {
+            return null;
+        }
+        List<tw.sunlittown.turrets.upgrade.Cost> price = core.controllerPrice();
+        ItemStack icon = s.icon(spec, null, "price", core.trade().line(s.viewer(), price));
+        return new Button() {
+            public ItemStack icon() { return icon; }
+            public void click(MenuClick c) {
+                core.tell(c.player(), core.control().buy(c.player()));
+                s.open(SHOP, s.pageIndex());
+            }
+        };
     }
 
     // ------------------------------------------------------------------ friends

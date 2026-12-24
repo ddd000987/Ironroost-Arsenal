@@ -160,6 +160,11 @@ public final class LandsHook implements ProtectionHook {
     }
 
     @Override
+    public boolean hasTowns() {
+        return true;
+    }
+
+    @Override
     public Relation relation(UUID owner, UUID other) {
         return ask(() -> {
             Object player = Reflect.call(getLandPlayer, integration, other);

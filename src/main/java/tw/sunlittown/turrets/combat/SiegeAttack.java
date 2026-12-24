@@ -6,6 +6,7 @@ import org.bukkit.configuration.MemoryConfiguration;
 import org.bukkit.entity.LivingEntity;
 import tw.sunlittown.ironroost.combat.Impact;
 import tw.sunlittown.ironroost.target.Categorizer;
+import tw.sunlittown.ironroost.target.AirThreat;
 import tw.sunlittown.ironroost.target.Friends;
 import tw.sunlittown.turrets.config.Merge;
 import tw.sunlittown.turrets.platform.ProjectileLook;
@@ -59,8 +60,12 @@ public final class SiegeAttack implements AttackBehavior {
     private final TargetSelector selector;
     private final Friends friends;
     private Map<String, Rules> rules = Map.of();
+    private final java.util.Set<Shell> flying = new java.util.LinkedHashSet<>();
+    private final java.util.function.LongSupplier clock;
 
-    public SiegeAttack(WorldBridge worlds, Visuals visuals, TargetSelector selector, Friends friends) {
+    public SiegeAttack(WorldBridge worlds, Visuals visuals, TargetSelector selector, Friends friends,
+                       java.util.function.LongSupplier clock) {
+        this.clock = clock;
         this.worlds = worlds;
         this.visuals = visuals;
         this.selector = selector;
@@ -76,7 +81,7 @@ public final class SiegeAttack implements AttackBehavior {
         Map<String, Rules> m = new HashMap<>();
         for (TurretType t : types) {
             if (ID.equals(t.attack())) {
-                m.put(t.id(), read(t.id(), t.section() == null ? null : t.section().getConfigurationSection("siege"),
+                m.put(t.id(), read(weapon(t), t.section() == null ? null : t.section().getConfigurationSection("siege"),
                         problems, "turrets/" + t.id() + ".siege"));
             }
         }
@@ -85,10 +90,14 @@ public final class SiegeAttack implements AttackBehavior {
 
     public Rules rules(TurretType type) {
         Rules r = rules.get(type.id());
-        return r != null ? r : read(type.id(), null, new java.util.ArrayList<>(), "");
+        return r != null ? r : read(weapon(type), null, new java.util.ArrayList<>(), "");
     }
 
-    static Rules read(String turretId, ConfigurationSection s, List<String> problems, String where) {
+    private static String weapon(TurretType type) {
+        return type.weapon() == null ? type.id() : type.weapon().id();
+    }
+
+    static Rules read(String weaponId, ConfigurationSection s, List<String> problems, String where) {
         if (s == null) {
             s = new MemoryConfiguration();
         }
@@ -106,7 +115,7 @@ public final class SiegeAttack implements AttackBehavior {
         if (blast == null) {
             blast = new MemoryConfiguration();
         }
-        String item = shell.getString("item", "FIRE_CHARGE");
+        String item = shell.getString("item", ProjectileLook.plainItem(weaponId));
         String itemModel = blankToNull(shell.getString("item-model", ""));
         return new Rules(
                 Merge.choice(s, "splash-hits", Splash.VALID_TARGETS, problems, where),
@@ -120,7 +129,7 @@ public final class SiegeAttack implements AttackBehavior {
                 (float) Merge.clamp(s, "block-power", 2, 0.1, 8, problems, where),
                 s.getBoolean("set-fire", false),
                 s.getBoolean("damage-turrets", false),
-                new Visuals.ShellStyle(item, itemModel, ProjectileLook.ofTurret(turretId, item, itemModel),
+                new Visuals.ShellStyle(item, itemModel, ProjectileLook.ofTurret(weaponId, item, itemModel),
                         (float) Merge.clamp(shell, "scale", 0.6, 0.05, 4, problems, where + ".shell"),
                         shell.getString("trail-particle", "SMOKE")),
                 new Visuals.BlastStyle(blast.getString("particle", "EXPLOSION"),
@@ -158,10 +167,61 @@ public final class SiegeAttack implements AttackBehavior {
             int ticks = (int) Math.round(Math.max(r.minFlightTicks(), Math.min(r.maxFlightTicks(), distance / r.speed())));
             final Location at = land;
             Impact impact = new Impact(ctx.nextProjectile());
-            visuals.lob(ctx.barrelEnd().clone(), at, ticks, r.arcHeight(), r.shell(), () -> land(ctx, r, target, at, impact));
+            Shell shell = new Shell(ctx.turret().owner(), ctx.barrelEnd().clone(), at, ticks, r.arcHeight(), clock.getAsLong());
+            flying.add(shell);
+            shell.shown = visuals.lob(shell.from, at, ticks, r.arcHeight(), r.shell(), () -> {
+                if (flying.remove(shell)) {
+                    land(ctx, r, target, at, impact);
+                }
+            });
             ctx.fired(); // paid for once launched, however many it hits where it lands
         }
         return onTarget;
+    }
+
+    /** The shells in the air, for guns that shoot them down. */
+    public void each(java.util.function.Consumer<AirThreat> to) {
+        flying.forEach(to);
+    }
+
+    /** One shell on its way; it moves as {@link Visuals#lob} shows it. */
+    private final class Shell implements AirThreat {
+        private final java.util.UUID owner;
+        private final Location from;
+        private final Location to;
+        private final int ticks;
+        private final double arc;
+        private final long start;
+        private Visuals.Shown shown;
+
+        Shell(java.util.UUID owner, Location from, Location to, int ticks, double arc, long start) {
+            this.owner = owner;
+            this.from = from;
+            this.to = to;
+            this.ticks = Math.max(1, ticks);
+            this.arc = arc;
+            this.start = start;
+        }
+
+        public Kind kind() { return Kind.SHELL; }
+        public Object key() { return this; }
+        public java.util.UUID owner() { return owner; }
+
+        public Location at() {
+            double s = Math.clamp((clock.getAsLong() - start) / (double) ticks, 0, 1);
+            return from.clone().add((to.getX() - from.getX()) * s, (to.getY() - from.getY()) * s + 4 * arc * s * (1 - s),
+                    (to.getZ() - from.getZ()) * s);
+        }
+
+        public boolean comesNear(Location place, double radius) {
+            return to.distanceSquared(place) <= radius * radius || at().distanceSquared(place) <= radius * radius;
+        }
+
+        public void shotDown() {
+            if (flying.remove(this) && shown != null) {
+                shown.remove();
+            }
+        }
     }
 
     private static double horizontal(Location a, Location b) {

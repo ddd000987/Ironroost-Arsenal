@@ -247,7 +247,7 @@ class UnitPortContractTest {
         assertEquals(2, after.level());
         assertFalse(after.enabled());
         assertEquals(half, after.hp(), 0.01);
-        assertEquals(5, after.wear());
+        assertEquals(impl == Impl.DRONE ? 0 : 5, after.wear(), "drones have none");
         assertTrue(after.targets().targets("players"));
         assertEquals(before.targets().targets("monsters"), after.targets().targets("monsters"),
                 "groups the change doesn't name stay as they were");

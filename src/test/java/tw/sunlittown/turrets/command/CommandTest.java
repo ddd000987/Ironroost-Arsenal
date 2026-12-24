@@ -236,7 +236,7 @@ class CommandTest {
         run(admin, "reload");
         assertEquals(20, t.burst().stats(1).range());
         assertNotNull(t.core.turrets().byId(a.id()));
-        assertEquals(t.msg("reload.done", "types", 6, "problems", 0), admin.lastMessage());
+        assertEquals(t.msg("reload.done", "types", 7, "problems", 0), admin.lastMessage());
     }
 
     @Test

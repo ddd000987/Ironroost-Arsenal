@@ -6,6 +6,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 import tw.sunlittown.ironroost.combat.DamageResult;
+import tw.sunlittown.ironroost.target.AirThreat;
 import tw.sunlittown.ironroost.gun.explode.BlockInfo;
 import tw.sunlittown.ironroost.gun.explode.BlockSpot;
 import tw.sunlittown.ironroost.gun.explode.ExplosionSpec;
@@ -37,8 +38,12 @@ import java.util.random.RandomGenerator;
  */
 public final class GunExplosions {
 
-    /** What a flying explosive knows. */
-    record Throw(GunFiring.Shot shot, ExplosionSpec explosion) {
+    /** What a flying explosive knows; it is drawn {@code offset} beside its path at first ({@link Muzzle}). */
+    record Throw(GunFiring.Shot shot, ExplosionSpec explosion, Vector offset) {
+
+        Throw(GunFiring.Shot shot, ExplosionSpec explosion) {
+            this(shot, explosion, new Vector());
+        }
     }
 
     /** What one entity got from an explosion (tests, and the API events of G06). */
@@ -106,6 +111,38 @@ public final class GunExplosions {
         return List.copyOf(flying);
     }
 
+    /** Those that fly (not the ones lying about), for guns that shoot them down. */
+    public void each(java.util.function.Consumer<AirThreat> to) {
+        for (Explosive<Throw> e : flying) {
+            if (!e.resting() && !e.rolling()) {
+                to.accept(new Threat(e));
+            }
+        }
+    }
+
+    private final class Threat implements AirThreat {
+        private final Explosive<Throw> e;
+
+        Threat(Explosive<Throw> e) {
+            this.e = e;
+        }
+
+        public Kind kind() { return Kind.ROCKET; }
+        public Object key() { return e; }
+        public UUID owner() { return e.shooter(); }
+        public Location at() { return e.position().toLocation(e.world()); }
+
+        public boolean comesNear(Location place, double radius) {
+            return AirThreat.passes(at(), e.motion(), e.gravityPerTick(), 1, place, radius);
+        }
+
+        public void shotDown() {
+            if (flying.remove(e)) {
+                core.port().hideBullet(e.id());
+            }
+        }
+    }
+
     /** How many grenades and rockets are in the air or lying about (without copying them; checked on every shot). */
     public int flyingCount() {
         return flying.size();
@@ -133,14 +170,14 @@ public final class GunExplosions {
      * is lit at once. False if the server's projectile limit is reached (nothing is fired then).
      */
     boolean launch(Player p, GunType type, ExplosionSpec explosion, GunFiring.Shot shot, Location eye, Vector dir,
-                   int limit, int bulletsFlying) {
+                   Vector offset, int limit, int bulletsFlying) {
         if (flying.size() + bulletsFlying >= limit) {
             return false;
         }
         ProjectileSpec spec = type.shoot().fire().projectile();
         ThrowSpec flight = flight(type);
         Explosive<Throw> e = new Explosive<>(core.firing().flights().nextId(), eye.getWorld(), p.getUniqueId(),
-                eye.toVector(), dir, spec, flight, new Throw(shot, explosion));
+                eye.toVector(), dir, spec, flight, new Throw(shot, explosion, offset));
         if (explosion.detonation().on(ExplosionSpec.Trigger.SPAWN)) {
             e.light(explosion.detonation().delayTicks());
         }
@@ -157,7 +194,8 @@ public final class GunExplosions {
                     core.port().showBulletItem(e.id(), e.world(), e.position(), core.newItem(type));
                 }
             }
-            case ITEM -> core.port().showBullet(e.id(), e.world(), e.position(), e.motion(), spec.lookItem(),
+            case ITEM -> core.port().showBullet(e.id(), e.world(),
+                    GunFiring.beside(e.position(), e.shot().offset(), 0), e.motion(), spec.lookItem(),
                     (type == null ? ProjectileLook.AIRSTRIKE : ProjectileLook.ROCKET).unlessChanged(spec.lookItem(), null));
             case NONE -> { }
         }
@@ -230,7 +268,8 @@ public final class GunExplosions {
                     continue;
                 }
             }
-            core.port().moveBullet(e.id(), e.position());
+            core.port().moveBullet(e.id(), event == Explosive.Event.NONE && !e.resting()
+                    ? GunFiring.beside(e.position(), e.shot().offset(), e.travelled()) : e.position());
         }
         for (int n = 0; n < BLASTS_PER_TICK && !blasts.isEmpty(); n++) {
             Blast b = blasts.poll();

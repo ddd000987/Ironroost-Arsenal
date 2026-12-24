@@ -16,6 +16,7 @@ public final class TestCore {
     public final FakePlatform platform;
     public final TurretsCore core;
     public final TurretListener listener;
+    private final tw.sunlittown.turrets.combat.CombatHooks.Pointing turning;
 
     public TestCore(Path dir) {
         this(dir, new SplittableRandom(1));
@@ -25,7 +26,14 @@ public final class TestCore {
         platform = new FakePlatform(dir);
         core = new TurretsCore(platform, random);
         core.start();
+        turning = core.hooks().pointed;
+        core.hooks().pointed = (turret, type, muzzle, target) -> true;
         listener = new TurretListener(core);
+    }
+
+    /** From now on turrets turn to their target before they fire, as on a server. Most tests don't wait for that. */
+    public void gunsTurnFirst() {
+        core.hooks().pointed = turning;
     }
 
     public TurretType burst() {

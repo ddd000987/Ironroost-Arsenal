@@ -1,6 +1,7 @@
 package tw.sunlittown.ironroost.gun.projectile;
 
 import tw.sunlittown.ironroost.gun.GunReader;
+import tw.sunlittown.turrets.platform.Tracer;
 
 import java.util.Locale;
 
@@ -16,7 +17,8 @@ import java.util.Locale;
  * @param size        the bullet's width in blocks, for hitting entities
  * @param range       blocks a bullet flies at most
  * @param maxTicks    ticks a simulated bullet lives at most
- * @param trail       particle drawn along the bullet's path ("" draws none)
+ * @param trail       what is seen along the bullet's path: {@link Tracer} (a flying dot of light), which may be
+ *                    followed by its color ({@code tracer #FFE08A}), or a particle ("" draws nothing)
  * @param look        how a simulated bullet is shown besides its trail
  * @param lookItem    the item shown by {@link Look#ITEM}
  * @param pierce      living entities a bullet goes through before it stops (G07; 0 = it stops at the first)
@@ -37,7 +39,7 @@ public record ProjectileSpec(double speed, double gravity, double drag, double s
     /** At this speed (blocks a second) or faster a bullet hits at once (plan 5.1, step 5). */
     public static final double HITSCAN_SPEED = 60;
 
-    public static final ProjectileSpec DEFAULTS = new ProjectileSpec(80, 9.8, 0.99, 0.1, 128, 600, "crit", Look.NONE,
+    public static final ProjectileSpec DEFAULTS = new ProjectileSpec(80, 9.8, 0.99, 0.1, 128, 600, Tracer.NAME, Look.NONE,
             "iron_nugget");
 
     /** How a simulated bullet looks in flight. */
@@ -89,6 +91,10 @@ public record ProjectileSpec(double speed, double gravity, double drag, double s
         double range = in.number(p + "range", d.range, 1, 512);
         int maxTicks = in.integer(p + "max-ticks", d.maxTicks, 1, 20 * 60);
         String trail = in.string(p + "trail", d.trail).trim();
+        if (trail.toLowerCase(Locale.ROOT).startsWith(Tracer.NAME) && Tracer.color(trail) < 0) {
+            in.warn(p + "trail", trail, "must be tracer or tracer #RRGGBB; using tracer");
+            trail = Tracer.NAME;
+        }
         String lookText = in.string(p + "look", "none");
         Look look = Look.parse(lookText);
         if (look == null) {

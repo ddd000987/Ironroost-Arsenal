@@ -52,7 +52,7 @@ class ShootModeTest {
         assertEquals(FireMode.SEMI, pistol.shoot().mode());
         assertEquals(6, pistol.shoot().fire().delayTicks());
         assertEquals(java.util.List.of(FireMode.AUTO, FireMode.BURST), smg.shoot().modes());
-        assertEquals(15, smg.shoot().fire().shotsPerSecond());
+        assertEquals(14, smg.shoot().fire().shotsPerSecond());
         assertTrue(rifle.shoot().fire().projectile().hitscan(), "80 blocks a second hits at once");
         assertEquals(7.0, rifle.part(tw.sunlittown.ironroost.gun.damage.DamageSpec.class).base(), 1e-9);
         assertEquals("Auto Weapon", tw.sunlittown.turrets.config.Lang.plain(s.w.guns().name(rifle)),

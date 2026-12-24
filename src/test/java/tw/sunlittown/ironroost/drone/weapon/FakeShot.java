@@ -70,6 +70,8 @@ final class FakeShot implements DroneShot {
     final Mocks.TestPlayer pilot = new Mocks.TestPlayer("Pilot", UUID.randomUUID());
     Location muzzle = new Location(Mocks.WORLD, 0, 65, 0);
     final List<LivingEntity> targets = new ArrayList<>();
+    final List<LivingEntity> held = new ArrayList<>();
+    String particle = "";
     final List<LivingEntity> world = new ArrayList<>();
     final Set<LivingEntity> friends = new HashSet<>();
     final Set<LivingEntity> hidden = new HashSet<>();
@@ -133,6 +135,8 @@ final class FakeShot implements DroneShot {
     public StatValues values() { return new StatValues(range, damage, damage, 0, 20, 1, accuracy, extra); }
     public Location muzzle() { return muzzle.clone(); }
     public List<LivingEntity> targets() { return targets; }
+    public List<LivingEntity> held() { return held; }
+    public String particle() { return particle; }
     private final RandomGenerator random = new SplittableRandom(1);
     public RandomGenerator random() { return random; }
 
@@ -187,6 +191,11 @@ final class FakeShot implements DroneShot {
 
     public boolean current() { return current; }
     public void shootEffect() { shootEffects++; }
+    /** What a beam was heard doing: "hum <piece>", "chime" and "stop". */
+    public final List<String> heard = new ArrayList<>();
+    public void humEffect(int piece) { heard.add("hum " + piece); }
+    public void struckEffect(LivingEntity target) { heard.add("chime"); }
+    public void stoppedEffect() { heard.add("stop"); }
     public void beam(LivingEntity target, boolean hit) { beams++; }
     public String damageType() { return "minecraft:player_explosion"; }
     public Visuals visuals() { return visuals; }

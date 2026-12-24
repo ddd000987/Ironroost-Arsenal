@@ -13,7 +13,7 @@ Build chunky silhouettes with dark iron #333B44, worn edges #929FA7 and one acce
 | Homing missile | Head, smoke trail, separate lock warning | Four cells with sensor, amber #FFAE48 |
 | Laser | Straight line | Single lens in red #F35E56 |
 | Healing | Golden apple or head, pulses converging on recipient | White casing with green cross #67DA92 |
-| Slowness | Blue ice, low spreading frost | Split crystal jaws, ice #9CDEFF |
+| Freeze | Blue ice, burst of snow with a ring as wide as it reaches | Split crystal jaws, ice #9CDEFF |
 | Shield | Head, sparse boundary ring | Hexagonal frame, blue #5598FF |
 
 Use one coherent body first. Preserve the turret block and existing drone helmet fallback. Prototype custom model data on a normal base item and check ordinary items of the same material. A shared entity must render safely to every observer regardless of its owner's pack status. Reject missing textures, detached vanilla items and helpers visible as clutter. Keep the aim pivot stable. Check head skin availability with an empty client cache.

@@ -22,12 +22,13 @@ public enum InventoryArt {
     CRATE("ammo/ammo-crate", "green_bundle"),
     RAPID("turret/rapid", "chiseled_tuff_bricks"),
     MACHINE("turret/machine_gun", "chiseled_deepslate"),
+    ANTI_AIR("turret/anti_air", "chiseled_nether_bricks"),
     HEALING("turret/healing", "sea_lantern"),
-    ICE("turret/slowness", "packed_ice"),
+    ICE("turret/freeze", "packed_ice"),
     SIEGE("turret/siege", "chiseled_polished_blackstone"),
     CONTROLLER("controller", "golden_axe");
 
-    /** The bundled drone types: the pack has a model for each, shown on a plain player head. */
+    /** The bundled drone types: the pack has a model for each, whole and {@code _broken}, shown on a plain player head. */
     private static final Set<String> DRONES = Set.of("drone/faf_missile", "drone/healing", "drone/laser",
             "drone/machine_gun", "drone/mortar", "drone/shield_generator");
 
@@ -76,7 +77,7 @@ public enum InventoryArt {
                 return look(meta, mode, art.path(), art.material, material);
             }
         }
-        return DRONES.contains(id) && material == Material.PLAYER_HEAD && look(meta, mode, id, "player_head", material);
+        return DRONES.contains(id.endsWith("_broken") ? id.substring(0, id.length() - "_broken".length()) : id) && material == Material.PLAYER_HEAD && look(meta, mode, id, "player_head", material);
     }
 
     private static boolean look(ItemMeta meta, ModelMode mode, String path, String base, Material material) {

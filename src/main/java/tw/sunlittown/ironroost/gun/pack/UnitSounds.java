@@ -20,16 +20,18 @@ public final class UnitSounds {
             Map.entry("laser", "minecraft:entity.illusioner.cast_spell"),
             Map.entry("machine_gun", "minecraft:entity.zombie.attack_iron_door"),
             Map.entry("mortar", "minecraft:entity.dragon_fireball.explode"),
-            Map.entry("shield_generator", "minecraft:entity.illusioner.cast_spell"),
+            Map.entry("shield_generator", "minecraft:block.beacon.power_select"),
             Map.entry("siege", "minecraft:entity.dragon_fireball.explode"),
-            Map.entry("slowness", "minecraft:entity.witch.throw")
+            Map.entry("freeze", "minecraft:entity.witch.throw"),
+            Map.entry("anti_air", "minecraft:entity.zombie.attack_iron_door"),
+            Map.entry("anti_air_missile", "minecraft:entity.wither.shoot")
     );
 
     /** Bundled default {@code effects.hit-sound} for built-in weapons with an audible beam/impact hit sound. */
     public static final Map<String, String> BUNDLED_HIT = Map.of(
             "healing", "minecraft:entity.illusioner.prepare_mirror",
             "laser", "minecraft:entity.illusioner.cast_spell",
-            "slowness", "minecraft:entity.illusioner.prepare_blindness"
+            "freeze", "minecraft:entity.ice_ball.break"
     );
 
     /** Bundled default {@code <behavior>.blast.sound} for built-in explosive weapons. */
@@ -37,8 +39,56 @@ public final class UnitSounds {
             "faf_missile", "minecraft:entity.dragon_fireball.explode",
             "mortar", "minecraft:entity.dragon_fireball.explode",
             "rapid", "minecraft:entity.dragon_fireball.explode",
+            "anti_air_missile", "minecraft:entity.dragon_fireball.explode",
             "siege", "minecraft:entity.dragon_fireball.explode"
     );
+
+    /** Weapons that sound like another one in the pack. */
+    private static final Map<String, String> SOUNDS_LIKE = Map.of("anti_air_missile", "faf_missile");
+
+    /**
+     * The anti-air gun fires too fast to hear its shots: each one plays the next piece of one long growl, which starts low
+     * and rises ({@link #GROWL_START} pieces, one a tick), then goes on in {@link #GROWL_LOOP} pieces over and over.
+     * {@code build-support/gun-assets/sounds.py} puts them into the pack.
+     */
+    private static final int GROWL_START = 5;
+    private static final int GROWL_LOOP = 12;
+    /** The clips leave room for each other, so they are played louder than a single shot. */
+    private static final float GROWL_VOLUME = 2.2f;
+
+    /** The hum of a healing beam comes in this many pieces, played over and over, one every {@link #HUM_TICKS}. */
+    public static final int HUM_PIECES = 4;
+    public static final int HUM_TICKS = 20;
+
+    /** As {@link #shootCue(String, TurretType.Effects)}, for a gun that has been firing for this many ticks. */
+    public static PackSoundRouter.Cue shootCue(String weaponId, TurretType.Effects e, int firingFor) {
+        PackSoundRouter.Cue cue = shootCue(weaponId, e);
+        if (cue == null || firingFor < 0 || !cue.name().equals("ironroost:unit.anti_air.shoot")) {
+            return cue;
+        }
+        int piece = firingFor < GROWL_START ? firingFor : GROWL_START + (firingFor - GROWL_START) % GROWL_LOOP;
+        return new PackSoundRouter.Cue(cue.name() + "." + (piece + 1), cue.volume() * GROWL_VOLUME, cue.pitch());
+    }
+
+    /**
+     * A piece (from 0) of what the pack plays all the time while a beam is on, or null for a weapon without it. It takes the
+     * place of the hit sound, so it is as loud, and gone when the weapon has another hit sound or none.
+     */
+    public static PackSoundRouter.Cue humCue(String weaponId, TurretType.Effects e, int piece) {
+        PackSoundRouter.Cue cue = hitCue(weaponId, e);
+        return cue == null || !cue.name().equals("ironroost:unit.healing.hit") ? null
+                : new PackSoundRouter.Cue("ironroost:unit.healing.loop." + (piece % HUM_PIECES + 1), cue.volume(), cue.pitch());
+    }
+
+    /** The echo a gun or beam leaves when it stops, or null for one that has none. */
+    public static PackSoundRouter.Cue stopCue(String weaponId, TurretType.Effects e) {
+        if (humCue(weaponId, e, 0) != null) {
+            return new PackSoundRouter.Cue("ironroost:unit.healing.stop", e.shootVolume(), 1.0f);
+        }
+        PackSoundRouter.Cue cue = shootCue(weaponId, e);
+        return cue == null || !cue.name().equals("ironroost:unit.anti_air.shoot") ? null
+                : new PackSoundRouter.Cue(cue.name() + ".stop", cue.volume() * GROWL_VOLUME, cue.pitch());
+    }
 
     private UnitSounds() {
     }
@@ -56,7 +106,7 @@ public final class UnitSounds {
         if (expected == null || !expected.equals(normalize(e.shootSound()))) {
             return null;
         }
-        return new PackSoundRouter.Cue("ironroost:unit." + id + ".shoot", e.shootVolume(), 1.0f);
+        return new PackSoundRouter.Cue("ironroost:unit." + SOUNDS_LIKE.getOrDefault(id, id) + ".shoot", e.shootVolume(), 1.0f);
     }
 
     /**
@@ -96,7 +146,7 @@ public final class UnitSounds {
         if (expected == null || !expected.equals(normalize(sound))) {
             return null;
         }
-        return new PackSoundRouter.Cue("ironroost:unit." + id + ".hit", volume, 1.0f);
+        return new PackSoundRouter.Cue("ironroost:unit." + SOUNDS_LIKE.getOrDefault(id, id) + ".hit", volume, 1.0f);
     }
 
     /** Normalises a sound key to lowercase with explicit {@code minecraft:} namespace when omitted. */

@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import tw.sunlittown.ironroost.api.event.DroneBuyEvent;
 import tw.sunlittown.ironroost.api.event.UnitUpgradeEvent;
+import tw.sunlittown.ironroost.weapon.UpgradeTrack;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.money.MoneyConfig;
 import tw.sunlittown.turrets.money.RepairRules;
@@ -107,9 +108,8 @@ final class DroneTrade {
         if (!p.hasPermission(DronesCore.PERM_USE) || !mayBuy(p, type)) {
             return DronesCore.Answer.no("shop.no-permission", "type", core.typeName(type));
         }
-        Drone d = s.drone(type.id());
-        if (d != null && d.unlocked()) {
-            return DronesCore.Answer.no("shop.owned", "type", core.typeName(type));
+        if (LooseDrones.has(s, type) && core.platform().inventories().emptySlots(p) == 0) { // it would be an item
+            return DronesCore.Answer.no("inventory-full");
         }
         String why = denial(p, prices.shop());
         if (why != null) {
@@ -131,6 +131,9 @@ final class DroneTrade {
         if (no != null) {
             return no;
         }
+        if (core.loose().busy(p)) {
+            return DronesCore.Answer.no("loose.wait");
+        }
         if (core.platform().callEvent(new DroneBuyEvent(p, type.id())).isCancelled()) {
             return DronesCore.Answer.no("shop.cancelled", "type", core.typeName(type));
         }
@@ -138,20 +141,31 @@ final class DroneTrade {
         if (!pay(p, price)) {
             return DronesCore.Answer.no("shop.cant-afford", "type", core.typeName(type), "price", line(p, price));
         }
-        settle(p, price);
-        core.grant(s, p.getUniqueId(), p.getName(), type);
-        return DronesCore.Answer.ok("shop.bought", "type", core.typeName(type));
+        if (!LooseDrones.has(s, type)) {
+            settle(p, price);
+            core.grant(s, p.getUniqueId(), p.getName(), type);
+            return DronesCore.Answer.ok("shop.bought", "type", core.typeName(type));
+        }
+        core.loose().make(p, type, 1, made -> {
+            if (made) {
+                settle(p, price);
+            } else {
+                refund(p, price);
+            }
+            core.tell(p, made ? DronesCore.Answer.ok("shop.bought-item", "type", core.typeName(type)) : DronesCore.Answer.no("storage-busy"));
+        });
+        return DronesCore.Answer.ok("none");
     }
 
     // ------------------------------------------------------------------ upgrading
 
-    /** The highest level of a type for this player's group. */
-    int maxLevel(PlayerDrones s, DroneType type) {
-        return type.def().maxLevel(s.group());
+    /** What an upgrade is called. */
+    net.kyori.adventure.text.Component upgradeName(UpgradeTrack track) {
+        return core.lang().get("drone.upgrade-names." + track.id());
     }
 
-    /** Why the drone can't go up a level now, or null. */
-    DronesCore.Answer upgradeDenial(Player p, PlayerDrones s, Drone d) {
+    /** Why this upgrade of the drone can't go up a level now, or null. */
+    DronesCore.Answer upgradeDenial(Player p, PlayerDrones s, Drone d, UpgradeTrack track) {
         DroneType type = core.type(d.typeId());
         if (type == null) {
             return DronesCore.Answer.no("unknown-type", "type", d.typeId());
@@ -159,28 +173,30 @@ final class DroneTrade {
         if (!d.unlocked()) {
             return DronesCore.Answer.no("locked", "type", core.typeName(type));
         }
-        int max = maxLevel(s, type);
-        if (d.level() >= max) {
-            return DronesCore.Answer.no("upgrade.max-level", "type", core.typeName(type), "level", d.level());
+        int level = core.level(s, d, track), max = type.def().upgrades(s.group()).max(track);
+        if (level >= max) {
+            return DronesCore.Answer.no("upgrade.max-level", "type", core.typeName(type), "what", upgradeName(track), "level", level);
         }
         if (!p.hasPermission(PERM_UPGRADE)) {
             return DronesCore.Answer.no("upgrade.no-permission", "type", core.typeName(type));
         }
-        DronePrices.LevelPrice next = core.prices(type).level(s.group(), d.level() + 1);
+        DronePrices.LevelPrice next = core.prices(type).level(s.group(), track, level + 1);
         if (!next.permission().isEmpty() && !p.hasPermission(next.permission())) {
-            return DronesCore.Answer.no("upgrade.level-permission", "type", core.typeName(type), "level", d.level() + 1);
+            return DronesCore.Answer.no("upgrade.level-permission", "type", core.typeName(type), "what", upgradeName(track),
+                    "level", level + 1);
         }
         if (!p.hasPermission(PERM_UPGRADE_FREE)) {
             String why = denial(p, next.cost());
             if (why != null) {
-                return DronesCore.Answer.no("upgrade." + why, "type", core.typeName(type), "level", d.level() + 1,
+                return DronesCore.Answer.no("upgrade." + why, "type", core.typeName(type), "what", upgradeName(track), "level", level + 1,
                         "price", line(p, next.cost()));
             }
         }
         return null;
     }
 
-    DronesCore.Answer upgrade(Player p, String typeId) {
+    /** {@code track} null: the only thing the type can upgrade; it has to be named if there are more. */
+    DronesCore.Answer upgrade(Player p, String typeId, UpgradeTrack track) {
         PlayerDrones s = core.player(p.getUniqueId());
         if (s == null || !s.ready()) {
             return DronesCore.Answer.no("syncing");
@@ -189,23 +205,34 @@ final class DroneTrade {
         if (d == null) {
             return DronesCore.Answer.no("locked", "type", String.valueOf(typeId == null ? s.lastType() : typeId));
         }
-        DronesCore.Answer no = upgradeDenial(p, s, d);
+        DroneType type = core.type(d.typeId());
+        if (type != null) {
+            var tracks = type.def().upgrades(s.group()).tracks();
+            if (track == null && tracks.size() == 1) {
+                track = tracks.iterator().next();
+            }
+            if (track == null || !tracks.contains(track)) {
+                return DronesCore.Answer.no("upgrade.which", "type", core.typeName(type), "list",
+                        String.join(", ", tracks.stream().map(UpgradeTrack::id).toList()));
+            }
+        }
+        DronesCore.Answer no = upgradeDenial(p, s, d, track);
         if (no != null) {
             return no;
         }
-        DroneType type = core.type(d.typeId());
-        int to = d.level() + 1;
-        if (core.platform().callEvent(new UnitUpgradeEvent(p, core.view(s, d), to)).isCancelled()) {
+        int to = core.level(s, d, track) + 1;
+        if (core.platform().callEvent(new UnitUpgradeEvent(p, core.view(s, d), to, track.id())).isCancelled()) {
             return DronesCore.Answer.no("upgrade.cancelled", "type", core.typeName(type));
         }
-        List<Cost> price = p.hasPermission(PERM_UPGRADE_FREE) ? List.of() : core.prices(type).level(s.group(), to).cost();
+        List<Cost> price = p.hasPermission(PERM_UPGRADE_FREE) ? List.of() : core.prices(type).level(s.group(), track, to).cost();
         if (!pay(p, price)) {
-            return DronesCore.Answer.no("upgrade.cant-afford", "type", core.typeName(type), "level", to, "price", line(p, price));
+            return DronesCore.Answer.no("upgrade.cant-afford", "type", core.typeName(type), "what", upgradeName(track), "level", to,
+                    "price", line(p, price));
         }
         settle(p, price);
-        d.setLevel(to);
-        core.levelChanged(s, d);
-        return DronesCore.Answer.ok("upgrade.done", "type", core.typeName(type), "level", to, "max", maxLevel(s, type));
+        core.setLevel(s, d, track, to);
+        return DronesCore.Answer.ok("upgrade.done", "type", core.typeName(type), "what", upgradeName(track), "level", to,
+                "max", type.def().upgrades(s.group()).max(track));
     }
 
     // ------------------------------------------------------------------ repairing

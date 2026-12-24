@@ -14,7 +14,7 @@ Read the [design and test guide](visual-guidelines.md) before implementing a sli
 | P06 | Hit, headshot and kill feedback | Avoid stacked confirmations for one hit |
 | P07 | Turret item mapping and base dimensions | Prototype burst head with a working crossbow fallback |
 | P08 | Burst and siege heads | Match muzzle to tracer at three elevations |
-| P09 | Healing and slowness heads | Distinguish aid from control without sound |
+| P09 | Healing and freeze heads | Distinguish aid from control without sound |
 | P10 | Turret motion and damage | Check tracking, rest pose and cleanup on removal |
 | P11 | Drone model mapping and flight pivot | Preserve head skin and gameplay hitbox |
 | P12 | Machine gun and rocket drones | Distinguish barrel from launch pods at range |

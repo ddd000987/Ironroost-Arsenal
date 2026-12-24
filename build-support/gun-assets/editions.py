@@ -8,20 +8,23 @@ import json
 import math
 from itertools import product
 import random
-from synthesis import soundbank
 from pulse import pulse_sheet
+import barrier
+import flash
+import anti_air
 
 RES = Path(__file__).resolve().parents[2] / "src/main/resources"
 GUNS = "pistol revolver smg rifle shotgun lmg marksman-rifle sniper rocket-launcher".split()
 TOOLS = "grenade cluster-grenade flashbang airstrike stim".split()
-TOWERS = "rapid machine_gun siege healing slowness".split()
+ORIGINAL_TOWERS = "rapid machine_gun siege healing freeze".split()
+TOWERS = ORIGINAL_TOWERS + ["anti_air"]
 DRONES = "machine_gun laser healing faf_missile mortar shield_generator".split()
 PROJECTILES = "rapid siege mortar missile rocket airstrike".split()
-SHOTS = "casing_rifle casing_light casing_heavy bullet".split()
+SHOTS = "casing_rifle casing_light casing_heavy".split()
 AMMO = "pistol-round rifle-round shotgun-shell light-shell heavy-shell rocket energy-cell infinite-box ammo-bag ammo-crate".split()
 ACCENTS = dict(zip(GUNS + TOOLS, "3dfaff ff764b 77ff94 35d7ff f76aff ffbc42 4affce b882ff ff547d ff683d ffb93a ffef88 ff4674 5affaf".split()))
 ACCENTS.update(zip(AMMO, "3dfaff 35adff f76aff ffba3d ff6339 ff547d 62ffbb c175ff 45ffd0 ffd23d".split()))
-ACCENTS.update(zip(TOWERS + DRONES, "ffb33b ff7044 ff414e 4cffaf 52a4ff ff7044 00f6fb 4cffaf ffad32 e678ff 5c99ff".split()))
+ACCENTS.update(zip(TOWERS + DRONES, "ffb33b ff7044 ff414e 4cffaf 52a4ff ff7a2e ff7044 00f6fb 4cffaf ffad32 e678ff 5c99ff".split()))
 ACCENTS.update(missile="ff7a2e", casing="ffb14a")
 DARK, RUBBER, STEEL, EDGE, BODY, PLATE, TRIM, LIGHT, SIGNAL, WHITE, RED, BRASS, SCREEN, GLOW, VENT, BOLT = range(16)
 CREDIT = "Original Ironroost-Arsenal artwork / see CREDITS.md"
@@ -41,24 +44,51 @@ def rgb(s):
     return tuple(bytes.fromhex(s))
 
 
+# Spare drone swatches for the damaged lid, charred frame and exposed wiring.
+BURNT_LID, CHAR, WIRE = TRIM, LIGHT, SCREEN
+
+
+def scorched(clean, name):
+    """Keep factory paint everywhere except the strike and replace lit glass with tinted lenses."""
+    im = clean.copy()
+    accent = rgb(ACCENTS[name])
+    for y in range(8):
+        for x in range(8):
+            def put(k, color):
+                im.putpixel((8*(k%4)+x, 8*(k//4)+y), tuple(map(int, color)))
+            for k in (SIGNAL, GLOW):
+                shade = (.36, .54, .68, .55, .51, .48, .42, .29)[y]
+                put(k, [17+c*shade for c in accent])
+            base = clean.getpixel((8+x, 8+y))
+            distance = math.hypot(x-7, y-1) + (.4,-.3,0)[(x+2*y)%3]
+            fade = min(1, max(0, (distance-1)/5))
+            put(BURNT_LID, [c*fade+b*(1-fade) for c,b in zip(base,(39,29,28))])
+            put(CHAR, [(c+base[0]*.08) for c in ((64,48,40) if y in (1,5) else (27,24,26))])
+            put(WIRE, (214,100,45) if y<4 else (146,54,23))
+    return im
+
+
 def atlas(item, size):
+    if item.endswith("_broken"):
+        name = item.removesuffix("_broken")
+        return scorched(atlas(name, size), name)
     accent = ACCENTS.get(item, "38ffed")
     paint = ["605f48 908965", "735944 b08d63", "44554b 79836a", "4b5961 84949a"]
     # The carriers and the missile pick their own cloth and paint and leave everybody else's place in the list alone.
-    scheme = {"ammo-bag": 1, "ammo-crate": 0, "missile": 3, "casing": 0}.get(item)
+    scheme = {"anti_air": 3, "ammo-bag": 1, "ammo-crate": 0, "missile": 3, "casing": 0}.get(item)
     if scheme is None:
-        scheme = (GUNS + TOOLS + TOWERS + DRONES + AMMO[:8] + ["controller"]).index(item) % 4
+        scheme = (GUNS + TOOLS + ORIGINAL_TOWERS + DRONES + AMMO[:8] + ["controller"]).index(item) % 4
     finishes = {"smg": "34515a 689499", "rifle": "414f44 899575",
                 "sniper": "445568 99afbd", "marksman-rifle": "62583e b59a63",
                 "healing": "c1d3cb f1faf4", "siege": "703e30 a46043",
                 "laser": "385266 6894aa", "mortar": "4c4761 9189a9",
-                "shield_generator": "2f4866 547ea5", "slowness": "436380 9bc4db"}
+                "shield_generator": "2f4866 547ea5", "freeze": "436380 9bc4db"}
     colors = ("141c25 293039 596771 a8bdca " + finishes.get(item,paint[scheme]) + " 373e42 d9e3de").split()
     if item in GUNS or item == "controller":
         accent = "ffa339"
     colors += [accent] + "ebf9ff d33b32 e9af55 083145".split() + [accent, "192231", "a0a9ad"]
     im = Image.new("RGB", (size, size))
-    rng = random.Random(item)
+    rng = random.Random({"freeze": "slowness"}.get(item, item))  # its texture was drawn under its first name
     step = size // 4
     for k, color in enumerate(colors):
         for y in range(step):
@@ -184,7 +214,7 @@ class Mesh:
         scale=round(14.45/max(b-a for a,b in bounds),4)
         pose.update(scale=[scale]*3,translation=[round(-(a+b)*scale/2,4) for a,b in bounds]+[0])
 
-    def save(self, group, name, display, sheet=None, rotor=False):
+    def save(self, group, name, display, sheet=None, rotor=False, item=True):
         self.fit(display["gui"])
         ns = "ironroost_gear" if group in ("kit","ammo") else "ironroost"
         path = ("turret/" if group=="kit" and name!="controller" else "" if group=="kit" else group+"/")
@@ -199,7 +229,7 @@ class Mesh:
         base = root/"assets"/ns
         write(base/("models/item/"+path+name+".json"),dict(credit=CREDIT,textures=textures,display=display,elements=self.parts))
         png(base/("textures/item/"+path+sheet+".png"),atlas(sheet,256 if path=="turret/" else 32))
-        if group in ("kit","ammo","drone"):
+        if item and group in ("kit","ammo","drone"):
             key = ("" if group=="drone" else "gear/")+path+name
             write(root/("assets/ironroost/items/"+key+".json"),dict(model=model_ref(ns+":item/"+path+name)))
 
@@ -208,7 +238,10 @@ def hand_pose(size, state="", tool=False, name=None):
     first = {"aim":((0,0,0),(-8.96,4.8,-1)), "raised":((0,0,0),(-1,2.2,-1.8)),
              "empty":((10,0,2),(-1,2,-1)), "reload":((8,28,32),(-2,2,-1)),
              "sprint":((16,40,-12),(-1,1,-2))}.get(state, ((0,0,0),(-1,2.2,-1.8)))
-    third = {"aim":76,"raised":0,"sprint":48,"reload":95,"empty":57}.get(state,68)
+    # The game holds the guns' base item, a spear, with the arm .8 radians short of level and .1 inwards
+    # (SpearAnimations.thirdPersonHandUse, 26.4.1); undoing both points the barrel ahead.
+    level, turn = round(math.degrees(.8),2), -round(math.degrees(.1),2)
+    third = (68,0,0) if tool else (round(level+{"sprint":-20,"reload":27,"empty":-11}.get(state,0),2),turn,0)
     if state=="aim":
         height={"sniper":5.15,"marksman-rifle":4.70,"pistol":3.2,"revolver":3.68,
                 "shotgun":3.3,"rocket-launcher":4.15}.get(name,3.79)
@@ -218,7 +251,7 @@ def hand_pose(size, state="", tool=False, name=None):
                  fixed=transform((0,90,0),scale=size),ground=transform(at=(0,2,0),scale=.4))
     for hand in ("righthand","lefthand"):
         views["firstperson_"+hand]=transform(*first,.68 if not tool else .58)
-        views["thirdperson_"+hand]=transform((third,0,0),(0,2.8,-.7),.54)
+        views["thirdperson_"+hand]=transform(third,(0,2.8,-.7),.54)
     if state=="raised":
         # Counter the outstretched arm's yaw in the two-handed pose.
         for hand in ("righthand","lefthand"):
@@ -595,6 +628,16 @@ def tower(m,n,part):
                 b(0,y,s*11.82,4.4,.97,.95,VENT)
                 b(s*11.82,y,0,.95,.97,4.4,VENT)
         return
+    if TOWERS[n]=="anti_air":
+        palette = (RUBBER, STEEL, EDGE, LIGHT, BODY, RED, SIGNAL, DARK)
+        if part.startswith("missile_"):
+            palette = (DARK, STEEL, EDGE, PLATE, BODY, RED, SIGNAL, DARK)
+        elif part=="radar":
+            palette = (DARK, STEEL, EDGE, BODY, LIGHT, RED, WHITE, DARK)
+        def box(mat,x,y,z,w,h,d,*turn):
+            m.box(x,y,z,w,h,d,mat,*turn)
+        anti_air.build(part,box,palette)
+        return
     if part=="base":
         b(0,-7.4,0,14.5,4.1,14.5,RUBBER)
         b(0,-6.8,0,13.8,2.34,13.8,STEEL,"y",45)
@@ -737,18 +780,12 @@ def projectile(m,n):
 
 
 def shot(m,n):
-    """Empty cases (rifle round, light and heavy shell), mouth up, and the machine guns' bullet, nose up."""
+    """Empty cases (rifle round, light and heavy shell), mouth up."""
     b=m.box
     def rod(y,w,h,k):
         b(0,y,0,w,h,w*.72,k)
         b(0,y,0,w*.72,h*.99,w,k)
         b(0,y,0,w*.76,h*.98,w*.76,k,"y",45)
-    if n==3:
-        rod(-4.4,1.7,3.2,GLOW)
-        rod(-.6,2.9,5,BRASS)
-        rod(2.6,2.2,1.6,BRASS)
-        rod(4,1.3,1.4,BRASS)
-        return
     w,h=[(4,7.4),(5.2,7.2),(6.6,9)][n]
     low=-5 if n==0 else -h/2
     rod(low-.95,w+.7,1,BRASS)
@@ -765,38 +802,146 @@ def shot(m,n):
     b(0,top,0,w*.7,.2,w*.7,DARK)
 
 
-def drone(m,n):
-    b=m.box
+DRONE_GUN=-3.5 # height of the middle of the machine-gun drone's rotor: BukkitDroneBodies.Front.GUN
+
+
+def drone_gun(m,y):
+    """Boxes of the machine-gun drone's gun, whose middle is at height y: drawn large, and shrunk towards the nose."""
+    k=.68
+    def b(x,h,z,w,t,l,*paint):
+        m.box(x*k,y+h*k,-4.4+(z+4.4)*k,w*k,t*k,l*k,*paint)
+    return b
+
+
+def drone_rotor(m,y=0):
+    """Six barrels the plugin turns about the middle of the model while the drone fires."""
+    b=drone_gun(m,y)
+    b(0,0,-7,1.1,1.1,5.6,DARK)
+    for j in range(6):
+        a=j*math.pi/3
+        x,h=1.24*math.cos(a),1.24*math.sin(a)
+        b(x,h,-7.5,.86,.86,6.4,STEEL)
+        b(x,h,-10.72,.52,.52,.12,DARK)
+    for z,l,color in ((-5.3,.9,RUBBER),(-7.6,.6,BRASS),(-9.9,.9,RUBBER)):
+        for k,angle in enumerate((0,45)):
+            b(0,0,z,3.36-k*.1,3.36-k*.1,l-k*.06,color,"z",angle)
+
+
+def drone(m,n,gun=True,broken=False):
+    """The plugin supplies the wreck's tilt. All damage is local to the part that failed."""
+    def b(x,y,z,w,h,l,color,axis=None,angle=0,skin="skin"):
+        m.box(x,y,z,w,h,l,color,axis,angle,"skin" if broken else skin)
     b(0,.2,0,7.1,4.8,9,WHITE if n==2 else STEEL)
     b(0,2.24,0,7.6,2.1,7.6,PLATE)
+    if broken:
+        # The impact is on the upper front corner, not repeated on all six faces.
+        lid = m.parts[-1]["faces"]
+        lid["up"]["uv"] = [8,4,12,8]
+        lid["north"]["uv"] = [12,4,8,5]
     b(0,.48,-4.5,5.8,2.8,1.39,RUBBER)
     b(0,.5,-5.36,3.6,1.13,.56,SIGNAL,skin="pulse")
     for s in (-1,1):
         b(3.66*s,.24,1,.6,2.7,4,VENT)
         for k in (-1,1):
-            b(s*5.31,1.37,k*3.6,7,1.23,1.85,BODY,"y",-s*k*22.5)
+            hit = broken and (s,k)==(1,-1)
+            if hit and n==4:
+                # The heavy side casing dragged its motor down with it.
+                b(5.32,1.31,-3.6,5.65,1.23,1.85,CHAR,"y",22.5)
+                b(8.07,.41,-4.86,3.5,1.09,1.65,BODY,"z",-45)
+                b(9.47,-.88,-5,2.6,2.45,2.6,STEEL,"z",-45)
+                b(10.53,.21,-5,2.35,.65,2.35,SIGNAL,"z",-45)
+                b(10.98,.65,-5,1.31,.61,1.31,EDGE,"z",-45)
+                continue
+            if hit and n==0:
+                # Sheared boom with a pair of exposed leads.
+                b(4.64,1.3,-3.3,3.35,1.23,1.85,CHAR,"y",22.5)
+                b(6.22,1.34,-4,.44,1.28,1.91,EDGE,"y",22.5)
+                b(7.1,.61,-4.35,2.42,.37,.37,WIRE,"z",-45)
+                b(6.66,.13,-3.58,.39,2.53,.39,RUBBER,"z",22.5)
+                b(7.23,-1.09,-3.58,.29,.53,.29,BRASS,"z",22.5)
+                continue
+            b(s*5.31,1.37,k*3.6,7,1.23,1.85,CHAR if hit else BODY,"y",-s*k*22.5)
+            if broken:
+                b(s*8,1.74,k*5,2.6,2.45,2.6,CHAR if hit else STEEL)
+                b(s*8,3.1,k*5,2.35,.65,2.35,RUBBER if hit else SIGNAL)
+                if hit and n==2:
+                    b(6.4,3.67,-5,3.9,.34,1.05,DARK)
+                    b(9.42,2.51,-5,3.7,.34,1.05,DARK,"z",-45)
+                    b(10.73,1.2,-5,.56,.36,1.06,BRASS,"z",-45)
+                elif hit and n==1:
+                    b(9.21,4.14,-5,3.41,.33,1.05,DARK,"z",22.5)
+                elif not hit:
+                    b(s*8,3.67,k*5,7.4,.3,1.05,DARK,"y",22.5*s*k)
+                b(s*8,3.87,k*5,1.3,.41,1.3,EDGE)
+                continue
             b(s*8,1.74,k*5,2.6,2.45,2.6,STEEL)
             b(s*8,3.1,k*5,2.35,.65,2.35,SIGNAL)
             b(s*8,3.67,k*5,8,.26,8,0,skin="rotor")
             b(s*8,3.87,k*5,1.3,.41,1.3,EDGE)
-        if n not in (0,5):
+        if broken and s==1:
+            if n==0:
+                b(3.16,-2.42,-1.66,.73,1.39,.86,CHAR,"z",45)
+                b(3.67,-2.94,-1.66,.58,.32,.69,EDGE,"z",45)
+                b(3.15,-2.72,2.26,.72,1.98,.86,CHAR,"z",22.5)
+                b(3.54,-3.65,2.26,.54,.37,.72,EDGE,"z",22.5)
+            elif n==1:
+                b(2.99,-2.52,0,.63,1.68,1,CHAR,"z",45)
+                b(3.61,-3.14,0,.49,.32,.83,EDGE,"z",45)
+            elif n==3:
+                b(2.72,-2.67,0,.63,1.92,1,CHAR,"z",-22.5)
+                b(2.34,-3.58,0,.51,.36,.78,EDGE,"z",-22.5)
+                b(2.32,-3.83,.63,.64,.5,2.14,STEEL,"x",22.5)
+            elif n==4:
+                b(3.68,-3.48,0,.65,2.25,1,CHAR,"z",45)
+                b(4.5,-4.3,0,.53,.35,.81,EDGE,"z",45)
+            elif n==5:
+                b(2.75,-2.62,.45,.63,1.76,1,CHAR,"x",-45)
+                b(2.75,-3.27,1.1,.48,.34,.84,EDGE,"x",-45)
+        elif n==0:
+            # Splay the twin legs past the belt and turn up the runner tips.
+            for z in (-1.66,2.26):
+                b(3.21*s,-3.49,z,.72,3.7,.86,EDGE,"z",s*22.5)
+            b(3.88*s,-5.15,.56,.76,.62,5.6,STEEL)
+            b(3.88*s,-4.86,-2.68,.72,.58,1.33,STEEL,"x",22.5)
+        else:
             b(2.9*s,-3,0,.63,3.6,1,EDGE,"z",s*22.5)
             b(3.53*s,-4.53,0,.68,.58,6,STEEL)
         b(s*2.56,.77,4.6,1.6,.78,.56,SIGNAL)
         if n==0:
             b(s*2.83,2.41,4.67,.71,3.8,3.57,BODY,"x",22.5)
             b(s*2.83,4.04,5.53,.8,.62,2.72,SIGNAL,"x",22.5)
-            b(s*2,-1.96,-6.6,2,2,.82,BRASS)
         elif n==1:
+            if broken and s==1:
+                b(3.71,2.22,-2.68,2.3,.98,2.01,CHAR,"z",22.5)
+                continue
             b(s*3.58,2.84,-2.68,.94,4.23,2.01,PLATE,"z",-22.5*s)
             b(s*4.33,4.71,-2.68,1.12,.87,2.13,GLOW,"z",-22.5*s)
         elif n==2:
+            if broken and s==1:
+                b(4.55,-.59,0,2.04,3.19,6.2,CHAR)
+                for z in (-1.8,0,1.8):
+                    b(5.61,-.55,z,.39,2.52,.61,BRASS)
+                b(6.87,-.63,0,3.45,.46,5.9,WHITE,"z",-45)
+                b(6.98,-.69,0,3.54,.57,1.55,SIGNAL,"z",-45)
+                b(6.04,-2.04,-2.42,.36,3.77,.36,WIRE,"z",22.5)
+                b(6.28,-4.05,-2.42,1.18,.36,.36,WIRE,"z",45)
+                continue
             b(s*4.56,-.59,0,2.04,3.19,6.2,WHITE)
             b(s*4.56,-.51,0,2.16,3.3,2.51,SIGNAL)
         elif n==3:
+            if broken and s==1:
+                b(6.38,1.95,-1,3.94,.39,8.37,PLATE,"z",45)
+                b(5,-1.4,-2.7,4.06,3.75,.81,CHAR)
+                continue
             b(s*5, .47,-1,4.24,.85,8.37,STEEL)
             b(s*5,-1.4,-2.7,4.06,3.75,.81,BRASS)
         elif n==4:
+            if broken and s==1:
+                b(4.54,-1.03,.34,3.42,4.83,7.98,CHAR,"z",-22.5)
+                for j in range(3):
+                    b(4.57,-1+j*.91,-3.8,2.51,.48,.35,EDGE,"z",-22.5)
+                b(6.66,-1.24,.56,.47,4.1,5.62,PLATE,"z",22.5)
+                continue
             b(s*4.42,-.88,.34,3.42,4.83,7.98,PLATE)
             for j in range(3):
                 b(s*4.42,-.77+j*.94,-3.76,2.5,.49,.34,VENT)
@@ -808,17 +953,28 @@ def drone(m,n):
             # Protective ducts below the rotor plane. Keep the vanes unobstructed.
             for z in (-5,5):
                 for j in range(8):
+                    if broken and (s,z)==(1,-5) and j in (2,3,4):
+                        continue
                     a=j*math.pi/4
                     w,l=(.68,3.6) if j%4==2 else (3.6,.68)
                     b(s*8+4.12*math.sin(a),2.36,z+4.12*math.cos(a),
                       w,1.24,l,PLATE if j%2 else SIGNAL,"y",(0,45,0,-45)[j%4])
     if n==0:
-        for s in (-1,1):
-            b(s*2,-1.95,-4,1.7,1.7,7,STEEL)
-            b(s*2,-1.95,-7.82,1.85,1.85,1.78,RUBBER)
-            b(s*2,-1.95,-8.86,1,1,.4,DARK)
+        # The motor under the nose. Its rotor is a part of its own in the world.
+        g=drone_gun(m,DRONE_GUN)
+        g(0,0,-2.1,3.7,3.7,5.2,PLATE)
+        g(0,0,-2.2,3.1,3.1,5.35,BODY,"z",45)
+        g(0,0,-3.7,3.9,3.9,.7,SIGNAL)
+        g(0,0,.75,2.6,2.6,.9,RUBBER)
+        g(2.35,.9,-1.6,1.3,2.6,1.7,BRASS,"z",22.5) # belt
+        if gun:
+            drone_rotor(m,DRONE_GUN)
     elif n==1:
         m.halo(-5.4,2.33,.68,EDGE,True,y=-1.34)
+        if broken:
+            del m.parts[-7:-5]
+            b(2.65,-2.03,-5.4,.67,1.19,.92,CHAR,"z",-22.5)
+            b(1.06,-.07,-5.61,1.87,.36,.42,WIRE,"z",-45)
         b(0,-1.34,-5.8,2,2,2.8,GLOW,"z",45)
     elif n==2:
         b(0,3.44,0,5.72,.46,1.68,SIGNAL)
@@ -830,6 +986,10 @@ def drone(m,n):
         for s in (-1,1):
             b(s*5,-1.3,-1,3.7,3.5,7.24,BODY)
             for k in (-1,1):
+                if broken and s==k==1:
+                    b(5.86,-1.3,-5.04,1.64,1.64,1.13,STEEL)
+                    b(5.86,-1.3,-5.63,1.27,1.27,.12,DARK)
+                    continue
                 b(s*5+k*.86,-1.3,-5.23,1.38,1.38,2.5,EDGE,"z",45)
                 b(s*5+k*.86,-1.3,-6.6,.93,.93,.83,RED)
     elif n==4:
@@ -846,9 +1006,29 @@ def drone(m,n):
         b(0,-4.85,-4.38,3.58,3.58,.32,DARK,"x",-22.5)
     else:
         m.halo(-5.8,4.3,.83,PLATE,True)
+        if broken:
+            del m.parts[-7:-5]
+            b(4.61,-.99,-5.8,.83,2.54,1.12,CHAR,"z",-22.5)
+            b(5.14,.23,-5.8,.86,.36,1.14,EDGE,"z",-22.5)
         for s in (-1,1):
             b(s*1.1,0,-6.4,1.14,4,1,SIGNAL)
             b(s*.69,-2,-6.4,.95,1.8,1,GLOW,"z",-s*45)
+    if broken:
+        # Long cuts, with a thin exposed lip beside the dark channel.
+        cuts = (
+            ((1.24,-1.27,5.43,45), (2.29,-.52,3.22,45)),
+            ((1.09,-2.12,5.11,22.5),),
+            ((2.32,-2.08,3.12,45),),
+            ((1.66,-.96,5.04,45), (2.43,-.51,3.13,45)),
+            ((1.22,-2.36,1.93,45),),
+            ((.53,-1.74,6.16,22.5), (2.13,-1.26,2.87,22.5)),
+        )
+        for x,z,length,angle in cuts[n]:
+            height = 4.1 if n==4 else 3.32
+            a = math.radians(angle)
+            b(x,height,z,length,.12,.46,CHAR,"y",angle)
+            b(x+.2*math.sin(a),height+.07,z+.2*math.cos(a),length-.32,.08,.19,EDGE,"y",angle)
+
 
 def selectors():
     def select(prop, entries, fallback):
@@ -867,12 +1047,11 @@ def selectors():
                                                      dict(threshold=1,model=bow("_pulling_2"))])
     idle = dict(type="minecraft:condition",property="minecraft:using_item",on_true=drawing,on_false=bow())
     unit("crossbow", TOWERS[:2], select("charge_type",dict(arrow=bow("_arrow"),rocket=bow("_firework")),idle))
-    unit("blue_ice",["slowness"]+[k+"_"+p for k in TOWERS for p in ("base","shell")],model_ref("minecraft:block/blue_ice"))
-    unit("air",["rapid_left","rapid_right","machine_gun_rotor"]+["projectile/"+k for k in SHOTS],dict(type="minecraft:empty"))
-    unit("fire_charge",PROJECTILES[:3],model_ref("minecraft:item/fire_charge"),"projectile")
-    unit("lightning_rod",PROJECTILES[3:5],model_ref("minecraft:block/lightning_rod"),"projectile")
+    unit("blue_ice",["freeze"]+[k+"_"+p for k in TOWERS for p in ("base","shell")],model_ref("minecraft:block/blue_ice"))
+    unit("air",["rapid_left","rapid_right","machine_gun_rotor"]+["projectile/"+k for k in SHOTS+flash.names()+barrier.names()]+["drone/machine_gun_rotor"]+["anti_air_"+p for p in anti_air.MOVING],dict(type="minecraft:empty"))
+    unit("lightning_rod",PROJECTILES[:5],model_ref("minecraft:block/lightning_rod"),"projectile")
     unit("tnt",PROJECTILES[5:],model_ref("minecraft:block/tnt"),"projectile")
-    unit("dispenser",["siege"],model_ref("minecraft:block/dispenser"))
+    unit("dispenser",["siege","anti_air"],model_ref("minecraft:block/dispenser"))
     unit("golden_apple",["healing"],model_ref("minecraft:item/golden_apple"))
 
 
@@ -902,7 +1081,7 @@ def models():
     m.save("kit","controller",hand_pose(1,tool=True))
     for n,name in enumerate(TOWERS):
         kit=Mesh()
-        for part in ["head","base","shell"]+{0:["left","right"],1:["rotor"]}.get(n,[]):
+        for part in ["head","base","shell"]+{"rapid":["left","right"],"machine_gun":["rotor"],"anti_air":anti_air.MOVING}.get(name,[]):
             m=Mesh()
             tower(m,n,part)
             disp=dict(gui=transform((24,145,0),scale=.42))
@@ -912,11 +1091,14 @@ def models():
             # The kit uses the assembled silhouette and a compact pedestal.
             if part!="shell":
                 kit.parts.extend(m.parts)
-        kit.box(0,-8.8,0,17,2,17,PLATE)
-        kit.box(0,-10.5,0,18,1.5,18,STEEL)
+        if name!="anti_air":
+            kit.box(0,-8.8,0,17,2,17,PLATE)
+            kit.box(0,-10.5,0,18,1.5,18,STEEL)
         views=hand_pose(.42,tool=True)
         views["gui"]=transform((24,132,0),(1.35,.22,0),.51 if n<3 else .56)
         views["firstperson_lefthand"]=views["firstperson_righthand"]=transform((0,0,0),(-1,2,-1),.34)
+        if name=="anti_air":
+            views["gui"]=transform((12,109,0))
         kit.save("kit",name,views)
     for n,name in enumerate(PROJECTILES):
         m=Mesh()
@@ -926,11 +1108,30 @@ def models():
         m=Mesh()
         shot(m,n)
         m.save("projectile",name,dict(gui=transform((24,145,-35))),sheet="casing")
+    for name,image in (flash.sheets("modern")|barrier.sheets("modern")).items():
+        png(root/("assets/ironroost/textures/item/projectile/"+name+".png"),image)
+    for name,data in (flash.models()|barrier.models()).items():
+        write(root/("assets/ironroost/models/item/projectile/"+name+".json"),dict(credit=CREDIT,**data))
     for n,name in enumerate(DRONES):
         m=Mesh()
         drone(m,n)
         m.save("drone",name,dict(head=transform(at=(0,5,0),scale=1.1),
                                 fixed=dict(scale=[.5618]*3),gui=transform((29,161,0),scale=.6)),rotor=True)
+    # In the world the machine gun's rotor turns: the drone without it, and the rotor.
+    for name in ("body","rotor"):
+        m=Mesh()
+        if name=="body":
+            drone(m,0,gun=False)
+        else:
+            drone_rotor(m)
+        m.save("drone","machine_gun_"+name,dict(fixed=dict(scale=[.5618]*3),gui=transform((29,161,0),scale=.6)),
+               sheet="machine_gun",rotor=name=="body",item=False)
+    # The wrecks: posed exactly like the drones, the plugin tilts the display of one lying on the ground.
+    for n,name in enumerate(DRONES):
+        m=Mesh()
+        drone(m,n,broken=True)
+        m.save("drone",name+"_broken",dict(head=transform(at=(0,5,0),scale=1.1),
+                                          fixed=dict(scale=[.5618]*3),gui=transform((29,161,0),scale=.6)))
     # Four 16 px frames laid out in a 2x2 grid.
     rot=Image.new("RGBA",(32,32))
     d=ImageDraw.Draw(rot)
@@ -974,12 +1175,16 @@ None added.
 """
     for path in assets:
         origin="editions.py / original geometry and pixel art"
-        if "/pulse/" in path:
+        if "projectile/flash" in path:
+            origin="flash.py / original pixel art"
+        elif "projectile/barrier" in path:
+            origin="barrier.py / original pixel art"
+        elif "/pulse/" in path:
             origin="pulse.py / animated instrument light"
         elif "/menu/" in path or path.endswith("font/menu.json"):
             origin="menus.py / original pixel art"
         elif path.endswith(".ogg") or path.endswith("sounds.json"):
-            origin="synthesis.py / original procedural sound design (mono Vorbis)"
+            origin="sounds.py / original procedural sound design (mono Vorbis)"
         elif "/lang/" in path:
             origin="hand-written names and lore (not generated; this script only lists it)"
         elif "/items/" in path:
@@ -993,8 +1198,5 @@ None added.
 if __name__=="__main__":
     root=RES/"resourcepack"
     models()
-    import sys
-    if "--art-only" not in sys.argv:
-        soundbank(root/"assets/ironroost",GUNS,TOOLS,TOWERS,DRONES)
     register()
 

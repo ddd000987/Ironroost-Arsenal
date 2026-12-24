@@ -224,7 +224,7 @@ class BundledStylesTest {
                     }
                 }
             }
-            for (String turret : List.of("rapid", "machine_gun", "siege", "slowness", "healing")) {
+            for (String turret : List.of("rapid", "machine_gun", "siege", "freeze", "healing")) {
                 for (String part : List.of("_base", "_shell")) { // the plugin shows these small and low; the model undoes it
                     String path = "assets/ironroost/models/item/turret/" + turret + part + ".json";
                     assertEquals(numbers(json(modern(), path)), numbers(json(files, path)), style.id() + " " + path + ": display.fixed");

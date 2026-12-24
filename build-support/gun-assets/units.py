@@ -4,7 +4,7 @@ from pathlib import Path
 import turrets
 
 ROOT = Path(__file__).resolve().parents[2] / 'src/main/resources/resourcepack/assets'
-TURRETS = dict(rapid='crossbow', machine_gun='crossbow', siege='dispenser', healing='golden_apple', slowness='blue_ice')
+TURRETS = dict(rapid='crossbow', machine_gun='crossbow', siege='dispenser', healing='golden_apple', freeze='blue_ice')
 DRONES = 'machine_gun faf_missile mortar laser healing shield_generator'.split()
 # Drone displays use the FIXED item transform at BukkitDroneBodies.DISPLAY_SCALE, sized for the vanilla player head.
 # The bodies are drawn at half a block per 16 units, so their own transform takes the rest of that scale back out.

@@ -7,10 +7,12 @@ import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 import tw.sunlittown.ironroost.gun.explode.ExplosionSpec;
 import tw.sunlittown.ironroost.gun.projectile.BulletHit;
 import tw.sunlittown.ironroost.gun.reload.ActionType;
+import tw.sunlittown.turrets.platform.Tracer;
 import tw.sunlittown.turrets.platform.Visuals;
 
 import java.util.List;
@@ -19,7 +21,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Bounded, native particle accents for gun firing (P18) and surface/explosion impacts (P19).
+ * Bounded, native particle accents and tracers for gun firing (P18) and surface/explosion impacts (P19).
  * <p>
  * Purely cosmetic: never alters combat logic, configured trails, sounds, or item mechanics, and never spawns entities
  * or schedules tasks. Uses {@link Visuals#particle} for void-data particles and Bukkit's {@link World#spawnParticle}
@@ -37,13 +39,8 @@ final class GunVisualEffects {
     static final Particle.DustOptions BRASS_DUST = new Particle.DustOptions(BRASS_COLOR, 0.45f);
     static final int BRASS_EJECTION_COUNT = 2;
 
-    /** Sparse tracer settings for automatic fire. */
-    static final String TRACER_PARTICLE = "END_ROD";
-    static final int AUTO_TRACER_INTERVAL = 3;
-    static final double TRACER_START_OFFSET = 2.5;
-    static final double TRACER_SPACING = 5.0;
-    static final int MAX_TRACER_POINTS = 8;
-    static final int MAX_FLYING_TRACER_POINTS_PER_TICK = 2;
+    /** Particles at most along a line drawn with a trail particle. */
+    private static final int MAX_LINE_POINTS = 64;
 
     /** Block material impact caps (especially bounded for multi-pellet shotguns). */
     static final int SINGLE_BLOCK_IMPACT_COUNT = 3;
@@ -63,7 +60,6 @@ final class GunVisualEffects {
     static final int SMALL_BLAST_SMOKE = 2;
     static final int SMALL_BLAST_EMBER = 1;
 
-    private static final Vector WORLD_UP = new Vector(0, 1, 0);
     private static final Map<Material, BlockData> BLOCK_DATA_CACHE = new ConcurrentHashMap<>();
 
     private GunVisualEffects() {
@@ -76,6 +72,32 @@ final class GunVisualEffects {
         void dust(Location at, int count, double spreadX, double spreadY, double spreadZ, Particle.DustOptions options);
 
         void block(Location at, String materialName, int count, double spread, double speed);
+    }
+
+    /** An emitter whose particles and dust only these players see. */
+    static Emitter emitter(Visuals visuals, List<Player> viewers) {
+        Emitter all = emitter(visuals);
+        return new Emitter() {
+            @Override
+            public void particle(Location at, String name, int count, double spread) {
+                if (count > 0 && name != null && !name.isBlank()) {
+                    visuals.particle(viewers, at, name, count, spread);
+                }
+            }
+
+            @Override
+            public void dust(Location at, int count, double spreadX, double spreadY, double spreadZ,
+                             Particle.DustOptions options) {
+                for (Player v : viewers) {
+                    v.spawnParticle(Particle.DUST, at, count, spreadX, spreadY, spreadZ, 0.0, options);
+                }
+            }
+
+            @Override
+            public void block(Location at, String materialName, int count, double spread, double speed) {
+                all.block(at, materialName, count, spread, speed);
+            }
+        };
     }
 
     /** Default emitter backed by {@link Visuals} and Bukkit's {@link World#spawnParticle}. */
@@ -150,82 +172,46 @@ final class GunVisualEffects {
     }
 
     /**
-     * Modest muzzle flash and tiny brass casing ejection particles, emitted once per shot.
-     * Offset down and to the weapon hand's side, where the pack's models have their muzzle in first person (at the
-     * default field of view), which also keeps aim clear.
+     * The gun's own particles, a modest muzzle flash and tiny brass casing ejection particles, once per shot, where the
+     * players of one {@link Muzzle.View} see the gun.
      */
-    static void muzzleAndEjection(Emitter emitter, Location eye, Hand hand, GunType type, ShotEffects fx,
-                                  boolean explosive, boolean melee, boolean injection, boolean consumedItem) {
-        if (emitter == null || eye == null || eye.getWorld() == null || type == null || fx == null) {
+    static void muzzleAndEjection(Emitter emitter, World world, Muzzle.View view, GunType type, ShotEffects fx,
+                                  boolean explosive) {
+        if (!hasActiveParticles(fx.shootParticles())) {
             return;
         }
-        if (melee || injection || consumedItem || !hasActiveParticles(fx.shootParticles())) {
-            return;
+        Location muzzle = view.start().toLocation(world);
+        for (ShotEffects.Particle s : fx.shootParticles()) {
+            emitter.particle(muzzle, s.name(), s.count(), s.spread());
         }
-        Vector forward = safeDirection(eye.getDirection());
-        Vector right = rightOf(forward);
-        Vector up = right.clone().crossProduct(forward).normalize();
-        double side = hand == Hand.OFF ? -1.0 : 1.0;
-
-        Location muzzle = eye.clone()
-                .add(forward.clone().multiply(0.75))
-                .add(right.clone().multiply(0.28 * side))
-                .add(up.clone().multiply(-0.17));
         emitter.particle(muzzle, MUZZLE_FLASH_PARTICLE, MUZZLE_FLASH_COUNT, MUZZLE_FLASH_SPREAD);
-
         if (!explosive && type.reload().action().type() != ActionType.REVOLVER) {
-            Location breech = eye.clone()
-                    .add(forward.clone().multiply(0.42))
-                    .add(right.clone().multiply(0.34 * side))
-                    .add(up.clone().multiply(-0.10));
-            emitter.dust(breech, BRASS_EJECTION_COUNT, 0.04, 0.03, 0.04, BRASS_DUST);
+            emitter.dust(view.breech().toLocation(world), BRASS_EJECTION_COUNT, 0.04, 0.03, 0.04, BRASS_DUST);
         }
-    }
-
-    /** True when an automatic-fire shot should emit a sparse tracer accent. */
-    static boolean shouldEmitAutoTracer(FireMode mode, String trail, int autoShotNumber) {
-        return mode == FireMode.AUTO && trailEnabled(trail) && autoShotNumber > 0
-                && autoShotNumber % AUTO_TRACER_INTERVAL == 0;
     }
 
     /**
-     * Emits sparse tracer points along {@code from -> to}, starting {@link #TRACER_START_OFFSET} blocks past the
-     * shooter so aim remains unobstructed. Returns the number of particles emitted.
+     * Draws a bullet's line for the players of one view, from where they see it start to where it really ends:
+     * a tracer, or {@code trail} as a particle at every block. Returns the ticks a tracer flies.
      */
-    static int autoTracerSegment(Emitter emitter, World world, Vector from, Vector to,
-                                 double distanceAlreadyFlown, int maxPoints) {
-        if (emitter == null || world == null || from == null || to == null || maxPoints <= 0) {
-            return 0;
+    static int line(Visuals visuals, World world, Muzzle.View view, Vector end, Vector direction, String trail, int dots) {
+        Vector way = end.clone().subtract(view.start());
+        if (way.dot(direction) < 0.3) {
+            return 0; // it landed before the muzzle: there is nothing to see
         }
-        Vector delta = to.clone().subtract(from);
-        double len = delta.length();
-        if (len < 1e-6) {
-            return 0;
-        }
-        double totalEnd = distanceAlreadyFlown + len;
-        if (totalEnd < TRACER_START_OFFSET) {
-            return 0;
-        }
-        double firstTotal;
-        if (distanceAlreadyFlown < TRACER_START_OFFSET) {
-            firstTotal = TRACER_START_OFFSET;
-        } else {
-            double steps = Math.floor((distanceAlreadyFlown - TRACER_START_OFFSET) / TRACER_SPACING) + 1.0;
-            firstTotal = TRACER_START_OFFSET + steps * TRACER_SPACING;
-        }
-        Vector dir = delta.multiply(1.0 / len);
-        int limit = Math.min(maxPoints, MAX_TRACER_POINTS);
-        int emitted = 0;
-        for (double d = firstTotal; d <= totalEnd && emitted < limit; d += TRACER_SPACING) {
-            double along = d - distanceAlreadyFlown;
-            if (along < 0.0 || along > len) {
-                continue;
+        double length = way.length();
+        int color = Tracer.color(trail);
+        if (color < 0) {
+            int points = (int) Math.min(MAX_LINE_POINTS, Math.ceil(length));
+            Vector step = way.multiply(1.0 / points);
+            Vector at = view.start().clone();
+            String name = trail.toUpperCase(Locale.ROOT);
+            for (int i = 0; i < points; i++) {
+                visuals.particle(view.viewers(), at.add(step).toLocation(world), name, 1, 0);
             }
-            Location at = from.clone().add(dir.clone().multiply(along)).toLocation(world);
-            emitter.particle(at, TRACER_PARTICLE, 1, 0.0);
-            emitted++;
+            return 0;
         }
-        return emitted;
+        return Tracer.fly(visuals, view.viewers(), world, view.start(), end, color, dots);
     }
 
     /** Emits bounded block material particles slightly off the impacted block surface. */
@@ -298,20 +284,5 @@ final class GunVisualEffects {
         } catch (RuntimeException e) {
             return null;
         }
-    }
-
-    private static Vector safeDirection(Vector direction) {
-        if (direction == null || direction.lengthSquared() < 1e-6) {
-            return new Vector(0, 0, 1);
-        }
-        return direction.clone().normalize();
-    }
-
-    private static Vector rightOf(Vector forward) {
-        Vector right = forward.clone().crossProduct(WORLD_UP);
-        if (right.lengthSquared() < 1e-6) {
-            return new Vector(1, 0, 0);
-        }
-        return right.normalize();
     }
 }

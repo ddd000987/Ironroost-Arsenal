@@ -12,6 +12,7 @@ import tw.sunlittown.turrets.platform.Visuals;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.random.RandomGenerator;
 
@@ -52,10 +53,30 @@ public interface DroneShot {
         return at;
     }
 
+    /** Where a beam is seen to leave from now, wherever the drone has flown since the action started. */
+    default Location front() {
+        return muzzle();
+    }
+
+    /** What the drone has been acting on until now. */
+    default List<LivingEntity> held() {
+        return List.of();
+    }
+
     /** What the loop chose for this action. */
     List<LivingEntity> targets();
 
+    /** The one target the owner locked the drone onto, or null while it chooses for itself. */
+    default LivingEntity chosen() {
+        return null;
+    }
+
     RandomGenerator random();
+
+    /** What the owner chose for this drone in its menu, as it is saved. */
+    default Map<String, String> choices() {
+        return Map.of();
+    }
 
     /** A section of the drone's settings (its file laid over its weapon's), never null. */
     ConfigurationSection section(String name);
@@ -112,8 +133,25 @@ public interface DroneShot {
     /** The sound and particles of the drone firing. */
     void shootEffect();
 
+    /** The sound of the weapon working at a target, without a line. */
+    default void struckEffect(LivingEntity target) {
+    }
+
+    /** The next piece (from 0) of the sound a beam makes all the time it is on. */
+    default void humEffect(int piece) {
+    }
+
+    /** The sound of a beam going out. */
+    default void stoppedEffect() {
+    }
+
     /** The line from the drone to a target. */
     void beam(LivingEntity target, boolean hit);
+
+    /** The particle of the weapon's line, as its file names it. */
+    default String particle() {
+        return "";
+    }
 
     /** The weapon's damage type (death messages, armour). */
     String damageType();
@@ -129,6 +167,16 @@ public interface DroneShot {
 
         /** Where it is now (for limits and messages). */
         Location location();
+
+        /** Whose it is, or null if nobody can say. */
+        default java.util.UUID owner() {
+            return null;
+        }
+
+        /** Where it flies to as far as is known: its target or where it will land; null for unknown. */
+        default Location goal() {
+            return null;
+        }
 
         /** It is out of the air, however it ended: whatever showed it goes. */
         default void gone() {

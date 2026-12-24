@@ -72,25 +72,34 @@ This guide is written for server owners and needs no programming.
 ## Features
 
 - **Six drone types** (`drones/*.yml`): machine gun, laser, healing, mortar, F&F missile and shield generator. A drone follows its owner and, by default, attacks monsters in range;
-  it can be parked, aimed by hand with a drone controller, or sent after a target. See [Drones](#drones).
+  with a drone controller you lock it onto a target, send it to a place or call it back. See [Drones](#drones).
 - **Fourteen hand-held weapons** (`guns/*.yml`, new in 1.1.0): assault rifle, pistol, revolver, submachine gun, shotgun,
   marksman rifle, sniper rifle, machine gun, rocket launcher, three kinds of grenade, an airstrike marker and a
   stim. Fire modes, recoil, scopes, reloading, head and leg hits, pistols in both hands, a gun shop and a resource pack
   with original models. See [Guns](#guns).
-- **Nine bundled weapons** (`weapons/*.yml`). A weapon says how a unit fires: damage, shots per second, accuracy,
+- **Ten bundled weapons** (`weapons/*.yml`). A weapon says how a unit fires: damage, shots per second, accuracy,
   ammo, effects. Turret and drone types name a weapon and can change any of its values.
-- **Five bundled turret types** (one `turrets/*.yml` file each, every value can be changed, 3 levels each). With the
+- **Six bundled turret types** (one `turrets/*.yml` file each, every value can be changed, 3 levels each). With the
   resource pack they stand about two blocks tall and cover their block; they need an open block above:
   - **Rapid-fire turret** (`rapid.yml`, block: chiseled tuff bricks): two barrels take turns firing light shells that
     explode in a small area. With the resource pack each barrel kicks back as it fires.
   - **Machine-gun turret** (`machine_gun.yml`, block: chiseled deepslate): fires the machine-gun drone's weapon very
-    fast at one target. With the resource pack its six barrels spin while it fires.
+    fast at one target. With the resource pack its six barrels spin while it fires, and so do the drone's.
+  - **Anti-air turret** (`anti_air.yml`, block: chiseled nether bricks): only shoots what is in the air, whatever kind of
+    creature it is: fliers, players gliding with an elytra, riders of flying mounts. Up close it uses a very fast gun;
+    further away it fires missiles that follow their target, from four launch tubes that are loaded again after a while.
+    The gun also shoots down rockets, missiles, shells, fireballs and flying TNT that come near, unless they are its
+    owner's or a friend's. Everything uses pistol rounds, a missile 30 of them. It can shoot other players' drones too
+    (off by default). With the resource pack its radar turns, and fired tubes are seen empty until they are loaded.
   - **Siege turret** (`siege.yml`, block: chiseled polished blackstone): fires a lobbed shell that
     explodes over an area, with less damage towards the edge. It **doesn't break blocks** by default.
-  - **Slowness turret** (`slowness.yml`, block: packed ice): applies Slowness, and targets mobs that
-    aren't slowed yet first.
+  - **Freeze turret** (`freeze.yml`, block: packed ice): fires a beam at one target that bursts there and slows and
+    freezes every enemy around it. It targets mobs that aren't frozen yet first. The game's Freezing effect doesn't
+    work on undead mobs; they are only slowed.
   - **Healing turret** (`healing.yml`, block: sea lantern): heals the owner, trusted players, town
-    members and pets. Needs no ammo by default.
+    members and pets. Its menu switches each of these on or off, can add every player, and can put the owner
+    first. A green beam stays on the most hurt one until they are well, and a circle that moves with them heals
+    everyone else in it at half the rate. Needs no ammo by default.
   - **Custom example** (`example-custom.yml`, disabled by default): a fully commented template to copy
     for a new turret.
 - **One shop** (`/ars shop`): guns, turrets, drones and ammo in four tabs. See
@@ -181,7 +190,7 @@ Everything is in `plugins/Ironroost-Arsenal/`:
 | `ammo.yml` | The ammo kinds: which item, how many rounds one item is worth, and whether only the special item from `/ars turret giveammo` counts |
 | `weapons/*.yml` | One file per weapon: how it fires, damage, cooldown, accuracy, ammo, effects |
 | `turrets/*.yml` | One file per turret type: block, the weapon it uses, stats per level, upgrade costs. It can change any value of its weapon |
-| `drones/*.yml` | One file per drone type: look, flight, the weapon it uses, targets it never shoots, health, wear, what happens when it is destroyed, stats per level |
+| `drones/*.yml` | One file per drone type: look, flight, the weapon it uses, targets it never shoots, health, what can be upgraded |
 | `guns/*.yml` | One file per hand-held weapon: item, fire modes, spread, recoil, magazine and reload, scope, damage, explosion, sounds, shop price. See [Guns](#guns) |
 | `resourcepack/` | The resource packs Ironroost-Arsenal builds, one per style (`Ironroost-Arsenal-pack-<style>.zip`), `overrides/` for your own files and `styles/` for styles of your own |
 | `data/ironroost.db` | Placed turrets and other data (SQLite; see [Storage and several servers](#storage-and-several-servers)). **Don't edit by hand** |
@@ -251,8 +260,13 @@ Entries per page in `/ars turret list` and the most items `/ars turret give` han
 Whether to shoot through walls, whether to attack invisible or vanished players, creative or spectator
 players, the owner and their pets, named mobs, mob types never to attack (armor stands by default), and
 moving a mob type into another category. `keep-target` keeps shooting the same target while it is still allowed and
-in sight (off by default: the best target is picked for every shot). `excluded-regions` lists WorldGuard region ids
+in sight (off by default: the best target is picked for every shot). `airborne-only` only shoots what is in the air (on for the
+anti-air turret). `excluded-regions` lists WorldGuard region ids
 where a group (players, monsters, animals, others) is never shot; `__global__` means everywhere.
+
+How far a turret's gun can tilt is set in its own file with `aim-up-degrees` and `aim-down-degrees` (90 = no limit); it
+doesn't shoot what is higher or lower than that. Machine gun 60 up / 45 down, rapid-fire and freeze 45 / 40, siege 30 / 30;
+the healing and anti-air turrets have no limit. A turret on a tower can't reach enemies at its foot.
 
 Before every shot the target is checked again (still alive, in the same world, in range, in sight, still allowed);
 a target that just stepped behind a wall is waited for, never shot through. A siege shell checks the rules again where
@@ -322,20 +336,20 @@ items from other plugins are left alone). You can add kinds.
 
 | Ammo (`ammo.yml`) | Item | Shop | Used by (rounds per shot) |
 | --- | --- | --- | --- |
-| `pistol-round` | Iron nugget | 30 for 9 | Pistol, revolver, SMG (1) |
+| `pistol-round` | Iron nugget | 30 for 9 | Pistol, revolver, SMG, anti-air turret (1; its missiles 30) |
 | `rifle-round` | Gold nugget | 30 for 15 | Assault rifle, marksman rifle, LMG, machine-gun turret/drone (1); sniper rifle (4, via `reload.ammo-per-shot`) |
 | `shotgun-shell` | Red dye | 10 for 13 | Pump shotgun (1) |
 | `light-shell` | Orange dye | 10 for 12 | Rapid-fire turret (1) |
 | `heavy-shell` | Gray dye | 4 for 12 | Siege turret, mortar drone (1) |
 | `rocket` | Firework rocket | 1 for 10 | Rocket launcher, F&F missile drone (1) |
-| `energy-cell` | Prismarine crystals | 10 for 13 | Slowness turret, laser/healing drones (1); shield drone (2) |
+| `energy-cell` | Prismarine crystals | 10 for 13 | Freeze turret, laser/healing drones (1); shield drone (5) |
 
 **Infinite ammo box** (`infinite-box` in `ammo.yml`, a glowing ender chest that can't be placed or crafted with):
 give it with `/ars give <player> ammo infinite-box` (or `/ars turret giveammo <player> infinite-box`). Placed in a
 turret's or drone's ammo bay (one per unit), that unit never runs out; carried in a player's main inventory or off
 hand, their guns reload without using ammo items ("put all in" buttons leave it behind). It isn't sold by default —
 add a `shop:` section under `infinite-box:` in `ammo.yml` to sell it on the ammo tab. It returns or drops by the
-same ammo rules (`return-on-pick-up`, `return-on-break`, `drop-on-destroy`), except a destroyed drone always keeps it.
+same ammo rules (`return-on-pick-up`, `return-on-break`, `drop-on-destroy`), except a broken drone always keeps it.
 
 **Ammo bag and ammo crate** (`ammo-bags` in `ammo.yml`): bundles that carry ammo for guns. While a player has one in
 their main inventory or off hand, their guns reload from it, once the loose ammo they carry is used up. Turrets and
@@ -369,7 +383,7 @@ How rounds are used and given back:
 - Taking out gives only whole items of the kind that was put in, no more than fit in your inventory (the rest
   stays in the turret).
 - A volley sets the rounds it needs aside first and pays only for the shots really fired: a miss is paid for, a
-  shell is paid for once when launched however many it hits, a healing beam only when it really heals.
+  shell is paid for once when launched however many it hits, a healing beam once for every cooldown it really heals.
 
 ### `upgrade`
 The switch for upgrades, who can upgrade (only the owner / anyone who can open the menu), confirmation,
@@ -423,26 +437,38 @@ A "head" on top of the turret starts facing whoever placed it (snapped to 8 dire
 its locked target (`turn-ticks`, default `4`), and after the target is gone for `idle-after-seconds` (default `3`)
 turns back and sweeps from side to side around that direction (`sweep-degrees: 90` — 45° each side, `0` =
 off — over `sweep-seconds: 8`). `siege-pitch` (default `-35`) sets how far the siege turret raises its head to fire.
-Turning `enabled` off removes the head. The head's item and size are
+A turret only fires once its gun points at its target, and a drone once it faces it; until then nothing is used up.
+Turning `enabled` off removes the head, and turrets then fire at once. The head's item and size are
 `head` in `turrets/*.yml`. With `height: 1.65` and `scale: 1.0` (the default) the resource pack shows the bundled
 turrets large, with armor that covers the block; the upper half can be right-clicked too, and the turret can only be
 placed with an open block above. Another height or size shows only the gun and its mount on the plain block. Players
 without the pack see the block with the head's item on top.
 
-`shots` sets what is seen around the guns: empty cases flying out of the machine-gun, rapid-fire and siege turrets and the
-machine-gun drone (`casings`), and one shot in three of the machine guns as a flying bullet (`bullet-every`). Only players
+`shots` sets what is seen around the guns: fire at the muzzle (`muzzle-flash`; its size is `effects.muzzle-flash` in
+`weapons/*.yml`, and players without the pack see a few of the game's flames), and empty cases flying out of the machine-gun, rapid-fire and siege turrets and the
+machine-gun drone (`casings`). Only players
 with the `modern` resource pack see them. `max-casings-per-unit`, `max-in-air` and `view-distance` keep their number down.
+Every machine-gun shot is a streak of light from the barrel to the target, with or without the pack: set
+`effects.particle` in `weapons/machine_gun.yml` (`tracer`, `"tracer #RRGGBB"` for another color, a particle, or `NONE`).
+
+### `muzzle-light`: shots light up what is around
+In the dark, the shots of turrets, drones and guns light up the land around the muzzle: the bigger the gun, the brighter and the
+farther (`effects.muzzle-light` in `weapons/*.yml`, `effects.shoot.light` in `guns/*.yml`, 0 to 15). It works without the
+resource pack and never changes the world. `mode` is `STEADY` (on all the time a machine gun or another automatic gun fires, a
+flash with every shot of the others), `PULSE` (automatic guns blink about three times a second), `EVERY_SHOT` or `NONE`. Players' computers redraw the land each time a light goes on or off,
+so `EVERY_SHOT` costs weak ones the most; `view-distance` and `max-at-once` keep it down.
 
 ### `drones`: drones on this server
 Whether drones can be summoned here (`enabled`; players keep their drones on other servers either way), which worlds
 they may be out in, whether a drone that was out comes back when its owner joins (`resume-on-join`), how far
 you may go before a resting drone follows (`follow`), how often hits on a
-drone count (`hit-cooldown-ticks`), the drone controller item (material, reach, durability per action).
-A `stationary` drone can't be sent in pursuit; nothing is charged then. Also: how many drones may be out at once (`max-out`), groups given by
+drone count (`hit-cooldown-ticks`), the drone controller item (material, reach, how far a drone may be away, sounds, price).
+A `stationary` drone can't be sent away; nothing is charged then. Also: how many drones may be out at once (`max-out`), groups given by
 permission (`permission-groups`), the swap-hands key (`hotkey`), health and ammo warnings (`warnings`), the kill
 message, whether drones set to attack players spare those who attacked nobody (`peacekeeping-default`), mobs left alone until
-provoked (`spare-calm`), how long drones remember a fight (`guard.forget-seconds`, default `15`) and drone repairs (`repair`). The hit sound
-(`hit-sound`, `hit-volume`, `hit-pitch`) and what a destroyed drone shows (`on-destroy.effect`, `on-destroy.sound`)
+provoked (`spare-calm`), how long drones remember a fight (`guard.forget-seconds`, default `15`), what mobs do about
+drones (`mobs`), drones on the ground (`ground`) and repairs (`broken-repair-share`, `repair`). The hit sound
+(`hit-sound`, `hit-volume`, `hit-pitch`) and what a drone that breaks down shows (`on-destroy.effect`, `on-destroy.sound`)
 work like the same keys under `health:`; `""` means no sound, and `effect: false` turns off the explosion and its
 sound. See [Drones](#drones).
 
@@ -519,41 +545,43 @@ ever handed out free by mistake. A disabled turret type, or one without `shop:`,
 ## Drones
 
 A drone is a small flying head that stays beside its owner and works on nearby targets. Each drone type has its own
-file in `drones/` (looks, flight, health, numbers per level) and names a weapon in `weapons/`; every value can be
+file in `drones/` (looks, flight, health, upgrades) and names a weapon in `weapons/`; every value can be
 changed there. While you stand still, look around or take a few steps it stays where it is. More than 3 blocks from
 where you stood it turns to you and comes closer by the shortest way; more than 9 blocks away it flies to your right and stays
-there until you stop (`drones.follow` in `config.yml`). It flies around blocks, not through them. How a drone keeps its place beside you and circles a target it pursues is under `flight:` in its file.
+there until you stop (`drones.follow` in `config.yml`). It flies around blocks, not through them. How a drone keeps its place beside you, and how fast and high it flies when it is sent somewhere, is under `flight:` in its file.
 
 | Drone (`drones/`) | What it does | Ammo (`ammo.yml`, per shot) |
 |---|---|---|
 | `machine_gun` | Fast instant shots at one target | `rifle-round` (1) |
 | `laser` | An instant laser beam every second or so | `energy-cell` (1) |
-| `healing` | Heals you, your drone friends and your pets (the most hurt first); never attacks | `energy-cell` (1) |
+| `healing` | Heals you, your drone friends, your town and your pets (the most hurt first); whom, and whether you go first, is chosen in its menu. Others in the circle around whoever its beam is on get half; never attacks | `energy-cell` (1, every 4 seconds of healing at first) |
 | `mortar` | A shell in a high arc to where the target stood; may shell-shock players | `heavy-shell` (1) |
 | `faf_missile` | A missile that follows its target and explodes on it | `rocket` (1) |
-| `shield_generator` | When something hurts you, it takes 25 % of the hit, then rests 8 seconds (50 % and 4 seconds at level 3) | `energy-cell` (2) |
+| `shield_generator` | When you or a friend within 10 blocks of you is hit, it flies there and gives everyone it protects within 4 blocks 2 absorption hearts and Resistance I for 5 seconds, then rests 15 seconds (level 3: 12 blocks, 6 blocks, 4 hearts, 8 seconds, 11 seconds); whom it protects, and who goes first, is chosen in its menu | `energy-cell` (5) |
 
 All seven ammo kinds are marked items (`/ars give <player> ammo <kind>` or `/ars turret giveammo <player> <kind>` gives
 them); an ordinary item of the same
 material doesn't count. A drone pays only for what really happened: a shot fired, a missile launched, a friend really
-healed, a hit the shield really softened.
+healed, a shield really given.
 
 **Getting one.** Players buy drone types on the drones tab of the shop (`/ars shop drones`) at the price
 in the type file's `shop:` section (100 by default, paid through Vault; without an economy plugin only item prices
 work). An admin can also give one with `/ars give <player> drone <type>`, for offline players too: the change is
 written to the database. A player who is online on another server is changed on that server.
 
-**Levels and groups.** Each type has 3 levels. `/ars drone upgrade
-[type]`, or the upgrade button on the drone's menu page, pays for the next level (1000 and 2500 by default).
-Every level can change any number and the drone's head, and can need a permission of its own (`permission:` under the
-level). `groups:` in a type file gives a group its own levels. A player is in the group an admin set with
+**Upgrades and groups.** Six things about a drone go up on their own, each from level 1 to 3: power, fire rate, range, flight
+speed, durability and ammo capacity. The upgrades button on the drone's menu page (or `/ars drone upgrade [type] [item]`,
+the items being `power`, `fire-rate`, `range`, `speed`, `durability` and `ammo`) shows what each step changes and costs; all
+of them together cost 3500 by default. The numbers, prices and permissions are under `upgrades:` in the type file; an item you
+leave out can't be upgraded, and `levels:` in its place makes the drone go up as a whole. `groups:` gives a group its own
+upgrades. A player is in the group an admin set with
 `/ars drone group <player> <group>`, or in a group listed in config.yml `drones.permission-groups` whose
 `ironroost.arsenal.drone.group.<group>` permission they have; a type without that group uses its `default` group.
 
 **Menus.** Your drones are on [the main menu](#menus-and-the-shop) (`/ars`). On their page a left
 click brings a drone out or puts it away, and a right click opens its page (ammo bay, upgrade, repair, targets,
 attack mode). Right-clicking your own drone opens its page too (with a gun or
-the drone controller in hand they do what they always do). `/drone` (or `/ars drone`) goes
+a drone controller in hand they do what they always do). `/drone` (or `/ars drone`) goes
 straight to the page of the drone you are using: the one out, else the one you used last, else your first one, else
 the drones tab of the shop. `/drone <subcommand>` is the same as `/ars drone <subcommand>`.
 
@@ -561,7 +589,7 @@ the drones tab of the shop. `/drone <subcommand>` is the same as `/ars drone <su
 `/ars drone mode [type] <alert|guard|hold>`:
 - `alert` (default): attacks what the drone's target switches allow.
 - `guard`: attacks only whoever the owner attacks and whoever attacks the owner or their drones.
-- `hold`: attacks nobody, but stays with you; you can still aim it by hand with the controller.
+- `hold`: attacks nobody, but stays with you; you can still lock it onto a target with the controller.
 
 Whoever attacks you or your drone comes first, then whom you are attacking, then the nearest. A drone stays with its
 target until it is dead, out of range or out of sight, and leaves it early only for someone who attacks you. A fight is
@@ -575,7 +603,7 @@ The "attack players" switch has three positions: off, only players who attacked 
 - The swap-hands key (F) brings your last drone out or puts it away (`drones.hotkey`; with `sneak: true` only while
   sneaking, so F keeps swapping items otherwise).
 - Warnings when a drone's health or ammo falls below set percentages (`drones.warnings`).
-- `/ars drone repair` mends a drone for a price per health point (off by default: `drones.repair`).
+- `/ars drone repair` gives a hurt drone its health back at once for a price per health point (off by default: `drones.repair`).
 - `/ars drone move` brings a parked drone to you.
 - Prices for parking, sending a drone after its target and switching drones (`costs:` in a type file; free by default).
 - `drones.max-out` limits how many drones can be out on the server at once (`ironroost.arsenal.drone.bypass.limit` ignores it).
@@ -588,28 +616,64 @@ The "attack players" switch has three positions: off, only players who attacked 
    the ammo, with `ammo.take-out: true` in `config.yml`). A drone with no ammo stops working.
 2. `/ars drone activate <type>` summons it. It follows you, attacks monsters within range and only attacks players if
    you turn that on with `/ars drone target players on` (and PvP is allowed there). The healing drone looks for hurt
-   friends instead, and the shield generator waits for something to hurt you.
+   friends instead, and the shield generator waits until you or a friend is hit.
 3. `/ars drone park` leaves it hovering where it is; run it again to have it follow you. `/ars drone deactivate` puts it
    away. A parked drone stays put when you upgrade it, but follows you again if you teleport far (16 blocks or more) or
    to another world, or if the chunk it is in unloads.
 
-**Drone controller** (`/ars drone controller [player]`, an admin command): shift + right-click switches between
-automatic and aiming by hand; left-click picks the mob or player you look at; right-click lets go; shift + left-click
-sends the drone after its target and back. The usual target rules still apply to a target picked by hand. Each action
-uses a little durability.
+**Drone controller** (in the drone shop, or `/ars drone controller [player]` for admins). In your main hand it reaches 48
+blocks:
+- Right-click opens the page of the drone you have out, or the list of your drones when none is out.
+- Left-click a mob or player to lock on: the drone flies to half its range from them and attacks nobody else. A healing
+  drone heals that player or pet, and a shield drone stays beside them, gives them a shield, and another whenever they
+  are hit again. The switches for target groups and for whom the drone protects don't matter then; friends, protected
+  land and PvP rules still do.
+- Left-click a block: the drone lets go of its target, flies there and stays, as high over the ground as it flies beside you.
+- Left-click the air: the drone comes back to you.
 
-**What happens to it.**
-- Other players can hit a drone where PvP is allowed (by hand, with arrows and other projectiles, and with guns). Each
-  hit that counts plays a sound and floats the damage above the drone, and a drone that is destroyed bursts with an
-  explosion you can see and hear (looks only: nothing is damaged). It heals slowly, and every few rounds it uses wear it down by
-  one point (`wear-every-rounds`: 15 for the machine gun). At zero health it is destroyed: by default it goes back to level 1, has to be unlocked again and its
-  ammo is lost (`dead:` in the type file).
+A drone that follows you is as fast as you are. Sent somewhere, and on its way back, it flies at its own speed: a new
+shield drone 9 blocks a second, machine gun 8, laser and healing 7, missile 6, mortar 4.5 (a player sprints 5.6). A target it
+gets no nearer to for 5 seconds (`lose-seconds`) got away, and the drone comes back; if it can't catch up with you either, it
+is put beside you.
+
+The target has a ring only you can see. The drone comes back by itself when the target is gone, or when it or its target
+is more than 64 blocks from you. It flies around and over small obstacles but doesn't find its way through buildings; if
+it can't get there it stays as near as it can. The settings are under `drones.controller` in `config.yml`.
+
+**What can hurt it.**
+- Other players can hit a drone where PvP is allowed (by hand, with arrows and other projectiles, and with guns), and so can
+  mobs. A hit takes off its real damage, at most one every half second, plays a sound and floats the damage above the drone.
+  By default a mob strikes back at a drone that shot it; `drones.mobs` can also make monsters go for every drone they see
+  (`hostile`) or have mobs leave drones alone (`ignore`). Piglins, hoglins, wardens and breezes never go after a drone, though
+  their hits count.
+- While it has nothing to shoot, a drone gets health back every 10 seconds, and twice as fast in its bay
+  (`drones.stored-regen`). Firing doesn't wear it down.
+
+**Broken drones.** At zero health a drone breaks down: it bursts with an explosion you can see and hear (looks only: nothing
+is damaged) and falls to the ground, where it lies and smokes. You are told where, and your list of drones shows it, too. It
+keeps its upgrades and its ammo, and its place in your bay is free. Right-click it to pick it up as an item
+(`drones.ground.who-can-pick-up`: its owner, also their drone friends (the default), or everyone); it stays there until
+somebody does, also after a restart, unless `wreck-hours` says otherwise. With it in your inventory, open **Repair broken
+drones** in the drone shop. That costs half of what the drone cost so far, its price and its upgrades
+(`drones.broken-repair-share`), and gives you a whole drone as an item. Whoever pays owns it.
+
+**Drones as items.** Your bay holds one drone of each type; others you can keep as items.
+- **Take out as an item** on a drone's page takes it out of the bay with everything in it. Buying a type you already have gives
+  you an item, too.
+- Right-click the air with the item: the drone goes into your bay, if you have none of that type there.
+- Right-click a block: the drone stands there for show, until somebody who may picks it up with a right click. It doesn't burn
+  or vanish. Each player can stand 10 on the ground of a server (`drones.ground.placed-per-player`), not on land where they
+  can't build.
+- One that is thrown away or dropped at a death stands where it lands, for anyone to take. Only the void destroys it.
+- Admins give one with `/ars drone item <player> <type> [level]`.
+
+**What else happens to it.**
 - A drone goes away when its owner leaves, dies or enters a world drones aren't allowed in. With `resume-on-join` it
   comes back when the owner joins again, also on another server that shares the database.
 - Damage a drone deals counts as the owner's attack: protection plugins treat it like the owner hitting the target,
   kills are credited to the owner, and mobs it hits turn on the owner.
 - `/ars drone trust <player>` puts someone on your drone friends list: your drones never shoot them or their pets,
-  and the healing drone heals them.
+  the healing drone heals them and the shield drone protects them.
 - Mortar shells and missiles deal the plugin's own damage where they explode, to everyone the drone may hurt
   there (checked again at the blast). The server's own explosion is only used when `break-blocks` or `set-fire` is
   turned on in the weapon file, and then it hurts nobody.
@@ -644,16 +708,18 @@ before armour and without the time to reload; a turret of level 1 / 2 / 3 or a d
 
 | | Damage a shot | A second |
 | --- | --- | --- |
-| Submachine gun / rifle / light machine gun | 4.5 / 7 / 5 | 68 / 70 / 80 |
+| Submachine gun / rifle / light machine gun | 4.5 / 7 / 5 | 63 / 70 / 60 |
 | Pistol / revolver | 9 / 18 | 30 / 30 |
 | Marksman rifle | 3 x 12 | 45 |
 | Shotgun | 10 x 5 | 71 |
 | Sniper rifle | 36 | 24 |
 | Rocket launcher | 20, and 30 for the blast | - |
 | Machine-gun turret | 2.5 / 3 / 3 | 13 / 20 / 30 |
+| Anti-air turret, gun | 0.75 / 1.125 / 1.625 | 13 / 20 / 31 |
+| Anti-air turret, missiles | 12 / 16 / 22, in a small area | 4 / 6 / 11 |
 | Rapid-fire turret | 5 / 6 / 7, in a small area | 8 / 12 / 17 |
 | Siege turret | 20 / 28 / 36, in a large area | 6 / 9 / 14 |
-| Machine-gun drone | 1.6 / 1.7 / 1.7 | 8 / 11 / 17 |
+| Machine-gun drone | 1.3 / 1.5 / 1.7 | 7 / 10 / 17 |
 | Laser drone | 5 / 7 / 9 | 5 / 8 / 12 |
 | F&F missile drone | 16 / 22 / 30 | 4 / 6 / 10 |
 | Mortar drone | 12 / 16 / 22 | 3 / 5 / 7 |
@@ -720,7 +786,7 @@ file can override this with `repair-price:`, and guns without a shop money price
 
 ### The resource pack (gun models and sounds)
 
-The optional pack adds models for 14 handheld weapons, five turrets and six drones, plus original mono
+The optional pack adds models for 14 handheld weapons, six turrets and six drones, plus original mono
 Vorbis effects. Use a vanilla client with the default `custom-model-data` mode. No client mod is required.
 The opt-in `item-model` mode leaves unit heads in their vanilla form and requires the pack for custom gun models.
 
@@ -756,8 +822,9 @@ players the zip; each one puts it in Minecraft: **Options → Resource Packs →
 and moves *Ironroost-Arsenal* to the selected packs. The guns are built for players with the pack, but everything works
 without it:
 
-- Players without the pack see each weapon as a different vanilla item (an iron hoe for the assault rifle, a stone hoe
-  for the pistol, a fire charge for the grenade and so on), read the neutral names and hear vanilla sounds.
+- Players without the pack see each weapon as a vanilla item (an iron spear for the assault rifle, a wooden spear
+  for the pistol, a fire charge for the grenade and so on; the pistol and the revolver share one, as do the two
+  rifles), read the neutral names and hear vanilla sounds.
 - Players with the pack see the gun models, and hear its sounds once they said they have it.
 
 Other ways to deliver it (`guns.resource-pack` in `config.yml`; `theme` is the style the server sends). A pack the server
@@ -772,6 +839,16 @@ sends lies above the player's own packs, so everyone gets that style:
 Files you put in `plugins/Ironroost-Arsenal/resourcepack/overrides/` replace the files of `modern` with the same path, or add new
 ones; `overrides-<style>/` does that for another style. `/ars gun pack status` shows the zip, its SHA-1 and, when Ironroost-Arsenal sends the pack, whether each player loaded
 it; `/ars gun pack rebuild` builds it again (and sends the new one when it changed).
+
+**Holding a gun.** Others (and you in F5) see a gun held forward at the hip, and the arm follows where you look up and
+down. The game does this for spears, so the bundled guns are spears underneath, without their attacks. With another
+`item.material` in a gun's file the arm hangs down, and the pack's gun then points up too far.
+
+**Shots leave the muzzle.** What a bullet hits is decided from the shooter's eyes, but it is seen as a dot of light that
+flies from the muzzle to the hit, and a rocket starts there too. The shooter sees it leave the gun on their screen (at the
+game's default field of view, and also in F5), the others the gun in the shooter's hand. `shoot.projectile.trail` in a
+gun's file is `tracer`, `"tracer #RRGGBB"` for another color, a particle such as `crit`, or `""` for nothing;
+`effects.shoot.muzzle` is how many blocks the muzzle is from the shooter.
 
 **Aiming pose** (`guns.aim-pose`, on by default). While you aim, others (and you in F5) see you hold the gun out in
 front with both hands, like a loaded crossbow. Your own first person view stays the same, and an item in your off hand
@@ -914,10 +991,11 @@ the third table still work as before; menus do the same things.
 | `/ars turret pardon <player>` | Forgive a player so peacekeeping turrets stop attacking them for earlier aggression | `ironroost.arsenal.turret.command.pardon` (OP) |
 | `/ars drone list [player]` | A player's drones | `ironroost.arsenal.drone.use`; others' need `ironroost.arsenal.drone.command.list.others` (OP) |
 | `/ars drone unlock <player> <type>` / `lock <player> <type>` | Unlock or lock a drone type for a player (offline too) | `ironroost.arsenal.drone.command.unlock` (OP) |
-| `/ars drone setlevel <player> <type> <level>` | Set a player's drone level (free) | `ironroost.arsenal.drone.command.setlevel` (OP) |
+| `/ars drone setlevel <player> <type> <level> [item]` | Set all upgrades of a player's drone, or one of them, to a level (free) | `ironroost.arsenal.drone.command.setlevel` (OP) |
 | `/ars drone group <player> <group>` | Put a player in a drone group (`default` takes them out) | `ironroost.arsenal.drone.command.group` (OP) |
 | `/ars drone prune` | Remove drone bodies left in the world that belong to no drone | `ironroost.arsenal.drone.command.prune` (OP) |
 | `/ars drone controller [player]` | Give a drone controller | `ironroost.arsenal.drone.command.controller` (OP) |
+| `/ars drone item <player> <type> [level]` | Give a drone as an item | `ironroost.arsenal.drone.command.item` (OP) |
 | `/ars gun pack [status\|rebuild]` | See the gun resource pack and who loaded it, or build it again | `ironroost.arsenal.gun.command.pack` (OP) |
 | `/ars reload` | Reload all settings (gun files too) | `ironroost.arsenal.turret.command.reload` (OP) |
 | `/ars status` | Version, storage, database connection, other servers sharing it, and which optional plugins were found | `ironroost.arsenal.command.status` (OP) |
@@ -938,12 +1016,12 @@ the third table still work as before; menus do the same things.
 | `/ars drone deactivate` | Put your drone away | `ironroost.arsenal.drone.use` (everyone) |
 | `/ars drone park` | Leave the drone where it is, or have it follow you again | `ironroost.arsenal.drone.use` (everyone) |
 | `/ars drone load [type]` / `unload [type]` | Put the ammo you carry in, or take out the infinite ammo box (and the ammo, with `ammo.take-out`) | `ironroost.arsenal.drone.use` (everyone) |
-| `/ars drone info` | Your drones: level, health, ammo, whether one is out | `ironroost.arsenal.drone.use` (everyone) |
+| `/ars drone info` | Your drones: upgrades, health, ammo, whether one is out | `ironroost.arsenal.drone.use` (everyone) |
 | `/ars drone trust <player>` / `untrust <player>` / `trusted` | Your drone friends list (up to 100 players) | `ironroost.arsenal.drone.use` (everyone) |
 | `/ars drone target <players\|monsters\|animals\|others> <on\|off> [type]` | Choose what your drone shoots | `ironroost.arsenal.drone.use`; players also need `ironroost.arsenal.drone.target.players` (everyone) |
 | `/ars drone menu` | Your drones' menu page | `ironroost.arsenal.drone.use` (everyone) |
 | `/ars drone buy <type>` | Buy a drone type | `ironroost.arsenal.drone.use` and `ironroost.arsenal.drone.shop.<type>` or `ironroost.arsenal.drone.shop.all` (everyone) |
-| `/ars drone upgrade [type]` | Pay for the next level | `ironroost.arsenal.drone.upgrade` (everyone) |
+| `/ars drone upgrade [type] [item]` | Pay for the next level of one upgrade; without an item, open the page with all of them | `ironroost.arsenal.drone.upgrade` (everyone) |
 | `/ars drone repair [type]` | Pay to repair your drone (when turned on) | `ironroost.arsenal.drone.repair` (everyone) |
 | `/ars drone move` | Bring your parked drone to you | `ironroost.arsenal.drone.use` (everyone) |
 | `/ars drone mode [type] <alert\|guard\|hold>` | Set a drone's attack mode (`alert`, `guard` or `hold`) | `ironroost.arsenal.drone.use` (everyone) |
@@ -992,7 +1070,7 @@ its plugin.yml even if that plugin starts after Ironroost-Arsenal) stays that pl
 | `ironroost.arsenal.drone.type.all` | Use every drone type you unlocked | everyone |
 | `ironroost.arsenal.drone.type.<type>` | Use one drone type (set it to false to forbid one type) | follows `type.all` |
 | `ironroost.arsenal.drone.target.players` | Let your drones shoot players where PvP is allowed | everyone |
-| `ironroost.arsenal.drone.ammo.infinite.<type>` | That drone type needs no ammo (it still wears down) | nobody |
+| `ironroost.arsenal.drone.ammo.infinite.<type>` | That drone type needs no ammo | nobody |
 | `ironroost.arsenal.drone.shop.all` | Buy every drone type in the shop | everyone |
 | `ironroost.arsenal.drone.shop.<type>` | Buy one type (set it to false to keep one type out of the shop for someone) | follows `shop.all` |
 | `ironroost.arsenal.drone.upgrade` / `ironroost.arsenal.drone.repair` | Upgrade / repair your drones | everyone |
@@ -1101,7 +1179,8 @@ explains that paying isn't possible right now. The console also warns at startup
 configured but no economy plugin was found.
 
 ### What an upgrade costs
-Level 2 of every bundled turret and drone costs 1000, level 3 costs 2500. The price is `cost:` of the level in `turrets/*.yml`
+Level 2 of every bundled turret costs 1000, level 3 costs 2500; the six upgrades of a drone cost 100 to 250 for level 2 and
+250 to 600 for level 3 each. The price is `cost:` of the level in `turrets/*.yml`
 or `drones/*.yml`, and can be items, money or both, for example:
 
 ```yaml
@@ -1162,7 +1241,7 @@ them the amount shown in the console.
 | --- | --- |
 | `block`, `item-model` | Looks: block and resource pack model |
 | `display-name`, `lore` | Optional. If set, everyone sees this text whatever their language; if not, the language files' `turret-types.<id>` is used |
-| `weapon` | The weapon from `weapons/` it fires: `machine_gun` (instant hit), `rapid` (small exploding shell), `siege` (lobbed shell), `slowness` (potion effect), `healing` (heals), or one of your own |
+| `weapon` | The weapon from `weapons/` it fires: `machine_gun` (instant hit), `rapid` (small exploding shell), `siege` (lobbed shell), `freeze` (a beam that bursts and freezes), `healing` (heals), or one of your own |
 | `permission` | Permission needed to place it (empty = `ironroost.arsenal.turret.place.<id>`) |
 | `damage-type` | Damage type, which affects armor and death messages (for example `minecraft:magic` ignores armor). Comes from the weapon unless set here |
 | `defaults`, `player-can-change`, `allowed-priorities` | Who it targets when placed and whether players can change that |
@@ -1174,11 +1253,11 @@ them the amount shown in the console.
 | `targeting`, `peacekeeping`, `owner-offline`, `health`, `critical`, `armor`, `kills`, `repair` | Override the `config.yml` section of the same name for this type only |
 | `placement` | Most turrets of this type per player, and the fewest blocks from other turrets |
 
-You can also change the five bundled types by editing their files. To drop one, set its `enabled` to
+You can also change the six bundled types by editing their files. To drop one, set its `enabled` to
 `false` (or delete the file; deleted bundled files aren't put back).
 
 **Your own weapon.** Copy a file in `weapons/`, change its `id`, pick a `behavior` (`hitscan` instant hit,
-`siege` lobbed shell, `slowness` hit and slow, `healing` heal friends), and set its damage, `cooldown-ticks`,
+`siege` lobbed shell, `freeze` a beam that bursts and freezes, `healing` heal friends), and set its damage, `cooldown-ticks`,
 `accuracy`, `targeting.max-targets`, `ammo` and `effects`. Damage can also be a range:
 `damage: {min: 1.75, max: 2.5, bonus-roll-chance: 0.45}` hits for 1.75, and with a 45% chance for a random
 amount up to 2.5 (accuracy decides whether it hits at all). A turret type or level that sets only part of it,
@@ -1204,10 +1283,11 @@ waits.
 | `%ironroostarsenal_group%` | The player's drone group |
 | `%ironroostarsenal_turrets_total%` | How many turrets the player has on every server sharing the database |
 | `%ironroostarsenal_drone%` / `%ironroostarsenal_drone_name%` | The type id / name of the drone that is out |
-| `%ironroostarsenal_drone_level%` / `%ironroostarsenal_drone_max_level%` | Its level / highest level |
+| `%ironroostarsenal_drone_level%` / `%ironroostarsenal_drone_max_level%` | The level all its upgrades have reached / the highest level |
+| `%ironroostarsenal_drone_upgrades%` / `%ironroostarsenal_drone_max_upgrades%` | How many upgrades it has had / can have |
 | `%ironroostarsenal_drone_health%` / `_health_max` / `_health_percent` | Its health |
 | `%ironroostarsenal_drone_ammo%` / `_ammo_max` / `_ammo_percent` | Its rounds |
-| `%ironroostarsenal_drone_mode%` | `follow`, `park` or `pursue` |
+| `%ironroostarsenal_drone_mode%` | `follow`, `park`, `pursue` or `return` |
 | `%ironroostarsenal_drone_group%` | The player's drone group |
 | `%ironroostarsenal_drones_unlocked%` | How many drone types the player has |
 | `%ironroostarsenal_turrets%` | How many turrets the player has on this server |
@@ -1248,7 +1328,7 @@ things. There is no API for adding turret weapons yet. The full reference, with 
 **What changes for players and server owners coming from BattleDrones**
 - There are no flamethrower, lightning, rocket and teleport drones, and weapon files can't use those behaviors.
 - The drones that used to fire without paying for it (laser, mortar, F&F missile, shield) now really use ammo, and only for what really happened.
-- Wear works as the drone files say: every `wear-every-rounds` rounds take one health point.
+- Drones don't wear out by firing. At zero health one breaks down and can be repaired in the shop.
 - Range and protection are checked the same way for every shot: a drone never shoots past its range, through walls or
   at someone a protection plugin protects, also when aimed by hand.
 - BattleDrones' own coins are gone: prices are Vault money, items, or both.
@@ -1264,8 +1344,8 @@ things. There is no API for adding turret weapons yet. The full reference, with 
 | `battledrones.player.shop`, `battledrones.gui.shop.<type>` | `ironroost.arsenal.drone.shop.all`, `ironroost.arsenal.drone.shop.<type>` | everyone by default |
 | `battledrones.gui.toggle.players` | `ironroost.arsenal.drone.target.players` | monsters, animals and others need no permission |
 | `battledrones.gui.toggle.monsters`, `.animals` | none needed | |
-| `battledrones.player.controller`, `.controller.follow` | none needed | holding a controller is enough; admins give it |
-| `battledrones.bypass.controller.durability` | none | set `drones.controller.durability` values to 0 |
+| `battledrones.player.controller`, `.controller.follow` | none needed | holding a controller is enough; the drone shop sells it |
+| `battledrones.bypass.controller.durability` | none | controllers never wear out |
 | `battledrones.bypass.ammo.<type>` | `ironroost.arsenal.drone.ammo.infinite.<type>` | the drone still wears down |
 | `battledrones.bypass.drone-amount` | `ironroost.arsenal.drone.bypass.limit` | for `drones.max-out` |
 | `battledrones.bypass.activate`, `.drone-worlds.*` | none | allowed worlds are config.yml `drones.worlds` |

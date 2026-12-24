@@ -75,7 +75,7 @@ final class DroneSpend {
         return fired;
     }
 
-    /** Pays for the actions that happened, gives the rest back, wears the drone. Only once. */
+    /** Pays for the actions that happened, gives the rest back. Only once. */
     void finish() {
         if (finished) {
             return;
@@ -83,10 +83,8 @@ final class DroneSpend {
         finished = true;
         long used = fired * perAction;
         if (reservation != null) {
-            used = AmmoLedger.commit(drone.drone().ammo(), reservation, used).used();
+            AmmoLedger.commit(drone.drone().ammo(), reservation, used);
         }
-        core.wear(owner, drone, stats, used);
-        core.ammoAfterDeath(owner, drone);
-
+        core.afterVolley(owner, drone);
     }
 }

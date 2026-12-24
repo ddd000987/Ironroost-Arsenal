@@ -89,6 +89,10 @@ public final class PlayerDrones {
         drones.put(d.typeId().toLowerCase(Locale.ROOT), d);
     }
 
+    void remove(Drone d) {
+        drones.remove(d.typeId().toLowerCase(Locale.ROOT), d);
+    }
+
     public Map<UUID, String> friends() {
         return friends;
     }

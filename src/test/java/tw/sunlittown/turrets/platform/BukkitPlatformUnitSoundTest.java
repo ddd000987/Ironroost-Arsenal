@@ -62,10 +62,55 @@ class BukkitPlatformUnitSoundTest {
     }
 
     private static final List<String> ALL_WEAPONS = List.of(
-            "rapid", "faf_missile", "healing", "laser", "machine_gun", "mortar", "shield_generator", "siege", "slowness"
+            "rapid", "faf_missile", "healing", "laser", "machine_gun", "mortar", "shield_generator", "siege", "freeze"
     );
 
     private static final Path PACK_ROOT = Path.of("src/main/resources/resourcepack");
+
+    @Test
+    void theAntiAirGunPlaysThePiecesOfItsGrowlInOrderAndThenItsLoop() throws Exception {
+        TurretType.Effects fx = TurretType.Effects.read(YamlConfiguration.loadConfiguration(
+                Path.of("src/main/resources/weapons/anti_air.yml").toFile()).getConfigurationSection("effects"));
+        JsonObject sounds = JsonParser.parseString(Files.readString(PACK_ROOT.resolve("assets/ironroost/sounds.json")))
+                .getAsJsonObject();
+        String name = "ironroost:unit.anti_air.shoot.";
+        int last = 0;
+        while (sounds.has("unit.anti_air.shoot." + (last + 1))) {
+            last++;
+        }
+        for (int i = 0; i < last; i++) {
+            assertEquals(name + (i + 1), UnitSounds.shootCue("anti_air", fx, i).name());
+        }
+        assertEquals(name + 6, UnitSounds.shootCue("anti_air", fx, last).name(), "round again after every piece");
+        assertEquals(name + last, UnitSounds.shootCue("anti_air", fx, last + 11).name());
+        assertEquals("ironroost:unit.anti_air.shoot", UnitSounds.shootCue("anti_air", fx, -1).name());
+        assertEquals(name + "stop", UnitSounds.stopCue("anti_air", fx).name());
+        assertTrue(sounds.has("unit.anti_air.shoot.stop"));
+        TurretType.Effects gun = TurretType.Effects.read(YamlConfiguration.loadConfiguration(
+                Path.of("src/main/resources/weapons/machine_gun.yml").toFile()).getConfigurationSection("effects"));
+        assertEquals("ironroost:unit.machine_gun.shoot", UnitSounds.shootCue("machine_gun", gun, 3).name());
+        assertNull(UnitSounds.stopCue("machine_gun", gun));
+    }
+
+    @Test
+    void theHealingBeamHumsInPiecesUnlessItsHitSoundIsAnother() throws Exception {
+        TurretType.Effects fx = TurretType.Effects.read(YamlConfiguration.loadConfiguration(
+                Path.of("src/main/resources/weapons/healing.yml").toFile()).getConfigurationSection("effects"));
+        JsonObject sounds = JsonParser.parseString(Files.readString(PACK_ROOT.resolve("assets/ironroost/sounds.json")))
+                .getAsJsonObject();
+        for (int i = 0; i < 8; i++) {
+            PackSoundRouter.Cue cue = UnitSounds.humCue("healing", fx, i);
+            assertEquals("ironroost:unit.healing.loop." + (i % 4 + 1), cue.name());
+            assertEquals(fx.hitVolume(), cue.volume());
+            assertPackEventHasExistingOgg(sounds, cue.name().substring("ironroost:".length()));
+        }
+        assertEquals("ironroost:unit.healing.stop", UnitSounds.stopCue("healing", fx).name());
+        assertPackEventHasExistingOgg(sounds, "unit.healing.stop");
+        assertNull(UnitSounds.humCue("laser", fx, 0));
+        TurretType.Effects quiet = new TurretType.Effects("NONE", 0.5, fx.shootSound(), 0.8f, 1.4f, "", 0.3f, 1.6f);
+        assertNull(UnitSounds.humCue("healing", quiet, 0));
+        assertNull(UnitSounds.stopCue("healing", quiet));
+    }
 
     @Test
     void allBundledWeaponsYmlResolveToUnitPackCue() throws Exception {
@@ -230,6 +275,19 @@ class BukkitPlatformUnitSoundTest {
         bp.visuals().blast("siege", at, 3.0, new Visuals.BlastStyle("NONE", 0, "minecraft:entity.dragon_fireball.explode", 1.0f, 1.0f));
         assertEquals(List.of(), fake.visuals.sounds, "no vanilla sound besides");
         verify(ann.player).playSound(eq(at), eq("ironroost:unit.siege.hit"), anyFloat(), anyFloat());
+
+        fake.visuals.sounds.clear();
+        UnitTypeDef healer = new UnitTypeDef(UnitKind.DRONE, "medic", "drones/medic.yml",
+                new WeaponDef("healing", "healing", "weapons/healing.yml", new MemoryConfiguration()),
+                Map.of(ResolvedStats.DEFAULT_GROUP, List.of(StatValues.BUILT_IN)), new MemoryConfiguration());
+        bp.unitSounds(started.guns().soundRouter(), () -> new UnitCatalog(1, Map.of("healing", healer.weapon()), List.of(healer)));
+        TurretType.Effects beam = new TurretType.Effects("NONE", 0.5, "minecraft:entity.illusioner.prepare_mirror", 0.8f, 1.4f,
+                "minecraft:entity.illusioner.prepare_mirror", 0.3f, 1.6f);
+        bp.hum(beam, "drones/medic.yml", at, 5);
+        bp.stopped(beam, "drones/medic.yml", at);
+        verify(ann.player).playSound(at, "ironroost:unit.healing.loop.2", 0.3f, 1.0f);
+        verify(ann.player).playSound(at, "ironroost:unit.healing.stop", 0.8f, 1.0f);
+        assertEquals(List.of(), fake.visuals.sounds);
 
         // Custom shoot-sound override bypasses pack routing and plays world sound directly
         World world = mock(World.class);

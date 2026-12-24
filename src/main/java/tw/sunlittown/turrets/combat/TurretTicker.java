@@ -7,6 +7,7 @@ import org.bukkit.entity.LivingEntity;
 import tw.sunlittown.ironroost.combat.RuntimeTable;
 import tw.sunlittown.ironroost.combat.UnitRuntime;
 import tw.sunlittown.ironroost.core.GameClock;
+import tw.sunlittown.ironroost.target.AirThreat;
 import tw.sunlittown.ironroost.target.LockState;
 import tw.sunlittown.ironroost.target.Phase;
 import tw.sunlittown.ironroost.target.Purpose;
@@ -36,6 +37,12 @@ public final class TurretTicker implements Runnable {
 
     /** Empty scans in a row before a turret backs off to the idle scan interval. */
     static final int EMPTY_SCANS_BEFORE_IDLE = 4;
+
+    /**
+     * Ticks a turret stays with a target its gun had to turn to, also when a nearer one shows up: each turn costs it
+     * time to shoot, and between two equally near targets it would do nothing but turn.
+     */
+    static final int STEADY_TICKS = 20;
 
     /** Told when a target picked by hand can no longer be shot (it died, left, became a friend…). */
     @FunctionalInterface
@@ -233,6 +240,9 @@ public final class TurretTicker implements Runnable {
         if (now < rt.nextAction()) {
             return true; // cooling down
         }
+        if (intercepts(t, rt, now)) {
+            return true;
+        }
         if (byHand && lock.manual() == null) {
             return true; // its hand-picked target is gone: it waits for a new one
         }
@@ -272,11 +282,12 @@ public final class TurretTicker implements Runnable {
         LevelStats stats = type.stats(t.level());
         Location muzzle = platform.worlds().muzzle(t.pos(), type.muzzleHeight());
         List<LivingEntity> targets = byHand ? handTarget(t, type, stats, muzzle, lock, now)
-                : autoTargets(t, type, stats, muzzle, attack, lock, now);
+                : autoTargets(t, type, stats, muzzle, attack, rt, now);
         if (targets.isEmpty()) {
             if (!byHand && !lock.isEmpty()) {
                 return true; // waiting for a hidden target: keep looking at it
             }
+            rt.stopAiming();
             rt.foundNothing();
             rt.setNextScan(now + (rt.emptyScans() >= EMPTY_SCANS_BEFORE_IDLE ? idleScanInterval : scanInterval));
             return true;
@@ -286,6 +297,11 @@ public final class TurretTicker implements Runnable {
         if (targets.size() > maxShots) {
             targets = List.copyOf(targets.subList(0, maxShots));
         }
+        if (!hooks.pointed.at(t, type, muzzle, targets.getFirst())) {
+            rt.aiming();
+            return true; // the gun is still turning: nothing is paid, and it looks again on the next tick
+        }
+        rt.aimed(now, STEADY_TICKS);
         int fired;
         try {
             fired = fire(t, type, stats, muzzle, attack, targets, rt);
@@ -296,7 +312,35 @@ public final class TurretTicker implements Runnable {
             throw e;
         }
         // a volley that fired nothing (all refused, nothing could be paid) waits a moment instead of the cooldown
-        rt.setNextAction(now + (fired > 0 ? stats.cooldownTicks() : Math.min(stats.cooldownTicks(), scanInterval)));
+        int wait = attack.actionTicks(stats.cooldownTicks());
+        boolean acted = fired > 0 || wait < stats.cooldownTicks();
+        rt.setNextAction(now + (acted ? wait : Math.min(wait, scanInterval)));
+        return true;
+    }
+
+    /** Shoots at something in the air that threatens the turret, if its weapon can and there is such a thing. */
+    private boolean intercepts(Turret t, UnitRuntime rt, long now) {
+        TurretType type = types.get(t.typeId());
+        if (type == null || !(weapons.behavior(type.attack(), AttackBehavior.class) instanceof Interceptor gun)
+                || TurretService.blockWasGone(t) || !platform.worlds().isLoaded(t.pos())) {
+            return false;
+        }
+        LevelStats stats = type.stats(t.level());
+        Location muzzle = platform.worlds().muzzle(t.pos(), type.muzzleHeight());
+        AirThreat threat = gun.threat(t, type, stats, muzzle, now);
+        if (threat == null || !platform.worlds().isBlock(t.pos(), type.block()) || !hooks.mayFire(t, type)
+                || hooks.maxShots(t, type) <= 0) {
+            return false;
+        }
+        Location at = threat.at();
+        if (!hooks.pointedAt.at(t, type, muzzle, threat.key(), at) || !gun.inReach(type, stats, muzzle, threat)) {
+            return true; // still turning, or waiting for it to come nearer
+        }
+        rt.setNextAction(now + gun.interceptTicks(type));
+        fire(t, type, stats, muzzle, List.of(), rt, 1, at, ctx -> {
+            gun.intercept(ctx, threat);
+            return 0;
+        });
         return true;
     }
 
@@ -328,12 +372,13 @@ public final class TurretTicker implements Runnable {
      * scan (keeping still-valid locked targets first when the type keeps its target).
      */
     private List<LivingEntity> autoTargets(Turret t, TurretType type, LevelStats stats, Location muzzle,
-                                           AttackBehavior attack, LockState lock, long now) {
+                                           AttackBehavior attack, UnitRuntime rt, long now) {
+        LockState lock = rt.lock();
         boolean hurts = attack.purpose().hurts();
         if (!hurts) {
-            // healing picks its own friends afresh for every shot, by its own rules
+            // healing picks its own friends afresh every time, by its own rules
             List<LivingEntity> friends = attack.chooseTargets(new AttackBehavior.TargetRequest(t, type, stats, muzzle,
-                    n -> selector.select(t, type, stats, muzzle, n, lock)));
+                    n -> selector.select(t, type, stats, muzzle, n, lock), List.copyOf(lock.targets())));
             friends = friends == null ? List.of() : List.copyOf(friends);
             lock.lock(friends, now);
             return friends;
@@ -357,30 +402,41 @@ public final class TurretTicker implements Runnable {
         }
         int max = stats.maxTargets();
         List<LivingEntity> found = attack.chooseTargets(new AttackBehavior.TargetRequest(t, type, stats, muzzle,
-                n -> selector.select(t, type, stats, muzzle, n, lock)));
+                n -> selector.select(t, type, stats, muzzle, n, lock), List.copyOf(lock.targets())));
         if (found == null) {
             found = selector.select(t, type, stats, muzzle, max, lock);
         }
         // an empty scan can mean it ran out of its budget before reaching the held ones, which are still allowed
-        List<LivingEntity> locked = LockState.relock(lock.targets(), waiting, found, type.targeting().keepTarget(), max);
+        boolean keep = (type.targeting().keepTarget() || !kept.isEmpty() && rt.steady(now))
+                && (kept.isEmpty() || attack.staysOn(kept.getFirst(), stats, muzzle, found));
+        List<LivingEntity> locked = LockState.relock(lock.targets(), waiting, found, keep, max);
         lock.lock(locked, now);
         return locked.stream().filter(e -> !waiting.contains(e)).toList();
     }
 
-    /** Pays for and fires one volley; returns the shots really fired. */
     private int fire(Turret t, TurretType type, LevelStats stats, Location muzzle, AttackBehavior attack,
                      List<LivingEntity> targets, UnitRuntime rt) {
+        int cost = attack.shotCost(t, type, stats, muzzle, targets);
+        return cost <= 0 ? 0 : fire(t, type, stats, muzzle, targets, rt, cost, null, attack::fire);
+    }
+
+    /**
+     * Pays for and fires one volley; returns the shots really fired. {@code cost}: how many ordinary shots each counts
+     * for. {@code at}: what is shot at when there are no targets.
+     */
+    private int fire(Turret t, TurretType type, LevelStats stats, Location muzzle, List<LivingEntity> targets,
+                     UnitRuntime rt, int cost, Location at, java.util.function.ToIntFunction<FireContext> attack) {
         List<CombatHooks.Charge> charges = new ArrayList<>();
         FireContext ctx = null;
         int hits;
         long gen = rt.generation();
         try {
-            int allowed = targets.size();
+            int allowed = at != null ? 1 : targets.size();
             for (CombatHooks.Charger c : hooks.chargers) {
-                CombatHooks.Charge charge = c.begin(t, type, allowed);
+                CombatHooks.Charge charge = c.begin(t, type, allowed * cost);
                 if (charge != null) {
                     charges.add(charge);
-                    allowed = Math.min(allowed, charge.allowed());
+                    allowed = Math.min(allowed, charge.allowed() / cost);
                 }
             }
             if (allowed <= 0) {
@@ -389,14 +445,19 @@ public final class TurretTicker implements Runnable {
             if (targets.size() > allowed) {
                 targets = List.copyOf(targets.subList(0, allowed));
             }
+            FireContext.Volley volley = new FireContext.Volley(++actions,
+                    () -> runtimes.current(t.id(), gen) && turrets.byId(t.id()) != null);
+            if (at != null) {
+                volley.at(at);
+            }
             ctx = new FireContext(t, type, stats, muzzle, targets, platform.damager(), platform.effects(), hooks, random,
-                    new FireContext.Volley(++actions, () -> runtimes.current(t.id(), gen) && turrets.byId(t.id()) != null));
-            hits = attack.fire(ctx);
+                    volley);
+            hits = attack.applyAsInt(ctx);
         } finally {
             int fired = ctx == null ? 0 : ctx.shotsFired();
             for (CombatHooks.Charge charge : charges) {
                 try {
-                    charge.settle(fired);
+                    charge.settle(fired * cost);
                 } catch (RuntimeException e) {
                     platform.logger().warning("Error while paying for a volley of turret " + t.shortId() + ": " + e);
                 }

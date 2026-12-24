@@ -83,13 +83,7 @@ class FirstScenarioTest {
         // players allowed, the friend still can't be hurt, even aimed at by hand
         turret.settings().setTargets(TargetCategory.PLAYERS, true);
         assertTrue(w.drones().setTarget(p.player, null, TargetCategory.PLAYERS, true).ok());
-        w.platform.giveController(p.player, false);
-        p.sneaking = true;
-        assertTrue(w.drones().controllerClick(p.player, false, DronesCore.Click.RIGHT, true, null).ok(), "manual mode");
-        p.sneaking = false;
-        DronesCore.Answer aimAtFriend = w.drones().controllerClick(p.player, false, DronesCore.Click.LEFT, false, q.player);
-        assertFalse(aimAtFriend.ok());
-        assertEquals("trusted", aimAtFriend.placeholders()[1]);
+        assertFalse(w.drones().control().lock(p.player, q.player).ok());
         assertFalse(w.core.turrets().ticker().aim(turret, q.player).allowed(), "the turret can't be aimed at the friend either");
         long before = w.droneShotsAt(q.player);
         w.ticks(20);

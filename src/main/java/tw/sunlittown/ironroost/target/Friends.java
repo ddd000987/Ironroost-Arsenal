@@ -47,24 +47,28 @@ public final class Friends {
 
     public boolean isFriend(Shooter s, LivingEntity e, Who who) {
         if (e instanceof Player p) {
-            UUID id = p.getUniqueId();
-            if (who.allPlayers) {
-                return true;
-            }
-            if (id.equals(s.owner())) {
-                return who.owner;
-            }
-            if (who.trusted && s.trusts(id)) {
-                return true;
-            }
-            if (who.sameTown || who.sameNation || who.allies) {
-                Relation r = relations.relation(s.owner(), id);
-                return (r == Relation.SAME_TOWN && who.sameTown)
-                        || (r == Relation.SAME_NATION && who.sameNation)
-                        || (r == Relation.ALLY && who.allies);
-            }
-            return false;
+            return isFriend(s, p.getUniqueId(), who);
         }
         return who.ownerPets && tamedBy.test(e, s.owner());
+    }
+
+    /** The same for a player who may be offline. */
+    public boolean isFriend(Shooter s, UUID id, Who who) {
+        if (who.allPlayers) {
+            return true;
+        }
+        if (id.equals(s.owner())) {
+            return who.owner;
+        }
+        if (who.trusted && s.trusts(id)) {
+            return true;
+        }
+        if (who.sameTown || who.sameNation || who.allies) {
+            Relation r = relations.relation(s.owner(), id);
+            return (r == Relation.SAME_TOWN && who.sameTown)
+                    || (r == Relation.SAME_NATION && who.sameNation)
+                    || (r == Relation.ALLY && who.allies);
+        }
+        return false;
     }
 }

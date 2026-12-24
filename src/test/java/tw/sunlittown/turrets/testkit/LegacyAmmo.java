@@ -50,7 +50,7 @@ public final class LegacyAmmo {
         }
         write(folder, "data/bundled-list-entries.txt", offered.toString());
         weapon(folder, "burst", "rifle-round", "arrow", "spectral", "shell", "light");
-        weapon(folder, "slowness", "energy-cell", "arrow", "spectral", "shell");
+        weapon(folder, "freeze", "energy-cell", "arrow", "spectral", "shell");
         weapon(folder, "siege", "heavy-shell", "shell", "tnt");
         weapon(folder, "rapid", "light-shell", "shell");
         weapon(folder, "machine_gun", "rifle-round", "light");

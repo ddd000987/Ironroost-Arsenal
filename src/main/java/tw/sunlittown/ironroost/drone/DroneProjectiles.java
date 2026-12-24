@@ -1,6 +1,9 @@
 package tw.sunlittown.ironroost.drone;
 
+import org.bukkit.Location;
 import tw.sunlittown.ironroost.drone.weapon.DroneShot;
+import tw.sunlittown.ironroost.drone.weapon.HomingMissileWeapon;
+import tw.sunlittown.ironroost.target.AirThreat;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -62,6 +65,37 @@ public final class DroneProjectiles {
                 remove(f);
             }
         }
+    }
+
+    /** Every one of them, for guns that shoot them down. */
+    public void each(java.util.function.Consumer<AirThreat> to) {
+        for (Flying f : live) {
+            to.accept(new Threat(f));
+        }
+    }
+
+    private final class Threat implements AirThreat {
+        private final Flying f;
+
+        Threat(Flying f) {
+            this.f = f;
+        }
+
+        public Kind kind() {
+            return f.projectile() instanceof HomingMissileWeapon.Missile ? Kind.MISSILE : Kind.SHELL;
+        }
+
+        public Object key() { return f.projectile(); }
+        public UUID owner() { return f.projectile().owner(); }
+        public Location at() { return f.projectile().location(); }
+
+        public boolean comesNear(Location place, double radius) {
+            Location goal = f.projectile().goal();
+            return goal != null && Worlds.same(goal, place) && goal.distanceSquared(place) <= radius * radius
+                    || at().distanceSquared(place) <= radius * radius;
+        }
+
+        public void shotDown() { remove(f); }
     }
 
     private void remove(Flying f) {

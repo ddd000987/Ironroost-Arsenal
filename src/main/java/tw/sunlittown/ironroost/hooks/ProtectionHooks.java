@@ -282,6 +282,11 @@ public final class ProtectionHooks implements Friends.Relations {
         return null;
     }
 
+    /** True if a plugin with towns or lands is installed. */
+    public boolean hasTowns() {
+        return hooks.stream().anyMatch(h -> h.hasTowns() && installed(h));
+    }
+
     /** The first relation any plugin knows between the two players ({@link Relation#NONE} if none). */
     @Override
     public Relation relation(UUID owner, UUID other) {

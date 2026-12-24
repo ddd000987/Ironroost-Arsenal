@@ -39,11 +39,11 @@ effects:
   particle-spacing: 0.35
   # Firing sound ("" = none), its volume and pitch
   shoot-sound: "minecraft:entity.illusioner.cast_spell"
-  shoot-volume: 0.6
+  shoot-volume: 0.9
   shoot-pitch: 1.8
   # Sound at the target when it is hit ("" = none)
   hit-sound: "minecraft:entity.illusioner.cast_spell"
-  hit-volume: 0.3
+  hit-volume: 0.45
   hit-pitch: 2.0
 
 # Laser settings. A level can change each of them

@@ -33,7 +33,7 @@ class AssetCreditsTest {
 
     static final Path ROOT = Path.of("src/main/resources/resourcepack");
 
-    private static final List<String> TURRET_IDS = List.of("rapid", "machine_gun", "healing", "slowness", "siege");
+    private static final List<String> TURRET_IDS = List.of("rapid", "machine_gun", "anti_air", "healing", "freeze", "siege");
     private static final List<String> DRONE_IDS = List.of(
             "faf_missile", "healing", "laser", "machine_gun", "mortar", "shield_generator");
 
@@ -167,16 +167,19 @@ class AssetCreditsTest {
         expectedByItem.put("crossbow", Map.of("ironroost:turret/rapid", "ironroost:item/turret/rapid",
                 "ironroost:turret/machine_gun", "ironroost:item/turret/machine_gun"));
         Map<String, String> onAir = new LinkedHashMap<>(); // the barrels that move on their own
-        for (String part : List.of("rapid_left", "rapid_right", "machine_gun_rotor")) {
+        for (String part : List.of("rapid_left", "rapid_right", "machine_gun_rotor", "anti_air_rotor", "anti_air_radar",
+                "anti_air_missile_1", "anti_air_missile_2", "anti_air_missile_3", "anti_air_missile_4")) {
             onAir.put("ironroost:turret/" + part, "ironroost:item/turret/" + part);
         }
-        for (String flying : List.of("casing_rifle", "casing_light", "casing_heavy", "bullet")) {
+        for (String flying : List.of("casing_rifle", "casing_light", "casing_heavy", "flash_1", "flash_2",
+                "flash_3", "flash_4", "flash_5", "flash_6", "barrier_1", "barrier_2", "barrier_3")) {
             onAir.put("ironroost:projectile/" + flying, "ironroost:item/projectile/" + flying);
         }
+        onAir.put("ironroost:drone/machine_gun_rotor", "ironroost:item/drone/machine_gun_rotor");
         expectedByItem.put("air", onAir);
         expectedByItem.put("golden_apple", Map.of("ironroost:turret/healing", "ironroost:item/turret/healing"));
-        Map<String, String> onBlueIce = new LinkedHashMap<>(); // the slowness head and what every turret stands on
-        onBlueIce.put("ironroost:turret/slowness", "ironroost:item/turret/slowness");
+        Map<String, String> onBlueIce = new LinkedHashMap<>(); // the freeze head and what every turret stands on
+        onBlueIce.put("ironroost:turret/freeze", "ironroost:item/turret/freeze");
         for (String id : TURRET_IDS) {
             onBlueIce.put("ironroost:turret/" + id + "_base", "ironroost:item/turret/" + id + "_base");
             onBlueIce.put("ironroost:turret/" + id + "_shell", "ironroost:item/turret/" + id + "_shell");
@@ -186,12 +189,15 @@ class AssetCreditsTest {
             expectedByItem.computeIfAbsent(look.item(), item -> new LinkedHashMap<>())
                     .put(look.mark(), look.mark().replace("ironroost:", "ironroost:item/"));
         }
-        expectedByItem.put("dispenser", Map.of("ironroost:turret/siege", "ironroost:item/turret/siege"));
+        expectedByItem.put("dispenser", Map.of("ironroost:turret/siege", "ironroost:item/turret/siege",
+                "ironroost:turret/anti_air", "ironroost:item/turret/anti_air"));
 
         Map<String, String> expectedDrones = new LinkedHashMap<>();
         for (String id : DRONE_IDS) {
             expectedDrones.put("ironroost:drone/" + id, "ironroost:item/drone/" + id);
+            expectedDrones.put("ironroost:drone/" + id + "_broken", "ironroost:item/drone/" + id + "_broken");
         }
+        expectedDrones.put("ironroost:drone/machine_gun_body", "ironroost:item/drone/machine_gun_body");
         expectedByItem.put("player_head", expectedDrones);
 
         Map<String, String> allMapped = new LinkedHashMap<>();
@@ -245,12 +251,13 @@ class AssetCreditsTest {
             allMapped.putAll(actualCases);
         }
 
-        assertEquals(34, allMapped.size(), "expected 5 turret, 5 turret base, 5 turret shell, 3 barrel, 6 projectile, 3 empty case, 1 bullet and 6 drone custom_model_data keys");
+        assertEquals(59, allMapped.size(), "expected 6 turret, 6 turret base, 6 turret shell, 3 barrel, 6 other anti-air part, 6 projectile, 3 empty case, 6 flash, 3 barrier, 6 drone, 6 broken drone and 2 machine-gun drone part custom_model_data keys");
         for (String id : TURRET_IDS) {
             assertUnitModelAndTexture("turret", id);
         }
         for (String id : DRONE_IDS) {
             assertUnitModelAndTexture("drone", id);
+            assertUnitModelAndTexture("drone", id + "_broken");
         }
     }
 

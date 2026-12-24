@@ -22,18 +22,18 @@ public final class DroneRecords {
             ammo.add(new UnitRecord.AmmoBalance(e.source(), e.rounds(), e.withdrawable()));
         }
         return new UnitRecord(d.id(), UnitKind.DRONE, d.typeId(), d.owner(), d.ownerName(), d.level(), d.unlocked(),
-                d.damageTaken(), d.wear(), d.settings(), List.of(), ammo, d.extras(), null, revision);
+                d.damageTaken(), 0, d.settings(), List.of(), ammo, d.extras(), null, revision);
     }
 
     public static Drone fromRecord(UnitRecord r) {
-        if (r.kind() != UnitKind.DRONE) {
+        if (r.kind() == UnitKind.TURRET) {
             throw new IllegalArgumentException(r.unitId() + " is a " + r.kind() + ", not a drone");
         }
         List<AmmoAccount.Entry> entries = new ArrayList<>();
         for (UnitRecord.AmmoBalance a : r.ammo()) {
             entries.add(new AmmoAccount.Entry(a.sourceId(), a.rounds(), a.withdrawable()));
         }
-        return new Drone(r.unitId(), r.owner(), r.ownerName(), r.typeId(), r.level(), r.enabled(), r.damageTaken(), r.wear(),
+        return new Drone(r.unitId(), r.owner(), r.ownerName(), r.typeId(), r.level(), r.enabled(), r.damageTaken(),
                 AmmoAccount.of(entries), r.targetSettings(), r.extras());
     }
 }

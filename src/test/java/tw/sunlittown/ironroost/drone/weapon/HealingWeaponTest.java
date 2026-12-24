@@ -5,22 +5,26 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.LivingEntity;
 import org.junit.jupiter.api.Test;
+import tw.sunlittown.turrets.combat.HealBeams;
 import tw.sunlittown.turrets.testkit.Mocks;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /** Whom the healing drone picks, and what it is paid for. */
 class HealingWeaponTest {
 
-    private final HealingWeapon weapon = new HealingWeapon();
     private final FakeShot shot = new FakeShot();
+    private final HealBeams beams = new HealBeams(shot.visuals, shot.actions);
+    private final HealingWeapon weapon = new HealingWeapon(beams);
 
     private Mocks.TestPlayer friend(double x, double health) {
         Mocks.TestPlayer p = new Mocks.TestPlayer("Friend", UUID.randomUUID()).at(x, 64, 0);
@@ -105,24 +109,131 @@ class HealingWeaponTest {
     }
 
     @Test
-    void onlyARealHealIsPaidFor() {
-        shot.targets.add(friend(1, 10).player);
-        shot.targets.add(friend(2, 20).player);
+    void aCooldownOfHealingIsGivenBackALittleAtATimeAndPaidForOnce() {
+        LivingEntity hurt = friend(1, 10).player;
+        shot.targets.add(hurt);
+        assertEquals(10, weapon.actionTicks(20));
         assertEquals(1, weapon.fire(shot));
+        assertEquals(2, shot.heals.get(hurt), "half of the damage roll of 4: the cooldown is 20 ticks");
+        assertEquals(0, shot.fired, "half a cooldown");
+        weapon.fire(shot);
         assertEquals(1, shot.fired);
-        assertEquals(4, shot.heals.get(shot.targets.getFirst()), "the damage roll without a heal number");
-        assertEquals(1, shot.shootEffects);
-        assertEquals(1, shot.beams);
+        assertEquals(1, shot.shootEffects, "the sound of the beam coming on, once");
+        assertTrue(shot.strikes.isEmpty(), "it never hurts");
 
         shot.extra.put("heal", 7.0);
         weapon.fire(shot);
-        assertEquals(7, shot.heals.get(shot.targets.getFirst()));
+        assertEquals(3.5, shot.heals.get(hurt));
+    }
 
-        FakeShot nobody = new FakeShot();
-        nobody.targets.add(shot.targets.get(1));
-        assertEquals(0, weapon.fire(nobody));
-        assertEquals(0, nobody.fired);
-        assertEquals(0, nobody.shootEffects, "nothing happened");
-        assertTrue(nobody.strikes.isEmpty() && shot.strikes.isEmpty(), "it never hurts");
+    @Test
+    void nobodyHealedIsNothing() {
+        shot.targets.add(friend(2, 20).player);
+        for (int i = 0; i < 10; i++) {
+            assertEquals(0, weapon.fire(shot));
+        }
+        assertEquals(0, shot.fired);
+        assertEquals(0, shot.shootEffects);
+        assertFalse(beams.on(shot.unitId()));
+    }
+
+    @Test
+    void theOthersInTheCircleGetHalf() {
+        LivingEntity patient = friend(6, 5).player;
+        LivingEntity near = friend(7.5, 19.8).player; // any wound counts once the circle is there
+        LivingEntity also = friend(5, 10).player;
+        LivingEntity far = friend(9, 10).player;
+        LivingEntity full = friend(6, 20).player;
+        LivingEntity stranger = friend(6, 10).player;
+        shot.friends.remove(stranger);
+        shot.targets.add(patient);
+        assertEquals(3, weapon.fire(shot));
+        assertEquals(2, shot.heals.get(patient));
+        assertEquals(1, shot.heals.get(also));
+        assertEquals(0.2, shot.heals.get(near), 1e-6);
+        assertEquals(Set.of(patient, near, also), shot.heals.keySet());
+        shot.heals.clear();
+        shot.blocked = (a, b) -> true;
+        assertEquals(1, weapon.fire(shot), "a wall between them");
+        shot.blocked = (a, b) -> false;
+        shot.extra.put("heal-radius", 0.0);
+        assertEquals(1, weapon.fire(shot), "no circle");
+        assertNull(shot.heals.get(far));
+        assertNull(shot.heals.get(full));
+    }
+
+    @Test
+    void theBeamStaysOnItsFriendUntilTheyAreWell() {
+        Mocks.TestPlayer first = friend(1, 19.5);
+        Mocks.TestPlayer worse = friend(2, 5);
+        shot.held.add(first.player);
+        assertEquals(List.of(first.player), weapon.choose(shot, 1), "though they miss less than would start it");
+        first.health = 20;
+        assertEquals(List.of(worse.player), weapon.choose(shot, 1));
+    }
+
+    @Test
+    void theBeamIsSeenBetweenPortionsAndGoesOutAfterTheLast() {
+        shot.particle = "tracer #00FF00";
+        LivingEntity hurt = friend(4, 10).player;
+        when(Mocks.WORLD.getPlayers()).thenReturn(List.of(shot.pilot.player));
+        try {
+            shot.targets.add(hurt);
+            weapon.fire(shot);
+            for (int i = 0; i < 10; i++) {
+                beams.tick();
+                int seen = shot.visuals.shots.size();
+                assertTrue(seen > 0, "on every tick: " + i);
+                assertTrue(shot.visuals.shots.stream().allMatch(x -> x.particle().endsWith("00FF00")));
+                shot.visuals.shots.clear();
+            }
+            for (int i = 0; i < 5; i++) {
+                beams.tick();
+            }
+            assertFalse(beams.on(shot.unitId()));
+            assertTrue(shot.visuals.particles.contains("HEART"));
+            shot.visuals.shots.clear();
+            beams.tick();
+            assertTrue(shot.visuals.shots.isEmpty());
+
+            weapon.fire(shot);
+            shot.current = false;
+            beams.tick();
+            assertTrue(shot.visuals.shots.isEmpty(), "its drone is gone");
+        } finally {
+            when(Mocks.WORLD.getPlayers()).thenReturn(List.of());
+        }
+    }
+
+    /** Fires every ten ticks for so long, then lets the beam go out. */
+    private void shine(int ticks) {
+        for (int i = 0; i < ticks; i++) {
+            if (i % 10 == 0) {
+                weapon.fire(shot);
+            }
+            beams.tick();
+        }
+        for (int i = 0; i < 10; i++) {
+            beams.tick();
+        }
+    }
+
+    @Test
+    void aBeamHumsAllTheTimeItIsOnAndIsHeardGoingOut() {
+        shot.targets.add(friend(4, 1).player);
+        shine(70);
+        assertEquals(List.of("hum 0", "hum 1", "hum 2", "chime", "hum 3", "stop"), shot.heard);
+        assertEquals(1, shot.shootEffects);
+    }
+
+    @Test
+    void aBeamThatOnlyFlashesUpHasNoSoundOfGoingOut() {
+        shot.targets.add(friend(4, 1).player);
+        shine(10);
+        assertEquals(List.of("hum 0"), shot.heard);
+        shot.heard.clear();
+        shine(30);
+        assertEquals(List.of("hum 0", "hum 1", "stop"), shot.heard, "the hum starts from its first piece again");
+        assertEquals(1, shot.shootEffects, "it came back at once");
     }
 }

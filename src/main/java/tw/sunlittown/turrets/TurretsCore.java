@@ -25,9 +25,13 @@ import tw.sunlittown.turrets.combat.BurstAttack;
 import tw.sunlittown.ironroost.target.Friends;
 import tw.sunlittown.ironroost.core.GameClock;
 import tw.sunlittown.ironroost.combat.RuntimeTable;
+import tw.sunlittown.turrets.combat.HealBeams;
 import tw.sunlittown.turrets.combat.HealingAttack;
+import tw.sunlittown.ironroost.target.AirThreats;
+import tw.sunlittown.ironroost.target.Airborne;
+import tw.sunlittown.turrets.combat.AntiAirAttack;
 import tw.sunlittown.turrets.combat.SiegeAttack;
-import tw.sunlittown.turrets.combat.SlownessAttack;
+import tw.sunlittown.turrets.combat.FreezeAttack;
 import tw.sunlittown.turrets.display.DamageNumbers;
 import tw.sunlittown.turrets.display.TurretHeads;
 import tw.sunlittown.turrets.fight.ArmorRules;
@@ -89,10 +93,10 @@ import java.util.stream.Stream;
  */
 public final class TurretsCore {
 
-    public static final List<String> BUNDLED_TURRETS = List.of("rapid.yml", "machine_gun.yml", "siege.yml", "slowness.yml",
+    public static final List<String> BUNDLED_TURRETS = List.of("rapid.yml", "machine_gun.yml", "anti_air.yml", "siege.yml", "freeze.yml",
             "healing.yml", "example-custom.yml");
-    public static final List<String> BUNDLED_WEAPONS = List.of("rapid.yml", "siege.yml", "slowness.yml", "healing.yml",
-            "machine_gun.yml", "laser.yml", "mortar.yml", "faf_missile.yml", "shield_generator.yml");
+    public static final List<String> BUNDLED_WEAPONS = List.of("rapid.yml", "siege.yml", "freeze.yml", "healing.yml",
+            "machine_gun.yml", "laser.yml", "mortar.yml", "faf_missile.yml", "shield_generator.yml", "anti_air.yml");
     /** The bundled drone types. */
     public static final List<String> BUNDLED_DRONES = List.of("machine_gun.yml", "laser.yml", "healing.yml",
             "mortar.yml", "faf_missile.yml", "shield_generator.yml");
@@ -127,8 +131,12 @@ public final class TurretsCore {
     private final TurretDisplays displays;
     private final TargetSelector selector;
     private final SiegeAttack siege;
-    private final SlownessAttack slowness;
+    private final FreezeAttack freeze;
+    private final AntiAirAttack antiAir;
+    private final AirThreats threats = new AirThreats();
+    private final Airborne airborne;
     private final HealingAttack healing;
+    private final HealBeams healBeams;
     private final CriticalHits critical;
     private final ArmorRules armor;
     private final HitEffects hitEffects;
@@ -143,10 +151,12 @@ public final class TurretsCore {
     private Languages languages;
     private TurretTicker ticker;
     private Runnable stopTicker = () -> { };
+    private Runnable stopAir = () -> { };
     private Runnable stopAutosave = () -> { };
     private Runnable stopDisplays = () -> { };
     private Runnable stopUpkeep = () -> { };
     private Runnable stopHeads = () -> { };
+    private Runnable stopBeams = () -> { };
     private Runnable stopStorage = () -> { };
     private List<String> problems = List.of();
     private volatile List<String> reloadErrors = List.of();
@@ -235,24 +245,39 @@ public final class TurretsCore {
         });
         tw.sunlittown.ironroost.target.WorldView view = TargetSelector.view(platform.worlds());
         BuiltinFilters.registerAll(filters, view);
+        this.airborne = new Airborne(platform.worlds()::clearBelow);
+        filters.register(BuiltinFilters.simple("airborne", 15, c -> !c.shooter().targeting().airborneOnly()
+                || airborne.is(c.candidate(), clock.now())));
+        filters.register(BuiltinFilters.simple("aim-angle", 16, c -> c.phase() == tw.sunlittown.ironroost.target.Phase.IMPACT
+                || !(c.shooter() instanceof tw.sunlittown.turrets.combat.TurretShooter s) || s.reaches(c.origin(), c.candidate())));
         tw.sunlittown.ironroost.hooks.ProtectionFilters.register(filters, () -> protection);
         this.selector = new TargetSelector(view, new tw.sunlittown.ironroost.target.TargetPolicy(filters));
         Friends friends = new Friends((owner, other) -> protection.relation(owner, other), platform.actions()::isTamedBy);
         this.friends = friends;
         weapons.registerBehavior(new BurstAttack());
-        this.siege = new SiegeAttack(platform.worlds(), platform.visuals(), selector, friends);
+        this.siege = new SiegeAttack(platform.worlds(), platform.visuals(), selector, friends, clock::now);
         weapons.registerBehavior(siege);
-        this.slowness = new SlownessAttack(platform.actions());
-        weapons.registerBehavior(slowness);
-        this.healing = new HealingAttack(platform.worlds(), platform.actions(), friends);
+        this.freeze = new FreezeAttack(platform.worlds(), platform.visuals(), selector, platform.actions());
+        weapons.registerBehavior(freeze);
+        threats.add(siege::each);
+        threats.add(platform.worlds()::airThreats);
+        this.antiAir = new AntiAirAttack(platform.worlds(), platform.visuals(), selector, friends, threats, clock::now);
+        weapons.registerBehavior(antiAir);
+        service.forgetListeners.add(t -> antiAir.forget(t.id()));
+        this.healBeams = new HealBeams(platform.visuals(), platform.actions());
+        this.healing = new HealingAttack(platform.worlds(), platform.actions(), friends, healBeams);
+        service.forgetListeners.add(t -> healBeams.forget(t.id()));
         weapons.registerBehavior(healing);
-        tw.sunlittown.ironroost.drone.weapon.DroneWeapons.registerAll(weapons);
-        DefaultButtons.registerAll(menus, service);
+        tw.sunlittown.ironroost.drone.weapon.DroneWeapons.registerAll(weapons, healBeams);
+        DefaultButtons.registerAll(menus, service, healing, () -> protection.hasTowns());
         this.rules = new RuleBook(platform, turrets, types, service);
         rules.register(filters, hooks);
         RuleButtons.registerAll(menus, service, rules, platform);
         this.ammo = new AmmoService(platform, types, service, this::lang);
         ammo.register(hooks);
+        antiAir.ammo((t, type) -> ammo.usesAmmo(t, type)
+                ? tw.sunlittown.ironroost.ammo.AmmoLedger.affordableShots(t.ammoAccount(), ammo.rules(type), ammo.catalog())
+                : Long.MAX_VALUE);
         AmmoButtons.registerAll(menus, service, ammo, platform);
         this.upgrades = new UpgradeService(platform, types, service, this::lang);
         upgrades.registerCostKind(ItemCost.kind(platform, service, ammo));
@@ -288,8 +313,9 @@ public final class TurretsCore {
             var rt = t.settings().enabled() ? runtimes.find(t.id()) : null;
             return rt == null ? null : preferred != null && rt.lock().holds(preferred) ? preferred : rt.lock().first();
         });
+        heads.tubes(antiAir::loaded);
         displays.large(heads::isLarge);
-        numbers.turretHeight(t -> heads.isLarge(types.get(t.typeId())) ? 2.3 : 1.3);
+        numbers.turretHeight(t -> heads.isLarge(types.get(t.typeId())) ? 1.1 + TurretDisplays.raise(types.get(t.typeId())) : 1.3);
         service.placementRules.add(new PlacementRule() {
             public String id() { return "room-above"; }
             public Denial check(org.bukkit.entity.Player p, TurretType type, tw.sunlittown.turrets.model.BlockPos pos) {
@@ -339,8 +365,12 @@ public final class TurretsCore {
     public RepairService repair() { return repair; }
     public MoneyConfig money() { return money; }
     public SiegeAttack siege() { return siege; }
-    public SlownessAttack slowness() { return slowness; }
+    public FreezeAttack freeze() { return freeze; }
+    public AntiAirAttack antiAir() { return antiAir; }
+    /** What anti-air guns can shoot down; other parts of the plugin add theirs. */
+    public AirThreats threats() { return threats; }
     public HealingAttack healing() { return healing; }
+    public HealBeams healBeams() { return healBeams; }
     public Settings settings() { return settings; }
     /** The default language (for texts that have no particular reader); {@link Lang#send} picks each reader's own. */
     public Lang lang() { return languages.lang(); }
@@ -616,6 +646,11 @@ public final class TurretsCore {
                 this::blockMissing, clock, ownsClock, runtimes);
         stopHeads = platform.repeat(heads::tick, 1); // before the ticker: a shot's kick counts from the next tick
         stopTicker = platform.repeat(ticker, 1);
+        stopBeams = platform.repeat(healBeams::tick, 1);
+        stopAir = platform.repeat(() -> {
+            airborne.tick(clock.now());
+            antiAir.tick(turrets::byId, types::get);
+        }, 1);
         stopAutosave = platform.repeat(() -> {
             rules.tidy();
             if (turrets.isDirty()) {
@@ -646,11 +681,14 @@ public final class TurretsCore {
     }
 
     private void stopTasks() {
+        antiAir.clear();
         stopTicker.run();
+        stopAir.run();
         stopAutosave.run();
         stopDisplays.run();
         stopUpkeep.run();
         stopHeads.run();
+        stopBeams.run();
     }
 
     private void blockMissing(Turret t) {
@@ -927,7 +965,8 @@ public final class TurretsCore {
         upgrades.load(config, types.all(), found);
         displays.load(config, found);
         siege.load(types.all(), found);
-        slowness.load(types.all(), found);
+        freeze.load(types.all(), found);
+        antiAir.load(types.all(), found);
         healing.load(types.all(), found);
         health.load(config, types.all(), found);
         critical.load(config, types.all(), found);
@@ -1212,8 +1251,8 @@ public final class TurretsCore {
 
     /**
      * drones/ files are written once and never merged, so a server that ran Ironroost-Arsenal 0.8 or older keeps drone files
-     * with one level, no level heads and no shop price. Says so (a warning, nothing changes) for each such file
-     * whose bundled version has more levels, with how to get the new one.
+     * with one level and no shop price. Says so (a warning, nothing changes) for each such file
+     * whose bundled version has upgrades, with how to get the new one.
      */
     private void noteOldDroneFiles(Map<String, UnitTypeDef> drones, List<String> found) {
         for (String f : BUNDLED_DRONES) {
@@ -1222,14 +1261,13 @@ public final class TurretsCore {
                 continue;
             }
             UnitTypeDef def = drones.get(b.getString("id", ""));
-            ConfigurationSection levels = b.getConfigurationSection("groups.default.levels");
-            if (def == null || levels == null || !def.file().equals("drones/" + f)) {
+            if (def == null || !b.isConfigurationSection("groups.default.upgrades") || !def.file().equals("drones/" + f)) {
                 continue;
             }
             List<?> mine = def.groups().get(tw.sunlittown.ironroost.weapon.ResolvedStats.DEFAULT_GROUP);
-            if (mine != null && mine.size() == 1 && levels.getKeys(false).size() > 1 && !def.settings().contains("shop")) {
+            if (mine != null && mine.size() == 1 && !def.settings().contains("shop")) {
                 found.add("drones/" + f + " has one level and no shop price: it was written by Ironroost-Arsenal 0.8 or older, before"
-                        + " drones had levels. To get the bundled levels, level heads and prices, rename the file (for example to "
+                        + " drones could be upgraded. To get the bundled upgrades and prices, rename the file (for example to "
                         + f + ".old) and reload; the current one is written. Keep it as it is for a single level.");
             }
         }

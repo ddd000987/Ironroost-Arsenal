@@ -72,14 +72,13 @@ class DronePlayerFeaturesTest {
         assertEquals(320, mg2.maxAmmo(0));
         assertEquals(60, mg2.health(0));
         assertEquals(5, mg2.values().damage());
-        assertEquals(10, mg2.wearEveryRounds(), "the type's own, no level changes it");
         assertEquals(4, mg2.cooldownTicks(), "the weapon's");
         ResolvedStats mortar3 = catalog.stats(UnitKind.DRONE, "mortar", "default", 3);
         assertEquals(6, mortar3.values().extra().get("splash-radius"), "a level may set a number of its weapon's section");
         DronePrices prices = w.drones().prices(w.drones().type("mortar"));
         assertTrue(prices.shopEnabled());
         assertEquals(1, prices.shop().size());
-        assertEquals(900, ((tw.sunlittown.turrets.upgrade.MoneyCost) prices.level("default", 3).cost().getFirst()).amount());
+        assertEquals(900, ((tw.sunlittown.turrets.upgrade.MoneyCost) prices.level("default", tw.sunlittown.ironroost.weapon.UpgradeTrack.LEVEL, 3).cost().getFirst()).amount());
         assertTrue(w.core.turrets().problems().stream().noneMatch(p -> p.contains("drones/")), w.core.turrets().problems().toString());
     }
 
@@ -105,8 +104,8 @@ class DronePlayerFeaturesTest {
         Drone d = w.drones().player(p.id).drone("machine_gun");
         assertTrue(d.unlocked());
         assertEquals(1, d.level());
-        assertEquals("shop.owned", w.drones().buy(p.player, "machine_gun").key());
-        assertEquals(100, w.platform.wallet.balance(p.player), "nothing paid twice");
+        assertEquals("shop.cant-afford", w.drones().buy(p.player, "machine_gun").key());
+        assertEquals(100, w.platform.wallet.balance(p.player), "a second one costs the same");
         assertEquals(1, w.platform.events(DroneBuyEvent.class).size());
     }
 
@@ -244,7 +243,7 @@ class DronePlayerFeaturesTest {
         w.drones().setLevel(s, d, 3);
         w.summon(p, "laser");
         d.setDamageTaken(10);
-        w.ticks(20 * 6 + 25); // level 3: 4 health every 5 seconds
+        w.ticks(20 * 11 + 25); // level 3: 4 health every 10 seconds
         assertEquals(6, d.damageTaken(), 0.001);
     }
 
@@ -275,7 +274,7 @@ class DronePlayerFeaturesTest {
         Mocks.TestPlayer enemy = w.join("Enemy");
         Drone d = w.unlock(p);
         ActiveDrone a = w.summon(p);
-        assertTrue(w.drones().bodyHit(new DroneBodies.Tag(d.id(), a.generation(), p.id), enemy.player));
+        assertTrue(w.drones().bodyHit(new DroneBodies.Tag(d.id(), a.generation(), p.id), enemy.player, 1));
         w.platform.wallet.set(p.player, 1000);
         assertEquals("repair.recently-hit", w.drones().repair(p.player, null).key());
         w.platform.now += 11_000;
@@ -467,13 +466,14 @@ class DronePlayerFeaturesTest {
         w.platform.entities.add(other.player);
         Drone d = w.unlock(p);
         assertEquals("players.first", w.drones().setPlayers(p.player, null, PlayerTargets.FIRST).key());
-        ActiveDrone a = w.summon(p);
-        PlayerDrones s = w.drones().player(p.id);
-        var refused = w.drones().aim(s, a, other.player);
-        assertFalse(refused.allowed(), "a player who attacked nobody");
+        w.summon(p);
+        w.ticks(30);
+        assertEquals(0, w.droneShotsAt(other.player), "a player who attacked nobody");
         Mocks.TestPlayer victim = w.join("Victim").at(6, 64, 0);
         w.core.turrets().rules().recordAttack(other.player, victim.player);
-        assertTrue(w.drones().aim(s, a, other.player).allowed(), "they attacked first");
+        w.give(d, "light", 8);
+        w.ticks(30);
+        assertTrue(w.droneShotsAt(other.player) > 0, "they attacked first");
         assertEquals(PlayerTargets.FIRST, w.drones().playerTargets(d));
         assertEquals("players.on", w.drones().setTarget(p.player, null, TargetCategory.PLAYERS, true).key());
         assertEquals(PlayerTargets.ON, w.drones().playerTargets(d));

@@ -8,8 +8,9 @@ from mesh import (Mesh, WOOD, IRON, STEEL, DARK, VOID, STONE, COPPER, PATINA, GO
 TOWERS = {
     'rapid': (WOOD, IRON, RED),
     'machine_gun': (STONE, COPPER, RED),
+    'anti_air': (STONE, PATINA, GOLD),
     'siege': (DARK, STEEL, FIRE),
-    'slowness': (TEAL, SNOW, ICE),
+    'freeze': (TEAL, SNOW, ICE),
     'healing': (SEA, GOLD, GREEN),
 }
 GOLEMS = {
@@ -27,10 +28,9 @@ def turret(name):
     shell, base, head = Mesh(), Mesh(), Mesh()
     parts = {'_shell': shell, '_base': base, '': head}
     b = shell.box
-    # Shell pivot is 12 units below the bearing. Ground is local -14.4.
     b(body, 0,-6,0, 16.8,16.8,16.8)
-    b(body, 0,-6.1,0, 16.6,16.6,16.6, 'y',45)
-    core = dict(rapid=EMBER, machine_gun=EMBER, siege=SUN, slowness=FROST, healing=HEART)[name]
+    b(body, 0,-6.06 if name == 'anti_air' else -6.1,0, 16.6,16.6,16.6, 'y',45)
+    core = dict(rapid=EMBER, anti_air=SUN, machine_gun=EMBER, siege=SUN, freeze=FROST, healing=HEART)[name]
     for y in (-13.12,.82):
         b(rim, 0,y,0, 18,2.42,18)
         b(rim, 0,y,0, 17.86,2.35,17.86,'y',45)
@@ -43,6 +43,19 @@ def turret(name):
         b(jewel,s*11.56,-6,0,1.11,10.84,1.13)
         for k in SIDES:
             b(rim, s*7.4,-6,k*7.4, 2.4,12,2.4)
+    if name == 'anti_air':
+        import anti_air
+        for part in ['base', 'head', *anti_air.MOVING]:
+            mesh = base if part == 'base' else head if part == 'head' else Mesh()
+            if part in anti_air.MOVING:
+                parts['_'+part] = mesh
+            palette = (DARK, STEEL, IRON, PATINA, COPPER, GOLD, SUN, VOID)
+            if part.startswith('missile_'):
+                palette = (ENDER, ARCANE, COPPER, PATINA, GOLD, GREEN, LIGHT, VOID)
+            elif part == 'radar':
+                palette = (DARK, COPPER, IRON, PATINA, GOLD, LIGHT, SUN, VOID)
+            anti_air.build(part, mesh.box, palette, vanilla=True)
+        return turret_kit(parts, body, rim)
     b = base.box
     b(DARK, 0,-9,0, 15,1.6,15)
     b(rim, 0,-7.8,0, 13,1.24,13)
@@ -114,7 +127,7 @@ def turret(name):
         b(jewel, 0,0,-10, 4.4,4.4,9,'z',45)
         b(LIGHT, 0,0,-15, 3,3,3.6,'z',45)
         b(core, 0,0,-17.8, 1.7,1.7,2.5,'z',45)
-        if name == 'slowness':
+        if name == 'freeze':
             for s in SIDES:
                 b(ICE, s*4.8,0,-8, 2.8,4,10,'y',-22.5*s)
                 b(SNOW, s*6.6,0,-13, 1.8,2.2,4)
@@ -135,16 +148,45 @@ def turret(name):
                 b(GREEN, s*4.8,0,-11, 2.3,2.3,2.3,'z',45)
             b(GREEN, 0,5,2, 2,5,2)
             b(GREEN, 0,5,2, 5,2,2.1)
+    return turret_kit(parts, body, rim)
+
+
+def turret_kit(parts, body, rim):
     kit = Mesh()
     for suffix, piece in parts.items():
         if suffix != '_shell':
             kit.parts.extend(piece.parts)
-    kit.box(body, 0,-11,0, 16,3,16)
-    kit.box(rim, 0,-13,0, 17,1.6,17)
+    if '_radar' not in parts:
+        kit.box(body, 0,-11,0, 16,3,16)
+        kit.box(rim, 0,-13,0, 17,1.6,17)
     return parts, kit
 
 
-def golem(name):
+GUN = -3.5    # height of the middle of the machine gun's rotor, the same in both styles (../editions.py)
+
+
+def golem_gun(m, y):
+    """Boxes of the machine gun with its middle at height y: drawn large, and shrunk towards the golem's front."""
+    k = .68
+    def b(mat, x,h,z, w,t,d, *turn):
+        m.box(mat, x*k,y+h*k,-4.4+(z+4.4)*k, w*k,t*k,d*k, *turn)
+    return b
+
+
+def golem_rotor(m, y=0):
+    """The machine gun's barrels, which the plugin turns about the middle of the model."""
+    b = golem_gun(m, y)
+    b(STEEL, 0,0,-7, 1.2,1.2,5.6)
+    for i in range(6):
+        x, h = 1.3*sin(i*pi/3), 1.3*cos(i*pi/3)
+        b(IRON, x,h,-7.4, .95,.95,6.2)
+        b(VOID, x,h,-10.55, .6,.6,.14)
+    for z in (-5.4,-9.4):
+        m.ring(COPPER, 0,y,-4.4+(z+4.4)*.68, 1.17,.38,.61)
+    b(RED, 0,0,-9.9, 1,1,.9)
+
+
+def golem(name, gun=True, broken=False):
     m = Mesh()
     b = m.box
     body, trim, eye = GOLEMS[name]
@@ -159,10 +201,38 @@ def golem(name):
     b(rune,0,0,4.84,2.61,2.61,.54,'z',45)
     b(trim,0,-4.56,0,4.3,1.41,4.3,'y',45)
     b(rune,0,-5.48,0,2.69,1.39,2.69,'y',45)
-    b(LIGHT, -.42,.76,-5.13, 1.2,1.2,.25)
+    if not broken:
+        b(LIGHT, -.42,.76,-5.13, 1.2,1.2,.25)
     for s in SIDES:
         b(trim, s*5,0,0, 2,4,4,'x',45)
         b(eye, s*6,0,0, .84,2,2,'x',45)
+        if broken and s==1:
+            if name == 'machine_gun':
+                b(COPPER,6.8,-.6,0,4,2,5,'z',-22.5)
+                b(IRON,8.8,-2,0,1.4,2.7,5.4,'z',-45)
+                b(RED,7,-2.9,-1.6,.56,3,.56,'z',22.5)
+                b(VOID,6,-2.4,-.46,.6,3.7,.6)
+                continue
+            if name == 'healing':
+                # Broken fan with a single gold pin and two drooping feathers.
+                b(GOLD,7.7,-.8,0,5,.91,2.14,'z',-22.5)
+                b(SNOW,7,-.77,0,1.95,4.4,1.75,'z',22.5)
+                b(LIGHT,9.2,-2,0,1.76,3,1.75,'z',45)
+                b(HEART,7.3,-.1,-1.1,1.38,1.38,.63,'z',45)
+                b(GOLD,3,5,0,1.4,1.6,2,'z',-22.5)
+                continue
+            if name == 'shield_generator':
+                b(TEAL,7.6,1.3,0,3,6,8,'z',-22.5)
+                b(GOLD,6.56,-1.4,0,3.55,1.13,8.58,'z',-22.5)
+                b(SEA,6.29,-2.6,0,2,2,6,'z',-22.5)
+                b(TEAL,6,4.4,0,5,2,7,'z',22.5)
+                b(FROST,7.6,1.3,-4.42,1.67,2.19,.91,'z',45)
+                continue
+            if name == 'laser':
+                b(GOLD,7,-1.9,0,1.7,6.6,3,'z',-45)
+                b(RED,7,-1.9,-1.6,.67,6.1,.48,'z',-45)
+                b(IRON,9.5,.6,0,1.9,.62,3.12,'z',-45)
+                continue
         if name == 'healing':
             b(GOLD,s*8,1,0,5.8,.82,2.14,'z',22.5*s)
             b(HEART,s*9,3.6,-1,1.38,1.38,.63,'z',45)
@@ -178,10 +248,20 @@ def golem(name):
             b(TEAL, s*6,5,0, 5,2,7,'z',-22.5*s)
         elif name == 'faf_missile':
             b(GOLD,s*8,0,0,5.32,1,9.29)
-            b(GEM,s*8,5.58,1,1.83,1.84,3.61,'z',45)
+            if broken and s==1:
+                b(GEM,8,5.39,1,1.6,.63,2.8)
+                b(PATINA,10.61,6.74,0,4.96,.68,8.98,'z',45)
+            else:
+                b(GEM,s*8,5.58,1,1.83,1.84,3.61,'z',45)
             for y in (-2.8,2.8):
                 b(PATINA, s*8,y,0, 5,5,9)
                 b(DARK, s*8,y,-4.6, 4,4,.65)
+                if broken and s==1 and y>0:
+                    b(VOID,8,y,-4.97,3.1,3.1,.19)
+                    for side in SIDES:
+                        b(IRON,8+side*1.74,y,-5.28,.48,3.92,.81)
+                        b(IRON,8,y+side*1.74,-5.28,3,.48,.81)
+                    continue
                 b(ROPE, s*8,y,-5.65, 2.8,2.8,2)
                 b(RED, s*8,y,-7, 2,2,1.2)
         elif name == 'mortar':
@@ -196,19 +276,27 @@ def golem(name):
         else:
             b(COPPER, s*7,1,0, 6,2,5,'z',22.5*s)
             b(IRON, s*10,2,0, 2,2,6)
-            b(WOOD, s*4,-5.4,-5, 8,1.6,2)
-            b(COPPER, s*8,-5.4,-4, 1.55,2.2,4.4)
     if name == 'machine_gun':
         for s in SIDES:
-            b(ROPE,s*4,-4.85,-4.16,8.39,.57,.58,'y',-22.5*s)
+            if broken and s==1:
+                continue
             b(IRON,s*9.59,3.41,0,1.7,3.28,2.48,'z',-22.5*s)
-        b(COPPER,0,-5.49,-6.74,3.63,3.39,1.4)
-        b(STEEL, 0,-5.5,-2, 3.25,3,12)
-        b(RED, 0,-5.5,-8.25, 2,2,.6)
+        g = golem_gun(m, GUN)
+        g(STEEL, 0,0,-2.4, 3.8,3.8,5)
+        g(COPPER,0,0,-4.5, 4.15,4.15,.9)
+        g(RED, 0,-1.95,-2.6, 1.6,.4,2.4)
+        if gun:
+            golem_rotor(m, GUN)
     elif name == 'healing':
         b(GREEN, 0,5.7,0, 1.8,5,1.8)
         b(GREEN, 0,6.4,0, 5,1.8,1.9)
         b(GOLD, 0,-5,0, 3,3,3,'z',45)
+    elif name == 'mortar' and broken:
+        # The chimney has buckled at its base.
+        b(STONE,1.22,6.16,0,7,6,7,'z',-22.5)
+        b(COPPER,1.56,6.97,0,7.61,1.24,7.61,'z',-22.5)
+        b(IRON,2.37,8.93,0,8,1.8,8,'z',-22.5)
+        b(VOID,2.72,9.77,0,6,.32,6,'z',-22.5)
     elif name == 'mortar':
         b(COPPER,0,6.81,0,7.61,1.24,7.61)
         b(STONE, 0,6,0, 7,6,7)
@@ -216,6 +304,9 @@ def golem(name):
         b(VOID, 0,9.9,0, 6,.32,6)
     elif name == 'laser':
         m.ring(GOLD, 0,.25,-5, 4.2,1.3,2.2)
+        if broken:
+            del m.parts[-7:-5]
+            b(GOLD,4.73,-.77,-5,1,2.42,1.31,'z',-22.5)
         b(RED, 0,.25,-5.7, 4.1,4.1,2,'z',45)
         b(SUN, 0,.25,-6.7, 2,2,.6,'z',45)
     elif name == 'faf_missile':
@@ -223,8 +314,54 @@ def golem(name):
         b(ARCANE, 0,5.2,-2.5, 2,2,1,'z',45)
     else:
         m.ring(GOLD,0,.25,-5,4.56,.87,1.23)
+        if broken:
+            del m.parts[-7:-5]
+            b(GOLD,4.73,-.77,-5,1,2.42,1.31,'z',-22.5)
         b(TEAL, 0,-5.65,0, 5,3,5)
         b(LIGHT, 0,-7.45,0, 3,1,3)
+    return m
+
+
+# What a wreck's blocks looked like before the fire, for the textures of its own it wears (generate.py draws them).
+CHARRED = {
+    IRON: 'd8d8d8', STEEL: '55555a', DARK: '35303a', VOID: '101014', STONE: '4c4c52', COPPER: 'c06c50', PATINA: '6f9b6c',
+    GOLD: 'f6d03c', RED: 'b01808', FIRE: 'f09050', LIGHT: 'c4d6d0', SEA: '386c5c', TEAL: '63a89c', SNOW: 'eef6f6',
+    GREEN: '2ac060', ENDER: '2c6c68', ROPE: 'e8e8e8', GEM: '8c64c4',
+    EMBER: 'ff5423', HEART: '32ea85', FROST: '58c8ff', ARCANE: 'b477ff', SUN: 'ffb735',
+}
+LAMPS = (EMBER, HEART, FROST, ARCANE, SUN, LIGHT)
+SCRATCH = 'scratch'     # bare metal
+
+
+def wreck(name):
+    """Use original blocks away from the damaged shoulder and static stones in place of lights."""
+    m = golem(name, broken=True)
+    for part in m.parts:
+        x,y,z = [(a+b)/2-8 for a,b in zip(part['from'],part['to'])]
+        for side, face in part['faces'].items():
+            material = face['texture'][1:]
+            if material not in CHARRED:
+                continue
+            if material in (*LAMPS, FIRE) or x>4.5 or (x==0 and y>=0 and side in ('up','east','north')):
+                face['texture'] = '#wreck/' + material.split('/')[-1]
+                if side=='north':
+                    u,v,r,t = face['uv']
+                    face['uv'] = [r,v,u,t]
+    # Pair the cut with a narrow polished edge. The mortar takes the hit on its barrel.
+    if name == 'mortar':
+        m.box(VOID,2.04,6.71,-3.86,5.8,.63,.26,'z',22.5)
+        m.box('wreck/'+SCRATCH,2,6.96,-3.99,5.3,.21,.14,'z',22.5)
+    else:
+        cuts = {
+            'machine_gun': ((2,-1.85,6.4),(3.3,-1.42,3.45)),
+            'healing': ((3.26,-2.38,3.74),),
+            'laser': ((1.5,-1.3,7.85),(3.3,-1.3,3.16)),
+            'shield_generator': ((1.2,-2.11,5.77),),
+            'faf_missile': ((3.44,-2.51,3.58),),
+        }
+        for x,z,length in cuts[name]:
+            m.box(VOID,x,4.55,z,length,.15,.55,'y',45)
+            m.box('wreck/'+SCRATCH,x+.17,4.63,z+.17,length-.42,.12,.2,'y',45)
     return m
 
 

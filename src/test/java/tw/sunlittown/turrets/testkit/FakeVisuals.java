@@ -34,6 +34,12 @@ public final class FakeVisuals implements Visuals {
     public final Map<UUID, HeadStyle> heads = new HashMap<>();
     public final Map<UUID, float[]> aims = new HashMap<>();
     public int headsMade;
+    /** Which launch tubes each turret was last shown with, and how often its antenna was told to turn on. */
+    public final Map<UUID, Integer> tubes = new HashMap<>();
+    public final Map<UUID, Integer> radars = new HashMap<>();
+
+    public void tubes(UUID turret, int loaded) { tubes.put(turret, loaded); }
+    public void radar(UUID turret, int ticks) { radars.merge(turret, 1, Integer::sum); }
     /** The entities standing for the clickable upper half of a turret. */
     public final Map<org.bukkit.entity.Entity, UUID> upperHalves = new HashMap<>();
 
@@ -56,8 +62,13 @@ public final class FakeVisuals implements Visuals {
         }
     }
 
-    public void lob(Location from, Location to, int flightTicks, double arcHeight, ShellStyle style, Runnable onLand) {
-        lobs.add(new Lob(from, to, flightTicks, arcHeight, style, onLand));
+    public Shown lob(Location from, Location to, int flightTicks, double arcHeight, ShellStyle style, Runnable onLand) {
+        Lob lob = new Lob(from, to, flightTicks, arcHeight, style, onLand);
+        lobs.add(lob);
+        return new Shown() {
+            public void move(Location to) { }
+            public void remove() { lobs.remove(lob); }
+        };
     }
 
     /** A projectile shown in the air: where it was put, one place a move, and whether it is gone. */
@@ -80,21 +91,41 @@ public final class FakeVisuals implements Visuals {
         }
     }
 
-    /** An empty case thrown out by a unit's gun, and a shot of one that hits at once. */
+    /** An empty case thrown out by a unit's gun. */
     public record Case(UUID unit, tw.sunlittown.turrets.platform.Casing kind, Location at) { }
-    public record Bullet(UUID unit, Location from, org.bukkit.entity.LivingEntity target, boolean hit) { }
 
     public final List<Case> cases = new ArrayList<>();
-    public final List<Bullet> bullets = new ArrayList<>();
     public ShotStyle shotStyle;
 
     @Override
     public void shotStyle(ShotStyle style) { shotStyle = style; }
     @Override
     public void casing(UUID unit, tw.sunlittown.turrets.platform.Casing kind, Location at) { cases.add(new Case(unit, kind, at)); }
+
+    /** The fire at a muzzle ({@code size} blocks) or the light of a shot (its level). */
+    public record Flash(UUID unit, Location at, double size) { }
+
+    public final List<Flash> flashes = new ArrayList<>();
+    /** Shields seen where they were hit: whose, and the place, looking the way they face. */
+    public final Map<UUID, List<Location>> barriers = new java.util.HashMap<>();
+    public void barrier(Location at, double size, UUID wearer) {
+        barriers.computeIfAbsent(wearer, k -> new ArrayList<>()).add(at.clone());
+    }
+    public final List<Flash> lights = new ArrayList<>();
+    /** With each light, the ticks to the next shot. */
+    public final List<Integer> pauses = new ArrayList<>();
+    public LightStyle lightStyle;
+
     @Override
-    public void bullet(UUID unit, Location from, org.bukkit.entity.LivingEntity target, boolean hit) {
-        bullets.add(new Bullet(unit, from, target, hit));
+    public void flash(UUID unit, Location at, double size) { if (size > 0) flashes.add(new Flash(unit, at.clone(), size)); }
+    @Override
+    public void lightStyle(LightStyle style) { lightStyle = style; }
+    @Override
+    public void light(UUID shooter, Location at, int level, int pause) {
+        if (level > 0) {
+            lights.add(new Flash(shooter, at.clone(), level));
+            pauses.add(pause);
+        }
     }
 
     public final List<Seen> seen = new ArrayList<>();
@@ -119,6 +150,28 @@ public final class FakeVisuals implements Visuals {
     }
 
     public void particle(Location at, String particle, int count, double spread) { particles.add(particle); }
+
+    /** What only some players were shown: a particle, or a tracer with where it goes ({@code to} is null for a particle). */
+    public record Shot(List<UUID> viewers, String particle, Location from, Location to, int ticks) { }
+
+    public final List<Shot> shots = new ArrayList<>();
+
+    @Override
+    public void particle(Collection<? extends Player> viewers, Location at, String particle, int count, double spread) {
+        particles.add(particle);
+        shots.add(new Shot(viewers.stream().map(Player::getUniqueId).toList(), particle, at.clone(), null, 0));
+    }
+
+    @Override
+    public void tracer(Collection<? extends Player> viewers, Location from, Location to, org.bukkit.Color color, int ticks) {
+        shots.add(new Shot(viewers.stream().map(Player::getUniqueId).toList(),
+                String.format("tracer %06X", color.asRGB()), from.clone(), to.clone(), ticks));
+    }
+
+    /** The tracers a player was shown. */
+    public List<Shot> tracers(UUID viewer) {
+        return shots.stream().filter(s -> s.to() != null && s.viewers().contains(viewer)).toList();
+    }
     public void sound(Location at, String sound, float volume, float pitch) { sounds.add(sound); }
 
     public void number(Location at, Component text, NumberStyle style, Collection<? extends Player> viewers) {

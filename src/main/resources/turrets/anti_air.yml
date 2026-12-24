@@ -1,0 +1,109 @@
+# Anti-air turret: only shoots what is in the air. A six-barrelled gun for near targets, four missiles that follow far
+# ones; the gun also shoots down rockets, shells and TNT that come near. It fires weapons/anti_air.yml, where the missiles
+# and what is shot down are set. rapid.yml explains every setting.
+# To make a new type, copy this file, change the file name and the id, then /ars reload.
+id: anti_air
+enabled: true
+# Name and description: turret-types.anti_air in lang/*.yml (see rapid.yml to set a fixed text here instead)
+block: CHISELED_NETHER_BRICKS
+item-model: ""
+weapon: anti_air
+permission: ""
+muzzle-height: 1.65
+
+defaults:
+  enabled: true
+  targets:
+    players: false
+    monsters: true
+    animals: false
+    others: false
+  priority: CLOSEST
+
+player-can-change:
+  enabled: true
+  players: true
+  monsters: true
+  animals: true
+  others: true
+  priority: true
+
+allowed-priorities:
+  - CLOSEST
+  - FARTHEST
+  - LOWEST_HEALTH
+  - HIGHEST_HEALTH
+
+targeting: {}
+
+ammo:
+  starting-ammo: 100
+
+# Stats per level (as in rapid.yml). damage, cooldown-ticks and accuracy are the gun's. The anti-air turret adds:
+#   range                 how far the missiles reach
+#   gun-range             how far the gun reaches; nearer targets get no missiles
+#   missile-damage        damage of a missile to everything its blast may hurt
+#   missile-reload-ticks  from the last of the four missiles until the next can be fired (20 = 1 second)
+#   splash-radius         radius of a missile's blast (blocks)
+# Level 1 starts from the weapon's numbers (weapons/anti_air.yml)
+levels:
+  1:
+    range: 48
+    gun-range: 24
+    damage: 0.75
+    accuracy: 0.85
+    missile-damage: 12
+    missile-reload-ticks: 180
+    splash-radius: 2.5
+    max-ammo: 1000
+    health: 60
+    crit-chance: 0
+    crit-multiplier: 1.5
+  2:
+    range: 56
+    gun-range: 28
+    damage: 1.125
+    accuracy: 0.9
+    missile-damage: 16
+    missile-reload-ticks: 140
+    max-ammo: 2000
+    health: 120
+    crit-chance: 0.05
+    cost:
+      money: 1500
+  3:
+    range: 64
+    gun-range: 32
+    damage: 1.625
+    accuracy: 0.95
+    missile-damage: 22
+    missile-reload-ticks: 100
+    max-ammo: 3000
+    health: 200
+    crit-chance: 0.1
+    cost:
+      money: 3500
+
+peacekeeping: {}
+owner-offline: {}
+placement:
+  max-per-player: -1
+
+head:
+  enabled: true
+  # The look with the resource pack is chosen by the type's id; this item is what everyone else sees
+  item: DISPENSER
+  item-model: ""
+  height: 1.65
+  scale: 1.0
+
+on-hit: []
+
+# Sold on the turret page of /ars shop (see rapid.yml)
+shop:
+  enabled: true
+  cost:
+    money: 500
+
+# Which version of this file the plugin wrote; leave it alone
+config-version: 2

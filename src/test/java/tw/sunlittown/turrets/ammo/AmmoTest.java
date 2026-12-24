@@ -405,7 +405,7 @@ class AmmoTest {
     @Test
     void deletedAmmoKindsAreNotAddedBack() throws Exception {
         t.edit("weapons/burst.yml", "    - spectral\n", "");
-        t.edit("weapons/slowness.yml", "    - spectral\n", "");
+        t.edit("weapons/freeze.yml", "    - spectral\n", "");
         t.edit("ammo.yml", "  spectral:\n    material: SPECTRAL_ARROW\n    rounds: 2\n", "");
         assertFalse(Files.readString(dir.resolve("ammo.yml")).contains("SPECTRAL_ARROW"));
         assertFalse(t.core.ammo().catalog().has("spectral"));

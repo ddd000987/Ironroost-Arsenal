@@ -204,12 +204,12 @@ public final class GunsCore {
 
     /**
      * Counts a gun's hit on one of Ironroost-Arsenal's drone bodies (G07): set by {@code IronroostCore} to the drones' own hit
-     * counting ({@code DronesCore#bodyHit}), which applies the drone's hit damage, its cooldown and where players may
+     * counting ({@code DronesCore#bodyHit}), which applies its cooldown and where players may
      * fight. Returns true if the hit counted.
      */
     @FunctionalInterface
     public interface DroneHits {
-        boolean hit(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, Player shooter);
+        boolean hit(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, Player shooter, double damage);
 
         /**
          * True if a hit by this shooter would count now (asked before {@code GunHitEvent} is called, so the event comes
@@ -220,11 +220,11 @@ public final class GunsCore {
         }
     }
 
-    private DroneHits droneHits = (body, shooter) -> false;
+    private DroneHits droneHits = (body, shooter, damage) -> false;
 
     /** Who counts gun hits on drone bodies (G07). */
     public void droneHits(DroneHits hits) {
-        this.droneHits = hits == null ? (body, shooter) -> false : hits;
+        this.droneHits = hits == null ? (body, shooter, damage) -> false : hits;
     }
 
     DroneHits droneHits() {

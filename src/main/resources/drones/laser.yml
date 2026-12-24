@@ -5,7 +5,7 @@
 id: laser
 # false switches this type off (players keep theirs, but can't summon it)
 enabled: true
-# The weapon it fires, from weapons/. This file can override any of the weapon's values: its numbers per level below, or a
+# The weapon it fires, from weapons/. This file can override any of the weapon's values: the numbers under upgrades: below, or a
 # section such as ammo, effects or laser
 weapon: laser
 
@@ -14,49 +14,36 @@ appearance:
   head-texture: ""
   # Item it is shown as. With PLAYER_HEAD, players with the resource pack see the drone's own model
   head-material: PLAYER_HEAD
-  # A name above the drone (MiniMessage, <type> = the name of this type, <player> = its owner, <level> = its level); empty = none
+  # A name above the drone (MiniMessage, <type> = the name of this type, <player> = its owner, <level> = the level all its upgrades have reached); empty = none
   name: "<type> <gray>(<player>)"
 
-# How it flies (blocks, and blocks per tick; 20 ticks = 1 second)
+# How it flies (blocks)
 flight:
   # Its place beside its owner: how far to their right (negative = left) and behind them (negative = in front)
   side: 1.25
   behind: 0.35
-  # How far above their feet it flies; its head is seen a little higher than this
+  # How far above their feet it flies, and above the ground where they send it; its head is seen a little higher than this
   height: 1.25
   # The same for a drone with stationary: true, straight above the place it was called to
   hover-height: 2.2
   # Share of the way back to its place it flies each tick: lower = softer, 1 = it stays exactly there
   smoothing: 0.4
-  # How much faster than its owner it flies when it has to catch up
+  # How much faster than its owner it flies to get back to its place beside them (blocks a tick)
   catch-up-speed: 0.9
-  # When its owner sends it after a target
+  # How fast it flies wherever its owner sends it, and back (blocks a second, 1 to 28).
+  # A player walks 4.3, sprints 5.6 and jumps along at 7.1. upgrades: below can make it faster
+  speed: 7
+  # When its owner sends it somewhere with the controller
   pursue:
-    # Radius of the circle it flies around the target, and how far above the target's feet
-    distance: 5
+    # How far above the target's feet it flies; it stays half its range away from them
     height: 2.5
-    # Its top speed, and its speed along the circle
-    speed: 0.7
-    circle-speed: 0.3
 # true = it stays where it was called to (it still works from there)
 stationary: false
 
-# Health one counted hit from a player takes off (config.yml drones.hit-cooldown-ticks: how often hits count)
-hit-damage: 1
-# It loses 1 health each time it has used this many rounds; 0 = using it doesn't wear it
-wear-every-rounds: 12
-# Health it gets back while it is out and has nothing to do
+# Health it gets back while it is out and has nothing to do; faster in its bay (config.yml drones.stored-regen)
 regen:
   amount: 1
-  every-seconds: 14
-# What happens when it is destroyed (health 0, by hits or wear)
-dead:
-  # The level it drops to; 0 = it keeps its level
-  set-level: 1
-  # false = it has to be bought or unlocked again
-  unlocked: false
-  # false = the ammo in it is lost
-  keep-ammo: false
+  every-seconds: 10
 
 # Ticks between two searches for a target
 scan-interval-ticks: 3
@@ -71,8 +58,8 @@ shop:
     money: 100
 # Actions of the owner that cost something; one left out is free. For example:
 #   costs:
-#     park:   {money: 5}     make it stay where it is
-#     pursue: {money: 10}    send it after a target
+#     park:   {money: 5}     make it stay in a place
+#     pursue: {money: 10}    make it lock onto a target
 #     swap:   {money: 5}     change from another drone to this one
 costs: {}
 # This type's own repair settings (any of drones.repair in config.yml; unset ones follow config.yml)
@@ -81,43 +68,83 @@ repair: {}
 # This type's own targeting rules (any setting of targeting in config.yml; unset ones follow config.yml)
 targeting: {}
 
-# Levels per group. Players use default unless they have another group (drones.permission-groups in config.yml, or
-# /ars drone group); a group you add here has its own complete list of levels. Levels are numbered from 1 without gaps;
-# a value a level leaves out is taken from the level before, and level 1 starts from the weapon's numbers.
+# Upgrades per group. Each of these goes up on its own, a level at a time: power, fire-rate, range, speed, durability,
+# ammo (leave one out and it can't be upgraded). Players use default unless they have another group
+# (drones.permission-groups in config.yml, or /ars drone group); a group you add here has its own complete list. Levels
+# are numbered from 1 without gaps; level 1 is what the drone starts with, and may be left out where the values above and
+# in the weapon are fine. A value a level leaves out is taken from the level before. Keep each value in one upgrade only.
 #   range (blocks)  max-ammo rounds it holds  health maximum  rounds-per-shot ammo each action uses
-#   regen-amount and regen-seconds replace regen: above
-#   appearance: replaces parts of appearance: above from this level on
+#   flight-speed (blocks a second)  regen-amount and regen-seconds replace regen: above
 #   damage per hit (1 = half a heart; one number, or min and max)  cooldown-ticks between shots  max-targets per shot
 #   accuracy (0 to 1, 1 = never misses)  push how hard a hit pushes the target away (0 = not at all)
-# From level 2 on, a level can have an upgrade price (cost:, as above) and a permission: needed for it (empty = none)
+# From level 2 on, a level can have a price (cost:, as above) and a permission: needed for it (empty = none).
+# levels: in place of upgrades: (1:, 2: ... each with all its values) makes the drone go up as a whole
 groups:
   default:
-    levels:
-      1:
-        range: 14
-        max-ammo: 100
-        health: 50
-      2:
-        range: 17
-        max-ammo: 200
-        health: 75
-        damage: 7.0
-        cooldown-ticks: 18
-        wear-every-rounds: 16
-        regen-amount: 2
-        regen-seconds: 12
-        push: 0.5
-        cost:
-          money: 1000
-      3:
-        range: 20
-        max-ammo: 350
-        health: 100
-        damage: 9.0
-        cooldown-ticks: 15
-        wear-every-rounds: 20
-        regen-amount: 3
-        regen-seconds: 10
-        push: 1.2
-        cost:
-          money: 2500
+    upgrades:
+      power:
+        2:
+          damage: 7.0
+          push: 0.5
+          cost:
+            money: 250
+        3:
+          damage: 9.0
+          push: 1.2
+          cost:
+            money: 600
+      fire-rate:
+        2:
+          cooldown-ticks: 18
+          cost:
+            money: 250
+        3:
+          cooldown-ticks: 15
+          cost:
+            money: 600
+      range:
+        1:
+          range: 14
+        2:
+          range: 17
+          cost:
+            money: 150
+        3:
+          range: 20
+          cost:
+            money: 400
+      speed:
+        2:
+          flight-speed: 8
+          cost:
+            money: 150
+        3:
+          flight-speed: 9
+          cost:
+            money: 400
+      durability:
+        1:
+          health: 50
+        2:
+          health: 75
+          regen-amount: 2
+          regen-seconds: 10
+          cost:
+            money: 100
+        3:
+          health: 100
+          regen-amount: 3
+          regen-seconds: 10
+          cost:
+            money: 250
+      ammo:
+        1:
+          max-ammo: 100
+        2:
+          max-ammo: 200
+          cost:
+            money: 100
+        3:
+          max-ammo: 350
+          cost:
+            money: 250

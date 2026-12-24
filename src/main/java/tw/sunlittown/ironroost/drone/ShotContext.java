@@ -65,7 +65,7 @@ final class ShotContext implements DroneShot {
     }
 
     DroneShooter shooter() {
-        return new DroneShooter(drone.drone(), type, pilot, stats.range());
+        return new DroneShooter(drone.drone(), type, pilot, stats.range(), drone.chosen());
     }
 
     public UUID unitId() { return drone.drone().id(); }
@@ -94,8 +94,22 @@ final class ShotContext implements DroneShot {
         return left <= 0 ? at : at.clone().add(seenOffset.clone().multiply(left));
     }
 
+    public Location front() { return seenMuzzle(); }
+
+    public List<LivingEntity> held() {
+        var rt = core.runtimes().find(drone.drone().id());
+        return rt == null ? List.of() : List.copyOf(rt.lock().targets());
+    }
+
     public List<LivingEntity> targets() { return targets; }
     public RandomGenerator random() { return core.random(); }
+
+    @Override
+    public LivingEntity chosen() { return drone.chosen(); }
+
+    public java.util.Map<String, String> choices() {
+        return drone.drone().settings();
+    }
 
     public ConfigurationSection section(String name) {
         ConfigurationSection s = type.def().settings().getConfigurationSection(name);
@@ -216,20 +230,36 @@ final class ShotContext implements DroneShot {
     }
 
     public void shootEffect() {
-        core.platform().effects().shoot(type.effects(), type.file(), seenMuzzle());
+        Location front = seenMuzzle();
+        core.platform().effects().shoot(type.effects(), type.file(), front);
+        visuals().flash(unitId(), front, type.effects().flash());
+        visuals().light(unitId(), front, type.effects().light(), stats.cooldownTicks());
+        if (drone.body() != null) {
+            drone.body().fired();
+        }
         Location breech = breech();
         if (breech != null) {
             visuals().casing(unitId(), Casing.DRONE_RIFLE, breech);
         }
     }
 
-    public void beam(LivingEntity target, boolean hit) {
-        core.platform().effects().beam(type.effects(), type.file(), seenMuzzle(), target, hit);
-        if (breech() != null) {
-            visuals().bullet(unitId(), seenMuzzle(), target, hit);
-        }
+    public void struckEffect(LivingEntity target) {
+        core.platform().effects().struck(type.effects(), type.file(), target);
     }
 
+    public void humEffect(int piece) {
+        core.platform().effects().hum(type.effects(), type.file(), seenMuzzle(), piece);
+    }
+
+    public void stoppedEffect() {
+        core.platform().effects().stopped(type.effects(), type.file(), seenMuzzle());
+    }
+
+    public void beam(LivingEntity target, boolean hit) {
+        core.platform().effects().beam(type.effects(), type.file(), seenMuzzle(), target, hit);
+    }
+
+    public String particle() { return type.effects().particle(); }
     public String damageType() { return type.damageType(); }
     public Visuals visuals() { return core.platform().visuals(); }
     public EntityActions actions() { return core.platform().actions(); }

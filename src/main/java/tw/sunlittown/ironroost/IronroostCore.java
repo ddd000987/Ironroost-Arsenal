@@ -68,8 +68,8 @@ public final class IronroostCore {
             return pd != null && pd.isFriend(other);
         });
         guns.droneHits(new tw.sunlittown.ironroost.gun.GunsCore.DroneHits() {
-            public boolean hit(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, org.bukkit.entity.Player shooter) {
-                return drones.bodyHit(body, shooter);
+            public boolean hit(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, org.bukkit.entity.Player shooter, double damage) {
+                return drones.bodyHit(body, shooter, damage);
             }
 
             public boolean wouldCount(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, org.bukkit.entity.Player shooter) {
@@ -79,6 +79,9 @@ public final class IronroostCore {
         this.turretShop = new tw.sunlittown.ironroost.shop.TurretShop(turrets);
         this.shopMenus = new tw.sunlittown.ironroost.shop.ShopMenus(turrets, drones, guns, turretShop);
         this.mainMenus = new tw.sunlittown.ironroost.menu.MainMenus(this);
+        turrets.threats().add(drones.projectiles()::each);
+        turrets.threats().add(drones::airThreats);
+        turrets.threats().add(guns.explosions()::each);
         units.register(new TurretAdapter(turrets));
         units.register(new tw.sunlittown.ironroost.drone.DroneAdapter(drones));
         apiEvents();
@@ -93,7 +96,7 @@ public final class IronroostCore {
         turrets.hooks().afterFire.add(new tw.sunlittown.turrets.combat.CombatHooks.AfterFire() {
             public String id() { return "api-events"; }
             public void afterFire(tw.sunlittown.turrets.combat.FireContext ctx, int shots, int hits) {
-                if (shots > 0) {
+                if (shots > 0 && !ctx.targets().isEmpty()) {
                     platform.callEvent(new tw.sunlittown.ironroost.api.event.UnitFireEvent(IronroostApiImpl.view(turrets, ctx.turret()),
                             List.copyOf(ctx.targets().subList(0, Math.min(shots, ctx.targets().size())))));
                 }

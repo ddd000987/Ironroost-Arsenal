@@ -9,11 +9,11 @@ import java.util.Locale;
  */
 public enum ProjectileLook {
     /** The light shells of the rapid turret. */
-    RAPID("fire_charge", Way.VIEWER, 1),
+    RAPID("lightning_rod", Way.POINTED, 1),
     /** The bombs of the siege turret. */
-    SIEGE("fire_charge", Way.VIEWER, 1),
+    SIEGE("lightning_rod", Way.POINTED, 1),
     /** The shells of the mortar drone. */
-    MORTAR("fire_charge", Way.VIEWER, 1),
+    MORTAR("lightning_rod", Way.POINTED, 1),
     /** The missiles of the missile drone. */
     MISSILE("lightning_rod", Way.POINTED, 1),
     /** The rocket of a gun such as the rocket launcher. */
@@ -23,8 +23,6 @@ public enum ProjectileLook {
 
     /** How a projectile is turned while it flies. */
     public enum Way {
-        /** Its front always faces whoever looks at it (the model's {@code fixed} display). */
-        VIEWER,
         /** The model's top points where it flies. */
         POINTED,
         /** It stays upright. */
@@ -69,9 +67,19 @@ public enum ProjectileLook {
         return this.item.equals(id.startsWith("minecraft:") ? id.substring("minecraft:".length()) : id) ? this : null;
     }
 
-    /** The look of a turret type's shells, or null for a custom type. */
-    public static ProjectileLook ofTurret(String typeId, String item, String itemModel) {
-        return "rapid".equals(typeId) ? RAPID.unlessChanged(item, itemModel)
-                : "siege".equals(typeId) ? SIEGE.unlessChanged(item, itemModel) : null;
+    /** The look of a turret weapon's shells, or null for a custom weapon. */
+    public static ProjectileLook ofTurret(String weaponId, String item, String itemModel) {
+        ProjectileLook own = ofTurret(weaponId);
+        return own == null ? null : own.unlessChanged(item, itemModel);
+    }
+
+    /** The item a turret weapon's shells are when its file names none. One without a look always faces the viewer. */
+    public static String plainItem(String weaponId) {
+        ProjectileLook own = ofTurret(weaponId);
+        return own == null ? "FIRE_CHARGE" : own.item().toUpperCase(Locale.ROOT);
+    }
+
+    private static ProjectileLook ofTurret(String weaponId) {
+        return "rapid".equals(weaponId) ? RAPID : "siege".equals(weaponId) ? SIEGE : null;
     }
 }

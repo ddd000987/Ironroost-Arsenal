@@ -11,6 +11,9 @@ weapon: machine_gun
 damage-type: "minecraft:arrow"
 permission: ""
 muzzle-height: 1.65
+# How far the gun can tilt from level, in degrees (see rapid.yml)
+aim-up-degrees: 60
+aim-down-degrees: 45
 
 defaults:
   enabled: true

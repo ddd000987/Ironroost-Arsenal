@@ -7,6 +7,7 @@ import tw.sunlittown.turrets.TurretService;
 import tw.sunlittown.turrets.ammo.AmmoService;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.config.LocalText;
+import tw.sunlittown.turrets.combat.HealingAttack;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.type.LevelStats;
 import tw.sunlittown.turrets.type.TurretType;
@@ -79,6 +80,8 @@ public final class UpgradeButtons {
 
     private void add(List<Object> p, String prefix, LevelStats st, int level, TurretType type, boolean usesAmmo) {
         LocalText none = LocalText.key("upgrade.none");
+        p.addAll(List.of(prefix + "heal", DefaultButtons.number(HealingAttack.perSecond(st)),
+                prefix + "radius", DefaultButtons.number(HealingAttack.radius(type, st))));
         double health = st.extra("health", 0);
         p.addAll(List.of(
                 prefix + "level", level,
@@ -100,7 +103,7 @@ public final class UpgradeButtons {
         if (next && t.level() >= type.maxLevel()) {
             return Button.display(s.icon(spec, "max", numbers(t, type)));
         }
-        return Button.display(s.icon(spec, null, numbers(t, type)));
+        return Button.display(s.icon(spec, DefaultButtons.heals(type) ? "healing" : null, numbers(t, type)));
     }
 
     /** The lines that show the price of the next level. */

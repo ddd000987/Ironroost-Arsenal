@@ -187,11 +187,11 @@ class ReleaseChecksTest {
     void theBundledTurretsAndDronesHaveThreeLevelsPaidWithMoney() {
         Map<String, Integer> prices = Map.of("2", 1000, "3", 2500);
         for (boolean turret : new boolean[] {true, false}) {
-            for (String type : turret ? List.of("healing", "machine_gun", "rapid", "siege", "slowness")
+            for (String type : turret ? List.of("healing", "machine_gun", "rapid", "siege", "freeze")
                     : List.of("faf_missile", "healing", "laser", "machine_gun", "mortar", "shield_generator")) {
                 String file = (turret ? "turrets/" : "drones/") + type + ".yml";
                 YamlConfiguration unit = bundled(file);
-                ConfigurationSection levels = unit.getConfigurationSection(turret ? "levels" : "groups.default.levels");
+                ConfigurationSection levels = turret ? unit.getConfigurationSection("levels") : together(unit, file);
                 assertEquals(Set.of("1", "2", "3"), levels.getKeys(false), file);
                 assertFalse(levels.contains("1.cost"), file);
                 prices.forEach((level, price) -> {
@@ -212,6 +212,31 @@ class ReleaseChecksTest {
                 }
             }
         }
+    }
+
+    /** A drone's upgrades as levels of the whole drone, each costing what all of them cost together. */
+    private static ConfigurationSection together(YamlConfiguration drone, String file) {
+        YamlConfiguration out = new YamlConfiguration();
+        ConfigurationSection upgrades = drone.getConfigurationSection("groups.default.upgrades");
+        out.createSection("1");
+        for (String item : upgrades.getKeys(false)) {
+            assertEquals("", upgrades.getString(item + ".2.permission", "") + upgrades.getString(item + ".3.permission", ""), file);
+            assertFalse(upgrades.contains(item + ".1.cost"), file);
+            assertFalse(upgrades.contains(item + ".4"), file);
+            for (String level : List.of("1", "2", "3")) {
+                ConfigurationSection step = upgrades.getConfigurationSection(item + "." + level);
+                if (step == null) {
+                    assertEquals("1", level, file + " " + item);
+                    continue;
+                }
+                step.getKeys(false).stream().filter(k -> !k.equals("cost")).forEach(k -> out.set(level + "." + k, step.get(k)));
+                if (!level.equals("1")) {
+                    assertEquals(Set.of("money"), step.getConfigurationSection("cost").getKeys(false), file + " " + item);
+                    out.set(level + ".cost.money", out.getInt(level + ".cost.money") + step.getInt("cost.money"));
+                }
+            }
+        }
+        return out;
     }
 
     @Test

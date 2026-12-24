@@ -18,6 +18,8 @@ public final class UnitRuntime {
     private long nextScan;
     private long nextAction;
     private int emptyScans;
+    private boolean aiming;
+    private long steadyUntil = Long.MIN_VALUE;
 
     public UnitRuntime(UUID unitId, long generation, long nextScan, long nextAction) {
         this.unitId = unitId;
@@ -33,6 +35,26 @@ public final class UnitRuntime {
     public long nextAction() { return nextAction; }
     public void setNextScan(long tick) { nextScan = tick; }
     public void setNextAction(long tick) { nextAction = tick; }
+
+    /** Its gun is still turning to its target: it holds its fire until {@link #aimed}. */
+    public void aiming() { aiming = true; }
+
+    /** Its gun points at its target. After a turn it stays with that target for {@code hold} ticks. */
+    public void aimed(long now, int hold) {
+        if (aiming) {
+            aiming = false;
+            steadyUntil = now + hold;
+        }
+    }
+
+    /** True while it shouldn't change its target for a better one: it is turning to it, or has just done so. */
+    public boolean steady(long now) { return aiming || now < steadyUntil; }
+
+    /** It has nothing to aim at any more. */
+    public void stopAiming() {
+        aiming = false;
+        steadyUntil = Long.MIN_VALUE;
+    }
 
     /** Scans in a row that found nothing (for backing off). */
     public int emptyScans() { return emptyScans; }

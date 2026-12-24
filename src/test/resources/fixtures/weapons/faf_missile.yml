@@ -16,6 +16,8 @@ ammo:
   rounds-per-shot: 1
 
 effects:
+  muzzle-flash: 0.5
+  muzzle-light: 12
   particle: CRIT
   shoot-sound: "minecraft:entity.wither.shoot"
   hit-sound: ""

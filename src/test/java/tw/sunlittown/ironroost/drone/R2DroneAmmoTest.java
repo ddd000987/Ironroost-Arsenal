@@ -24,7 +24,7 @@ class R2DroneAmmoTest {
     }
 
     @Test
-    void aDroneDestroyedWhileAVolleyIsInFlightLosesItsAmmoOnceTheVolleyIsPaid() {
+    void aDroneBrokenWhileAVolleyIsInFlightFallsOnceTheVolleyIsPaid() {
         DroneWorld w = new DroneWorld(dir);
         Mocks.TestPlayer p = w.join("Pilot");
         Drone d = w.unlock(p);
@@ -34,12 +34,13 @@ class R2DroneAmmoTest {
         DroneSpend spend = DroneSpend.begin(w.drones(), s, a, w.drones().stats(s, d), p.player, 3);
         assertNotNull(spend);
         assertTrue(d.ammo().busy(), "the volley's rounds are set aside");
-        w.drones().destroy(s, a, "destroyed-hit");
-        assertEquals(64, d.ammo().total(), "rounds set aside can't go yet");
+        w.drones().destroy(s, a);
+        assertSame(d, s.drone("machine_gun"), "rounds are set aside: it can't go yet");
         spend.act();
         spend.finish();
         assertFalse(d.ammo().busy());
-        assertEquals(0, d.ammo().total(), "dead.keep-ammo: false, once the volley is paid (it kept 63 before)");
+        assertNull(s.drone("machine_gun"));
+        assertEquals(63, DroneRecords.fromRecord(w.drones().loose().all().iterator().next().record).ammo().total());
     }
 
     @Test

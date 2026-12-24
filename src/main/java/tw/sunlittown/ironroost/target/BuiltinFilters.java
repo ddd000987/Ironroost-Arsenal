@@ -17,7 +17,8 @@ public final class BuiltinFilters {
 
     public static void registerAll(FilterChain chain, WorldView world) {
         chain.register(simple("valid", 0, true, c -> c.category() != null && !c.candidate().isDead() && c.candidate().isValid()));
-        chain.register(simple("category", 10, false, c -> c.shooter().targets(c.category())));
+        chain.register(simple("category", 10, false, c -> c.shooter().ordered(c.candidate())
+                || c.shooter().targets(c.category())));
         chain.register(simple("owner", 20, false, BuiltinFilters::notOwnerOrPet));
         chain.register(simple("game-mode", 30, true, BuiltinFilters::gameModeAllows));
         chain.register(simple("bypass", 40, true, c -> !(c.shooter().targeting().bypassPermission()

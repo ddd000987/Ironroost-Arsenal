@@ -125,7 +125,7 @@ class MysqlDroneNetworkTest {
     }
 
     @Test
-    void x01TheDroneFollowsThePlayerToTheOtherServerWithItsAmmoHealthAndWear() throws Exception {
+    void x01TheDroneFollowsThePlayerToTheOtherServerWithItsAmmoAndHealth() throws Exception {
         useMysql(a, "lobby", 30);
         useMysql(b, "survival", 30);
         Server sa = start(a);
@@ -134,8 +134,6 @@ class MysqlDroneNetworkTest {
         Turret turret = placeTurret(sa, p);
         Drone onA = tenShotsOnA(sa, p);
         onA.setDamageTaken(3);
-        long wear = onA.wear();
-        assertTrue(wear > 0);
 
         // B sees them first (the proxy's join comes before the old server's quit): B waits for the lease
         arrive(sb, p);
@@ -153,7 +151,6 @@ class MysqlDroneNetworkTest {
         Drone d = onB.drone("machine_gun");
         assertEquals(22, d.ammo().total(), "32 minus the 10 rounds fired on A");
         assertEquals(3, d.damageTaken());
-        assertEquals(wear, d.wear());
         assertNotNull(onB.active(), "it was out on A, so it comes out on B");
         assertEquals(1, sb.platform().bodies.alive().size());
 

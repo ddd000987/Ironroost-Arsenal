@@ -81,12 +81,21 @@ class WeaponMatrixGunTest {
     }
 
     @Test
-    void everyWeaponLooksLikeADifferentVanillaItemWithoutThePack() {
+    void theGunsAreSpearsWhichTheGameHoldsForwardAndTheOtherWeaponsDifferWithoutThePack() {
         BlastWorld b = world();
-        Set<String> materials = new HashSet<>();
-        weapons().forEach(id -> assertTrue(materials.add(b.w.type(id).item().material().toLowerCase()),
-                id + " shares its base item " + b.w.type(id).item().material() + " with another weapon"));
-        assertEquals(GunsCore.BUNDLED_GUNS.size(), materials.size());
+        Set<String> spears = new HashSet<>();
+        Set<String> others = new HashSet<>();
+        weapons().forEach(id -> {
+            String material = b.w.type(id).item().material().toLowerCase();
+            if (b.w.type(id).reload().magazine() > 1 || id.equals("rocket-launcher")) {
+                assertTrue(material.endsWith("_spear"), id + " is held with the arm down: " + material);
+                spears.add(material);
+            } else {
+                assertTrue(others.add(material), id + " shares its base item " + material + " with another weapon");
+            }
+        });
+        assertEquals(7, spears.size(), "nine guns, and the game has seven spears");
+        assertEquals(GunsCore.BUNDLED_GUNS.size() - 9, others.size());
     }
 
     // ------------------------------------------------------------------ one use, through the shared path

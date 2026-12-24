@@ -14,10 +14,11 @@ flashbang|螢光彈|彈跳後迸出強光，不直接造成傷害。|使看得�
 stim|活力藥瓶|右鍵恢復生命，短暫獲得回復與加速。|生命值已滿時不會消耗。|交戰中緊急自救|Vigor Flask|Right-click to heal and gain regeneration and speed.|Kept in your pack if already at full health.|a quick recovery in combat
 airstrike|轟炸信標|擲出信標，在落點召來兩波轟炸。|炸彈不分敵我，投出後請遠離。|轟炸露天敵陣|Bombardment Beacon|Throw to call down two waves of bombs.|Keep clear. The blasts can hit allies too.|bombarding open ground
 [turret-types]
+anti_air|烽火防空塔|六管連射攔下近處的飛敵與來襲彈體。|遠處的飛敵交給四枚追蹤煙火。|守住天空|Skyward Watch|Six barrels shred nearby flyers and incoming shells.|Four seeking rockets reach for those far away.|guarding the sky
 rapid|雙連發射器|兩個發射口輪流射出輕型火藥彈。|小範圍爆炸，不破壞方塊。|攔截接連湧來的敵人|Twin Dispenser|Its two mouths take turns firing powder charges.|Small blasts leave blocks intact.|waves of enemies
 machine_gun|旋轉連發器|六根鐵管輪轉，連續射出重矢。|射速極快，記得備足箭矢。|集中攻擊單一目標|Rotary Dispenser|Six spinning barrels loose heavy bolts.|Fires quickly and empties its quiver fast.|a single tough foe
 siege|火藥重砲|沿弧線拋出重型火藥彈，落地爆炸。|預設不會破壞方塊。|清除成群敵人|Powder Cannon|Lobs heavy charges that explode on landing.|Leaves blocks intact by default.|packed groups of enemies
-slowness|寒冰結晶塔|冰晶凝出寒氣，使目標緩速。|優先凍住尚未緩速的敵人。|拖慢敵人腳步|Frost Spire|Its crystal chills and slows enemies.|Prefers targets that can still move freely.|slowing an advance
+freeze|寒冰結晶塔|冰晶射出寒光，凍住目標與周圍敵人。|優先凍住尚未結霜的敵人。|拖住成群的敵人|Frost Spire|Its ray bursts into frost on impact.|Prefers targets not frozen yet.|freezing a whole pack
 healing|生命之泉|替附近受傷的友軍和寵物恢復生命。|無須彈藥，右鍵開啟選單。|固守據點|Wellspring|Restores health to nearby allies and pets.|No ammo needed. Right-click for the menu.|holding your ground
 poison-example|劇毒之塔|使擊中的敵人中毒。|有機會將目標擊退。|消耗強敵體力|Venom Spire|Poisons enemies on hit.|Sometimes knocks them back.|wearing down tough foes
 [drone-types]
@@ -26,7 +27,7 @@ laser|聚光魔像|紅色晶眼射出瞬間命中的光束。|升級後光束還
 healing|生命精靈|為你、好友與寵物恢復生命。|展翅跟隨，會自動照顧傷者。|長時間作戰|Life Wisp|Heals you, your friends and your pets.|Follows you and tends to wounds on its own.|long battles
 mortar|投彈魔像|將重型火藥彈高高拋向遠方。|落地時爆炸，有機會使玩家暈眩。|越過掩體攻擊|Bombard Golem|Hurls heavy charges in a high arc.|The blast can stun players on landing.|firing over cover
 faf_missile|追獵魔像|射出的煙火會自行追蹤目標。|擊中時爆炸，波及附近敵人。|追擊遠處或敏捷的敵人|Seeker Golem|Fires fireworks that follow their target.|The burst also hits nearby foes.|chasing distant or nimble foes
-shield_generator|守護魔像|受到攻擊時，護盾會吸收部分傷害。|每次抵擋後需要短暫充能。|抵禦突如其來的重擊|Ward Golem|Its shield absorbs part of an incoming hit.|Needs a moment to recharge after blocking.|softening sudden blows
+shield_generator|守護魔像|同伴受到攻擊時會趕到身旁，張開護盾。|護盾帶來吸收之心與抗性，之後需要充能。|與同伴並肩死守|Ward Golem|Hurries to a friend under attack to raise a ward.|Wards grant absorption and resistance.|standing together under attack
 [ammo-items]
 pistol-round|短矢|供手弩、轉輪火銃和速射短弩使用。|每支可射一發。|Short Bolt|For hand crossbows, revolving hand cannons and quickfire bows.|One bolt per shot.
 rifle-round|重矢|供紅石連弩、精密連弩、兩種連發器與連弩魔像使用。|望遠重弩每發需消耗多支。|Heavy Bolt|For redstone and piercing bows, heavy and rotary dispensers and crossbow golems.|Spyglass arbalests use several per shot.

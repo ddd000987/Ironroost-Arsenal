@@ -3,6 +3,7 @@ package tw.sunlittown.turrets.menu;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import tw.sunlittown.turrets.TurretService;
+import tw.sunlittown.turrets.combat.HealingAttack;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.config.LocalText;
 import tw.sunlittown.ironroost.target.Priority;
@@ -13,6 +14,7 @@ import tw.sunlittown.turrets.type.TurretType;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.function.BooleanSupplier;
 
 /**
  * The buttons that come with the plugin: a turret's page (info, on/off, the four target groups, priority, remove) and
@@ -28,7 +30,7 @@ public final class DefaultButtons {
         this.service = service;
     }
 
-    public static void registerAll(Menus menus, TurretService service) {
+    public static void registerAll(Menus menus, TurretService service, HealingAttack healing, BooleanSupplier towns) {
         DefaultButtons d = new DefaultButtons(menus, service);
         menus.register(Menus.MAIN, "info", d::info);
         menus.register(Menus.MAIN, "remove", d::remove);
@@ -39,8 +41,24 @@ public final class DefaultButtons {
             menus.register(Menus.MAIN, "target-" + c.key(), (s, spec) -> d.target(s, spec, c));
         }
         menus.register(Menus.MAIN, "priority", d::priority);
+        HealButtons.register(menus, Menus.MAIN, s -> {
+            TurretType type = service.types().get(s.turret().typeId());
+            return !heals(type) ? null : new HealButtons.Unit(healing.rules(type).targets(), s.turret().data(), o -> {
+                if (!d.stillThere(s, s.viewer())) {
+                    return false;
+                }
+                healing.rules(type).targets().flip(o, s.turret().data());
+                service.turrets().markDirty();
+                return true;
+            });
+        }, towns);
         menus.register(Menus.CONFIRM_REMOVE, "confirm", d::confirmRemove);
         menus.register(Menus.CONFIRM_REMOVE, "cancel", (s, spec) -> Nav.back(s, spec, Menus.MAIN));
+    }
+
+    /** True for turrets that heal friends: their page has other switches than those of the turrets that attack. */
+    static boolean heals(TurretType type) {
+        return type != null && HealingAttack.ID.equals(type.attack());
     }
 
     /** A button that opens another page. */
@@ -59,8 +77,10 @@ public final class DefaultButtons {
             return Button.display(s.icon(spec, "unknown", "type", t.typeId(), "owner", t.ownerName(), "id", t.shortId()));
         }
         LevelStats st = type.stats(t.level());
-        return Button.display(s.icon(spec, null,
+        return Button.display(s.icon(spec, heals(type) ? "healing" : null,
                 "type", s.lang().typeName(type),
+                "heal", number(HealingAttack.perSecond(st)),
+                "radius", number(HealingAttack.radius(type, st)),
                 "owner", t.ownerName(),
                 "id", t.shortId(),
                 "level", t.level(),
@@ -132,6 +152,9 @@ public final class DefaultButtons {
 
     private Button target(MenuSession s, ButtonSpec spec, TargetCategory c) {
         Turret t = s.turret();
+        if (heals(service.types().get(t.typeId()))) {
+            return null;
+        }
         boolean on = t.settings().targets(c);
         ItemStack icon = s.icon(spec, on ? "on" : "off", "state", LocalText.key(on ? "state.on" : "state.off"));
         return toggle(s, icon, c.key(), () -> t.settings().setTargets(c, !t.settings().targets(c)));
@@ -140,6 +163,9 @@ public final class DefaultButtons {
     private Button priority(MenuSession s, ButtonSpec spec) {
         Turret t = s.turret();
         TurretType type = service.types().get(t.typeId());
+        if (heals(type)) {
+            return null;
+        }
         List<Priority> allowed = type == null ? List.of(Priority.values()) : type.allowedPriorities();
         ItemStack icon = s.icon(spec, null, "priority",
                 LocalText.key("priority." + t.settings().priority().name().toLowerCase(Locale.ROOT)));

@@ -180,6 +180,8 @@ public final class TypeLoader {
                 Set.copyOf(canChange),
                 List.copyOf(allowed),
                 muzzle,
+                tw.sunlittown.turrets.config.Merge.clamp(y, "aim-up-degrees", 90, 0, 90, problems, where),
+                tw.sunlittown.turrets.config.Merge.clamp(y, "aim-down-degrees", 90, 0, 90, problems, where),
                 Targeting.read(y.getConfigurationSection("targeting"), globalTargeting, problems, where),
                 List.copyOf(levels),
                 effects,

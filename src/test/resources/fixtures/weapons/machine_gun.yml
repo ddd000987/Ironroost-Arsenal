@@ -14,6 +14,8 @@ ammo:
   rounds-per-shot: 1
 
 effects:
+  muzzle-flash: 0.17
+  muzzle-light: 9
   particle: CRIT
   shoot-sound: "minecraft:entity.zombie.attack_iron_door"
   hit-sound: ""

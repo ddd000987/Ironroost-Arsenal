@@ -53,6 +53,11 @@ public interface ProtectionHook {
         return Set.of();
     }
 
+    /** True for plugins with towns or lands that people belong to together ({@link #relation}). */
+    default boolean hasTowns() {
+        return false;
+    }
+
     /** How two players stand with each other in this plugin's towns or lands. */
     default Relation relation(UUID owner, UUID other) {
         return Relation.NONE;

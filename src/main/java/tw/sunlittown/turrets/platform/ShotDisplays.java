@@ -1,6 +1,7 @@
 package tw.sunlittown.turrets.platform;
 
 import org.bukkit.Location;
+import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -11,7 +12,6 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -21,31 +21,51 @@ import java.util.function.Predicate;
 import java.util.random.RandomGenerator;
 
 /**
- * The small things a unit's gun leaves in the air: empty cases, and the bullets of guns that hit at once. They are only
- * looked at. Each is an item display shown to the players near it who have the resource pack, and the game itself moves
- * it between the few places it is given. {@link #tick()} runs every tick while {@link #busy()}.
+ * The fire at a unit's muzzle, the empty cases its gun leaves in the air, and shields where they are hit. They are only looked at. Each is an item
+ * display shown to the players near it who have the resource pack, and the game itself moves a case between the few
+ * places it is given. {@link #tick()} runs every tick while {@link #busy()}.
  */
 final class ShotDisplays {
 
-    /** The mark of the bullet of a gun that hits at once. */
-    static final String BULLET = "ironroost:projectile/bullet";
-    static final float BULLET_SCALE = 0.5f;
-    /** Blocks a bullet is seen to fly in a tick. */
-    static final double BULLET_SPEED = 3.5;
-    /** Closer targets than this get no bullet: it would be gone before it is seen. */
-    static final double BULLET_MIN = 2;
     /** Ticks between two places a case is given. */
     static final int STEP = 4;
-    /** Units whose shots are counted at once; the one that fired longest ago is forgotten first. */
-    private static final int COUNTED = 512;
+    /**
+     * The custom model data strings the pack knows the flashes by: this and a number from 1 to {@link #FLASHES}. The top of
+     * their models points where the gun does (build-support/gun-assets/flash.py).
+     */
+    static final String FLASH = "ironroost:projectile/flash_";
+    static final int FLASHES = 6;
+    /** Ticks a flash is seen. */
+    static final int FLASH_TICKS = 2;
+    /** Flashes at most at a time on the whole server, and how far away they are seen (blocks). */
+    static final int MOST_FLASHES = 64;
+    static final double FLASH_DISTANCE = 64;
+    /** Ticks between the flames of one gun for players without the pack: a flame burns on for about a second. */
+    static final int FLAME_PAUSE = 8;
+
+    /**
+     * The steps in which a shield that is hit fades: this and a number from 1 to {@link #BARRIERS}
+     * (build-support/gun-assets/barrier.py). Players without the pack see a pane of the game's glass.
+     */
+    static final String BARRIER = "ironroost:projectile/barrier_";
+    static final int BARRIERS = 3;
+    /** The mark that stands for that pane. */
+    static final String PANE = "pane";
+    static final int BARRIER_STEP = 2;
 
     /** Shows an entity to one player. */
     interface Shower {
         void show(Player player, ItemDisplay display);
     }
 
+    /** Shows the game's own flames to those without the pack. */
+    interface Flames {
+        void show(List<Player> players, Location at, double size);
+    }
+
     private abstract static class Piece {
         final ItemDisplay display;
+        /** The unit whose case it is; null for a flash. */
         final UUID unit;
         private final int born;
         int age;
@@ -63,26 +83,26 @@ final class ShotDisplays {
     private final Function<String, ItemStack> items;
     private final Predicate<Player> hasPack;
     private final Shower shower;
+    private final Flames flames;
     private final IntSupplier clock;
     private final RandomGenerator random;
     private final List<Piece> pieces = new ArrayList<>();
     /** Cases in the air of each unit. */
     private final Map<UUID, Integer> cases = new HashMap<>();
-    /** Shots of each unit since its last bullet that was seen. */
-    private final Map<UUID, Integer> shots = new LinkedHashMap<>(16, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<UUID, Integer> eldest) {
-            return size() > COUNTED;
-        }
-    };
+    private int flashes;
+    /** The tick each unit last had flames. */
+    private final Map<UUID, Integer> flamed = new HashMap<>();
+    /** The number of each unit's last flash. */
+    private final Map<UUID, Integer> looks = new HashMap<>();
     private Visuals.ShotStyle style = Visuals.ShotStyle.DEFAULT;
 
-    /** {@code items}: the item with a mark, which looks like nothing without the pack. {@code clock}: the server's tick. */
-    ShotDisplays(Function<String, ItemStack> items, Predicate<Player> hasPack, Shower shower, IntSupplier clock,
-                 RandomGenerator random) {
+    /** {@code items}: the item with a mark, which looks like nothing without the pack (but {@link #PANE}). {@code clock}: the server's tick. */
+    ShotDisplays(Function<String, ItemStack> items, Predicate<Player> hasPack, Shower shower, Flames flames,
+                 IntSupplier clock, RandomGenerator random) {
         this.items = items;
         this.hasPack = hasPack;
         this.shower = shower;
+        this.flames = flames;
         this.clock = clock;
         this.random = random;
     }
@@ -94,12 +114,12 @@ final class ShotDisplays {
     /** Throws out a case at a place, the way that location looks. */
     void casing(UUID unit, Casing kind, Location at) {
         int own = cases.getOrDefault(unit, 0);
-        if (!style.casings() || own >= style.casingsPerUnit() || pieces.size() >= style.mostInAir()) {
+        if (!style.casings() || own >= style.casingsPerUnit() || pieces.size() - flashes >= style.mostInAir()) {
             return;
         }
         Vector way = at.getDirection();
         Path path = new Path(kind, way, random);
-        ItemDisplay d = spawn(ProjectileDisplay.turned(at, null), kind.mark(), path.at(0));
+        ItemDisplay d = spawn(ProjectileDisplay.turned(at, null), near(at, style.viewDistance(), true), kind.mark(), path.at(0), null);
         if (d == null) {
             return;
         }
@@ -120,62 +140,118 @@ final class ShotDisplays {
         });
     }
 
-    /** A shot of a gun that hits at once: every few of them a bullet is seen on its way. */
-    void bullet(UUID unit, Location from, Location to) {
-        if (style.bulletEvery() <= 0 || from.getWorld() == null || !from.getWorld().equals(to.getWorld())) {
+    /** Fire at a muzzle, {@code size} blocks long, the way that location looks. Never the same one twice in a row. */
+    void flash(UUID unit, Location at, double size) {
+        if (!style.flashes() || size <= 0 || at.getWorld() == null) {
             return;
         }
-        int shot = shots.merge(unit, 1, Integer::sum);
-        if (shot < style.bulletEvery()) {
+        int now = clock.getAsInt();
+        Integer last = flamed.get(unit);
+        if (last == null || now - last >= FLAME_PAUSE) {
+            List<Player> plain = near(at, style.viewDistance(), false);
+            if (!plain.isEmpty()) {
+                if (flamed.size() >= 512) {
+                    flamed.values().removeIf(tick -> now - tick >= FLAME_PAUSE);
+                }
+                flamed.put(unit, now);
+                flames.show(plain, at, size);
+            }
+        }
+        if (flashes >= MOST_FLASHES) {
             return;
         }
-        shots.put(unit, 0);
-        Vector way = to.toVector().subtract(from.toVector());
-        double distance = way.length();
-        if (distance < BULLET_MIN || pieces.size() >= style.mostInAir()) {
-            return;
-        }
-        int ticks = (int) Math.max(1, Math.min(40, Math.round(distance / BULLET_SPEED)));
-        ItemDisplay d = spawn(ProjectileDisplay.turned(from, way), BULLET, new Transformation(new Vector3f(),
-                new Quaternionf(ProjectileDisplay.TOP_AHEAD), new Vector3f(BULLET_SCALE), new Quaternionf()));
+        Vector3f scale = new Vector3f((float) (size * (0.8 + 0.4 * random.nextDouble())));
+        scale.y = (float) (size * (0.8 + 0.4 * random.nextDouble()));
+        Quaternionf turned = new Quaternionf(ProjectileDisplay.TOP_AHEAD).rotateY((float) (random.nextDouble() * 2 * Math.PI));
+        ItemDisplay d = spawn(ProjectileDisplay.turned(at, at.getDirection()), near(at, FLASH_DISTANCE, true), look(unit),
+                new Transformation(new Vector3f(), turned, scale, new Quaternionf()), new Display.Brightness(15, 15));
         if (d == null) {
             return;
         }
-        Location end = ProjectileDisplay.turned(to, way);
-        pieces.add(new Piece(d, null, clock.getAsInt()) {
+        flashes++;
+        pieces.add(new Piece(d, null, now) {
             @Override
             boolean step() {
-                if (age == 1) {
-                    display.setTeleportDuration(ticks);
-                    display.teleport(end);
-                }
-                return age > ticks;
+                return age >= FLASH_TICKS;
             }
         });
     }
 
-    /** The entity, or null if nobody near would see it. */
-    private ItemDisplay spawn(Location at, String mark, Transformation pose) {
-        if (at.getWorld() == null) {
-            return null;
+    /** A shield seen for a moment where it is hit, facing the way that location looks; {@code wearer} doesn't see it. */
+    void barrier(Location at, double size, UUID wearer) {
+        barrier(at, size, wearer, true);
+        barrier(at, size, wearer, false);
+    }
+
+    private void barrier(Location at, double size, UUID wearer, boolean pack) {
+        if (flashes >= MOST_FLASHES) {
+            return;
         }
-        double far = style.viewDistance() * style.viewDistance();
-        List<Player> viewers = new ArrayList<>();
-        for (Player p : at.getWorld().getPlayers()) {
-            Location eyes = p.getLocation();
-            if (eyes != null && at.getWorld().equals(eyes.getWorld()) && eyes.distanceSquared(at) <= far && hasPack.test(p)) {
-                viewers.add(p);
+        List<Player> viewers = near(at, style.viewDistance() > 0 ? style.viewDistance() : 32, pack);
+        viewers.removeIf(p -> wearer.equals(p.getUniqueId()));
+        ItemDisplay d = viewers.isEmpty() ? null : spawn(ProjectileDisplay.turned(at, at.getDirection()), viewers,
+                items.apply(pack ? BARRIER + 1 : PANE), sized(size * 0.75), new Display.Brightness(15, 15));
+        if (d == null) {
+            return;
+        }
+        flashes++;
+        pieces.add(new Piece(d, null, clock.getAsInt()) {
+            @Override
+            boolean step() {
+                if (age == 1) {
+                    display.setInterpolationDelay(0);
+                    display.setInterpolationDuration(BARRIER_STEP);
+                    display.setTransformation(sized(size));
+                }
+                if (pack && age % BARRIER_STEP == 0 && age / BARRIER_STEP < BARRIERS) {
+                    display.setItemStack(items.apply(BARRIER + (1 + age / BARRIER_STEP)));
+                }
+                return age >= BARRIERS * BARRIER_STEP;
+            }
+        });
+    }
+
+    private static Transformation sized(double size) {
+        return new Transformation(new Vector3f(), new Quaternionf(), new Vector3f((float) size), new Quaternionf());
+    }
+
+    /** The mark of a unit's next flash: any but its last. */
+    private String look(UUID unit) {
+        if (looks.size() >= 512) {
+            looks.clear();
+        }
+        int look = looks.merge(unit, 1 + random.nextInt(FLASHES),
+                (last, any) -> 1 + (last + random.nextInt(FLASHES - 1)) % FLASHES);
+        return FLASH + look;
+    }
+
+    /** The players this near who have the pack, or who don't. */
+    private List<Player> near(Location at, double distance, boolean pack) {
+        List<Player> found = new ArrayList<>();
+        if (at.getWorld() != null) {
+            for (Player p : at.getWorld().getPlayers()) {
+                Location eyes = p.getLocation();
+                if (eyes != null && at.getWorld().equals(eyes.getWorld())
+                        && eyes.distanceSquared(at) <= distance * distance && hasPack.test(p) == pack) {
+                    found.add(p);
+                }
             }
         }
-        if (viewers.isEmpty()) {
-            return null;
-        }
-        ItemStack item = items.apply(mark);
+        return found;
+    }
+
+    /** The entity, or null if there is nobody to see it. {@code glow}: null for the light of the place. */
+    private ItemDisplay spawn(Location at, List<Player> viewers, String mark, Transformation pose, Display.Brightness glow) {
+        return viewers.isEmpty() ? null : spawn(at, viewers, items.apply(mark), pose, glow);
+    }
+
+    private ItemDisplay spawn(Location at, List<Player> viewers, ItemStack item, Transformation pose, Display.Brightness glow) {
         ItemDisplay made = at.getWorld().spawn(at, ItemDisplay.class, d -> {
             d.setPersistent(false);
             d.setVisibleByDefault(false);
             d.setItemStack(item);
             d.setTransformation(pose);
+            d.setBrightness(glow);
         });
         viewers.forEach(p -> shower.show(p, made));
         return made;
@@ -204,14 +280,15 @@ final class ShotDisplays {
     void clear() {
         pieces.forEach(this::over);
         pieces.clear();
-        shots.clear();
     }
 
     private void over(Piece piece) {
         piece.display.remove();
-        if (piece.unit != null) {
-            cases.computeIfPresent(piece.unit, (id, n) -> n > 1 ? n - 1 : null);
+        if (piece.unit == null) {
+            flashes--;
+            return;
         }
+        cases.computeIfPresent(piece.unit, (id, n) -> n > 1 ? n - 1 : null);
     }
 
     /** The way of one case: thrown out and up, falling, turning evenly. */

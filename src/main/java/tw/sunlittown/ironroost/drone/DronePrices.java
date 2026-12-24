@@ -2,6 +2,8 @@ package tw.sunlittown.ironroost.drone;
 
 import org.bukkit.configuration.ConfigurationSection;
 import tw.sunlittown.ironroost.weapon.ResolvedStats;
+import tw.sunlittown.ironroost.weapon.UpgradeTrack;
+import tw.sunlittown.ironroost.weapon.Upgrades;
 import tw.sunlittown.turrets.config.Merge;
 import tw.sunlittown.turrets.money.RepairRules;
 import tw.sunlittown.turrets.upgrade.Cost;
@@ -9,19 +11,20 @@ import tw.sunlittown.turrets.upgrade.CostKind;
 import tw.sunlittown.turrets.upgrade.Payments;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * What a drone type costs (plan 7.2 points 5 and 6): buying it ({@code shop:}), each level ({@code cost:} and
- * {@code permission:} under a level of a group), the actions that may cost something ({@code costs:} park, pursue,
+ * What a drone type costs (plan 7.2 points 5 and 6): buying it ({@code shop:}), each level of each upgrade
+ * ({@code cost:} and {@code permission:} under it), the actions that may cost something ({@code costs:} park, pursue,
  * swap) and repairing it (config.yml {@code drones.repair}, with the type's own {@code repair:} over it). Prices are
  * the same kinds turrets use ({@code items}, {@code money}), read by the same {@link CostKind}s. A price with a part
  * that couldn't be read can't be paid at all (never free).
  */
-public record DronePrices(boolean shopEnabled, List<Cost> shop, Map<String, List<LevelPrice>> levels,
+public record DronePrices(boolean shopEnabled, List<Cost> shop, Map<String, Map<UpgradeTrack, List<LevelPrice>>> levels,
                           Map<String, List<Cost>> actions, RepairRules repair) {
 
     /** The actions {@code costs:} may price. */
@@ -41,12 +44,13 @@ public record DronePrices(boolean shopEnabled, List<Cost> shop, Map<String, List
         actions = Map.copyOf(actions);
     }
 
-    /** The price of reaching {@code level} in a group (a group the type doesn't have uses its default group). */
-    public LevelPrice level(String group, int level) {
-        List<LevelPrice> list = levels.get(group);
-        if (list == null) {
-            list = levels.get(ResolvedStats.DEFAULT_GROUP);
+    /** The price of raising one upgrade to {@code level} (a group the type doesn't have uses its default group). */
+    public LevelPrice level(String group, UpgradeTrack track, int level) {
+        Map<UpgradeTrack, List<LevelPrice>> all = levels.get(group == null ? ResolvedStats.DEFAULT_GROUP : group);
+        if (all == null) {
+            all = levels.getOrDefault(ResolvedStats.DEFAULT_GROUP, Map.of());
         }
+        List<LevelPrice> list = all.get(track);
         if (list == null || level < 2 || level > list.size()) {
             return LevelPrice.FREE;
         }
@@ -68,21 +72,26 @@ public record DronePrices(boolean shopEnabled, List<Cost> shop, Map<String, List
         List<Cost> shop = shopSection == null ? List.of() : Payments.read(shopSection, "cost", kinds, problems,
                 file + " shop.cost");
 
-        Map<String, List<LevelPrice>> levels = new LinkedHashMap<>();
+        Map<String, Map<UpgradeTrack, List<LevelPrice>>> levels = new LinkedHashMap<>();
         for (String group : type.def().groups().keySet()) {
-            ConfigurationSection lv = levelsSection(s, group);
-            int max = type.def().groups().get(group).size();
-            List<LevelPrice> list = new ArrayList<>();
-            list.add(LevelPrice.FREE);
-            for (int level = 2; level <= max; level++) {
-                ConfigurationSection one = lv == null ? null : lv.getConfigurationSection(String.valueOf(level));
-                String where = file + " " + (group.equals(ResolvedStats.DEFAULT_GROUP) && s.isConfigurationSection("levels")
-                        ? "" : "groups." + group + ".") + "levels." + level;
-                List<Cost> cost = one == null ? List.of() : Payments.read(one, "cost", kinds, problems, where + ".cost");
-                String perm = one == null ? "" : one.getString("permission", "");
-                list.add(new LevelPrice(cost, perm == null ? "" : perm.trim()));
+            Upgrades up = type.def().upgrades(group);
+            if (up == null) {
+                continue;
             }
-            levels.put(group, List.copyOf(list));
+            Map<UpgradeTrack, List<LevelPrice>> each = new EnumMap<>(UpgradeTrack.class);
+            for (UpgradeTrack track : up.tracks()) {
+                List<LevelPrice> list = new ArrayList<>();
+                list.add(LevelPrice.FREE);
+                for (int level = 2; level <= up.max(track); level++) {
+                    ConfigurationSection one = up.step(track, level);
+                    String where = file + " groups." + group + (track == UpgradeTrack.LEVEL ? ".levels." : ".upgrades." + track.id() + ".")
+                            + level;
+                    String perm = one.getString("permission", "");
+                    list.add(new LevelPrice(Payments.read(one, "cost", kinds, problems, where + ".cost"), perm == null ? "" : perm.trim()));
+                }
+                each.put(track, List.copyOf(list));
+            }
+            levels.put(group, each);
         }
 
         Map<String, List<Cost>> actions = new LinkedHashMap<>();

@@ -14,13 +14,14 @@ import java.util.function.IntFunction;
 
 /**
  * How a turret's weapon fires: the turret side of a {@link WeaponBehavior}. A weapon file picks one with
- * {@code behavior: <id>}. Built in: hitscan, siege, slowness, healing.
+ * {@code behavior: <id>}. Built in: hitscan, siege, freeze, healing.
  */
 public interface AttackBehavior extends WeaponBehavior {
 
-    /** What an attack may use to pick its own targets. {@code enemies.apply(n)} is the normal choice of up to n enemies. */
+    /** What an attack may use to pick its own targets. {@code enemies.apply(n)} is the normal choice of up to n enemies,
+     * {@code held} what the turret has been acting on until now. */
     record TargetRequest(Turret turret, TurretType type, LevelStats stats, Location muzzle,
-                         IntFunction<List<LivingEntity>> enemies) {
+                         IntFunction<List<LivingEntity>> enemies, List<LivingEntity> held) {
     }
 
     @Override
@@ -43,6 +44,24 @@ public interface AttackBehavior extends WeaponBehavior {
      */
     default List<LivingEntity> chooseTargets(TargetRequest request) {
         return null;
+    }
+
+    /** How many times the weapon's rounds-per-shot the next shot at these targets costs; 0 to hold fire for now. */
+    default int shotCost(Turret turret, TurretType type, LevelStats stats, Location muzzle, List<LivingEntity> targets) {
+        return 1;
+    }
+
+    /** Whether the target the turret is shooting at now may stay its target when it finds {@code others}, best first. */
+    default boolean staysOn(LivingEntity held, LevelStats stats, Location muzzle, List<LivingEntity> others) {
+        return true;
+    }
+
+    /**
+     * Ticks until the next volley of a weapon with this cooldown. A beam that is always on acts more often than its
+     * cooldown, and calls {@link FireContext#fired()} only once in each.
+     */
+    default int actionTicks(int cooldown) {
+        return cooldown;
     }
 
     /** Fires one volley at the chosen targets. Returns how many targets were hit. */

@@ -81,7 +81,7 @@ class UnitDescriptionsTest {
 
     @Test
     void bothLanguagesHaveAllGunTurretDroneDescriptionsAndStats() {
-        List<String> turrets = List.of("machine_gun", "rapid", "siege", "slowness", "healing", "poison-example");
+        List<String> turrets = List.of("machine_gun", "rapid", "siege", "freeze", "healing", "poison-example");
         List<String> drones = List.of("machine_gun", "laser", "healing", "mortar", "faf_missile", "shield_generator");
 
         for (String code : List.of("en_us", "zh_tw")) {
@@ -173,7 +173,6 @@ class UnitDescriptionsTest {
 
         edit("turrets/burst.yml", "    range: 12", "    range: 19");
         edit("turrets/burst.yml", "    health: 40", "    health: 95");
-        edit("drones/machine_gun.yml", "wear-every-rounds: 10", "wear-every-rounds: 25");
         edit("drones/machine_gun.yml", "        range: 12", "        range: 17");
         core.turrets().reload();
 
@@ -185,7 +184,6 @@ class UnitDescriptionsTest {
         DroneType mg = core.drones().type("machine_gun");
         List<String> dAfter = plain(core.drones().droneDescription(mg, "default", 1));
         assertTrue(dAfter.stream().anyMatch(s -> s.equals("Range: 17 blocks")), dAfter.toString());
-        assertTrue(dAfter.stream().anyMatch(s -> s.equals("Firing wear: 1 HP / 25 shots")), dAfter.toString());
     }
 
     // ------------------------------------------------------------------ 3. inapplicable lines omitted
@@ -225,19 +223,22 @@ class UnitDescriptionsTest {
         // Healing turret: heal, no damage, no ammo
         TurretType healing = core.turrets().types().get("healing");
         List<String> hTurret = plain(core.turrets().turretDescription(healing, 1));
-        assertTrue(hTurret.stream().anyMatch(s -> s.equals("Heal: 2")), hTurret.toString());
+        assertTrue(hTurret.stream().anyMatch(s -> s.equals("Heals: 1 a second")), hTurret.toString());
         assertFalse(hTurret.stream().anyMatch(s -> s.startsWith("Damage:")), hTurret.toString());
         assertFalse(hTurret.stream().anyMatch(s -> s.startsWith("Ammo:")), hTurret.toString());
 
-        // Slowness turret: slowness effect line
-        TurretType slow = core.turrets().types().get("slowness");
+        // Freeze turret: slowness and radius lines
+        TurretType slow = core.turrets().types().get("freeze");
         List<String> sTurret = plain(core.turrets().turretDescription(slow, 1));
-        assertTrue(sTurret.stream().anyMatch(s -> s.equals("Slowness: Lv.1 (3s)")), sTurret.toString());
+        assertTrue(sTurret.stream().anyMatch(s -> s.equals("Slowness: Lv.2 (3s)")), sTurret.toString());
+        assertTrue(sTurret.stream().anyMatch(s -> s.equals("Freeze radius: 2 blocks")), sTurret.toString());
 
-        // Shield drone: shield percentage range
+        // Shield drone: hearts, radius and rest
         DroneType shield = core.drones().type("shield_generator");
         List<String> shLines = plain(core.drones().droneDescription(shield, "default", 1));
-        assertTrue(shLines.stream().anyMatch(s -> s.equals("Shield: 40%-60%")), shLines.toString());
+        assertTrue(shLines.contains("Shield: 2 absorption hearts for 5 seconds"), shLines.toString());
+        assertTrue(shLines.contains("Shield radius: 4 blocks"), shLines.toString());
+        assertTrue(shLines.contains("Shield cooldown: 2.5 seconds"), shLines.toString());
     }
 
     // ------------------------------------------------------------------ 4. shop and item show same block

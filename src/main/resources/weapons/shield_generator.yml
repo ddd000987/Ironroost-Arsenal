@@ -2,18 +2,17 @@
 # any unit file may override a value below for its own type.
 # To make a new weapon, copy this file, change the id, then /ars reload.
 id: shield_generator
-# How it fires: shield (takes part of the hits on the owner)
+# How it works: shield (flies to a friend who was hit and gives everyone it protects there a shield)
 behavior: shield
 # Damage type. A shield deals no damage, so it is unused
 damage-type: "minecraft:magic"
 
 # Numbers of level 1 of every unit using this weapon. A unit file's levels can change them;
 # a value a level leaves out is taken from the level before.
-# The share of a hit it takes (0 = nothing, 1 = all of it), taken off before armour. A plain number is always the
-# same. With min and max it takes min; bonus-roll-chance (0 to 1) is how often it takes something between the two instead
-damage: 0.25
-# Ticks it rests after a hit it took part of (20 = 1 second)
-cooldown-ticks: 160
+# Unused by shields
+damage: 0
+# Ticks it rests after giving a shield (20 = 1 second)
+cooldown-ticks: 300
 
 # Ammo (has no effect when ammo.enabled in config.yml is false)
 ammo:
@@ -22,19 +21,67 @@ ammo:
   # Which ammo it takes (codes from ammo.yml)
   items:
     - energy-cell
-  # Rounds used for each hit it takes part of
-  rounds-per-shot: 2
+  # Rounds used for each shield, however many people get it
+  rounds-per-shot: 5
 
 # Effects
 # The resource pack replaces the sounds below with its own; another sound written here is heard as it is
 effects:
   # Unused here
   particle: NONE
-  # Sound when it took part of a hit ("" = none), its volume and pitch
-  shoot-sound: "minecraft:entity.illusioner.cast_spell"
-  shoot-volume: 0.6
-  shoot-pitch: 1.4
+  # Sound when it gives a shield ("" = none), its volume and pitch
+  shoot-sound: "minecraft:block.beacon.power_select"
+  shoot-volume: 1.2
+  shoot-pitch: 1.1
   # Unused here
   hit-sound: ""
   hit-volume: 0.5
   hit-pitch: 1.0
+
+# Settings of shield drones. When a mob or a player hits someone it protects within range of its owner, the drone flies
+# there and gives everyone it protects around it a shield. That first hit is not softened
+shield:
+  # Whom it protects until its owner chooses otherwise in its menu (the town ones need Towny or Lands). In the menu town,
+  # nation and allies are one switch
+  protect:
+    # The owner
+    owner: true
+    # The owner's drone friends
+    trusted: true
+    # The owner's town, nation and allies
+    same-town: true
+    same-nation: true
+    allies: true
+    # Pets the owner tamed
+    owner-pets: true
+    # Every player (makes the ones above unnecessary)
+    all-players: false
+  # Who goes first when several are hit: owner, hurt (the smallest share of health left) or first (whoever was hit first)
+  priority: owner
+  # With priority owner: if the last shield didn't reach the owner and they are hit, it gives them one without waiting for
+  # the cooldown (once; the cooldown then starts again)
+  owner-interrupts: true
+  # What the owner may change in the menu. false = the values above always apply
+  player-can-change:
+    owner: true
+    trusted: true
+    town: true
+    pets: true
+    everyone: true
+    priority: true
+  # The shield. A drone's levels can set these four, too
+  # How far from the drone it reaches (blocks)
+  shield-radius: 4
+  # How long it lasts
+  shield-seconds: 5
+  # The level of the Absorption effect: two extra hearts each (0 = none). A stronger effect somebody already has stays
+  absorption-level: 1
+  # The level of the Resistance effect: 20 % less damage each (0 = none)
+  resistance-level: 1
+  # Particles of the ring that shows how far it reaches, and around those who have it (NONE = none)
+  ring-particle: GLOW
+  # A hit on somebody with a shield: its particles, its sound ("" = none), volume and pitch
+  block-particle: ELECTRIC_SPARK
+  block-sound: "minecraft:block.amethyst_cluster.hit"
+  block-volume: 1.4
+  block-pitch: 1.3

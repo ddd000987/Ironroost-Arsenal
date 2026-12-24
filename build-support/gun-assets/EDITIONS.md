@@ -66,8 +66,8 @@ The bundled style has not been reviewed against any platform's full rules.
 
 Projectiles that can be seen flying (`ProjectileLook`: turret shells, the mortar drone's shells, missiles, rockets and airstrike
 bombs) are plain items marked `ironroost:projectile/<name>`. A pack gives them models in that item's definition
-(`fire_charge`, `lightning_rod`, `tnt`); without one the plain item is seen. Empty cases and the machine guns' bullet
-(`casing_rifle`, `casing_light`, `casing_heavy`, `bullet`) are marked the same way in `air`; without a model nothing is seen.
+(`lightning_rod`, `tnt`); without one the plain item is seen. Empty cases
+(`casing_rifle`, `casing_light`, `casing_heavy`) the fires at a muzzle (`flash_1` to `flash_6`) and the shield where it is hit (`barrier_1` to `barrier_3`) are marked the same way in `air`; without a model nothing is seen.
 
 ## Menus
 
@@ -87,9 +87,9 @@ the picture needs something light behind both. The glass panes around the button
 ## Rebuilding the assets
 
 For visual changes, run the following from the project root with Python 3.11+, Pillow and NumPy.
-The first command preserves the existing sounds. Vanilla derives poses from modern, so keep this order.
+No command here touches the modern style's sounds. Vanilla derives poses from modern, so keep this order.
 
-    python -B build-support/gun-assets/editions.py --art-only
+    python -B build-support/gun-assets/editions.py
     python -B build-support/gun-assets/vanilla/generate.py
     python -B build-support/gun-assets/menus.py
     python -B build-support/gun-assets/check_art.py
@@ -100,19 +100,26 @@ Keep the modern mortar drone's dorsal armour closed. Its only muzzle is on the u
 For live checks compare the two packs in the shop, first person, third person and while deployed.
 Check the optional `_aim` view separately with state models enabled and aim-pose disabled.
 
-### Full modern regeneration including sound
-
-Python 3.11 or newer, Pillow, NumPy and FFmpeg with libvorbis. From the project root:
-
-    python -B build-support/gun-assets/editions.py
-
-It rewrites the modern style's models, textures and sounds, its `index.txt` and `CREDITS.md`. The language files are
+`editions.py` rewrites the modern style's models and textures, its `index.txt` and `CREDITS.md`. The language files are
 written by hand: the script leaves them alone and only lists them. `player_head.json` is kept too.
 The older `generate.py`, `units.py`, `turrets.py` and `make-unit-sounds.sh` were the single-pack tools; running them
 again overwrites newer assets. A plugin build uses the generated files as they are.
 
-Then `python -B build-support/gun-assets/menus.py` draws the menu pictures of every style that has an `index.txt` (icons from
+`menus.py` draws the menu pictures of every style that has an `index.txt` (icons from
 `menu_icons.txt`) and lists them in each `index.txt` and `CREDITS.md`.
 
-After rebuilding, run `BundledStylesTest`, `InventoryArtTest`, `MenuArtTest`, `AssetCreditsTest`, `PackBuilderTest` and `PackContractTest`. The models,
-textures and sounds are all made from scratch by `editions.py` and `synthesis.py`.
+### Sounds of the modern style
+
+They are made outside this project, as a folder with a `sounds.json` and `sounds/*.ogg` (mono Ogg Vorbis, no samples from
+elsewhere). With FFmpeg installed, this puts such a folder into the pack and sets a few levels, listed in the script:
+
+    python -B build-support/gun-assets/sounds.py <folder>
+    python -B build-support/gun-assets/editions.py
+    python -B build-support/gun-assets/menus.py
+
+The server plays two sounds in pieces (`UnitSounds`): the growl of the anti-air gun, one piece a tick, and the hum of a
+healing beam (`unit.healing.loop.1` to `.4`), one a second. Each piece fades into the next. `unit.healing.hit` is the chime of
+players without a hum; a style that has one leaves it all but silent, and the other way round.
+
+After rebuilding, run `BundledStylesTest`, `InventoryArtTest`, `MenuArtTest`, `AssetCreditsTest`, `PackBuilderTest` and `PackContractTest`. The models
+and textures are all made from scratch by `editions.py`.

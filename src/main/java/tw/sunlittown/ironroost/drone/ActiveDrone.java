@@ -1,27 +1,41 @@
 package tw.sunlittown.ironroost.drone;
 
 import org.bukkit.Location;
+import org.bukkit.entity.LivingEntity;
 
 /**
- * A drone out in the world (plan 6.2): its body, how it flies (following, parked, pursuing a target) and whether
- * its owner aims it by hand. Never saved; a new one, with a new generation, is made every time the drone is
+ * A drone out in the world (plan 6.2): its body, and what its owner told it to do (follow them, stay in a place,
+ * pursue one target, come back). Never saved; a new one, with a new generation, is made every time the drone is
  * summoned or moved to another world, so anything still tied to the old one (its lock, a shot in flight) sees that
  * its source is gone. Main thread only.
  */
 public final class ActiveDrone {
 
-    public enum Mode { FOLLOW, PARK, PURSUE }
+    /**
+     * {@code PURSUE}: locked onto {@link #chosen()}, near whom it stays and for whom alone it works. {@code RETURN}: on
+     * its way back to its owner, whom it follows again once it is there.
+     */
+    public enum Mode { FOLLOW, PARK, PURSUE, RETURN }
+
+    /** It got nearer when the distance shrank by this much; a jump this big in one tick is a teleport (blocks). */
+    private static final double NEARER = 0.5, JUMP = 4;
 
     private final Drone drone;
     private final long generation;
     private DroneBodies.Body body;
     private Mode mode = Mode.FOLLOW;
-    private boolean manual;
+    private LivingEntity chosen;
+    private Location post;
+    /** On its way to somebody: the distance now and the least so far (blocks), and the ticks since it last got nearer. */
+    private double gap;
+    private double least;
+    private int behind;
     private Flight.Course course = new Flight.Course();
     private Location summonedAt;
     private long lastHitTick = Long.MIN_VALUE;
     private boolean dying;
-    private long nextRegen = Long.MIN_VALUE;
+    private LivingEntity facing;
+    private boolean aimed;
     private int healthWarned = 101;
     private int ammoWarned = 101;
 
@@ -30,6 +44,7 @@ public final class ActiveDrone {
         this.generation = generation;
         this.body = body;
         this.summonedAt = body.location();
+        caughtUp();
     }
 
     public Drone drone() { return drone; }
@@ -37,16 +52,42 @@ public final class ActiveDrone {
     public DroneBodies.Body body() { return body; }
     void setBody(DroneBodies.Body b) { this.body = b; }
     public Mode mode() { return mode; }
-    void setMode(Mode m) { this.mode = m; course = new Flight.Course(); }
-    /** True while the owner aims it by hand (it shoots nothing but the target they picked). */
-    public boolean manual() { return manual; }
-    void setManual(boolean b) { this.manual = b; }
+    /** A new order; whom or where to, if any, is forgotten. */
+    void setMode(Mode m) { this.mode = m; chosen = null; post = null; course = new Flight.Course(); caughtUp(); }
+    void pursue(LivingEntity target) { setMode(Mode.PURSUE); chosen = target; }
+    /** Parks it at a place it flies to first, or where it is (null). */
+    void park(Location at) { setMode(Mode.PARK); post = at; }
+    /** The target its owner locked it onto, or null while it isn't. */
+    public LivingEntity chosen() { return chosen; }
+    /** Where a parked drone was sent, or null if it was parked where it was. */
+    Location post() { return post; }
+    /** It is near enough to whom it flies to. */
+    void caughtUp() {
+        least = gap = Double.MAX_VALUE;
+        behind = 0;
+    }
+    /** One tick of flying after somebody {@code now} blocks away: for how many ticks it hasn't got any nearer. */
+    int behind(double now) {
+        if (now < least - NEARER || Math.abs(now - gap) > JUMP) {
+            least = now;
+            behind = 0;
+        } else {
+            behind++;
+        }
+        gap = now;
+        return behind;
+    }
+    /** It finds its way anew, with the same order. */
+    void newCourse() { course = new Flight.Course(); }
     Flight.Course course() { return course; }
     Location summonedAt() { return summonedAt; }
     long lastHitTick() { return lastHitTick; }
     void setLastHitTick(long t) { lastHitTick = t; }
-    long nextRegen() { return nextRegen; }
-    void setNextRegen(long t) { nextRegen = t; }
+    /** The target it is about to shoot, or null: of several locked ones it turns to this one. */
+    LivingEntity facing() { return facing; }
+    /** True once it has pointed at {@link #facing()}; from then on it only follows it. */
+    boolean aimed() { return aimed; }
+    void setFacing(LivingEntity target, boolean aimed) { this.facing = target; this.aimed = aimed; }
     boolean dying() { return dying; }
     /** The lowest health and ammo warning (percent) told since it was last above it (101 = none yet). */
     int healthWarned() { return healthWarned; }

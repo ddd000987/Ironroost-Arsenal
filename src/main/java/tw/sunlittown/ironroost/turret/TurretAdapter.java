@@ -142,7 +142,7 @@ public final class TurretAdapter implements UnitPort {
         Map<String, String> m = new LinkedHashMap<>();
         for (Map.Entry<String, String> e : t.data().entrySet()) {
             // saved values that can't be traits (a core name, an odd key from an older version) are left out
-            if (!OWNED_KEYS.contains(e.getKey()) && UnitSnapshot.Traits.problem(e.getKey(), e.getValue()) == null) {
+            if (!OWNED_KEYS.contains(e.getKey()) && !tw.sunlittown.ironroost.target.HealTargets.owns(e.getKey()) && UnitSnapshot.Traits.problem(e.getKey(), e.getValue()) == null) {
                 m.put(e.getKey(), e.getValue());
             }
         }

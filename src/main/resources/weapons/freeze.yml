@@ -1,0 +1,53 @@
+# A weapon: what fires and how. Turret files (turrets/) and drone files (drones/) name it with weapon: freeze
+# and may override any value below for their own type, for example a different damage or other ammo.
+# To make a new weapon, copy this file, change the id, then /ars reload.
+id: freeze
+# How it fires: hitscan (instant hit), siege (a shell that explodes), freeze (a beam that bursts and freezes), healing (heals friends)
+behavior: freeze
+damage-type: "minecraft:freeze"
+
+# Numbers of level 1 of every unit using this weapon. A unit file's levels can change them;
+# a value a level leaves out is taken from the level before.
+#   damage per hit (1 = half a heart)  cooldown-ticks between shots (20 = 1 second)  accuracy (0 to 1, 1 = never misses)
+damage: 1.0
+cooldown-ticks: 30
+accuracy: 1.0
+targeting:
+  # How many targets get a beam at once. Each beam freezes everything around its target
+  max-targets: 1
+
+# Ammo (has no effect when ammo.enabled in config.yml is false)
+ammo:
+  required: true
+  items:
+    - energy-cell
+  rounds-per-shot: 1
+
+effects:
+  particle: SNOWFLAKE
+  particle-spacing: 0.4
+  shoot-sound: "minecraft:entity.witch.throw"
+  shoot-volume: 1.2
+  shoot-pitch: 1.0
+  hit-sound: "minecraft:entity.ice_ball.break"
+  hit-volume: 1.2
+  hit-pitch: 1.0
+
+# Freeze settings. The beam hits its target at once and bursts there: every enemy within splash-radius that the turret
+# would shoot anyway is hurt, slowed and frozen. How far and how long is in the turret file's levels
+freeze:
+  # Potion effect that slows (SLOWNESS by default; WEAKNESS, MINING_FATIGUE and others work too)
+  effect: SLOWNESS
+  # Also give the game's Freezing effect: frost on the screen, and 1.5 damage every 2 seconds once frozen for 7 seconds
+  # in a row. Undead mobs, polar bears and snow golems can't get it, nor can players in leather armor freeze
+  freezing: true
+  # Effect particles
+  particles: true
+  # Show the effect icons at the top right of the player's screen
+  show-icon: true
+  # Prefer targets that aren't slowed yet (or have a weaker effect), so every target gets frozen
+  prefer-unslowed: true
+  # The burst: particles in the middle, and a ring as wide as the burst (NONE = no such particles)
+  burst-particle: SNOWFLAKE
+  burst-count: 24
+  ring-particle: SNOWFLAKE

@@ -34,6 +34,7 @@ final class DroneWorld {
         this.platform = platform;
         this.core = new IronroostCore(platform, new SplittableRandom(1));
         core.start();
+        core.turrets().hooks().pointed = (turret, type, muzzle, target) -> true; // as in TestCore
     }
 
     DronesCore drones() {

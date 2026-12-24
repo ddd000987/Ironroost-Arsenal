@@ -21,6 +21,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   <li>{@link MissListener}: a shot that missed (damage numbers)</li>
  *   <li>{@link RefusedListener}: a hit the server didn't deal (cancelled); nothing that follows a hit happens then</li>
  *   <li>{@link #damageType}: which damage type a hit is dealt as (armour rules may change it)</li>
+ *   <li>{@link #pointed}: does the gun point at the target yet (the turning head knows); it holds its fire until then</li>
  *   <li>{@link #barrelEnd}: where shots are seen to leave from (the turning head knows its barrel)</li>
  * </ul>
  */
@@ -83,6 +84,18 @@ public final class CombatHooks {
         void onMiss(FireContext ctx, LivingEntity target);
     }
 
+    /** Whether a turret's gun points at a target it is about to shoot. If not, it starts to turn there. */
+    @FunctionalInterface
+    public interface Pointing {
+        boolean at(Turret turret, TurretType type, org.bukkit.Location muzzle, LivingEntity target);
+    }
+
+    /** The same for something in the air that isn't a creature; {@code key} stays the same as long as it is that thing. */
+    @FunctionalInterface
+    public interface PointingAt {
+        boolean at(Turret turret, TurretType type, org.bukkit.Location muzzle, Object key, org.bukkit.Location target);
+    }
+
     /** Picks the damage type a turret's hit is dealt as (e.g. "minecraft:arrow"). */
     @FunctionalInterface
     public interface DamageTypeChooser {
@@ -108,6 +121,9 @@ public final class CombatHooks {
     public final List<MissListener> missListeners = new CopyOnWriteArrayList<>();
     public final List<RefusedListener> refusedListeners = new CopyOnWriteArrayList<>();
     public volatile DamageTypeChooser damageType = TurretType::damageType;
+    /** Asked on every tick a turret could fire, with the first of its targets; it only fires once this is true. */
+    public volatile Pointing pointed = (turret, type, muzzle, target) -> true;
+    public volatile PointingAt pointedAt = (turret, type, muzzle, key, target) -> true;
     /** Where the shots of a volley are seen to leave from ({@link FireContext#barrelEnd()}); null for the muzzle. */
     public volatile java.util.function.Function<FireContext, org.bukkit.Location> barrelEnd = ctx -> null;
 

@@ -152,7 +152,7 @@ permissions:
     description: Upgrade drones without paying
     default: false
   ironroost.arsenal.drone.repair:
-    description: Pay to repair your drones (needs drones.repair.enabled in config.yml)
+    description: Pay to repair broken drones in the shop, and hurt ones where drones.repair.enabled in config.yml is on
     default: true
   ironroost.arsenal.drone.repair.free:
     description: Repair drones for free
@@ -180,6 +180,9 @@ permissions:
     default: op
   ironroost.arsenal.drone.command.controller:
     description: Give drone controllers
+    default: op
+  ironroost.arsenal.drone.command.item:
+    description: Give drones as items
     default: op
   ironroost.arsenal.gun.use:
     description: Use guns (each type also needs ironroost.arsenal.gun.type.<gun> or ironroost.arsenal.gun.type.all)
@@ -261,6 +264,7 @@ permissions:
       ironroost.arsenal.drone.command.list.others: true
       ironroost.arsenal.drone.command.prune: true
       ironroost.arsenal.drone.command.controller: true
+      ironroost.arsenal.drone.command.item: true
       ironroost.arsenal.gun.use: true
       ironroost.arsenal.gun.type.all: true
       ironroost.arsenal.gun.shop: true

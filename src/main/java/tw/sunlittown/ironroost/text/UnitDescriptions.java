@@ -20,6 +20,8 @@ import tw.sunlittown.ironroost.gun.shoot.FireSpec;
 import tw.sunlittown.ironroost.weapon.ResolvedStats;
 import tw.sunlittown.ironroost.weapon.StatValues;
 import tw.sunlittown.turrets.config.Lang;
+import tw.sunlittown.turrets.combat.FreezeAttack;
+import tw.sunlittown.turrets.combat.HealingAttack;
 import tw.sunlittown.turrets.type.LevelStats;
 import tw.sunlittown.turrets.type.TurretType;
 
@@ -193,9 +195,9 @@ public final class UnitDescriptions {
         if ("healing".equals(attack)) {
             double heal = st.extra("heal", 0);
             if (heal > 0) {
-                out.add(lang.item("unit-stats.heal", "amount", fmt(heal)));
+                addHealLines(out, heal, heal, st.cooldownTicks(), HealingAttack.radius(type, st), lang);
             }
-        } else if ("slowness".equals(attack)) {
+        } else if ("freeze".equals(attack)) {
             if (st.damage() > 0) {
                 out.add(lang.item("unit-stats.damage", "damage", fmt(st.damage())));
             }
@@ -203,6 +205,10 @@ public final class UnitDescriptions {
             int amp = (int) st.extra("slow-amplifier", 0);
             if (sec > 0) {
                 out.add(lang.item("unit-stats.slowness", "level", amp + 1, "seconds", fmt(sec)));
+            }
+            double radius = FreezeAttack.radius(st);
+            if (radius > 0) {
+                out.add(lang.item("unit-stats.freeze-radius", "radius", fmt(radius)));
             }
         } else {
             String dmgText = formatRange(st.damage(), st.extra("damage-max", st.damage()),
@@ -215,13 +221,24 @@ public final class UnitDescriptions {
         if (st.range() > 0) {
             out.add(lang.item("unit-stats.range", "range", fmt(st.range())));
         }
-        addCooldownLine(out, st.cooldownTicks(), lang);
+        if (!"healing".equals(attack)) { // a beam is always on
+            addCooldownLine(out, st.cooldownTicks(), lang);
+        }
         addUnitAmmoLine(out, ammoRules, catalog, lang, ammoName);
         double hp = st.extra("health", 0);
         if (hp > 0) {
             out.add(lang.item("unit-stats.health", "health", fmt(hp)));
         }
         return out;
+    }
+
+    /** What a healing beam gives back each second, and how wide its circle is. */
+    private static void addHealLines(List<Component> out, double least, double most, int cooldown, double radius, Lang lang) {
+        double times = 20.0 / Math.max(1, cooldown);
+        out.add(lang.item("unit-stats.heal-rate", "amount", formatRange(least * times, most * times, 0)));
+        if (radius > 0) {
+            out.add(lang.item("unit-stats.heal-radius", "radius", fmt(radius)));
+        }
     }
 
     // ------------------------------------------------------------------ drones
@@ -254,6 +271,9 @@ public final class UnitDescriptions {
         }
         List<Component> flavour = droneFlavour(type, lang);
         List<Component> statLines = droneStats(stats, ammoRules, catalog, lang, ammoName);
+        if (stats != null && !type.stationary()) {
+            statLines.add(lang.item("unit-stats.flight-speed", "speed", fmt(type.speed(stats))));
+        }
         return join(flavour, statLines);
     }
 
@@ -268,14 +288,20 @@ public final class UnitDescriptions {
 
         if ("healing".equals(behavior)) {
             double heal = v.extra("heal", 0);
-            String text = heal > 0 ? fmt(heal) : formatRange(v.damage(), v.damageMax(), v.bonusRollChance());
-            if (!text.isEmpty()) {
-                out.add(lang.item("unit-stats.heal", "amount", text));
+            double most = heal > 0 ? heal : v.damageMax();
+            if (most > 0) {
+                addHealLines(out, heal > 0 ? heal : v.damage(), most, stats.cooldownTicks(), v.extra("heal-radius", 0), lang);
             }
         } else if ("shield".equals(behavior)) {
-            String text = formatPercentRange(v.damage(), v.damageMax(), v.bonusRollChance());
-            if (!text.isEmpty()) {
-                out.add(lang.item("unit-stats.shield", "amount", text));
+            if (v.extra("shield-seconds", 0) > 0) {
+                out.add(lang.item("unit-stats.shield", "hearts", fmt(v.extra("absorption-level", 0) * 2),
+                        "seconds", fmt(v.extra("shield-seconds", 0))));
+            }
+            if (v.extra("shield-radius", 0) > 0) {
+                out.add(lang.item("unit-stats.shield-radius", "radius", fmt(v.extra("shield-radius", 0))));
+            }
+            if (stats.cooldownTicks() > 0) {
+                out.add(lang.item("unit-stats.shield-cooldown", "seconds", fmt(stats.cooldownTicks() / 20.0)));
             }
         } else {
             String text = formatRange(v.damage(), v.damageMax(), v.bonusRollChance());
@@ -285,7 +311,7 @@ public final class UnitDescriptions {
         }
 
         if (v.range() > 0) {
-            out.add(lang.item("unit-stats.range", "range", fmt(v.range())));
+            out.add(lang.item("shield".equals(behavior) ? "unit-stats.shield-range" : "unit-stats.range", "range", fmt(v.range())));
         }
 
         AmmoRules effectiveRules = ammoRules;
@@ -301,11 +327,6 @@ public final class UnitDescriptions {
         double hp = stats.health(0);
         if (hp > 0) {
             out.add(lang.item("unit-stats.health", "health", fmt(hp)));
-        }
-
-        int wear = stats.wearEveryRounds();
-        if (wear > 0) {
-            out.add(lang.item("unit-stats.firing-wear", "rounds", wear));
         }
         return out;
     }
@@ -386,13 +407,6 @@ public final class UnitDescriptions {
             return fmt(min) + "-" + fmt(max);
         }
         return min > 0 ? fmt(min) : "";
-    }
-
-    private static String formatPercentRange(double min, double max, double bonusRollChance) {
-        if (bonusRollChance > 0 && max > min) {
-            return fmt(min * 100.0) + "%-" + fmt(max * 100.0) + "%";
-        }
-        return min > 0 ? fmt(min * 100.0) + "%" : "";
     }
 
     static String fmt(double value) {

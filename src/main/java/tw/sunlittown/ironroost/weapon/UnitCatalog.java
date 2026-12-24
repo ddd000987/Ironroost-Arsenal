@@ -9,11 +9,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.ToIntFunction;
 
 /**
  * One complete, checked version of the weapon and unit-type files. It is built in full before it replaces
  * the running one, so a reload either swaps everything at once or nothing (see {@code TurretsCore#reload}).
- * Every {@link ResolvedStats} is worked out when the catalog is built; looking one up costs a map read.
+ * Every {@link ResolvedStats} of a level is worked out when the catalog is built; looking one up costs a map read.
  */
 public final class UnitCatalog {
 
@@ -28,6 +30,8 @@ public final class UnitCatalog {
     private final Map<String, String> weaponByFile = new HashMap<>();
     private final Map<UnitKind, Map<String, UnitTypeDef>> types = new EnumMap<>(UnitKind.class);
     private final Map<Key, List<ResolvedStats>> stats = new HashMap<>();
+    /** Drones with their upgrades at different levels, worked out the first time one is seen. */
+    private final Map<Key, Map<Long, ResolvedStats>> mixed = new ConcurrentHashMap<>();
 
     public UnitCatalog(long version, Map<String, WeaponDef> weapons, Collection<UnitTypeDef> unitTypes) {
         this.version = version;
@@ -93,5 +97,18 @@ public final class UnitCatalog {
             return null;
         }
         return levels.get(Math.max(1, Math.min(level, levels.size())) - 1);
+    }
+
+    /** The numbers of a drone type in a group with each of its upgrades at its own level. Null if there is no such type. */
+    public ResolvedStats stats(UnitKind kind, String typeId, String group, ToIntFunction<UpgradeTrack> levels) {
+        UnitTypeDef def = type(kind, typeId);
+        Upgrades up = def == null ? null : def.upgrades(group);
+        if (up == null) {
+            return def == null ? null : stats(kind, typeId, group, levels.applyAsInt(UpgradeTrack.LEVEL));
+        }
+        String g = def.groups().containsKey(group == null ? "" : group) ? group : ResolvedStats.DEFAULT_GROUP;
+        return mixed.computeIfAbsent(new Key(kind, def.id(), g), k -> new ConcurrentHashMap<>())
+                .computeIfAbsent(up.index(levels), i -> new ResolvedStats(kind, def.id(), def.weapon().id(),
+                        def.weapon().behavior(), g, up.reached(levels), version, up.values(levels)));
     }
 }

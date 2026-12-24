@@ -38,9 +38,4 @@ public record ResolvedStats(UnitKind kind, String typeId, String weaponId, Strin
         Double v = values.extra().get("scan-interval-ticks");
         return v == null ? fallback : v.intValue();
     }
-
-    /** Every how many rounds fired the unit loses 1 health, or 0 when it doesn't wear. */
-    public int wearEveryRounds() {
-        return (int) values.extra("wear-every-rounds", 0);
-    }
 }

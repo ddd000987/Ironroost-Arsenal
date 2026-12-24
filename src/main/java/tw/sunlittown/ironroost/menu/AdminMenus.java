@@ -544,7 +544,9 @@ final class AdminMenus {
         Drone d = p == null ? null : p.drone(t.id());
         String state = p == null ? "unknown" : d != null && d.unlocked() ? "unlocked" : "locked";
         return droneIcon(t, lang().itemList(spec.langKey() + "." + state + ".lore", "level", d == null ? 1 : d.level(),
-                "max_level", t.def().maxLevel(p == null ? "default" : p.group())), spec.glow(state));
+                "max_level", t.def().maxLevel(p == null ? "default" : p.group()),
+                "upgrades", d == null ? 0 : core.drones().upgrades(p, d)[0], "max_upgrades", d == null ? 0 : core.drones().upgrades(p, d)[1]),
+                spec.glow(state));
     }
 
     private Button droneChange(MenuSession s, ButtonSpec spec, String sub, String permission) {

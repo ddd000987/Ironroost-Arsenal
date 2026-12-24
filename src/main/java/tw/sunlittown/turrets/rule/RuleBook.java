@@ -185,7 +185,7 @@ public final class RuleBook {
             // a drone: the server's peacekeeping rules, its owner's switch, and where it flies now
             var keeper = droneKeepers.apply(c.shooter().ref().unitId());
             pk = fallback.peacekeeping();
-            if (keeper.isEmpty() || !pk.enabled()) {
+            if (keeper.isEmpty() || !pk.enabled() || pk.playerCanToggle() && c.shooter().ordered(c.candidate())) {
                 return true;
             }
             at = keeper.get().at();

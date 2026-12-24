@@ -23,9 +23,58 @@ import java.util.Set;
  * @param spareCalm        entity types drones leave alone until they are provoked
  */
 public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeOnJoin, Flight.Leash leash, int hitCooldownTicks,
-                            String controllerMaterial, double controllerReach, Map<String, Integer> controllerWear,
+                            Controller controller,
                             PlayerRules players, Feedback feedback, int guardForgetSeconds,
-                            Set<String> spareCalm) {
+                            Set<String> spareCalm, Mobs mobs, Loose loose) {
+
+    /**
+     * What mobs do about drones: nothing at all, strike back at one that shot them, or go for them like for players.
+     */
+    public enum Mobs { IGNORE, NEUTRAL, HOSTILE }
+
+    /** Who may pick up a broken drone or one that somebody stood on the ground. */
+    public enum PickUp { OWNER, TRUSTED, EVERYONE }
+
+    /**
+     * Drones outside a bay.
+     *
+     * @param placedPerPlayer how many one player may stand on the ground of this server
+     * @param wreckHours      hours after which a broken drone nobody picked up is gone (0 = never)
+     * @param repairShare     the share of what the drone cost so far that its repair costs
+     * @param storedRegen     how many times faster a drone gets its health back while it is in its bay
+     */
+    public record Loose(PickUp pickUp, int placedPerPlayer, int wreckHours, double repairShare, double storedRegen) {
+        public static final Loose DEFAULTS = new Loose(PickUp.TRUSTED, 10, 0, 0.5, 2);
+
+        static Loose read(ConfigurationSection d, List<String> problems) {
+            return new Loose(choice(PickUp.class, d, "ground.who-can-pick-up", DEFAULTS.pickUp, problems),
+                    (int) number(d, "ground.placed-per-player", DEFAULTS.placedPerPlayer, 1000, problems),
+                    (int) number(d, "ground.wreck-hours", DEFAULTS.wreckHours, 100_000, problems),
+                    number(d, "broken-repair-share", DEFAULTS.repairShare, 10, problems),
+                    number(d, "stored-regen", DEFAULTS.storedRegen, 100, problems));
+        }
+
+        private static double number(ConfigurationSection d, String key, double fallback, double most, List<String> problems) {
+            double v = d.getDouble(key, fallback);
+            if (v >= 0 && v <= most) {
+                return v;
+            }
+            problems.add(ConfigProblems.format("config.yml", "drones." + key, v, "must be from 0 to " + (long) most + "; using " + fallback));
+            return fallback;
+        }
+    }
+
+    private static <E extends Enum<E>> E choice(Class<E> of, ConfigurationSection d, String key, E fallback, List<String> problems) {
+        String v = d.getString(key, fallback.name());
+        for (E e : of.getEnumConstants()) {
+            if (e.name().equalsIgnoreCase(v)) {
+                return e;
+            }
+        }
+        problems.add(ConfigProblems.format("config.yml", "drones." + key, v, "must be one of " + List.of(of.getEnumConstants())
+                + "; using " + fallback));
+        return fallback;
+    }
 
     /**
      * What is heard and seen when a drone is hit or destroyed: the same keys as turrets have under {@code health:}
@@ -56,24 +105,94 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
         }
     }
 
-    public static final Map<String, Integer> DEFAULT_WEAR = Map.of("select", 2, "clear", 1, "pursue", 5, "mode", 1);
+    /** A sound of the controller, heard by its user only. */
+    public record Sound(String name, float volume, float pitch) {
+    }
+
+    /**
+     * The drone controller (config.yml {@code drones.controller}).
+     *
+     * @param reach       how far away its user can click somebody or a block (blocks)
+     * @param maxDistance a drone that is away comes back once its owner is this far from it (blocks)
+     * @param loseTicks   a target that the drone gets no nearer to for this long is lost (ticks)
+     * @param mark        whether its user sees a ring around the target
+     * @param sold        whether the drone shop sells it
+     * @param sounds      by what happened: lock, send, recall, refused; one left out is silent
+     */
+    public record Controller(String material, double reach, double maxDistance, int loseTicks, boolean mark, boolean sold,
+                             Map<String, Sound> sounds) {
+        /** The farthest the game lets anybody reach. */
+        static final double MOST_REACH = 64;
+        public static final Controller DEFAULTS = new Controller("GOLDEN_AXE", 48, 64, 100, true, true, Map.of(
+                "lock", new Sound("minecraft:block.note_block.bit", 0.6f, 1.6f),
+                "send", new Sound("minecraft:block.note_block.pling", 0.6f, 1.2f),
+                "recall", new Sound("minecraft:block.note_block.chime", 0.6f, 1.0f),
+                "refused", new Sound("minecraft:block.note_block.bass", 0.6f, 0.8f)));
+
+        public Controller {
+            sounds = Map.copyOf(sounds);
+        }
+
+        Sound sound(String event) {
+            return sounds.get(event);
+        }
+
+        static Controller read(ConfigurationSection c, List<String> problems) {
+            if (c == null) {
+                return DEFAULTS;
+            }
+            double reach = c.getDouble("reach", DEFAULTS.reach);
+            if (!(reach >= 5) || reach > MOST_REACH) {
+                problems.add(ConfigProblems.format("config.yml", "drones.controller.reach", reach,
+                        "must be from 5 to 64; using 48"));
+                reach = DEFAULTS.reach;
+            }
+            double most = c.getDouble("max-distance", DEFAULTS.maxDistance);
+            if (!(most >= reach) || most > 256) {
+                problems.add(ConfigProblems.format("config.yml", "drones.controller.max-distance", most,
+                        "must be at least reach and at most 256; using " + Math.max(reach, DEFAULTS.maxDistance)));
+                most = Math.max(reach, DEFAULTS.maxDistance);
+            }
+            double lose = c.getDouble("lose-seconds", DEFAULTS.loseTicks / 20.0);
+            if (!(lose >= 1) || lose > 60) {
+                problems.add(ConfigProblems.format("config.yml", "drones.controller.lose-seconds", lose, "must be from 1 to 60; using 5"));
+                lose = DEFAULTS.loseTicks / 20.0;
+            }
+            Map<String, Sound> sounds = new java.util.HashMap<>();
+            for (Map.Entry<String, Sound> e : DEFAULTS.sounds.entrySet()) {
+                String key = "sounds." + e.getKey();
+                Sound d = e.getValue();
+                String name = c.getString(key + ".sound", d.name());
+                if (name == null || name.isBlank()) {
+                    continue;
+                }
+                if (org.bukkit.NamespacedKey.fromString(name) == null) {
+                    problems.add(ConfigProblems.format("config.yml", "drones.controller." + key + ".sound", name,
+                            "isn't a sound name (write it like minecraft:block.note_block.bit); not played"));
+                    continue;
+                }
+                sounds.put(e.getKey(), new Sound(name, (float) c.getDouble(key + ".volume", d.volume()),
+                        (float) c.getDouble(key + ".pitch", d.pitch())));
+            }
+            return new Controller(c.getString("material", DEFAULTS.material), reach, most, (int) Math.round(lose * 20),
+                    c.getBoolean("mark-target", true),
+                    c.getBoolean("shop.enabled", true), sounds);
+        }
+    }
+
     private static final int MAX_FOLLOW_DISTANCE = 16;
-    public static final DroneSettings DEFAULTS = new DroneSettings(true, Set.of(), true, new Flight.Leash(3, 9), 10, "GOLDEN_AXE", 32,
-            DEFAULT_WEAR, PlayerRules.DEFAULTS, Feedback.DEFAULTS, 15, Set.of("ENDERMAN", "ZOMBIFIED_PIGLIN", "PIGLIN"));
+    public static final DroneSettings DEFAULTS = new DroneSettings(true, Set.of(), true, new Flight.Leash(3, 9), 10,
+            Controller.DEFAULTS, PlayerRules.DEFAULTS, Feedback.DEFAULTS, 15, Set.of("ENDERMAN", "ZOMBIFIED_PIGLIN", "PIGLIN"),
+            Mobs.NEUTRAL, Loose.DEFAULTS);
 
     public DroneSettings {
         worlds = Set.copyOf(worlds);
-        controllerWear = Map.copyOf(controllerWear);
         spareCalm = Set.copyOf(spareCalm);
     }
 
     /** True if drones may be out in this world. */
     public boolean allows(String world) {
         return worlds.isEmpty() || (world != null && worlds.contains(world.toLowerCase(Locale.ROOT)));
-    }
-
-    public int wear(String action) {
-        return controllerWear.getOrDefault(action, 0);
     }
 
     public static DroneSettings read(ConfigurationSection d, List<String> problems) {
@@ -92,18 +211,6 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
         if (cooldown < 0) {
             problems.add(ConfigProblems.format("config.yml", "drones.hit-cooldown-ticks", cooldown, "can't be negative; using 0"));
             cooldown = 0;
-        }
-        double reach = d.getDouble("controller.reach", 32);
-        if (!(reach > 0) || reach > 128) {
-            problems.add(ConfigProblems.format("config.yml", "drones.controller.reach", reach, "must be above 0 and at most 128; using 32"));
-            reach = 32;
-        }
-        Map<String, Integer> wear = new java.util.HashMap<>(DEFAULT_WEAR);
-        ConfigurationSection w = d.getConfigurationSection("controller.durability");
-        if (w != null) {
-            for (String k : DEFAULT_WEAR.keySet()) {
-                wear.put(k, Math.max(0, w.getInt(k, DEFAULT_WEAR.get(k))));
-            }
         }
         List<String> groups = new ArrayList<>();
         for (String g : d.getStringList("permission-groups")) {
@@ -149,7 +256,8 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
                 d.getBoolean("on-destroy.effect", defaults.destroyEffect()),
                 d.getString("on-destroy.sound", defaults.destroySound()));
         return new DroneSettings(d.getBoolean("enabled", true), worlds, d.getBoolean("resume-on-join", true), leash, cooldown,
-                d.getString("controller.material", "GOLDEN_AXE"), reach, wear, players, feedback, forget, calm);
+                Controller.read(d.getConfigurationSection("controller"), problems), players, feedback, forget, calm,
+                choice(Mobs.class, d, "mobs", DEFAULTS.mobs, problems), Loose.read(d, problems));
     }
 
     private static double distance(ConfigurationSection d, String key, double fallback, List<String> problems) {

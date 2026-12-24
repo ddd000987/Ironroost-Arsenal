@@ -13,22 +13,23 @@ import java.util.Map;
 import java.util.function.Function;
 
 /**
- * Turns the files in {@code drones/} into {@link UnitTypeDef}s. Only their numbers so far: the drones
- * themselves (following, summoning, the controller) arrive in M07.
+ * Turns the files in {@code drones/} into {@link UnitTypeDef}s: their numbers and what can be upgraded.
  *
  * <pre>
  * id: machine_gun
  * weapon: machine_gun
  * scan-interval-ticks: 10
- * wear-every-rounds: 20
  * groups:
  *   default:
- *     levels:
- *       1: {range: 16, max-ammo: 100, health: 40}
+ *     upgrades:
+ *       range:
+ *         1: {range: 16}
+ *         2: {range: 20}
  * </pre>
  *
- * A plain {@code levels:} without groups is the default group. Each group stands on its own: a {@code vip}
- * group does not take levels from {@code default}.
+ * With {@code upgrades:} each thing is upgraded on its own ({@link Upgrades}); with {@code levels:} in its place the
+ * drone goes up a level as a whole. Either one without groups is the default group. Each group stands on its own: a
+ * {@code vip} group does not take levels from {@code default}.
  */
 public final class DroneTypeLoader {
 
@@ -95,19 +96,38 @@ public final class DroneTypeLoader {
                 groupSections.put(gid, gs.getConfigurationSection(g));
             }
         }
-        if (y.isConfigurationSection("levels")) {
+        String plainKey = y.isConfigurationSection("upgrades") ? "upgrades" : "levels";
+        if (y.isConfigurationSection(plainKey)) {
             if (groupSections.containsKey(ResolvedStats.DEFAULT_GROUP)) {
-                ConfigProblems.error(problems, ConfigProblems.format(file, "levels", null,
-                        "and groups.default.levels are both set; keep only one. The plain levels are ignored"));
+                ConfigProblems.error(problems, ConfigProblems.format(file, plainKey, null,
+                        "and groups.default." + plainKey + " are both set; keep only one. The plain " + plainKey + " are ignored"));
             } else {
                 groupSections.put(ResolvedStats.DEFAULT_GROUP, y);
             }
         }
         Map<String, List<StatValues>> groups = new LinkedHashMap<>();
+        Map<String, Upgrades> upgrades = new LinkedHashMap<>();
         for (Map.Entry<String, ConfigurationSection> g : groupSections.entrySet()) {
             boolean plain = g.getValue() == y;
             String where = plain ? file : file + ".groups." + g.getKey();
             StatValues groupBase = plain ? typeBase : StatLayers.apply(g.getValue(), typeBase, false, problems, where);
+            ConfigurationSection single = g.getValue().getConfigurationSection("upgrades");
+            if (single != null) {
+                if (g.getValue().isConfigurationSection("levels")) {
+                    ConfigProblems.error(problems, where + ".levels: upgrades is set, too; keep only one. The levels are ignored");
+                }
+                Upgrades up = Upgrades.read(single, groupBase, problems, where + ".upgrades");
+                if (up != null) {
+                    List<StatValues> all = new ArrayList<>();
+                    for (int level = 1; level <= up.max(); level++) {
+                        int at = level;
+                        all.add(up.values(t -> at));
+                    }
+                    groups.put(g.getKey(), all);
+                    upgrades.put(g.getKey(), up);
+                }
+                continue;
+            }
             List<StatValues> levels = StatLayers.levels(g.getValue().getConfigurationSection("levels"), groupBase, problems, where);
             if (levels.isEmpty()) {
                 ConfigProblems.error(problems, ConfigProblems.format(file, plain ? "levels.1" : "groups." + g.getKey() + ".levels.1",
@@ -115,12 +135,13 @@ public final class DroneTypeLoader {
                 continue;
             }
             groups.put(g.getKey(), levels);
+            upgrades.put(g.getKey(), Upgrades.whole(g.getValue().getConfigurationSection("levels"), levels.size(), groupBase));
         }
         if (!groups.containsKey(ResolvedStats.DEFAULT_GROUP)) {
             ConfigProblems.error(problems, ConfigProblems.format(file, "groups.default", null,
-                    "is missing; add groups.default.levels.1 (or a plain levels.1). This file is skipped"));
+                    "is missing; add groups.default.levels.1 (or a plain levels.1), or groups.default.upgrades. This file is skipped"));
             return null;
         }
-        return new UnitTypeDef(UnitKind.DRONE, id, file, weapon, groups, UnitTypes.merged(weapon, y));
+        return new UnitTypeDef(UnitKind.DRONE, id, file, weapon, groups, UnitTypes.merged(weapon, y), upgrades);
     }
 }

@@ -50,6 +50,14 @@ public interface DroneWeapon {
     }
 
     /**
+     * Ticks until the next action of a weapon with this cooldown. A beam that is always on acts more often than its
+     * cooldown, and calls {@link DroneShot#fired()} only once in each.
+     */
+    default int actionTicks(int cooldown) {
+        return cooldown;
+    }
+
+    /**
      * Acts once on {@link DroneShot#targets()}. Calls {@link DroneShot#fired()} once for each action that really
      * happened (a shot fired, a projectile launched, a friend really healed …). Returns how many were effective.
      */

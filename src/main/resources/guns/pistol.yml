@@ -2,7 +2,7 @@
 # description come from the language file (gun-types.pistol); set display-name and item.lore here to use your own.
 config-version: 3
 item:
-  material: stone_hoe   # what players without the resource pack see (each gun its own, so they can be told apart)
+  material: wooden_spear   # what players without the resource pack see. A spear makes every player see the gun arm raised
   model: pistol
 shoot:
   trigger: right-click
@@ -14,7 +14,7 @@ shoot:
   projectile-speed: 80
   projectile:
     range: 64
-    trail: crit
+    trail: tracer
   spread:
     base: 5.75
     sneaking: 0.5
@@ -54,6 +54,9 @@ effects:
     sounds: ["entity.zombie.attack_iron_door 0.8 1.7"]
     pack-sounds: ["ironroost:gun.pistol.shoot 1.0 1.0"]
     particles: ["smoke 2 0.02"]
+    muzzle: 0.88
+    # Light a shot throws on what is around the muzzle, 0 (none) to 15: the bigger the gun, the brighter
+    light: 7
   empty:
     sounds: ["block.vault.insert_item_fail 0.6 1.6"]
     pack-sounds: ["ironroost:gun.pistol.empty 1.0 1.0"]

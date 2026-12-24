@@ -26,11 +26,11 @@ class UpdateFilesTest {
     void newInstallsGetEveryBundledKind(@TempDir Path dir) {
         TestCore t = new TestCore(dir);
         assertEquals(List.of(), t.core.problems());
-        for (String f : List.of("rapid", "machine_gun", "siege", "slowness", "healing", "example-custom")) {
+        for (String f : List.of("rapid", "machine_gun", "siege", "freeze", "healing", "example-custom")) {
             assertTrue(Files.exists(dir.resolve("turrets/" + f + ".yml")), f);
         }
         assertNotNull(t.core.types().get("siege"));
-        assertNotNull(t.core.types().get("slowness"));
+        assertNotNull(t.core.types().get("freeze"));
         assertNotNull(t.core.types().get("healing"));
         assertNull(t.core.types().get("poison-example"), "the example is switched off");
     }

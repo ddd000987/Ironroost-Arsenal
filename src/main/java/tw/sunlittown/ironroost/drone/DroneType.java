@@ -16,11 +16,10 @@ import java.util.Map;
  * ({@link UnitTypeDef#settings()}); the numbers of each group and level are in {@code ResolvedStats}.
  *
  * @param stationary the drone stays where it was summoned (it still shoots)
- * @param hitDamage  health one hit from a player takes off
  */
 public record DroneType(UnitTypeDef def, Targeting targeting, Flight.Settings flight, TurretType.Effects effects,
-                        String damageType, String headTexture, String headMaterial, String name, Dead dead,
-                        int hitDamage, boolean stationary, Map<String, List<Look>> looks) {
+                        String damageType, String headTexture, String headMaterial, String name,
+                        boolean stationary, Map<String, List<Look>> looks) {
 
     /** How the drone looks at one level: the head it wears and the name above it (MiniMessage, empty = none). */
     public record Look(String headTexture, String headMaterial, String name) {
@@ -41,15 +40,13 @@ public record DroneType(UnitTypeDef def, Targeting targeting, Flight.Settings fl
         return list.get(Math.max(0, Math.min(level, list.size()) - 1));
     }
 
-    /**
-     * What happens when the drone is destroyed (by hits or by wear).
-     *
-     * @param setLevel the level it drops to (0 = keeps its level)
-     * @param unlocked false = it must be unlocked again
-     * @param keepAmmo false = the rounds in it are lost
-     */
-    public record Dead(int setLevel, boolean unlocked, boolean keepAmmo) {
-        public static final Dead DEFAULTS = new Dead(1, false, false);
+    /** The slowest and fastest a drone may fly by itself (blocks a second). */
+    static final double MIN_SPEED = 1, MAX_SPEED = 28;
+
+    /** How fast the drone flies wherever its owner sends it, and back (blocks a second). */
+    public double speed(ResolvedStats stats) {
+        double v = stats == null ? flight.speed() : stats.values().extra("flight-speed", flight.speed());
+        return Math.max(MIN_SPEED, Math.min(MAX_SPEED, v));
     }
 
     public String id() {
@@ -71,18 +68,20 @@ public record DroneType(UnitTypeDef def, Targeting targeting, Flight.Settings fl
         String texture = look == null ? "" : look.getString("head-texture", "");
         String material = look == null ? "PLAYER_HEAD" : look.getString("head-material", "PLAYER_HEAD");
         String name = look == null ? "" : look.getString("name", "");
-        ConfigurationSection d = s.getConfigurationSection("dead");
-        Dead dead = d == null ? Dead.DEFAULTS : new Dead(Math.max(0, d.getInt("set-level", 1)), d.getBoolean("unlocked", false),
-                d.getBoolean("keep-ammo", false));
-        int hit = s.getInt("hit-damage", 1);
-        if (hit < 0) {
-            problems.add(ConfigProblems.format(file, "hit-damage", hit, "can't be negative; using 1"));
-            hit = 1;
+        for (Map.Entry<String, List<tw.sunlittown.ironroost.weapon.StatValues>> g : def.groups().entrySet()) {
+            for (tw.sunlittown.ironroost.weapon.StatValues v : g.getValue()) {
+                double speed = v.extra("flight-speed", MIN_SPEED);
+                if (speed < MIN_SPEED || speed > MAX_SPEED) {
+                    problems.add(ConfigProblems.format(file, "groups." + g.getKey() + " flight-speed", speed,
+                            "must be from " + (int) MIN_SPEED + " to " + (int) MAX_SPEED + " blocks a second; using the nearest"));
+                }
+            }
         }
         Look base = new Look(texture == null ? "" : texture, material, name == null ? "" : name);
         Map<String, List<Look>> looks = new java.util.LinkedHashMap<>();
         for (Map.Entry<String, List<tw.sunlittown.ironroost.weapon.StatValues>> g : def.groups().entrySet()) {
-            ConfigurationSection lv = DronePrices.levelsSection(s, g.getKey());
+            boolean whole = def.upgrades(g.getKey()) == null || def.upgrades(g.getKey()).tracks().contains(tw.sunlittown.ironroost.weapon.UpgradeTrack.LEVEL);
+            ConfigurationSection lv = whole ? DronePrices.levelsSection(s, g.getKey()) : null;
             List<Look> list = new java.util.ArrayList<>();
             Look now = base;
             for (int level = 1; level <= g.getValue().size(); level++) {
@@ -96,6 +95,6 @@ public record DroneType(UnitTypeDef def, Targeting targeting, Flight.Settings fl
             looks.put(g.getKey(), List.copyOf(list));
         }
         return new DroneType(def, targeting, flight, effects, s.getString("damage-type", "minecraft:player_attack"),
-                base.headTexture(), material, base.name(), dead, hit, s.getBoolean("stationary", false), Map.copyOf(looks));
+                base.headTexture(), material, base.name(), s.getBoolean("stationary", false), Map.copyOf(looks));
     }
 }

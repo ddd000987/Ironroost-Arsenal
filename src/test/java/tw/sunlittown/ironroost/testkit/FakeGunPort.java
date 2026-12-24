@@ -374,6 +374,8 @@ public final class FakeGunPort implements GunPort {
     public final List<UUID> cooldownsCleared = new ArrayList<>();
     public final List<String> armorWorn = new ArrayList<>();
     public final List<String> bulletEvents = new ArrayList<>();
+    /** Where what flies was shown, from its start on. */
+    public final List<org.bukkit.util.Vector> bulletWay = new ArrayList<>();
     public int traces;
 
     /** The hit box of an entity now. */
@@ -640,11 +642,13 @@ public final class FakeGunPort implements GunPort {
     @Override
     public void showBullet(long id, org.bukkit.World world, org.bukkit.util.Vector at, org.bukkit.util.Vector motion,
                            String item, tw.sunlittown.turrets.platform.ProjectileLook look) {
+        bulletWay.add(at.clone());
         bulletEvents.add("show " + id + " " + item + (look == null ? "" : " as " + look));
     }
 
     @Override
     public void moveBullet(long id, org.bukkit.util.Vector to) {
+        bulletWay.add(to.clone());
         bulletEvents.add("move " + id);
     }
 

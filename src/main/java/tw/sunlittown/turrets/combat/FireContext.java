@@ -29,6 +29,10 @@ public record FireContext(Turret turret, TurretType type, LevelStats stats, Loca
         private final BooleanSupplier sourceAlive;
         private int fired;
         private long projectiles;
+        /** What it is fired at when that isn't a creature. */
+        private Location at;
+        private int tube = -1;
+        private int firingFor = -1;
 
         public Volley() {
             this(0, () -> true);
@@ -37,6 +41,12 @@ public record FireContext(Turret turret, TurretType type, LevelStats stats, Loca
         public Volley(long actionId, BooleanSupplier sourceAlive) {
             this.actionId = actionId;
             this.sourceAlive = sourceAlive;
+        }
+
+        /** A volley of one shot at something that isn't a creature. */
+        public Volley at(Location at) {
+            this.at = at.clone();
+            return this;
         }
 
         public int fired() {
@@ -58,7 +68,7 @@ public record FireContext(Turret turret, TurretType type, LevelStats stats, Loca
      * isn't counted.
      */
     public void fired() {
-        if (volley.fired < targets.size()) {
+        if (volley.fired < (volley.at == null ? targets.size() : 1)) {
             volley.fired++;
         }
     }
@@ -70,6 +80,35 @@ public record FireContext(Turret turret, TurretType type, LevelStats stats, Loca
     public Location barrelEnd() {
         Location end = hooks.barrelEnd.apply(this);
         return end == null ? muzzle : end;
+    }
+
+    /** The middle of what is shot at first, or null for nothing. */
+    public Location aimPoint() {
+        return volley.at != null ? volley.at.clone() : targets.isEmpty() ? null : TargetSelector.aimPoint(targets.getFirst());
+    }
+
+    /** This volley leaves launch tube {@code n}, not the barrel. */
+    public void fromTube(int n) {
+        volley.tube = n;
+    }
+
+    /** The launch tube this volley leaves, or -1 for the barrel. */
+    public int tube() {
+        return volley.tube;
+    }
+
+    /** The gun has been firing without a stop for this many ticks; a very fast one may sound different by then. */
+    public void firingFor(int ticks) {
+        volley.firingFor = ticks;
+    }
+
+    /** The sound of a shot from the barrel. */
+    public void shootEffect() {
+        if (volley.firingFor < 0) {
+            effects.shoot(type, barrelEnd());
+        } else {
+            effects.shoot(type, barrelEnd(), volley.firingFor);
+        }
     }
 
     /** Shots really fired so far in this volley. */
@@ -155,8 +194,8 @@ public record FireContext(Turret turret, TurretType type, LevelStats stats, Loca
     }
 
     /**
-     * Heals a friend: applies heal modifiers (critical heals…), heals (never above their max health) and
-     * tells heal listeners. Returns how much was actually healed.
+     * Heals a friend: applies heal modifiers (critical heals…) and heals, never above their max health. Returns how much
+     * was actually healed; {@link #healed} tells the heal listeners, which a beam does only now and then.
      */
     public double heal(LivingEntity target, double baseAmount) {
         HitNotes.reset(true, muzzle);
@@ -164,11 +203,18 @@ public record FireContext(Turret turret, TurretType type, LevelStats stats, Loca
         for (CombatHooks.DamageModifier m : hooks.healModifiers) {
             amount = m.modify(this, target, amount);
         }
-        double healed = amount > 0 ? damager.heal(target, amount) : 0;
-        for (CombatHooks.HitListener l : hooks.healListeners) {
-            l.onHit(this, target, healed);
+        return amount > 0 ? damager.heal(target, amount) : 0;
+    }
+
+    /** Tells the heal listeners what a friend got back. */
+    public void healed(LivingEntity target, double amount, boolean critical) {
+        HitNotes.reset(true, muzzle);
+        if (critical) {
+            HitNotes.markCritical();
         }
-        return healed;
+        for (CombatHooks.HitListener l : hooks.healListeners) {
+            l.onHit(this, target, amount);
+        }
     }
 
     /** Tells miss listeners that a shot at this target missed. */

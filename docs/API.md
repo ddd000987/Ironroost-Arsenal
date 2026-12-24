@@ -70,7 +70,7 @@ Queries read what the server holds in memory and never wait for the database.
 | `owner` | The owning player |
 | `kind` | `UnitView.Kind.TURRET` or `DRONE` |
 | `type` | Its type id, for example `rapid` or `machine_gun` |
-| `level` | Its level (1 or more) |
+| `level` | Its level (1 or more); for a drone, the level all its upgrades have reached |
 | `health`, `maxHealth` | Its health now and its highest health at this level |
 | `ammo`, `capacity` | The rounds it holds and the most it can hold |
 | `active` | A turret: placed on this server. A drone: out in the world now |
@@ -90,7 +90,7 @@ or changed.
 | `UnitHitEvent` | Damage from a turret or drone really reached a target, after every plugin had its say | no | `unit()`, `target()`, `damage()` |
 | `UnitKillEvent` | A turret or drone killed something, decided once at the hit that killed it | no | `unit()`, `victim()` |
 | `DroneBuyEvent` | A player is about to buy (unlock) a drone type | **yes** | `player()`, `type()` |
-| `UnitUpgradeEvent` | A player is about to upgrade a turret or a drone | **yes** | `player()`, `unit()`, `toLevel()` |
+| `UnitUpgradeEvent` | A player is about to upgrade a turret or a drone | **yes** | `player()`, `unit()`, `upgrade()` (`level` for a turret; `power`, `fire-rate`, `range`, `speed`, `durability` or `ammo` for a drone), `toLevel()` |
 | `DroneDataLoadedEvent` | A player's drone data is loaded on this server (after joining, or after moving from another server) | no | `player()`, `drones()` |
 
 When `DroneBuyEvent` or `UnitUpgradeEvent` is cancelled the player is told the purchase or upgrade was stopped, and
@@ -203,7 +203,7 @@ change them.
 An addon can add a drone weapon **behavior**. A weapon file in `weapons/` that says `behavior: <your id>` then uses it,
 and any drone type that names that weapon fires with it. Ironroost-Arsenal keeps everything around the weapon: it picks the
 targets (enemies, by the same rules as its own weapons, including protection plugins and the friends list), checks
-range, cooldown and line of sight, pays for every action the weapon reports, wears the drone down and handles its
+range, cooldown and line of sight, pays for every action the weapon reports and handles its
 death. The weapon only acts.
 
 ```java
@@ -296,7 +296,7 @@ Rules for a weapon:
 ## What the API doesn't do (yet)
 
 - There is no API for adding **turret** weapons or turret behaviors; turrets use the bundled behaviors (`hitscan`,
-  `siege`, `slowness`, `healing`) and anything a weapon file can set.
+  `siege`, `freeze`, `healing`) and anything a weapon file can set.
 - There is no API for making or changing guns (giving a gun, refilling a magazine, repairing). Use `/ars gun give`,
   `/ars gun ammo` and the gun shop.
 - There is no API for changing units (giving ammo, setting levels, unlocking drones). Use the commands from the console

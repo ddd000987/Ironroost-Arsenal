@@ -64,18 +64,18 @@ class FlightTest {
         assertEquals(Settings.DEFAULTS, Settings.read(null, problems, "drones/test.yml"));
         assertEquals(Settings.DEFAULTS, read("id: x", problems));
         assertEquals(Settings.DEFAULTS, read("flight: {}", problems));
-        Settings s = read("flight: {side: -2, pursue: {distance: 9}}", problems);
+        Settings s = read("flight: {side: -2, pursue: {height: 9}}", problems);
         assertEquals(-2, s.side());
-        assertEquals(9, s.pursuit().distance());
+        assertEquals(9, s.above());
         assertEquals(Settings.DEFAULTS.height(), s.height());
-        assertEquals(Settings.DEFAULTS.pursuit().speed(), s.pursuit().speed());
+        assertEquals(Settings.DEFAULTS.speed(), s.speed());
         assertEquals(List.of(), problems);
     }
 
     @Test
     void aValueThatCantBeUsedIsReportedAndReplaced() {
-        for (String key : List.of("side", "behind", "height", "hover-height", "smoothing", "catch-up-speed", "pursue.distance",
-                "pursue.height", "pursue.speed", "pursue.circle-speed")) {
+        for (String key : List.of("side", "behind", "height", "hover-height", "smoothing", "catch-up-speed",
+                "pursue.height", "speed")) {
             for (String bad : List.of(".nan", ".inf", "-.inf", "1e9", "-1e9", "fast", "[1, 2]")) {
                 List<String> problems = new ArrayList<>();
                 String[] path = key.split("\\.");
@@ -87,7 +87,7 @@ class FlightTest {
             }
         }
         List<String> problems = new ArrayList<>();
-        assertEquals(Settings.DEFAULTS, read("flight: {smoothing: -1, height: -3, pursue: {speed: 0}}", problems));
+        assertEquals(Settings.DEFAULTS, read("flight: {smoothing: -1, height: -3, speed: 0}", problems));
         assertEquals(3, problems.size());
     }
 
@@ -564,27 +564,50 @@ class FlightTest {
     }
 
     @Test
-    void itCirclesAroundATargetThatRuns() {
+    void itKeepsItsDistanceFromATargetThatRunsAndThenStays() {
         Location[] where = {at(20, 64, 0, 0)};
         Zombie z = moving(where);
         Location drone = at(0, 65, 0, 0);
         Course course = new Course();
-        double turned = 0;
         for (int i = 0; i < 300; i++) {
             if (i < 100) {
                 where[0].add(0.2, 0, 0.2);
             }
-            Location next = Flight.pursue(drone, z, Settings.DEFAULTS, course, (a, b) -> true);
+            Location next = Flight.pursue(drone, z, 5, Settings.DEFAULTS, 0.7, course, (a, b) -> true);
             finite(next);
-            assertTrue(next.distance(drone) > 0.05 && next.distance(drone) < 1.5, "it keeps moving and never jumps");
+            assertTrue(next.distance(drone) < 1.5, "it never jumps");
             if (i > 100) {
                 assertTrue(sideways(next, where[0]) < 7 && sideways(next, where[0]) > 3, "near it: " + sideways(next, where[0]));
-                turned += Math.IEEEremainder(Math.atan2(next.getZ() - where[0].getZ(), next.getX() - where[0].getX())
-                        - Math.atan2(drone.getZ() - where[0].getZ(), drone.getX() - where[0].getX()), 2 * Math.PI);
+            }
+            if (i > 200) {
+                assertEquals(0, next.distance(drone), 1e-9, "it stays");
             }
             drone = next;
         }
-        assertTrue(Math.abs(turned) > 2 * Math.PI, "all the way around");
+    }
+
+    @Test
+    void aPlaceIsOverTheGroundAndInFrontOfAWall() {
+        Location up = Flight.post(at(5, 64, 5, 0), new org.bukkit.util.Vector(0, 1, 0), 1.25, FREE);
+        assertEquals(65.25, up.getY(), 1e-9, "as high as beside its owner");
+        Location side = Flight.post(at(5, 66, 5, 0), new org.bukkit.util.Vector(1, 0, 0), 1.25, FREE);
+        assertEquals(66.1, side.getY(), 1e-9, "a little over the point");
+        Flight.PathCheck ceiling = (a, b) -> Math.max(a.getY(), b.getY()) < 65.8;
+        assertEquals(64.6, Flight.post(at(5, 64, 5, 0), new org.bukkit.util.Vector(0, 1, 0), 1.25, ceiling).getY(), 1e-9, "lower under a ceiling");
+        assertEquals(5.8, side.getX(), 1e-9);
+        Location drone = at(0, 65, 0, 0);
+        Course course = new Course();
+        for (int i = 0; i < 100; i++) {
+            drone = Flight.station(drone, up, Settings.DEFAULTS, 0.7, course, FREE);
+        }
+        assertEquals(0, drone.distance(up), 0.05);
+        assertFalse(course.stuck());
+        for (int i = 0; i < 200; i++) {
+            drone = Flight.station(drone, at(30, 64, 5, 0), Settings.DEFAULTS, 0.7, course, wall(500));
+        }
+        assertTrue(drone.getX() < 10);
+        assertTrue(course.stuck(), "it says so once");
+        assertFalse(course.stuck());
     }
 
     /** A wall at x = 10 of this height, as far as one can see. */
@@ -605,16 +628,17 @@ class FlightTest {
         Location drone = at(0, 65, 0, 0);
         Course course = new Course();
         for (int i = 0; i < 200; i++) {
-            Location next = Flight.pursue(drone, z, Settings.DEFAULTS, course, wall(500));
+            Location next = Flight.pursue(drone, z, 5, Settings.DEFAULTS, 0.7, course, wall(500));
             assertTrue(next.getX() < 10, "it stays on its side");
             assertTrue(next.getY() < 80, "and doesn't climb for ever");
             drone = next;
         }
-        assertEquals(drone, Flight.pursue(drone, z, Settings.DEFAULTS, course, wall(500)), "it waits");
+        assertEquals(drone, Flight.pursue(drone, z, 5, Settings.DEFAULTS, 0.7, course, wall(500)), "it waits");
+        where[0].add(2, 0, 0);
         for (int i = 0; i < 100; i++) {
-            drone = Flight.pursue(drone, z, Settings.DEFAULTS, course, (a, b) -> true);
+            drone = Flight.pursue(drone, z, 5, Settings.DEFAULTS, 0.7, course, (a, b) -> true);
         }
-        assertTrue(sideways(drone, where[0]) < 7, "the wall is gone: on it goes");
+        assertTrue(sideways(drone, where[0]) < 7, "the wall is gone and the target moved: on it goes");
     }
 
     @Test
@@ -624,7 +648,7 @@ class FlightTest {
         Location drone = at(0, 65, 0, 0);
         Course course = new Course();
         for (int i = 0; i < 200; i++) {
-            Location next = Flight.pursue(drone, z, Settings.DEFAULTS, course, wall(69));
+            Location next = Flight.pursue(drone, z, 5, Settings.DEFAULTS, 0.7, course, wall(69));
             assertTrue(wall(69).clear(drone, next), "over it, not through it");
             drone = next;
         }
@@ -634,7 +658,7 @@ class FlightTest {
         Location low = at(0, 65, 0, 0);
         Flight.PathCheck ceiling = (a, b) -> Math.max(a.getY(), b.getY()) < 66.5;
         for (int i = 0; i < 50; i++) {
-            low = Flight.pursue(low, z, Settings.DEFAULTS, course, ceiling);
+            low = Flight.pursue(low, z, 5, Settings.DEFAULTS, 0.7, course, ceiling);
             assertTrue(low.getY() + 0.9 < 66.5);
         }
     }
@@ -648,7 +672,7 @@ class FlightTest {
         Location drone = here.clone();
         Course course = new Course();
         for (int i = 0; i < 20; i++) {
-            drone = Flight.pursue(drone, z, Settings.DEFAULTS, course, (a, b) -> true);
+            drone = Flight.pursue(drone, z, 5, Settings.DEFAULTS, 0.7, course, (a, b) -> true);
             finite(drone);
         }
         drone = here.clone();
@@ -660,7 +684,7 @@ class FlightTest {
         }
         assertEquals(here, Flight.follow(here, there, true, TIGHT, Settings.DEFAULTS, new Course(), FREE));
         where[0] = there;
-        assertEquals(here, Flight.pursue(here, z, Settings.DEFAULTS, new Course(), (a, b) -> true));
+        assertEquals(here, Flight.pursue(here, z, 5, Settings.DEFAULTS, 0.7, new Course(), (a, b) -> true));
         assertEquals(at(1, 2, 3, 40), here, "a location given to it never changes");
     }
 

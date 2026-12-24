@@ -5,6 +5,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
 import tw.sunlittown.ironroost.config.ConfigProblems;
+import tw.sunlittown.ironroost.target.Aim;
 
 import java.util.List;
 
@@ -19,8 +20,8 @@ import java.util.List;
  * go farther still (see {@link Leash}) it takes its place beside them again. Each tick it closes a share of the gap to that place, and it slides around their body rather than
  * through it. Where blocks leave no room it takes the next best place around them, and it flies along blocks, not
  * through them; only when it stays shut in, it is put beside them again. It keeps the height of the ground they stand
- * on, not of their feet: while they hop about it flies on level, and a step up or down only moves it gently. Pursuing: the drone keeps a circle around its target and flies along it;
- * a way that isn't clear is tried the other way round, then upwards, and otherwise it waits.
+ * on, not of their feet: while they hop about it flies on level, and a step up or down only moves it gently. Beside its
+ * owner it is as fast as they are; wherever it is sent, and on its way back, it flies at its own speed.
  */
 public final class Flight {
 
@@ -82,8 +83,17 @@ public final class Flight {
     private static final double WALL_MARGIN = 0.3;
     /** How far above its usual height a pursuing drone climbs to get over something in its way. */
     private static final double CLIMB = 6;
-    /** Ticks a pursuing drone waits when no way was clear. */
+    /** Ticks a pursuing drone waits when no way was clear, and after how many without one it stays where it is. */
     private static final int WAIT_TICKS = 5;
+    private static final int STUCK_TICKS = 60;
+    /** A goal this far from the last one is a new one (blocks). */
+    private static final double NEW_GOAL = 1.5;
+    /** A drone that hasn't seen its target for this many ticks flies around them, by this much at a time (radians). */
+    private static final int UNSEEN_TICKS = 5;
+    private static final double LEAD = Math.toRadians(25);
+    /** How far over the ground the head of a drone sent to a place is where there is little room, and how far over a point on a wall (blocks). */
+    private static final double LOW_POST = 1.5;
+    private static final double OVER_POINT = 1;
 
     /**
      * A drone type's own flight settings, read from {@code flight:} in its file. Only this class knows what is in it;
@@ -94,22 +104,15 @@ public final class Flight {
      * @param height      blocks above the owner's feet; the head is seen a little higher
      * @param hoverHeight the same for a stationary drone, straight above the place it was called to
      * @param smoothing   the share of the gap to its spot it closes each tick
-     * @param catchUp     how many blocks a tick faster than its owner it may fly to get back to them
+     * @param catchUp     how many blocks a tick faster than its owner it may fly to get back to its place beside them
+     * @param above       blocks above the feet of a target it was sent after
+     * @param speed       how fast it flies wherever it is sent, unless its upgrades say so (blocks a second)
      */
     public record Settings(double side, double behind, double height, double hoverHeight, double smoothing,
-                           double catchUp, Pursuit pursuit) {
-
-        /**
-         * @param distance    radius of the circle around the target (blocks)
-         * @param height      blocks above the target's feet
-         * @param speed       blocks a tick at most
-         * @param circleSpeed blocks a tick along the circle
-         */
-        public record Pursuit(double distance, double height, double speed, double circleSpeed) {
-        }
+                           double catchUp, double above, double speed) {
 
         /** For a type that sets nothing. */
-        public static final Settings DEFAULTS = new Settings(1.25, 0.35, 1.25, 2.2, 0.4, 0.9, new Pursuit(5, 2.5, 0.7, 0.3));
+        public static final Settings DEFAULTS = new Settings(1.25, 0.35, 1.25, 2.2, 0.4, 0.9, 2.5, 8);
 
         /** Reads the section (null when the file has none); anything wrong is added to {@code problems}. */
         public static Settings read(ConfigurationSection flight, List<String> problems, String file) {
@@ -132,10 +135,8 @@ public final class Flight {
                     r.number("hover-height", d.hoverHeight, ABOVE_OWNER, 16),
                     r.number("smoothing", d.smoothing, 0.05, 1),
                     r.number("catch-up-speed", d.catchUp, 0.1, 4),
-                    new Pursuit(r.number("pursue.distance", d.pursuit.distance, 1, 32),
-                            r.number("pursue.height", d.pursuit.height, 0, 16),
-                            r.number("pursue.speed", d.pursuit.speed, 0.05, 1.4),
-                            r.number("pursue.circle-speed", d.pursuit.circleSpeed, 0.02, 1.4)));
+                    r.number("pursue.height", d.above, 0, 16),
+                    r.number("speed", d.speed, DroneType.MIN_SPEED, DroneType.MAX_SPEED));
         }
 
         /** Reads numbers of one section, reporting and replacing the ones that can't be used. */
@@ -158,7 +159,7 @@ public final class Flight {
 
     /**
      * What one drone in the air remembers from tick to tick. A new one is made whenever the drone gets a new body or
-     * changes between following, parked and pursuing.
+     * gets another order.
      */
     public static final class Course {
         /**
@@ -191,9 +192,36 @@ public final class Flight {
         /** Following: true while the owner flies or falls, and for how many ticks they have kept their height. */
         private boolean aloft;
         private int hovering;
-        /** Pursuing: which way round it circles (1 or -1), and the ticks it still waits for a clear way. */
-        private int way = 1;
+        /**
+         * Sent somewhere: where to, the nearest it got, the ticks it still waits for a clear way, and for how long it
+         * had none.
+         */
+        private Vector goal;
+        private Vector nearest;
         private int wait;
+        private int blocked;
+        /** Sent after somebody: whether it is at its place, ticks it hasn't seen them, and which way round it goes then. */
+        private boolean holds;
+        private int unseen;
+        private int way = 1;
+        private boolean told;
+
+        /** It comes from somewhere at this speed (blocks a tick), and speeds up from there. */
+        void comesAt(double speed) {
+            pace = speed;
+        }
+
+        /** True while something in its way holds it up. */
+        boolean hindered() {
+            return blocked > 0;
+        }
+
+        /** True once, when it turns out that it can't get where it was sent. */
+        boolean stuck() {
+            boolean now = blocked > STUCK_TICKS && !told;
+            told |= now;
+            return now;
+        }
 
         private void remember(Vector owner) {
             if (trail.isEmpty() || trail.getFirst().distanceSquared(owner) >= TRAIL_STEP * TRAIL_STEP) {
@@ -507,37 +535,185 @@ public final class Flight {
         return true;
     }
 
-    /** Where a drone at {@code drone} is one tick later while it pursues a live target in the same world. */
-    public static Location pursue(Location drone, LivingEntity target, Settings settings, Course course, PathCheck path) {
-        Location middle = target.getLocation();
-        if (!Worlds.same(drone, middle)) {
+    /**
+     * Where a drone at {@code drone} is one tick later while it is sent after a live target in the same world: it flies
+     * to within {@code distance} blocks of them, on the side it is on, stays there while they are about as near and it
+     * sees them, and otherwise looks for a place from where it does.
+     *
+     * @param speed the most it flies (blocks a tick), here and below
+     */
+    public static Location pursue(Location drone, LivingEntity target, double distance, Settings settings, double speed, Course course,
+                                  PathCheck path) {
+        Location feet = target.getLocation();
+        if (!Worlds.same(drone, feet)) {
+            return drone.clone();
+        }
+        Location middle = Aim.point(target);
+        double height = settings.above();
+        // under a low ceiling it stays lower
+        for (int n = 0; n < 2 && !path.clear(middle, new Location(feet.getWorld(), middle.getX(),
+                Math.max(middle.getY(), feet.getY() + height + HEAD + HEADROOM), middle.getZ())); n++) {
+            height /= 3;
+        }
+        double round = Math.sqrt(Math.max(1, distance * distance - height * height));
+        double dx = drone.getX() - feet.getX(), dz = drone.getZ() - feet.getZ(), away = Math.hypot(dx, dz);
+        boolean seen = path.clear(drone.clone().add(0, HEAD, 0), middle);
+        boolean near = away > round * 0.7 && away < round * 1.15 && Math.abs(drone.getY() - feet.getY() - height) < ABOVE_OWNER;
+        course.unseen = seen ? 0 : course.unseen + 1;
+        if (near && seen && course.holds) {
+            course.blocked = 0;
+            return drone.clone();
+        }
+        double angle = away < 1e-6 ? 0 : Math.atan2(dz, dx);
+        if (near && course.unseen > UNSEEN_TICKS) { // something is in between: around them until it isn't
+            angle += course.way * LEAD;
+        }
+        Location goal = feet.clone().add(Math.cos(angle) * round, height, Math.sin(angle) * round);
+        boolean fine = seen && away < round * 1.5;
+        int blocked = course.blocked;
+        Location next = travel(drone, goal, settings, speed, course, path);
+        if (fine) {
+            course.blocked = 0; // near enough to do its work, whatever keeps it from its place
+        } else if (course.unseen > UNSEEN_TICKS && course.blocked > blocked) {
+            course.way = -course.way;
+        }
+        course.holds = seen && next.distanceSquared(goal) < 0.09;
+        return next;
+    }
+
+    /** Where a drone is one tick later while it keeps by the side of somebody it was sent to. */
+    public static Location escort(Location drone, LivingEntity to, Settings settings, double speed, Course course, PathCheck path) {
+        Location feet = to.getLocation();
+        if (!Worlds.same(drone, feet)) {
+            return drone.clone();
+        }
+        Location goal = beside(drone, feet, settings);
+        double away = Math.hypot(drone.getX() - feet.getX(), drone.getZ() - feet.getZ());
+        double beside = Math.hypot(goal.getX() - feet.getX(), goal.getZ() - feet.getZ());
+        if (course.holds && away >= CLEARANCE && away < beside + 0.8 && Math.abs(goal.getY() - drone.getY()) < 1) {
+            return drone.clone();
+        }
+        Location next = travel(drone, goal, settings, speed, course, path);
+        course.holds = next.distanceSquared(goal) < 0.09;
+        return next;
+    }
+
+    /** Where a drone is one tick later on its way to a place, where it stays. */
+    public static Location station(Location drone, Location post, Settings settings, double speed, Course course, PathCheck path) {
+        return Worlds.same(drone, post) ? travel(drone, post, settings, speed, course, path) : drone.clone();
+    }
+
+    /**
+     * One tick of the way to a place: straight there, over what is in the way, or along it. When it gets no nearer for
+     * a while ({@link Course#stuck}) it stays at the nearest place it found, until the goal is another one.
+     */
+    private static Location travel(Location drone, Location goal, Settings settings, double speed, Course course, PathCheck path) {
+        if (course.goal == null || course.goal.distanceSquared(goal.toVector()) > NEW_GOAL * NEW_GOAL) {
+            course.goal = goal.toVector();
+            course.nearest = null;
+            course.wait = 0;
+            if (course.blocked > STUCK_TICKS) {
+                course.blocked = 0;
+            }
+        }
+        double gap = drone.distance(goal);
+        if (course.nearest == null || gap < course.nearest.distance(goal.toVector()) - 0.05) {
+            course.nearest = drone.toVector();
+        }
+        Location to = goal;
+        if (course.blocked > STUCK_TICKS) {
+            to = course.nearest.toLocation(drone.getWorld());
+            gap = drone.distance(to);
+        }
+        if (gap <= THERE) {
             return drone.clone();
         }
         if (course.wait > 0) {
             course.wait--;
             return drone.clone();
         }
-        Settings.Pursuit p = settings.pursuit();
-        double angle = Math.atan2(drone.getZ() - middle.getZ(), drone.getX() - middle.getX());
-        double lead = Math.min(1, p.circleSpeed() / p.distance());
-        double height = middle.getY() + p.height();
-        for (int turn = 0; turn < 2; turn++) {
-            double a = angle + course.way * lead;
-            Location next = towards(drone, middle.getX() + Math.cos(a) * p.distance(), height,
-                    middle.getZ() + Math.sin(a) * p.distance(), p.speed());
-            if (fits(drone, next, path)) {
-                return next;
+        double step = Math.min(speed, Math.max(0.05, gap * settings.smoothing()));
+        Location next = towards(drone, to.getX(), to.getY(), to.getZ(), step);
+        if (fits(drone, next, path)) {
+            if (course.blocked <= STUCK_TICKS) {
+                course.blocked = Math.max(0, course.blocked - 1);
             }
-            course.way = -course.way;
+            return next;
         }
-        if (drone.getY() < height + CLIMB) {
-            Location up = towards(drone, drone.getX(), height + CLIMB, drone.getZ(), p.speed());
+        if (course.blocked > STUCK_TICKS) {
+            return drone.clone();
+        }
+        course.blocked++;
+        double top = goal.getY() + CLIMB;
+        if (drone.getY() < top) {
+            Location up = towards(drone, drone.getX(), top, drone.getZ(), speed);
             if (fits(drone, up, path)) {
                 return up;
             }
         }
+        Vector move = next.toVector().subtract(drone.toVector());
+        for (Vector part : new Vector[] {new Vector(move.getX(), 0, move.getZ()), new Vector(move.getX(), 0, 0),
+                new Vector(0, 0, move.getZ()), new Vector(0, move.getY(), 0)}) {
+            Location along = drone.clone().add(part);
+            if (part.lengthSquared() > 1e-4 && fits(drone, along, path)) {
+                return along;
+            }
+        }
         course.wait = WAIT_TICKS;
+        course.blocked += WAIT_TICKS;
         return drone.clone();
+    }
+
+    /**
+     * Where a drone hovers that is sent to a point on a block: over the ground, in front of a wall or under a ceiling.
+     *
+     * @param face the way the block's side there looks
+     * @param height how far over the ground it is (blocks), the same as over its owner's feet; lower where there is no room
+     */
+    public static Location post(Location point, Vector face, double height, PathCheck path) {
+        boolean ground = face.getY() > 0.5, ceiling = face.getY() < -0.5;
+        double[] heights = ground ? new double[] {height, Math.min(height, LOW_POST - HEAD), 0.3, 0.05}
+                : ceiling ? new double[] {-HEAD - 0.6, -HEAD - 0.3}
+                : new double[] {OVER_POINT - HEAD, -HEAD, -HEAD / 2, 0, LOW_POST - HEAD};
+        Location from = point.clone().add(face.clone().multiply(0.2));
+        Location out = ground || ceiling ? point : point.clone().add(face.clone().multiply(0.8));
+        for (double up : heights) {
+            Location at = out.clone().add(0, up, 0);
+            if (path.clear(from, at.clone().add(0, HEAD, 0))
+                    && path.clear(at.clone().add(0, UNDERSIDE, 0), at.clone().add(0, HEAD + HEADROOM, 0))) {
+                return at;
+            }
+        }
+        return out.clone().add(0, heights[0], 0);
+    }
+
+    /** The place beside somebody on the side the drone is on. */
+    private static Location beside(Location drone, Location feet, Settings settings) {
+        double dx = drone.getX() - feet.getX(), dz = drone.getZ() - feet.getZ(), away = Math.hypot(dx, dz);
+        double round = Math.max(CLEARANCE, Math.hypot(settings.side(), settings.behind()));
+        double share = away < 1e-6 ? 0 : round / away;
+        return feet.clone().add(away < 1e-6 ? round : dx * share, settings.height(), dz * share);
+    }
+
+    /**
+     * Where a drone at {@code drone} is one tick later while it hurries to somebody's side: straight there, or over
+     * what is in the way.
+     */
+    public static Location rush(Location drone, LivingEntity to, Settings settings, double speed, PathCheck path) {
+        Location feet = to.getLocation();
+        if (!Worlds.same(drone, feet)) {
+            return drone.clone();
+        }
+        double dx = drone.getX() - feet.getX(), dz = drone.getZ() - feet.getZ();
+        double away = Math.hypot(dx, dz), beside = Math.max(CLEARANCE, Math.hypot(settings.side(), settings.behind()));
+        double share = away < 1e-6 ? 0 : Math.min(1, beside / away);
+        double height = feet.getY() + settings.height();
+        Location next = towards(drone, feet.getX() + dx * share, height, feet.getZ() + dz * share, speed);
+        if (fits(drone, next, path)) {
+            return next;
+        }
+        Location up = towards(drone, drone.getX(), height + CLIMB, drone.getZ(), speed);
+        return fits(drone, up, path) ? up : drone.clone();
     }
 
     /** {@code from} moved at most {@code step} towards a point. */

@@ -67,8 +67,8 @@ class DronesCoreLookTest {
                             base.def().kind(), "custom_drone", base.def().file(),
                             base.def().weapon(), base.def().groups(), base.def().settings()),
                     base.targeting(), base.flight(), base.effects(), base.damageType(),
-                    base.headTexture(), base.headMaterial(), base.name(), base.dead(),
-                    base.hitDamage(), base.stationary(), base.looks());
+                    base.headTexture(), base.headMaterial(), base.name(),
+                    base.stationary(), base.looks());
             assertEquals("", DronesCore.resolveCustomModelData(custom, "default", 1, custom.look("default", 1)));
         } finally {
             w.core.stop();

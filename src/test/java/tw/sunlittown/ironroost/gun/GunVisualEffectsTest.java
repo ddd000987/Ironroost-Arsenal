@@ -19,7 +19,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** P18 and P19: native muzzle flash, brass ejection, sparse auto tracer, block material impacts and explosion accent. */
+/** P18 and P19: native muzzle flash, brass ejection, block material impacts and explosion accent. */
 class GunVisualEffectsTest {
 
     @TempDir
@@ -58,33 +58,22 @@ class GunVisualEffectsTest {
 
     // ------------------------------------------------------------------ P18: muzzle flash & brass ejection
 
+    private static final Muzzle.View VIEW = new Muzzle.View(List.of(), new Vector(1, 2, 3), new Vector(4, 5, 6));
+
     @Test
-    void muzzleFlashAndBrassEjectionStayOffsetFromAimAndMirrorForOffHand() {
+    void theFlashIsAtTheMuzzleAndTheBrassAtTheBreech() {
         ShotWorld s = new ShotWorld(dir);
         try {
             GunType rifle = s.w.type("rifle");
-            ShotEffects fx = rifle.part(ShotEffects.class);
-            Location eye = new Location(Mocks.WORLD, 0, 65.62, 0, 0f, 0f); // looking along +Z
-
-            RecordingEmitter main = new RecordingEmitter();
-            GunVisualEffects.muzzleAndEjection(main, eye, Hand.MAIN, rifle, fx, false, false, false, false);
-            assertEquals(1, main.particles.size());
-            assertEquals(GunVisualEffects.MUZZLE_FLASH_PARTICLE, main.particles.getFirst().name());
-            assertEquals(GunVisualEffects.MUZZLE_FLASH_COUNT, main.particles.getFirst().count());
-            assertTrue(main.particles.getFirst().at().getY() < eye.getY(), "muzzle flash stays below crosshair");
-            assertTrue(main.particles.getFirst().at().getX() < eye.getX(), "main hand offsets to the right (-X facing +Z)");
-
-            assertEquals(1, main.dusts.size());
-            assertEquals(GunVisualEffects.BRASS_EJECTION_COUNT, main.dusts.getFirst().count());
-            assertEquals(GunVisualEffects.BRASS_COLOR, main.dusts.getFirst().options().getColor());
-            assertEquals(0.45f, main.dusts.getFirst().options().getSize(), 1e-6f);
-            assertTrue(main.dusts.getFirst().at().getX() < main.particles.getFirst().at().getX(),
-                    "brass ejects further to the side than muzzle");
-
-            RecordingEmitter off = new RecordingEmitter();
-            GunVisualEffects.muzzleAndEjection(off, eye, Hand.OFF, rifle, fx, false, false, false, false);
-            assertTrue(off.particles.getFirst().at().getX() > eye.getX(), "off hand mirrors to the left (+X facing +Z)");
-            assertTrue(off.dusts.getFirst().at().getX() > eye.getX(), "off hand brass mirrors to the left");
+            RecordingEmitter out = new RecordingEmitter();
+            GunVisualEffects.muzzleAndEjection(out, Mocks.WORLD, VIEW, rifle, rifle.part(ShotEffects.class), false);
+            assertEquals(List.of("SMOKE", GunVisualEffects.MUZZLE_FLASH_PARTICLE),
+                    out.particles.stream().map(ParticleCall::name).toList());
+            assertTrue(out.particles.stream().allMatch(c -> c.at().toVector().equals(VIEW.start())));
+            assertEquals(1, out.dusts.size());
+            assertEquals(VIEW.breech(), out.dusts.getFirst().at().toVector());
+            assertEquals(GunVisualEffects.BRASS_EJECTION_COUNT, out.dusts.getFirst().count());
+            assertEquals(GunVisualEffects.BRASS_COLOR, out.dusts.getFirst().options().getColor());
         } finally {
             s.w.core.stop();
         }
@@ -96,106 +85,25 @@ class GunVisualEffectsTest {
         try {
             GunType rifle = s.w.type("rifle");
             GunType revolver = s.w.type("revolver");
-            Location eye = new Location(Mocks.WORLD, 0, 65.62, 0, 0f, 0f);
 
             // Suppressed shoot particles (empty list or count 0)
             RecordingEmitter suppressed = new RecordingEmitter();
-            GunVisualEffects.muzzleAndEjection(suppressed, eye, Hand.MAIN, rifle, ShotEffects.NONE,
-                    false, false, false, false);
-            GunVisualEffects.muzzleAndEjection(suppressed, eye, Hand.MAIN, rifle,
-                    new ShotEffects(List.of(), List.of(new ShotEffects.Particle("SMOKE", 0, 0)), List.of()),
-                    false, false, false, false);
+            GunVisualEffects.muzzleAndEjection(suppressed, Mocks.WORLD, VIEW, rifle, ShotEffects.NONE, false);
+            GunVisualEffects.muzzleAndEjection(suppressed, Mocks.WORLD, VIEW, rifle,
+                    new ShotEffects(List.of(), List.of(new ShotEffects.Particle("SMOKE", 0, 0)), List.of()), false);
             assertTrue(suppressed.particles.isEmpty());
             assertTrue(suppressed.dusts.isEmpty());
 
-            // Non-firearms (melee, injection, thrown)
-            ShotEffects rifleFx = rifle.part(ShotEffects.class);
-            RecordingEmitter nonFirearm = new RecordingEmitter();
-            GunVisualEffects.muzzleAndEjection(nonFirearm, eye, Hand.MAIN, rifle, rifleFx, false, true, false, false);
-            GunVisualEffects.muzzleAndEjection(nonFirearm, eye, Hand.MAIN, rifle, rifleFx, false, false, true, false);
-            GunVisualEffects.muzzleAndEjection(nonFirearm, eye, Hand.MAIN, rifle, rifleFx, false, false, false, true);
-            assertTrue(nonFirearm.particles.isEmpty());
-            assertTrue(nonFirearm.dusts.isEmpty());
-
             // Explosive launcher and revolver emit muzzle flash without brass casing ejection
             RecordingEmitter launcher = new RecordingEmitter();
-            GunVisualEffects.muzzleAndEjection(launcher, eye, Hand.MAIN, rifle, rifleFx, true, false, false, false);
-            assertEquals(1, launcher.particles.size());
+            GunVisualEffects.muzzleAndEjection(launcher, Mocks.WORLD, VIEW, rifle, rifle.part(ShotEffects.class), true);
+            assertEquals(2, launcher.particles.size());
             assertTrue(launcher.dusts.isEmpty());
 
             RecordingEmitter rev = new RecordingEmitter();
-            GunVisualEffects.muzzleAndEjection(rev, eye, Hand.MAIN, revolver, revolver.part(ShotEffects.class),
-                    false, false, false, false);
-            assertEquals(1, rev.particles.size());
+            GunVisualEffects.muzzleAndEjection(rev, Mocks.WORLD, VIEW, revolver, revolver.part(ShotEffects.class), false);
+            assertFalse(rev.particles.isEmpty());
             assertTrue(rev.dusts.isEmpty());
-        } finally {
-            s.w.core.stop();
-        }
-    }
-
-    // ------------------------------------------------------------------ P18: sparse tracer for automatic fire
-
-    @Test
-    void sparseAutoTracerCadenceAndSpacingStayBounded() {
-        assertFalse(GunVisualEffects.shouldEmitAutoTracer(FireMode.SEMI, "crit", 3));
-        assertFalse(GunVisualEffects.shouldEmitAutoTracer(FireMode.BURST, "crit", 3));
-        assertFalse(GunVisualEffects.shouldEmitAutoTracer(FireMode.AUTO, "", 3));
-        assertFalse(GunVisualEffects.shouldEmitAutoTracer(FireMode.AUTO, "none", 3));
-        assertFalse(GunVisualEffects.shouldEmitAutoTracer(FireMode.AUTO, "crit", 1));
-        assertFalse(GunVisualEffects.shouldEmitAutoTracer(FireMode.AUTO, "crit", 2));
-        assertTrue(GunVisualEffects.shouldEmitAutoTracer(FireMode.AUTO, "crit", 3));
-
-        RecordingEmitter out = new RecordingEmitter();
-        int emitted = GunVisualEffects.autoTracerSegment(out, Mocks.WORLD, new Vector(0, 65, 0), new Vector(0, 65, 100),
-                0, GunVisualEffects.MAX_TRACER_POINTS);
-        assertEquals(GunVisualEffects.MAX_TRACER_POINTS, emitted);
-        assertEquals(GunVisualEffects.MAX_TRACER_POINTS, out.particles.size());
-        assertEquals(GunVisualEffects.TRACER_START_OFFSET, out.particles.getFirst().at().getZ(), 1e-6,
-                "first tracer point starts ahead of shooter to keep aim clear");
-        assertEquals(GunVisualEffects.TRACER_START_OFFSET + GunVisualEffects.TRACER_SPACING,
-                out.particles.get(1).at().getZ(), 1e-6);
-
-        // Multi-tick flying bullet segments align without duplicates
-        RecordingEmitter flying = new RecordingEmitter();
-        int t1 = GunVisualEffects.autoTracerSegment(flying, Mocks.WORLD, new Vector(0, 65, 0), new Vector(0, 65, 2.5),
-                0, 2);
-        int t2 = GunVisualEffects.autoTracerSegment(flying, Mocks.WORLD, new Vector(0, 65, 2.5), new Vector(0, 65, 5.0),
-                2.5, 2);
-        int t3 = GunVisualEffects.autoTracerSegment(flying, Mocks.WORLD, new Vector(0, 65, 5.0), new Vector(0, 65, 7.5),
-                5.0, 2);
-        assertEquals(1, t1);
-        assertEquals(0, t2);
-        assertEquals(1, t3);
-        assertEquals(2.5, flying.particles.get(0).at().getZ(), 1e-6);
-        assertEquals(7.5, flying.particles.get(1).at().getZ(), 1e-6);
-    }
-
-    @Test
-    void automaticRifleEmitsSparseTracerWithoutChangingConfiguredTrail() {
-        ShotWorld s = new ShotWorld(dir);
-        try {
-            s.hold("rifle");
-            // 3 auto shots: shots 1 and 2 have no tracer, shot 3 emits sparse END_ROD tracer alongside CRIT trail
-            s.pull();
-            long tracersAfter1 = s.w.platform.visuals.particles.stream()
-                    .filter(GunVisualEffects.TRACER_PARTICLE::equals).count();
-            assertEquals(0, tracersAfter1);
-            assertTrue(s.w.platform.visuals.particles.contains("CRIT"), "configured trail remains intact");
-            assertTrue(s.w.platform.visuals.particles.contains(GunVisualEffects.MUZZLE_FLASH_PARTICLE),
-                    "muzzle flash plays on shot");
-
-            s.ticks(2);
-            s.pull();
-            long tracersAfter2 = s.w.platform.visuals.particles.stream()
-                    .filter(GunVisualEffects.TRACER_PARTICLE::equals).count();
-            assertEquals(0, tracersAfter2);
-
-            s.ticks(2);
-            s.pull();
-            long tracersAfter3 = s.w.platform.visuals.particles.stream()
-                    .filter(GunVisualEffects.TRACER_PARTICLE::equals).count();
-            assertTrue(tracersAfter3 > 0 && tracersAfter3 <= GunVisualEffects.MAX_TRACER_POINTS,
-                    "third auto shot emits bounded sparse tracer: " + tracersAfter3);
         } finally {
             s.w.core.stop();
         }
@@ -270,6 +178,7 @@ class GunVisualEffectsTest {
             }
             assertTrue(s.w.platform.visuals.particles.isEmpty(),
                     "fully suppressed gun emits no particles: " + s.w.platform.visuals.particles);
+            assertTrue(s.w.platform.visuals.shots.isEmpty());
         } finally {
             s.w.core.stop();
         }

@@ -92,12 +92,14 @@ class DroneCommandsAndMenusTest {
         click(w, p, 10, true);
         assertEquals("drone", open(w, p).page());
         assertEquals("machine_gun", open(w, p).context());
-        assertEquals("upgrade_denied", w.platform.arts.get(open(w, p).at(13).icon()), "with the pack's picture");
         w.platform.wallet.set(p.player, 1000);
-        w.drones().menus().openDrone(p.player, "machine_gun");
         assertEquals("upgrade", w.platform.arts.get(open(w, p).at(13).icon()), "with the pack's picture");
-        click(w, p, 13, false); // upgrade
+        click(w, p, 13, false); // upgrades: this type goes up as a whole
+        assertEquals("drone-upgrade", open(w, p).page());
+        click(w, p, 13, false);
         assertEquals(2, d.level());
+        assertEquals("drone-upgrade", open(w, p).page());
+        click(w, p, 18, false); // back
         assertEquals("drone", open(w, p).page());
         click(w, p, 34, false); // attack mode
         assertEquals(AttackMode.GUARD, w.drones().mode(d));

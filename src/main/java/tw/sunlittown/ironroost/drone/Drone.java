@@ -3,7 +3,9 @@ package tw.sunlittown.ironroost.drone;
 import tw.sunlittown.ironroost.ammo.AmmoAccount;
 import tw.sunlittown.ironroost.target.Priority;
 import tw.sunlittown.ironroost.target.TargetCategory;
+import tw.sunlittown.ironroost.weapon.UpgradeTrack;
 
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -11,8 +13,7 @@ import java.util.UUID;
 /**
  * One drone a player owns (one per type): what is saved about it, on this server, while its owner's data is here.
  * Changed only on the main thread; {@link DroneStore} turns it into a record to write. A drone exists from the first
- * time it is unlocked; when it is destroyed it may be locked again but keeps its row (and, by its type's rules, its
- * level and ammo).
+ * time it is unlocked until it breaks down or its owner takes it out; then it is a {@link LooseDrones loose} one.
  */
 public final class Drone {
 
@@ -23,6 +24,9 @@ public final class Drone {
     /** The drone's {@link AttackMode}. */
     public static final String ATTACK_MODE = "attack-mode";
 
+    /** Extras key of an upgrade that is at another level than the drone. */
+    static final String UPGRADE = "upgrade.";
+
     private final UUID id;
     private final UUID owner;
     private String ownerName;
@@ -30,15 +34,18 @@ public final class Drone {
     private int level;
     private boolean unlocked;
     private double damageTaken;
-    private long wear;
     private final AmmoAccount ammo;
     private final Map<String, String> settings;
     private final Map<String, String> extras;
-    /** When it was last hit by a player (server millis; 0 = not since its owner joined). Never saved. */
+    /** The upgrades that are at another level than {@link #level}. */
+    private final Map<UpgradeTrack, Integer> upgrades = new EnumMap<>(UpgradeTrack.class);
+    /** When it gets health back next (server ticks; MIN_VALUE = not counting yet). Never saved. */
+    private long nextRegen = Long.MIN_VALUE;
+    /** When it was last hit (server millis; 0 = not since its owner joined). Never saved. */
     private long lastHitMillis;
 
     public Drone(UUID id, UUID owner, String ownerName, String typeId, int level, boolean unlocked, double damageTaken,
-                 long wear, AmmoAccount ammo, Map<String, String> settings, Map<String, String> extras) {
+                 AmmoAccount ammo, Map<String, String> settings, Map<String, String> extras) {
         this.id = id;
         this.owner = owner;
         this.ownerName = ownerName == null ? "?" : ownerName;
@@ -46,10 +53,15 @@ public final class Drone {
         this.level = Math.max(1, level);
         this.unlocked = unlocked;
         this.damageTaken = Math.max(0, damageTaken);
-        this.wear = Math.max(0, wear);
         this.ammo = ammo;
         this.settings = new LinkedHashMap<>(settings);
         this.extras = new LinkedHashMap<>(extras);
+        for (UpgradeTrack t : UpgradeTrack.values()) {
+            String saved = this.extras.remove(UPGRADE + t.id());
+            if (saved != null && saved.matches("[1-9]\\d{0,3}")) {
+                upgrades.put(t, Integer.parseInt(saved));
+            }
+        }
     }
 
     /** A new drone for a player: level 1, full health, no ammo, shooting only monsters (plan 1.2). */
@@ -59,7 +71,7 @@ public final class Drone {
             s.put(CATEGORY + c.key(), Boolean.toString(c == TargetCategory.MONSTERS));
         }
         s.put(PRIORITY, Priority.CLOSEST.name());
-        return new Drone(UUID.randomUUID(), owner, ownerName, typeId, 1, true, 0, 0, AmmoAccount.empty(), s, Map.of());
+        return new Drone(UUID.randomUUID(), owner, ownerName, typeId, 1, true, 0, AmmoAccount.empty(), s, Map.of());
     }
 
     public UUID id() { return id; }
@@ -67,17 +79,36 @@ public final class Drone {
     public String ownerName() { return ownerName; }
     public void setOwnerName(String name) { if (name != null) ownerName = name; }
     public String typeId() { return typeId; }
+    /** The level everything about it has reached. */
     public int level() { return level; }
-    public void setLevel(int level) { this.level = Math.max(1, level); }
+    /** The level one upgrade has reached. */
+    public int level(UpgradeTrack track) { return upgrades.getOrDefault(track, level); }
+    /** Sets everything to one level. */
+    public void setLevel(int level) {
+        this.level = Math.max(1, level);
+        upgrades.clear();
+    }
+    /** Sets the level all have reached, and those that are at another one. */
+    void setLevels(int all, Map<UpgradeTrack, Integer> each) {
+        setLevel(all);
+        each.forEach((t, l) -> {
+            if (l != this.level) {
+                upgrades.put(t, l);
+            }
+        });
+    }
     public boolean unlocked() { return unlocked; }
     public void setUnlocked(boolean unlocked) { this.unlocked = unlocked; }
     public double damageTaken() { return damageTaken; }
     public void setDamageTaken(double d) { this.damageTaken = Math.max(0, Double.isFinite(d) ? d : 0); }
-    public long wear() { return wear; }
-    public void setWear(long w) { this.wear = Math.max(0, w); }
     public AmmoAccount ammo() { return ammo; }
     public Map<String, String> settings() { return settings; }
-    public Map<String, String> extras() { return extras; }
+    /** Everything else that is saved about it, its upgrades included. */
+    public Map<String, String> extras() {
+        Map<String, String> out = new LinkedHashMap<>(extras);
+        upgrades.forEach((t, l) -> out.put(UPGRADE + t.id(), Integer.toString(l)));
+        return out;
+    }
 
     /** Health left at this maximum. */
     public double health(double max) {
@@ -108,6 +139,8 @@ public final class Drone {
         return Priority.parse(settings.get(PRIORITY), Priority.CLOSEST);
     }
 
+    long nextRegen() { return nextRegen; }
+    void setNextRegen(long tick) { nextRegen = tick; }
     public long lastHitMillis() { return lastHitMillis; }
     public void setLastHitMillis(long t) { lastHitMillis = t; }
 

@@ -41,6 +41,12 @@ public final class TurretDisplays implements Runnable {
     private DisplayConfig config;
     /** How much higher the text of the large turrets floats, so it clears the gun (also one aimed up). */
     static final double LARGE_RAISE = 1.2;
+
+    /** How much higher than a small turret's the text of this large one floats: a gun that is higher up raises it too. */
+    public static double raise(TurretType type) {
+        return LARGE_RAISE + Math.max(0, Math.min(1, type.muzzleHeight() - tw.sunlittown.turrets.platform.Visuals.HeadStyle.LARGE_HEIGHT));
+    }
+
     private java.util.function.Predicate<TurretType> large = type -> false;
     /** What each turret's text says now (kept under the turret's id), to skip unchanged updates. */
     private final Map<UUID, Component> shown = new HashMap<>();
@@ -75,7 +81,7 @@ public final class TurretDisplays implements Runnable {
 
     public DisplayConfig config() { return config; }
 
-    /** Which types are shown with the large models; their text floats {@link #LARGE_RAISE} higher. */
+    /** Which types are shown with the large models; their text floats higher, see {@link #raise}. */
     public void large(java.util.function.Predicate<TurretType> large) {
         this.large = large;
     }
@@ -190,7 +196,7 @@ public final class TurretDisplays implements Runnable {
         builtFrom.put(id, inputs);
         if (!text.equals(shown.get(id))) {
             boolean created = platform.holograms().update(id, t.pos(), text,
-                    large.test(type) ? config.style().raised(LARGE_RAISE) : config.style(), visibleToAll);
+                    large.test(type) ? config.style().raised(raise(type)) : config.style(), visibleToAll);
             shown.put(id, text);
             forAll.put(id, visibleToAll);
             if (created) {

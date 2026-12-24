@@ -340,6 +340,13 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     public boolean isOpen(BlockPos pos) { return !blocks.containsKey(pos); }
     public Location muzzle(BlockPos pos, double height) { return new Location(Mocks.WORLD, pos.x() + 0.5, pos.y() + height, pos.z() + 0.5); }
 
+    /** How high the flat ground is, for what is in the air. */
+    public double ground = 64;
+
+    public boolean clearBelow(org.bukkit.entity.Entity e, double depth) {
+        return e.getLocation().getY() - depth >= ground;
+    }
+
     /** How often the plugin asked for nearby entities (each target search asks once). */
     public int nearbyCalls;
 
@@ -438,10 +445,24 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
         /** Lines between two points that a block stands on (checked by the pursuit's path check). */
         public java.util.function.BiPredicate<Location, Location> blocked = (a, b) -> false;
 
+        /** True: drones turn to their target before they fire, as on a server. Most tests don't wait for that. */
+        public boolean turnFirst;
+
         public Body spawn(Tag tag, Location at, Look look) {
             if (failSpawn) return null;
             FakeBody b = new FakeBody(tag, at.clone(), look);
+            b.turnsFirst = turnFirst;
             spawned.add(b);
+            return b;
+        }
+        /** Where a drone that breaks down lands; null: only the void below. */
+        public java.util.function.UnaryOperator<Location> ground = l -> new Location(l.getWorld(), l.getX(), 64, l.getZ(), l.getYaw(), 0);
+        /** What was put on the ground broken. */
+        public final java.util.Set<FakeBody> broken = new java.util.HashSet<>();
+        public Location floor(Location from) { return ground.apply(from); }
+        public Body lay(Tag tag, Location at, Look look, boolean hurt) {
+            Body b = spawn(tag, at, look);
+            if (hurt && b != null) broken.add((FakeBody) b);
             return b;
         }
         public boolean clearPath(Location from, Location to) { return !blocked.test(from, to); }
@@ -471,6 +492,8 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
         public boolean valid = true;
         public Location lookingAt;
         public int moves;
+        public int shots;
+        boolean turnsFirst;
 
         FakeBody(tw.sunlittown.ironroost.drone.DroneBodies.Tag tag, Location at, tw.sunlittown.ironroost.drone.DroneBodies.Look look) {
             this.tag = tag;
@@ -478,11 +501,18 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
             this.look = look;
         }
         public Location location() { return location.clone(); }
+        /** What mobs go for, if a test wants that. */
+        public org.bukkit.entity.LivingEntity entity;
+        public org.bukkit.entity.LivingEntity entity() { return entity; }
         public Location eye() { return location.clone(); }
         public Location breech() { return look.customModelData().equals("ironroost:drone/machine_gun") ? location.clone() : null; }
         public boolean valid() { return valid; }
         public void move(Location to) { location = to.clone(); moves++; }
         public void lookAt(Location target) { lookingAt = target; }
+        public double off(Location target) {
+            return turnsFirst ? tw.sunlittown.ironroost.drone.DroneBodies.Body.super.off(target) : 0;
+        }
+        public void fired() { shots++; }
         public void remove() { valid = false; }
         public UUID entityId() { return id; }
     }
@@ -498,22 +528,30 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     /** Controllers this platform made, and what each player holds in each hand ("id:main", "id:off"). */
     public final java.util.Set<ItemStack> controllers = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
     public final Map<String, ItemStack> handItems = new HashMap<>();
-    /** Durability taken off controllers: "player:hand:amount". */
-    public final List<String> controllerWear = new ArrayList<>();
 
-    public ItemStack controller(String material, Component name, List<Component> lore) {
+    public ItemStack controller(String material, Component name, List<Component> lore, double reach) {
         ItemStack item = mock(ItemStack.class);
         controllers.add(item);
         return item;
     }
     public boolean isController(ItemStack item) { return item != null && controllers.contains(item); }
     public ItemStack held(Player player, boolean offHand) { return handItems.get(player.getUniqueId() + (offHand ? ":off" : ":main")); }
-    public void wear(Player player, boolean offHand, int amount) {
-        if (amount > 0) controllerWear.add(player.getName() + ":" + (offHand ? "off" : "main") + ":" + amount);
+    /** Drone items and what is marked on them. */
+    public final Map<ItemStack, Mark> droneMarks = new IdentityHashMap<>();
+    public ItemStack drone(ItemStack look, Mark mark) {
+        ItemStack item = made(new Stack("PLAYER_HEAD", null, 1, true));
+        when(item.clone()).thenReturn(item);
+        droneMarks.put(item, mark);
+        return item;
     }
+    public Mark drone(ItemStack item) { return item == null ? null : droneMarks.get(item); }
+    public void clearHand(Player player, boolean offHand) { handItems.remove(player.getUniqueId() + (offHand ? ":off" : ":main")); }
+    /** The world every player here is in. */
+    public org.bukkit.World world(String name) { return "world".equals(name) ? Mocks.WORLD : null; }
+
     /** Puts a new controller in a player's hand. */
     public ItemStack giveController(Player p, boolean offHand) {
-        ItemStack c = controller("GOLDEN_AXE", Component.empty(), List.of());
+        ItemStack c = controller("GOLDEN_AXE", Component.empty(), List.of(), 48);
         handItems.put(p.getUniqueId() + (offHand ? ":off" : ":main"), c);
         return c;
     }
@@ -537,6 +575,10 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     public Runnable onDamage;
     public void sound(BlockPos pos, String sound, float volume, float pitch) { sounds.add(sound + "@" + pos); }
     public void shoot(TurretType type, Location muzzle) { effects.add("shoot " + type.id()); }
+    public void shoot(TurretType type, Location muzzle, int firingFor) { firingFors.add(firingFor); shoot(type, muzzle); }
+    public void stopped(TurretType type, Location muzzle) { effects.add("stopped " + type.id()); }
+    /** How long a gun that tells had been firing at each of its shots. */
+    public final List<Integer> firingFors = new ArrayList<>();
     public void beam(TurretType type, Location from, LivingEntity target, boolean hit) { effects.add((hit ? "hit " : "miss ") + type.id()); }
 
     // Items
@@ -767,6 +809,11 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     }
 
     public void setItem(Player p, int slot, ItemStack item) {
+        if (item == null) {
+            bagSlots.getOrDefault(p.getUniqueId(), new HashMap<>()).remove(slot);
+            inv(p).remove(slot);
+            return;
+        }
         bagSlots.computeIfAbsent(p.getUniqueId(), k -> new HashMap<>()).put(slot, item);
         inv(p).put(slot, madeItems.get(item));
     }

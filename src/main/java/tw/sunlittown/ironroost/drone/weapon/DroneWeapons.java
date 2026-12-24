@@ -3,6 +3,7 @@ package tw.sunlittown.ironroost.drone.weapon;
 import tw.sunlittown.ironroost.core.UnitKind;
 import tw.sunlittown.ironroost.weapon.WeaponBehavior;
 import tw.sunlittown.ironroost.weapon.WeaponRegistry;
+import tw.sunlittown.turrets.combat.HealBeams;
 
 import java.util.Set;
 
@@ -18,9 +19,9 @@ public final class DroneWeapons {
     }
 
     /** Call once, after the turret behaviors are registered (hitscan and healing must be there). */
-    public static void registerAll(WeaponRegistry registry) {
+    public static void registerAll(WeaponRegistry registry, HealBeams beams) {
         registry.attach(HitscanWeapon.ID_HITSCAN, UnitKind.DRONE, new HitscanWeapon());
-        registry.attach(HealingWeapon.ID, UnitKind.DRONE, new HealingWeapon());
+        registry.attach(HealingWeapon.ID, UnitKind.DRONE, new HealingWeapon(beams));
         for (DroneWeapon w : new DroneWeapon[]{new LaserWeapon(), new MortarWeapon(),
                 new HomingMissileWeapon(), new ShieldWeapon()}) {
             registry.registerBehavior(new DroneOnly(w.id()));

@@ -27,7 +27,6 @@ class ReloadTest {
         r.ammo("rifle-round", 40);
         assertTrue(r.reloadKey().handled());
         assertTrue(r.holder().reloading());
-        assertTrue(r.lastBar().contains("Reloading"), r.lastBar());
         r.ticks(64); // open 8 + load 57 - 1
         assertEquals(0, r.memory().magazine(), "the rounds go in when the load step ends");
         assertEquals(40, r.carried("rifle-round"), "and nothing is taken before");
@@ -40,7 +39,6 @@ class ReloadTest {
         r.ticks(8);
         assertFalse(r.holder().reloading());
         assertFalse(r.holder().actionOpen(r.memory().gunId()));
-        assertTrue(r.lastBar().contains("30/30"), r.lastBar());
     }
 
     @Test
@@ -72,6 +70,22 @@ class ReloadTest {
         r.ticks(80);
         assertEquals(12, r.memory().magazine());
         assertEquals(0, r.carried("rifle-round"));
+    }
+
+    @Test
+    void aReloadIsShownByTheItemsBarOnly() {
+        ReloadWorld r = new ReloadWorld(dir);
+        r.hold("rifle");
+        r.setItemMagazine(0);
+        r.ammo("rifle-round", 40);
+        r.ann.bars.clear();
+        r.reloadKey();
+        r.ticks(20);
+        r.reloadKey(); // again while it runs
+        r.ticks(100);
+        assertEquals(30, r.memory().magazine());
+        assertTrue(r.ann.bars.stream().allMatch(String::isEmpty), r.ann.bars.toString());
+        assertFalse(r.ann.bars.isEmpty(), "the line about an empty magazine is cleared");
     }
 
     @Test

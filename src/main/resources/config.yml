@@ -83,7 +83,7 @@ debug: false
 # Numbers every weapon and unit type starts from when its own files leave them out. Each layer after this one
 # can change them, in this order: weapons/ (the weapon), turrets/ or drones/ (the type), the type's group, then
 # its levels, each level starting from the one below. Keys: range, damage, cooldown-ticks, max-targets, accuracy,
-# max-ammo, health, scan-interval-ticks, wear-every-rounds. For example:
+# max-ammo, health, scan-interval-ticks. For example:
 #   unit-defaults:
 #     health: 40
 unit-defaults: {}
@@ -110,25 +110,71 @@ drones:
   hit-sound: "minecraft:block.anvil.land"
   hit-volume: 0.4
   hit-pitch: 1.6
-  # When its health reaches 0 and it is destroyed (hits or wear; putting a drone away is not destroying it)
+  # What mobs do about drones:
+  #   neutral   they strike back at a drone that shot them
+  #   hostile   monsters also go for drones they see, as they go for players (not the ones in spare-calm below)
+  #   ignore    they leave drones alone and can't hurt them
+  # Mobs with a mind of their own (piglins, hoglins, wardens, breezes) never go after a drone, but can hit it
+  mobs: neutral
+  # When its health reaches 0: it breaks down and falls to the ground, where it can be picked up and then repaired in the
+  # drone shop. Everything in it stays in it (upgrades, ammo). Whoever has it repaired owns it
   on-destroy:
     # Explosion particles and sound (no real explosion)
     effect: true
     sound: "minecraft:entity.generic.explode"
-  # The drone controller (an item marked by the plugin; /ars drone controller [player]):
-  #   shift + right click: switch between automatic and aiming by hand
-  #   left click: pick the mob or player you look at (aiming by hand; the target rules still apply)
-  #   right click: let go of the target    shift + left click: pursue the target / stop pursuing
+  # Drones on the ground: broken ones where they fell, and those that players stood there as items (right click on a block)
+  ground:
+    # Who can pick them up (right click): owner, trusted (the owner and their drone friends) or everyone. One that was
+    # thrown away or dropped at a death is anyone's
+    who-can-pick-up: trusted
+    # How many each player can stand on the ground of this server (broken and dropped ones don't count)
+    placed-per-player: 10
+    # A broken drone that nobody picked up is gone after this many hours (0 = never)
+    wreck-hours: 0
+  # Repairing a broken drone costs this share of the money it took to get it where it is: its shop price and all its
+  # upgrades, at today's prices (0.5 = half, 0 = free)
+  broken-repair-share: 0.5
+  # Drones get their health back this many times faster in their bay than out (0 = not at all in the bay)
+  stored-regen: 2
+  # The drone controller (an item marked by the plugin; the drone shop sells it, /ars drone controller [player] gives one):
+  #   right click: open the page of the drone that is out, or the list of your drones
+  #   left click on a mob or player: the drone flies to half its range from them and works on them alone (it attacks,
+  #   heals or shields them, whatever it is for)
+  #   left click on a block: the drone flies there and stays    left click into the air: it comes back
   controller:
     material: GOLDEN_AXE
-    # How far away (blocks) a target can be picked
-    reach: 32
-    # Durability each action uses (0 = none)
-    durability:
-      select: 2
-      clear: 1
-      pursue: 5
-      mode: 1
+    # How far away (blocks, 5 to 64) you can click with it. A controller keeps the reach it was made with
+    reach: 48
+    # A drone that is away comes back once it or its target is this far from its owner (blocks, at least reach)
+    max-distance: 64
+    # A target the drone gets no nearer to for this long (seconds, 1 to 60) got away: the drone gives up and flies back.
+    # On its way back it is put beside its owner if it can't catch up with them for as long
+    lose-seconds: 5
+    # A ring around the target, seen by the drone's owner only
+    mark-target: true
+    # Sounds its user hears ("" = none)
+    sounds:
+      lock:
+        sound: "minecraft:block.note_block.bit"
+        volume: 0.6
+        pitch: 1.6
+      send:
+        sound: "minecraft:block.note_block.pling"
+        volume: 0.6
+        pitch: 1.2
+      recall:
+        sound: "minecraft:block.note_block.chime"
+        volume: 0.6
+        pitch: 1.0
+      refused:
+        sound: "minecraft:block.note_block.bass"
+        volume: 0.6
+        pitch: 0.8
+    # Sold in the drone shop. Prices are written like those in the drones/ files (money: and/or items:)
+    shop:
+      enabled: true
+      cost:
+        money: 50
   # How many drones may be out at once on this server, everyone together (0 = no limit). Each player has one out at a time
   max-out: 0
   # Groups for ranks, checked in this order: a player with ironroost.arsenal.drone.group.<name> uses the first group listed here
@@ -157,7 +203,8 @@ drones:
   guard:
     # A fight is forgotten after this many seconds without a new attack between the two
     forget-seconds: 15
-  # Paying to give a damaged drone its health back (/ars drone repair, or the repair button of its menu). Off by default.
+  # Paying to give a hurt drone its health back at once (/ars drone repair, or the repair button of its menu). Off by
+  # default. (Broken drones are repaired in the shop: broken-repair-share above.)
   # Each type can change any of these with repair: in its drones/ file.
   repair:
     enabled: false
@@ -414,6 +461,8 @@ targeting:
   # Keep shooting the same target while it stays allowed and in sight, instead of picking the best one for every shot.
   # Drones always keep their target, unless someone attacks their owner; with true, not even then
   keep-target: false
+  # Only shoot what is in the air, whatever kind of creature it is (weapons/anti_air.yml switches this on for itself)
+  airborne-only: false
   # WorldGuard region ids where a group is never shot (needs WorldGuard; __global__ means everywhere).
   # For example players: [spawn, market]
   excluded-regions:
@@ -930,7 +979,8 @@ damage-numbers:
 animations:
   # Switches the animation as a whole. When off, turrets have no head
   enabled: true
-  # Ticks to turn to a target (0 = at once)
+  # Ticks to turn to a target (0 = at once). A turret only fires once its gun points at the target, so a slow turn
+  # also delays its first shot at each one
   turn-ticks: 4
   # Seconds after the last target is gone before the head turns back to where it faced when placed (towards
   # whoever placed it)
@@ -942,16 +992,35 @@ animations:
   sweep-seconds: 8
   # How far a siege turret's head tilts when firing (degrees, negative = up)
   siege-pitch: -35
-  # Empty cases that fly out of the machine-gun, rapid-fire and siege turrets and the machine-gun drone, and bullets seen
-  # flying from the machine guns. They do nothing. Only players with the resource pack see them, in a style that has them
+  # What is seen of a shot of a turret or drone. It does nothing
   shots:
+    # Fire at the muzzle (its size is muzzle-flash in weapons/*.yml). Players without the resource pack see a few of the
+    # game's own flames instead
+    muzzle-flash: true
+    # Empty cases that fly out of the machine-gun, rapid-fire and siege turrets and the machine-gun drone. Only players
+    # with the resource pack see them, in a style that has them
     # false = no empty cases
     casings: true
     # Most cases of one turret or drone in the air at once
     max-casings-per-unit: 10
-    # Of the machine guns, one shot in this many is seen as a bullet (0 = none)
-    bullet-every: 3
-    # Most cases and bullets in the air at once on the whole server; more are not shown
+    # Most cases in the air at once on the whole server; more are not shown
     max-in-air: 120
     # How near a player must be to see them (blocks)
     view-distance: 32
+
+# ---------------------------------------------------------------- Light of shots
+# The flash of a shot lights up what is around the muzzle, for turrets, drones and guns. How bright: muzzle-light in
+# weapons/*.yml, effects.shoot.light in guns/*.yml. Only what players see changes, never the world, and it works without
+# the resource pack. There is none where it is already bright. Every time a light goes on or off, the players' computers
+# redraw the land it reaches
+muzzle-light:
+  # STEADY      on all the time a machine gun or another automatic gun fires (at most 5 ticks between its shots), and a
+  #             flash with every shot of the others. It is dark as soon as the gun stops
+  # PULSE       the same, but it blinks about three times a second while an automatic gun fires
+  # EVERY_SHOT  with every shot; a machine gun then blinks up to ten times a second, which slows weak computers down
+  # NONE        no light
+  mode: STEADY
+  # How near a player must be to see it (blocks)
+  view-distance: 32
+  # Most lights at once on the whole server
+  max-at-once: 24

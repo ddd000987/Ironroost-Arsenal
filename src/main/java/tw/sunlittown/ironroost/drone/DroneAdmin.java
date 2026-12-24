@@ -8,6 +8,7 @@ import tw.sunlittown.ironroost.store.StorageService;
 import tw.sunlittown.ironroost.store.UnitRecord;
 import tw.sunlittown.ironroost.store.WriteResult;
 import tw.sunlittown.turrets.platform.Platform;
+import tw.sunlittown.ironroost.weapon.UpgradeTrack;
 
 import java.sql.SQLException;
 import java.util.List;
@@ -25,8 +26,13 @@ import java.util.function.Consumer;
  */
 final class DroneAdmin {
 
-    /** One change. {@code type} is a drone type (null for a group change); {@code value} a level or a group. */
-    record Edit(Kind kind, String type, String value) {
+    /** One change. {@code type} is a drone type (null for a group change); {@code value} a level or a group;
+     * {@code track} the one upgrade a level is for (null = all of them). */
+    record Edit(Kind kind, String type, String value, UpgradeTrack track) {
+        Edit(Kind kind, String type, String value) {
+            this(kind, type, value, null);
+        }
+
         enum Kind { UNLOCK, LOCK, SET_LEVEL, GROUP }
     }
 
@@ -87,8 +93,12 @@ final class DroneAdmin {
                 if (d == null || core.type(edit.type()) == null) {
                     yield DronesCore.Answer.no("not-unlocked", "player", p.getName(), "type", edit.type());
                 }
-                int set = core.setLevel(s, d, Integer.parseInt(edit.value()));
-                yield DronesCore.Answer.ok("admin.level-set", "player", p.getName(), "type", d.typeId(), "level", set);
+                int level = Integer.parseInt(edit.value());
+                if (edit.track() != null && !core.type(edit.type()).def().upgrades(s.group()).tracks().contains(edit.track())) {
+                    yield DronesCore.Answer.no("admin.no-upgrade", "type", d.typeId(), "what", edit.track().id());
+                }
+                int set = edit.track() == null ? core.setLevel(s, d, level) : core.setLevel(s, d, edit.track(), level);
+                yield levelSet(edit, p.getName(), set);
             }
             case GROUP -> {
                 if (s == null || !s.ready()) {
@@ -120,6 +130,9 @@ final class DroneAdmin {
                 case GROUP -> writeGroup(storage, owner, edit.value());
                 default -> writeDrone(storage, here, owner, name, edit, level);
             };
+            if (level[0] < 0) {
+                return DronesCore.Answer.no("admin.no-upgrade", "type", edit.type(), "what", edit.track().id());
+            }
             if (r == null) {
                 return DronesCore.Answer.no(edit.kind() == Edit.Kind.UNLOCK ? "already-unlocked" : "not-unlocked",
                         "player", name, "type", String.valueOf(edit.type()));
@@ -128,8 +141,7 @@ final class DroneAdmin {
                 return switch (edit.kind()) {
                     case UNLOCK -> DronesCore.Answer.ok("admin.unlocked-offline", "player", name, "type", edit.type());
                     case LOCK -> DronesCore.Answer.ok("admin.locked-offline", "player", name, "type", edit.type());
-                    case SET_LEVEL -> DronesCore.Answer.ok("admin.level-set", "player", name, "type", edit.type(),
-                            "level", level[0]);
+                    case SET_LEVEL -> levelSet(edit, name, level[0]);
                     case GROUP -> DronesCore.Answer.ok("admin.group-set", "player", name, "group", edit.value(), "effective",
                             edit.value());
                 };
@@ -137,6 +149,12 @@ final class DroneAdmin {
             // STALE: someone wrote first; read again and try once more
         }
         return DronesCore.Answer.no("admin.busy", "player", name);
+    }
+
+    private DronesCore.Answer levelSet(Edit edit, String player, int level) {
+        return edit.track() == null ? DronesCore.Answer.ok("admin.level-set", "player", player, "type", edit.type(), "level", level)
+                : DronesCore.Answer.ok("admin.upgrade-set", "player", player, "type", edit.type(), "what",
+                        core.trade().upgradeName(edit.track()), "level", level);
     }
 
     private int clampLevel(String type, int level, String group) {
@@ -159,7 +177,7 @@ final class DroneAdmin {
             }
         }
         String group = storage.units().loadProfile(owner).map(ProfileRecord::groupId).orElse("default");
-        Drone d;
+        final Drone d;
         long expected;
         if (found == null) {
             if (edit.kind() != Edit.Kind.UNLOCK) {
@@ -187,8 +205,20 @@ final class DroneAdmin {
                     d.setUnlocked(false);
                 }
                 case SET_LEVEL -> {
-                    d.setLevel(clampLevel(type, Integer.parseInt(edit.value()), group));
-                    level[0] = d.level();
+                    int to = clampLevel(type, Integer.parseInt(edit.value()), group);
+                    DroneType t = core.type(type);
+                    if (edit.track() == null || t == null) {
+                        d.setLevel(to);
+                        level[0] = d.level();
+                    } else {
+                        var up = t.def().upgrades(group);
+                        if (!up.tracks().contains(edit.track())) {
+                            level[0] = -1;
+                            return null;
+                        }
+                        DronesCore.apply(d, up, u -> u == edit.track() ? to : d.level(u));
+                        level[0] = up.clamp(edit.track(), to);
+                    }
                 }
                 default -> { }
             }

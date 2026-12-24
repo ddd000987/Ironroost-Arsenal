@@ -57,12 +57,12 @@ class G05ReviewTest {
         assertEquals(3, old.getInt("config-version"));
         assertEquals(List.of("swimming"), old.getStringList("shoot.deny-when"), "version 3: guns fire while sprinting");
         assertEquals(1.5, old.getDouble("shoot.spread.sprinting"));
-        assertEquals("iron_hoe", old.getString("item.material"));
+        assertEquals("iron_spear", old.getString("item.material"));
         assertEquals(List.of("entity.zombie.attack_iron_door 1.0 1.3"), old.getStringList("effects.shoot.sounds"));
         assertEquals(List.of("block.vault.insert_item_fail 0.6 1.6"), old.getStringList("effects.empty.sounds"));
         assertEquals(List.of("block.vault.open_shutter 0.5 1.4"), old.getStringList("effects.reload-start.sounds"),
                 "a sound the old file didn't have is added as before");
-        assertTrue(String.join(" ", old.getInlineComments("item.material")).contains("each gun its own"),
+        assertTrue(String.join(" ", old.getInlineComments("item.material")).contains("without the resource pack"),
                 "the bundled line's comment comes with it");
         assertTrue(problems.isEmpty(), problems.toString());
         assertFalse(GunFiles.upgrade("rifle.yml", old, bundled("rifle.yml"), problems), "nothing more the second time");
@@ -102,7 +102,7 @@ class G05ReviewTest {
 
         // a file already at version 2: a feather there is the owner's choice
         YamlConfiguration v2 = yaml("config-version: 2\nitem:\n  material: feather\n");
-        assertFalse(GunFiles.upgrade("rifle.yml", v2, bundled("rifle.yml"), new ArrayList<>()) && "iron_hoe".equals(v2.getString("item.material")));
+        assertFalse(GunFiles.upgrade("rifle.yml", v2, bundled("rifle.yml"), new ArrayList<>()) && "iron_spear".equals(v2.getString("item.material")));
         assertEquals("feather", v2.getString("item.material"));
 
         // the owner's own gun file only gets its version
@@ -117,10 +117,10 @@ class G05ReviewTest {
         GunWorld w = PackSoundsTest.PackWorldWith.gun(dir, "rifle.yml", resource("/guns-v1/rifle.yml"));
         GunWorld.write(dir, "shotgun.yml", resource("/guns-v1/shotgun.yml"));
         w.core.turrets().reload();
-        assertEquals("IRON_HOE", w.type("rifle").item().material());
-        assertEquals("IRON_SHOVEL", w.type("shotgun").item().material());
+        assertEquals("IRON_SPEAR", w.type("rifle").item().material());
+        assertEquals("COPPER_SPEAR", w.type("shotgun").item().material());
         assertTrue(Files.readString(dir.resolve("guns/rifle.yml")).contains("config-version: 3"), "saved");
-        assertTrue(Files.readString(dir.resolve("guns/shotgun.yml")).contains("material: iron_shovel"), "saved");
+        assertTrue(Files.readString(dir.resolve("guns/shotgun.yml")).contains("material: copper_spear"), "saved");
     }
 
     // ------------------------------------------------------------------ regeneration

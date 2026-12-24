@@ -138,40 +138,19 @@ class DroneTest {
     // ------------------------------------------------------------------ H01: wear
 
     @Test
-    void h01WearTakesOneHealthEveryTenRoundsAndDestroysOnce() {
+    void firingNeverHurtsTheDrone() {
         DroneWorld w = new DroneWorld(dir);
         Mocks.TestPlayer p = w.join("Pilot");
         Drone d = w.unlock(p);
         d.ammo().load(List.of(new tw.sunlittown.ironroost.ammo.AmmoAccount.Entry("light", 96, true)));
-        ActiveDrone a = w.summon(p);
-        PlayerDrones s = w.drones().player(p.id);
+        w.summon(p);
         Zombie z = w.zombie(6, 64, 0);
-        java.util.Map<Long, Double> healthAt = new java.util.HashMap<>();
         for (int i = 0; i < 200 && w.droneShotsAt(z) < 20; i++) {
             w.tick();
-            healthAt.put(w.droneShotsAt(z), d.health(w.drones().maxHealth(s, d)));
         }
-        assertEquals(40.0, healthAt.get(9L));
-        assertEquals(39.0, healthAt.get(10L));
-        assertEquals(39.0, healthAt.get(11L));
-        assertEquals(38.0, healthAt.get(20L));
+        assertEquals(20, w.droneShotsAt(z));
         assertEquals(96 - 20, d.ammo().total(), "every shot paid once");
-        assertSame(a, s.active());
-
-        // a drone at its last health point wears out on the next rounds: destroyed once
-        d.setDamageTaken(39);
-        d.setWear(9);
-        p.messages.clear();
-        long shots = w.droneShotsAt(z);
-        w.ticks(10);
-        assertEquals(shots + 1, w.droneShotsAt(z), "it fired once more and broke");
-        assertNull(s.active(), "it is gone");
-        assertEquals(1, p.messages.stream().filter(m -> m.contains("wore out")).count(), "told once");
-        assertFalse(d.unlocked(), "dead.unlocked: false");
-        assertEquals(0, d.ammo().total(), "dead.keep-ammo: false");
         assertEquals(0, d.damageTaken());
-        assertEquals(0, w.platform.bodies.alive().size());
-        assertEquals("locked", w.drones().summon(p.player, "machine_gun").key());
     }
 
     /** The machine gun changed to hit two targets per volley. */
@@ -233,26 +212,11 @@ class DroneTest {
         ActiveDrone a = w.summon(p);
         PlayerDrones s = w.drones().player(p.id);
         p.messages.clear();
-        w.drones().destroy(s, a, "destroyed-hit");
-        d.setUnlocked(true); // something unlocked it again in between
-        d.setLevel(2);
-        w.drones().destroy(s, a, "destroyed-wear");
-        assertEquals(1, p.messages.size(), "told once: " + p.messages);
-        assertTrue(d.unlocked(), "the second call changed nothing");
-        assertEquals(2, d.level());
-    }
-
-    @Test
-    void infiniteAmmoUsesNothingButStillWears() {
-        DroneWorld w = new DroneWorld(dir);
-        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.arsenal.drone.ammo.infinite.machine_gun");
-        Drone d = w.unlock(p);
-        w.summon(p);
-        Zombie z = w.zombie(6, 64, 0);
-        w.ticks(80);
-        assertTrue(w.droneShotsAt(z) >= 10);
-        assertEquals(0, d.ammo().total());
-        assertTrue(d.damageTaken() >= 1, "wear follows the rounds fired even when they cost nothing");
+        w.drones().destroy(s, a);
+        w.drones().destroy(s, a);
+        assertEquals(1, p.messages.stream().filter(m -> m.contains("broke down")).count(), "told once: " + p.messages);
+        assertNull(s.drone("machine_gun"), "it left the bay");
+        assertEquals(3, d.level(), "with its upgrades");
     }
 
     @Test
@@ -314,24 +278,24 @@ class DroneTest {
         Drone d = w.unlock(p);
         ActiveDrone a = w.summon(p);
         DroneBodies.Tag tag = ((FakePlatform.FakeBody) a.body()).tag;
-        assertFalse(w.drones().bodyHit(tag, p.player), "the owner's own hits don't count");
-        assertTrue(w.drones().bodyHit(tag, enemy.player));
-        assertFalse(w.drones().bodyHit(tag, enemy.player), "a melee hit and an arrow in the same tick count once");
+        assertFalse(w.drones().bodyHit(tag, p.player, 1), "the owner's own hits don't count");
+        assertTrue(w.drones().bodyHit(tag, enemy.player, 1));
+        assertFalse(w.drones().bodyHit(tag, enemy.player, 1), "a melee hit and an arrow in the same tick count once");
         w.ticks(5);
-        assertFalse(w.drones().bodyHit(tag, enemy.player), "within the 10-tick cooldown");
+        assertFalse(w.drones().bodyHit(tag, enemy.player, 1), "within the 10-tick cooldown");
         w.ticks(5);
-        assertTrue(w.drones().bodyHit(tag, enemy.player));
+        assertTrue(w.drones().bodyHit(tag, enemy.player, 1));
         assertEquals(2, d.damageTaken());
         w.ticks(10);
         w.platform.noPvpWorlds.add("world");
-        assertFalse(w.drones().bodyHit(tag, enemy.player), "where players can't fight, drones can't be shot down either");
+        assertFalse(w.drones().bodyHit(tag, enemy.player, 1), "where players can't fight, drones can't be shot down either");
         w.platform.noPvpWorlds.clear();
         DroneBodies.Tag old = new DroneBodies.Tag(tag.unitId(), tag.generation() - 1, tag.owner());
-        assertFalse(w.drones().bodyHit(old, enemy.player), "a body of an older generation is not this drone");
+        assertFalse(w.drones().bodyHit(old, enemy.player, 1), "a body of an older generation is not this drone");
     }
 
     @Test
-    void theLastHitDestroysTheDroneOnceAndItsRulesApply() {
+    void theLastHitBreaksTheDroneOnce() {
         DroneWorld w = new DroneWorld(dir);
         Mocks.TestPlayer p = w.join("Pilot");
         Mocks.TestPlayer enemy = w.join("Enemy");
@@ -342,14 +306,15 @@ class DroneTest {
         DroneBodies.Tag tag = ((FakePlatform.FakeBody) a.body()).tag;
         d.setDamageTaken(39);
         p.messages.clear();
-        assertTrue(w.drones().bodyHit(tag, enemy.player));
+        assertTrue(w.drones().bodyHit(tag, enemy.player, 1));
         w.ticks(20);
-        assertFalse(w.drones().bodyHit(tag, enemy.player), "a destroyed drone takes no more hits");
+        assertFalse(w.drones().bodyHit(tag, enemy.player, 1), "a destroyed drone takes no more hits");
         assertNull(w.drones().activeOf(p.player));
-        assertEquals(1, p.messages.stream().filter(m -> m.contains("destroyed")).count());
-        assertFalse(d.unlocked());
-        assertEquals(0, d.ammo().total());
-        assertEquals(0, w.platform.bodies.alive().size());
+        assertEquals(1, p.messages.stream().filter(m -> m.contains("broke down")).count());
+        assertNull(w.drones().player(p.id).drone("machine_gun"));
+        assertEquals(64, d.ammo().total(), "its ammo stays in it");
+        assertEquals(1, w.platform.bodies.alive().size(), "only the wreck");
+        assertEquals(LooseDrones.GENERATION, w.platform.bodies.alive().getFirst().tag.generation());
     }
 
     // ------------------------------------------------------------------ D01: two players, one leaves
@@ -446,27 +411,25 @@ class DroneTest {
         w.ticks(100);
         assertTrue(a.body().location().distance(p.location) < 4);
 
-        // pursuit: it keeps after its target without jumping, never through a wall
-        Zombie z = w.zombie(28, 64, 0);
-        w.ticks(8);
-        assertFalse(w.drones().runtimes().find(a.drone().id()).lock().targets().isEmpty());
-        w.platform.giveController(p.player, false);
-        p.sneaking = true;
-        assertEquals("controller.pursue-on", w.drones().controllerClick(p.player, false, DronesCore.Click.LEFT, true, null).key());
-        for (int i = 0; i < 40; i++) {
+        // sent after a target: it flies to half its range from it without jumping, never through a wall
+        Zombie z = w.zombie(45, 64, 0);
+        assertEquals("controller.locked", w.drones().control().lock(p.player, z).key());
+        for (int i = 0; i < 80; i++) {
             Location before = a.body().location();
             w.tick();
             assertTrue(before.distance(a.body().location()) < 1.5, "it flies, it doesn't jump");
             assertTrue(Double.isFinite(a.body().location().lengthSquared()));
         }
         assertEquals(ActiveDrone.Mode.PURSUE, a.mode());
-        w.platform.bodies.blocked = (from, to) -> true;
-        w.drones().controllerClick(p.player, false, DronesCore.Click.LEFT, true, null);
-        assertEquals("controller.pursue-on", w.drones().controllerClick(p.player, false, DronesCore.Click.LEFT, true, null).key());
-        Location stuck = a.body().location();
-        w.tick();
-        assertEquals(0, stuck.distance(a.body().location()), 1e-9, "no clear path: it waits");
-        assertNotNull(z);
+        double half = w.drones().stats(w.drones().player(p.id), a.drone()).range() / 2;
+        assertEquals(half, a.body().eye().distance(z.getLocation().add(0, 1, 0)), 1.5, "half its range away");
+        assertTrue(w.droneShotsAt(z) > 0, "and it shoots");
+        Location there = a.body().location();
+        w.ticks(20);
+        assertEquals(0, there.distance(a.body().location()), 1e-9, "it stays there");
+        assertEquals("controller.recalled", w.drones().control().recall(p.player).key());
+        w.ticks(100);
+        assertTrue(a.body().location().distance(p.location) < 4, "called back");
     }
 
     @Test
@@ -478,7 +441,9 @@ class DroneTest {
         Zombie z = Mocks.mob(Zombie.class, org.bukkit.entity.EntityType.ZOMBIE, 1, 2, 3, 20);
         for (Location next : List.of(
                 Flight.follow(here, here.clone(), true, new Flight.Leash(0, 0), Flight.Settings.DEFAULTS, new Flight.Course(), (from, to) -> true),
-                Flight.pursue(here, z, Flight.Settings.DEFAULTS, new Flight.Course(), (a, b) -> true))) {
+                Flight.pursue(here, z, 5, Flight.Settings.DEFAULTS, 0.4, new Flight.Course(), (a, b) -> true),
+                Flight.escort(here, z, Flight.Settings.DEFAULTS, 0.4, new Flight.Course(), (a, b) -> true),
+                Flight.station(here, here.clone(), Flight.Settings.DEFAULTS, 0.4, new Flight.Course(), (a, b) -> true))) {
             assertTrue(Double.isFinite(next.lengthSquared()), next.toString());
             assertSame(here.getWorld(), next.getWorld());
         }
@@ -487,57 +452,65 @@ class DroneTest {
     // ------------------------------------------------------------------ the controller
 
     @Test
-    void theControllerSwitchesModesPicksAndLetsGoWithOneActionPerClick() {
+    void aLockedDroneWorksOnItsTargetAloneUntilItIsSentElsewhere() {
+        DroneWorld w = new DroneWorld(dir);
+        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.arsenal.drone.ammo.infinite.machine_gun");
+        w.unlock(p);
+        DroneControl control = w.drones().control();
+        Zombie near = w.zombie(6, 64, 0);
+        Zombie far = w.zombie(8, 64, 0);
+        assertEquals("controller.no-drone", control.lock(p.player, far).key());
+        ActiveDrone a = w.summon(p);
+        assertEquals("controller.locked", control.lock(p.player, far).key());
+        assertSame(far, a.chosen());
+        w.ticks(40);
+        assertEquals(0, w.droneShotsAt(near), "only its target");
+        assertTrue(w.droneShotsAt(far) > 0);
+
+        // a point on the ground lets go of the target, and the drone hovers over it
+        Location point = DroneWorld.at(3, 64, 10);
+        assertEquals("controller.sent", control.send(p.player, point, new org.bukkit.util.Vector(0, 1, 0)).key());
+        assertNull(a.chosen());
+        assertEquals(ActiveDrone.Mode.PARK, a.mode());
+        w.ticks(80);
+        assertEquals(0, a.body().location().distance(point.clone().add(0, w.drones().type("machine_gun").flight().height(), 0)), 0.05);
+        assertEquals("unparked", w.drones().park(p.player).key(), "the menu's switch is the same thing");
+    }
+
+    @Test
+    void aDroneThatIsAwayComesBackWhenItsOwnerGoesTooFar() {
         DroneWorld w = new DroneWorld(dir);
         Mocks.TestPlayer p = w.join("Pilot").with("ironroost.arsenal.drone.ammo.infinite.machine_gun");
         w.unlock(p);
         ActiveDrone a = w.summon(p);
-        Zombie near = w.zombie(6, 64, 0);
-        Zombie far = w.zombie(8, 64, 0);
-        assertEquals("controller.not-held", w.drones().controllerClick(p.player, false, DronesCore.Click.RIGHT, true, null).key());
-        w.platform.giveController(p.player, false);
-        w.platform.giveController(p.player, true);
-        assertEquals("controller.other-hand", w.drones().controllerClick(p.player, true, DronesCore.Click.RIGHT, true, null).key(),
-                "the off hand does nothing while the main hand holds one too");
-        assertEquals("controller.automatic-mode", w.drones().controllerClick(p.player, false, DronesCore.Click.LEFT, false, far).key());
-        assertEquals(List.of(), w.platform.controllerWear, "nothing happened, nothing worn");
-        assertEquals("controller.manual", w.drones().controllerClick(p.player, false, DronesCore.Click.RIGHT, true, null).key());
-        assertTrue(a.manual());
-        w.ticks(10);
-        assertEquals(0, w.droneShotsAt(near) + w.droneShotsAt(far), "aimed by hand with nothing picked: it waits");
-        assertEquals("controller.selected", w.drones().controllerClick(p.player, false, DronesCore.Click.LEFT, false, far).key());
-        w.ticks(10);
-        assertEquals(0, w.droneShotsAt(near), "only the target picked by hand");
-        assertTrue(w.droneShotsAt(far) > 0);
-        // out of the weapon's reach: refused, nothing changes
-        Zombie away = w.zombie(25, 64, 0);
-        DronesCore.Answer refused = w.drones().controllerClick(p.player, false, DronesCore.Click.LEFT, false, away);
-        assertEquals("controller.refused", refused.key());
-        assertEquals("range", refused.placeholders()[1]);
-        assertEquals("controller.cleared", w.drones().controllerClick(p.player, false, DronesCore.Click.RIGHT, false, null).key());
-        long farShots = w.droneShotsAt(far);
-        w.ticks(10);
-        assertEquals(farShots, w.droneShotsAt(far), "let go: it waits again");
-        assertEquals(List.of("Pilot:main:1", "Pilot:main:2", "Pilot:main:1"), w.platform.controllerWear);
+        w.drones().park(p.player);
+        p.at(60, 64, 0);
+        w.ticks(3);
+        assertEquals(ActiveDrone.Mode.PARK, a.mode());
+        p.at(70, 64, 0);
+        w.ticks(3);
+        assertEquals(ActiveDrone.Mode.RETURN, a.mode());
+        assertTrue(a.body().location().distance(p.location) > 60, "it flies back, it isn't put there");
+        w.ticks(200);
+        assertEquals(ActiveDrone.Mode.FOLLOW, a.mode());
+        assertTrue(a.body().location().distance(p.location) < 4);
     }
 
     @Test
-    void aTargetPickedByHandThatDiesStopsTheDroneAndIsNeverSwapped() {
+    void aLockEndsWithItsTargetAndTheDroneChoosesForItselfAgain() {
         DroneWorld w = new DroneWorld(dir);
         Mocks.TestPlayer p = w.join("Pilot").with("ironroost.arsenal.drone.ammo.infinite.machine_gun");
         w.unlock(p);
-        w.summon(p);
+        ActiveDrone a = w.summon(p);
         Zombie picked = w.zombie(6, 64, 0);
         Zombie other = w.zombie(7, 64, 0);
-        w.platform.giveController(p.player, false);
-        w.drones().controllerClick(p.player, false, DronesCore.Click.RIGHT, true, null);
-        w.drones().controllerClick(p.player, false, DronesCore.Click.LEFT, false, picked);
+        w.drones().control().lock(p.player, picked);
         w.ticks(6);
         w.dead.add(picked);
-        p.messages.clear();
-        w.ticks(20);
-        assertEquals(0, w.droneShotsAt(other), "it doesn't turn to another target on its own");
-        assertTrue(p.messages.stream().anyMatch(m -> m.contains("stopped")), p.messages.toString());
+        w.ticks(40);
+        assertNull(a.chosen());
+        assertEquals(ActiveDrone.Mode.FOLLOW, a.mode());
+        assertTrue(w.droneShotsAt(other) > 0);
     }
 
     // ------------------------------------------------------------------ summoning

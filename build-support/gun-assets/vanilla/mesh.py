@@ -89,7 +89,7 @@ class Mesh:
 
     def model(self, display, rotation):
         keys = {face['texture'][1:] for p in self.parts for face in p['faces'].values()}
-        textures = {key:('ironroost:' if key.startswith('pulse/') else 'minecraft:')+'block/'+key for key in sorted(keys)}
+        textures = {key:('ironroost:' if key.startswith(('pulse/', 'wreck/')) else 'minecraft:')+'block/'+key for key in sorted(keys)}
         textures['particle'] = textures[self.parts[0]['faces']['south']['texture'][1:]]
         display['gui'] = self.gui(rotation)
         return dict(credit='Ironroost-Arsenal / Vanilla / see CREDITS.md',

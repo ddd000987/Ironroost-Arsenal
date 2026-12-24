@@ -18,6 +18,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.EulerAngle;
 import org.bukkit.util.Transformation;
+import org.bukkit.util.Vector;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -361,17 +362,125 @@ class BukkitDroneBodiesTest {
         assertEquals(64.9875, shown.eye().getY(), 1e-6);
         assertEquals(64.9875 + BukkitDroneBodies.DISPLAY_OFFSET_Y, shown.middle().getY(), 1e-6);
         assertEquals(0, shown.middle().getX(), 1e-6);
-        assertEquals(-BukkitDroneBodies.DISPLAY_FRONT, shown.front().getX(), 1e-5, "yaw 90 faces -X");
+        assertEquals(-BukkitDroneBodies.Front.PLAIN.ahead, shown.front().getX(), 1e-5, "yaw 90 faces -X");
         assertEquals(shown.middle().getY(), shown.front().getY(), 1e-5);
 
         assertNull(shown.breech(), "only the machine gun throws out cases");
-        Location breech = new BukkitDroneBodies.StandBody(stand, mockDisplay(true), true).breech();
+        for (BukkitDroneBodies.Front front : BukkitDroneBodies.Front.values()) {
+            Location muzzle = new BukkitDroneBodies.StandBody(stand, mockDisplay(true), front, null).front();
+            assertEquals(-front.ahead, muzzle.getX(), 1e-5, "its fire is at the end of its gun");
+            assertEquals(shown.middle().getY() - front.down, muzzle.getY(), 1e-5);
+            assertEquals(-1, muzzle.getDirection().getX(), 1e-5, "and points straight ahead");
+        }
+        assertEquals(BukkitDroneBodies.Front.GUN, BukkitDroneBodies.Front.of("ironroost:drone/machine_gun"));
+        assertEquals(BukkitDroneBodies.Front.PLAIN, BukkitDroneBodies.Front.of("ironroost:drone/laser"));
+        Location breech = new BukkitDroneBodies.StandBody(stand, mockDisplay(true), BukkitDroneBodies.Front.GUN, null).breech();
         assertEquals(-BukkitDroneBodies.BREECH_SIDE, breech.getZ(), 1e-5, "facing -X its right is -Z");
+        assertEquals(-BukkitDroneBodies.BREECH_AHEAD, breech.getX(), 1e-5);
+        assertEquals(shown.middle().getY() - BukkitDroneBodies.Front.GUN.down, breech.getY(), 1e-5, "beside the gun");
         assertEquals(-1, breech.getDirection().getZ(), 1e-5, "and that way they go");
 
         BukkitDroneBodies.StandBody helmet = new BukkitDroneBodies.StandBody(stand);
-        assertNull(new BukkitDroneBodies.StandBody(stand, null, true).breech());
+        assertNull(new BukkitDroneBodies.StandBody(stand, null, BukkitDroneBodies.Front.GUN, null).breech());
         assertEquals(helmet.eye(), helmet.front(), "a drone wearing its look as a helmet keeps its old start");
+    }
+
+    @Test
+    void itPointsAtATargetOnceItsHeadHasTurnedUpToIt() {
+        ArmorStand stand = mock(ArmorStand.class);
+        when(stand.isValid()).thenReturn(true);
+        when(stand.getLocation()).thenAnswer(i -> new Location(Mocks.WORLD, 0, 64, 0, 0f, 0f));
+        when(stand.getEyeLocation()).thenAnswer(i -> new Location(Mocks.WORLD, 0, 65, 0, 0f, 0f));
+        var body = new BukkitDroneBodies.StandBody(stand);
+        Location above = new Location(Mocks.WORLD, 0, 75, 10);
+        assertEquals(45, body.off(above), 0.01);
+        body.lookAt(above);
+        assertEquals(22.5, body.off(above), 0.01, "halfway after a tick");
+        body.lookAt(above);
+        body.lookAt(above);
+        assertTrue(body.off(above) < 6);
+        assertEquals(90, body.off(new Location(Mocks.WORLD, 10, 65, 0)), 6, "and still has to turn to its side");
+    }
+
+    @Test
+    void theBarrelsStayInPlaceAndTurnWhileItFires() {
+        AtomicReference<Location> current = new AtomicReference<>(new Location(Mocks.WORLD, 0, 64, 0, 0f, 0f));
+        ArmorStand stand = mock(ArmorStand.class);
+        when(stand.isValid()).thenReturn(true);
+        when(stand.getLocation()).thenAnswer(i -> current.get().clone());
+        when(stand.getEyeLocation()).thenAnswer(i -> current.get().clone().add(0, 0.9875, 0));
+        when(stand.teleport(any(Location.class))).thenAnswer(i -> {
+            current.set(((Location) i.getArgument(0)).clone());
+            return true;
+        });
+        ItemDisplay display = mockDisplay(true), rotor = mockDisplay(true);
+        when(display.teleport(any(Location.class))).thenReturn(true);
+        AtomicReference<Transformation> pose = new AtomicReference<>();
+        doAnswer(i -> {
+            pose.set(i.getArgument(0));
+            return null;
+        }).when(rotor).setTransformation(any(Transformation.class));
+        var body = new BukkitDroneBodies.StandBody(stand, display, BukkitDroneBodies.Front.GUN, rotor);
+        Location target = new Location(Mocks.WORLD, 10, 60, 0);
+        body.move(new Location(Mocks.WORLD, 1, 65, 0, -90f, 0f));
+        verify(rotor).teleport(new Location(Mocks.WORLD, 1, 65.9875, 0));
+
+        double[] turns = new double[90];
+        Vector3f before = null;
+        for (int tick = 0; tick < turns.length; tick++) {
+            if (tick >= 20 && tick < 50 && tick % 3 == 0) {
+                body.fired();
+            }
+            body.lookAt(target);
+            // the end of the barrels is where the fire is seen
+            Vector3f end = pose.get().getLeftRotation().transform(new Vector3f(0, 0, BukkitDroneBodies.Front.GUN.ahead))
+                    .add(pose.get().getTranslation());
+            Vector muzzle = body.front().toVector().subtract(body.eye().toVector());
+            assertEquals(0, muzzle.distance(new Vector(end.x, end.y, end.z)), 1e-4);
+            Vector3f side = pose.get().getLeftRotation().transform(new Vector3f(1, 0, 0));
+            turns[tick] = before == null ? 0 : Math.toDegrees(side.angle(before));
+            before = side;
+        }
+        assertEquals(0, turns[19], 0.1, "still before the first shot");
+        assertTrue(turns[25] > turns[22], "it speeds up");
+        assertEquals(BukkitDroneBodies.SPIN_SPEED, turns[45], 0.5);
+        assertTrue(turns[62] > 1 && turns[62] < turns[56], "and runs down slowly");
+        assertEquals(0, turns[89], 0.1);
+        body.remove();
+        verify(rotor).remove();
+    }
+
+    @Test
+    void theGunIsAPartOfItsOwnThatDiesWithTheDrone() {
+        World world = mock(World.class);
+        when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
+        Location spawnAt = new Location(world, 0, 64, 0, 0f, 0f);
+        ArmorStand stand = mockStand(spawnAt, spawnAt.clone().add(0, 0.9875, 0));
+        when(world.spawn(any(Location.class), eq(ArmorStand.class), ArgumentMatchers.<Consumer<? super ArmorStand>>any()))
+                .thenReturn(stand);
+        AtomicBoolean whole = new AtomicBoolean(true);
+        ItemDisplay display = mockDisplay(true), rotor = mockDisplay(true);
+        when(rotor.isValid()).thenAnswer(i -> whole.get());
+        var made = new java.util.ArrayDeque<>(java.util.List.of(display, rotor));
+        when(world.spawn(any(Location.class), eq(ItemDisplay.class), ArgumentMatchers.<Consumer<? super ItemDisplay>>any()))
+                .thenAnswer(inv -> {
+                    ItemDisplay d = made.removeFirst();
+                    inv.<Consumer<ItemDisplay>>getArgument(2).accept(d);
+                    return d;
+                });
+        ItemStack head = mock(ItemStack.class), bodyItem = mock(ItemStack.class), rotorItem = mock(ItemStack.class);
+        when(head.getType()).thenReturn(Material.PLAYER_HEAD);
+        DroneBodies.Look look = new DroneBodies.Look("", "PLAYER_HEAD", Component.text("MG Drone"), "ironroost:drone/machine_gun");
+        DroneBodies.Body body = newBodies().spawnWithHead(new DroneBodies.Tag(UUID.randomUUID(), 1L, UUID.randomUUID()),
+                spawnAt, look, head, bodyItem, rotorItem);
+        verify(display).setItemStack(same(bodyItem));
+        verify(rotor).setItemStack(same(rotorItem));
+        verify(rotor).setPersistent(false);
+        verify(rotor).setCustomNameVisible(false);
+        assertTrue(body.valid());
+        whole.set(false);
+        assertFalse(body.valid(), "a drone that lost its gun is put up again");
+        verify(display).remove();
     }
 
     @Test
@@ -452,6 +561,7 @@ class BukkitDroneBodiesTest {
         when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
         Location at = new Location(world, 0, 64, 0, 0f, 0f);
         ArmorStand stand = mockStand(at, at.clone().add(0, 0.9875, 0));
+        ArmorStand prey = mockStand(at, at.clone().add(0, 0.9875, 0));
         if (!withEquipment) {
             when(stand.getEquipment()).thenReturn(null);
         }
@@ -465,18 +575,60 @@ class BukkitDroneBodiesTest {
             verify(stand).setInvisible(true);
             verify(stand).setSmall(true);
             verify(stand).setGravity(false);
-            verify(stand).setInvulnerable(true);
+            verify(stand).setInvulnerable(false);
             verify(stand).setSilent(true);
             verify(stand).setCanPickupItems(false);
-            verify(stand).setCollidable(false);
+            verify(stand, never()).setCollidable(false); // projectiles would fly through it
             verify(stand).setDisabledSlots(org.bukkit.inventory.EquipmentSlot.HEAD, org.bukkit.inventory.EquipmentSlot.CHEST,
                     org.bukkit.inventory.EquipmentSlot.LEGS, org.bukkit.inventory.EquipmentSlot.FEET,
                     org.bukkit.inventory.EquipmentSlot.HAND, org.bukkit.inventory.EquipmentSlot.OFF_HAND);
             verify(stand, never()).setMarker(true); // it could no longer be hit
             return stand;
         });
-        assertNotNull(bodies.spawnWithHead(tag, at, look, headItem));
+        Location low = at.clone().subtract(0, BukkitDroneBodies.PREY_DOWN, 0);
+        when(world.spawn(eq(low), eq(ArmorStand.class), ArgumentMatchers.<Consumer<? super ArmorStand>>any())).thenAnswer(inv -> {
+            Consumer<ArmorStand> fn = inv.getArgument(2);
+            fn.accept(prey);
+            assertEquals(tag, bodies.tagOf(prey), "marked");
+            verify(prey).setVisibleByDefault(false);
+            verify(prey).setPersistent(false);
+            verify(prey, never()).setInvisible(true); // the server lets no mob keep an invisible target
+            verify(prey, never()).setInvulnerable(true);
+            verify(prey, never()).setCollidable(false);
+            return prey;
+        });
+        DroneBodies.Body body = bodies.spawnWithHead(tag, at, look, headItem);
+        assertNotNull(body);
+        assertEquals(prey, body.entity());
+        body.move(at);
+        verify(prey).teleport(low);
+        body.remove();
+        verify(prey).remove();
+        verify(stand).remove();
         return stand;
+    }
+
+    /** The server's own ray: one that starts on a block hits it a thousandth of its length further on. */
+    @Test
+    void theGroundIsFoundWhereItIsHoweverDeepTheWorldGoesOn() {
+        World world = mock(World.class);
+        when(world.getMinHeight()).thenReturn(-64);
+        org.bukkit.block.Block air = mock(org.bukkit.block.Block.class);
+        when(air.getType()).thenReturn(Material.AIR);
+        when(world.getBlockAt(any(Location.class))).thenReturn(air);
+        when(world.rayTraceBlocks(any(Location.class), any(), org.mockito.ArgumentMatchers.anyDouble(), any(), org.mockito.ArgumentMatchers.anyBoolean())).thenAnswer(inv -> {
+            Location at = inv.getArgument(0);
+            double length = inv.getArgument(2);
+            if (at.getY() - length > 311) {
+                return null;
+            }
+            double y = Math.min(311, at.getY() - length * 0.001);
+            return new org.bukkit.util.RayTraceResult(new org.bukkit.util.Vector(at.getX(), y, at.getZ()));
+        });
+        BukkitDroneBodies bodies = newBodies();
+        for (double from : new double[] {311, 311.1, 313, 319, 340}) {
+            assertEquals(311, bodies.floor(new Location(world, 0.5, from, 0.5)).getY(), 0.005, "from " + from);
+        }
     }
 
     @Test

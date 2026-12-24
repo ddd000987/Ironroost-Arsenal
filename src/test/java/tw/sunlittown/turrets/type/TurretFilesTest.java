@@ -32,8 +32,7 @@ class TurretFilesTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"siege.yml,DISPENSER,0.5,1.4", "healing.yml,GOLDEN_APPLE,0.45,1.2",
-            "slowness.yml,BLUE_ICE,0.45,1.2"})
+    @CsvSource({"siege.yml,DISPENSER,0.5,1.4", "healing.yml,GOLDEN_APPLE,0.45,1.2"})
     void anUntouchedFileGetsTheLargeLookOnce(String name, String item, String scale, String muzzle) throws Exception {
         YamlConfiguration y = old(item, "1.3", scale, muzzle);
         assertTrue(TurretFiles.upgrade(name, y, bundled(name), new ArrayList<>()));

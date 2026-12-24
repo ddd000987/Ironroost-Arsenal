@@ -8,11 +8,17 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | --- | --- |
 | `assets/ironroost/font/menu.json` | menus.py / original pixel art |
 | `assets/ironroost/items/drone/faf_missile.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
+| `assets/ironroost/items/drone/faf_missile_broken.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/drone/healing.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
+| `assets/ironroost/items/drone/healing_broken.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/drone/laser.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
+| `assets/ironroost/items/drone/laser_broken.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/drone/machine_gun.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
+| `assets/ironroost/items/drone/machine_gun_broken.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/drone/mortar.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
+| `assets/ironroost/items/drone/mortar_broken.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/drone/shield_generator.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
+| `assets/ironroost/items/drone/shield_generator_broken.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/gear/ammo/ammo-bag.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/gear/ammo/ammo-crate.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/gear/ammo/energy-cell.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
@@ -24,19 +30,28 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost/items/gear/ammo/rocket.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/gear/ammo/shotgun-shell.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/gear/controller.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
+| `assets/ironroost/items/gear/turret/anti_air.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
+| `assets/ironroost/items/gear/turret/freeze.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/gear/turret/healing.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/gear/turret/machine_gun.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/gear/turret/rapid.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/gear/turret/siege.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
-| `assets/ironroost/items/gear/turret/slowness.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/lang/en_us.json` | vanilla/lore.txt / original names and lore, menus.py / background glyphs |
 | `assets/ironroost/lang/zh_tw.json` | vanilla/lore.txt / original names and lore, menus.py / background glyphs |
 | `assets/ironroost/models/item/drone/faf_missile.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost/models/item/drone/faf_missile_broken.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/drone/healing.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost/models/item/drone/healing_broken.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/drone/laser.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost/models/item/drone/laser_broken.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/drone/machine_gun.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost/models/item/drone/machine_gun_body.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost/models/item/drone/machine_gun_broken.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost/models/item/drone/machine_gun_rotor.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/drone/mortar.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost/models/item/drone/mortar_broken.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/drone/shield_generator.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost/models/item/drone/shield_generator_broken.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/gun/airstrike.json` | vanilla/weapons.py / original block model, shared poses |
 | `assets/ironroost/models/item/gun/cluster-grenade.json` | vanilla/weapons.py / original block model, shared poses |
 | `assets/ironroost/models/item/gun/flashbang.json` | vanilla/weapons.py / original block model, shared poses |
@@ -97,11 +112,32 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost/models/item/gun/sniper_sprint.json` | vanilla/generate.py / Vanilla parent and sights, shared hand poses |
 | `assets/ironroost/models/item/gun/stim.json` | vanilla/weapons.py / original block model, shared poses |
 | `assets/ironroost/models/item/projectile/airstrike.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost/models/item/projectile/barrier_1.json` | barrier.py / original block model |
+| `assets/ironroost/models/item/projectile/barrier_2.json` | barrier.py / original block model |
+| `assets/ironroost/models/item/projectile/barrier_3.json` | barrier.py / original block model |
+| `assets/ironroost/models/item/projectile/flash_1.json` | flash.py / original block model |
+| `assets/ironroost/models/item/projectile/flash_2.json` | flash.py / original block model |
+| `assets/ironroost/models/item/projectile/flash_3.json` | flash.py / original block model |
+| `assets/ironroost/models/item/projectile/flash_4.json` | flash.py / original block model |
+| `assets/ironroost/models/item/projectile/flash_5.json` | flash.py / original block model |
+| `assets/ironroost/models/item/projectile/flash_6.json` | flash.py / original block model |
 | `assets/ironroost/models/item/projectile/missile.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/projectile/mortar.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/projectile/rapid.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/projectile/rocket.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/projectile/siege.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost/models/item/turret/anti_air.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost/models/item/turret/anti_air_base.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost/models/item/turret/anti_air_missile_1.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost/models/item/turret/anti_air_missile_2.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost/models/item/turret/anti_air_missile_3.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost/models/item/turret/anti_air_missile_4.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost/models/item/turret/anti_air_radar.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost/models/item/turret/anti_air_rotor.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost/models/item/turret/anti_air_shell.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost/models/item/turret/freeze.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost/models/item/turret/freeze_base.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost/models/item/turret/freeze_shell.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/turret/healing.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/turret/healing_base.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/turret/healing_shell.json` | vanilla/units.py / original block model, shared poses |
@@ -117,9 +153,6 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost/models/item/turret/siege.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/turret/siege_base.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/turret/siege_shell.json` | vanilla/units.py / original block model, shared poses |
-| `assets/ironroost/models/item/turret/slowness.json` | vanilla/units.py / original block model, shared poses |
-| `assets/ironroost/models/item/turret/slowness_base.json` | vanilla/units.py / original block model, shared poses |
-| `assets/ironroost/models/item/turret/slowness_shell.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/sounds.json` | vanilla/events.py / references to client events |
 | `assets/ironroost/textures/block/pulse/arcane.png` | pulse.py / animated crystal facets |
 | `assets/ironroost/textures/block/pulse/arcane.png.mcmeta` | pulse.py / animated crystal facets |
@@ -131,6 +164,30 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost/textures/block/pulse/heart.png.mcmeta` | pulse.py / animated crystal facets |
 | `assets/ironroost/textures/block/pulse/sun.png` | pulse.py / animated crystal facets |
 | `assets/ironroost/textures/block/pulse/sun.png.mcmeta` | pulse.py / animated crystal facets |
+| `assets/ironroost/textures/block/wreck/amethyst_block.png` | vanilla/generate.py / original pixel art |
+| `assets/ironroost/textures/block/wreck/anvil.png` | vanilla/generate.py / original pixel art |
+| `assets/ironroost/textures/block/wreck/arcane.png` | vanilla/generate.py / original pixel art |
+| `assets/ironroost/textures/block/wreck/black_concrete.png` | vanilla/generate.py / original pixel art |
+| `assets/ironroost/textures/block/wreck/copper_block.png` | vanilla/generate.py / original pixel art |
+| `assets/ironroost/textures/block/wreck/dark_prismarine.png` | vanilla/generate.py / original pixel art |
+| `assets/ironroost/textures/block/wreck/deepslate_tiles.png` | vanilla/generate.py / original pixel art |
+| `assets/ironroost/textures/block/wreck/ember.png` | vanilla/generate.py / original pixel art |
+| `assets/ironroost/textures/block/wreck/emerald_block.png` | vanilla/generate.py / original pixel art |
+| `assets/ironroost/textures/block/wreck/frost.png` | vanilla/generate.py / original pixel art |
+| `assets/ironroost/textures/block/wreck/gold_block.png` | vanilla/generate.py / original pixel art |
+| `assets/ironroost/textures/block/wreck/heart.png` | vanilla/generate.py / original pixel art |
+| `assets/ironroost/textures/block/wreck/iron_block.png` | vanilla/generate.py / original pixel art |
+| `assets/ironroost/textures/block/wreck/polished_blackstone.png` | vanilla/generate.py / original pixel art |
+| `assets/ironroost/textures/block/wreck/prismarine_bricks.png` | vanilla/generate.py / original pixel art |
+| `assets/ironroost/textures/block/wreck/redstone_block.png` | vanilla/generate.py / original pixel art |
+| `assets/ironroost/textures/block/wreck/scratch.png` | vanilla/generate.py / original pixel art |
+| `assets/ironroost/textures/block/wreck/sea_lantern.png` | vanilla/generate.py / original pixel art |
+| `assets/ironroost/textures/block/wreck/shroomlight.png` | vanilla/generate.py / original pixel art |
+| `assets/ironroost/textures/block/wreck/snow.png` | vanilla/generate.py / original pixel art |
+| `assets/ironroost/textures/block/wreck/sun.png` | vanilla/generate.py / original pixel art |
+| `assets/ironroost/textures/block/wreck/warped_planks.png` | vanilla/generate.py / original pixel art |
+| `assets/ironroost/textures/block/wreck/weathered_copper.png` | vanilla/generate.py / original pixel art |
+| `assets/ironroost/textures/block/wreck/white_wool.png` | vanilla/generate.py / original pixel art |
 | `assets/ironroost/textures/gui/menu/list.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/gui/menu/panel.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/gui/menu/small.png` | menus.py / original pixel art |
@@ -151,6 +208,12 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost/textures/item/menu/deposit.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/drones.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/drones_on.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/durability.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/durability_on.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/fire_rate.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/fire_rate_on.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/flight_speed.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/flight_speed_on.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/friends.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/gauge_0.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/gauge_1.png` | menus.py / original pixel art |
@@ -182,19 +245,33 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost/textures/item/menu/partly.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/peace.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/peace_on.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/pets.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/pets_on.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/players.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/players_on.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/power.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/power_on.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/prev.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/priority.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/prune.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/range.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/range_on.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/rebuild.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/reload.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/remove.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/repair.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/repair_bench.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/repair_denied.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/repairs.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/self.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/self_on.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/settings.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/shop.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/take_out.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/town.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/town_on.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/trust.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/trust_on.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/turrets.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/turrets_on.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/unlock.png` | menus.py / original pixel art |
@@ -202,6 +279,24 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost/textures/item/menu/upgrade_denied.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/upgrade_max.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/withdraw.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/barrier_1.png` | barrier.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/barrier_2.png` | barrier.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/barrier_3.png` | barrier.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_1.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_1_star.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_2.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_2_side.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_2_star.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_3.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_3_star.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_4.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_4_star.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_5.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_5_side.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_5_star.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_6.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_6_side.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/flash_6_star.png` | flash.py / original pixel art |
 | `assets/ironroost_gear/models/item/ammo/ammo-bag.json` | vanilla/gear.py / original block model, shared poses |
 | `assets/ironroost_gear/models/item/ammo/ammo-crate.json` | vanilla/gear.py / original block model, shared poses |
 | `assets/ironroost_gear/models/item/ammo/energy-cell.json` | vanilla/gear.py / original block model, shared poses |
@@ -213,16 +308,16 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost_gear/models/item/ammo/rocket.json` | vanilla/gear.py / original block model, shared poses |
 | `assets/ironroost_gear/models/item/ammo/shotgun-shell.json` | vanilla/gear.py / original block model, shared poses |
 | `assets/ironroost_gear/models/item/controller.json` | vanilla/gear.py / original block model, shared poses |
+| `assets/ironroost_gear/models/item/turret/anti_air.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost_gear/models/item/turret/freeze.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost_gear/models/item/turret/healing.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost_gear/models/item/turret/machine_gun.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost_gear/models/item/turret/rapid.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost_gear/models/item/turret/siege.json` | vanilla/units.py / original block model, shared poses |
-| `assets/ironroost_gear/models/item/turret/slowness.json` | vanilla/units.py / original block model, shared poses |
 | `assets/minecraft/items/air.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/minecraft/items/blue_ice.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/minecraft/items/crossbow.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/minecraft/items/dispenser.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
-| `assets/minecraft/items/fire_charge.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/minecraft/items/golden_apple.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/minecraft/items/lightning_rod.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/minecraft/items/player_head.json` | Ironroost-Arsenal / shared selectors and original fallbacks |

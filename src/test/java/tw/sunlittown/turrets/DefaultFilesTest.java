@@ -60,7 +60,7 @@ class DefaultFilesTest {
         assertTrue(burst.defaults().targets(TargetCategory.MONSTERS));
         assertFalse(burst.defaults().targets(TargetCategory.PLAYERS));
         assertEquals(Priority.CLOSEST, burst.defaults().priority());
-        assertEquals(6, t.platform.repeating.size(), "head recoil, ticker, autosave, the floating text, the once-a-second upkeep and the storage tick run");
+        assertEquals(8, t.platform.repeating.size(), "head recoil, ticker, healing beams, anti-air, autosave, the floating text, the once-a-second upkeep and the storage tick run");
         assertEquals(1, t.platform.repeatPeriods.getFirst(), "the turret loop runs every tick on the plugin's clock");
     }
 
@@ -120,7 +120,8 @@ class DefaultFilesTest {
                 // the shop's four pages share the texts of their tabs
                 String base = id.startsWith("tab-") ? "menu.shop-tabs." + id.substring(4) : "menu." + page + "." + id;
                 // the shop button changed meaning, so its text has a new key
-                String own = base.equals("menu.home.shop") ? ".all" : base.equals("menu.drone.attack-mode") ? ".alert" : ".on";
+                String own = base.equals("menu.home.shop") ? ".all" : base.equals("menu.drone.attack-mode") ? ".alert"
+                        : base.equals("menu.drone.protect-first") ? ".owner" : ".on";
                 if (!zh.contains(base + ".name") && !zh.contains(base + own + ".name") && !zh.contains("menu.nav." + id + ".name")) {
                     missing.add(base);
                 }

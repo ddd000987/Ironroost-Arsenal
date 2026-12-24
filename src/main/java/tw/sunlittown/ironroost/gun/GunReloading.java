@@ -72,9 +72,6 @@ public final class GunReloading {
     public Start start(Player p, GunHolder h, GunType type, GunStack stack, long now) {
         ReloadSpec r = type.reload();
         if (h.job() != null) {
-            if (h.job().kind() == ReloadJob.Kind.RELOAD) {
-                bar(p, "gun.reload.busy");
-            }
             return Start.BUSY;
         }
         int room = r.magazine() - stack.magazine();
@@ -125,7 +122,9 @@ public final class GunReloading {
         core.scoping().zoomOut(p, h); // a reload ends the zoom (WeaponMechanics' ReloadHandler; G04)
         h.setReloading(true, now + estimate(r, room));
         play(p, type, "reload-start", effects(type).start());
-        bar(p, "gun.reload.started", "gun", core.name(type));
+        if (stack.magazine() == 0) {
+            p.sendActionBar(Component.empty()); // "it is empty" goes away; the item's bar shows the rest
+        }
         begin(p, h, type, job, now);
         return Start.STARTED;
     }
@@ -269,8 +268,6 @@ public final class GunReloading {
             GunStack s = h.current();
             if (job.loaded() > 0 && s != null) {
                 play(p, type, "reload-finish", effects(type).finish());
-                bar(p, "gun.reload.done", "gun", core.name(type), "rounds", s.magazine(), "magazine",
-                        type.reload().magazine());
             }
         }
     }
@@ -458,7 +455,6 @@ public final class GunReloading {
         GunType type = use.type();
         ReloadSpec r = type.reload();
         if (h.job() != null) {
-            bar(p, "gun.reload.busy");
             return;
         }
         if (!r.needsAmmo() || r.ammo().size() < 2) {

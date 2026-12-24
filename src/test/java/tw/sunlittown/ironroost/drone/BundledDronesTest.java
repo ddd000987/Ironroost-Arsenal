@@ -8,6 +8,7 @@ import org.junit.jupiter.api.io.TempDir;
 import tw.sunlittown.ironroost.core.UnitKind;
 import tw.sunlittown.ironroost.weapon.ResolvedStats;
 import tw.sunlittown.ironroost.weapon.StatValues;
+import tw.sunlittown.ironroost.weapon.UpgradeTrack;
 import tw.sunlittown.turrets.testkit.TestDrones;
 
 import java.io.InputStream;
@@ -69,13 +70,24 @@ class BundledDronesTest {
         }
         assertNotNull(w.core.turrets().types().get("machine_gun"), "the turret with the same weapon loads too");
         assertTrue(yaml("weapons/machine_gun.yml").getBoolean("ignore-hurt-cooldown"));
+        // the drone's smaller guns: its own fire and light, the rest of the effects from the weapon
+        var turret = w.core.turrets().types().get("machine_gun").effects();
+        var drone = w.drones().type("machine_gun").effects();
+        assertTrue(drone.flash() > 0 && drone.flash() < turret.flash());
+        assertTrue(drone.light() > 0 && drone.light() < turret.light());
+        assertEquals(turret.shootSound(), drone.shootSound());
+        assertEquals(turret.particle(), drone.particle());
     }
 
-    /** The lowest, average and highest of what one action does: damage, health given back or the share of a hit. */
+    /** The lowest, average and highest of what one action does: damage, health given back or a shield. */
     private static double[] effect(ResolvedStats s) {
         StatValues v = s.values();
         if (v.extra().containsKey("heal")) {
             return new double[] {v.extra("heal", 0), v.extra("heal", 0), v.extra("heal", 0)};
+        }
+        if (v.extra().containsKey("shield-seconds")) {
+            double shield = v.extra("shield-seconds", 0) * v.extra("absorption-level", 0);
+            return new double[] {shield, shield, shield};
         }
         double average = v.damage() + v.bonusRollChance() * (v.damageMax() - v.damage()) / 2;
         return new double[] {v.damage(), average, v.damageMax()};
@@ -89,7 +101,7 @@ class BundledDronesTest {
             for (int level = 1; level <= levels; level++) {
                 ResolvedStats now = w.core.catalog().stats(UnitKind.DRONE, id, "default", level);
                 String what = id + " level " + level;
-                assertTrue(effect(now)[0] > 0 && now.health(0) > 0 && now.maxAmmo(0) > 0 && now.wearEveryRounds() > 0, what);
+                assertTrue(effect(now)[0] > 0 && now.health(0) > 0 && now.maxAmmo(0) > 0, what);
                 if (level == 1) {
                     continue;
                 }
@@ -105,8 +117,7 @@ class BundledDronesTest {
                 assertTrue(now.values().maxTargets() >= before.values().maxTargets(), what);
                 assertTrue(now.health(0) >= before.health(0), what);
                 assertTrue(now.maxAmmo(0) >= before.maxAmmo(0), what);
-                assertTrue(now.wearEveryRounds() >= before.wearEveryRounds(), what);
-                for (String key : List.of("splash-radius", "push", "regen-amount")) {
+                for (String key : List.of("splash-radius", "push", "regen-amount", "shield-radius")) {
                     assertTrue(now.values().extra(key, 0) >= before.values().extra(key, 0), what + " " + key);
                 }
             }
@@ -118,21 +129,47 @@ class BundledDronesTest {
         for (String id : TestDrones.IDS) {
             YamlConfiguration y = yaml("drones/" + id + ".yml");
             assertTrue(y.getBoolean("shop.enabled"), id);
-            double last = y.getDouble("shop.cost.money");
-            assertTrue(last > 0, id);
-            ConfigurationSection levels = y.getConfigurationSection("groups.default.levels");
-            for (int level = 2; level <= levels.getKeys(false).size(); level++) {
-                double price = levels.getDouble(level + ".cost.money");
-                assertTrue(price > last, id + " level " + level + ": " + price);
-                last = price;
+            assertTrue(y.getDouble("shop.cost.money") > 0, id);
+            ConfigurationSection upgrades = y.getConfigurationSection("groups.default.upgrades");
+            assertEquals(UpgradeTrack.ids(), List.copyOf(upgrades.getKeys(false)), id);
+            for (String track : upgrades.getKeys(false)) {
+                double last = 0;
+                for (int level = 2; level <= 3; level++) {
+                    double price = upgrades.getDouble(track + "." + level + ".cost.money");
+                    assertTrue(price > last, id + " " + track + " " + level + ": " + price);
+                    last = price;
+                }
             }
         }
     }
 
+    /** No upgrade is bought for nothing: each step changes a number, and only the ones of that upgrade. */
     @Test
-    void theShieldNeverTakesAWholeHit() {
+    void everyStepOfEveryUpgradeDoesSomething() {
+        for (String id : TestDrones.IDS) {
+            for (UpgradeTrack track : UpgradeTrack.values()) {
+                if (track == UpgradeTrack.LEVEL) {
+                    continue;
+                }
+                for (int level = 2; level <= 3; level++) {
+                    int to = level;
+                    StatValues before = w.core.catalog().stats(UnitKind.DRONE, id, "default", t -> t == track ? to - 1 : 1).values();
+                    StatValues now = w.core.catalog().stats(UnitKind.DRONE, id, "default", t -> t == track ? to : 1).values();
+                    assertNotEquals(before, now, id + " " + track + " " + level);
+                    assertEquals(track == UpgradeTrack.FIRE_RATE, before.cooldownTicks() != now.cooldownTicks(), id + " " + track);
+                    assertEquals(track == UpgradeTrack.RANGE, before.range() != now.range(), id + " " + track);
+                }
+            }
+            assertEquals(w.core.catalog().stats(UnitKind.DRONE, id, "default", 3).values(),
+                    w.core.catalog().stats(UnitKind.DRONE, id, "default", t -> 3).values(), id);
+        }
+    }
+
+    @Test
+    void aShieldIsOverBeforeTheNextOne() {
         for (int level = 1; level <= w.drones().type("shield_generator").def().maxLevel("default"); level++) {
-            assertTrue(effect(w.core.catalog().stats(UnitKind.DRONE, "shield_generator", "default", level))[2] < 1);
+            ResolvedStats s = w.core.catalog().stats(UnitKind.DRONE, "shield_generator", "default", level);
+            assertTrue(s.values().extra("shield-seconds", 0) * 20 < s.cooldownTicks(), "level " + level);
         }
     }
 }

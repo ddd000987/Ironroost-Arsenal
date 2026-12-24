@@ -27,6 +27,8 @@ import org.bukkit.util.Vector;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import tw.sunlittown.ironroost.drone.DroneBodies;
+import tw.sunlittown.ironroost.drone.Flight;
+import tw.sunlittown.ironroost.target.Gunsight;
 
 import java.net.URI;
 import java.util.List;
@@ -71,15 +73,55 @@ public final class BukkitDroneBodies implements DroneBodies {
     static final float DISPLAY_SCALE = 0.89f;
     /** From the stand's eyes down to the middle of the helmet it would wear, in blocks. */
     static final float DISPLAY_OFFSET_Y = -0.327f;
-    /** From the middle of the display to where its shots are seen to start, in blocks. */
-    static final float DISPLAY_FRONT = 0.35f;
     /**
-     * The drone whose gun throws out empty cases, and where: to the right of and above the middle of the display, in blocks.
-     * Inside its body, so that none is seen resting where it appears.
+     * Where the shots of a drone are seen to start: this far in front of and below the middle of its display, in blocks.
+     * The ends of the guns of the modern style's models (build-support/gun-assets/editions.py).
+     */
+    enum Front {
+        /** Beams and whatever else has no fire at the muzzle. */
+        PLAIN(0.35f, 0f),
+        /** The end of the turning barrels; their middle is as low in every style. */
+        GUN(0.275f, 0.109375f),
+        MISSILE(0.23f, 0.04f),
+        MORTAR(0.16f, 0.15f);
+
+        final float ahead;
+        final float down;
+
+        Front(float ahead, float down) {
+            this.ahead = ahead;
+            this.down = down;
+        }
+
+        static Front of(String customModelData) {
+            return switch (customModelData.trim()) {
+                case MACHINE_GUN -> GUN;
+                case "ironroost:drone/faf_missile" -> MISSILE;
+                case "ironroost:drone/mortar" -> MORTAR;
+                default -> PLAIN;
+            };
+        }
+    }
+
+    /**
+     * The drone whose gun throws out empty cases, and where: to the right of the middle of its gun and in front of the middle of the display,
+     * in blocks. Inside the gun, so that none is seen resting where it appears.
      */
     private static final String MACHINE_GUN = "ironroost:drone/machine_gun";
-    static final float BREECH_SIDE = 0.02f;
-    static final float BREECH_UP = 0.01f;
+    /** In the world that drone is shown in two parts, the body and the barrels that turn; as an item it is one model. */
+    static final String GUN_BODY = MACHINE_GUN + "_body";
+    static final String GUN_ROTOR = MACHINE_GUN + "_rotor";
+    /** How fast the barrels turn while it fires, how fast they get there, and how they run down (degrees a tick). */
+    static final double SPIN_SPEED = 48;
+    static final double SPIN_UP = 6;
+    static final double SPIN_KEEP = 0.9;
+    static final double SPIN_STOP = 1.5;
+    /** Ticks after a shot in which it still counts as firing. */
+    static final int SPIN_FIRING_TICKS = 6;
+    static final float BREECH_SIDE = 0.015f;
+    static final float BREECH_AHEAD = 0.105f;
+    /** How far below the drone's stand the taller one for mobs is, so that arrows arrive about where the drone is seen. */
+    static final double PREY_DOWN = 0.5;
     static final int DISPLAY_TELEPORT_DURATION = 1;
     static final int DISPLAY_INTERPOLATION_DURATION = 1;
 
@@ -105,26 +147,53 @@ public final class BukkitDroneBodies implements DroneBodies {
         if (w == null || !w.isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4)) {
             return null;
         }
-        return spawnWithHead(tag, at, look, head(look));
+        ItemStack head = head(look);
+        if (!usesItemDisplay(look, head) || !MACHINE_GUN.equals(look.customModelData().trim())) {
+            return spawnWithHead(tag, at, look, head);
+        }
+        return spawnWithHead(tag, at, look, head,
+                head(new Look(look.headTexture(), look.material(), look.name(), GUN_BODY)), rotor());
+    }
+
+    /** The turning barrels: an item that looks like nothing without the resource pack. */
+    private static ItemStack rotor() {
+        ItemStack item = ItemStack.of(Material.matchMaterial(BukkitVisuals.BASE_ITEM));
+        item.editMeta(meta -> {
+            meta.setItemModel(NamespacedKey.fromString(BukkitVisuals.NO_LOOK));
+            CustomModelDataComponent cmd = meta.getCustomModelDataComponent();
+            cmd.setStrings(List.of(GUN_ROTOR));
+            meta.setCustomModelDataComponent(cmd);
+        });
+        return item;
     }
 
     Body spawnWithHead(Tag tag, Location at, Look look, ItemStack headItem) {
+        return spawnWithHead(tag, at, look, headItem, headItem, null);
+    }
+
+    /**
+     * {@code bodyItem}: what its display shows, where {@code headItem} is what the stand wears without one.
+     * {@code rotorItem}: the part of it that turns, or null.
+     */
+    Body spawnWithHead(Tag tag, Location at, Look look, ItemStack headItem, ItemStack bodyItem, ItemStack rotorItem) {
         World w = at.getWorld();
         if (w == null || !w.isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4)) {
             return null;
         }
         boolean useDisplay = usesItemDisplay(look, headItem);
-        ArmorStand stand = spawnStand(w, at, tag, useDisplay ? null : look.name(), useDisplay ? null : headItem);
+        ArmorStand stand = spawnStand(w, at, tag, useDisplay ? null : look.name(), useDisplay ? null : headItem, false);
+        ArmorStand prey = spawnPrey(w, at, tag);
         if (!useDisplay) {
-            return new StandBody(stand);
+            return new StandBody(stand).withPrey(prey);
         }
-        ItemDisplay display = spawnDisplay(w, stand, at, tag, look.name(), headItem);
+        ItemDisplay display = spawnDisplay(w, stand, at, tag, look.name(), bodyItem, false);
         if (display == null) {
             showName(stand, look.name());
             equipHelmet(stand, headItem);
-            return new StandBody(stand);
+            return new StandBody(stand).withPrey(prey);
         }
-        return new StandBody(stand, display, MACHINE_GUN.equals(look.customModelData().trim()));
+        ItemDisplay rotor = rotorItem == null ? null : spawnDisplay(w, stand, at, tag, null, rotorItem, true);
+        return new StandBody(stand, display, Front.of(look.customModelData()), rotor).withPrey(prey);
     }
 
     /**
@@ -132,7 +201,7 @@ public final class BukkitDroneBodies implements DroneBodies {
      * and wearing {@code headItem} when they aren't null. All of it is set before the stand is in the world, so nobody
      * ever sees, saves or touches a plain one. It isn't a marker: players must be able to hit it.
      */
-    private ArmorStand spawnStand(World world, Location at, Tag tag, Component name, ItemStack headItem) {
+    private ArmorStand spawnStand(World world, Location at, Tag tag, Component name, ItemStack headItem, boolean lies) {
         return world.spawn(at, ArmorStand.class, stand -> {
             mark(stand, tag);
             stand.setPersistent(false);
@@ -142,8 +211,9 @@ public final class BukkitDroneBodies implements DroneBodies {
             stand.setArms(false);
             stand.setGravity(false);
             stand.setCanMove(false); // no pistons or water either; teleports still work
-            stand.setCollidable(false);
-            stand.setInvulnerable(true);
+            // left collidable: nothing pushes a stand anyway, and the server lets no projectile hit one that isn't
+            stand.setInvulnerable(lies); // so that hits come with their damage; every damage event is cancelled
+            stand.setVisualFire(net.kyori.adventure.util.TriState.FALSE); // nothing burns, whatever it flies through
             stand.setSilent(true);
             stand.setCanPickupItems(false);
             stand.setDisabledSlots(LOCKED_SLOTS);
@@ -154,14 +224,36 @@ public final class BukkitDroneBodies implements DroneBodies {
         });
     }
 
+    /**
+     * What mobs go for. The server drops any target that is invisible, as the drone's own stand is, so this one, in the
+     * same place, isn't; players are never sent it and so neither see nor hit it. It is as tall as a player: skeletons aim
+     * high, and over a small stand every arrow flies past.
+     */
+    private ArmorStand spawnPrey(World world, Location at, Tag tag) {
+        return world.spawn(at.clone().subtract(0, PREY_DOWN, 0), ArmorStand.class, prey -> {
+            mark(prey, tag);
+            prey.setVisibleByDefault(false);
+            prey.setPersistent(false);
+            prey.setGravity(false);
+            prey.setCanMove(false);
+            prey.setVisualFire(net.kyori.adventure.util.TriState.FALSE);
+            prey.setSilent(true);
+            prey.setCanPickupItems(false);
+            prey.setDisabledSlots(LOCKED_SLOTS);
+        });
+    }
+
     private static void showName(Entity entity, Component name) {
         entity.customName(name);
         entity.setCustomNameVisible(name != null);
     }
 
-    /** The head, with the name over it: a display is as high as the stand's eyes, so the name is where the stand's was. */
+    /**
+     * The head, with the name over it: a display is as high as the stand's eyes, so the name is where the stand's was.
+     * {@code rotor}: it is the part that turns.
+     */
     private ItemDisplay spawnDisplay(World world, ArmorStand stand, Location fallbackAt, Tag tag, Component name,
-                                     ItemStack headItem) {
+                                     ItemStack headItem, boolean rotor) {
         Location displayAt = displayLocation(stand);
         if (displayAt == null || displayAt.getWorld() == null) {
             return null;
@@ -178,7 +270,8 @@ public final class BukkitDroneBodies implements DroneBodies {
                 d.setTeleportDuration(DISPLAY_TELEPORT_DURATION);
                 d.setInterpolationDelay(0);
                 d.setInterpolationDuration(DISPLAY_INTERPOLATION_DURATION);
-                d.setTransformation(StandBody.displayTransformation(initialYaw, 0.0, 0.0));
+                d.setTransformation(rotor ? StandBody.rotorTransformation(initialYaw, 0.0, 0.0, 0.0)
+                        : StandBody.displayTransformation(initialYaw, 0.0, 0.0));
                 showName(d, name);
                 mark(d, tag);
             });
@@ -352,6 +445,82 @@ public final class BukkitDroneBodies implements DroneBodies {
         return removed;
     }
 
+    /** How far a broken drone is tipped to its side and nose, in radians. */
+    static final double WRECK_ROLL = Math.toRadians(18), WRECK_PITCH = Math.toRadians(8);
+    /** From the ground up to the middle of a drone that stands on it, and of one that is tipped over (blocks). */
+    static final float LIES_WHOLE = 0.22f, LIES_BROKEN = 0.23f;
+    private static final double FLOOR_STEP = 4;
+    /** How high over the ground the display itself is, and with it the name. */
+    static final double LIES_NAME = 0.35;
+
+    @Override
+    public Body lay(Tag tag, Location at, Look look, boolean broken) {
+        World w = at.getWorld();
+        if (w == null || !w.isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4)) {
+            return null;
+        }
+        ItemStack head = head(look);
+        ArmorStand stand = spawnStand(w, at, tag, null, null, true);
+        ItemDisplay display = w.spawn(shown(at), ItemDisplay.class, d -> {
+            d.setPersistent(false);
+            d.setItemStack(head);
+            d.setItemDisplayTransform(DISPLAY_TRANSFORM);
+            d.setTeleportDuration(DISPLAY_TELEPORT_DURATION);
+            d.setTransformation(new Transformation(
+                    new Vector3f(0f, (broken ? LIES_BROKEN : LIES_WHOLE) - (float) LIES_NAME, 0f),
+                    StandBody.displayRotation(at.getYaw(), broken ? WRECK_PITCH : 0, broken ? WRECK_ROLL : 0),
+                    new Vector3f(DISPLAY_SCALE), new Quaternionf()));
+            showName(d, look.name());
+            mark(d, tag);
+        });
+        return new LyingBody(stand, display);
+    }
+
+    private static Location shown(Location ground) {
+        return new Location(ground.getWorld(), ground.getX(), ground.getY() + LIES_NAME, ground.getZ(), 0f, 0f);
+    }
+
+    @Override
+    public Location floor(Location from) {
+        World w = from.getWorld();
+        if (w == null) {
+            return null;
+        }
+        // in short steps: a ray that starts on a block reports a point a thousandth of its length inside it
+        for (double y = from.getY(); y > w.getMinHeight(); y -= FLOOR_STEP) {
+            RayTraceResult r = w.rayTraceBlocks(new Location(w, from.getX(), y, from.getZ()), new Vector(0, -1, 0), FLOOR_STEP,
+                    FluidCollisionMode.NEVER, true);
+            if (r != null) {
+                Location at = r.getHitPosition().toLocation(w, from.getYaw(), 0);
+                return at.clone().add(0, 0.05, 0).getBlock().getType() == Material.LAVA ? null : at;
+            }
+        }
+        return null;
+    }
+
+    /** A drone on the ground: a stand to click, and what is seen of it. */
+    private record LyingBody(ArmorStand stand, ItemDisplay display) implements Body {
+        public Location location() { return stand.getLocation(); }
+        public Location eye() { return stand.getLocation().add(0, LIES_NAME, 0); }
+        public boolean valid() {
+            if (stand.isValid() && display.isValid()) {
+                return true;
+            }
+            remove();
+            return false;
+        }
+        public void move(Location to) {
+            stand.teleport(to);
+            display.teleport(shown(to));
+        }
+        public void lookAt(Location target) { }
+        public void remove() {
+            stand.remove();
+            display.remove();
+        }
+        public UUID entityId() { return stand.getUniqueId(); }
+    }
+
     static final class StandBody implements Body {
         static final double MAX_TURN_BANK_RAD = Math.toRadians(12.0);
         static final double MAX_IDLE_BANK_RAD = Math.toRadians(3.5);
@@ -366,10 +535,20 @@ public final class BukkitDroneBodies implements DroneBodies {
 
         private final ArmorStand stand;
         private final ItemDisplay display;
-        private final boolean casings;
+        private final Front front;
+        /** The barrels that turn while it fires, or null. */
+        private final ItemDisplay rotor;
+        /** What mobs go for ({@link #spawnPrey}), or null. */
+        private ArmorStand prey;
+        private int firing;
+        private double spin;
+        private double turned;
         private float lastYaw;
         private boolean hasYaw;
         private double aimPitch;
+        /** How the display is tilted now. */
+        private double shownPitch;
+        private double shownRoll;
         private double bankRoll;
         private boolean tracking;
         private long idleStep;
@@ -379,12 +558,12 @@ public final class BukkitDroneBodies implements DroneBodies {
         }
 
         StandBody(ArmorStand stand, ItemDisplay display) {
-            this(stand, display, false);
+            this(stand, display, Front.PLAIN, null);
         }
 
-        /** {@code casings}: its display is the drone whose gun throws out empty cases. */
-        StandBody(ArmorStand stand, ItemDisplay display, boolean casings) {
-            this.casings = casings;
+        StandBody(ArmorStand stand, ItemDisplay display, Front front, ItemDisplay rotor) {
+            this.front = front;
+            this.rotor = rotor;
             this.stand = stand;
             this.display = display;
             Location loc = stand.getLocation();
@@ -394,54 +573,83 @@ public final class BukkitDroneBodies implements DroneBodies {
             }
         }
 
+        StandBody withPrey(ArmorStand prey) {
+            this.prey = prey;
+            return this;
+        }
+
         public Location location() { return stand.getLocation(); }
         public Location eye() { return stand.getEyeLocation(); }
 
         @Override
         public Location middle() {
-            return seen(0f);
+            return seen(0f, 0f);
         }
 
         @Override
         public Location front() {
-            return seen(DISPLAY_FRONT);
+            return seen(front.ahead, front.down);
         }
 
-        /** Inside its body, looking to the right. */
+        /** Inside its gun, looking to the right. */
         @Override
         public Location breech() {
-            Location at = casings ? middle() : null;
+            Location at = front == Front.GUN ? middle() : null;
             if (at == null || display == null) {
                 return null;
             }
-            Quaternionf turn = displayRotation(lastYaw, tracking ? aimPitch : 0.0, 0.0);
-            Vector3f d = turn.transform(new Vector3f(-BREECH_SIDE, BREECH_UP, 0f));
+            Quaternionf turn = displayRotation(lastYaw, shownPitch, shownRoll);
+            Vector3f d = turn.transform(new Vector3f(-BREECH_SIDE, -front.down, BREECH_AHEAD));
             Vector3f out = turn.transform(new Vector3f(-1f, 0f, 0f));
             return at.add(d.x(), d.y(), d.z()).setDirection(new Vector(out.x(), out.y(), out.z()));
         }
 
-        /** A point on the display, this far in front of its middle. A drone wearing a helmet has only its eyes. */
-        private Location seen(float ahead) {
+        /**
+         * A point on the display, this far in front of and below its middle, looking ahead. A drone wearing a helmet has
+         * only its eyes.
+         */
+        private Location seen(float ahead, float down) {
             Location at = eye();
             if (display == null || at == null) {
                 return at;
             }
-            Vector3f d = displayRotation(lastYaw, tracking ? aimPitch : 0.0, 0.0).transform(new Vector3f(0f, 0f, ahead));
-            return at.add(d.x(), d.y() + DISPLAY_OFFSET_Y, d.z());
+            Quaternionf turn = displayRotation(lastYaw, shownPitch, shownRoll);
+            Vector3f d = turn.transform(new Vector3f(0f, -down, ahead));
+            Vector3f way = turn.transform(new Vector3f(0f, 0f, 1f));
+            return at.add(d.x(), d.y() + DISPLAY_OFFSET_Y, d.z()).setDirection(new Vector(way.x(), way.y(), way.z()));
         }
 
         public UUID entityId() { return stand.getUniqueId(); }
+        public org.bukkit.entity.LivingEntity entity() { return prey != null && prey.isValid() ? prey : null; }
 
         public boolean valid() {
             if (!stand.isValid()) {
                 removeDisplay();
                 return false;
             }
-            if (display != null && !display.isValid()) {
+            if (display != null && !display.isValid() || rotor != null && !rotor.isValid()) {
                 remove();
                 return false;
             }
             return true;
+        }
+
+        @Override
+        public void fired() {
+            firing = SPIN_FIRING_TICKS;
+        }
+
+        /** One tick of the barrels: up to speed while it fires, and slowly down again. */
+        private void spin() {
+            if (rotor == null) {
+                return;
+            }
+            spin = firing > 0 ? Math.min(SPIN_SPEED, spin + SPIN_UP) : spin * SPIN_KEEP;
+            firing = Math.max(0, firing - 1);
+            if (spin < SPIN_STOP) {
+                spin = 0;
+            }
+            turned = (turned + spin) % 360;
         }
 
         public void move(Location to) {
@@ -450,6 +658,9 @@ public final class BukkitDroneBodies implements DroneBodies {
                 return;
             }
             boolean standMoved = stand.teleport(to);
+            if (prey != null) {
+                prey.teleport(to.clone().subtract(0, PREY_DOWN, 0));
+            }
             if (display != null && !stand.isValid()) {
                 removeDisplay();
                 return;
@@ -474,11 +685,13 @@ public final class BukkitDroneBodies implements DroneBodies {
             applyPose();
         }
 
+        /** Called every tick. */
         public void lookAt(Location target) {
             if (display != null && (!stand.isValid() || !display.isValid())) {
                 remove();
                 return;
             }
+            spin();
             bankRoll *= TURN_BANK_DECAY;
             if (Math.abs(bankRoll) < 1e-4) {
                 bankRoll = 0.0;
@@ -498,6 +711,13 @@ public final class BukkitDroneBodies implements DroneBodies {
             tracking = true;
             aimPitch += (-Math.atan2(d.getY(), flat) - aimPitch) * AIM_BLEND;
             applyPose();
+        }
+
+        /** Its head turns up and down more slowly than the stand it is on. */
+        @Override
+        public double off(Location target) {
+            Location wanted = Flight.facing(eye(), target);
+            return Gunsight.apart(lastYaw, Math.toDegrees(aimPitch), wanted.getYaw(), wanted.getPitch());
         }
 
         private boolean syncDisplayPosition() {
@@ -526,6 +746,9 @@ public final class BukkitDroneBodies implements DroneBodies {
                 remove();
                 return false;
             }
+            if (rotor != null) {
+                rotor.teleport(target);
+            }
             return true;
         }
 
@@ -533,6 +756,8 @@ public final class BukkitDroneBodies implements DroneBodies {
             double pitch = tracking ? aimPitch : aimPitch + Math.sin(idleStep * IDLE_PHASE_STEP * 0.5) * MAX_IDLE_PITCH_RAD;
             double idleRoll = tracking ? 0.0 : Math.sin(idleStep * IDLE_PHASE_STEP) * MAX_IDLE_BANK_RAD;
             double roll = clamp(bankRoll + idleRoll, -MAX_TOTAL_BANK_RAD, MAX_TOTAL_BANK_RAD);
+            shownPitch = pitch;
+            shownRoll = roll;
             stand.setHeadPose(new EulerAngle(pitch, 0.0, roll));
             if (display != null) {
                 if (!display.isValid()) {
@@ -543,11 +768,24 @@ public final class BukkitDroneBodies implements DroneBodies {
                 display.setInterpolationDuration(DISPLAY_INTERPOLATION_DURATION);
                 display.setTransformation(displayTransformation(lastYaw, pitch, roll));
             }
+            if (rotor != null) {
+                rotor.setInterpolationDelay(0);
+                rotor.setInterpolationDuration(DISPLAY_INTERPOLATION_DURATION);
+                rotor.setTransformation(rotorTransformation(lastYaw, pitch, roll, turned));
+            }
         }
 
         static Transformation displayTransformation(float yawDegrees, double pitchRadians, double rollRadians) {
             return new Transformation(new Vector3f(0f, DISPLAY_OFFSET_Y, 0f), displayRotation(yawDegrees, pitchRadians, rollRadians),
                     new Vector3f(DISPLAY_SCALE), new Quaternionf());
+        }
+
+        /** Its place and turn with the body, and {@code turned} degrees about its own middle. */
+        static Transformation rotorTransformation(float yawDegrees, double pitchRadians, double rollRadians, double turned) {
+            Quaternionf turn = displayRotation(yawDegrees, pitchRadians, rollRadians);
+            Vector3f place = turn.transform(new Vector3f(0f, -Front.GUN.down, 0f)).add(0f, DISPLAY_OFFSET_Y, 0f);
+            return new Transformation(place, turn.rotateZ((float) Math.toRadians(turned)), new Vector3f(DISPLAY_SCALE),
+                    new Quaternionf());
         }
 
         private static Quaternionf displayRotation(float yawDegrees, double pitchRadians, double rollRadians) {
@@ -575,9 +813,16 @@ public final class BukkitDroneBodies implements DroneBodies {
             }
         }
 
+        /** Everything but the stand itself. */
         private void removeDisplay() {
             if (display != null && display.isValid()) {
                 display.remove();
+            }
+            if (rotor != null && rotor.isValid()) {
+                rotor.remove();
+            }
+            if (prey != null && prey.isValid()) {
+                prey.remove();
             }
         }
     }

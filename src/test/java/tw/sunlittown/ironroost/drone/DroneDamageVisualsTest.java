@@ -77,7 +77,7 @@ class DroneDamageVisualsTest {
             drone.setDamageTaken(w.drones().maxHealth(session, drone) - 1.0);
             w.platform.visuals.blasts.clear();
             w.platform.visuals.particles.clear();
-            assertTrue(w.drones().bodyHit(new DroneBodies.Tag(drone.id(), active.generation(), pilot.id), enemy.player));
+            assertTrue(w.drones().bodyHit(new DroneBodies.Tag(drone.id(), active.generation(), pilot.id), enemy.player, 1));
             assertEquals(1, w.platform.visuals.blasts.size());
             assertEquals(1, w.platform.visuals.particles.stream()
                     .filter(DronesCore.DESTROY_SPARK_PARTICLE::equals)
@@ -95,7 +95,7 @@ class DroneDamageVisualsTest {
             drone.setDamageTaken(w.drones().maxHealth(session, drone) - 1.0);
             w.platform.visuals.blasts.clear();
             w.platform.visuals.particles.clear();
-            assertTrue(w.drones().bodyHit(new DroneBodies.Tag(drone.id(), active.generation(), pilot.id), enemy.player));
+            assertTrue(w.drones().bodyHit(new DroneBodies.Tag(drone.id(), active.generation(), pilot.id), enemy.player, 1));
             assertTrue(w.platform.visuals.blasts.isEmpty());
             assertFalse(w.platform.visuals.particles.contains(DronesCore.DESTROY_SPARK_PARTICLE));
         } finally {

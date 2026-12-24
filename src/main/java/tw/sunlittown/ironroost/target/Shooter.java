@@ -1,5 +1,6 @@
 package tw.sunlittown.ironroost.target;
 
+import org.bukkit.entity.LivingEntity;
 import tw.sunlittown.ironroost.core.UnitRef;
 
 import java.util.UUID;
@@ -26,6 +27,11 @@ public interface Shooter {
 
     /** True if the owner switched this target group on. */
     boolean targets(TargetCategory category);
+
+    /** True for the one target its owner pointed it at: the switches of the target groups don't matter for that one. */
+    default boolean ordered(LivingEntity target) {
+        return false;
+    }
 
     Priority priority();
 

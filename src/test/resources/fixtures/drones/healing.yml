@@ -20,14 +20,9 @@ targeting:
 damage: 4
 cooldown-ticks: 30
 
-hit-damage: 1
 regen:
   amount: 2
   every-seconds: 9
-dead:
-  set-level: 1
-  unlocked: false
-  keep-ammo: false
 
 shop:
   enabled: true
@@ -35,7 +30,6 @@ shop:
     money: 150
 
 scan-interval-ticks: 4
-wear-every-rounds: 10
 groups:
   default:
     levels:
@@ -49,7 +43,7 @@ groups:
         health: 60
         heal: 5
         regen-amount: 3
-        regen-seconds: 7
+        regen-seconds: 10
         appearance:
           head-texture: "https://textures.minecraft.net/texture/test-healing-2"
         cost:
@@ -60,6 +54,6 @@ groups:
         health: 80
         heal: 6
         regen-amount: 4
-        regen-seconds: 5
+        regen-seconds: 10
         cost:
           money: 900

@@ -49,7 +49,6 @@ class ConfigParseTest {
             id: machine_gun
             weapon: machine_gun
             scan-interval-ticks: 6
-            wear-every-rounds: 10
             groups:
               default:
                 levels:
@@ -135,7 +134,6 @@ class ConfigParseTest {
         assertEquals(40, s.health(-1));
         assertEquals(6, s.scanIntervalTicks(5), "searches for targets every 6 ticks");
         assertEquals(4, s.cooldownTicks(), "and fires every 4, from the weapon: the two are separate");
-        assertEquals(10, s.wearEveryRounds());
         assertEquals(2.5, s.values().damage());
         assertEquals(4.5, s.values().damageMax());
         assertEquals(0.6, s.values().bonusRollChance(), "a damage roll, not a hit chance");
@@ -404,7 +402,7 @@ class ConfigParseTest {
                 block: DISPENSER
                 weapon: machine_gun
                 levels:
-                  1: {range: 20, max-targets: 2.6, max-ammo: 100.5, wear-every-rounds: 14.2}
+                  1: {range: 20, max-targets: 2.6, max-ammo: 100.5}
                   99999999999: {range: 30}
                   -3: {range: 30}
                 """);
@@ -412,7 +410,6 @@ class ConfigParseTest {
         assertEquals(1, t.get("mg").maxLevel());
         assertEquals(3, t.get("mg").stats(1).maxTargets());
         assertEquals(101, t.get("mg").stats(1).extra("max-ammo", 0));
-        assertEquals(14, t.get("mg").stats(1).extra("wear-every-rounds", 0));
         assertTrue(has("mg.yml.levels.1.max-targets", "whole number"), problems.toString());
         assertTrue(has("mg.yml.levels.1.max-ammo", "whole number"), problems.toString());
         assertTrue(has("mg.yml.levels.99999999999", "not read"), problems.toString());

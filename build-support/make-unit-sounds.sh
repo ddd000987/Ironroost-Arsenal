@@ -96,8 +96,8 @@ render "unit-laser-shoot.ogg" 0.36 \
                    [1:a]highpass=f=400,volume=0.95[b]; \
                    [a][b]amix=inputs=2:duration=longest:normalize=0"
 
-# 7. slowness: crystalline frost pulse + icy air shimmer
-render "unit-slowness-shoot.ogg" 0.44 \
+# 7. freeze: crystalline frost pulse + icy air shimmer
+render "unit-freeze-shoot.ogg" 0.44 \
   -i "$SRC/pulse.ogg" \
   -f lavfi -i "aevalsrc=(sin(2*PI*1950*t)+0.7*sin(2*PI*2930*t)+0.4*sin(2*PI*4120*t))*exp(-t*7.2)*(0.6+0.4*sin(2*PI*28*t)):d=0.44:s=48000" \
   -filter_complex "[0:a]asetrate=48000*0.68,aresample=48000,bandpass=f=800:t=h:w=900,volume=0.65[a]; \
@@ -147,8 +147,8 @@ render "unit-healing-hit.ogg" 0.34 \
   -f lavfi -i "aevalsrc=(sin(2*PI*880*t)+0.8*sin(2*PI*1108.73*t)+0.7*sin(2*PI*1318.51*t)+0.5*sin(2*PI*1760*t))*exp(-t*8.5):d=0.34:s=48000" \
   -filter_complex "[0:a]highpass=f=500"
 
-# slowness hit: crisp frost crystal shatter
-render "unit-slowness-hit.ogg" 0.32 \
+# freeze hit: crisp frost crystal shatter
+render "unit-freeze-hit.ogg" 0.32 \
   -f lavfi -i "anoisesrc=d=0.32:c=white:r=48000:s=504" \
   -f lavfi -i "aevalsrc=(sin(2*PI*2450*t)+0.8*sin(2*PI*3420*t)+0.6*sin(2*PI*4810*t))*exp(-t*14):d=0.32:s=48000" \
   -filter_complex "[0:a]highpass=f=3200,aeval='val(0)*exp(-t*12)':c=same,volume=0.65[a]; \

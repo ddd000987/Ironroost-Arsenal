@@ -17,10 +17,10 @@ SHELL_MIDDLE = 14.4
 BASE_SCALE, BASE_DROP = .25, 1.2
 SHEET = 256
 
-ROLES = dict(rapid='edb654', machine_gun='f35e56', siege='ef783c', healing='67da92', slowness='9cdeff')
+ROLES = dict(rapid='edb654', machine_gun='f35e56', siege='ef783c', healing='67da92', freeze='9cdeff')
 PLATES = dict(rapid=('4b5663', '36404b', '7d8b96'), machine_gun=('5a6150', '3d4337', '8f9882'),
               siege=('4a4a50', '34343a', '85837f'),
-              healing=('d5dedb', '8fa19e', 'f6f9f4'), slowness=('5b7690', '3e556d', 'b9d5e6'))
+              healing=('d5dedb', '8fa19e', 'f6f9f4'), freeze=('5b7690', '3e556d', 'b9d5e6'))
 
 
 # How far the barrels of the rapid-fire turret are from its middle (TurretHeads.BARREL_SIDE * 16).
@@ -162,7 +162,7 @@ def shell(paint, role):
         for x in (-1, 1):
             s.box(x * 11.35, 9.4, 0, .8, 7.2, 2.4, 'accent', 'glow', turn=('z', x * 9))
             s.box(x * 11.3, 9.4, 0, .8, 2.4, 7.2, 'accent', 'glow', turn=('z', x * 9))
-    elif role == 'slowness':
+    elif role == 'freeze':
         for x in (-1, 1):
             for z, h in ((-3.4, 6), (0, 8.4), (3.4, 6)):
                 s.box(x * 11.5, 9, z, 1.6, h, 1.8, 'glow', 'glow', turn=('z', x * 9))
@@ -294,7 +294,7 @@ def healing(g):
     g.box(0, .2, -8.4, 7, 5, 1, 'dark', 'vent')
 
 
-def slowness(g):
+def freeze(g):
     g.box(0, .2, -2.5, 10.8, 7.8, 12, 'plate', 'plate')
     g.box(0, 5.4, -3.4, 6, 3, 9, 'light', 'edge')                       # frost tank
     g.box(0, 5.4, -3.4, 6.4, 3.3, 1.2, 'steel', 'edge')
@@ -346,7 +346,7 @@ def models(role):
     """The three models of a turret and the bytes of their texture."""
     paint = Paint(role)
     gun = Shape(paint)
-    dict(rapid=rapid, machine_gun=machine_gun, siege=siege, healing=healing, slowness=slowness)[role](gun)
+    dict(rapid=rapid, machine_gun=machine_gun, siege=siege, healing=healing, freeze=freeze)[role](gun)
     parts = dict(gun=gun, base=yoke(paint, role), shell=shell(paint, role))
     for part, draw in MOVING.get(role, {}).items():
         parts[part] = Shape(paint)
