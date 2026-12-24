@@ -19,10 +19,10 @@ public final class Facing {
         return Math.floorMod(Math.round(yaw / 45f), 8) * 45;
     }
 
-    /** Stores the direction of whoever looks from {@code viewer}. */
+    /** Turns the turret towards whoever looks at it from {@code viewer}: the opposite of the way they look. */
     public static void set(Turret t, Location viewer) {
         if (viewer != null) {
-            t.data().put(KEY, Integer.toString(snap(viewer.getYaw())));
+            t.data().put(KEY, Integer.toString(snap(viewer.getYaw() + 180f)));
         }
     }
 

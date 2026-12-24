@@ -27,7 +27,6 @@ final class HeadPose {
     double spin;
     double turned;
     long firedAt = Long.MIN_VALUE / 2;
-    boolean shaken;
 
     HeadPose(Turret turret) {
         this.turret = turret;

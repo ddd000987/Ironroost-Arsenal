@@ -69,7 +69,7 @@ public final class TurretHeads {
     static final int BARREL_RETURN_TICKS = 5;
     /** How far each of two barrels is from the middle (blocks); RAPID_SIDE / 16 in build-support/gun-assets/turrets.py. */
     static final double BARREL_SIDE = 0.2;
-    /** The push the whole gun gets from a small barrel's shot. */
+    /** The push the whole gun gets when one of two barrels fires. */
     static final float LIGHT_RECOIL = 0.025f;
     /** A rotor's full speed (degrees a tick; less than half a turn a step, or it would seem to turn back). */
     static final double SPIN_SPEED = 48;
@@ -348,7 +348,6 @@ public final class TurretHeads {
             h.spin = 0;
         }
         h.turned = (h.turned + h.spin * TRACK_TICKS) % 360;
-        h.shaken = firing && !h.shaken;
         LivingEntity target = locks.apply(h.turret, h.focus);
         TurretType type = types.get(h.turret.typeId());
         if (target != null && !target.isDead() && type != null) {
@@ -360,7 +359,7 @@ public final class TurretHeads {
             }
         }
         if (platform.visuals().watched(h.turret.id())) {
-            platform.visuals().aim(h.turret.id(), h.yaw, h.pitch, TRACK_TICKS, h.shaken ? LIGHT_RECOIL : 0f,
+            platform.visuals().aim(h.turret.id(), h.yaw, h.pitch, TRACK_TICKS, 0f, // only the rotor moves, not the gun
                     new Visuals.Barrels(0f, 0f, (float) h.turned));
         }
     }

@@ -33,7 +33,7 @@ class TurretHeadMotionTest {
     void start() {
         tc = new TestCore(dir);
         Mocks.TestPlayer owner = Mocks.player(tc.platform, "Alex");
-        owner.location = new Location(Mocks.WORLD, 0.5, 64, -2.5, 80f, 30f); // looking west, a little south
+        owner.location = new Location(Mocks.WORLD, 0.5, 64, -2.5, -100f, 30f); // looking east, a little north
         turret = tc.placeNew(owner, TestCore.pos(0, 64, 0));
         tc.core.heads().follow((t, preferred) -> locked);
         target = mock(LivingEntity.class);
@@ -74,8 +74,8 @@ class TurretHeadMotionTest {
     }
 
     @Test
-    void theFacingIsTakenFromThePlayerAndSaved() {
-        assertEquals("90", turret.data().get(Facing.KEY));
+    void itFacesThePlayerWhoPlacedItAndThatIsSaved() {
+        assertEquals("90", turret.data().get(Facing.KEY), "west, towards the player who looks east");
         tc.core.stop();
         tc = new TestCore(dir);
         Turret loaded = tc.core.turrets().byId(turret.id());

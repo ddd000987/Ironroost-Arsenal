@@ -295,6 +295,40 @@ class BukkitVisualsHeadTest {
         assertEquals(144, Math.toDegrees(spun.getRightRotation().angle()), 1e-3, "around the barrels' own middle");
     }
 
+    @Test
+    void onlyTheRotorIsSentWhileTheGunKeepsItsPose() {
+        UUID turret = UUID.randomUUID();
+        org.bukkit.plugin.java.JavaPlugin plugin = mock(org.bukkit.plugin.java.JavaPlugin.class);
+        when(plugin.getName()).thenReturn("ironroost");
+        when(plugin.namespace()).thenReturn("ironroost");
+        ItemDisplay head = display(), rotor = display(), again = display();
+        World world = mock(World.class);
+        when(world.spawn(any(Location.class), eq(ItemDisplay.class), any(java.util.function.Consumer.class)))
+                .thenReturn(head, rotor, again);
+        var style = new Visuals.HeadStyle("CROSSBOW", "", "ironroost:turret/machine_gun", 1.65, 1f);
+        var pos = new tw.sunlittown.turrets.model.BlockPos("world", 0, 64, 0);
+        Location at = new Location(world, 0.5, 65.65, 0.5);
+        BukkitVisuals visuals = new BukkitVisuals(plugin);
+        var stack = mock(org.bukkit.inventory.ItemStack.class);
+        visuals.showHead(turret, pos, at, style, stack, null, null, 0f);
+        visuals.showBarrel(turret, pos, at, style, stack, TurretEntities.Part.ROTOR, 0f);
+
+        for (int i = 1; i <= 10; i++) { // it fires at something that stands still
+            visuals.aim(turret, 37.3f, 12.1f, 3, 0f, new Visuals.Barrels(0f, 0f, i * 144 % 360));
+        }
+        // the delay alone would make the game play the gun's last turn again
+        verify(head, times(1)).setInterpolationDelay(0);
+        verify(head, times(1)).setTransformation(any(Transformation.class));
+        verify(rotor, times(10)).setInterpolationDelay(0);
+        verify(rotor, times(10)).setTransformation(any(Transformation.class));
+
+        visuals.aim(turret, 38f, 12.1f, 3, 0f, new Visuals.Barrels(0f, 0f, 0f));
+        verify(head, times(2)).setTransformation(any(Transformation.class));
+        visuals.showHead(turret, pos, at, style, stack, null, null, 0f); // a new head gets the pose again
+        visuals.aim(turret, 38f, 12.1f, 3, 0f);
+        verify(again).setTransformation(any(Transformation.class));
+    }
+
     private static Transformation last(ItemDisplay d) {
         var sent = org.mockito.ArgumentCaptor.forClass(Transformation.class);
         verify(d, org.mockito.Mockito.atLeastOnce()).setTransformation(sent.capture());

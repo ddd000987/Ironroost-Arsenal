@@ -58,6 +58,9 @@ class TurretHeadsVisualsTest {
         assertEquals(0.5f, style.scale());
     }
 
+    /** Its mocks must exist before a test uses them in the middle of its own stubbing. */
+    private static final org.bukkit.World WORLD = Mocks.WORLD;
+
     @Test
     void bundledConfigLoadsExpectedHeadStylesAndRespectsOverrides() throws Exception {
         TestCore tc = new TestCore(dir);
@@ -321,7 +324,7 @@ class TurretHeadsVisualsTest {
             int stopped = moves.size();
             assertTrue(stopped > 14 && stopped < 28, "it runs down for a while: " + stopped);
             assertTrue(turned(moves, stopped - 2) < 10, "slower and slower");
-            assertEquals(0f, moves.getLast().recoil(), 0f, "and ends without a shake");
+            assertTrue(moves.stream().allMatch(m -> m.recoil() == 0), "only the rotor moves, the gun isn't pushed back");
             float end = moves.getLast().barrels().turned();
             tick(tc.core.heads(), 30);
             assertTrue(moves.stream().skip(stopped).allMatch(m -> m.barrels() == null || m.barrels().turned() == end));

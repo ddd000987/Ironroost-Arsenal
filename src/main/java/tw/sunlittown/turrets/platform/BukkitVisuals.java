@@ -55,6 +55,8 @@ final class BukkitVisuals implements EntityActions, Visuals {
     private final Map<UUID, Float> baseYaws = new ConcurrentHashMap<>();
     /** Where the moving barrels of heads that have some were last put. */
     private final Map<UUID, Barrels> barrels = new ConcurrentHashMap<>();
+    /** The last pose sent of each part of a head that turns and tilts. */
+    private final Map<UUID, Map<TurretEntities.Part, Transformation>> poses = new ConcurrentHashMap<>();
     private final Set<UUID> temporary = ConcurrentHashMap.newKeySet();
     private final Set<String> warned = ConcurrentHashMap.newKeySet();
     private tw.sunlittown.ironroost.gun.pack.PackSoundRouter unitSoundRouter;
@@ -626,9 +628,7 @@ final class BukkitVisuals implements EntityActions, Visuals {
         if (d == null || style == null) {
             return;
         }
-        d.setInterpolationDelay(0);
-        d.setInterpolationDuration(Math.max(0, turnTicks));
-        d.setTransformation(headTransformation(yaw, pitch, style.scale(), recoil));
+        pose(turret, TurretEntities.Part.HEAD, d, headTransformation(yaw, pitch, style.scale(), recoil), turnTicks);
         turnBase(turret, yaw, style.scale(), Math.max(0, turnTicks));
         if (style.moving().isEmpty()) {
             return;
@@ -641,11 +641,22 @@ final class BukkitVisuals implements EntityActions, Visuals {
                 continue;
             }
             float back = part == TurretEntities.Part.LEFT ? at.left() : part == TurretEntities.Part.RIGHT ? at.right() : 0f;
-            barrel.setInterpolationDelay(0);
-            barrel.setInterpolationDuration(Math.max(0, turnTicks));
-            barrel.setTransformation(headTransformation(yaw, pitch, style.scale(), recoil + back * style.scale(),
-                    part == TurretEntities.Part.ROTOR ? at.turned() : 0f));
+            pose(turret, part, barrel, headTransformation(yaw, pitch, style.scale(), recoil + back * style.scale(),
+                    part == TurretEntities.Part.ROTOR ? at.turned() : 0f), turnTicks);
         }
+    }
+
+    /**
+     * Moves a part to its new pose. One that keeps its pose is left alone: told to start again without a new pose, the
+     * game plays the part's last move once more, and a gun that stands still would twitch with every shot.
+     */
+    private void pose(UUID turret, TurretEntities.Part part, ItemDisplay d, Transformation to, int ticks) {
+        if (to.equals(poses.computeIfAbsent(turret, id -> new ConcurrentHashMap<>()).put(part, to))) {
+            return;
+        }
+        d.setInterpolationDelay(0);
+        d.setInterpolationDuration(Math.max(0, ticks));
+        d.setTransformation(to);
     }
 
     @Override
@@ -654,6 +665,7 @@ final class BukkitVisuals implements EntityActions, Visuals {
         headStyles.remove(turret);
         baseYaws.remove(turret);
         barrels.remove(turret);
+        poses.remove(turret);
     }
 
     @Override
@@ -673,6 +685,7 @@ final class BukkitVisuals implements EntityActions, Visuals {
         headStyles.clear();
         baseYaws.clear();
         barrels.clear();
+        poses.clear();
         for (UUID id : Set.copyOf(temporary)) {
             Entity e = Bukkit.getEntity(id);
             if (e != null) {
