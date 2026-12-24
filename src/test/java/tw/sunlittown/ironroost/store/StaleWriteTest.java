@@ -114,7 +114,7 @@ class StaleWriteTest {
         t.core.requestSave();
         assertTrue(storage.queue().failing());
         assertEquals(2, storage.queue().size(), "the failed write and the turret change both wait");
-        assertFalse(storage.status().connected(), "/ir status shows the database isn't taking writes");
+        assertFalse(storage.status().connected(), "/ars status shows the database isn't taking writes");
         assertEquals(1, storage.units().load(turret.id()).orElseThrow().level(), "not written yet");
         fail.broken = false;
         storage.queue().drain(true);

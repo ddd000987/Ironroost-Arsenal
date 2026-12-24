@@ -21,7 +21,7 @@ public final class ItemDefinitions {
      * The definition files for {@code models} (path in the pack to JSON text), sorted by path. In
      * {@link ModelMode#CUSTOM_MODEL_DATA} mode there is one file per base material, replacing that vanilla item's
      * definition with a {@code select} on the custom model data string and the vanilla model as fallback; in
-     * {@link ModelMode#ITEM_MODEL} mode there is one file per gun model in Ironroost's own namespace.
+     * {@link ModelMode#ITEM_MODEL} mode there is one file per gun model in Ironroost-Arsenal's own namespace.
      */
     public static Map<String, String> files(ModelMode mode, List<PackModel> models) {
         return files(mode, models, m -> List.of());

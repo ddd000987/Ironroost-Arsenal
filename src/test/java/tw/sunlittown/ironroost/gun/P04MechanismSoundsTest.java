@@ -41,7 +41,7 @@ class P04MechanismSoundsTest {
     Path dir;
 
     private final List<IronroostCore> started = new ArrayList<>();
-    private static final String URL = "https://files.example.com/Ironroost-pack.zip";
+    private static final String URL = "https://files.example.com/Ironroost-Arsenal-pack.zip";
 
     @AfterEach
     void stopCores() {
@@ -142,14 +142,14 @@ class P04MechanismSoundsTest {
 
         // Manual on -> confirmed -> plays once when switching onto the firearm
         switchHotbar(manualWorld, ann, 1, 0);
-        cmd.onCommand(ann.player, null, "ir gun", new String[] {"pack", "manual", "on"});
+        cmd.onCommand(ann.player, null, "ars gun", new String[] {"pack", "manual", "on"});
         switchHotbar(manualWorld, ann, 0, 1);
         verify(ann.player, times(1)).playSound(any(Location.class), eq(GunsCore.EQUIP_CUE.name()),
                 eq(GunsCore.EQUIP_CUE.volume()), eq(GunsCore.EQUIP_CUE.pitch()));
 
         // Manual off -> respects player preference -> silent on subsequent equip
         switchHotbar(manualWorld, ann, 1, 0);
-        cmd.onCommand(ann.player, null, "ir gun", new String[] {"pack", "manual", "off"});
+        cmd.onCommand(ann.player, null, "ars gun", new String[] {"pack", "manual", "off"});
         switchHotbar(manualWorld, ann, 0, 1);
         verify(ann.player, times(1)).playSound(any(Location.class), eq(GunsCore.EQUIP_CUE.name()), anyFloat(), anyFloat());
     }

@@ -44,7 +44,7 @@ public final class DroneListener implements Listener {
     }
 
     /**
-     * @param pluginHitOpen true while Ironroost itself is dealing a hit (a gun's bullet or blast, a turret's or drone's
+     * @param pluginHitOpen true while Ironroost-Arsenal itself is dealing a hit (a gun's bullet or blast, a turret's or drone's
      *                      shot), so a hit that lands while the shooter happens to hold the controller is never taken
      *                      for a left click with it
      * @param holdsGun      true for a player with a gun in hand, whose right click is a shot
@@ -157,7 +157,7 @@ public final class DroneListener implements Listener {
     }
 
     /**
-     * True if this damage is the player's own swing (a vanilla melee hit), not a hit Ironroost deals in their name: a
+     * True if this damage is the player's own swing (a vanilla melee hit), not a hit Ironroost-Arsenal deals in their name: a
      * grenade or rocket thrown before the player switched to the controller lands later with the player as attacker,
      * and must hurt its victims rather than count as a controller click on each of them (R3).
      */

@@ -142,7 +142,7 @@ class DronePlayerFeaturesTest {
         Mocks.TestPlayer p = w.join("Buyer");
         w.platform.wallet.set(p.player, 1000);
         assertEquals("shop.not-sold", w.drones().buy(p.player, "faf_missile").key());
-        p.denied.add("ironroost.drone.shop.laser");
+        p.denied.add("ironroost.arsenal.drone.shop.laser");
         assertEquals("shop.no-permission", w.drones().buy(p.player, "laser").key(), "denying one type wins over shop.all");
         w.platform.eventListeners.add(e -> {
             if (e instanceof DroneBuyEvent b) {
@@ -208,7 +208,7 @@ class DronePlayerFeaturesTest {
         assertEquals("upgrade.payment-unavailable", w.drones().upgrade(p.player, "laser").key());
         w.platform.wallet.active = true;
         w.platform.wallet.set(p.player, 5000);
-        p.denied.add("ironroost.drone.upgrade");
+        p.denied.add("ironroost.arsenal.drone.upgrade");
         assertEquals("upgrade.no-permission", w.drones().upgrade(p.player, "laser").key());
         p.denied.clear();
         w.edit("drones/laser.yml", "      2:\n        range: 14", "      2:\n        permission: \"vip.laser\"\n        range: 14");
@@ -227,7 +227,7 @@ class DronePlayerFeaturesTest {
     @Test
     void upgradingForFreeNeedsThePermission() {
         DroneWorld w = new DroneWorld(dir);
-        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.drone.upgrade.free");
+        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.arsenal.drone.upgrade.free");
         Drone d = w.unlock(p, "shield_generator");
         w.platform.wallet.active = false;
         assertTrue(w.drones().upgrade(p.player, "shield_generator").ok());
@@ -305,7 +305,7 @@ class DronePlayerFeaturesTest {
         assertEquals(10, w.platform.wallet.balance(p.player));
         assertEquals("unparked", w.drones().park(p.player).key());
         assertEquals(10, w.platform.wallet.balance(p.player));
-        p.with("ironroost.drone.costs.free");
+        p.with("ironroost.arsenal.drone.costs.free");
         assertEquals("parked", w.drones().park(p.player).key());
         assertEquals(10, w.platform.wallet.balance(p.player));
     }
@@ -328,7 +328,7 @@ class DronePlayerFeaturesTest {
         Drone d = w.unlock(p);
         PlayerDrones s = w.drones().player(p.id);
         assertEquals(12, w.drones().stats(s, d).range());
-        p.with("ironroost.drone.group.vip");
+        p.with("ironroost.arsenal.drone.group.vip");
         w.ticks(21);
         assertEquals("vip", s.group());
         assertEquals(20, w.drones().stats(s, d).range());
@@ -527,7 +527,7 @@ class DronePlayerFeaturesTest {
         assertEquals("server-full", w.drones().summon(b.player, "machine_gun").key());
         w.unlock(a, "laser");
         assertTrue(w.drones().summon(a.player, "laser").ok(), "switching your own drone doesn't add one");
-        b.with("ironroost.drone.bypass.limit");
+        b.with("ironroost.arsenal.drone.bypass.limit");
         assertTrue(w.drones().summon(b.player, "machine_gun").ok());
     }
 
@@ -604,7 +604,7 @@ class DronePlayerFeaturesTest {
         if (short_) {
             ir.shortcut("drone").onCommand(p.player, mock(Command.class), "drone", new String[0]);
         } else {
-            ir.onCommand(p.player, mock(Command.class), "ir", new String[] {"drone"});
+            ir.onCommand(p.player, mock(Command.class), "ars", new String[] {"drone"});
         }
         MenuView v = w.platform.openMenus.get(p.player);
         return v == null ? null : v.page() + (v.context() == null ? "" : " " + v.context());
@@ -644,7 +644,7 @@ class DronePlayerFeaturesTest {
             String[] full = new String[args.length + 1];
             full[0] = "drone";
             System.arraycopy(args, 0, full, 1, args.length);
-            assertEquals(ir.onTabComplete(p.player, mock(Command.class), "ir", full),
+            assertEquals(ir.onTabComplete(p.player, mock(Command.class), "ars", full),
                     drone.onTabComplete(p.player, mock(Command.class), "drone", args));
         }
         CommandSender console = mock(ConsoleCommandSender.class);

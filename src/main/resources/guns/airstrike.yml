@@ -1,4 +1,4 @@
-# Airstrike marker (Ironroost, bundled; G07). Throw it where the bombs should fall: when it goes off, a horn calls the
+# Airstrike marker (Ironroost-Arsenal, bundled; G07). Throw it where the bombs should fall: when it goes off, a horn calls the
 # planes in, and two waves of bombs drop around it two seconds later. The explosion below is each bomb's. The name and
 # the line of description come from the language file (gun-types.airstrike); set display-name and item.lore here to
 # use your own.

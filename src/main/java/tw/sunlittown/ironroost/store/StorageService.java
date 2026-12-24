@@ -21,7 +21,7 @@ import java.util.logging.Logger;
  */
 public final class StorageService implements AutoCloseable {
 
-    /** What /ir status shows. */
+    /** What /ars status shows. */
     public record Status(StorageType type, String where, String serverId, boolean shared, boolean connected,
                          int leasesHeld, int playersWaiting, int pendingWrites, String lastError, int otherServers,
                          List<String> configMismatches) {

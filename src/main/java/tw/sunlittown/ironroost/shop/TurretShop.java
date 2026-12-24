@@ -25,8 +25,8 @@ import java.util.logging.Level;
  */
 public final class TurretShop {
 
-    public static final String PERM_SHOP_TYPE = "ironroost.turret.shop.";
-    public static final String PERM_SHOP_ALL = "ironroost.turret.shop.all";
+    public static final String PERM_SHOP_TYPE = "ironroost.arsenal.turret.shop.";
+    public static final String PERM_SHOP_ALL = "ironroost.arsenal.turret.shop.all";
 
     /** The answer to a purchase: a language key under {@code turret-shop.} and its placeholders. */
     public record Answer(boolean ok, String key, Object[] placeholders) {

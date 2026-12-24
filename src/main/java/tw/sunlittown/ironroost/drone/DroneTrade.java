@@ -25,13 +25,13 @@ import java.util.List;
  */
 final class DroneTrade {
 
-    static final String PERM_SHOP = "ironroost.drone.shop.";
-    static final String PERM_SHOP_ALL = "ironroost.drone.shop.all";
-    static final String PERM_UPGRADE = "ironroost.drone.upgrade";
-    static final String PERM_UPGRADE_FREE = "ironroost.drone.upgrade.free";
-    static final String PERM_REPAIR = "ironroost.drone.repair";
-    static final String PERM_REPAIR_FREE = "ironroost.drone.repair.free";
-    static final String PERM_ACTIONS_FREE = "ironroost.drone.costs.free";
+    static final String PERM_SHOP = "ironroost.arsenal.drone.shop.";
+    static final String PERM_SHOP_ALL = "ironroost.arsenal.drone.shop.all";
+    static final String PERM_UPGRADE = "ironroost.arsenal.drone.upgrade";
+    static final String PERM_UPGRADE_FREE = "ironroost.arsenal.drone.upgrade.free";
+    static final String PERM_REPAIR = "ironroost.arsenal.drone.repair";
+    static final String PERM_REPAIR_FREE = "ironroost.arsenal.drone.repair.free";
+    static final String PERM_ACTIONS_FREE = "ironroost.arsenal.drone.costs.free";
 
     private final DronesCore core;
 

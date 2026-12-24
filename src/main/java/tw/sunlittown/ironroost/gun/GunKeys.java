@@ -12,7 +12,7 @@ import java.util.Optional;
  * <p>
  * Routing a pressed key ({@link #actionFor}): while sneaking, an action bound to the sneaking trigger of that key
  * ({@code sneak-swap-hands}) wins; otherwise the action bound to the plain trigger ({@code swap-hands}) runs, sneaking
- * or not. A key with no action is left to the server and to the rest of Ironroost: the swap-hands key then works as
+ * or not. A key with no action is left to the server and to the rest of Ironroost-Arsenal: the swap-hands key then works as
  * the drone hotkey (plan risk R8).
  */
 public final class GunKeys {

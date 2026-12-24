@@ -162,7 +162,7 @@ abstract class RepositoryContractTest {
             }
         });
         StorageException e = assertThrows(StorageException.class, () -> Schema.upgrade(db, "test"));
-        assertTrue(e.getMessage().contains("newer Ironroost"), e.getMessage());
+        assertTrue(e.getMessage().contains("newer Ironroost-Arsenal"), e.getMessage());
     }
 
     @Test

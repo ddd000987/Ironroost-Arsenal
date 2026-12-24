@@ -12,7 +12,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The jar is one plugin with one entry point, under Ironroost's own name, and it never phones home. */
+/** The jar is one plugin with one entry point, under Ironroost-Arsenal's own name, and it never phones home. */
 class PackagingTest {
 
     static YamlConfiguration pluginYml() throws Exception {
@@ -38,9 +38,9 @@ class PackagingTest {
     @Test
     void thereIsOnePluginAndOneEntryPoint() throws Exception {
         YamlConfiguration y = pluginYml();
-        assertEquals("Ironroost", y.getString("name"));
+        assertEquals("Ironroost-Arsenal", y.getString("name"));
         assertEquals(IronroostPlugin.class.getName(), y.getString("main"));
-        assertEquals(List.of("ironroost", "drone"), new ArrayList<>(y.getConfigurationSection("commands").getKeys(false)));
+        assertEquals(List.of("arsenal", "drone"), new ArrayList<>(y.getConfigurationSection("commands").getKeys(false)));
         List<String> entryPoints = new ArrayList<>();
         for (Path f : sources("src/main/java")) {
             if (Files.readString(f).contains("extends JavaPlugin")) {

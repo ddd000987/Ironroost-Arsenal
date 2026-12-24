@@ -125,7 +125,7 @@ class TargetingTest {
         p.gameMode = GameMode.SPECTATOR;
         assertEquals(0, select().size());
         p.gameMode = GameMode.SURVIVAL;
-        p.with("ironroost.bypass");
+        p.with("ironroost.arsenal.bypass");
         assertEquals(0, select().size());
     }
 

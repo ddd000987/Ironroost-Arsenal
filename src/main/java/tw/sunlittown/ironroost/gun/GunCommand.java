@@ -13,15 +13,15 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * {@code /ir gun ...} (plan 7.1), replacing WeaponMechanics' {@code /wm}: {@code give <player> <gun> [amount]} and
+ * {@code /ars gun ...} (plan 7.1), replacing WeaponMechanics' {@code /wm}: {@code give <player> <gun> [amount]} and
  * {@code list} in G01, {@code pack} in G04R; {@code shop}, {@code repair} and {@code ammo <player> <ammo> [amount]} in G06.
  */
 public final class GunCommand {
 
     public static final List<String> SUBCOMMANDS = List.of("help", "give", "ammo", "list", "shop", "repair", "pack");
-    public static final String PERM_PACK = "ironroost.gun.command.pack";
-    public static final String PERM_GIVE_AMMO = "ironroost.gun.command.giveammo";
-    /** The most ammo items one {@code /ir gun ammo} gives. */
+    public static final String PERM_PACK = "ironroost.arsenal.gun.command.pack";
+    public static final String PERM_GIVE_AMMO = "ironroost.arsenal.gun.command.giveammo";
+    /** The most ammo items one {@code /ars gun ammo} gives. */
     public static final int MAX_GIVE_AMMO = 6400;
     public static final int MAX_GIVE = 64;
 
@@ -35,7 +35,7 @@ public final class GunCommand {
         return guns.lang();
     }
 
-    /** {@code label} is how the player typed the command so far, e.g. "ir gun". */
+    /** {@code label} is how the player typed the command so far, e.g. "ars gun". */
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String sub = args.length == 0 ? "help" : args[0].toLowerCase(Locale.ROOT);
         String[] rest = args.length <= 1 ? new String[0] : Arrays.copyOfRange(args, 1, args.length);
@@ -66,7 +66,7 @@ public final class GunCommand {
         }
     }
 
-    /** {@code /ir gun pack [status|rebuild|manual <on|off>]} (plan 6.6; P05/P06 manual routing). */
+    /** {@code /ars gun pack [status|rebuild|manual <on|off>]} (plan 6.6; P05/P06 manual routing). */
     private void pack(CommandSender s, String label, String[] args) {
         String sub = args.length == 0 ? (s.hasPermission(PERM_PACK) ? "status" : "") : args[0].toLowerCase(Locale.ROOT);
         if (sub.equals("manual")) {
@@ -110,12 +110,12 @@ public final class GunCommand {
         }
     }
 
-    /** What {@code /ir gun pack status} says about the pack (while it is switched on), a line each. */
+    /** What {@code /ars gun pack status} says about the pack (while it is switched on), a line each. */
     public List<Component> packStatus() {
         var pack = guns.pack();
         var r = pack.report();
         List<Component> out = new ArrayList<>();
-        out.add(lang().get("gun.pack.status.file", "file", "plugins/Ironroost/" + tw.sunlittown.ironroost.gun.pack.GunPackService.FOLDER
+        out.add(lang().get("gun.pack.status.file", "file", "plugins/Ironroost-Arsenal/" + tw.sunlittown.ironroost.gun.pack.GunPackService.FOLDER
                 + "/" + pack.zipFile().getFileName(), "size", r.bytes() / 1024 + 1,
                 "models", r.models()));
         out.add(lang().get("gun.pack.status.sha1", "sha1", r.sha1() == null ? "-" : r.sha1()));
@@ -148,7 +148,7 @@ public final class GunCommand {
         return out;
     }
 
-    /** {@code /ir gun pack manual <on|off>}: self-only per-session declaration when {@code delivery: none}. */
+    /** {@code /ars gun pack manual <on|off>}: self-only per-session declaration when {@code delivery: none}. */
     private void packManual(CommandSender s, String label, String[] args) {
         if (!(s instanceof Player p)) {
             lang().send(s, "command.players-only");
@@ -183,7 +183,7 @@ public final class GunCommand {
         }
     }
 
-    /** {@code /ir gun shop}: the gun shop menu (G06). */
+    /** {@code /ars gun shop}: the gun shop menu (G06). */
     private void shop(CommandSender s) {
         if (!(s instanceof Player p)) {
             lang().send(s, "command.players-only");
@@ -200,7 +200,7 @@ public final class GunCommand {
         guns.menus().openShop(p);
     }
 
-    /** {@code /ir gun repair}: repairs the gun in hand (G06). */
+    /** {@code /ars gun repair}: repairs the gun in hand (G06). */
     private void repair(CommandSender s) {
         if (!(s instanceof Player p)) {
             lang().send(s, "command.players-only");
@@ -209,12 +209,12 @@ public final class GunCommand {
         guns.repair().tell(p, guns.repair().repairInHand(p));
     }
 
-    /** Everything {@code /ir gun ammo} can give: the ammo kinds, the infinite ammo box and the ammo bags. */
+    /** Everything {@code /ars gun ammo} can give: the ammo kinds, the infinite ammo box and the ammo bags. */
     private java.util.List<String> ammoCodes() {
         return guns.turrets().ammo().catalog().sellableCodes();
     }
 
-    /** {@code /ir gun ammo <player> <ammo> [amount]}: gives ammo items (G06; the same items turrets and drones take). */
+    /** {@code /ars gun ammo <player> <ammo> [amount]}: gives ammo items (G06; the same items turrets and drones take). */
     private void giveAmmo(CommandSender s, String label, String[] args) {
         if (!s.hasPermission(PERM_GIVE_AMMO)) {
             lang().send(s, "command.no-permission");
@@ -330,7 +330,7 @@ public final class GunCommand {
         if (args.length <= 1) {
             String typed = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
             List<String> out = new ArrayList<>();
-            // only the pack is offered: guns are bought in the shop and given by /ir give
+            // only the pack is offered: guns are bought in the shop and given by /ars give
             if ((packAdmin || packManual) && "pack".startsWith(typed)) {
                 out.add("pack");
             }

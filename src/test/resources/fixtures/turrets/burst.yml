@@ -1,5 +1,5 @@
 # Test fixture: a server owner's own instant-hit turret (it was the bundled burst turret up to 1.0).
-# One file per turret type. To make a new type, copy this file, change the file name and the id, then /ir reload.
+# One file per turret type. To make a new type, copy this file, change the file name and the id, then /ars reload.
 # The file name doesn't matter; the id is the type's code (lowercase letters, digits, _ and - only).
 id: burst
 display-name: "<aqua>Burst Turret"
@@ -18,7 +18,7 @@ item-model: ""
 # The weapon it fires, from weapons/ (burst, siege, slowness, healing or one of your own). This file can
 # override any of the weapon's values: its numbers per level below, or a section such as ammo or effects.
 weapon: burst
-# Permission to place this type. Empty = ironroost.turret.place.burst (everyone has it unless you change that)
+# Permission to place this type. Empty = ironroost.arsenal.turret.place.burst (everyone has it unless you change that)
 permission: ""
 # Height of the muzzle above the bottom of the block (1.05 to 3)
 muzzle-height: 1.65
@@ -74,7 +74,7 @@ ammo:
 #                         or alone; money is taken after the items. Without an economy plugin the level can't be bought
 #   permission: ""        permission needed for this level (empty = none)
 # The cooldowns below are the rates the original turrets really fired at (they could only fire on a 5-tick
-# search). Ironroost fires exactly on cooldown-ticks, so any number of ticks works.
+# search). Ironroost-Arsenal fires exactly on cooldown-ticks, so any number of ticks works.
 levels:
   1:
     range: 12
@@ -132,7 +132,7 @@ levels:
       items:
         NETHERITE_INGOT: 1
         DIAMOND: 8
-    permission: "ironroost.turret.upgrade.burst.5"
+    permission: "ironroost.arsenal.turret.upgrade.burst.5"
 
 # This type's own rules (unset ones follow config.yml). Any setting under peacekeeping: and owner-offline: in config.yml, for example:
 #   peacekeeping:
@@ -170,8 +170,8 @@ on-hit: []
 #   armor:     armour and shields (for example mode: NONE makes this type ignore armour)
 #   kills:     whether killed mobs drop items
 
-# Sold on the turret page of /ir shop. Players need ironroost.turret.shop.<type> (everyone has
-# ironroost.turret.shop.all by default). One purchase gives one level 1 turret.
+# Sold on the turret page of /ars shop. Players need ironroost.arsenal.turret.shop.<type> (everyone has
+# ironroost.arsenal.turret.shop.all by default). One purchase gives one level 1 turret.
 shop:
   # false = this type isn't sold
   enabled: true

@@ -31,7 +31,7 @@ class GunHitFeedbackTest {
     Path dir;
 
     private final List<IronroostCore> started = new ArrayList<>();
-    private static final String URL = "https://files.example.com/Ironroost-pack.zip";
+    private static final String URL = "https://files.example.com/Ironroost-Arsenal-pack.zip";
 
     @AfterEach
     void stopCores() {

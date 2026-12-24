@@ -65,15 +65,15 @@ class SecondReviewTest {
         t.core.reload();
         runTicks(100);
         assertTrue(t.platform.hits.size() >= before + 4,
-                "still fires about once a second after /ir reload, not only after another 2000 ticks");
+                "still fires about once a second after /ars reload, not only after another 2000 ticks");
     }
 
     // ------------------------------------------------------------------ placing checks again at MONITOR
 
     @Test
     void aPlaceAnotherPluginUncancelsStillFollowsOurRules() {
-        bob.denied.add("ironroost.turret.place");
-        bob.permissions.remove("ironroost.turret.place");
+        bob.denied.add("ironroost.arsenal.turret.place");
+        bob.permissions.remove("ironroost.arsenal.turret.place");
         BlockPlaceEvent e = placeEvent(bob, t.platform.create(t.burst(), 1), at);
         t.listener.onPlace(e);
         assertTrue(e.isCancelled(), "our rules say no");

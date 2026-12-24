@@ -20,8 +20,8 @@ class IronroostPluginTest {
 
     @Test
     void aReplacedPluginThatIsNotEnabledYetIsStillFound() {
-        // the server enables plugins one by one; SunlitTurrets loads after Ironroost, so it isn't enabled yet
-        Plugin[] loaded = {plugin("Vault", true), plugin("Ironroost", false), plugin("SunlitTurrets", false),
+        // the server enables plugins one by one; SunlitTurrets loads after Ironroost-Arsenal, so it isn't enabled yet
+        Plugin[] loaded = {plugin("Vault", true), plugin("Ironroost-Arsenal", false), plugin("SunlitTurrets", false),
                 plugin("BattleDrones", true)};
         assertEquals(List.of("BattleDrones", "SunlitTurrets"),
                 IronroostCore.replacedPluginsAmong(IronroostPlugin.installedPluginNames(loaded)));

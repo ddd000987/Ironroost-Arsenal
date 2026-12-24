@@ -10,13 +10,13 @@ import java.util.Map;
 import java.util.function.Predicate;
 
 /**
- * config.yml {@code command-aliases} (plan 7.1): shortcuts such as /st or /bd for /ir turret and /ir drone. Off by
- * default. They are only shortcuts (the arguments are those of /ir turret or /ir drone), registered once at start
+ * config.yml {@code command-aliases} (plan 7.1): shortcuts such as /st or /bd for /ars turret and /ars drone. Off by
+ * default. They are only shortcuts (the arguments are those of /ars turret or /ars drone), registered once at start
  * and never taking a name another plugin already uses: such a name is skipped with a warning.
  */
 public final class CommandAliases {
 
-    /** The defaults: alias → the /ir subcommand it stands for. */
+    /** The defaults: alias → the /ars subcommand it stands for. */
     public static final Map<String, List<String>> DEFAULTS = Map.of(
             "turret", List.of("st", "turret", "turrets"),
             "drone", List.of("bd", "drones"));
@@ -44,13 +44,13 @@ public final class CommandAliases {
                     warnings.add("config.yml command-aliases." + sub + ": '" + raw + "' is not a command name; skipped");
                     continue;
                 }
-                if (name.equals("ir") || name.equals("ironroost") || out.containsKey(name)
+                if (name.equals("ars") || name.equals("arsenal") || out.containsKey(name)
                         || name.equals("drone") && sub.equals("drone")) { // plugin.yml already has /drone
                     continue;
                 }
                 if (taken.test(name)) {
                     warnings.add("config.yml command-aliases: /" + name + " is already a command of another plugin or the server;"
-                            + " it stays theirs (use /ir " + sub + ")");
+                            + " it stays theirs (use /ars " + sub + ")");
                     continue;
                 }
                 out.put(name, sub);
@@ -61,7 +61,7 @@ public final class CommandAliases {
 
     /**
      * Every command name and alias that other plugins declare in their plugin.yml, in lower case. The command map alone
-     * isn't enough: plugins enabled after Ironroost register their commands later, and would lose a name taken first.
+     * isn't enough: plugins enabled after Ironroost-Arsenal register their commands later, and would lose a name taken first.
      */
     public static java.util.Set<String> declaredByOthers(java.util.Collection<org.bukkit.plugin.PluginDescriptionFile> plugins,
                                                          String self) {
@@ -85,7 +85,7 @@ public final class CommandAliases {
         return out;
     }
 
-    /** The arguments of /ir for an alias's own arguments: {@code /bd park} → {@code drone park}. */
+    /** The arguments of /ars for an alias's own arguments: {@code /bd park} → {@code drone park}. */
     public static String[] expand(String sub, String[] args) {
         List<String> out = new ArrayList<>();
         out.add(sub);

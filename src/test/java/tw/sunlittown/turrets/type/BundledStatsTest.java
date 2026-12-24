@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * M03 split each bundled turret file into a weapon (weapons/) and a turret type (turrets/). Every
- * rule a turret ends up with must be what the single file of Ironroost 0.2.0 gave it. The expected text was
+ * rule a turret ends up with must be what the single file of Ironroost-Arsenal 0.2.0 gave it. The expected text was
  * printed by the same code from 0.2.0's bundled files (golden/bundled-turrets-0.2.0.txt).
  */
 class BundledStatsTest {

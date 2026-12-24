@@ -30,7 +30,7 @@ class PackDeliveryTest {
 
     private final List<IronroostCore> started = new ArrayList<>();
 
-    static final String URL = "https://files.example.com/Ironroost-pack.zip";
+    static final String URL = "https://files.example.com/Ironroost-Arsenal-pack.zip";
 
     @AfterEach
     void stopCores() {
@@ -189,7 +189,7 @@ class PackDeliveryTest {
                 w.tick();
                 ResourcePackInfo info = PackWorld.sent(ann).get(0).packs().get(0);
                 String sha = w.guns().pack().built().sha1Hex();
-                assertEquals(URI.create("http://play.example.com:" + port + "/Ironroost-pack.zip?v=" + sha.substring(0, 12)), info.uri());
+                assertEquals(URI.create("http://play.example.com:" + port + "/Ironroost-Arsenal-pack.zip?v=" + sha.substring(0, 12)), info.uri());
                 assertEquals(sha, info.hash());
             } finally {
                 w.core.stop();
@@ -206,7 +206,7 @@ class PackDeliveryTest {
             Mocks.TestPlayer ann = PackWorld.join(w, "Ann", "play.example.com");
             w.tick();
             assertTrue(PackWorld.sent(ann).get(0).packs().get(0).uri().toString()
-                    .startsWith("http://packs.example.com:9000/Ironroost-pack.zip?v="));
+                    .startsWith("http://packs.example.com:9000/Ironroost-Arsenal-pack.zip?v="));
         } finally {
             w.core.stop();
         }
@@ -342,15 +342,15 @@ class PackDeliveryTest {
         w.guns().playerJoined(admin.player);
         w.tick();
         GunCommand cmd = new GunCommand(w.guns());
-        cmd.onCommand(admin.player, null, "ir gun", new String[] {"pack", "status"});
+        cmd.onCommand(admin.player, null, "ars gun", new String[] {"pack", "status"});
         String all = String.join("\n", admin.messages);
         assertTrue(all.contains(w.guns().pack().built().sha1Hex()), all);
         assertTrue(all.contains(URL), all);
         assertTrue(all.contains("Ada"), all);
         Mocks.TestPlayer ann = PackWorld.join(w, "Ann", null);
         ann.messages.clear();
-        cmd.onCommand(ann.player, null, "ir gun", new String[] {"pack", "status"});
-        assertFalse(String.join("\n", ann.messages).contains(w.guns().pack().built().sha1Hex()), "needs ironroost.gun.command.pack");
+        cmd.onCommand(ann.player, null, "ars gun", new String[] {"pack", "status"});
+        assertFalse(String.join("\n", ann.messages).contains(w.guns().pack().built().sha1Hex()), "needs ironroost.arsenal.gun.command.pack");
         assertEquals(List.of("status", "rebuild"), cmd.onTabComplete(admin.player, new String[] {"pack", ""}));
         assertFalse(cmd.onTabComplete(ann.player, new String[] {""}).contains("pack"));
     }

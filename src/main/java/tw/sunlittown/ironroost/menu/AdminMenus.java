@@ -36,7 +36,7 @@ import java.util.UUID;
 
 /**
  * The admin pages: giving things, every player's turrets and drones, and looking after the plugin. A button does its
- * work by running the /ir command for it, so the command's permission, checks and messages hold here too; a button is
+ * work by running the /ars command for it, so the command's permission, checks and messages hold here too; a button is
  * hidden from whoever may not use its command.
  */
 final class AdminMenus {
@@ -62,7 +62,7 @@ final class AdminMenus {
     static final String REMOVE = "remove";
     static final String REBUILD = "rebuild";
 
-    private static final String TP = "ironroost.turret.command.";
+    private static final String TP = "ironroost.arsenal.turret.command.";
     static final String PERM_OTHERS = TP + "list.others";
     static final List<Integer> AMOUNTS = List.of(1, 5, 16, 32, 64);
     /** Lines an icon shows of a long status; a click writes all of it in the chat. */
@@ -133,9 +133,9 @@ final class AdminMenus {
         return turrets.lang();
     }
 
-    /** Runs {@code /ir <args>} as the player. */
+    /** Runs {@code /ars <args>} as the player. */
     private void run(Player p, String... args) {
-        command.onCommand(p, null, "ir", args);
+        command.onCommand(p, null, "ars", args);
     }
 
     private static boolean may(MenuSession s, String permission) {
@@ -200,7 +200,7 @@ final class AdminMenus {
 
     // ------------------------------------------------------------------ giving
 
-    /** The kinds of thing the player may give, by the same permissions as /ir give. */
+    /** The kinds of thing the player may give, by the same permissions as /ars give. */
     private static List<String> kinds(Player p) {
         return IronroostCommand.GIVE_KINDS.stream().filter(k -> IronroostCommand.mayGive(p, k)
                 || k.equals("drone") && p.hasPermission(DroneCommand.PERM_CONTROLLER)).toList();

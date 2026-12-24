@@ -72,7 +72,7 @@ class MigrateStorageTest {
             assertEquals(StorageMigrator.count(from, "units"), StorageMigrator.count(to, "units"), "tombstones come along too");
 
             StorageException again = assertThrows(StorageException.class, () -> StorageMigrator.copy(from, to, "survival", "test"));
-            assertTrue(again.getMessage().contains("already has Ironroost data"), again.getMessage());
+            assertTrue(again.getMessage().contains("already has Ironroost-Arsenal data"), again.getMessage());
         }
         assertTrue(Files.exists(sqliteFile), "the SQLite file is kept");
         assertTrue(Files.size(sqliteFile) >= sizeBefore);
@@ -165,7 +165,7 @@ class MigrateStorageTest {
             copy.join(30_000);
             assertFalse(copy.isAlive());
             assertNotNull(failed.get(), "the copy must not report success");
-            assertTrue(failed.get().getMessage().contains("already has Ironroost data"), failed.get().getMessage());
+            assertTrue(failed.get().getMessage().contains("already has Ironroost-Arsenal data"), failed.get().getMessage());
             assertEquals(1, StorageMigrator.count(to, "profiles"));
             assertEquals(0, StorageMigrator.count(to, "units"), "nothing was copied");
         } finally {

@@ -1,6 +1,6 @@
 # A weapon: what fires and how. Turret files (turrets/) and drone files (drones/) name it with weapon: rapid
 # and may override any value below for their own type, for example a different damage or other ammo.
-# To make a new weapon, copy this file, change the id, then /ir reload.
+# To make a new weapon, copy this file, change the id, then /ars reload.
 id: rapid
 # How it fires: hitscan (instant hit), siege (a shell that explodes), slowness (hits and slows), healing (heals friends)
 behavior: siege

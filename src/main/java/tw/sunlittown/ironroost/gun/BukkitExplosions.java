@@ -31,7 +31,7 @@ import java.util.Set;
  */
 final class BukkitExplosions implements ExplosionWorld {
 
-    /** Entities reached although they'd be passed through otherwise: Ironroost's drone bodies (G07). */
+    /** Entities reached although they'd be passed through otherwise: Ironroost-Arsenal's drone bodies (G07). */
     private java.util.function.Predicate<Entity> alsoHit = e -> false;
 
     void alsoHit(java.util.function.Predicate<Entity> alsoHit) {

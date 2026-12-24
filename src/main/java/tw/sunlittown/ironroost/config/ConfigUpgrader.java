@@ -19,7 +19,7 @@ import java.util.stream.Stream;
  * the usual "add what's missing" pass, which never changes a value the server owner set.
  *
  * <ul>
- *   <li>no {@code config-version}: Ironroost 0.1.0 and 0.2.0 (turret types in {@code types/}, choosing how they
+ *   <li>no {@code config-version}: Ironroost-Arsenal 0.1.0 and 0.2.0 (turret types in {@code types/}, choosing how they
  *       fire with {@code attack:})</li>
  *   <li>1: weapons in {@code weapons/}, turret types in {@code turrets/} naming one with {@code weapon:}</li>
  * </ul>
@@ -62,7 +62,7 @@ public final class ConfigUpgrader {
         }
         if (version > CURRENT) {
             problems.add(ConfigProblems.format("config.yml", KEY, version,
-                    "is from a newer Ironroost (this one reads up to " + CURRENT + "); settings it added may be ignored."
+                    "is from a newer Ironroost-Arsenal (this one reads up to " + CURRENT + "); settings it added may be ignored."
                             + " Use the newer plugin again, or keep a backup before going back"));
             if (rewrite) {
                 config.set(KEY, version);

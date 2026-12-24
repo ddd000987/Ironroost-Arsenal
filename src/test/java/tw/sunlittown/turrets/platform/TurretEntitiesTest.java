@@ -62,7 +62,7 @@ class TurretEntitiesTest {
     @BeforeEach
     void setUp() {
         plugin = mock(JavaPlugin.class);
-        when(plugin.getName()).thenReturn("Ironroost");
+        when(plugin.getName()).thenReturn("Ironroost-Arsenal");
         when(plugin.namespace()).thenReturn("ironroost");
         Logger logger = Logger.getAnonymousLogger();
         logger.setUseParentHandlers(false);

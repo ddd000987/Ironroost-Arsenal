@@ -36,8 +36,8 @@ class PackContractTest {
                     + "|砲彈|炮彈|飛彈|導彈|彈匣|彈夾|爆頭|開火|迫擊|空襲|炸彈|彈丸"));
 
     /** What players type or owners open stays as it is: command words, the guns folder and config keys. */
-    private static final Pattern NOT_PROSE = Pattern.compile("<[^<>]*>|/(<[a-z]+>|ir|武裝) (gun|槍械)( 給子彈)?"
-            + "|guns/|guns(\\.[a-z-]+)+|ironroost\\.gun(\\.[a-z-]+)+");
+    private static final Pattern NOT_PROSE = Pattern.compile("<[^<>]*>|/(<[a-z]+>|ars) gun"
+            + "|guns/|guns(\\.[a-z-]+)+|ironroost\\.arsenal\\.gun(\\.[a-z-]+)+");
 
     private static YamlConfiguration yml(String code) {
         return YamlConfiguration.loadConfiguration(new InputStreamReader(JAR.apply("lang/" + code + ".yml"), StandardCharsets.UTF_8));

@@ -25,7 +25,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 /**
- * Optional manual per-session resource pack declaration ({@code /ir gun pack manual on|off}) for P05/P06:
+ * Optional manual per-session resource pack declaration ({@code /ars gun pack manual on|off}) for P05/P06:
  * self-only for ordinary gun users under {@code delivery: none}, no admin access to status/rebuild,
  * reset on logout and delivery switch, honored in {@code both} (unmuted/private only) and {@code per-player}.
  */
@@ -36,7 +36,7 @@ class PackManualRoutingTest {
 
     private final List<IronroostCore> started = new ArrayList<>();
 
-    private static final String URL = "https://files.example.com/Ironroost-pack.zip";
+    private static final String URL = "https://files.example.com/Ironroost-Arsenal-pack.zip";
     private static final PackSoundRouter.Cue UNIT_VANILLA = new PackSoundRouter.Cue("minecraft:entity.arrow.shoot", 0.8f, 1.4f);
     private static final PackSoundRouter.Cue UNIT_PACKED = new PackSoundRouter.Cue("ironroost:unit.burst.shoot", 0.8f, 1.0f);
 
@@ -92,59 +92,59 @@ class PackManualRoutingTest {
 
         // No admin access to status or rebuild
         ann.messages.clear();
-        cmd.onCommand(ann.player, null, "ir gun", new String[] {"pack", "status"});
+        cmd.onCommand(ann.player, null, "ars gun", new String[] {"pack", "status"});
         assertTrue(ann.lastMessage().contains("permission"), ann.lastMessage());
         ann.messages.clear();
-        cmd.onCommand(ann.player, null, "ir gun", new String[] {"pack", "rebuild"});
+        cmd.onCommand(ann.player, null, "ars gun", new String[] {"pack", "rebuild"});
         assertTrue(ann.lastMessage().contains("permission"), ann.lastMessage());
 
         // Self-only: extra target argument rejected with usage, bob unaffected
         ann.messages.clear();
-        cmd.onCommand(ann.player, null, "ir gun", new String[] {"pack", "manual", "on", "Bob"});
-        assertTrue(ann.lastMessage().contains("/ir gun pack manual <on|off>"), ann.lastMessage());
+        cmd.onCommand(ann.player, null, "ars gun", new String[] {"pack", "manual", "on", "Bob"});
+        assertTrue(ann.lastMessage().contains("/ars gun pack manual <on|off>"), ann.lastMessage());
         assertFalse(w.guns().pack().hasConfirmedPack(ann.id));
         assertFalse(w.guns().pack().hasConfirmedPack(bob.id));
 
         // Player without gun.use cannot use manual
         noGun.messages.clear();
-        cmd.onCommand(noGun.player, null, "ir gun", new String[] {"pack", "manual", "on"});
+        cmd.onCommand(noGun.player, null, "ars gun", new String[] {"pack", "manual", "on"});
         assertTrue(noGun.lastMessage().contains("permission"), noGun.lastMessage());
         assertFalse(w.guns().pack().hasConfirmedPack(noGun.id));
 
         // Console rejected as players-only
         ConsoleCommandSender console = mock(ConsoleCommandSender.class);
         when(console.hasPermission(anyString())).thenReturn(true);
-        cmd.onCommand(console, null, "ir gun", new String[] {"pack", "manual", "on"});
+        cmd.onCommand(console, null, "ars gun", new String[] {"pack", "manual", "on"});
         ArgumentCaptor<Component> captor = ArgumentCaptor.forClass(Component.class);
         verify(console).sendMessage(captor.capture());
         assertTrue(Lang.plain(captor.getValue()).contains("Only players"), Lang.plain(captor.getValue()));
 
         // English messages for on / off
         ann.messages.clear();
-        cmd.onCommand(ann.player, null, "ir gun", new String[] {"pack", "manual", "on"});
+        cmd.onCommand(ann.player, null, "ars gun", new String[] {"pack", "manual", "on"});
         assertTrue(w.guns().pack().hasConfirmedPack(ann.id));
         assertTrue(ann.lastMessage().contains("Manual resource pack mode on"), ann.lastMessage());
 
         ann.messages.clear();
-        cmd.onCommand(ann.player, null, "ir gun", new String[] {"pack", "manual", "off"});
+        cmd.onCommand(ann.player, null, "ars gun", new String[] {"pack", "manual", "off"});
         assertFalse(w.guns().pack().hasConfirmedPack(ann.id));
         assertTrue(ann.lastMessage().contains("Manual resource pack mode off"), ann.lastMessage());
 
         // Traditional Chinese messages for on / off / usage
         switchToChinese(w, dir);
         bob.messages.clear();
-        cmd.onCommand(bob.player, null, "ir gun", new String[] {"pack", "manual", "on"});
+        cmd.onCommand(bob.player, null, "ars gun", new String[] {"pack", "manual", "on"});
         assertTrue(w.guns().pack().hasConfirmedPack(bob.id));
         assertTrue(bob.lastMessage().contains("開啟手動資源包模式"), bob.lastMessage());
 
         bob.messages.clear();
-        cmd.onCommand(bob.player, null, "ir gun", new String[] {"pack", "manual", "off"});
+        cmd.onCommand(bob.player, null, "ars gun", new String[] {"pack", "manual", "off"});
         assertFalse(w.guns().pack().hasConfirmedPack(bob.id));
         assertTrue(bob.lastMessage().contains("關閉手動資源包模式"), bob.lastMessage());
 
         bob.messages.clear();
-        cmd.onCommand(bob.player, null, "ir gun", new String[] {"pack", "manual"});
-        assertTrue(bob.lastMessage().contains("用法：/武裝 槍械 材質包 <開|關>"), bob.lastMessage());
+        cmd.onCommand(bob.player, null, "ars gun", new String[] {"pack", "manual"});
+        assertTrue(bob.lastMessage().contains("用法：/ars gun pack manual <on|off>"), bob.lastMessage());
     }
 
     @Test
@@ -180,13 +180,13 @@ class PackManualRoutingTest {
         assertEquals(List.of("status", "rebuild"), urlCmd.onTabComplete(urlAdmin.player, new String[] {"pack", ""}));
 
         ben.messages.clear();
-        urlCmd.onCommand(ben.player, null, "ir gun", new String[] {"pack", "manual", "on"});
+        urlCmd.onCommand(ben.player, null, "ars gun", new String[] {"pack", "manual", "on"});
         assertTrue(ben.lastMessage().contains("delivery: none"), ben.lastMessage());
         assertFalse(urlWorld.guns().pack().hasConfirmedPack(ben.id));
 
         switchToChinese(urlWorld, dir.resolve("url"));
         tw.messages.clear();
-        urlCmd.onCommand(tw.player, null, "ir gun", new String[] {"pack", "manual", "on"});
+        urlCmd.onCommand(tw.player, null, "ars gun", new String[] {"pack", "manual", "on"});
         assertTrue(tw.lastMessage().contains("delivery: none"), tw.lastMessage());
         assertTrue(tw.lastMessage().contains("手動設定"), tw.lastMessage());
     }
@@ -198,7 +198,7 @@ class PackManualRoutingTest {
         Mocks.TestPlayer manual = PackWorld.join(w, "Manual", null);
         Mocks.TestPlayer plain = PackWorld.join(w, "Plain", null);
 
-        cmd.onCommand(manual.player, null, "ir gun", new String[] {"pack", "manual", "on"});
+        cmd.onCommand(manual.player, null, "ars gun", new String[] {"pack", "manual", "on"});
         assertTrue(w.guns().pack().hasConfirmedPack(manual.id));
         assertTrue(w.guns().pack().anyConfirmedPack());
         assertFalse(w.guns().pack().hasConfirmedPack(plain.id));
@@ -233,7 +233,7 @@ class PackManualRoutingTest {
         assertTrue(w.platform.visuals.sounds.contains("ironroost:gun.rifle.shoot"), w.platform.visuals.sounds.toString());
 
         // Switching manual off reverts unit sound back to world vanilla
-        cmd.onCommand(manual.player, null, "ir gun", new String[] {"pack", "manual", "off"});
+        cmd.onCommand(manual.player, null, "ars gun", new String[] {"pack", "manual", "off"});
         assertFalse(w.guns().pack().hasConfirmedPack(manual.id));
         assertFalse(w.guns().pack().anyConfirmedPack());
         w.platform.visuals.sounds.clear();
@@ -252,7 +252,7 @@ class PackManualRoutingTest {
         assertFalse(offDefault.guns().pack().usesPackSounds(ann.id));
         assertFalse(offDefault.guns().pack().usesPackSounds(bob.id));
 
-        offCmd.onCommand(ann.player, null, "ir gun", new String[] {"pack", "manual", "on"});
+        offCmd.onCommand(ann.player, null, "ars gun", new String[] {"pack", "manual", "on"});
         assertTrue(offDefault.guns().pack().usesPackSounds(ann.id));
         assertFalse(offDefault.guns().pack().usesPackSounds(bob.id));
         assertTrue(offDefault.guns().pack().anyPackSounds());
@@ -273,7 +273,7 @@ class PackManualRoutingTest {
         assertTrue(onDefault.guns().pack().usesPackSounds(cat.id));
         assertTrue(onDefault.guns().pack().usesPackSounds(dan.id));
 
-        onCmd.onCommand(cat.player, null, "ir gun", new String[] {"pack", "manual", "off"});
+        onCmd.onCommand(cat.player, null, "ars gun", new String[] {"pack", "manual", "off"});
         assertFalse(onDefault.guns().pack().usesPackSounds(cat.id));
         assertTrue(onDefault.guns().pack().usesPackSounds(dan.id));
 
@@ -298,7 +298,7 @@ class PackManualRoutingTest {
         assertFalse(w.guns().pack().anyConfirmedPack());
 
         // Logout resets manual declaration
-        cmd.onCommand(ann.player, null, "ir gun", new String[] {"pack", "manual", "on"});
+        cmd.onCommand(ann.player, null, "ars gun", new String[] {"pack", "manual", "on"});
         assertTrue(w.guns().pack().hasConfirmedPack(ann.id));
         w.guns().playerLeft(ann.player);
         assertFalse(w.guns().pack().hasConfirmedPack(ann.id));
@@ -310,7 +310,7 @@ class PackManualRoutingTest {
         assertFalse(w.guns().pack().hasConfirmedPack(ann.id));
 
         // Delivery switch none -> url clears manual declaration and auto-delivery works normally
-        cmd.onCommand(bob.player, null, "ir gun", new String[] {"pack", "manual", "on"});
+        cmd.onCommand(bob.player, null, "ars gun", new String[] {"pack", "manual", "on"});
         assertTrue(w.guns().pack().hasConfirmedPack(bob.id));
 
         Files.writeString(dir.resolve("config.yml"), """
@@ -327,7 +327,7 @@ class PackManualRoutingTest {
         assertFalse(w.guns().pack().hasConfirmedPack(bob.id), "delivery switch resets manual confirmation");
         assertFalse(w.guns().pack().anyConfirmedPack());
 
-        // Auto-delivery still ignores foreign UUIDs and honors Ironroost PACK_ID
+        // Auto-delivery still ignores foreign UUIDs and honors Ironroost-Arsenal PACK_ID
         w.tick();
         w.guns().pack().statusChanged(bob.player, UUID.randomUUID(), Status.SUCCESSFULLY_LOADED);
         assertFalse(w.guns().pack().hasConfirmedPack(bob.id));

@@ -1,6 +1,6 @@
 # A weapon: what fires and how. drones/machine_gun.yml and turrets/machine_gun.yml use it;
 # any unit file may override a value below for its own type.
-# To make a new weapon, copy this file, change the id, then /ir reload.
+# To make a new weapon, copy this file, change the id, then /ars reload.
 id: machine_gun
 # How it fires: hitscan (instant hit)
 behavior: hitscan

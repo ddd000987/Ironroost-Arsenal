@@ -6,7 +6,7 @@ import java.util.Map;
 
 /**
  * The gun types in use, replaced whole when the files are read again and accepted (so a broken file on
- * {@code /ir reload} leaves the guns as they were). {@link #version} goes up on each replacement.
+ * {@code /ars reload} leaves the guns as they were). {@link #version} goes up on each replacement.
  */
 public final class GunRegistry {
 

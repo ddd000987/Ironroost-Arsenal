@@ -26,7 +26,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Zoom through PacketEvents ({@link ZoomMethod#PACKETEVENTS}, plan 6.4): the only class of Ironroost that names
+ * Zoom through PacketEvents ({@link ZoomMethod#PACKETEVENTS}, plan 6.4): the only class of Ironroost-Arsenal that names
  * PacketEvents, loaded only by {@link #create} after the PacketEvents plugin was found enabled (PacketEvents stays an
  * optional soft dependency and is never packed). Rewritten from WeaponMechanics' {@code ScopeHandler#updateZoom},
  * {@code #useNightVision}, {@code OutAbilitiesListener}, {@code OutEntityEffectListener} and

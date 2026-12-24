@@ -20,7 +20,7 @@ class BukkitVisualsSoundTest {
     void aNameTheServerCannotReadIsNotPlayedAndNothingIsThrown() {
         JavaPlugin plugin = mock(JavaPlugin.class);
         when(plugin.namespace()).thenReturn("ironroost");
-        when(plugin.getName()).thenReturn("Ironroost");
+        when(plugin.getName()).thenReturn("Ironroost-Arsenal");
         when(plugin.getLogger()).thenReturn(Logger.getLogger("test"));
         World world = mock(World.class);
         // as the server: it reads the name as a key and throws on anything else

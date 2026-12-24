@@ -61,13 +61,13 @@ public final class DronesCore {
         static Answer no(String key, Object... ph) { return new Answer(false, key, ph); }
     }
 
-    public static final String PERM_USE = "ironroost.drone.use";
-    public static final String PERM_TYPE = "ironroost.drone.type.";
-    public static final String PERM_TYPE_ALL = "ironroost.drone.type.all";
-    public static final String PERM_INFINITE = "ironroost.drone.ammo.infinite.";
-    public static final String PERM_TARGET_PLAYERS = "ironroost.drone.target.players";
-    public static final String PERM_GROUP = "ironroost.drone.group.";
-    public static final String PERM_BYPASS_LIMIT = "ironroost.drone.bypass.limit";
+    public static final String PERM_USE = "ironroost.arsenal.drone.use";
+    public static final String PERM_TYPE = "ironroost.arsenal.drone.type.";
+    public static final String PERM_TYPE_ALL = "ironroost.arsenal.drone.type.all";
+    public static final String PERM_INFINITE = "ironroost.arsenal.drone.ammo.infinite.";
+    public static final String PERM_TARGET_PLAYERS = "ironroost.arsenal.drone.target.players";
+    public static final String PERM_GROUP = "ironroost.arsenal.drone.group.";
+    public static final String PERM_BYPASS_LIMIT = "ironroost.arsenal.drone.bypass.limit";
 
     /** Bundled drone types that carry {@code ironroost:drone/<id>} custom model data on {@code PLAYER_HEAD} helmets. */
     static final Set<String> BUNDLED_DRONE_MODELS = Set.of(
@@ -271,7 +271,7 @@ public final class DronesCore {
             problems.add("config.yml money.enabled is false: drone prices in money (buying, upgrading, repairing) can't be paid");
         } else if (!platform.wallet().active()) {
             problems.add("No economy plugin found (needs Vault plus an economy plugin that works with Vault): drone prices in money"
-                    + " (buying, upgrading, repairing) can't be paid for now; admins can still unlock drones with /ir drone unlock");
+                    + " (buying, upgrading, repairing) can't be paid for now; admins can still unlock drones with /ars drone unlock");
         }
     }
 
@@ -1726,7 +1726,7 @@ public final class DronesCore {
         }
     }
 
-    /** Sets the group a player keeps when no permission group applies (an admin's /ir drone group). */
+    /** Sets the group a player keeps when no permission group applies (an admin's /ars drone group). */
     public void setSavedGroup(PlayerDrones s, String group) {
         s.setSavedGroup(group);
         refreshGroup(s);
@@ -1943,7 +1943,7 @@ public final class DronesCore {
                 lang().itemList("drone.controller-item.lore"));
     }
 
-    /** Used by tests and /ir status. */
+    /** Used by tests and /ars status. */
     public int activeCount() {
         return activeByUnit.size();
     }

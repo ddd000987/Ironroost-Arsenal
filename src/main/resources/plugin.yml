@@ -1,9 +1,9 @@
-name: Ironroost
+name: Ironroost-Arsenal
 version: ${project.version}
 main: tw.sunlittown.ironroost.IronroostPlugin
 description: "Turrets, drones and guns: place turrets that defend an area, have drones follow you and carry guns, sharing one ammo and targeting system."
 authors: [ SunlitTown contributors, MathiasMC ]
-website: https://github.com/SunlitTown/Ironroost
+website: https://github.com/SunlitTown/Ironroost-Arsenal
 api-version: "26.4"
 folia-supported: false
 softdepend: [ Vault, Towny, WorldGuard, Lands, GriefPrevention, PlaceholderAPI, packetevents ]
@@ -12,261 +12,261 @@ softdepend: [ Vault, Towny, WorldGuard, Lands, GriefPrevention, PlaceholderAPI, 
 loadbefore: [ HuskSync ]
 
 commands:
-  ironroost:
-    description: Ironroost commands
+  arsenal:
+    description: Ironroost-Arsenal commands
     usage: /<command> help
-    aliases: [ ir ]
+    aliases: [ ars ]
   drone:
-    description: Your drone's page; with arguments, the same as /ir drone
+    description: Your drone's page; with arguments, the same as /ars drone
     usage: /<command> help
 
 permissions:
-  ironroost.turret.use:
+  ironroost.arsenal.turret.use:
     description: Open the menu of your own turrets and change their settings
     default: true
-  ironroost.turret.place:
+  ironroost.arsenal.turret.place:
     description: Place turrets
     default: true
-  ironroost.turret.place.all:
-    description: Place every turret type (ironroost.turret.place.<type> sets one type on its own)
+  ironroost.arsenal.turret.place.all:
+    description: Place every turret type (ironroost.arsenal.turret.place.<type> sets one type on its own)
     default: true
-  ironroost.bypass:
+  ironroost.arsenal.bypass:
     description: Turrets and drones never attack this player
     default: false
-  ironroost.turret.shop.all:
-    description: Buy every turret type that is sold (ironroost.turret.shop.<type> sets one type on its own)
+  ironroost.arsenal.turret.shop.all:
+    description: Buy every turret type that is sold (ironroost.arsenal.turret.shop.<type> sets one type on its own)
     default: true
-  ironroost.turret.command.help:
+  ironroost.arsenal.turret.command.help:
     default: true
-  ironroost.turret.command.types:
+  ironroost.arsenal.turret.command.types:
     default: true
-  ironroost.turret.command.list:
+  ironroost.arsenal.turret.command.list:
     description: List your own turrets
     default: true
-  ironroost.turret.command.info:
+  ironroost.arsenal.turret.command.info:
     description: See details of your own turrets
     default: true
-  ironroost.turret.command.list.others:
+  ironroost.arsenal.turret.command.list.others:
     description: List and see other players' turrets
     default: op
-  ironroost.turret.command.give:
+  ironroost.arsenal.turret.command.give:
     description: Give turret items
     default: op
-  ironroost.turret.command.tp:
+  ironroost.arsenal.turret.command.tp:
     description: Teleport to a turret
     default: op
-  ironroost.turret.command.remove:
+  ironroost.arsenal.turret.command.remove:
     description: Remove any turret by command
     default: op
-  ironroost.turret.command.reload:
+  ironroost.arsenal.turret.command.reload:
     description: Reload the settings
     default: op
-  ironroost.turret.command.trust:
+  ironroost.arsenal.turret.command.trust:
     description: Add a player to your turrets' trusted list
     default: true
-  ironroost.turret.command.untrust:
+  ironroost.arsenal.turret.command.untrust:
     description: Remove a player from your turrets' trusted list
     default: true
-  ironroost.turret.command.trusted:
+  ironroost.arsenal.turret.command.trusted:
     description: See your turrets' trusted list
     default: true
-  ironroost.turret.command.pardon:
+  ironroost.arsenal.turret.command.pardon:
     description: Pardon a player, so peacekeeping turrets stop attacking them for an earlier attack
     default: op
-  ironroost.turret.command.giveammo:
+  ironroost.arsenal.turret.command.giveammo:
     description: Give ammo
     default: op
-  ironroost.turret.command.setlevel:
+  ironroost.arsenal.turret.command.setlevel:
     description: Set a turret's level by command
     default: op
-  ironroost.turret.command.setammo:
+  ironroost.arsenal.turret.command.setammo:
     description: Set a turret's ammo by command
     default: op
-  ironroost.turret.command.sethealth:
+  ironroost.arsenal.turret.command.sethealth:
     description: Set a turret's health by command
     default: op
-  ironroost.command.status:
-    description: See /ir status (version, storage, other servers, optional plugins)
+  ironroost.arsenal.command.status:
+    description: See /ars status (version, storage, other servers, optional plugins)
     default: op
-  ironroost.turret.upgrade:
+  ironroost.arsenal.turret.upgrade:
     description: Upgrade turrets
     default: true
-  ironroost.turret.upgrade.free:
+  ironroost.arsenal.turret.upgrade.free:
     description: Upgrade without paying anything
     default: false
-  ironroost.turret.repair:
+  ironroost.arsenal.turret.repair:
     description: Pay to repair turrets (needs repair.enabled in config.yml)
     default: true
-  ironroost.turret.repair.free:
+  ironroost.arsenal.turret.repair.free:
     description: Repair turrets for free
     default: false
-  ironroost.turret.ammo.infinite:
+  ironroost.arsenal.turret.ammo.infinite:
     description: This player's turrets need no ammo
     default: false
-  ironroost.turret.ammo.infinite.toggle:
+  ironroost.arsenal.turret.ammo.infinite.toggle:
     description: Switch infinite ammo for one turret on its ammo page
     default: op
-  ironroost.turret.bypass.world:
+  ironroost.arsenal.turret.bypass.world:
     description: Place turrets in worlds where they are not allowed
     default: op
-  ironroost.turret.bypass.limit:
+  ironroost.arsenal.turret.bypass.limit:
     description: Place turrets beyond the limit
     default: op
-  ironroost.turret.bypass.spacing:
+  ironroost.arsenal.turret.bypass.spacing:
     description: Place turrets without the spacing rule
     default: op
-  ironroost.turret.bypass.towny:
+  ironroost.arsenal.turret.bypass.towny:
     description: Place turrets without Towny's town rules
     default: op
-  ironroost.turret.bypass.area:
+  ironroost.arsenal.turret.bypass.area:
     description: Place and break blocks near other players' turrets
     default: op
-  ironroost.turret.limit.vip:
+  ironroost.arsenal.turret.limit.vip:
     description: Turret limit from limits.tiers.vip in config.yml
     default: false
-  ironroost.turret.limit.mvp:
+  ironroost.arsenal.turret.limit.mvp:
     description: Turret limit from limits.tiers.mvp in config.yml
     default: false
-  ironroost.turret.limit.unlimited:
+  ironroost.arsenal.turret.limit.unlimited:
     description: Turret limit from limits.tiers.unlimited in config.yml (no limit by default)
     default: false
-  ironroost.drone.use:
+  ironroost.arsenal.drone.use:
     description: Summon, park and put away your own drones, load their ammo, and keep your friends list
     default: true
-  ironroost.drone.type.all:
-    description: Use every drone type you unlocked (ironroost.drone.type.<type> sets one type on its own)
+  ironroost.arsenal.drone.type.all:
+    description: Use every drone type you unlocked (ironroost.arsenal.drone.type.<type> sets one type on its own)
     default: true
-  ironroost.drone.target.players:
+  ironroost.arsenal.drone.target.players:
     description: Let your drones shoot players (where the protection rules allow it)
     default: true
-  ironroost.drone.ammo.infinite.machine_gun:
-    description: Your machine-gun drone needs no ammo (ironroost.drone.ammo.infinite.<type> for other types)
+  ironroost.arsenal.drone.ammo.infinite.machine_gun:
+    description: Your machine-gun drone needs no ammo (ironroost.arsenal.drone.ammo.infinite.<type> for other types)
     default: false
-  ironroost.drone.shop.all:
-    description: Buy every drone type that is sold (ironroost.drone.shop.<type> sets one type on its own)
+  ironroost.arsenal.drone.shop.all:
+    description: Buy every drone type that is sold (ironroost.arsenal.drone.shop.<type> sets one type on its own)
     default: true
-  ironroost.drone.upgrade:
+  ironroost.arsenal.drone.upgrade:
     description: Upgrade your drones
     default: true
-  ironroost.drone.upgrade.free:
+  ironroost.arsenal.drone.upgrade.free:
     description: Upgrade drones without paying
     default: false
-  ironroost.drone.repair:
+  ironroost.arsenal.drone.repair:
     description: Pay to repair your drones (needs drones.repair.enabled in config.yml)
     default: true
-  ironroost.drone.repair.free:
+  ironroost.arsenal.drone.repair.free:
     description: Repair drones for free
     default: false
-  ironroost.drone.costs.free:
+  ironroost.arsenal.drone.costs.free:
     description: Park, pursue and use the swap-hands key without paying what a type's costs ask
     default: false
-  ironroost.drone.bypass.limit:
+  ironroost.arsenal.drone.bypass.limit:
     description: Summon a drone even when drones.max-out drones are already out on the server
     default: op
-  ironroost.drone.command.unlock:
+  ironroost.arsenal.drone.command.unlock:
     description: Unlock or lock drone types for players (online or offline)
     default: op
-  ironroost.drone.command.setlevel:
+  ironroost.arsenal.drone.command.setlevel:
     description: Set the level of a player's drone (online or offline)
     default: op
-  ironroost.drone.command.group:
+  ironroost.arsenal.drone.command.group:
     description: Set a player's drone group (online or offline)
     default: op
-  ironroost.drone.command.list.others:
+  ironroost.arsenal.drone.command.list.others:
     description: See other players' drones
     default: op
-  ironroost.drone.command.prune:
+  ironroost.arsenal.drone.command.prune:
     description: Remove leftover drone bodies
     default: op
-  ironroost.drone.command.controller:
+  ironroost.arsenal.drone.command.controller:
     description: Give drone controllers
     default: op
-  ironroost.gun.use:
-    description: Use guns (each type also needs ironroost.gun.type.<gun> or ironroost.gun.type.all)
+  ironroost.arsenal.gun.use:
+    description: Use guns (each type also needs ironroost.arsenal.gun.type.<gun> or ironroost.arsenal.gun.type.all)
     default: true
-  ironroost.gun.type.all:
-    description: Use every gun type (ironroost.gun.type.<gun> sets one type on its own)
+  ironroost.arsenal.gun.type.all:
+    description: Use every gun type (ironroost.arsenal.gun.type.<gun> sets one type on its own)
     default: true
-  ironroost.gun.shop.all:
-    description: Buy every gun sold in the shop (ironroost.gun.shop.<gun> sets one type on its own)
+  ironroost.arsenal.gun.shop.all:
+    description: Buy every gun sold in the shop (ironroost.arsenal.gun.shop.<gun> sets one type on its own)
     default: true
-  ironroost.gun.shop:
-    description: Buy guns and ammo in the shop (the guns and ammo tabs of /ir shop)
+  ironroost.arsenal.gun.shop:
+    description: Buy guns and ammo in the shop (the guns and ammo tabs of /ars shop)
     default: true
-  ironroost.gun.ammo.infinite:
+  ironroost.arsenal.gun.ammo.infinite:
     description: Your guns use no rounds from their magazine
     default: false
-  ironroost.gun.repair:
+  ironroost.arsenal.gun.repair:
     description: Pay to repair worn guns
     default: true
-  ironroost.gun.repair.free:
+  ironroost.arsenal.gun.repair.free:
     description: Repair guns for free
     default: false
-  ironroost.gun.command.list:
-    description: List the guns (/ir gun list)
+  ironroost.arsenal.gun.command.list:
+    description: List the guns (/ars gun list)
     default: true
-  ironroost.gun.command.give:
-    description: Give guns (/ir gun give)
+  ironroost.arsenal.gun.command.give:
+    description: Give guns (/ars gun give)
     default: op
-  ironroost.gun.command.giveammo:
-    description: Give gun ammo (/ir gun ammo)
+  ironroost.arsenal.gun.command.giveammo:
+    description: Give gun ammo (/ars gun ammo)
     default: op
-  ironroost.gun.command.pack:
-    description: See and rebuild the guns' resource pack (/ir gun pack)
+  ironroost.arsenal.gun.command.pack:
+    description: See and rebuild the guns' resource pack (/ars gun pack)
     default: op
-  ironroost.admin:
+  ironroost.arsenal.admin:
     description: "Admin: manage every turret and drone, use every command (turrets, drones and guns)"
     default: op
     children:
-      ironroost.turret.use: true
-      ironroost.turret.place: true
-      ironroost.turret.place.all: true
-      ironroost.turret.shop.all: true
-      ironroost.turret.command.help: true
-      ironroost.turret.command.types: true
-      ironroost.turret.command.list: true
-      ironroost.turret.command.info: true
-      ironroost.turret.command.list.others: true
-      ironroost.turret.command.give: true
-      ironroost.turret.command.tp: true
-      ironroost.turret.command.remove: true
-      ironroost.turret.command.reload: true
-      ironroost.command.status: true
-      ironroost.turret.command.trust: true
-      ironroost.turret.command.untrust: true
-      ironroost.turret.command.trusted: true
-      ironroost.turret.command.pardon: true
-      ironroost.turret.command.giveammo: true
-      ironroost.turret.command.setlevel: true
-      ironroost.turret.command.setammo: true
-      ironroost.turret.command.sethealth: true
-      ironroost.turret.upgrade: true
-      ironroost.turret.repair: true
-      ironroost.turret.ammo.infinite.toggle: true
-      ironroost.turret.bypass.world: true
-      ironroost.turret.bypass.limit: true
-      ironroost.turret.bypass.spacing: true
-      ironroost.turret.bypass.towny: true
-      ironroost.turret.bypass.area: true
-      ironroost.drone.use: true
-      ironroost.drone.type.all: true
-      ironroost.drone.target.players: true
-      ironroost.drone.shop.all: true
-      ironroost.drone.upgrade: true
-      ironroost.drone.repair: true
-      ironroost.drone.bypass.limit: true
-      ironroost.drone.command.unlock: true
-      ironroost.drone.command.setlevel: true
-      ironroost.drone.command.group: true
-      ironroost.drone.command.list.others: true
-      ironroost.drone.command.prune: true
-      ironroost.drone.command.controller: true
-      ironroost.gun.use: true
-      ironroost.gun.type.all: true
-      ironroost.gun.shop: true
-      ironroost.gun.shop.all: true
-      ironroost.gun.repair: true
-      ironroost.gun.command.list: true
-      ironroost.gun.command.give: true
-      ironroost.gun.command.giveammo: true
-      ironroost.gun.command.pack: true
+      ironroost.arsenal.turret.use: true
+      ironroost.arsenal.turret.place: true
+      ironroost.arsenal.turret.place.all: true
+      ironroost.arsenal.turret.shop.all: true
+      ironroost.arsenal.turret.command.help: true
+      ironroost.arsenal.turret.command.types: true
+      ironroost.arsenal.turret.command.list: true
+      ironroost.arsenal.turret.command.info: true
+      ironroost.arsenal.turret.command.list.others: true
+      ironroost.arsenal.turret.command.give: true
+      ironroost.arsenal.turret.command.tp: true
+      ironroost.arsenal.turret.command.remove: true
+      ironroost.arsenal.turret.command.reload: true
+      ironroost.arsenal.command.status: true
+      ironroost.arsenal.turret.command.trust: true
+      ironroost.arsenal.turret.command.untrust: true
+      ironroost.arsenal.turret.command.trusted: true
+      ironroost.arsenal.turret.command.pardon: true
+      ironroost.arsenal.turret.command.giveammo: true
+      ironroost.arsenal.turret.command.setlevel: true
+      ironroost.arsenal.turret.command.setammo: true
+      ironroost.arsenal.turret.command.sethealth: true
+      ironroost.arsenal.turret.upgrade: true
+      ironroost.arsenal.turret.repair: true
+      ironroost.arsenal.turret.ammo.infinite.toggle: true
+      ironroost.arsenal.turret.bypass.world: true
+      ironroost.arsenal.turret.bypass.limit: true
+      ironroost.arsenal.turret.bypass.spacing: true
+      ironroost.arsenal.turret.bypass.towny: true
+      ironroost.arsenal.turret.bypass.area: true
+      ironroost.arsenal.drone.use: true
+      ironroost.arsenal.drone.type.all: true
+      ironroost.arsenal.drone.target.players: true
+      ironroost.arsenal.drone.shop.all: true
+      ironroost.arsenal.drone.upgrade: true
+      ironroost.arsenal.drone.repair: true
+      ironroost.arsenal.drone.bypass.limit: true
+      ironroost.arsenal.drone.command.unlock: true
+      ironroost.arsenal.drone.command.setlevel: true
+      ironroost.arsenal.drone.command.group: true
+      ironroost.arsenal.drone.command.list.others: true
+      ironroost.arsenal.drone.command.prune: true
+      ironroost.arsenal.drone.command.controller: true
+      ironroost.arsenal.gun.use: true
+      ironroost.arsenal.gun.type.all: true
+      ironroost.arsenal.gun.shop: true
+      ironroost.arsenal.gun.shop.all: true
+      ironroost.arsenal.gun.repair: true
+      ironroost.arsenal.gun.command.list: true
+      ironroost.arsenal.gun.command.give: true
+      ironroost.arsenal.gun.command.giveammo: true
+      ironroost.arsenal.gun.command.pack: true

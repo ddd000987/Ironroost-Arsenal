@@ -2,13 +2,13 @@ package tw.sunlittown.ironroost.gun.pack;
 
 import java.util.Locale;
 
-/** How players get Ironroost's resource pack (plan 6.6, "送包"). */
+/** How players get Ironroost-Arsenal's resource pack (plan 6.6, "送包"). */
 public enum Delivery {
-    /** The server owner merges the zip into their own server resource pack; Ironroost sends nothing. */
+    /** The server owner merges the zip into their own server resource pack; Ironroost-Arsenal sends nothing. */
     NONE("none"),
-    /** The server owner uploads the zip somewhere players can download it; Ironroost sends that address. */
+    /** The server owner uploads the zip somewhere players can download it; Ironroost-Arsenal sends that address. */
     URL("url"),
-    /** Ironroost serves the zip itself from a small built-in web server on its own port. */
+    /** Ironroost-Arsenal serves the zip itself from a small built-in web server on its own port. */
     SELF_HOST("self-host");
 
     private final String key;

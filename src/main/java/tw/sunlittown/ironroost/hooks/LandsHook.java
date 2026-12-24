@@ -13,7 +13,7 @@ import java.util.function.LongSupplier;
 import java.util.logging.Logger;
 
 /**
- * Lands, without linking against it: every call goes through reflection on Lands' public API, so Ironroost loads
+ * Lands, without linking against it: every call goes through reflection on Lands' public API, so Ironroost-Arsenal loads
  * and runs the same whether Lands is installed or not. If the API doesn't match at start, the hook logs once and Lands
  * is treated as not installed. If a call fails later, the answers are unknown for a minute (units leave players and
  * claimed animals alone), then it tries again.

@@ -1,6 +1,6 @@
 # Machine-gun turret: a six-barrelled gun that hits at once and fires very fast. It fires weapons/machine_gun.yml, the
 # weapon the machine-gun drone uses, with its own numbers. rapid.yml explains every setting.
-# To make a new type, copy this file, change the file name and the id, then /ir reload.
+# To make a new type, copy this file, change the file name and the id, then /ars reload.
 id: machine_gun
 enabled: true
 # Name and description: turret-types.machine_gun in lang/*.yml (see rapid.yml to set a fixed text here instead)
@@ -86,7 +86,7 @@ head:
 
 on-hit: []
 
-# Sold on the turret page of /ir shop (see rapid.yml)
+# Sold on the turret page of /ars shop (see rapid.yml)
 shop:
   enabled: true
   cost:

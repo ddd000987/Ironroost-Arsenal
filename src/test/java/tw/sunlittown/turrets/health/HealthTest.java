@@ -249,7 +249,7 @@ class HealthTest {
 
     @Test
     void adminsCanSetHealth() {
-        Mocks.TestPlayer admin = Mocks.admin(t.platform, "Admin").with("ironroost.turret.command.sethealth");
+        Mocks.TestPlayer admin = Mocks.admin(t.platform, "Admin").with("ironroost.arsenal.turret.command.sethealth");
         TurretCommand cmd = new TurretCommand(t.core);
         Command c = mock(Command.class);
         cmd.onCommand(admin.player, c, "st", new String[]{"sethealth", turret.shortId(), "12.5"});

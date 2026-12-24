@@ -1,4 +1,4 @@
-# Revolver (Ironroost, bundled; G07). Six heavy rounds, loaded one by one; a bullet that hits a wall can glance off it
+# Revolver (Ironroost-Arsenal, bundled; G07). Six heavy rounds, loaded one by one; a bullet that hits a wall can glance off it
 # once. The name and the line of description come from the language file (gun-types.revolver); set display-name and
 # item.lore here to use your own.
 config-version: 3

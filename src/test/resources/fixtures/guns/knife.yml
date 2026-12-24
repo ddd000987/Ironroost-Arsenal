@@ -1,10 +1,10 @@
-# Combat knife (Ironroost, bundled; G07). A melee weapon: the attack key (left click) stabs what is right in front of
+# Combat knife (Ironroost-Arsenal, bundled; G07). A melee weapon: the attack key (left click) stabs what is right in front of
 # you, harder from behind. It needs no ammo. The name and the line of description come from the language file
 # (gun-types.knife); set display-name and item.lore here to use your own.
 config-version: 3
 item:
   material: iron_sword   # what players without the resource pack see (each weapon its own, so they can be told apart)
-  model: knife           # model id in Ironroost's resource pack; "" = no model
+  model: knife           # model id in Ironroost-Arsenal's resource pack; "" = no model
 shoot:
   trigger: left-click    # the attack key stabs
   mode: semi
@@ -27,7 +27,7 @@ effects:
     sounds: ["entity.player.attack.sweep 0.8 1.4"]
 # Wear: each stab uses one point; at 0 it can't be used until it is repaired. 0 = it never wears out
 durability: 1000
-# The gun shop (/ir gun shop): what one purchase gives and costs (see rifle.yml for how prices are written).
+# The gun shop (/ars gun shop): what one purchase gives and costs (see rifle.yml for how prices are written).
 shop:
   enabled: true
   amount: 1

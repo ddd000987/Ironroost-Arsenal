@@ -120,7 +120,7 @@ class DroneHitEventsTest {
     }
 
     /**
-     * R3: a hit Ironroost deals in a player's name (a grenade that lands after they switched to the controller) is not
+     * R3: a hit Ironroost-Arsenal deals in a player's name (a grenade that lands after they switched to the controller) is not
      * a left click with the controller; only the player's own melee swing is.
      */
     @Test

@@ -1,14 +1,14 @@
-# Ironroost 1.1.0
+# 鐵巢-軍備（Ironroost-Arsenal）1.1.0
 
 [English](README.md) | 繁體中文
 
-> **Ironroost 是兩個插件合併而成：[SunlitTurrets](https://github.com/SunlitTown/SunlitTurrets) 和 MathiasMC 的
+> **Ironroost-Arsenal 是兩個插件合併而成：[SunlitTurrets](https://github.com/SunlitTown/SunlitTurrets) 和 MathiasMC 的
 > [BattleDrones](https://github.com/MathiasMC/BattleDrones)**（經由它的
 > [Paper 26.4 移植版](https://github.com/SunlitTown/BattleDrones-Paper26.4)）。
 >
 > 和原版的差異：
 > - 兩個插件合成一個：砲塔和無人機共用同一套彈藥、同一套目標規則和同一套選單。
-> - 只有一個指令 `/ironroost`（簡寫 `/ir`），權限都以 `ironroost.` 開頭。
+> - 只有一個指令 `/arsenal`（簡寫 `/ars`），權限都以 `ironroost.arsenal.` 開頭。
 > - 不會把任何使用統計送出去，也沒有更新檢查（BattleDrones 原本兩者都有）。
 > - 無人機改用 Vault 的錢或物品付費，不再用 BattleDrones 自己的 coins。
 > - 不匯入 SunlitTurrets 或 BattleDrones 的資料，伺服器從頭開始。
@@ -16,13 +16,13 @@
 >
 > **槍械（1.1.0）是從 DeeCaaD 和 CJCrafter 的 [WeaponMechanics](https://github.com/WeaponMechanics/WeaponMechanics)
 > 合併而來**（4.3.1 版，MIT 授權，詳見 [NOTICE](NOTICE)）。和 WeaponMechanics 的差異：
-> - 是 Ironroost 的一部分，不是獨立插件：槍械和砲塔、無人機共用彈藥清單、保護插件掛鉤、商店、金錢設定和語言檔，指令是
->   `/ir gun`，權限以 `ironroost.gun.` 開頭。
+> - 是 Ironroost-Arsenal 的一部分，不是獨立插件：槍械和砲塔、無人機共用彈藥清單、保護插件掛鉤、商店、金錢設定和語言檔，指令是
+>   `/ars gun`，權限以 `ironroost.arsenal.gun.` 開頭。
 > - 為 Paper 26.4 重寫，不用伺服器內部程式（NMS）、Kotlin 或封包；超過約 1.8 倍的放大只有在你裝了 PacketEvents 時才會用它。
 > - 有自己的設定檔（`guns/*.yml`，一把武器一個檔案）；WeaponMechanics 的設定檔不能直接拿來用。
-> - 內建十四種武器，附原創模型和 Ironroost 的資源包，由玩家自己安裝。
+> - 內建十四種武器，附原創模型和 Ironroost-Arsenal 的資源包，由玩家自己安裝。
 > - 後座力只會讓視角往上跳，開槍後不會自己降回來。
-> - 沒有帶過來的：圖案擴散、用經驗當彈藥、WeaponMechanics 自己的指令、資料庫、統計、API 和事件（Ironroost 有自己的
+> - 沒有帶過來的：圖案擴散、用經驗當彈藥、WeaponMechanics 自己的指令、資料庫、統計、API 和事件（Ironroost-Arsenal 有自己的
 >   四個槍械事件），以及 WorldGuard 自訂旗標。
 
 給 Paper 26.4 伺服器用的砲塔與無人機插件。玩家放下砲塔方塊，砲塔會自動攻擊射程內的目標。
@@ -33,9 +33,9 @@
 **目前狀態：1.1.0，新增槍械。** 1.0.0 的功能都還在，自動測試有 1,796 項。目前只有一部分在真的伺服器上試過，
 槍械還沒有（見[已知限制](#已知限制)），請先在測試伺服器試過再放上正式伺服器。
 
-![Paper 26.4 測試伺服器上的 /ir status 畫面](docs/images/status.png)
+![Paper 26.4 測試伺服器上的 /ars status 畫面](docs/images/status.png)
 
-*Paper 26.4 測試伺服器上的 `/ir status`（0.7.0 版）：儲存方式、資料庫、單位數量和找到的選配插件。*
+*Paper 26.4 測試伺服器上的 `/ars status`（0.7.0 版）：儲存方式、資料庫、單位數量和找到的選配插件。*
 
 這份說明是寫給伺服器主看的，不需要會寫程式。
 
@@ -85,7 +85,7 @@
   - **緩速砲塔**（`slowness.yml`，方塊：浮冰）：打中給緩速效果，會先打還沒被緩速的目標。
   - **治療砲塔**（`healing.yml`，方塊：海燈籠）：幫主人、信任名單、同城鎮的人和寵物補血。預設不用彈藥。
   - **自訂範本**（`example-custom.yml`，預設關閉）：全中文註解的範本，照著改就能做新砲塔。
-- **單一商店**（`/ir shop`）：槍械、砲塔、無人機、彈藥分成四個分頁。見[選單和商店](#選單和商店)。
+- **單一商店**（`/ars shop`）：槍械、砲塔、無人機、彈藥分成四個分頁。見[選單和商店](#選單和商店)。
 - **選單**：右鍵砲塔打開。可以開關砲塔、選攻擊對象（玩家／怪物／動物／其他）、
   優先攻擊（最近、最遠、血最少、血最多）、維和模式、信任名單、彈藥、升級、修理、拆除。按彈藥按鈕看砲塔的彈藥。
 - **彈倉**（砲塔和無人機）：用數字和進度條顯示有多少彈藥。拿著彈藥點進度條（右鍵放一個）、拖過去，或在自己的物品欄 shift 點彈藥，
@@ -104,7 +104,7 @@
 - **保護插件都是選配**：一個都沒裝也能用。WorldGuard、Towny、Lands、GriefPrevention 有裝會自動接上，
   開火前就先照它們的規則判斷，不會把子彈浪費在會被擋下的射擊上。無人機和槍的傷害仍然以擁有者或開槍者的名義
   走伺服器正常的傷害事件，其他保護插件也能取消；被取消的攻擊不會有任何附帶效果（緩速、擊退、指令、傷害飄字都不會發生）。
-  砲塔的傷害不帶玩家（擁有者離線時砲塔照樣運作），所以砲塔只看 Ironroost 自己的判斷。
+  砲塔的傷害不帶玩家（擁有者離線時砲塔照樣運作），所以砲塔只看 Ironroost-Arsenal 自己的判斷。
 - **語言檔**：選單、訊息、頭頂資訊、飄字、物品名字等所有文字都在語言檔裡，可以自己改。
   全伺服器用同一種語言，在 `config.yml` 選（內建英文和繁體中文）。想讓每位玩家看自己的語言，
   請搭配 Triton 這類翻譯插件。見[語言](#語言)。
@@ -114,12 +114,12 @@
 ## 安裝
 
 1. 確認伺服器是 **Paper 26.4**，Java 是 **25** 版。
-2. 把 `Ironroost-1.1.0.jar` 放進伺服器的 `plugins/` 資料夾。
+2. 把 `Ironroost-Arsenal-1.1.0.jar` 放進伺服器的 `plugins/` 資料夾。
 3. （要用錢升級或修理的話）也裝好 Vault 和經濟插件，見下一節。
-4. 重開伺服器。第一次開服會自動產生 `plugins/Ironroost/` 資料夾和所有設定檔。
-5. 給自己一座砲塔試試看：`/ir give 你的名字 turret rapid`，放下去，右鍵打開選單。試槍的話：
-   `/ir give 你的名字 gun rifle` 和 `/ir give 你的名字 ammo rifle-round 60`。
-6. （選用）把 `Ironroost-pack-1.1.0.zip` 給玩家，就能看到槍的模型、聽到槍聲。見[資源包](#資源包槍的模型和音效)。
+4. 重開伺服器。第一次開服會自動產生 `plugins/Ironroost-Arsenal/` 資料夾和所有設定檔。
+5. 給自己一座砲塔試試看：`/ars give 你的名字 turret rapid`，放下去，右鍵打開選單。試槍的話：
+   `/ars give 你的名字 gun rifle` 和 `/ars give 你的名字 ammo rifle-round 60`。
+6. （選用）把 `Ironroost-Arsenal-pack-1.1.0.zip` 給玩家，就能看到槍的模型、聽到槍聲。見[資源包](#資源包槍的模型和音效)。
 
 開服時如果設定檔有寫錯的地方，後台會列出來，插件會用預設值繼續跑，不會整個壞掉。
 
@@ -140,7 +140,7 @@
 | PacketEvents | 不用 | 只有想讓瞄準鏡放大超過約 1.8 倍、又不讓玩家變慢時才需要 |
 | HuskSync（或其他背包同步插件） | 不用 | 讓槍和子彈數跟著背包在伺服器之間同步 |
 
-不要在裝了 Ironroost 1.1.0 的伺服器上同時裝 WeaponMechanics：兩邊的槍會搶同樣的按鍵。
+不要在裝了 Ironroost-Arsenal 1.1.0 的伺服器上同時裝 WeaponMechanics：兩邊的槍會搶同樣的按鍵。
 
 什麼都不裝也能正常使用。沒裝 Vault 或經濟插件時，要付錢的地方會在選單上顯示「無法使用」，
 不會出錯，也不會讓人免費升級。
@@ -149,22 +149,22 @@
 
 ## 設定檔在哪裡、怎麼改
 
-都在 `plugins/Ironroost/` 底下：
+都在 `plugins/Ironroost-Arsenal/` 底下：
 
 | 檔案 | 放什麼 |
 | --- | --- |
 | `config.yml` | 全部共用的設定（下一節逐段說明） |
 | `menus.yml` | 選單版面：每個按鈕放哪一格、用什麼物品當圖示、要不要隱藏 |
 | `lang/zh_tw.yml`、`lang/en_us.yml` | 遊戲裡看到的所有文字，一個檔案一種語言。伺服器用 `config.yml` 選的那一種，見[語言](#語言) |
-| `ammo.yml` | 彈藥種類：用哪種物品、一個物品算幾發、是不是只認 `/ir turret giveammo` 給的特製物品 |
+| `ammo.yml` | 彈藥種類：用哪種物品、一個物品算幾發、是不是只認 `/ars turret giveammo` 給的特製物品 |
 | `weapons/*.yml` | 一個檔案一種武器：開火方式、傷害、射擊間隔、命中率、彈藥、特效 |
 | `drones/*.yml` | 一個檔案一種無人機：外觀、飛行、用哪種武器、永遠不打哪些生物、血量、磨損、被摧毀後怎麼處理、每級數值 |
 | `guns/*.yml` | 一個檔案一種手持武器：物品、射擊模式、擴散、後座力、彈匣和換彈、瞄準鏡、傷害、爆炸、音效、商店價格。見[槍械](#槍械) |
-| `resourcepack/` | Ironroost 產生的資源包，每種風格一個（`Ironroost-pack-<風格>.zip`）、放你自己檔案的 `overrides/`，以及放自訂風格的 `styles/` |
+| `resourcepack/` | Ironroost-Arsenal 產生的資源包，每種風格一個（`Ironroost-Arsenal-pack-<風格>.zip`）、放你自己檔案的 `overrides/`，以及放自訂風格的 `styles/` |
 | `turrets/*.yml` | 一個檔案一種砲塔：方塊、名字、用哪種武器、每級數值、升級價錢；武器的任何數值都能在這裡另外改 |
 | `data/ironroost.db` | 已經放下的砲塔和其他資料（SQLite，見[資料儲存與多台伺服器](#資料儲存與多台伺服器)）。**不要手動改** |
 
-改完任何一個檔案，在遊戲裡打 `/ir reload` 就會生效，不用重開伺服器。已經放下的砲塔會照新設定跑。
+改完任何一個檔案，在遊戲裡打 `/ars reload` 就會生效，不用重開伺服器。已經放下的砲塔會照新設定跑。
 
 重新載入是「全部換或全部不換」。所有檔案會先讀完、檢查完；只要有一個不能用（格式錯、找不到武器、
 兩種砲塔用同一個 id……），就什麼都不改，砲塔照原本的設定繼續運作，並列出哪個檔案、哪個設定、
@@ -204,7 +204,7 @@ health……）照這個順序找，後面的蓋過前面的：內建預設 → 
 誰能直接敲掉砲塔（只能用選單拆／主人可以敲／誰都可以）、敲掉會不會掉砲塔物品、
 防不防爆炸、防不防火、防不防終界使者等生物。開了砲塔血量時，爆炸改成扣血。`remove-when-block-missing`（預設開）
 會移除方塊被其他方式弄不見的砲塔（例如 WorldEdit）。關掉時，這種砲塔會留著，但不會再開火（就算方塊放回去也一樣），
-拆掉時也不會退回任何東西（它的物品和彈藥可能已經退過了）；`/ir turret info` 會註明，管理員用 `/ir turret remove <id>` 移除。
+拆掉時也不會退回任何東西（它的物品和彈藥可能已經退過了）；`/ars turret info` 會註明，管理員用 `/ars turret remove <id>` 移除。
 停用中的砲塔要到拆掉時才檢查；那時方塊已經不見的話，一樣不退回任何東西。
 
 ### `interaction`：右鍵砲塔
@@ -215,7 +215,7 @@ health……）照這個順序找，後面的蓋過前面的：內建預設 → 
 信任名單上能開選單的人能不能用選單把砲塔拆走（`trusted-can-remove`，預設不行，只有主人和管理員能拆）。
 
 ### `commands`：指令
-`/ir turret list` 每頁幾筆、`/ir turret give` 一次最多給幾個。
+`/ars turret list` 每頁幾筆、`/ars turret give` 一次最多給幾個。
 
 ### `targeting`：怎麼選目標（每種可另設）
 中間有牆要不要打、打不打隱形或隱身的人、創造或旁觀模式、主人和主人的寵物、
@@ -249,7 +249,7 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
 
 `required-plugins` 列出一定要裝好、能正常運作，設備和槍才可以攻擊玩家的保護插件（例如 `[WorldGuard]`）。
 只要其中一個沒裝，或任何保護插件呼叫失敗，設備和槍就先不打玩家、照樣打怪物，槍的爆炸也不破壞方塊，並不時在主控台警告；
-`/ir status` 會顯示缺哪一個。
+`/ars status` 會顯示缺哪一個。
 
 ### `lands`：Lands 領地（有裝 Lands 才有作用）
 主人有信任的領地裡被信任的玩家、同國家的玩家要不要不打；主人角色不能打動物的領地裡，動物要不要不打。
@@ -291,7 +291,7 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
 | `energy-cell` | 海磷晶體 | 10 發 13 元 | 緩速砲塔、雷射／治療無人機（1）；護盾無人機（2） |
 
 **無限彈藥盒**（`ammo.yml` 的 `infinite-box`，發光的終界箱，不能放置、使用或拿來合成）：
-用 `/ir give <玩家> ammo infinite-box`（或 `/ir turret giveammo <玩家> infinite-box`）發給玩家。放進砲塔或無人機的彈倉
+用 `/ars give <玩家> ammo infinite-box`（或 `/ars turret giveammo <玩家> infinite-box`）發給玩家。放進砲塔或無人機的彈倉
 （每台一個）就不會耗盡彈藥；帶在玩家的主物品欄或副手時，槍械換彈不消耗彈藥物品（「全部放入」按鈕會把盒子留在身上）。
 預設不在商店販售——在 `ammo.yml` 的 `infinite-box:` 底下加上 `shop:` 區塊就會出現在彈藥分頁。退回與掉落照一般彈藥規則
 （`return-on-pick-up`、`return-on-break`、`drop-on-destroy`），但無人機被摧毀時永遠會保留它。
@@ -306,7 +306,7 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
 | `ammo-crate` | 1500 | 1920 | 1920 | 960 | 480 | 480 | 192 | 48 |
 
 表中是只裝一種時的數量，也可以混著裝。重型砲彈不能裝。`ammo-bags.space` 設定每種彈藥佔多少容量（0 = 不能裝），
-`ammo-bags.types` 設定有哪些袋子和它們的容量，也可以在那裡新增。用 `/ir give <玩家> ammo ammo-bag` 發給玩家。
+`ammo-bags.types` 設定有哪些袋子和它們的容量，也可以在那裡新增。用 `/ars give <玩家> ammo ammo-bag` 發給玩家。
 彈藥記在物品上，所以丟掉、交易或放進箱子時都會跟著袋子走。
 
 武器吃哪些彈藥、用掉的順序，寫在 `weapons/*.yml` 的 `ammo.items`（砲塔種類可以另外改）；
@@ -317,7 +317,7 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
 
 彈藥怎麼用掉、怎麼還：
 
-- 不是玩家放進去的彈藥（初始彈藥、用 `/ir turret setammo` 設的）最先用掉，而且永遠不能拿出來變成物品。
+- 不是玩家放進去的彈藥（初始彈藥、用 `/ars turret setammo` 設的）最先用掉，而且永遠不能拿出來變成物品。
 - 接著照武器清單的順序用。砲塔不吃的種類（或從 `ammo.yml` 刪掉的種類）會保留，但不會射出去，也不能換成別的種類。
 - 退回的（或 `take-out` 打開時拿出來的）只會是當初放進去的那種、完整的物品，而且不會超過背包放得下的量（放不下的留在砲塔裡）。
 - 每一輪射擊會先把需要的彈藥預留起來，最後只扣真的射出去的：打偏也算，砲彈在發射時扣一次、不管炸到幾個，治療光束要真的補到血才扣。
@@ -402,10 +402,10 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
 
 ## 選單和商店
 
-玩家只要記一個指令：`/ir`。其他都能從選單做到（`/ir shop` 和 `/drone` 是直接打開其中一頁的捷徑）。每一頁都有
+玩家只要記一個指令：`/ars`。其他都能從選單做到（`/ars shop` 和 `/drone` 是直接打開其中一頁的捷徑）。每一頁都有
 **返回**（回到你剛才那一頁）和**主選單**兩個按鈕。
 
-**第一頁**（`/ir`）可以走到：
+**第一頁**（`/ars`）可以走到：
 
 - **你的砲塔**：列出你的每座砲塔，寫著世界和座標、離你多遠、在哪個方向，以及等級、血量和彈藥。近的排前面，再來是
   其他世界，最後是共用資料庫的其他伺服器。點一下會把位置傳到聊天欄，走過去的路上還看得到。單座砲塔的選單要右鍵它的
@@ -416,18 +416,18 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
 - **管理**（有權限的人才看得到）：給槍械、砲塔、無人機和彈藥；所有人的砲塔（傳送、移除、等級、彈藥、血量）；玩家的
   無人機（解鎖、上鎖、等級、群組）；赦免玩家；插件狀態、材質包和重新載入。每個按鈕需要的權限和對應的指令相同。
 
-可以選不在線上的玩家時，會有一個按鈕讓你輸入名字。只有後台用的 `/ir migrate-storage` 沒有按鈕。
+可以選不在線上的玩家時，會有一個按鈕讓你輸入名字。只有後台用的 `/ars migrate-storage` 沒有按鈕。
 
-**商店**（`/ir shop`，或選單裡的商店按鈕）上方有四個分頁。目前這一頁的按鈕下面有綠線，返回按鈕回到你打開商店前的那一頁。
+**商店**（`/ars shop`，或選單裡的商店按鈕）上方有四個分頁。目前這一頁的按鈕下面有綠線，返回按鈕回到你打開商店前的那一頁。
 
 | 分頁 | 指令 | 賣什麼 | 價格寫在哪 |
 | --- | --- | --- | --- |
-| 槍械 | `/ir shop guns` | 槍，以及修理手上的槍 | `guns/*.yml` 的 `shop:` |
-| 砲塔 | `/ir shop turrets` | 1 級砲塔 | `turrets/*.yml` 的 `shop:` |
-| 無人機 | `/ir shop drones` | 無人機種類 | `drones/*.yml` 的 `shop:` |
-| 彈藥 | `/ir shop ammo` | 槍械、砲塔、無人機用的彈藥 | `ammo.yml` 每種彈藥的 `shop:` |
+| 槍械 | `/ars shop guns` | 槍，以及修理手上的槍 | `guns/*.yml` 的 `shop:` |
+| 砲塔 | `/ars shop turrets` | 1 級砲塔 | `turrets/*.yml` 的 `shop:` |
+| 無人機 | `/ars shop drones` | 無人機種類 | `drones/*.yml` 的 `shop:` |
+| 彈藥 | `/ars shop ammo` | 槍械、砲塔、無人機用的彈藥 | `ammo.yml` 每種彈藥的 `shop:` |
 
-`/ir shop` 會打開第一個有的分頁。槍械或無人機功能關閉時（`guns.enabled`、`drones.enabled`），它的分頁會隱藏；
+`/ars shop` 會打開第一個有的分頁。槍械或無人機功能關閉時（`guns.enabled`、`drones.enabled`），它的分頁會隱藏；
 彈藥照樣販售，因為砲塔也要用。
 
 砲塔檔案裡有 `shop:` 區塊才會販售，例如：
@@ -458,25 +458,25 @@ Vault 和經濟插件時，就是付不了：不會因為寫錯而變成免費�
 | `faf_missile` | 會追著目標飛、打到才爆炸的飛彈 | `rocket`（1） |
 | `shield_generator` | 有東西打你時擋下這次傷害的 25%，之後休息 8 秒（3 級是 50%、4 秒） | `energy-cell`（2） |
 
-七種彈藥都是有標記的物品（用 `/ir give <玩家> ammo <種類>` 或 `/ir turret giveammo <玩家> <種類>` 給）；同材質的普通物品不算。無人機只為真的發生的事付
+七種彈藥都是有標記的物品（用 `/ars give <玩家> ammo <種類>` 或 `/ars turret giveammo <玩家> <種類>` 給）；同材質的普通物品不算。無人機只為真的發生的事付
 彈藥：射出的一發、發射出去的飛彈、真的補到血的好友、護盾真的擋下的一擊。
 
-**怎麼取得。** 玩家在商店的無人機分頁買（`/ir shop drones`），價格寫在種類檔的 `shop:`（預設 100，透過
-Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也可以用 `/ir give <玩家> drone <種類>` 直接給，離線玩家也可以：
+**怎麼取得。** 玩家在商店的無人機分頁買（`/ars shop drones`），價格寫在種類檔的 `shop:`（預設 100，透過
+Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也可以用 `/ars give <玩家> drone <種類>` 直接給，離線玩家也可以：
 會直接寫進資料庫。玩家如果正在另一台伺服器上，要在那一台改。
 
-**等級和群組。** 每種無人機有 3 級。`/ir drone upgrade [種類]` 或無人機選單頁
+**等級和群組。** 每種無人機有 3 級。`/ars drone upgrade [種類]` 或無人機選單頁
 的升級按鈕會付錢升到下一級（預設 1000、2500）。每一級都能改任何數值和頭顱外觀，也可以要求自己的權限（等級底下的
-`permission:`）。種類檔的 `groups:` 能讓某個群組有自己的等級數值。玩家屬於管理員用 `/ir drone group <玩家> <群組>` 設的
-群組，或 config.yml `drones.permission-groups` 列出、而且有 `ironroost.drone.group.<群組>` 權限的群組；種類檔沒有那個
+`permission:`）。種類檔的 `groups:` 能讓某個群組有自己的等級數值。玩家屬於管理員用 `/ars drone group <玩家> <群組>` 設的
+群組，或 config.yml `drones.permission-groups` 列出、而且有 `ironroost.arsenal.drone.group.<群組>` 權限的群組；種類檔沒有那個
 群組時用 `default`。
 
-**選單。** 你的無人機在[主選單](#選單和商店)（`/ir`）裡。在無人機頁左鍵叫出或收起，右鍵打開那台的頁面（彈倉、
-升級、修理、目標、攻擊模式）。直接右鍵自己的無人機也會打開它的頁面（手上拿著槍或無人機遙控器時，維持它們原本的功能）。打 `/drone`（或 `/ir drone`）會直接打開正在用的
+**選單。** 你的無人機在[主選單](#選單和商店)（`/ars`）裡。在無人機頁左鍵叫出或收起，右鍵打開那台的頁面（彈倉、
+升級、修理、目標、攻擊模式）。直接右鍵自己的無人機也會打開它的頁面（手上拿著槍或無人機遙控器時，維持它們原本的功能）。打 `/drone`（或 `/ars drone`）會直接打開正在用的
 那台的頁面：出動中的那台，沒有就上次用的，再沒有就第一台解鎖的，都沒有就打開商店的無人機分頁。`/drone <子指令>` 等於
-`/ir drone <子指令>`。
+`/ars drone <子指令>`。
 
-**攻擊模式。** 每台無人機都有攻擊模式，可以在選單頁面按攻擊模式按鈕切換，或用 `/ir drone mode [種類] <alert|guard|hold>`：
+**攻擊模式。** 每台無人機都有攻擊模式，可以在選單頁面按攻擊模式按鈕切換，或用 `/ars drone mode [種類] <alert|guard|hold>`：
 - `alert`（警戒，預設）：照無人機的目標開關攻擊。
 - `guard`（護主）：只打主人攻擊的對象，以及攻擊主人或主人無人機的對象。
 - `hold`（停火）：不攻擊，但繼續跟著你；仍然可以用遙控器手動瞄準。
@@ -485,27 +485,27 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 只有出現攻擊你的對象時才會提前換過去。雙方超過 `drones.guard.forget-seconds` 秒（預設 `15`）沒有再交手，就會忘記這場
 戰鬥。終界使者、殭屍化豬布林和豬布林在追人之前、或你和牠交手之前都不會打（`drones.spare-calm`）。
 
-「攻擊玩家」的開關有三段：不打、只打先動手或拿著危險物品的（`/ir drone target players first`，規則在 `config.yml` 的
+「攻擊玩家」的開關有三段：不打、只打先動手或拿著危險物品的（`/ars drone target players first`，規則在 `config.yml` 的
 `peacekeeping:`）、全部都打。
 
 **其他可以開關或調整的。**
 - 副手交換鍵（F）叫出上次用的無人機或收起來（`drones.hotkey`；設 `sneak: true` 就只有蹲下時有效，其他時候 F 照常換手）。
 - 無人機血量或彈藥低於設定的百分比時提醒（`drones.warnings`）。
-- `/ir drone repair` 依每點血量的價格修理（預設關閉：`drones.repair`）。
-- `/ir drone move` 把停著的無人機叫到身邊。
+- `/ars drone repair` 依每點血量的價格修理（預設關閉：`drones.repair`）。
+- `/ars drone move` 把停著的無人機叫到身邊。
 - 停住、追擊、換無人機可以收費（種類檔的 `costs:`，預設免費）。固定不動（`stationary`）的無人機不能追擊。不能追擊時不收費。
-- `drones.max-out` 限制全伺服器同時出動的無人機數量（有 `ironroost.drone.bypass.limit` 不受限）。
+- `drones.max-out` 限制全伺服器同時出動的無人機數量（有 `ironroost.arsenal.drone.bypass.limit` 不受限）。
 - 種類檔的 `commands: on-kill:` 會在無人機打死東西時用主控台執行指令（要先在 config.yml 打開 `commands`）。
 
 **怎麼用。**
-1. 把這種無人機吃的彈藥放進它的彈倉（`/drone` → 彈藥按鈕），或帶在身上打 `/ir drone load`。`/ir drone unload` 會拿回無限彈藥盒（`config.yml` 的 `ammo.take-out` 打開時也拿回彈藥）。沒彈藥就停止
+1. 把這種無人機吃的彈藥放進它的彈倉（`/drone` → 彈藥按鈕），或帶在身上打 `/ars drone load`。`/ars drone unload` 會拿回無限彈藥盒（`config.yml` 的 `ammo.take-out` 打開時也拿回彈藥）。沒彈藥就停止
    運作。
-2. `/ir drone activate <種類>` 叫出無人機。它會跟著你，對付射程內的怪物；要打玩家得自己用
-   `/ir drone target players on` 打開（而且那裡要允許 PvP）。治療無人機會改找受傷的自己人，護盾無人機則等有東西打你。
-3. `/ir drone park` 讓它停在原地，再打一次就會繼續跟著你。`/ir drone deactivate` 收起來。停住的無人機升級後仍留在
+2. `/ars drone activate <種類>` 叫出無人機。它會跟著你，對付射程內的怪物；要打玩家得自己用
+   `/ars drone target players on` 打開（而且那裡要允許 PvP）。治療無人機會改找受傷的自己人，護盾無人機則等有東西打你。
+3. `/ars drone park` 讓它停在原地，再打一次就會繼續跟著你。`/ars drone deactivate` 收起來。停住的無人機升級後仍留在
    原地；但你傳送到遠處（16 格以上）或別的世界，或它所在的區塊卸載時，它會重新跟著你。
 
-**無人機遙控器**（`/ir drone controller [玩家]`，管理員指令）：蹲下＋右鍵切換自動和手動瞄準；左鍵選準星
+**無人機遙控器**（`/ars drone controller [玩家]`，管理員指令）：蹲下＋右鍵切換自動和手動瞄準；左鍵選準星
 對著的生物或玩家；右鍵放掉目標；蹲下＋左鍵叫無人機追著目標打，再按一次回來。手動選的目標一樣要符合目標規則。
 每個動作會扣一點耐久。
 
@@ -516,7 +516,7 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 - 主人離線、死掉或進到不允許無人機的世界時，無人機會收起來。開著 `resume-on-join` 的話，主人再上線（包括
   共用資料庫的另一台伺服器）時會自動叫回來。
 - 無人機造成的傷害算是主人打的：保護插件會當成主人在打目標，擊殺算主人的，被打的生物會去追主人。
-- `/ir drone trust <玩家>` 把人加進無人機好友名單：你的無人機永遠不會打他和他的寵物，治療無人機也會幫他補血。
+- `/ars drone trust <玩家>` 把人加進無人機好友名單：你的無人機永遠不會打他和他的寵物，治療無人機也會幫他補血。
 - 迫擊砲彈和飛彈在爆炸的地方由插件自己算傷害，只打無人機在那裡可以打的對象（爆炸時重新檢查）。只有在武器檔
   開了 `break-blocks` 或 `set-fire` 時才會用伺服器自己的爆炸，而且那個爆炸不會傷人。
 
@@ -594,7 +594,7 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 （1～64），讓彈匣裡一發消耗多個彈藥物品（狙擊槍每發消耗 4 顆 `rifle-round`）。身上帶著 `infinite-box` 時換彈不消耗彈藥；
 身上的彈藥袋和彈藥箱也能直接換彈。
 
-玩家在[商店](#選單和商店)的槍械和彈藥分頁買槍、子彈和修理（`/ir shop`；`/ir gun shop` 一樣會打開槍械分頁）。
+玩家在[商店](#選單和商店)的槍械和彈藥分頁買槍、子彈和修理（`/ars shop`；`/ars gun shop` 一樣會打開槍械分頁）。
 物品與商店提示現在會顯示較完整的說明，並附上從設定檔即時讀出的數值（傷害、射速、彈匣、彈藥、耐久等，砲塔和無人機亦同）。
 槍械功能關閉時彈藥照樣販售。價格寫在每把槍檔案的 `shop:` 和每種彈藥
 的 `shop:`，可以收錢、收物品或兩者都收。收錢需要 Vault 和經濟插件；沒有的話用錢買的東西付不了，用物品買的照常可以。
@@ -608,7 +608,7 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 
 **磨損與修理。** `guns.durability.enabled`（預設 `true`）是槍械磨損的總開關；設為 `false` 時不會磨損、已磨損的槍仍可開火、修理會隱藏
 （之後再開回來會保留原本的磨損值）。檔案裡設了 `durability:` 的槍（內建預設見上表，`0` = 不磨損）每用一次扣一點，到 0 就不能用，但不會消失。
-玩家在商店或用 `/ir gun repair` 修理：預設完整修理費用是商店金錢價格的比例 `guns.repair.price-share`（`0.5`，即半價，依缺少的耐久比例計算）；
+玩家在商店或用 `/ars gun repair` 修理：預設完整修理費用是商店金錢價格的比例 `guns.repair.price-share`（`0.5`，即半價，依缺少的耐久比例計算）；
 槍檔可用 `repair-price:` 覆寫為固定價格，沒有商店金錢價格的槍則退回用 `guns.repair.money-per-health`（每點 `0.05`）。
 
 ### 資源包（槍的模型和音效）
@@ -619,12 +619,12 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 
 在預設的 `sounds: both` 下，槍械以及砲塔、無人機的開火、命中和爆炸音效都會自動走資源包，玩家不再需要輸入指令：
 沒裝資源包的玩家會聽到少見的原版替代音效，裝了包的玩家則由資源包將那些原版音效靜音、只聽包裡的音效。武器或單位檔案裡自訂的音效不會被改動。
-如果使用 `delivery: none` 且把資源包合併進伺服器資源包，請將 `guns.resource-pack.assume-loaded` 設為 `true`，讓 Ironroost 把所有人視為已載入
+如果使用 `delivery: none` 且把資源包合併進伺服器資源包，請將 `guns.resource-pack.assume-loaded` 設為 `true`，讓 Ironroost-Arsenal 把所有人視為已載入
 （即時彈藥耐久條，以及 `sounds: per-player` 下的資源包音效）。伺服器自動發送時，可搭配 `required: false` 和 `sounds: per-player`，依實際載入結果分流。
 
 **風格。** 資源包有不同風格，外觀、音效和文字都不一樣，武器的效果完全相同。`modern` 是現代軍武，`laser` 是未來能量
-武器，`arcane` 是魔法法杖、魔晶和使魔。伺服器會為每種風格各產生一個 zip：`plugins/Ironroost/resourcepack/Ironroost-pack-<風格>.zip`，每次開服和
-`/ir reload` 都會重新產生，每次發版也會附上。每個玩家可以各自裝喜歡的風格。
+武器，`arcane` 是魔法法杖、魔晶和使魔。伺服器會為每種風格各產生一個 zip：`plugins/Ironroost-Arsenal/resourcepack/Ironroost-Arsenal-pack-<風格>.zip`，每次開服和
+`/ars reload` 都會重新產生，每次發版也會附上。每個玩家可以各自裝喜歡的風格。
 
 **名稱由資源包決定。** 伺服器本身只用中性的名稱，例如「連射武器」「標準彈藥」。資源包會換掉武器、彈藥、砲塔和無人機的
 名稱與說明，選單、訊息和物品上都會變，並跟著每個玩家的 Minecraft 語言（內建英文和繁體中文）：同一個物品，裝 `modern`
@@ -634,11 +634,11 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 **選單**也會換成該風格的背景和按鈕圖案。沒裝資源包的玩家看到同樣的排法，按鈕是一般物品。你在 `menus.yml` 換過物品的
 按鈕，所有人看到的都是你選的物品。
 
-**自訂風格**：建立資料夾 `plugins/Ironroost/resourcepack/styles/<id>/`，放進資源包檔案和 `style.yml`（`title`，以及用
-`based-on: modern` 補上資料夾裡沒有的檔案），下次 `/ir reload` 就會產生它的 zip。
+**自訂風格**：建立資料夾 `plugins/Ironroost-Arsenal/resourcepack/styles/<id>/`，放進資源包檔案和 `style.yml`（`title`，以及用
+`based-on: modern` 補上資料夾裡沒有的檔案），下次 `/ars reload` 就會產生它的 zip。
 
-**由玩家自己安裝。** 預設（`delivery: none`）Ironroost 不送資源包，也不開任何連接埠。把 zip 給玩家，玩家在 Minecraft 裡打開
-**選項 → 資源包 → 開啟資源包資料夾**，把 zip 放進去，再把 *Ironroost* 移到已選取的資源包。槍械以裝了資源包的體驗為主，
+**由玩家自己安裝。** 預設（`delivery: none`）Ironroost-Arsenal 不送資源包，也不開任何連接埠。把 zip 給玩家，玩家在 Minecraft 裡打開
+**選項 → 資源包 → 開啟資源包資料夾**，把 zip 放進去，再把 *Ironroost-Arsenal* 移到已選取的資源包。槍械以裝了資源包的體驗為主，
 但沒裝也都能用：
 
 - 沒裝的玩家看到的是各自不同的原版物品（突擊步槍是鐵鋤、手槍是石鋤、手榴彈是火焰彈等）和中性名稱，聽到的是原版音效。
@@ -653,11 +653,11 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 | --- | --- |
 | `none`（預設） | 什麼都不送。玩家自己裝 zip，或由你把裡面的檔案合併進伺服器自己的資源包 |
 | `url` | 你把 zip 上傳到玩家能直接下載的地方並填 `url`，玩家進服時會收到 |
-| `self-host` | Ironroost 用一個小網頁伺服器在 `self-host.port`（8163）提供 zip；要開放這個連接埠，在 Velocity 或 BungeeCord 後面要填 `public-address` |
+| `self-host` | Ironroost-Arsenal 用一個小網頁伺服器在 `self-host.port`（8163）提供 zip；要開放這個連接埠，在 Velocity 或 BungeeCord 後面要填 `public-address` |
 
-放進 `plugins/Ironroost/resourcepack/overrides/` 的檔案會取代 `modern` 裡相同路徑的檔案，或加入新檔案；其他風格用
-`overrides-laser/`、`overrides-<風格>/`。`/ir gun pack status`
-顯示 zip、它的 SHA-1，以及 Ironroost 有送包時每個玩家有沒有載入；`/ir gun pack rebuild` 重新產生（內容有變就送新的）。
+放進 `plugins/Ironroost-Arsenal/resourcepack/overrides/` 的檔案會取代 `modern` 裡相同路徑的檔案，或加入新檔案；其他風格用
+`overrides-laser/`、`overrides-<風格>/`。`/ars gun pack status`
+顯示 zip、它的 SHA-1，以及 Ironroost-Arsenal 有送包時每個玩家有沒有載入；`/ars gun pack rebuild` 重新產生（內容有變就送新的）。
 
 **瞄準姿勢**（`guns.aim-pose`，預設開）。開鏡時，別人（和你自己按 F5）會看到你像拿著上膛的十字弓一樣，雙手把槍舉在
 前面。自己的第一人稱畫面不變，副手的物品在關鏡前不會顯示。這時槍用的是資源包的 `<模型>_raised` 模型，自己加的槍模型也要
@@ -671,7 +671,7 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 ### 瞄準鏡和放大
 
 `guns.zoom.method` 決定瞄準鏡怎麼放大。預設 `auto`：有裝 PacketEvents 就用它放大（最多 10 倍、不會變慢），沒有的話就讓
-玩家稍微變慢來放大（最多約 1.8 倍，所以狙擊槍的 4 倍和 10 倍會停在這裡）。`/ir status` 會列出目前方式到不了的瞄準鏡。
+玩家稍微變慢來放大（最多約 1.8 倍，所以狙擊槍的 4 倍和 10 倍會停在這裡）。`/ars status` 會列出目前方式到不了的瞄準鏡。
 要求夜視的瞄準鏡在開鏡時會有夜視（`guns.zoom.night-vision: false` 可以關掉）。
 
 ### 需要知道的事
@@ -685,31 +685,31 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
   時那一槍才不會發射。沒發射的那一槍什麼都不扣。
 - **友軍傷害**預設關：槍不會傷到開槍者的城鎮、國家、盟友（Towny）和領地成員（Lands）、無人機好友名單上的玩家，以及開槍者
   和這些好友的寵物（`guns.friendly-fire`）。哪些城鎮和領地關係算數，由 `towny.protect-*` 和 `lands.protect-*` 決定，
-  和砲塔、無人機用同一組開關。Ironroost 不看計分板隊伍。在關掉 PvP 的地方，槍也不會打到玩家，用的是和砲塔相同的保護插件
+  和砲塔、無人機用同一組開關。Ironroost-Arsenal 不看計分板隊伍。在關掉 PvP 的地方，槍也不會打到玩家，用的是和砲塔相同的保護插件
   掛鉤；從不能 PvP 的地方丟出的手榴彈或火箭，不管落在哪裡都不會傷到玩家。
 - **槍打砲塔**：子彈打到砲塔方塊算投射物（`health.from-projectiles`，`arrows-use-own-damage` 開著時用槍本身的傷害），
   近戰武器算徒手攻擊（`health.from-players`），有傷害的爆炸算爆炸（`health.from-explosions`），不管有沒有破壞方塊。都算在開槍的人
   身上，所以 `health.who-can-damage` 會放過擁有者自己的砲塔，維和砲塔也會記住是誰攻擊。
 - **爆炸不會破壞方塊**，除非打開 `guns.block-damage`。打開後只有丟的人能蓋東西的地方才會破壞，有內容物的方塊（箱子等）
   不會壞，每把槍的檔案設定方塊多久後復原。
-- **多台伺服器。** 槍跟著玩家的背包同步（HuskSync 之類的插件）。玩家停火、換物品、打開背包或離線時，Ironroost 會把剩下的
+- **多台伺服器。** 槍跟著玩家的背包同步（HuskSync 之類的插件）。玩家停火、換物品、打開背包或離線時，Ironroost-Arsenal 會把剩下的
   子彈寫回槍上，而且比 HuskSync 先啟用，確保子彈數先存好。
-- **不要在同一台伺服器裝 WeaponMechanics**：兩邊會搶同樣的按鍵。裝了的話 `/ir status` 會警告。
+- **不要在同一台伺服器裝 WeaponMechanics**：兩邊會搶同樣的按鍵。裝了的話 `/ars status` 會警告。
 - `guns.enabled: false` 可以整台伺服器關掉槍械；槍物品原封不動，打開後照常能用。
-- **1.1.0 請以全新資料安裝**：因為彈藥種類整合為七種，1.1.0 設計為全新安裝（請先備份、刪除 `plugins/Ironroost` 後重新開始，
+- **1.1.0 請以全新資料安裝**：因為彈藥種類整合為七種，1.1.0 設計為全新安裝（請先備份、刪除 `plugins/Ironroost-Arsenal` 後重新開始，
   見 `docs/release-notes/1.1.0.md`）。之後刪掉的內建槍檔案不會再被放回來。
 
 ---
 
 ## 資料儲存與多台伺服器
 
-預設情況下，Ironroost 把資料存在一個檔案裡：`plugins/Ironroost/data/ironroost.db`（SQLite）。不用另外安裝任何東西，也不用設定。
+預設情況下，Ironroost-Arsenal 把資料存在一個檔案裡：`plugins/Ironroost-Arsenal/data/ironroost.db`（SQLite）。不用另外安裝任何東西，也不用設定。
 
 如果要讓**代理（Velocity 或 BungeeCord）後面的多台伺服器**共用砲塔、無人機和玩家資料，改用 MySQL 或 MariaDB 資料庫。代理上不用裝任何東西。
 
 1. 在 MySQL 或 MariaDB 上建立一個資料庫和使用者。
 2. 在**每一台**伺服器的 `config.yml` 的 `storage:` 底下，把 `type` 改成 `mysql`，填好 `mysql:` 的連線設定，並給每台伺服器自己的 `server-id`（例如 `lobby`、`survival`）。
-3. 把同一份 `ammo.yml`、`weapons/`、`turrets/`、`drones/`、`guns/` 複製到每台伺服器。設定檔和其他伺服器不一樣時，後台和 `/ir status` 都會提醒。
+3. 把同一份 `ammo.yml`、`weapons/`、`turrets/`、`drones/`、`guns/` 複製到每台伺服器。設定檔和其他伺服器不一樣時，後台和 `/ars status` 都會提醒。
 4. 重新啟動伺服器。
 
 共用的規則：
@@ -723,147 +723,147 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 - 資料庫沒有回應時，變更會先排隊，資料庫恢復後馬上存進去。排隊的變更太多（`storage.write-queue-limit`）時，會暫時不能放新的砲塔，直到資料庫跟上。
   從砲塔拿彈藥也會等（砲塔會先存成「彈藥已拿走」，你才拿到東西）。如果資料庫還沒恢復伺服器就關了，排隊的變更會存到
   `data/pending-writes.dat`，下次啟動時寫進資料庫；如果那段時間資料已經被更新的版本蓋過（別台伺服器或管理員改過），就不會硬蓋回去。
-  如果這個檔案損壞，Ironroost 不會啟動（少了這些變更直接載入，可能讓已經拿出來的彈藥又回到砲塔裡）；把檔案移出 data 資料夾就能在不寫回的情況下啟動。
+  如果這個檔案損壞，Ironroost-Arsenal 不會啟動（少了這些變更直接載入，可能讓已經拿出來的彈藥又回到砲塔裡）；把檔案移出 data 資料夾就能在不寫回的情況下啟動。
   如果這個檔案是存給另一個資料庫的（那段時間改了 `storage` 設定或資料表前綴），不會寫進現在的資料庫，而是改名成
   `data/pending-writes.dat.other-storage-<時間>` 保留，後台會說明怎麼寫回。
 
-**從 SQLite 換成 MySQL。** 在沒有人上線時，從後台執行 `/ir migrate-storage sqlite mysql <伺服器名稱>`。它會把所有資料複製到 `storage.mysql` 設定的（空的）MySQL 資料庫，這台伺服器的砲塔會歸到 `<伺服器名稱>`。接著把 `type` 改成 `mysql`、`server-id` 改成 `<伺服器名稱>`，然後重新啟動。SQLite 檔案會保留。複製完到重新啟動之前不要讓玩家進服：這段時間伺服器還在用 SQLite，之後的變更不會在新資料庫裡。如果還有變更沒存好，不會進行複製。
+**從 SQLite 換成 MySQL。** 在沒有人上線時，從後台執行 `/ars migrate-storage sqlite mysql <伺服器名稱>`。它會把所有資料複製到 `storage.mysql` 設定的（空的）MySQL 資料庫，這台伺服器的砲塔會歸到 `<伺服器名稱>`。接著把 `type` 改成 `mysql`、`server-id` 改成 `<伺服器名稱>`，然後重新啟動。SQLite 檔案會保留。複製完到重新啟動之前不要讓玩家進服：這段時間伺服器還在用 SQLite，之後的變更不會在新資料庫裡。如果還有變更沒存好，不會進行複製。
 
-儲存設定只在啟動時讀取：`/ir reload` 不會切換資料庫。設定有錯時（例如用 SQLite 卻填了 `server-id`，或連不上資料庫），Ironroost 不會啟動，後台會說明要改什麼，而不是用空的資料庫啟動。
+儲存設定只在啟動時讀取：`/ars reload` 不會切換資料庫。設定有錯時（例如用 SQLite 卻填了 `server-id`，或連不上資料庫），Ironroost-Arsenal 不會啟動，後台會說明要改什麼，而不是用空的資料庫啟動。
 
-Ironroost 0.1～0.3 把砲塔存在 `data/turrets.yml`。這一版第一次啟動時會把它們搬進資料庫，舊檔案改名成 `data/turrets.yml.imported` 保留。
+Ironroost-Arsenal 0.1～0.3 把砲塔存在 `data/turrets.yml`。這一版第一次啟動時會把它們搬進資料庫，舊檔案改名成 `data/turrets.yml.imported` 保留。
 
 ---
 
 ## 指令
 
-主指令是 `/ironroost`，可以簡寫成 `/ir`。`/ir help`、`/ir turret help`、`/drone help` 和 Tab 補全只列出下面前兩個
+主指令是 `/arsenal`，可以簡寫成 `/ars`。`/ars help`、`/ars turret help`、`/drone help` 和 Tab 補全只列出下面前兩個
 表格的指令，而且只給有權限的人看。第三個表格是舊指令，照樣能用；選單裡也做得到同樣的事。
 
 **玩家用**
 
 | 指令 | 用途 | 權限（預設誰有） |
 | --- | --- | --- |
-| `/ir` 或 `/ir menu` | 打開主選單，其他頁面都能從這裡走到 | 所有人 |
-| `/ir shop [guns\|turrets\|drones\|ammo]` | 打開商店的那個分頁（不填就是第一個） | 所有人；購買另有權限 |
-| `/drone` 或 `/ir drone` | 打開正在用的無人機頁面（`/drone …` = `/ir drone …`） | `ironroost.drone.use`（所有人） |
-| `/ir turret` | 列出你的砲塔（後台打是砲塔指令說明） | `ironroost.turret.command.list`（所有人） |
-| `/ir help` | 列出你能用的指令 | 所有人 |
+| `/ars` 或 `/ars menu` | 打開主選單，其他頁面都能從這裡走到 | 所有人 |
+| `/ars shop [guns\|turrets\|drones\|ammo]` | 打開商店的那個分頁（不填就是第一個） | 所有人；購買另有權限 |
+| `/drone` 或 `/ars drone` | 打開正在用的無人機頁面（`/drone …` = `/ars drone …`） | `ironroost.arsenal.drone.use`（所有人） |
+| `/ars turret` | 列出你的砲塔（後台打是砲塔指令說明） | `ironroost.arsenal.turret.command.list`（所有人） |
+| `/ars help` | 列出你能用的指令 | 所有人 |
 
 **砲塔、無人機和管理**
 
 | 指令 | 用途 | 權限（預設誰有） |
 | --- | --- | --- |
-| `/ir give <玩家> <gun\|turret\|drone\|ammo> <名稱> [數量]` | 給槍、砲塔、無人機種類（等於解鎖，不填數量）或彈藥 | 和該種類的舊指令相同：`ironroost.gun.command.give`、`ironroost.turret.command.give`、`ironroost.drone.command.unlock`、`ironroost.turret.command.giveammo` 或 `ironroost.gun.command.giveammo`（OP） |
-| `/ir turret types` | 列出所有砲塔種類 | `ironroost.turret.command.types`（所有人） |
-| `/ir turret list [玩家\|all] [頁]` | 列出砲塔 | `ironroost.turret.command.list`（所有人）；看別人的要 `ironroost.turret.command.list.others`（OP） |
-| `/ir turret list network [頁]` | 共用資料庫的所有伺服器上的所有砲塔，連同所在伺服器 | `ironroost.turret.command.list.others`（OP） |
-| `/ir turret info [編號]` | 看一座砲塔的資料（不打編號 = 看準星對著的那座） | `ironroost.turret.command.info`（所有人） |
-| `/ir turret setlevel [編號] <等級>` | 直接設定砲塔等級（不用付錢）；不填編號就是眼前那座 | `ironroost.turret.command.setlevel`（OP） |
-| `/ir turret setammo [編號] <發數>` | 直接設定砲塔彈藥（這樣給的不能拿出來）；不填編號就是眼前那座 | `ironroost.turret.command.setammo`（OP） |
-| `/ir turret sethealth [編號] <血量\|full>` | 直接設定砲塔血量；不填編號就是眼前那座 | `ironroost.turret.command.sethealth`（OP） |
-| `/ir turret tp <編號>` | 傳送到砲塔 | `ironroost.turret.command.tp`（OP） |
-| `/ir turret remove [編號]` | 管理員移除砲塔 | `ironroost.turret.command.remove`（OP） |
-| `/ir turret pardon <玩家>` | 原諒玩家：維和砲塔不再因為他先前動手而打他 | `ironroost.turret.command.pardon`（OP） |
-| `/ir drone list [玩家]` | 看玩家的無人機 | `ironroost.drone.use`；看別人的要 `ironroost.drone.command.list.others`（OP） |
-| `/ir drone unlock <玩家> <種類>` / `lock <玩家> <種類>` | 幫玩家解鎖或鎖上某種無人機（離線也可以） | `ironroost.drone.command.unlock`（OP） |
-| `/ir drone setlevel <玩家> <種類> <等級>` | 直接設定玩家無人機的等級（免費） | `ironroost.drone.command.setlevel`（OP） |
-| `/ir drone group <玩家> <群組>` | 把玩家放進無人機群組（`default` 是移出） | `ironroost.drone.command.group`（OP） |
-| `/ir drone prune` | 清掉世界裡沒有對應無人機的殘留身體 | `ironroost.drone.command.prune`（OP） |
-| `/ir drone controller [玩家]` | 給無人機遙控器 | `ironroost.drone.command.controller`（OP） |
-| `/ir gun pack [status\|rebuild]` | 查看槍械資源包和誰載入了，或重新產生 | `ironroost.gun.command.pack`（OP） |
-| `/ir reload` | 重新讀取所有設定（包含槍的檔案） | `ironroost.turret.command.reload`（OP） |
-| `/ir status` | 版本、儲存方式、資料庫連線、共用資料庫的其他伺服器、偵測到哪些選配插件 | `ironroost.command.status`（OP） |
-| `/ir migrate-storage sqlite mysql <伺服器名稱>` | 把所有資料從 SQLite 複製到 MySQL／MariaDB（只能在後台、沒有人上線時） | 後台 |
+| `/ars give <玩家> <gun\|turret\|drone\|ammo> <名稱> [數量]` | 給槍、砲塔、無人機種類（等於解鎖，不填數量）或彈藥 | 和該種類的舊指令相同：`ironroost.arsenal.gun.command.give`、`ironroost.arsenal.turret.command.give`、`ironroost.arsenal.drone.command.unlock`、`ironroost.arsenal.turret.command.giveammo` 或 `ironroost.arsenal.gun.command.giveammo`（OP） |
+| `/ars turret types` | 列出所有砲塔種類 | `ironroost.arsenal.turret.command.types`（所有人） |
+| `/ars turret list [玩家\|all] [頁]` | 列出砲塔 | `ironroost.arsenal.turret.command.list`（所有人）；看別人的要 `ironroost.arsenal.turret.command.list.others`（OP） |
+| `/ars turret list network [頁]` | 共用資料庫的所有伺服器上的所有砲塔，連同所在伺服器 | `ironroost.arsenal.turret.command.list.others`（OP） |
+| `/ars turret info [編號]` | 看一座砲塔的資料（不打編號 = 看準星對著的那座） | `ironroost.arsenal.turret.command.info`（所有人） |
+| `/ars turret setlevel [編號] <等級>` | 直接設定砲塔等級（不用付錢）；不填編號就是眼前那座 | `ironroost.arsenal.turret.command.setlevel`（OP） |
+| `/ars turret setammo [編號] <發數>` | 直接設定砲塔彈藥（這樣給的不能拿出來）；不填編號就是眼前那座 | `ironroost.arsenal.turret.command.setammo`（OP） |
+| `/ars turret sethealth [編號] <血量\|full>` | 直接設定砲塔血量；不填編號就是眼前那座 | `ironroost.arsenal.turret.command.sethealth`（OP） |
+| `/ars turret tp <編號>` | 傳送到砲塔 | `ironroost.arsenal.turret.command.tp`（OP） |
+| `/ars turret remove [編號]` | 管理員移除砲塔 | `ironroost.arsenal.turret.command.remove`（OP） |
+| `/ars turret pardon <玩家>` | 原諒玩家：維和砲塔不再因為他先前動手而打他 | `ironroost.arsenal.turret.command.pardon`（OP） |
+| `/ars drone list [玩家]` | 看玩家的無人機 | `ironroost.arsenal.drone.use`；看別人的要 `ironroost.arsenal.drone.command.list.others`（OP） |
+| `/ars drone unlock <玩家> <種類>` / `lock <玩家> <種類>` | 幫玩家解鎖或鎖上某種無人機（離線也可以） | `ironroost.arsenal.drone.command.unlock`（OP） |
+| `/ars drone setlevel <玩家> <種類> <等級>` | 直接設定玩家無人機的等級（免費） | `ironroost.arsenal.drone.command.setlevel`（OP） |
+| `/ars drone group <玩家> <群組>` | 把玩家放進無人機群組（`default` 是移出） | `ironroost.arsenal.drone.command.group`（OP） |
+| `/ars drone prune` | 清掉世界裡沒有對應無人機的殘留身體 | `ironroost.arsenal.drone.command.prune`（OP） |
+| `/ars drone controller [玩家]` | 給無人機遙控器 | `ironroost.arsenal.drone.command.controller`（OP） |
+| `/ars gun pack [status\|rebuild]` | 查看槍械資源包和誰載入了，或重新產生 | `ironroost.arsenal.gun.command.pack`（OP） |
+| `/ars reload` | 重新讀取所有設定（包含槍的檔案） | `ironroost.arsenal.turret.command.reload`（OP） |
+| `/ars status` | 版本、儲存方式、資料庫連線、共用資料庫的其他伺服器、偵測到哪些選配插件 | `ironroost.arsenal.command.status`（OP） |
+| `/ars migrate-storage sqlite mysql <伺服器名稱>` | 把所有資料從 SQLite 複製到 MySQL／MariaDB（只能在後台、沒有人上線時） | 後台 |
 
 **舊指令（照樣能用）**
 
 | 指令 | 用途 | 權限（預設誰有） |
 | --- | --- | --- |
-| `/ir turret help` | 列出你能用的指令 | `ironroost.turret.command.help`（所有人） |
-| `/ir ammo` | 列出彈藥種類和每件值幾發 | 所有人 |
-| `/ir turret trust <玩家> [編號\|all]` | 把人加進信任名單（`all` = 你所有的砲塔；對方不用在線上，但要來過伺服器） | `ironroost.turret.command.trust`（所有人） |
-| `/ir turret untrust <玩家> [編號\|all]` | 從信任名單移除 | `ironroost.turret.command.untrust`（所有人） |
-| `/ir turret trusted [編號]` | 看信任名單 | `ironroost.turret.command.trusted`（所有人） |
-| `/ir turret give <玩家> <種類> [數量] [等級]` | 給砲塔物品（可以直接給高等級的） | `ironroost.turret.command.give`（OP） |
-| `/ir turret giveammo <玩家> <彈藥> [數量]` | 給彈藥（彈藥代號是 `ammo.yml` 裡的種類） | `ironroost.turret.command.giveammo`（OP） |
-| `/ir drone activate <種類>` | 叫出無人機 | `ironroost.drone.use`（所有人） |
-| `/ir drone deactivate` | 收起無人機 | `ironroost.drone.use`（所有人） |
-| `/ir drone park` | 讓無人機停在原地，或再跟著你 | `ironroost.drone.use`（所有人） |
-| `/ir drone load [種類]` / `unload [種類]` | 把身上的彈藥放進去，或拿回無限彈藥盒（打開 `ammo.take-out` 時也拿回彈藥） | `ironroost.drone.use`（所有人） |
-| `/ir drone info` | 看你的無人機：等級、血量、彈藥、有沒有放出來 | `ironroost.drone.use`（所有人） |
-| `/ir drone trust <玩家>` / `untrust <玩家>` / `trusted` | 無人機好友名單（最多 100 人） | `ironroost.drone.use`（所有人） |
-| `/ir drone target <players\|monsters\|animals\|others> <on\|off> [種類]` | 選無人機要打什麼 | `ironroost.drone.use`；打玩家還要 `ironroost.drone.target.players`（所有人） |
-| `/ir drone menu` | 自己的無人機選單頁 | `ironroost.drone.use`（所有人） |
-| `/ir drone buy <種類>` | 買一種無人機 | `ironroost.drone.use`，加上 `ironroost.drone.shop.<種類>` 或 `ironroost.drone.shop.all`（所有人） |
-| `/ir drone upgrade [種類]` | 付錢升到下一級 | `ironroost.drone.upgrade`（所有人） |
-| `/ir drone repair [種類]` | 付錢修理（要打開修理） | `ironroost.drone.repair`（所有人） |
-| `/ir drone move` | 把停著的無人機叫到身邊 | `ironroost.drone.use`（所有人） |
-| `/ir drone mode [種類] <alert\|guard\|hold>` | 設定無人機的攻擊模式（`alert` 警戒、`guard` 護主、`hold` 停火） | `ironroost.drone.use`（所有人） |
-| `/ir gun list` | 列出這台伺服器的槍 | `ironroost.gun.command.list`（所有人） |
-| `/ir gun shop` | 打開槍械商店（槍、子彈、修理） | `ironroost.gun.shop`（所有人） |
-| `/ir gun repair` | 修理手上磨損的槍 | `ironroost.gun.repair`（所有人） |
-| `/ir gun give <玩家> <槍> [數量]` | 給槍（彈匣裝滿） | `ironroost.gun.command.give`（OP） |
-| `/ir gun ammo <玩家> <彈藥> [數量]` | 給彈藥物品 | `ironroost.gun.command.giveammo`（OP） |
+| `/ars turret help` | 列出你能用的指令 | `ironroost.arsenal.turret.command.help`（所有人） |
+| `/ars ammo` | 列出彈藥種類和每件值幾發 | 所有人 |
+| `/ars turret trust <玩家> [編號\|all]` | 把人加進信任名單（`all` = 你所有的砲塔；對方不用在線上，但要來過伺服器） | `ironroost.arsenal.turret.command.trust`（所有人） |
+| `/ars turret untrust <玩家> [編號\|all]` | 從信任名單移除 | `ironroost.arsenal.turret.command.untrust`（所有人） |
+| `/ars turret trusted [編號]` | 看信任名單 | `ironroost.arsenal.turret.command.trusted`（所有人） |
+| `/ars turret give <玩家> <種類> [數量] [等級]` | 給砲塔物品（可以直接給高等級的） | `ironroost.arsenal.turret.command.give`（OP） |
+| `/ars turret giveammo <玩家> <彈藥> [數量]` | 給彈藥（彈藥代號是 `ammo.yml` 裡的種類） | `ironroost.arsenal.turret.command.giveammo`（OP） |
+| `/ars drone activate <種類>` | 叫出無人機 | `ironroost.arsenal.drone.use`（所有人） |
+| `/ars drone deactivate` | 收起無人機 | `ironroost.arsenal.drone.use`（所有人） |
+| `/ars drone park` | 讓無人機停在原地，或再跟著你 | `ironroost.arsenal.drone.use`（所有人） |
+| `/ars drone load [種類]` / `unload [種類]` | 把身上的彈藥放進去，或拿回無限彈藥盒（打開 `ammo.take-out` 時也拿回彈藥） | `ironroost.arsenal.drone.use`（所有人） |
+| `/ars drone info` | 看你的無人機：等級、血量、彈藥、有沒有放出來 | `ironroost.arsenal.drone.use`（所有人） |
+| `/ars drone trust <玩家>` / `untrust <玩家>` / `trusted` | 無人機好友名單（最多 100 人） | `ironroost.arsenal.drone.use`（所有人） |
+| `/ars drone target <players\|monsters\|animals\|others> <on\|off> [種類]` | 選無人機要打什麼 | `ironroost.arsenal.drone.use`；打玩家還要 `ironroost.arsenal.drone.target.players`（所有人） |
+| `/ars drone menu` | 自己的無人機選單頁 | `ironroost.arsenal.drone.use`（所有人） |
+| `/ars drone buy <種類>` | 買一種無人機 | `ironroost.arsenal.drone.use`，加上 `ironroost.arsenal.drone.shop.<種類>` 或 `ironroost.arsenal.drone.shop.all`（所有人） |
+| `/ars drone upgrade [種類]` | 付錢升到下一級 | `ironroost.arsenal.drone.upgrade`（所有人） |
+| `/ars drone repair [種類]` | 付錢修理（要打開修理） | `ironroost.arsenal.drone.repair`（所有人） |
+| `/ars drone move` | 把停著的無人機叫到身邊 | `ironroost.arsenal.drone.use`（所有人） |
+| `/ars drone mode [種類] <alert\|guard\|hold>` | 設定無人機的攻擊模式（`alert` 警戒、`guard` 護主、`hold` 停火） | `ironroost.arsenal.drone.use`（所有人） |
+| `/ars gun list` | 列出這台伺服器的槍 | `ironroost.arsenal.gun.command.list`（所有人） |
+| `/ars gun shop` | 打開槍械商店（槍、子彈、修理） | `ironroost.arsenal.gun.shop`（所有人） |
+| `/ars gun repair` | 修理手上磨損的槍 | `ironroost.arsenal.gun.repair`（所有人） |
+| `/ars gun give <玩家> <槍> [數量]` | 給槍（彈匣裝滿） | `ironroost.arsenal.gun.command.give`（OP） |
+| `/ars gun ammo <玩家> <彈藥> [數量]` | 給彈藥物品 | `ironroost.arsenal.gun.command.giveammo`（OP） |
 
-「編號」是每座砲塔的代碼，用 `/ir turret list` 或 `/ir turret info` 看得到。只打前幾碼也可以（例如 `/ir turret info 3fa2`）。
+「編號」是每座砲塔的代碼，用 `/ars turret list` 或 `/ars turret info` 看得到。只打前幾碼也可以（例如 `/ars turret info 3fa2`）。
 
-**簡寫指令。** 在 config.yml 打開 `command-aliases` 就能用 `/st`（等於 `/ir turret`）和 `/bd`（等於 `/ir drone`）這類簡寫。
-簡寫在伺服器啟動時加入；別的插件在用的名稱（已經註冊的，或寫在它的 plugin.yml 裡、即使那個插件比 Ironroost 晚啟動）還是歸
-那個插件，會跳過並在後台提醒。如果別的插件也用了 `/ir`，`/ironroost` 一定能用。
+**簡寫指令。** 在 config.yml 打開 `command-aliases` 就能用 `/st`（等於 `/ars turret`）和 `/bd`（等於 `/ars drone`）這類簡寫。
+簡寫在伺服器啟動時加入；別的插件在用的名稱（已經註冊的，或寫在它的 plugin.yml 裡、即使那個插件比 Ironroost-Arsenal 晚啟動）還是歸
+那個插件，會跳過並在後台提醒。如果別的插件也用了 `/ars`，`/arsenal` 一定能用。
 
 ---
 
 ## 權限
 
-「OP」表示預設只有 OP 有；`ironroost.admin` 也包含這些權限。用權限插件（例如 LuckPerms）可以改給任何群組。
+「OP」表示預設只有 OP 有；`ironroost.arsenal.admin` 也包含這些權限。用權限插件（例如 LuckPerms）可以改給任何群組。
 
 | 權限 | 用途 | 預設 |
 | --- | --- | --- |
-| `ironroost.turret.use` | 打開自己砲塔的選單、改設定 | 所有人 |
-| `ironroost.turret.place` | 放置砲塔 | 所有人 |
-| `ironroost.turret.place.all` | 放置所有種類 | 所有人 |
-| `ironroost.turret.place.<種類>` | 只能放某一種（種類檔的 `permission` 留空時就用這個） | 照 `place.all` |
-| `ironroost.turret.shop.all` | 在商店買每一種砲塔 | 所有人 |
-| `ironroost.turret.shop.<種類>` | 買某一種砲塔（設成 false 可以讓某人在商店看不到這種） | 跟著 `shop.all` |
-| `ironroost.turret.upgrade` | 升級砲塔 | 所有人 |
-| `ironroost.turret.upgrade.free` | 升級不用付任何東西 | 沒有人 |
-| `ironroost.turret.repair` | 修理砲塔（`repair.enabled` 要打開） | 所有人 |
-| `ironroost.turret.repair.free` | 修理不用付錢 | 沒有人 |
-| `ironroost.turret.ammo.infinite` | 自己的砲塔不用彈藥 | 沒有人 |
-| `ironroost.turret.ammo.infinite.toggle` | 在彈藥頁幫單一砲塔開關無限彈藥 | OP |
-| `ironroost.turret.limit.<等級名>` | 數量上限改用 `limits.tiers.<等級名>` 的數字（內建 vip、mvp、unlimited） | 沒有人 |
-| `ironroost.bypass` | 砲塔和無人機永遠不會打這個人（槍不受影響） | 沒有人 |
-| `ironroost.turret.bypass.world` | 可以在禁止的世界放砲塔 | OP |
-| `ironroost.turret.bypass.limit` | 不受數量上限 | OP |
-| `ironroost.turret.bypass.spacing` | 不受砲塔間距 | OP |
-| `ironroost.turret.bypass.towny` | 不受 Towny 放置規則 | OP |
-| `ironroost.turret.bypass.area` | 可以在別人砲塔旁邊放方塊、改地形 | OP |
-| `ironroost.drone.use` | 叫出、停放、收起自己的無人機，放彈藥，管理無人機好友名單 | 所有人 |
-| `ironroost.drone.type.all` | 使用所有已解鎖的無人機種類 | 所有人 |
-| `ironroost.drone.type.<種類>` | 使用某一種無人機（設成 false 就禁止那一種） | 照 `type.all` |
-| `ironroost.drone.target.players` | 讓自己的無人機在允許 PvP 的地方打玩家 | 所有人 |
-| `ironroost.drone.ammo.infinite.<種類>` | 那種無人機不用彈藥（還是會磨損） | 沒有人 |
-| `ironroost.drone.shop.all` | 在商店買所有種類 | 所有人 |
-| `ironroost.drone.shop.<種類>` | 買某一種（設成 false 可以不讓某人買那一種） | 照 `shop.all` |
-| `ironroost.drone.upgrade` / `ironroost.drone.repair` | 升級／修理自己的無人機 | 所有人 |
-| `ironroost.drone.upgrade.free` / `ironroost.drone.repair.free` | 升級／修理不用付錢 | 沒有人 |
-| `ironroost.drone.costs.free` | 停住、追擊、換無人機不用付錢（種類檔的 `costs:`） | 沒有人 |
-| `ironroost.drone.group.<群組>` | 屬於 `drones.permission-groups` 列出的群組 | 沒有人 |
-| `ironroost.drone.bypass.limit` | 到了 `drones.max-out` 還是能叫出無人機 | OP |
-| `ironroost.gun.use` | 使用槍械 | 所有人 |
-| `ironroost.gun.type.all` | 使用每一種槍 | 所有人 |
-| `ironroost.gun.type.<槍>` | 使用某一種槍（設成 false 可以禁止某一種） | 跟著 `type.all` |
-| `ironroost.gun.shop` | 在商店的槍械和彈藥分頁購買（以及 `/ir gun shop`） | 所有人 |
-| `ironroost.gun.shop.all` | 在槍械商店買每一種槍 | 所有人 |
-| `ironroost.gun.shop.<槍>` | 買某一種槍（設成 false 可以讓某人在商店看不到這種） | 跟著 `shop.all` |
-| `ironroost.gun.ammo.infinite` | 你的槍開槍不扣彈匣 | 沒有人 |
-| `ironroost.gun.repair` | 付錢修理磨損的槍 | 所有人 |
-| `ironroost.gun.repair.free` | 修槍不用付錢 | 沒有人 |
-| `ironroost.command.status` | 使用 `/ir status` | OP |
-| `ironroost.admin` | 管理員：開任何砲塔的選單、改鎖住的選項、拆任何砲塔、修任何砲塔、用所有指令 | OP |
+| `ironroost.arsenal.turret.use` | 打開自己砲塔的選單、改設定 | 所有人 |
+| `ironroost.arsenal.turret.place` | 放置砲塔 | 所有人 |
+| `ironroost.arsenal.turret.place.all` | 放置所有種類 | 所有人 |
+| `ironroost.arsenal.turret.place.<種類>` | 只能放某一種（種類檔的 `permission` 留空時就用這個） | 照 `place.all` |
+| `ironroost.arsenal.turret.shop.all` | 在商店買每一種砲塔 | 所有人 |
+| `ironroost.arsenal.turret.shop.<種類>` | 買某一種砲塔（設成 false 可以讓某人在商店看不到這種） | 跟著 `shop.all` |
+| `ironroost.arsenal.turret.upgrade` | 升級砲塔 | 所有人 |
+| `ironroost.arsenal.turret.upgrade.free` | 升級不用付任何東西 | 沒有人 |
+| `ironroost.arsenal.turret.repair` | 修理砲塔（`repair.enabled` 要打開） | 所有人 |
+| `ironroost.arsenal.turret.repair.free` | 修理不用付錢 | 沒有人 |
+| `ironroost.arsenal.turret.ammo.infinite` | 自己的砲塔不用彈藥 | 沒有人 |
+| `ironroost.arsenal.turret.ammo.infinite.toggle` | 在彈藥頁幫單一砲塔開關無限彈藥 | OP |
+| `ironroost.arsenal.turret.limit.<等級名>` | 數量上限改用 `limits.tiers.<等級名>` 的數字（內建 vip、mvp、unlimited） | 沒有人 |
+| `ironroost.arsenal.bypass` | 砲塔和無人機永遠不會打這個人（槍不受影響） | 沒有人 |
+| `ironroost.arsenal.turret.bypass.world` | 可以在禁止的世界放砲塔 | OP |
+| `ironroost.arsenal.turret.bypass.limit` | 不受數量上限 | OP |
+| `ironroost.arsenal.turret.bypass.spacing` | 不受砲塔間距 | OP |
+| `ironroost.arsenal.turret.bypass.towny` | 不受 Towny 放置規則 | OP |
+| `ironroost.arsenal.turret.bypass.area` | 可以在別人砲塔旁邊放方塊、改地形 | OP |
+| `ironroost.arsenal.drone.use` | 叫出、停放、收起自己的無人機，放彈藥，管理無人機好友名單 | 所有人 |
+| `ironroost.arsenal.drone.type.all` | 使用所有已解鎖的無人機種類 | 所有人 |
+| `ironroost.arsenal.drone.type.<種類>` | 使用某一種無人機（設成 false 就禁止那一種） | 照 `type.all` |
+| `ironroost.arsenal.drone.target.players` | 讓自己的無人機在允許 PvP 的地方打玩家 | 所有人 |
+| `ironroost.arsenal.drone.ammo.infinite.<種類>` | 那種無人機不用彈藥（還是會磨損） | 沒有人 |
+| `ironroost.arsenal.drone.shop.all` | 在商店買所有種類 | 所有人 |
+| `ironroost.arsenal.drone.shop.<種類>` | 買某一種（設成 false 可以不讓某人買那一種） | 照 `shop.all` |
+| `ironroost.arsenal.drone.upgrade` / `ironroost.arsenal.drone.repair` | 升級／修理自己的無人機 | 所有人 |
+| `ironroost.arsenal.drone.upgrade.free` / `ironroost.arsenal.drone.repair.free` | 升級／修理不用付錢 | 沒有人 |
+| `ironroost.arsenal.drone.costs.free` | 停住、追擊、換無人機不用付錢（種類檔的 `costs:`） | 沒有人 |
+| `ironroost.arsenal.drone.group.<群組>` | 屬於 `drones.permission-groups` 列出的群組 | 沒有人 |
+| `ironroost.arsenal.drone.bypass.limit` | 到了 `drones.max-out` 還是能叫出無人機 | OP |
+| `ironroost.arsenal.gun.use` | 使用槍械 | 所有人 |
+| `ironroost.arsenal.gun.type.all` | 使用每一種槍 | 所有人 |
+| `ironroost.arsenal.gun.type.<槍>` | 使用某一種槍（設成 false 可以禁止某一種） | 跟著 `type.all` |
+| `ironroost.arsenal.gun.shop` | 在商店的槍械和彈藥分頁購買（以及 `/ars gun shop`） | 所有人 |
+| `ironroost.arsenal.gun.shop.all` | 在槍械商店買每一種槍 | 所有人 |
+| `ironroost.arsenal.gun.shop.<槍>` | 買某一種槍（設成 false 可以讓某人在商店看不到這種） | 跟著 `shop.all` |
+| `ironroost.arsenal.gun.ammo.infinite` | 你的槍開槍不扣彈匣 | 沒有人 |
+| `ironroost.arsenal.gun.repair` | 付錢修理磨損的槍 | 所有人 |
+| `ironroost.arsenal.gun.repair.free` | 修槍不用付錢 | 沒有人 |
+| `ironroost.arsenal.command.status` | 使用 `/ars status` | OP |
+| `ironroost.arsenal.admin` | 管理員：開任何砲塔的選單、改鎖住的選項、拆任何砲塔、修任何砲塔、用所有指令 | OP |
 
-`ironroost.admin` **不包含** `ironroost.bypass`、`upgrade.free`、`repair.free`、`ammo.infinite`、`drone.ammo.infinite.*`、`drone.upgrade.free`、`drone.repair.free`、`drone.costs.free`、`gun.ammo.infinite`、`gun.repair.free` 和 `limit.*`，
+`ironroost.arsenal.admin` **不包含** `ironroost.arsenal.bypass`、`upgrade.free`、`repair.free`、`ammo.infinite`、`drone.ammo.infinite.*`、`drone.upgrade.free`、`drone.repair.free`、`drone.costs.free`、`gun.ammo.infinite`、`gun.repair.free` 和 `limit.*`，
 這些要另外給，免得管理員一不小心就不會被打、升級不用錢。
 
 指令的權限見上一節的表格。
@@ -878,16 +878,16 @@ Ironroost 0.1～0.3 把砲塔存在 `data/turrets.yml`。這一版第一次啟�
 language: zh_tw   # en_us = 英文（預設），zh_tw = 繁體中文
 ```
 
-選單、聊天訊息、頭頂資訊、傷害飄字和物品名字都用這個語言，所有玩家和後台都一樣。改完打 `/ir reload`。
+選單、聊天訊息、頭頂資訊、傷害飄字和物品名字都用這個語言，所有玩家和後台都一樣。改完打 `/ars reload`。
 
-**改字**：所有文字都在 `lang/<代碼>.yml`。改你正在用的那個語言檔，改完 `/ir reload`。
+**改字**：所有文字都在 `lang/<代碼>.yml`。改你正在用的那個語言檔，改完 `/ars reload`。
 把某一行改成 `""` 可以關掉那則訊息。你的檔案裡少了的項目，會先用同語言的內建檔案，再沒有就用英文。
 
 **前綴與配色**：訊息前綴為 `[鐵巢]`（`<white>[<aqua>鐵巢</aqua>]</white> `，英文為 `[Ironroost]`），統一使用 `<white>` 正文、
 `<yellow>` 數值、`<green>` 成功、`<red>` 失敗、`<aqua>` 標題／名稱。更新不會覆寫伺服器上既有的語言檔。
 
 **加新語言**：把 `lang/en_us.yml` 複製成 `lang/<代碼>.yml`（例如日文 `ja_jp.yml`），翻譯引號裡的字，
-把 `language:` 改成 `ja_jp`，打 `/ir reload`。不用改程式。
+把 `language:` 改成 `ja_jp`，打 `/ars reload`。不用改程式。
 
 **每位玩家看自己的語言**：這個插件本身不做，請用 Triton 這類翻譯插件，它會幫每位玩家翻譯插件的訊息。
 
@@ -895,9 +895,9 @@ language: zh_tw   # en_us = 英文（預設），zh_tw = 繁體中文
 
 - **已經拿在手上的物品**：物品的名字是做出來那一刻寫上去的，之後換語言也不會變。
   插件是用物品裡的隱藏標記認砲塔和彈藥，所以不管名字是哪種語言都能正常使用。
-- **後台紀錄和設定檔錯誤訊息**：開服和 `/ir reload` 列出的「設定檔哪裡寫錯」是英文，
+- **後台紀錄和設定檔錯誤訊息**：開服和 `/ars reload` 列出的「設定檔哪裡寫錯」是英文，
   因為設定檔本身是英文，訊息裡會直接寫出設定項目的名稱，方便對照。
-- **`plugin.yml` 的指令和權限說明**：是英文。`/ir turret help` 裡的說明會照語言顯示。
+- **`plugin.yml` 的指令和權限說明**：是英文。`/ars turret help` 裡的說明會照語言顯示。
 
 
 ---
@@ -922,7 +922,7 @@ language: zh_tw   # en_us = 英文（預設），zh_tw = 繁體中文
 **其他：**
 - `default-on: true` 可以讓新放下的砲塔一開始就是維和模式。
 - `spare-animals`、`spare-others` 可以讓維和中的砲塔也不打動物、其他生物。
-- 管理員可以用 `/ir turret pardon <玩家>` 原諒某人，砲塔就不會再因為他剛才動手而打他。
+- 管理員可以用 `/ars turret pardon <玩家>` 原諒某人，砲塔就不會再因為他剛才動手而打他。
 - 信任名單、同城鎮（有 Towny 時）的人照樣不會被打。
 - 想讓某種砲塔的維和規則不一樣，在那種的 `turrets/*.yml` 寫 `peacekeeping:` 段落覆寫。
 - 想整個關掉這個功能：`peacekeeping.enabled: false`，選單上就不會有這個按鈕。
@@ -979,13 +979,13 @@ levels:
 
 ## 怎麼自訂砲塔種類
 
-1. 打開 `plugins/Ironroost/turrets/example-custom.yml`（毒液砲塔範本，每一項都有註解）。
+1. 打開 `plugins/Ironroost-Arsenal/turrets/example-custom.yml`（毒液砲塔範本，每一項都有註解）。
 2. **複製**這個檔案，檔名隨便取，例如 `poison.yml`。
 3. 改裡面的 `id`（每種不能重複，只能用英文小寫、數字、`_`、`-`），把 `enabled` 改成 `true`。
 4. 改方塊、用哪種武器和數值（不要和別種砲塔用同一種方塊）。名字和說明寫在語言檔的 `turret-types.<id>`，
    寫在你用的語言檔裡（沒寫的話會用英文的，英文也沒寫就顯示 id）。
-5. 打 `/ir reload`。有寫錯的地方會在聊天室和後台列出來。
-6. 用 `/ir turret give <玩家> <id>` 拿到新砲塔。
+5. 打 `/ars reload`。有寫錯的地方會在聊天室和後台列出來。
+6. 用 `/ars turret give <玩家> <id>` 拿到新砲塔。
 
 **可以改的東西（範本裡都有範例）：**
 
@@ -994,7 +994,7 @@ levels:
 | `block`、`item-model` | 外觀：方塊、資源包模型 |
 | `display-name`、`lore` | 選填。寫了的話所有人都看到這段文字，不分語言；不寫就用語言檔的 `turret-types.<id>` |
 | `weapon` | 用 `weapons/` 裡的哪種武器：`machine_gun`（瞬間命中）、`rapid`（會爆炸的小砲彈）、`siege`（拋物線炸彈）、`slowness`（藥水效果）、`healing`（補血），或你自己做的武器 |
-| `permission` | 放這種砲塔要的權限（留空 = `ironroost.turret.place.<id>`） |
+| `permission` | 放這種砲塔要的權限（留空 = `ironroost.arsenal.turret.place.<id>`） |
 | `damage-type` | 傷害種類，影響護甲和死亡訊息（例如 `minecraft:magic` 會無視護甲）。沒寫就用武器的 |
 | `defaults`、`player-can-change`、`allowed-priorities` | 剛放下時打誰、玩家能不能自己改 |
 | `ammo` | 剛放下附幾發；要不要彈藥、吃哪些、每發用幾發沒寫就用武器的 |
@@ -1026,50 +1026,50 @@ levels:
 
 | Placeholder | 顯示 |
 | --- | --- |
-| `%ironroost_active%` | 叫出來的無人機的種類代碼（沒有就是空的） |
-| `%ironroost_health%` / `_health_max` / `_health_percent` | 它的血量（和 `drone_health` 那幾個一樣） |
-| `%ironroost_ammo%` / `_ammo_max` / `_ammo_percent` | 它的彈藥（和 `drone_ammo` 那幾個一樣） |
-| `%ironroost_parked%` / `%ironroost_stationary%` | 停住時／是會固定在原地的種類時為 `true` |
-| `%ironroost_group%` | 玩家的無人機群組 |
-| `%ironroost_turrets_total%` | 玩家在共用同一個資料庫的所有伺服器上共有幾座砲塔 |
-| `%ironroost_drone%` / `%ironroost_drone_name%` | 叫出來的無人機的種類代碼／名稱 |
-| `%ironroost_drone_level%` / `%ironroost_drone_max_level%` | 它的等級／最高等級 |
-| `%ironroost_drone_health%` / `_health_max` / `_health_percent` | 它的血量 |
-| `%ironroost_drone_ammo%` / `_ammo_max` / `_ammo_percent` | 它的彈藥 |
-| `%ironroost_drone_mode%` | `follow`（跟隨）、`park`（停住）或 `pursue`（追擊） |
-| `%ironroost_drone_group%` | 玩家的無人機群組 |
-| `%ironroost_drones_unlocked%` | 玩家擁有幾種無人機 |
-| `%ironroost_turrets%` | 玩家在這台伺服器有幾座砲塔 |
-| `%ironroost_gun%` / `%ironroost_gun_name%` | 主手那把槍的種類代號／名稱（沒拿槍時是空的） |
-| `%ironroost_gun_ammo_left%` / `%ironroost_gun_magazine%` | 彈匣裡剩幾發／最多裝幾發（手榴彈和急救針：這疊有幾個／1） |
-| `%ironroost_gun_ammo_type%` / `%ironroost_gun_ammo_available%` | 裝的彈藥名稱／玩家身上還能再裝幾發（不用彈藥的武器是空的） |
-| `%ironroost_gun_reloading%` | 正在換彈時是 `true` |
-| `%ironroost_gun_mode%` | 射擊模式，用伺服器的語言顯示 |
-| `%ironroost_gun_durability%` / `_durability_max` / `_durability_percent` | 磨損程度（不會磨損的槍是空的） |
+| `%ironroostarsenal_active%` | 叫出來的無人機的種類代碼（沒有就是空的） |
+| `%ironroostarsenal_health%` / `_health_max` / `_health_percent` | 它的血量（和 `drone_health` 那幾個一樣） |
+| `%ironroostarsenal_ammo%` / `_ammo_max` / `_ammo_percent` | 它的彈藥（和 `drone_ammo` 那幾個一樣） |
+| `%ironroostarsenal_parked%` / `%ironroostarsenal_stationary%` | 停住時／是會固定在原地的種類時為 `true` |
+| `%ironroostarsenal_group%` | 玩家的無人機群組 |
+| `%ironroostarsenal_turrets_total%` | 玩家在共用同一個資料庫的所有伺服器上共有幾座砲塔 |
+| `%ironroostarsenal_drone%` / `%ironroostarsenal_drone_name%` | 叫出來的無人機的種類代碼／名稱 |
+| `%ironroostarsenal_drone_level%` / `%ironroostarsenal_drone_max_level%` | 它的等級／最高等級 |
+| `%ironroostarsenal_drone_health%` / `_health_max` / `_health_percent` | 它的血量 |
+| `%ironroostarsenal_drone_ammo%` / `_ammo_max` / `_ammo_percent` | 它的彈藥 |
+| `%ironroostarsenal_drone_mode%` | `follow`（跟隨）、`park`（停住）或 `pursue`（追擊） |
+| `%ironroostarsenal_drone_group%` | 玩家的無人機群組 |
+| `%ironroostarsenal_drones_unlocked%` | 玩家擁有幾種無人機 |
+| `%ironroostarsenal_turrets%` | 玩家在這台伺服器有幾座砲塔 |
+| `%ironroostarsenal_gun%` / `%ironroostarsenal_gun_name%` | 主手那把槍的種類代號／名稱（沒拿槍時是空的） |
+| `%ironroostarsenal_gun_ammo_left%` / `%ironroostarsenal_gun_magazine%` | 彈匣裡剩幾發／最多裝幾發（手榴彈和急救針：這疊有幾個／1） |
+| `%ironroostarsenal_gun_ammo_type%` / `%ironroostarsenal_gun_ammo_available%` | 裝的彈藥名稱／玩家身上還能再裝幾發（不用彈藥的武器是空的） |
+| `%ironroostarsenal_gun_reloading%` | 正在換彈時是 `true` |
+| `%ironroostarsenal_gun_mode%` | 射擊模式，用伺服器的語言顯示 |
+| `%ironroostarsenal_gun_durability%` / `_durability_max` / `_durability_percent` | 磨損程度（不會磨損的槍是空的） |
 
 ---
 
 ## 給插件開發者
 
-其他插件可以透過 `tw.sunlittown.ironroost.api.IronroostApi.get()` 使用 Ironroost（把 Ironroost 加進 `softdepend`）：讀取
+其他插件可以透過 `tw.sunlittown.ironroost.api.IronroostApi.get()` 使用 Ironroost-Arsenal（把 Ironroost-Arsenal 加進 `softdepend`）：讀取
 玩家的無人機、砲塔和槍、加入自己的無人機武器（`registerDroneWeapon`，實作 `tw.sunlittown.ironroost.api.weapon.CustomDroneWeapon`；
-目標由 Ironroost 挑，武器用 `shot.fired()` 回報的每一次動作由 Ironroost 扣彈，傷害透過 `shot.strike` 以主人的名義造成），
+目標由 Ironroost-Arsenal 挑，武器用 `shot.fired()` 回報的每一次動作由 Ironroost-Arsenal 扣彈，傷害透過 `shot.strike` 以主人的名義造成），
 以及監聽 `tw.sunlittown.ironroost.api.event` 裡的事件：放置和拆除砲塔、開火、命中、擊殺、購買無人機、升級無人機和砲塔
 （購買和升級可以取消，取消就不會扣任何東西）、玩家的無人機資料載入完成，以及槍的開火、命中、擊殺和換彈（`GunShootEvent`、
 `GunHitEvent`、`GunKillEvent`、`GunReloadEvent`）。外掛需要的東西都在 `tw.sunlittown.ironroost.api`
-底下；其他套件是 Ironroost 自己的，任何版本都可能變。API 有自己的版本（`IronroostApi.VERSION`，目前 1.1，槍械是 1.1 加的）；小版本只會新增東西。
+底下；其他套件是 Ironroost-Arsenal 自己的，任何版本都可能變。API 有自己的版本（`IronroostApi.VERSION`，目前 1.1，槍械是 1.1 加的）；小版本只會新增東西。
 目前還沒有新增砲塔武器的 API。完整說明和範例在 [docs/API.md](docs/API.md)（英文）。
 
 ---
 
 ## 從 SunlitTurrets 或 BattleDrones 換過來
 
-- 把 `SunlitTurrets` 和 `BattleDrones` 從 `plugins/` 資料夾移走。只要還裝著其中一個，Ironroost 就不會啟動。
+- 把 `SunlitTurrets` 和 `BattleDrones` 從 `plugins/` 資料夾移走。只要還裝著其中一個，Ironroost-Arsenal 就不會啟動。
 - 不會匯入任何資料：那兩個插件的砲塔、無人機、coins 和物品都不會帶過來。
-- 指令從 `/st ...` 改成 `/ir turret ...`，`/ir reload` 會重新載入全部設定。
-- 權限改名：`sunlitturrets.admin` → `ironroost.admin`、`sunlitturrets.bypass` → `ironroost.bypass`，
-  其他的 `sunlitturrets.<名稱>` 都改成 `ironroost.turret.<名稱>`。請更新權限插件的設定。
-- BattleDrones 的權限也不會沿用。下表列出每個權限在 Ironroost 最接近的對應。
+- 指令從 `/st ...` 改成 `/ars turret ...`，`/ars reload` 會重新載入全部設定。
+- 權限改名：`sunlitturrets.admin` → `ironroost.arsenal.admin`、`sunlitturrets.bypass` → `ironroost.arsenal.bypass`，
+  其他的 `sunlitturrets.<名稱>` 都改成 `ironroost.arsenal.turret.<名稱>`。請更新權限插件的設定。
+- BattleDrones 的權限也不會沿用。下表列出每個權限在 Ironroost-Arsenal 最接近的對應。
 
 **從 BattleDrones 換過來，玩家和服主會看到的差異**
 - 火焰、閃電、火箭、傳送無人機不再內建。
@@ -1077,32 +1077,32 @@ levels:
 - 磨損照無人機檔案的設定運作：每 `wear-every-rounds` 發扣 1 點血。
 - 射程和保護對每一發都用同一套檢查：無人機不會打超出射程、穿牆，也不會打保護插件保護的人，手動瞄準時也一樣。
 - 不再有 BattleDrones 自己的 coins：價格改用 Vault 的錢、物品，或兩者都要。
-- 舊的無人機物品、控制器、coins 和權限都不能用了；新的控制器用 `/ir drone controller` 拿。
+- 舊的無人機物品、控制器、coins 和權限都不能用了；新的控制器用 `/ars drone controller` 拿。
 - 迫擊砲彈、飛彈改用插件自己的爆炸傷害。
 
-| BattleDrones 權限 | Ironroost | 說明 |
+| BattleDrones 權限 | Ironroost-Arsenal | 說明 |
 | --- | --- | --- |
-| `battledrones.player.help` | 不需要 | `/ir help` 會列出你能用的指令 |
-| `battledrones.player.drone`、`.activate`、`.deactivate`、`.park`、`.move` | `ironroost.drone.use` | 預設所有人都有 |
-| `battledrones.player.menu`、`battledrones.gui.menu.<種類>` | `ironroost.drone.use`、`ironroost.drone.type.<種類>` | `type.all` 預設所有人都有 |
-| `battledrones.player.shop`、`battledrones.gui.shop.<種類>` | `ironroost.drone.shop.all`、`ironroost.drone.shop.<種類>` | 預設所有人都有 |
-| `battledrones.gui.toggle.players` | `ironroost.drone.target.players` | 怪物、動物和其他生物不需要權限 |
+| `battledrones.player.help` | 不需要 | `/ars help` 會列出你能用的指令 |
+| `battledrones.player.drone`、`.activate`、`.deactivate`、`.park`、`.move` | `ironroost.arsenal.drone.use` | 預設所有人都有 |
+| `battledrones.player.menu`、`battledrones.gui.menu.<種類>` | `ironroost.arsenal.drone.use`、`ironroost.arsenal.drone.type.<種類>` | `type.all` 預設所有人都有 |
+| `battledrones.player.shop`、`battledrones.gui.shop.<種類>` | `ironroost.arsenal.drone.shop.all`、`ironroost.arsenal.drone.shop.<種類>` | 預設所有人都有 |
+| `battledrones.gui.toggle.players` | `ironroost.arsenal.drone.target.players` | 怪物、動物和其他生物不需要權限 |
 | `battledrones.gui.toggle.monsters`、`.animals` | 不需要 | |
 | `battledrones.player.controller`、`.controller.follow` | 不需要 | 拿著控制器就能用，由管理員發 |
 | `battledrones.bypass.controller.durability` | 沒有 | 把 `drones.controller.durability` 的數字設成 0 |
-| `battledrones.bypass.ammo.<種類>` | `ironroost.drone.ammo.infinite.<種類>` | 無人機仍會磨損 |
-| `battledrones.bypass.drone-amount` | `ironroost.drone.bypass.limit` | 對應 `drones.max-out` |
+| `battledrones.bypass.ammo.<種類>` | `ironroost.arsenal.drone.ammo.infinite.<種類>` | 無人機仍會磨損 |
+| `battledrones.bypass.drone-amount` | `ironroost.arsenal.drone.bypass.limit` | 對應 `drones.max-out` |
 | `battledrones.bypass.activate`、`.drone-worlds.*` | 沒有 | 允許的世界在 config.yml 的 `drones.worlds` |
-| `battledrones.admin.unlock`、`.lock` | `ironroost.drone.command.unlock` | `/ir drone unlock`／`lock`，離線玩家也可以 |
-| `battledrones.admin.group` | `ironroost.drone.command.group` | |
-| `battledrones.admin.prune` | `ironroost.drone.command.prune` | |
-| `battledrones.admin.give` | `ironroost.drone.command.controller` | `/ir drone controller`；彈藥用 `ironroost.turret.command.giveammo` |
-| `battledrones.admin.reload` | `ironroost.turret.command.reload` | `/ir reload` 會重新載入全部設定 |
+| `battledrones.admin.unlock`、`.lock` | `ironroost.arsenal.drone.command.unlock` | `/ars drone unlock`／`lock`，離線玩家也可以 |
+| `battledrones.admin.group` | `ironroost.arsenal.drone.command.group` | |
+| `battledrones.admin.prune` | `ironroost.arsenal.drone.command.prune` | |
+| `battledrones.admin.give` | `ironroost.arsenal.drone.command.controller` | `/ars drone controller`；彈藥用 `ironroost.arsenal.turret.command.giveammo` |
+| `battledrones.admin.reload` | `ironroost.arsenal.turret.command.reload` | `/ars reload` 會重新載入全部設定 |
 | `battledrones.admin.deactivate` | 沒有 | |
 | `battledrones.admin.coins` | 沒有 | 改用經濟插件 |
 | `battledrones.admin.save`、`.update` | 沒有 | 資料會自動存；沒有更新檢查 |
 | `battledrones.admin.message`、`.actionbar`、`.broadcast`、`.sound` | 沒有 | 改用其他插件 |
-| `battledrones.*`、`battledrones.admin.*` | `ironroost.admin` | `ironroost.admin` 不含免費和無限彈藥的權限 |
+| `battledrones.*`、`battledrones.admin.*` | `ironroost.arsenal.admin` | `ironroost.arsenal.admin` 不含免費和無限彈藥的權限 |
 
 ---
 
@@ -1118,9 +1118,9 @@ levels:
   MySQL 8.0.46 和 MariaDB 10.11.14 資料庫測試（各 898 項，含兩三個插件共用一個資料庫），還沒在真的伺服器上試過。
   新版本請先在測試伺服器試一輪；檢查清單在 `docs/real-server-test-m07.md`、`-m08.md`、`-m09.md`。
 - 已經有 0.7.0 或 0.8.0 的 `drones/` 檔案的伺服器會保留舊檔，所以沒有無人機等級、每級的頭顱和商店價格。啟動和
-  `/ir reload` 時後台會列出這些檔案；把檔案改名（自己改過的地方另外留著）再重新載入，就會拿到新檔案。
+  `/ars reload` 時後台會列出這些檔案；把檔案改名（自己改過的地方另外留著）再重新載入，就會拿到新檔案。
 - BattleDrones 的 `ability-commands` 和 `chance-commands` 沒有搬過來，只搬了擊殺時執行的指令（無人機檔案的 `commands: on-kill:`）。
-- 砲塔的傷害不算主人的攻擊（無人機的算），所以 Ironroost 沒有專門連接的保護插件可以取消砲塔傷害，但看不出砲塔是哪位玩家的。
+- 砲塔的傷害不算主人的攻擊（無人機的算），所以 Ironroost-Arsenal 沒有專門連接的保護插件可以取消砲塔傷害，但看不出砲塔是哪位玩家的。
 - 指令簡寫（`command-aliases`）看不到 Paper 插件在程式裡註冊的指令（用 `paper-plugin.yml`、檔案裡沒寫指令的插件）；
   如果這種插件用了其中一個名稱，請把它從清單拿掉。
 - 運作中的伺服器如果超過 `storage.lease.seconds` 秒沒更新它的 `server-id`（資料庫連不上或伺服器卡住），而這段時間另一台

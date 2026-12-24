@@ -283,7 +283,7 @@ class CommandTest {
         List<String> subs = cmd.onTabComplete(bob.player, command, "st", new String[]{""});
         assertEquals(List.of("types", "list", "info"), subs);
         assertEquals(List.of("types", "list", "info", "tp", "remove", "setlevel", "setammo", "sethealth", "pardon"),
-                cmd.onTabComplete(admin.player, command, "st", new String[]{""}), "give and giveammo are /ir give");
+                cmd.onTabComplete(admin.player, command, "st", new String[]{""}), "give and giveammo are /ars give");
         // hidden subcommands still complete their arguments once typed
 
         assertEquals(List.of("burst"), cmd.onTabComplete(admin.player, command, "st", new String[]{"give", "Bob", "b"}));

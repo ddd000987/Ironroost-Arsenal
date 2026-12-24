@@ -1,6 +1,6 @@
-# Ironroost / Field Operations (modern)
+# Ironroost-Arsenal / Field Operations (modern)
 
-New artwork and audio created exclusively for Ironroost. All rights reserved to the project owner.
+New artwork and audio created exclusively for Ironroost-Arsenal. All rights reserved to the project owner.
 No stock media, sampled recordings, extracted game files or third-party art were used.
 The existing plugin code retains its own GPL-3.0 notice. This inventory does not change existing rights.
 
@@ -294,5 +294,5 @@ None added.
 | `assets/minecraft/items/crossbow.json` | editions.py / model bindings |
 | `assets/minecraft/items/dispenser.json` | editions.py / model bindings |
 | `assets/minecraft/items/golden_apple.json` | editions.py / model bindings |
-| `assets/minecraft/items/player_head.json` | Ironroost routing metadata (modern retained, laser generated) |
+| `assets/minecraft/items/player_head.json` | Ironroost-Arsenal routing metadata (modern retained, laser generated) |
 | `pack.png` | editions.py / original geometry and pixel art |

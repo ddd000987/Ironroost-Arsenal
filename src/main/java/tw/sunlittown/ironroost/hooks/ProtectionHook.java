@@ -10,7 +10,7 @@ import java.util.UUID;
 /**
  * One protection or town plugin (WorldGuard, Towny, Lands, GriefPrevention) as the shared target rules see it
  * (plan section 3.2 {@code ProtectionHook}). Each plugin is optional; its hook is only made when the plugin is
- * installed, and every call goes through reflection or the plugin's own classes kept inside its hook, so Ironroost
+ * installed, and every call goes through reflection or the plugin's own classes kept inside its hook, so Ironroost-Arsenal
  * runs the same without it. Main thread only.
  *
  * <p>The hooks only let units decide early not to fire (and not to pay for a shot that would be cancelled). Damage

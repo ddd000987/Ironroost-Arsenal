@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * One action of a drone, as a {@link CustomDroneWeapon} sees it: the targets Ironroost chose, the numbers of the
+ * One action of a drone, as a {@link CustomDroneWeapon} sees it: the targets Ironroost-Arsenal chose, the numbers of the
  * drone's level, and the ways the weapon may affect the world. Damage goes through {@link #strike} in the owner's
  * name (so protection plugins see who is attacking) and does nothing once the drone that fired is gone.
  */
@@ -29,7 +29,7 @@ public interface WeaponShot {
     /** Where the drone shoots from, as it was when the action started. */
     Location muzzle();
 
-    /** What Ironroost chose for this action (never more than the weapon's max-targets). */
+    /** What Ironroost-Arsenal chose for this action (never more than the weapon's max-targets). */
     List<LivingEntity> targets();
 
     /** One damage roll of the drone's level (its damage, up to its maximum with its bonus chance). */

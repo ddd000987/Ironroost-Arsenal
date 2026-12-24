@@ -24,7 +24,7 @@ import java.util.random.RandomGenerator;
  */
 public final class IronroostCore {
 
-    /** Plugins Ironroost replaces. Running one of them next to Ironroost would place turrets or drones twice. */
+    /** Plugins Ironroost-Arsenal replaces. Running one of them next to Ironroost-Arsenal would place turrets or drones twice. */
     public static final List<String> REPLACED_PLUGINS = List.of("SunlitTurrets", "BattleDrones");
 
     private final Platform platform;
@@ -264,7 +264,7 @@ public final class IronroostCore {
         return drones;
     }
 
-    /** The hand-held guns (Ironroost 1.1). */
+    /** The hand-held guns (Ironroost-Arsenal 1.1). */
     public tw.sunlittown.ironroost.gun.GunsCore guns() {
         return guns;
     }
@@ -303,7 +303,7 @@ public final class IronroostCore {
         return platform;
     }
 
-    /** The names from {@code enabledPlugins} that Ironroost replaces (compared without case). */
+    /** The names from {@code enabledPlugins} that Ironroost-Arsenal replaces (compared without case). */
     public static List<String> replacedPluginsAmong(Collection<String> enabledPlugins) {
         return enabledPlugins.stream()
                 .filter(name -> REPLACED_PLUGINS.stream().anyMatch(r -> r.toLowerCase(Locale.ROOT).equals(name.toLowerCase(Locale.ROOT))))

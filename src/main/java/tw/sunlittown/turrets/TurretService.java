@@ -27,10 +27,10 @@ import java.util.function.Function;
 /** Placing, removing and looking up turrets, and who may manage them. */
 public final class TurretService {
 
-    public static final String PERM_ADMIN = "ironroost.admin";
-    public static final String PERM_USE = "ironroost.turret.use";
-    public static final String PERM_PLACE = "ironroost.turret.place";
-    public static final String PERM_PLACE_ALL = "ironroost.turret.place.all";
+    public static final String PERM_ADMIN = "ironroost.arsenal.admin";
+    public static final String PERM_USE = "ironroost.arsenal.turret.use";
+    public static final String PERM_PLACE = "ironroost.arsenal.turret.place";
+    public static final String PERM_PLACE_ALL = "ironroost.arsenal.turret.place.all";
 
     private final Platform platform;
     private final TurretRegistry turrets;
@@ -239,7 +239,7 @@ public final class TurretService {
         return makeItem(type, amount, level > 1 && settings.keepLevelOnPickUp() ? level : 1, reader);
     }
 
-    /** New turret items (for /ir turret give): the level is always kept on them. */
+    /** New turret items (for /ars turret give): the level is always kept on them. */
     public ItemStack newTurretItem(TurretType type, int amount, int level, Player reader) {
         return makeItem(type, amount, level, reader);
     }

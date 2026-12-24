@@ -42,7 +42,7 @@ public final class MainMenus {
     /** Players trusted by the player's turrets. */
     public static final String TRUST = "trust-all";
     public static final String TRUST_ADD = "trust-all-add";
-    static final String PERM_LIST = "ironroost.turret.command.list";
+    static final String PERM_LIST = "ironroost.arsenal.turret.command.list";
 
     private final IronroostCore core;
     private final TurretsCore turrets;

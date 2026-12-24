@@ -198,7 +198,7 @@ class ReviewFixesTest {
         Turret turret = t.placeType(owner, "siege", TestCore.pos(0, 64, 0));
         Zombie aimed = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 10, 64, 0, 20);
         Mocks.TestPlayer staff = Mocks.player(t.platform, "Staff");
-        staff.permissions.add("ironroost.bypass");
+        staff.permissions.add("ironroost.arsenal.bypass");
         staff.at(10, 64, 1);
         Mocks.TestPlayer passer = Mocks.player(t.platform, "Passer");
         passer.at(11, 64, 0);

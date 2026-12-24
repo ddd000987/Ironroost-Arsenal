@@ -93,11 +93,11 @@ class MysqlNetworkTest {
         // an admin on survival lists the network's turrets with a command
         Mocks.TestPlayer admin = Mocks.admin(sb.platform(), "Admin");
         new tw.sunlittown.ironroost.command.IronroostCommand(sb.core(), new tw.sunlittown.turrets.command.TurretCommand(sb.core().turrets()))
-                .onCommand(admin.player, org.mockito.Mockito.mock(org.bukkit.command.Command.class), "ir",
+                .onCommand(admin.player, org.mockito.Mockito.mock(org.bukkit.command.Command.class), "ars",
                         new String[] {"turret", "list", "network"});
         assertTrue(admin.messages.stream().anyMatch(m -> m.contains("lobby") && m.contains("Bob")), admin.messages.toString());
 
-        // %ironroost_turrets% is this server's, %ironroost_turrets_total% the whole network's (counted in the background)
+        // %ironroostarsenal_turrets% is this server's, %ironroostarsenal_turrets_total% the whole network's (counted in the background)
         var survivalValues = new tw.sunlittown.ironroost.papi.PlaceholderValues(sb.core());
         assertEquals("0", survivalValues.value(bob.id, "turrets"));
         survivalValues.value(bob.id, "turrets_total");

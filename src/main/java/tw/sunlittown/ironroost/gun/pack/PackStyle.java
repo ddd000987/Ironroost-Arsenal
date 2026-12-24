@@ -70,7 +70,7 @@ public record PackStyle(String id, String title, String root, Path folder, Strin
             }
             YamlConfiguration list = YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
             for (String id : list.getKeys(false)) {
-                out.put(id, new PackStyle(id, list.getString(id + ".title", "Ironroost | " + id),
+                out.put(id, new PackStyle(id, list.getString(id + ".title", "Ironroost-Arsenal | " + id),
                         list.getString(id + ".folder") + "/", null, ""));
             }
         } catch (IOException e) {
@@ -125,7 +125,7 @@ public record PackStyle(String id, String title, String root, Path folder, Strin
             }
         }
         String basedOn = info.getString("based-on", "").trim().toLowerCase(Locale.ROOT);
-        return new PackStyle(id, info.getString("title", "Ironroost | " + id), null, folder,
+        return new PackStyle(id, info.getString("title", "Ironroost-Arsenal | " + id), null, folder,
                 "none".equals(basedOn) ? "" : basedOn);
     }
 

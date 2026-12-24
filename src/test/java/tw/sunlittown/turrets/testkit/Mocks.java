@@ -137,14 +137,14 @@ public final class Mocks {
 
     /** Default permissions every normal player has (as plugin.yml gives them). */
     public static final String[] DEFAULT_PERMS = {
-            "ironroost.turret.use", "ironroost.turret.place", "ironroost.turret.place.all",
-            "ironroost.turret.command.help", "ironroost.turret.command.types", "ironroost.turret.command.list",
-            "ironroost.turret.command.info", "ironroost.turret.command.trust", "ironroost.turret.command.untrust",
-            "ironroost.turret.command.trusted", "ironroost.turret.shop.all", "ironroost.turret.upgrade", "ironroost.turret.repair",
-            "ironroost.drone.use", "ironroost.drone.type.all", "ironroost.drone.target.players", "ironroost.drone.shop.all",
-            "ironroost.drone.upgrade", "ironroost.drone.repair",
-            "ironroost.gun.use", "ironroost.gun.type.all", "ironroost.gun.command.list",
-            "ironroost.gun.shop", "ironroost.gun.shop.all", "ironroost.gun.repair"};
+            "ironroost.arsenal.turret.use", "ironroost.arsenal.turret.place", "ironroost.arsenal.turret.place.all",
+            "ironroost.arsenal.turret.command.help", "ironroost.arsenal.turret.command.types", "ironroost.arsenal.turret.command.list",
+            "ironroost.arsenal.turret.command.info", "ironroost.arsenal.turret.command.trust", "ironroost.arsenal.turret.command.untrust",
+            "ironroost.arsenal.turret.command.trusted", "ironroost.arsenal.turret.shop.all", "ironroost.arsenal.turret.upgrade", "ironroost.arsenal.turret.repair",
+            "ironroost.arsenal.drone.use", "ironroost.arsenal.drone.type.all", "ironroost.arsenal.drone.target.players", "ironroost.arsenal.drone.shop.all",
+            "ironroost.arsenal.drone.upgrade", "ironroost.arsenal.drone.repair",
+            "ironroost.arsenal.gun.use", "ironroost.arsenal.gun.type.all", "ironroost.arsenal.gun.command.list",
+            "ironroost.arsenal.gun.shop", "ironroost.arsenal.gun.shop.all", "ironroost.arsenal.gun.repair"};
 
     public static TestPlayer player(FakePlatform platform, String name) {
         TestPlayer t = new TestPlayer(name);
@@ -155,12 +155,12 @@ public final class Mocks {
 
     public static TestPlayer admin(FakePlatform platform, String name) {
         TestPlayer t = player(platform, name);
-        t.with("ironroost.admin", "ironroost.turret.command.give", "ironroost.turret.command.tp",
-                "ironroost.turret.command.remove", "ironroost.turret.command.reload", "ironroost.turret.command.list.others",
-                "ironroost.turret.command.giveammo", "ironroost.turret.command.setlevel", "ironroost.turret.command.setammo", "ironroost.turret.command.sethealth", "ironroost.turret.command.pardon",
-                "ironroost.turret.ammo.infinite.toggle", "ironroost.drone.command.unlock", "ironroost.drone.command.controller",
-                "ironroost.drone.command.setlevel", "ironroost.drone.command.group", "ironroost.drone.command.list.others",
-                "ironroost.drone.command.prune", "ironroost.drone.bypass.limit", "ironroost.gun.command.give");
+        t.with("ironroost.arsenal.admin", "ironroost.arsenal.turret.command.give", "ironroost.arsenal.turret.command.tp",
+                "ironroost.arsenal.turret.command.remove", "ironroost.arsenal.turret.command.reload", "ironroost.arsenal.turret.command.list.others",
+                "ironroost.arsenal.turret.command.giveammo", "ironroost.arsenal.turret.command.setlevel", "ironroost.arsenal.turret.command.setammo", "ironroost.arsenal.turret.command.sethealth", "ironroost.arsenal.turret.command.pardon",
+                "ironroost.arsenal.turret.ammo.infinite.toggle", "ironroost.arsenal.drone.command.unlock", "ironroost.arsenal.drone.command.controller",
+                "ironroost.arsenal.drone.command.setlevel", "ironroost.arsenal.drone.command.group", "ironroost.arsenal.drone.command.list.others",
+                "ironroost.arsenal.drone.command.prune", "ironroost.arsenal.drone.bypass.limit", "ironroost.arsenal.gun.command.give");
         return t;
     }
 

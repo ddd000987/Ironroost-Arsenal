@@ -1,9 +1,9 @@
-# Hand grenade (Ironroost, bundled). Numbers from WeaponMechanics' Grenade (MIT, see NOTICE). The name and the line of
+# Hand grenade (Ironroost-Arsenal, bundled). Numbers from WeaponMechanics' Grenade (MIT, see NOTICE). The name and the line of
 # description come from the language file (gun-types.grenade); set display-name and item.lore here to use your own.
 config-version: 3
 item:
   material: fire_charge   # what players without the resource pack see (each gun its own, so they can be told apart)
-  model: grenade          # model id in Ironroost's resource pack; "" = no model
+  model: grenade          # model id in Ironroost-Arsenal's resource pack; "" = no model
   stack-size: 16          # grenades stack (only guns with shoot.consume-item can)
 shoot:
   trigger: right-click
@@ -63,10 +63,10 @@ effects:
     particles: ["explosion_emitter 1 0"]
 # Grenades are used up when thrown, so they never wear out (durability only counts for guns that fire)
 durability: 0
-# The gun shop (/ir gun shop): what one purchase gives and costs. Prices are written like drone and turret prices:
+# The gun shop (/ars gun shop): what one purchase gives and costs. Prices are written like drone and turret prices:
 # money (needs Vault and an economy plugin; without them a price with money can't be paid) and/or items, for example
 #   items: {IRON_INGOT: 8, "ammo:rifle-round": 30}
-# Set enabled: false to not sell it. Once cost: is in this file, Ironroost never adds anything to it.
+# Set enabled: false to not sell it. Once cost: is in this file, Ironroost-Arsenal never adds anything to it.
 shop:
   enabled: true
   amount: 4          # grenades come as a stack

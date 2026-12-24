@@ -21,7 +21,7 @@ REF = RES / "resourcepack-laser"
 OUT = RES / "resourcepack-arcane"
 ART = "assets/ironroost/"
 LANG = {ART + "lang/" + code + ".json" for code in ("en_us", "zh_tw")}
-CREDIT = "Original work made for Ironroost"
+CREDIT = "Original work made for Ironroost-Arsenal"
 GUNS = "pistol revolver smg rifle marksman-rifle shotgun sniper lmg rocket-launcher".split()
 TOOLS = "grenade flashbang cluster-grenade airstrike stim".split()
 AMMO = "pistol-round rifle-round shotgun-shell light-shell heavy-shell rocket energy-cell infinite-box ammo-bag ammo-crate".split()
@@ -946,25 +946,25 @@ def audio():
 def inventory():
     paths=sorted(set(FILES)|{"index.txt","CREDITS.md"})
     put("index.txt","\n".join(paths)+"\n")
-    lines=["# Ironroost / Arcane Epoch (arcane)","", "License: "+CREDIT, "",
+    lines=["# Ironroost-Arsenal / Arcane Epoch (arcane)","", "License: "+CREDIT, "",
            "The artwork, models, bilingual text and synthesized audio were created for this edition.",
-           "Item routing and display anchors follow the Ironroost laser edition. No external media.",
+           "Item routing and display anchors follow the Ironroost-Arsenal laser edition. No external media.",
            "", "## Third-party files", "", "None.", "", "## Asset inventory", "",
            "| Relative path | Origin |","| --- | --- |"]
     for path in paths:
         origin="arcane.py / original pixel art"
         if path.startswith("assets/minecraft/items/"):
-            origin="Ironroost / unchanged item selector from resourcepack-laser"
+            origin="Ironroost-Arsenal / unchanged item selector from resourcepack-laser"
         elif "/items/" in path:
-            origin="arcane.py / Ironroost item binding"
+            origin="arcane.py / Ironroost-Arsenal item binding"
         elif "/models/" in path:
-            origin="arcane.py / original geometry with Ironroost display anchors"
+            origin="arcane.py / original geometry with Ironroost-Arsenal display anchors"
         elif path in LANG:
             origin="arcane.py / original game text"
         elif path.endswith(".ogg"):
             origin="arcane.py / synthesized mono Vorbis"
         elif path.endswith("sounds.json"):
-            origin="arcane.py / Ironroost sound events and Arcane mix"
+            origin="arcane.py / Ironroost-Arsenal sound events and Arcane mix"
         elif path.endswith(".mcmeta"):
             origin="arcane.py / spell circle animation"
         elif path in ("CREDITS.md","index.txt"):

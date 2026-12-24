@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Test stand-in for the part of WorldGuard's API that Ironroost's bridge calls (never in the plugin jar). */
+/** Test stand-in for the part of WorldGuard's API that Ironroost-Arsenal's bridge calls (never in the plugin jar). */
 public class RegionQuery {
     /** Test state: region ids by block x (in any world), the x values where PvP is denied, and a failure to throw. */
     public static final Map<Integer, List<String>> REGIONS = new HashMap<>();

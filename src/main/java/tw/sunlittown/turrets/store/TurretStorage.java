@@ -52,7 +52,7 @@ public final class TurretStorage {
     /** Builds the file text for the given turrets. Main thread. */
     public String snapshot(Iterable<Turret> turrets) {
         YamlConfiguration y = new YamlConfiguration();
-        y.options().setHeader(List.of("Ironroost turret data. Don't edit this file by hand while the server is running."));
+        y.options().setHeader(List.of("Ironroost-Arsenal turret data. Don't edit this file by hand while the server is running."));
         y.set("data-version", DATA_VERSION);
         ConfigurationSection root = y.createSection("turrets");
         for (Map.Entry<String, Map<String, Object>> e : unreadable.entrySet()) {

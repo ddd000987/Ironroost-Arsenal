@@ -3,7 +3,7 @@ package tw.sunlittown.ironroost.gun;
 import java.util.Locale;
 
 /**
- * How a gun item points at its model in Ironroost's resource pack (plan 6.6, config.yml
+ * How a gun item points at its model in Ironroost-Arsenal's resource pack (plan 6.6, config.yml
  * {@code guns.resource-pack.model-mode}). Players without the pack see the base item in either case; with
  * {@link #ITEM_MODEL} it is the missing-model cube, so that mode suits servers that require the pack.
  */

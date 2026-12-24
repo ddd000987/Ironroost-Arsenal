@@ -1,6 +1,6 @@
-# The resource pack styles that ship with Ironroost, one line each: the style's id, the resource folder with its files
+# The resource pack styles that ship with Ironroost-Arsenal, one line each: the style's id, the resource folder with its files
 # (and index.txt) and the title its pack.mcmeta shows. Server owners add their own as folders under
-# plugins/Ironroost/resourcepack/styles/.
-modern: { folder: resourcepack, title: "Ironroost | Field Operations" }
-laser: { folder: resourcepack-laser, title: "Ironroost | Prism Array" }
-arcane: { folder: resourcepack-arcane, title: "Ironroost | Arcane Epoch" }
+# plugins/Ironroost-Arsenal/resourcepack/styles/.
+modern: { folder: resourcepack, title: "Ironroost-Arsenal | Field Operations" }
+laser: { folder: resourcepack-laser, title: "Ironroost-Arsenal | Prism Array" }
+arcane: { folder: resourcepack-arcane, title: "Ironroost-Arsenal | Arcane Epoch" }

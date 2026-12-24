@@ -9,7 +9,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Routes positional sound cues between Ironroost's resource pack and vanilla fallbacks.
+ * Routes positional sound cues between Ironroost-Arsenal's resource pack and vanilla fallbacks.
  * <ul>
  * <li>When {@code packed} is missing or empty, plays {@code vanilla} as a world sound for everyone (including listeners
  * who loaded the pack).</li>

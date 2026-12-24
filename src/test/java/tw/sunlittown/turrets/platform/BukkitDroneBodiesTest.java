@@ -500,7 +500,7 @@ class BukkitDroneBodiesTest {
 
     private static BukkitDroneBodies newBodies() {
         JavaPlugin plugin = mock(JavaPlugin.class);
-        when(plugin.getName()).thenReturn("Ironroost");
+        when(plugin.getName()).thenReturn("Ironroost-Arsenal");
         when(plugin.namespace()).thenReturn("ironroost");
         when(plugin.getLogger()).thenReturn(Logger.getLogger("BukkitDroneBodiesTest"));
         return new BukkitDroneBodies(plugin);

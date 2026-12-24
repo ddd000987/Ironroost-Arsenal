@@ -1,7 +1,7 @@
 # A drone type: fires a rapid stream of light hits at short to medium reach, and eats ammo.
-# A player gets it unlocked (bought with /ir drone buy machine_gun, or unlocked by an admin) and summons it with
-# /ir drone activate machine_gun.
-# To make a new type, copy this file, change the file name and the id, then /ir reload.
+# A player gets it unlocked (bought with /ars drone buy machine_gun, or unlocked by an admin) and summons it with
+# /ars drone activate machine_gun.
+# To make a new type, copy this file, change the file name and the id, then /ars reload.
 id: machine_gun
 # false switches this type off (players keep theirs, but can't summon it)
 enabled: true
@@ -63,7 +63,7 @@ scan-interval-ticks: 3
 
 # Prices. money: needs Vault and an economy plugin; items: is material: amount (a custom ammo item is written
 # "ammo:<code>"). Both may be used together.
-# Sold in the shop (/ir shop)
+# Sold in the shop (/ars shop)
 shop:
   # false = this type isn't sold
   enabled: true
@@ -82,7 +82,7 @@ repair: {}
 targeting: {}
 
 # Levels per group. Players use default unless they have another group (drones.permission-groups in config.yml, or
-# /ir drone group); a group you add here has its own complete list of levels. Levels are numbered from 1 without gaps;
+# /ars drone group); a group you add here has its own complete list of levels. Levels are numbered from 1 without gaps;
 # a value a level leaves out is taken from the level before, and level 1 starts from the weapon's numbers.
 #   range (blocks)  max-ammo rounds it holds  health maximum  rounds-per-shot ammo each action uses
 #   regen-amount and regen-seconds replace regen: above

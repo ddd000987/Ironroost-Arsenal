@@ -14,7 +14,7 @@ import java.util.List;
 /**
  * The tables, and how each version of them is made from the one before. {@code schema_history} records every
  * version applied. A server only upgrades the database to versions it knows; when the database is newer than
- * this plugin (another server already runs a newer Ironroost), it refuses to start rather than write data it
+ * this plugin (another server already runs a newer Ironroost-Arsenal), it refuses to start rather than write data it
  * doesn't understand.
  *
  * <p>Never change a step once released: add a new one. The checksum of each step is stored, so a changed step
@@ -75,7 +75,7 @@ public final class Schema {
         throw new IllegalArgumentException("no schema step " + version);
     }
 
-    /** The tables of the current version, in an order that can be copied (used by /ir migrate-storage). */
+    /** The tables of the current version, in an order that can be copied (used by /ars migrate-storage). */
     public static final List<String> TABLES = List.of("profiles", "player_trust", "units", "turret_locations",
             "drone_ownership", "target_settings", "trust", "ammo_balances", "unit_extras", "ammo_rates");
 
@@ -172,8 +172,8 @@ public final class Schema {
         int have = version(c, db);
         if (have > CURRENT) {
             throw new UncheckedStorageException(new StorageException("The database (" + db.description()
-                    + ") was set up by a newer Ironroost (data version " + have + "; this one knows up to " + CURRENT
-                    + "). Update Ironroost on this server to the same version as the others before starting it, so it"
+                    + ") was set up by a newer Ironroost-Arsenal (data version " + have + "; this one knows up to " + CURRENT
+                    + "). Update Ironroost-Arsenal on this server to the same version as the others before starting it, so it"
                     + " doesn't write data it doesn't understand."));
         }
         for (int v = have + 1; v <= CURRENT; v++) {

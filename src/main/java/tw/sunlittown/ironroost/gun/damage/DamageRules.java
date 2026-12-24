@@ -14,7 +14,7 @@ import java.util.Set;
  * MIT, see NOTICE). A hit's rate is its zone's multiplier plus the target's movement additions (a running target is
  * not braced: +5 %), kept between {@code min-rate} and {@code max-rate}; the damage is (base + dropoff) × rate.
  * <p>
- * WeaponMechanics' armour additions ({@code Per_Armor_Point}, enchantments) are left out on purpose: Ironroost deals
+ * WeaponMechanics' armour additions ({@code Per_Armor_Point}, enchantments) are left out on purpose: Ironroost-Arsenal deals
  * bullets through the server's own damage, which already lowers it by armour and protection enchantments, so taking
  * armour off here as well would count it twice.
  */

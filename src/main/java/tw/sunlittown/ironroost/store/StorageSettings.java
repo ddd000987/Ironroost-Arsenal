@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 
 /**
  * The {@code storage:} section of config.yml. Read at start only: a change needs a restart, and moving data
- * from one kind of storage to another is done with {@code /ir migrate-storage}.
+ * from one kind of storage to another is done with {@code /ars migrate-storage}.
  *
  * @param sqliteFile      the SQLite file, relative to the plugin folder unless absolute
  * @param tablePrefix     put in front of every table name (both kinds of storage)
@@ -66,7 +66,7 @@ public record StorageSettings(
         return p.isAbsolute() ? p : dataFolder.resolve(p).normalize();
     }
 
-    /** A copy for the other kind of storage (the same settings otherwise); used by /ir migrate-storage. */
+    /** A copy for the other kind of storage (the same settings otherwise); used by /ars migrate-storage. */
     public StorageSettings withType(StorageType other) {
         return new StorageSettings(other, serverId, sqliteFile, host, port, database, username, password, properties,
                 tablePrefix, poolSize, connectTimeoutSeconds, leaseSeconds, renewSeconds, waitSeconds, queueLimit);

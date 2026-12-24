@@ -63,7 +63,7 @@ class IronroostCoreTest {
 
     @Test
     void thePluginsIronroostReplacesAreFound() {
-        assertEquals(List.of(), IronroostCore.replacedPluginsAmong(List.of("Vault", "Towny", "Ironroost")));
+        assertEquals(List.of(), IronroostCore.replacedPluginsAmong(List.of("Vault", "Towny", "Ironroost-Arsenal")));
         assertEquals(List.of("BattleDrones", "SunlitTurrets"),
                 IronroostCore.replacedPluginsAmong(List.of("SunlitTurrets", "Vault", "BattleDrones")));
         assertEquals(List.of("battledrones"), IronroostCore.replacedPluginsAmong(List.of("battledrones")));

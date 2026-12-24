@@ -3,7 +3,7 @@ package tw.sunlittown.ironroost.gun;
 import java.util.List;
 
 /**
- * The {@code item:} section of a gun file: the base item players without Ironroost's resource pack see (a feather by
+ * The {@code item:} section of a gun file: the base item players without Ironroost-Arsenal's resource pack see (a feather by
  * default: right-clicking it does nothing in vanilla), the model id in the pack ({@code ""} = none, plan 6.6), and the
  * description lines. Read once per gun by {@link GunTypeLoader}; the resource pack phase (G04R) uses {@link #model}.
  */

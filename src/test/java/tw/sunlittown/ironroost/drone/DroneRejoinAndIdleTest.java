@@ -37,7 +37,7 @@ class DroneRejoinAndIdleTest {
     @Test
     void aParkedDroneWithNothingToFaceIsNotTeleportedEveryTick() {
         DroneWorld w = new DroneWorld(dir);
-        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.drone.ammo.infinite.machine_gun");
+        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.arsenal.drone.ammo.infinite.machine_gun");
         w.unlock(p);
         ActiveDrone a = w.summon(p);
         w.tick();

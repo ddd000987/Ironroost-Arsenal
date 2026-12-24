@@ -83,8 +83,8 @@ public interface Platform {
     }
 
     /**
-     * Calls one of Ironroost's API events for other plugins (main thread). Returns the event, so a cancellable one can
-     * be checked. A plugin's listener that throws never stops Ironroost: the server logs it.
+     * Calls one of Ironroost-Arsenal's API events for other plugins (main thread). Returns the event, so a cancellable one can
+     * be checked. A plugin's listener that throws never stops Ironroost-Arsenal: the server logs it.
      */
     default <E extends org.bukkit.event.Event> E callEvent(E event) {
         return event;
@@ -101,14 +101,14 @@ public interface Platform {
     void teleport(Player player, tw.sunlittown.turrets.model.BlockPos pos);
 
     /**
-     * True when Ironroost may open a port of its own (the gun resource pack's web server, {@code delivery: self-host}).
+     * True when Ironroost-Arsenal may open a port of its own (the gun resource pack's web server, {@code delivery: self-host}).
      * A real server may; the test platform doesn't unless a test asks, so tests never bind ports by accident.
      */
     default boolean mayOpenPorts() {
         return true;
     }
 
-    /** True if a plugin of this name is installed and enabled (for /ir status). */
+    /** True if a plugin of this name is installed and enabled (for /ars status). */
     default boolean hasPlugin(String name) {
         return false;
     }

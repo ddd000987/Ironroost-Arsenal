@@ -34,7 +34,7 @@ import java.util.random.RandomGenerator;
 /**
  * Shooting (G02, plan 5.1): the fire modes, the rounds a shot takes, the spread, bullets that hit at once or fly, hit
  * zones, damage and the protection rules. Rewritten from WeaponMechanics' {@code ShootHandler}, {@code FullAutoTask},
- * {@code HitHandler} and {@code DamageHandler} (MIT, see NOTICE) onto Ironroost's own clock, damage path and protection
+ * {@code HitHandler} and {@code DamageHandler} (MIT, see NOTICE) onto Ironroost-Arsenal's own clock, damage path and protection
  * hooks; no file was copied whole.
  * <p>
  * A shot only ever takes rounds away, and only in memory ({@link GunHolder#remember} with {@code changed}): the item
@@ -296,7 +296,7 @@ public final class GunFiring {
     }
 
     /**
-     * One shot: takes a round (none with {@code ironroost.gun.ammo.infinite}), plays the shot, and sends the bullets.
+     * One shot: takes a round (none with {@code ironroost.arsenal.gun.ammo.infinite}), plays the shot, and sends the bullets.
      * An empty magazine clicks instead and stops automatic fire. Returns false if nothing was fired.
      */
     boolean fireShot(Player p, GunHolder h, GunType type, long now) {
@@ -713,7 +713,7 @@ public final class GunFiring {
     }
 
     /**
-     * A gun's bullet or blast reached one of Ironroost's drone bodies (G07, the hit the G02 review left for later):
+     * A gun's bullet or blast reached one of Ironroost-Arsenal's drone bodies (G07, the hit the G02 review left for later):
      * where the shooter may hurt the drone's owner it counts as one hit on the drone, through the drones' own hit
      * counting (the drone type's hit damage, its hit cooldown, the world's and protection plugins' PvP rules where the
      * drone is). Not the shooter's own drone; with friendly fire off, not a drone of a friend, a town mate or an ally.

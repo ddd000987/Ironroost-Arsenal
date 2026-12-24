@@ -146,7 +146,7 @@ class GunItemsTest {
         GunWorld w = new GunWorld(dir);
         var admin = Mocks.admin(w.platform, "Op");
         var ann = w.join("Ann");
-        new GunCommand(w.guns()).onCommand(admin.player, null, "ir gun", new String[] {"give", "Ann", "rifle", "3"});
+        new GunCommand(w.guns()).onCommand(admin.player, null, "ars gun", new String[] {"give", "Ann", "rifle", "3"});
         List<ItemStack> got = w.port().given.get(ann.id);
         assertEquals(3, got.size());
         Set<UUID> ids = new HashSet<>();
@@ -160,7 +160,7 @@ class GunItemsTest {
         assertEquals(3, ids.size(), "each gun its own id, so its own magazine");
         assertTrue(admin.lastMessage().contains("Gave 3"), admin.lastMessage());
         assertTrue(ann.lastMessage().contains("You got 3"), ann.lastMessage());
-        new GunCommand(w.guns()).onCommand(admin.player, null, "ir gun", new String[] {"give", "Ann", "RIFLE"});
+        new GunCommand(w.guns()).onCommand(admin.player, null, "ars gun", new String[] {"give", "Ann", "RIFLE"});
         assertEquals(4, got.size(), "gun ids are lower case; RIFLE is the rifle");
     }
 
@@ -170,15 +170,15 @@ class GunItemsTest {
         var admin = Mocks.admin(w.platform, "Op");
         var bob = w.join("Bob");
         GunCommand cmd = new GunCommand(w.guns());
-        cmd.onCommand(bob.player, null, "ir gun", new String[] {"give", "Bob", "rifle"});
+        cmd.onCommand(bob.player, null, "ars gun", new String[] {"give", "Bob", "rifle"});
         assertNull(w.port().given.get(bob.id), "players can't give themselves guns");
-        cmd.onCommand(admin.player, null, "ir gun", new String[] {"give", "Bob", "bazooka"});
+        cmd.onCommand(admin.player, null, "ars gun", new String[] {"give", "Bob", "bazooka"});
         assertTrue(admin.lastMessage().contains("There is no weapon 'bazooka'. Weapons: rifle, sidearm"), admin.lastMessage());
-        cmd.onCommand(admin.player, null, "ir gun", new String[] {"give", "Bob", "rifle", "65"});
+        cmd.onCommand(admin.player, null, "ars gun", new String[] {"give", "Bob", "rifle", "65"});
         assertTrue(admin.lastMessage().contains("not an amount from 1 to 64"), admin.lastMessage());
-        cmd.onCommand(admin.player, null, "ir gun", new String[] {"give", "Nobody", "rifle"});
+        cmd.onCommand(admin.player, null, "ars gun", new String[] {"give", "Nobody", "rifle"});
         assertTrue(admin.lastMessage().contains("Nobody is not online"), admin.lastMessage());
-        cmd.onCommand(bob.player, null, "ir gun", new String[] {"list"});
+        cmd.onCommand(bob.player, null, "ars gun", new String[] {"list"});
         assertTrue(bob.messages.stream().anyMatch(m -> m.contains("rifle: Assault Rifle (capacity 30, ammo light, energy)")), bob.messages.toString());
         assertEquals(List.of("rifle", "sidearm"), cmd.onTabComplete(admin.player, new String[] {"give", "Bob", ""}));
     }

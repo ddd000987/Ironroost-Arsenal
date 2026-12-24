@@ -23,7 +23,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** /ir status and /ir migrate-storage (plan sections 7.1 and 8.1). */
+/** /ars status and /ars migrate-storage (plan sections 7.1 and 8.1). */
 class StorageCommandTest {
 
     @TempDir
@@ -48,7 +48,7 @@ class StorageCommandTest {
 
     String consoleRun(String line) {
         console.clear();
-        cmd.onCommand(consoleSender, command, "ir", line.split(" "));
+        cmd.onCommand(consoleSender, command, "ars", line.split(" "));
         return String.join("\n", console);
     }
 
@@ -60,7 +60,7 @@ class StorageCommandTest {
         assertNotNull(core.turrets().service().place(bob.player, type, tw.sunlittown.turrets.testkit.TestCore.pos(3, 64, 3)));
         String out = consoleRun("turret list network");
         assertTrue(out.contains("standalone") && out.contains("Bob"), out);
-        cmd.onCommand(bob.player, command, "ir", new String[] {"turret", "list", "network"});
+        cmd.onCommand(bob.player, command, "ars", new String[] {"turret", "list", "network"});
         assertFalse(bob.messages.stream().anyMatch(m -> m.contains("standalone")), "players may not list everyone's");
     }
 
@@ -85,7 +85,7 @@ class StorageCommandTest {
         assertFalse(out.contains("Other servers"), "nothing about other servers with SQLite");
         assertFalse(out.contains("Required protection plugins"), "none required by default");
         Mocks.TestPlayer bob = Mocks.player(platform, "Bob");
-        cmd.onCommand(bob.player, command, "ir", new String[] {"status"});
+        cmd.onCommand(bob.player, command, "ars", new String[] {"status"});
         assertEquals(Lang.plain(core.turrets().lang().get("command.no-permission")),
                 bob.lastMessage().substring(bob.lastMessage().length() - Lang.plain(core.turrets().lang().get("command.no-permission")).length()));
     }
@@ -93,7 +93,7 @@ class StorageCommandTest {
     @Test
     void migrateStorageIsForTheConsoleWithNobodyOnline() {
         Mocks.TestPlayer admin = Mocks.admin(platform, "Admin");
-        cmd.onCommand(admin.player, command, "ir", new String[] {"migrate-storage", "sqlite", "mysql", "lobby"});
+        cmd.onCommand(admin.player, command, "ars", new String[] {"migrate-storage", "sqlite", "mysql", "lobby"});
         assertTrue(admin.lastMessage().contains("console"), admin.lastMessage());
         assertTrue(consoleRun("migrate-storage sqlite mysql lobby").contains("Players are online"));
         platform.players.clear();
@@ -114,9 +114,9 @@ class StorageCommandTest {
 
     @Test
     void tabCompletionOffersTheStorageCommandsToWhoMayUseThem() {
-        assertTrue(cmd.onTabComplete(consoleSender, command, "ir", new String[] {""}).containsAll(List.of("status", "migrate-storage")));
-        assertEquals(List.of("sqlite"), cmd.onTabComplete(consoleSender, command, "ir", new String[] {"migrate-storage", ""}));
+        assertTrue(cmd.onTabComplete(consoleSender, command, "ars", new String[] {""}).containsAll(List.of("status", "migrate-storage")));
+        assertEquals(List.of("sqlite"), cmd.onTabComplete(consoleSender, command, "ars", new String[] {"migrate-storage", ""}));
         Mocks.TestPlayer bob = Mocks.player(platform, "Bob");
-        assertFalse(cmd.onTabComplete(bob.player, command, "ir", new String[] {""}).contains("migrate-storage"));
+        assertFalse(cmd.onTabComplete(bob.player, command, "ars", new String[] {""}).contains("migrate-storage"));
     }
 }

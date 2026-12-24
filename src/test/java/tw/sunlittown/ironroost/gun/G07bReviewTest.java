@@ -78,7 +78,7 @@ class G07bReviewTest {
     @Test
     void aPlayerWhoMayNotUseTheOffHandsGunKeepsTheMainHandsScope() {
         ReloadWorld r = world();
-        r.ann.denied.add("ironroost.gun.type.revolver");
+        r.ann.denied.add("ironroost.arsenal.gun.type.revolver");
         r.hold("pistol");
         r.w.port().put(r.ann.player, GunPort.OFF_HAND_SLOT, r.w.guns().newItem(r.w.type("revolver")));
         r.w.guns().inHand(r.ann.player);

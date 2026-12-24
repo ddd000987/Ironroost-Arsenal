@@ -1,39 +1,39 @@
-# Ironroost API
+# Ironroost-Arsenal API
 
-This is the reference for plugins that use Ironroost: reading turrets, drones and guns, listening to what they do,
+This is the reference for plugins that use Ironroost-Arsenal: reading turrets, drones and guns, listening to what they do,
 and adding drone weapons of their own. Server owners don't need it; see [README.md](../README.md).
 
-- API version: **1.1** (`IronroostApi.VERSION`), shipped with Ironroost 1.1.0. Version 1.0 (Ironroost 1.0.0) had
+- API version: **1.1** (`IronroostApi.VERSION`), shipped with Ironroost-Arsenal 1.1.0. Version 1.0 (Ironroost-Arsenal 1.0.0) had
   everything below except [the guns](#guns-api-11).
 - Everything an addon needs is in the packages `tw.sunlittown.ironroost.api`, `tw.sunlittown.ironroost.api.event`
-  and `tw.sunlittown.ironroost.api.weapon`. Every other package is Ironroost's own and can change in any version.
+  and `tw.sunlittown.ironroost.api.weapon`. Every other package is Ironroost-Arsenal's own and can change in any version.
 - A new minor version (1.1, 1.2...) only adds things, so code written for 1.0 keeps working with every 1.x. Check
   `api.version().startsWith("1.")` if you want to be sure.
 - Every method and every event is for the server's main thread.
 
 ## Setting up your plugin
 
-Ironroost isn't published to a Maven repository. Install the jar into your local repository once and depend on it as
+Ironroost-Arsenal isn't published to a Maven repository. Install the jar into your local repository once and depend on it as
 `provided` (it must never be shaded into your plugin):
 
 ```
-mvn install:install-file -Dfile=Ironroost-1.1.0.jar -DgroupId=tw.sunlittown -DartifactId=Ironroost \
+mvn install:install-file -Dfile=Ironroost-Arsenal-1.1.0.jar -DgroupId=tw.sunlittown -DartifactId=Ironroost-Arsenal \
     -Dversion=1.1.0 -Dpackaging=jar
 ```
 
 ```xml
 <dependency>
     <groupId>tw.sunlittown</groupId>
-    <artifactId>Ironroost</artifactId>
+    <artifactId>Ironroost-Arsenal</artifactId>
     <version>1.1.0</version>
     <scope>provided</scope>
 </dependency>
 ```
 
-In your `plugin.yml`, add Ironroost to `depend` (your plugin needs it) or `softdepend` (your plugin works without it):
+In your `plugin.yml`, add Ironroost-Arsenal to `depend` (your plugin needs it) or `softdepend` (your plugin works without it):
 
 ```yaml
-softdepend: [ Ironroost ]
+softdepend: [ Ironroost-Arsenal ]
 ```
 
 ## Getting the API
@@ -41,17 +41,17 @@ softdepend: [ Ironroost ]
 ```java
 import tw.sunlittown.ironroost.api.IronroostApi;
 
-IronroostApi.get().ifPresent(api -> getLogger().info("Ironroost API " + api.version()));
+IronroostApi.get().ifPresent(api -> getLogger().info("Ironroost-Arsenal API " + api.version()));
 ```
 
-`IronroostApi.get()` is empty when Ironroost isn't enabled. The API is a Bukkit service, so
+`IronroostApi.get()` is empty when Ironroost-Arsenal isn't enabled. The API is a Bukkit service, so
 `Bukkit.getServicesManager().load(IronroostApi.class)` works too.
 
 ## Reading turrets and drones
 
 | Method | Returns |
 | --- | --- |
-| `String version()` | The API version of the running Ironroost |
+| `String version()` | The API version of the running Ironroost-Arsenal |
 | `String serverId()` | This server's `storage.server-id` (`standalone` with SQLite) |
 | `List<UnitView> turrets(UUID owner)` | The turrets this player owns **on this server** |
 | `List<UnitView> drones(UUID owner)` | The drones of a player who is online here and whose data is loaded (empty while it is being read, or when they are on another server) |
@@ -124,12 +124,12 @@ public final class IronroostListener implements Listener {
 
 Guns are items in a player's hand, not units: they have no owner record, no level and nothing in the database. Their
 state (type, magazine, ammo kind, fire mode, wear) is stored on the item. Check `api.version()` is at least `1.1`
-before using these on a server that may still run Ironroost 1.0.
+before using these on a server that may still run Ironroost-Arsenal 1.0.
 
 | Method | Returns |
 | --- | --- |
 | `Optional<GunView> gun(ItemStack item)` | The gun an item is, as the item says; empty for anything that isn't a gun of a type this server knows |
-| `Optional<GunView> heldGun(Player player)` | The gun in an online player's main hand as Ironroost has it now (rounds fired since the item was last written count), with whether it is being reloaded |
+| `Optional<GunView> heldGun(Player player)` | The gun in an online player's main hand as Ironroost-Arsenal has it now (rounds fired since the item was last written count), with whether it is being reloaded |
 | `List<String> gunTypes()` | The gun type ids in use (file names in `guns/`) |
 
 A gun that is being fired keeps its magazine in memory and writes it onto the item a moment after the player stops
@@ -153,7 +153,7 @@ firing, so `gun(item)` can show a few rounds more than `heldGun(player)` for the
 | Event | When | Cancellable | Values |
 | --- | --- | --- | --- |
 | `GunShootEvent` | A player is about to use a weapon: fire a gun (it has a round), throw a grenade, stab with a knife or use an injection | **yes**: nothing is fired or used up (no round, no wear, no grenade or injection) | `shooter()`, `gun()` |
-| `GunHitEvent` | A bullet, stab or explosion is about to hurt a creature or player, after Ironroost's protection rules let it (no-PvP areas, friendly fire and claims never get this far); or a bullet or explosion reached someone's drone and is about to count as a hit on it | **yes**: no damage (or no hit on the drone); `setDamage(double)` changes the damage (not a drone's hit, which is always the drone type's `hit-damage`) | `shooter()`, `gunType()`, `target()` (the drone's armour stand for a drone), `damage()`, `zone()` (`head`, `body`, `arms`, `legs`, `feet`, `explosion` or `drone`), `explosion()` |
+| `GunHitEvent` | A bullet, stab or explosion is about to hurt a creature or player, after Ironroost-Arsenal's protection rules let it (no-PvP areas, friendly fire and claims never get this far); or a bullet or explosion reached someone's drone and is about to count as a hit on it | **yes**: no damage (or no hit on the drone); `setDamage(double)` changes the damage (not a drone's hit, which is always the drone type's `hit-damage`) | `shooter()`, `gunType()`, `target()` (the drone's armour stand for a drone), `damage()`, `zone()` (`head`, `body`, `arms`, `legs`, `feet`, `explosion` or `drone`), `explosion()` |
 | `GunKillEvent` | A bullet or explosion killed something, decided once at the hit that killed it | no | `shooter()`, `gunType()`, `victim()`, `explosion()` |
 | `GunReloadEvent` | A player is about to start reloading: the magazine has room and they have ammo (or money) for it | **yes**: the reload doesn't start, nothing is taken | `player()`, `gun()`, `ammo()` (the kind it loads, `""` for money or none) |
 
@@ -165,7 +165,7 @@ lands.
 
 A player holding two guns (dual wielding, `dual-wield: true` in both gun files) fires each through the same path:
 `GunShootEvent` and `GunReloadEvent` come for the off hand's gun too, with that gun in `gun()`. `heldGun(Player)` and
-the `%ironroost_gun_…%` placeholders stay about the main hand's gun.
+the `%ironroostarsenal_gun_…%` placeholders stay about the main hand's gun.
 
 An injection that heals (`injection.heal`) also calls the server's own `EntityRegainHealthEvent` (reason `CUSTOM`),
 after `GunShootEvent` and before the injection is used up. A plugin that blocks healing (in combat, for example) can
@@ -195,13 +195,13 @@ public final class ArenaGuns implements Listener {
 }
 ```
 
-The gun shop, prices, repairs and placeholders are set up in Ironroost's files (see the README); the API doesn't
+The gun shop, prices, repairs and placeholders are set up in Ironroost-Arsenal's files (see the README); the API doesn't
 change them.
 
 ## Adding a drone weapon
 
 An addon can add a drone weapon **behavior**. A weapon file in `weapons/` that says `behavior: <your id>` then uses it,
-and any drone type that names that weapon fires with it. Ironroost keeps everything around the weapon: it picks the
+and any drone type that names that weapon fires with it. Ironroost-Arsenal keeps everything around the weapon: it picks the
 targets (enemies, by the same rules as its own weapons, including protection plugins and the friends list), checks
 range, cooldown and line of sight, pays for every action the weapon reports, wears the drone down and handles its
 death. The weapon only acts.
@@ -241,9 +241,9 @@ IronroostApi.get().ifPresent(api -> {
 });
 ```
 
-`registerDroneWeapon` returns false when the id is already used by one of Ironroost's weapons or another plugin's. An
-id can be registered once per server start. Ironroost reads its weapon files again on the first tick after every
-plugin is enabled, so files using your behavior load even though Ironroost starts before your plugin; `/ir reload`
+`registerDroneWeapon` returns false when the id is already used by one of Ironroost-Arsenal's weapons or another plugin's. An
+id can be registered once per server start. Ironroost-Arsenal reads its weapon files again on the first tick after every
+plugin is enabled, so files using your behavior load even though Ironroost-Arsenal starts before your plugin; `/ars reload`
 reads them again later.
 
 The server owner then adds the files:
@@ -276,7 +276,7 @@ Values your weapon reads with `shot.number("spark-damage", 1.0)` come from the d
 | --- | --- |
 | `droneId()`, `owner()`, `droneType()`, `level()` | Which drone acts and whose it is |
 | `muzzle()` | Where the drone shoots from, as it was when the action started |
-| `targets()` | The targets Ironroost chose for this action (never more than the weapon's `max-targets`) |
+| `targets()` | The targets Ironroost-Arsenal chose for this action (never more than the weapon's `max-targets`) |
 | `rollDamage()` | One damage roll of the drone's level (its damage, up to its maximum with its bonus chance) |
 | `number(key, fallback)` | A number of the weapon (see above) |
 | `fired()` | One action really happened: it is paid for. Never more than the targets this shot was given |
@@ -287,7 +287,7 @@ Values your weapon reads with `shot.number("spark-damage", 1.0)` come from the d
 
 Rules for a weapon:
 
-- Call `fired()` once for each action that really happened, and only then. Ironroost pays for exactly those (a miss
+- Call `fired()` once for each action that really happened, and only then. Ironroost-Arsenal pays for exactly those (a miss
   that was fired still counts) and nothing else; the weapon never takes ammo, wears or destroys anything itself.
 - Deal damage only through `strike`, so protection plugins see who is attacking and cancelled hits have no effects.
 - An action that continues later (a projectile in flight) should check `current()` before it acts again: when the
@@ -297,8 +297,8 @@ Rules for a weapon:
 
 - There is no API for adding **turret** weapons or turret behaviors; turrets use the bundled behaviors (`hitscan`,
   `siege`, `slowness`, `healing`) and anything a weapon file can set.
-- There is no API for making or changing guns (giving a gun, refilling a magazine, repairing). Use `/ir gun give`,
-  `/ir gun ammo` and the gun shop.
+- There is no API for making or changing guns (giving a gun, refilling a magazine, repairing). Use `/ars gun give`,
+  `/ars gun ammo` and the gun shop.
 - There is no API for changing units (giving ammo, setting levels, unlocking drones). Use the commands from the console
-  (`/ir drone unlock`, `/ir turret setlevel` and so on), which handle offline players and other servers safely.
+  (`/ars drone unlock`, `/ars turret setlevel` and so on), which handle offline players and other servers safely.
 - Queries only see this server. In a shared database, a player's drones are only listed by the server they are on.

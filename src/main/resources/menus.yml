@@ -12,14 +12,14 @@
 # glow      true makes the icon glow.
 # hidden    true drops a button.
 # filler    a glass pane for all the empty slots (header and footer win over it)
-# background  the picture behind the page for players with Ironroost's resource pack: panel (6 rows), list (6 rows with
+# background  the picture behind the page for players with Ironroost-Arsenal's resource pack: panel (6 rows), list (6 rows with
 #           slots 10-16, 19-25, 28-34, 37-43) or small (3 rows). Leave it out for none.
 #
 # The button texts are under menu: in the lang/ language files. Some buttons only show when they're useful (a turret that
 # needs no ammo has no ammo button); the slot is then empty. back goes to the page the player came from; home goes to the
-# first page (/ir). A button without a text of its own for one of back, home, prev and next uses menu.nav.
+# first page (/ars). A button without a text of its own for one of back, home, prev and next uses menu.nav.
 
-# The icons the buttons share: change one here and it changes on every page. Each means one thing. Players with Ironroost's
+# The icons the buttons share: change one here and it changes on every page. Each means one thing. Players with Ironroost-Arsenal's
 # resource pack see the pack's own picture; an item you put in place of a bundled one is shown as it is to everyone.
 icons:
   back: OAK_DOOR
@@ -291,7 +291,7 @@ upgrade-confirm:
 
 # ---------------------------------------------------------------- The first page and what a player has
 
-# /ir without a subcommand
+# /ars without a subcommand
 home:
   rows: 3
   background: small
@@ -453,7 +453,7 @@ trust-all-add:
 
 # ---------------------------------------------------------------- Drones (a drone's icon is its own head, appearance: in drones/)
 
-# /ir drone menu: the player's drones (left click: bring out or put away; right click: the drone's page)
+# /ars drone menu: the player's drones (left click: bring out or put away; right click: the drone's page)
 drones:
   rows: 6
   background: list
@@ -633,7 +633,7 @@ drone-friends-add:
       slot: 52
       icon: by_name
 
-# ---------------------------------------------------------------- The shop (/ir shop)
+# ---------------------------------------------------------------- The shop (/ars shop)
 # Four pages, one per tab. tab-guns, tab-turrets, tab-drones and tab-ammo open them (the open one has a green line); a tab
 # whose feature is switched off is hidden. back goes to where the shop was opened from. A click on something for sale buys it.
 
@@ -717,7 +717,7 @@ drone-shop:
       slot: 50
       icon: next
 
-# Guns for sale (also /ir gun shop). "<item>" shows each gun as the gun itself: its model for players with Ironroost's
+# Guns for sale (also /ars gun shop). "<item>" shows each gun as the gun itself: its model for players with Ironroost-Arsenal's
 # resource pack, its base item for players without it. The repair button repairs the gun in your hand.
 gun-shop:
   rows: 6

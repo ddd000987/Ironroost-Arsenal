@@ -33,7 +33,7 @@ class G08bAcceptanceTest {
     @TempDir
     Path dir;
 
-    static final String URL = "https://files.example.com/Ironroost-pack.zip";
+    static final String URL = "https://files.example.com/Ironroost-Arsenal-pack.zip";
 
     /** A slow bullet (10 blocks a second, so it flies for many ticks), one a tick, with plenty of rounds. */
     static final String SLOW = """
@@ -90,7 +90,7 @@ class G08bAcceptanceTest {
                 .replace("<gold>Assault Rifle", "<gold>Battle Rifle"));
         Mocks.TestPlayer admin = Mocks.admin(w.platform, "Op");
         new IronroostCommand(w.core, new TurretCommand(w.core.turrets()))
-                .onCommand(admin.player, null, "ir", new String[] {"reload"});
+                .onCommand(admin.player, null, "ars", new String[] {"reload"});
         assertTrue(w.core.turrets().reloadErrors().isEmpty(), w.core.turrets().reloadErrors().toString());
         assertEquals(20, w.inSlot(ann, 0).magazine(), "the gun in hand is cut to the new magazine at once");
         assertEquals(id, w.inSlot(ann, 0).gunId(), "the same gun: nothing was swapped or lost");
@@ -156,7 +156,7 @@ class G08bAcceptanceTest {
         w.guns().pack().statusChanged(ann.player, java.util.UUID.randomUUID(),
                 PlayerResourcePackStatusEvent.Status.DECLINED);
         changeATexture();
-        new GunCommand(w.guns()).onCommand(admin.player, null, "ir gun", new String[] {"pack", "rebuild"});
+        new GunCommand(w.guns()).onCommand(admin.player, null, "ars gun", new String[] {"pack", "rebuild"});
         String sha = w.guns().pack().built().sha1Hex();
         assertTrue(admin.messages.stream().anyMatch(m -> m.contains(sha)), admin.messages.toString());
         var got = PackWorld.sent(ann);
@@ -174,7 +174,7 @@ class G08bAcceptanceTest {
         w.tick();
         String before = w.guns().pack().built().sha1Hex();
         changeATexture();
-        new GunCommand(w.guns()).onCommand(admin.player, null, "ir gun", new String[] {"pack", "rebuild"});
+        new GunCommand(w.guns()).onCommand(admin.player, null, "ars gun", new String[] {"pack", "rebuild"});
         String sha = w.guns().pack().built().sha1Hex();
         assertNotEquals(before, sha);
         Path zip = dir.resolve("resourcepack").resolve(PackBuilder.zipName("modern"));

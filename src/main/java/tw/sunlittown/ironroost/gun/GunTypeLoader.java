@@ -17,7 +17,7 @@ import java.util.function.Predicate;
  * file name, an unknown ammo kind, two actions on one key) is an error, and errors refuse the whole start or reload,
  * which keeps the guns in use as they were (plan 9.2, G01).
  * <p>
- * Replaces WeaponMechanics' and MechanicsCore's reading framework (MIT, see NOTICE) with Ironroost's own reading and
+ * Replaces WeaponMechanics' and MechanicsCore's reading framework (MIT, see NOTICE) with Ironroost-Arsenal's own reading and
  * problem reporting.
  */
 public final class GunTypeLoader {

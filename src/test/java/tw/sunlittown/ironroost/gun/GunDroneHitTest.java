@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
 
 /**
- * G07 (left by the G02 review): guns can shoot Ironroost's drones down. A bullet or a blast that reaches a drone body
+ * G07 (left by the G02 review): guns can shoot Ironroost-Arsenal's drones down. A bullet or a blast that reaches a drone body
  * counts as one hit on the drone, through the drones' own hit counting (hit damage, cooldown, PvP where the drone is),
  * never on the shooter's own drone and, with friendly fire off, never on a friend's.
  */

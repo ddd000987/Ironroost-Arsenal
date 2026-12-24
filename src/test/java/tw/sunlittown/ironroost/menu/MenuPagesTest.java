@@ -57,7 +57,7 @@ class MenuPagesTest {
         cmd = new IronroostCommand(core, new TurretCommand(core.turrets()));
         ann = join(Mocks.player(platform, "Ann"));
         admin = join(Mocks.admin(platform, "Boss"));
-        admin.with("ironroost.command.status", "ironroost.gun.command.pack", "ironroost.gun.command.giveammo");
+        admin.with("ironroost.arsenal.command.status", "ironroost.arsenal.gun.command.pack", "ironroost.arsenal.gun.command.giveammo");
         layout = YamlConfiguration.loadConfiguration(new InputStreamReader(
                 MenuPagesTest.class.getClassLoader().getResourceAsStream("menus.yml"), StandardCharsets.UTF_8));
     }
@@ -74,7 +74,7 @@ class MenuPagesTest {
     }
 
     void run(Mocks.TestPlayer p, String line) {
-        cmd.onCommand(p.player, command, "ir", line.isEmpty() ? new String[0] : line.split(" "));
+        cmd.onCommand(p.player, command, "ars", line.isEmpty() ? new String[0] : line.split(" "));
     }
 
     String page(Mocks.TestPlayer p) {
@@ -467,7 +467,7 @@ class MenuPagesTest {
 
     @Test
     void someoneWithOnePermissionSeesOnlyThatButton() {
-        ann.with("ironroost.turret.command.pardon");
+        ann.with("ironroost.arsenal.turret.command.pardon");
         run(ann, "");
         click(ann, "admin");
         assertNotNull(button(ann, "pardon"));
@@ -595,7 +595,7 @@ class MenuPagesTest {
         click(admin, "turrets");
         click(admin, entries(admin).getFirst(), false, false);
         run(ann, "turret remove " + t.id());
-        cmd.onCommand(admin.player, command, "ir", new String[] {"turret", "remove", t.id().toString()});
+        cmd.onCommand(admin.player, command, "ars", new String[] {"turret", "remove", t.id().toString()});
         click(admin, "level");
         assertEquals("admin-turrets", page(admin));
         assertTrue(last(admin).contains("gone"), last(admin));

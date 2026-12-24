@@ -1,6 +1,6 @@
 # A weapon: what fires and how. drones/mortar.yml uses it;
 # any unit file may override a value below for its own type.
-# To make a new weapon, copy this file, change the id, then /ir reload.
+# To make a new weapon, copy this file, change the id, then /ars reload.
 id: mortar
 # How it fires: mortar (a lobbed shell that explodes where it comes down)
 behavior: mortar

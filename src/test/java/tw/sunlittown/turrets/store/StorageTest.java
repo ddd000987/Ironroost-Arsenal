@@ -100,7 +100,7 @@ class StorageTest {
     }
 
     /*
-     * M04: turrets are kept in the database. data/turrets.yml is only read once (Ironroost 0.1 to 0.3 kept turrets
+     * M04: turrets are kept in the database. data/turrets.yml is only read once (Ironroost-Arsenal 0.1 to 0.3 kept turrets
      * there) and moved into the database. This test replaces brokenFileWithoutBackupStopsSaving: a broken old file is
      * still never overwritten, but it no longer stops new turrets from being saved (they go to the database).
      */

@@ -115,7 +115,7 @@ class GunShopTest {
         assertEquals("payment-unavailable", ammo.key());
         assertTrue(w.platform.receivedTotals(ann).isEmpty(), "no ammo given");
         assertTrue(w.core.turrets().reload().stream().anyMatch(l -> l.contains("gun and ammo prices in money")),
-                "/ir reload and /ir status say money can't be paid");
+                "/ars reload and /ars status say money can't be paid");
     }
 
     @Test
@@ -188,11 +188,11 @@ class GunShopTest {
     void aTypeDeniedOnItsOwnIsNotSoldEvenWithShopAll() {
         GunWorld w = world();
         Mocks.TestPlayer ann = w.join("Ann");
-        ann.denied.add("ironroost.gun.shop.rifle");
+        ann.denied.add("ironroost.arsenal.gun.shop.rifle");
         w.platform.wallet.set(ann.player, 1000);
         assertEquals("no-permission", w.guns().shop().buyGun(ann.player, "rifle").key());
         assertTrue(w.guns().shop().buyGun(ann.player, "pistol").ok(), "other guns still are");
-        ann.denied.add("ironroost.gun.shop");
+        ann.denied.add("ironroost.arsenal.gun.shop");
         assertEquals("no-permission", w.guns().shop().buyGun(ann.player, "pistol").key(), "no shop at all");
         assertEquals("no-permission", w.guns().shop().buyAmmo(ann.player, "rifle-round").key());
     }
@@ -254,7 +254,7 @@ class GunShopTest {
         Mocks.TestPlayer ann = w.join("Ann");
         w.platform.wallet.set(ann.player, 1000);
         assertEquals("disabled", w.guns().shop().buyGun(ann.player, "rifle").key());
-        new GunCommand(w.guns()).onCommand(ann.player, null, "ir gun", new String[] {"shop"});
+        new GunCommand(w.guns()).onCommand(ann.player, null, "ars gun", new String[] {"shop"});
         assertNull(w.platform.openMenus.get(ann.player));
         assertEquals(1000, w.platform.wallet.balance(ann.player), 1e-9);
         assertTrue(w.platform.receivedTotals(ann).isEmpty());
@@ -282,7 +282,7 @@ class GunShopTest {
         GunWorld w = world();
         Mocks.TestPlayer ann = w.join("Ann");
         w.platform.wallet.set(ann.player, 1000);
-        new GunCommand(w.guns()).onCommand(ann.player, null, "ir gun", new String[] {"shop"});
+        new GunCommand(w.guns()).onCommand(ann.player, null, "ars gun", new String[] {"shop"});
         assertEquals(GunMenus.GUNS, open(w, ann).page());
         String first = w.guns().shop().guns().keySet().iterator().next();
         click(w, ann, 10);
@@ -299,7 +299,7 @@ class GunShopTest {
         click(w, ann, 1);
         assertEquals(GunMenus.GUNS, open(w, ann).page(), "back to the guns by their tab");
         click(w, ann, 45);
-        assertEquals("home", open(w, ann).page(), "back to the first page of /ir");
+        assertEquals("home", open(w, ann).page(), "back to the first page of /ars");
         click(w, ann, 14);
         assertEquals(GunMenus.GUNS, open(w, ann).page(), "the first page leads to the shop, on the guns");
     }
@@ -308,7 +308,7 @@ class GunShopTest {
     void aGunTheShopDoesntShowIsntInTheMenu() {
         GunWorld w = world();
         Mocks.TestPlayer ann = w.join("Ann");
-        ann.denied.add("ironroost.gun.shop.grenade");
+        ann.denied.add("ironroost.arsenal.gun.shop.grenade");
         w.guns().menus().openShop(ann.player);
         MenuView v = open(w, ann);
         long shown = w.guns().shop().guns().keySet().stream().filter(id -> !id.equals("grenade")).count();
@@ -346,14 +346,14 @@ class GunShopTest {
     void theAmmoCommandGivesTheSharedAmmoItems() {
         GunWorld w = world();
         Mocks.TestPlayer admin = w.join("Admin");
-        admin.with("ironroost.gun.command.giveammo");
+        admin.with("ironroost.arsenal.gun.command.giveammo");
         Mocks.TestPlayer ann = w.join("Ann");
         GunCommand cmd = new GunCommand(w.guns());
-        cmd.onCommand(admin.player, null, "ir gun", new String[] {"ammo", "Ann", "rifle-round", "64"});
+        cmd.onCommand(admin.player, null, "ars gun", new String[] {"ammo", "Ann", "rifle-round", "64"});
         assertEquals(64, w.platform.receivedTotals(ann).get("ammo:rifle-round"));
-        cmd.onCommand(ann.player, null, "ir gun", new String[] {"ammo", "Ann", "rifle-round", "64"});
+        cmd.onCommand(ann.player, null, "ars gun", new String[] {"ammo", "Ann", "rifle-round", "64"});
         assertEquals(64, w.platform.receivedTotals(ann).get("ammo:rifle-round"), "players can't give themselves ammo");
-        cmd.onCommand(admin.player, null, "ir gun", new String[] {"ammo", "Ann", "nothing"});
+        cmd.onCommand(admin.player, null, "ars gun", new String[] {"ammo", "Ann", "nothing"});
         assertTrue(admin.lastMessage().contains("nothing"), admin.lastMessage());
     }
 }

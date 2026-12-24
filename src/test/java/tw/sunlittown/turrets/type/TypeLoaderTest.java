@@ -68,7 +68,7 @@ class TypeLoaderTest {
         assertEquals(2, t.stats(3).maxTargets());
         assertEquals(0.8, t.stats(3).accuracy());
         assertEquals(t.stats(3), t.stats(99), "levels above the top use the top level");
-        assertEquals("ironroost.turret.place.sniper", t.permission());
+        assertEquals("ironroost.arsenal.turret.place.sniper", t.permission());
     }
 
     @Test

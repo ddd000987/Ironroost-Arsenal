@@ -21,13 +21,13 @@ import java.util.Map;
  * {@code repair-price:} override, or {@code money-per-health} as a fallback for guns with no shop money price. With
  * {@code allow-partial} a player who can't pay for all of it repairs as many points as they can pay for. Money needs
  * Vault and an economy plugin: without them a repair that costs money is refused (never free);
- * {@code ironroost.gun.repair.free} repairs for nothing. Money paid goes to {@code money.income-account}. Main thread
+ * {@code ironroost.arsenal.gun.repair.free} repairs for nothing. Money paid goes to {@code money.income-account}. Main thread
  * only.
  */
 public final class GunRepair {
 
-    public static final String PERM_REPAIR = "ironroost.gun.repair";
-    public static final String PERM_FREE = "ironroost.gun.repair.free";
+    public static final String PERM_REPAIR = "ironroost.arsenal.gun.repair";
+    public static final String PERM_FREE = "ironroost.arsenal.gun.repair.free";
     public static final double DEFAULT_PRICE_SHARE = 0.5;
     public static final double DEFAULT_FALLBACK_PER_HEALTH = 0.05;
 

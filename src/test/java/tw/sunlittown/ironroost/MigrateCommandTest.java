@@ -28,7 +28,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** A whole run of /ir migrate-storage, copying into a second SQLite file that stands in for MySQL. */
+/** A whole run of /ars migrate-storage, copying into a second SQLite file that stands in for MySQL. */
 class MigrateCommandTest {
 
     @TempDir
@@ -62,7 +62,7 @@ class MigrateCommandTest {
     }
 
     void migrate() {
-        cmd.onCommand(consoleSender, command, "ir", new String[] {"migrate-storage", "sqlite", "mysql", "lobby"});
+        cmd.onCommand(consoleSender, command, "ars", new String[] {"migrate-storage", "sqlite", "mysql", "lobby"});
     }
 
     String output() {
@@ -162,6 +162,6 @@ class MigrateCommandTest {
         assertEquals(1, console.stream().filter(m -> m.contains("Copied")).count(), output());
         console.clear();
         migrate();
-        assertTrue(output().contains("already has Ironroost data"), "a new run is possible again: " + output());
+        assertTrue(output().contains("already has Ironroost-Arsenal data"), "a new run is possible again: " + output());
     }
 }

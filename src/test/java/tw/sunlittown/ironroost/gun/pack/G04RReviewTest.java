@@ -120,7 +120,7 @@ class G04RReviewTest {
             models++;
             String name = e.getKey();
             JsonObject m = JsonParser.parseString(new String(e.getValue(), StandardCharsets.UTF_8)).getAsJsonObject();
-            assertTrue(m.get("credit").getAsString().contains("Ironroost"), name + " says where it comes from");
+            assertTrue(m.get("credit").getAsString().contains("Ironroost-Arsenal"), name + " says where it comes from");
             if (m.has("parent")) {
                 stateModels++;
                 checkStateModel(files, name, m); // G07b: the gun's own model held another way
@@ -129,7 +129,7 @@ class G04RReviewTest {
             JsonObject textures = m.getAsJsonObject("textures");
             for (var t : textures.entrySet()) {
                 String id = t.getValue().getAsString();
-                assertTrue(id.startsWith("ironroost:"), name + ": " + id + " is Ironroost's own texture");
+                assertTrue(id.startsWith("ironroost:"), name + ": " + id + " is Ironroost-Arsenal's own texture");
                 String file = "assets/ironroost/textures/" + id.substring("ironroost:".length()) + ".png";
                 assertTrue(files.containsKey(file), name + " uses " + file + ", which must be in the pack");
             }

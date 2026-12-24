@@ -4,7 +4,7 @@ import java.util.List;
 
 /**
  * The sound of an airstrike being called in when its marker goes off ({@code effects.airstrike.sounds}, and its
- * {@code pack-sounds}; G07). By default a goat horn, which every game has and which nothing else of Ironroost plays.
+ * {@code pack-sounds}; G07). By default a goat horn, which every game has and which nothing else of Ironroost-Arsenal plays.
  */
 public record AirstrikeEffects(List<ShotEffects.Sound> sounds) {
 

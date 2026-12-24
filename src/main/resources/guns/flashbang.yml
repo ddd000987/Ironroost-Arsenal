@@ -1,4 +1,4 @@
-# Flashbang (Ironroost, bundled; G07). Thrown like a grenade; when it goes off it blinds and dazes everyone who can see
+# Flashbang (Ironroost-Arsenal, bundled; G07). Thrown like a grenade; when it goes off it blinds and dazes everyone who can see
 # the blast, for longer the closer they are. It does no damage. The name and the line of description come from the
 # language file (gun-types.flashbang); set display-name and item.lore here to use your own.
 config-version: 3

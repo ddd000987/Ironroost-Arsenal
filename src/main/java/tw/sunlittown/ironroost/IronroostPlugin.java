@@ -27,8 +27,8 @@ public final class IronroostPlugin extends JavaPlugin {
     public void onEnable() {
         List<String> replaced = IronroostCore.replacedPluginsAmong(installedPluginNames(getServer().getPluginManager().getPlugins()));
         if (!replaced.isEmpty()) {
-            getLogger().severe("Ironroost replaces " + String.join(" and ", replaced)
-                    + ". Remove " + (replaced.size() == 1 ? "it" : "them") + " from the plugins folder and restart; Ironroost stays off until then.");
+            getLogger().severe("Ironroost-Arsenal replaces " + String.join(" and ", replaced)
+                    + ". Remove " + (replaced.size() == 1 ? "it" : "them") + " from the plugins folder and restart; Ironroost-Arsenal stays off until then.");
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
@@ -37,7 +37,7 @@ public final class IronroostPlugin extends JavaPlugin {
             core.start();
         } catch (IllegalStateException e) {
             getLogger().severe(e.getMessage());
-            getLogger().severe("Ironroost stays off until this is fixed (nothing was changed). Fix it and restart the server.");
+            getLogger().severe("Ironroost-Arsenal stays off until this is fixed (nothing was changed). Fix it and restart the server.");
             core = null;
             getServer().getPluginManager().disablePlugin(this);
             return;
@@ -63,7 +63,7 @@ public final class IronroostPlugin extends JavaPlugin {
         }
         IronroostCommand command = new IronroostCommand(core, new TurretCommand(core.turrets()),
                 new tw.sunlittown.ironroost.drone.DroneCommand(core.drones()));
-        PluginCommand c = getCommand("ironroost");
+        PluginCommand c = getCommand("arsenal");
         if (c != null) {
             c.setExecutor(command);
             c.setTabCompleter(command);
@@ -95,7 +95,7 @@ public final class IronroostPlugin extends JavaPlugin {
             var expansion = new tw.sunlittown.ironroost.papi.IronroostExpansion(new tw.sunlittown.ironroost.papi.PlaceholderValues(core),
                     getPluginMeta().getVersion());
             boolean ok = placeholders.add(expansion::register, expansion::unregister);
-            getLogger().info(ok ? "PlaceholderAPI found: %ironroost_...% placeholders are on" : "PlaceholderAPI refused Ironroost's placeholders");
+            getLogger().info(ok ? "PlaceholderAPI found: %ironroostarsenal_...% placeholders are on" : "PlaceholderAPI refused Ironroost-Arsenal's placeholders");
         } catch (LinkageError | RuntimeException e) {
             getLogger().warning("Could not add the PlaceholderAPI placeholders (" + e + "); everything else works");
         }
@@ -117,7 +117,7 @@ public final class IronroostPlugin extends JavaPlugin {
         warnings.forEach(getLogger()::warning);
         plan.forEach((alias, sub) -> {
             TabExecutor shortcut = root.shortcut(sub);
-            map.register("ironroost", new org.bukkit.command.Command(alias, "Shortcut for /ir " + sub,
+            map.register("ironroost-arsenal", new org.bukkit.command.Command(alias, "Shortcut for /ars " + sub,
                     "/" + alias + " help", List.of()) {
                 @Override
                 public boolean execute(org.bukkit.command.CommandSender sender, String label, String[] args) {
@@ -156,8 +156,8 @@ public final class IronroostPlugin extends JavaPlugin {
     }
 
     /**
-     * The names of every plugin the server loaded, enabled or not. A plugin Ironroost replaces may be loaded
-     * after Ironroost and so not be enabled yet when this runs; checking only enabled plugins would miss it.
+     * The names of every plugin the server loaded, enabled or not. A plugin Ironroost-Arsenal replaces may be loaded
+     * after Ironroost-Arsenal and so not be enabled yet when this runs; checking only enabled plugins would miss it.
      */
     static List<String> installedPluginNames(Plugin[] plugins) {
         return Arrays.stream(plugins).map(Plugin::getName).toList();

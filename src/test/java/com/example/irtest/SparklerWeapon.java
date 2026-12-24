@@ -4,7 +4,7 @@ import org.bukkit.entity.LivingEntity;
 import tw.sunlittown.ironroost.api.weapon.CustomDroneWeapon;
 import tw.sunlittown.ironroost.api.weapon.WeaponShot;
 
-/** A drone weapon of another plugin: one small spark at the first target, paid for by Ironroost through fired(). */
+/** A drone weapon of another plugin: one small spark at the first target, paid for by Ironroost-Arsenal through fired(). */
 public final class SparklerWeapon implements CustomDroneWeapon {
 
     int fires;

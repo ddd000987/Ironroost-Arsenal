@@ -1,5 +1,5 @@
 # Siege turret: lobs a bomb that explodes where it lands and hurts targets in range (more near the centre).
-# To make a new type, copy this file, change the file name and the id, then /ir reload. example-custom.yml
+# To make a new type, copy this file, change the file name and the id, then /ars reload. example-custom.yml
 # explains every setting.
 id: siege
 enabled: true
@@ -92,7 +92,7 @@ owner-offline: {}
 placement:
   max-per-player: -1
 
-# Sold on the turret page of /ir shop (see rapid.yml)
+# Sold on the turret page of /ars shop (see rapid.yml)
 shop:
   enabled: true
   cost:

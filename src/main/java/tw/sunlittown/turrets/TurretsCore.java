@@ -113,7 +113,7 @@ public final class TurretsCore {
     /** The installed protection plugins with the settings in use (made again on every reload). */
     private volatile tw.sunlittown.ironroost.hooks.ProtectionHooks protection;
     private final CombatHooks hooks = new CombatHooks();
-    /** The old data/turrets.yml (Ironroost 0.1 to 0.3): read once and moved into the database. */
+    /** The old data/turrets.yml (Ironroost-Arsenal 0.1 to 0.3): read once and moved into the database. */
     private final TurretStorage oldFile;
     private StorageService storage;
     private TurretStore store;
@@ -365,7 +365,7 @@ public final class TurretsCore {
         Loaded files = readFiles();
         apply(files);
         if (files.storageProblems().hasErrors()) {
-            throw new IllegalStateException("Ironroost did not start because of the storage settings in config.yml: "
+            throw new IllegalStateException("Ironroost-Arsenal did not start because of the storage settings in config.yml: "
                     + String.join(" / ", files.storageProblems().errors()));
         }
         storageSettings = files.storage();
@@ -440,13 +440,13 @@ public final class TurretsCore {
         startTasks();
         ticker.staggerFirstScans();
         stopStorage = platform.repeat(storage::tick, 5);
-        platform.logger().info("Ironroost started: " + types.ids().size() + " turret types, " + turrets.size()
+        platform.logger().info("Ironroost-Arsenal started: " + types.ids().size() + " turret types, " + turrets.size()
                 + " turrets placed; data in " + storage.database().description()
                 + (storage.shared() ? " shared as server '" + storage.serverId() + "'" : "") + ".");
     }
 
     /**
-     * Ironroost 0.1 to 0.3 kept turrets in data/turrets.yml. If that file is still there, its turrets go into the
+     * Ironroost-Arsenal 0.1 to 0.3 kept turrets in data/turrets.yml. If that file is still there, its turrets go into the
      * database once and the file is renamed turrets.yml.imported (kept, not deleted). A file that can't be read is
      * left as it is and reported.
      */
@@ -459,7 +459,7 @@ public final class TurretsCore {
         List<Turret> old = oldFile.load(fileProblems);
         found.addAll(fileProblems);
         if (old == null) {
-            found.add("data/turrets.yml (from an older Ironroost) can't be read, so its turrets were not moved into the database."
+            found.add("data/turrets.yml (from an older Ironroost-Arsenal) can't be read, so its turrets were not moved into the database."
                     + " The file is left as it is; fix it and restart to move them.");
             return;
         }
@@ -505,7 +505,7 @@ public final class TurretsCore {
             reloadErrors = next.problems().errors();
             List<String> p = new ArrayList<>(next.problems());
             p.add("Reload refused: " + reloadErrors.size() + " problem(s) above must be fixed first. Nothing was"
-                    + " changed: the settings in use before stay and turrets keep working. Fix them and run /ir reload again.");
+                    + " changed: the settings in use before stay and turrets keep working. Fix them and run /ars reload again.");
             problems = List.copyOf(p);
             reportProblems();
             return problems;
@@ -513,7 +513,7 @@ public final class TurretsCore {
         reloadErrors = List.of();
         if (storageSettings != null && !next.storage().equals(storageSettings)) {
             next.problems().add("config.yml storage: changes to the storage settings take effect after a restart (a reload"
-                    + " never switches databases; to move the data to another database, use /ir migrate-storage)");
+                    + " never switches databases; to move the data to another database, use /ars migrate-storage)");
         }
         for (String p : next.storageProblems()) {
             next.problems().add(p + " (storage settings are only used at start)");
@@ -610,7 +610,7 @@ public final class TurretsCore {
 
     private void startTasks() {
         // the loop runs every tick on the plugin's one clock; each turret's timers and lock live in the runtime table,
-        // which a new loop (after /ir reload) keeps, so cooldowns carry on and nobody gets an extra shot
+        // which a new loop (after /ars reload) keeps, so cooldowns carry on and nobody gets an extra shot
         ticker = new TurretTicker(platform, turrets, types, weapons, selector, hooks, random,
                 settings.scanIntervalTicks(), settings.idleScanIntervalTicks(), settings.removeWhenBlockMissing(),
                 this::blockMissing, clock, ownsClock, runtimes);
@@ -657,7 +657,7 @@ public final class TurretsCore {
         if (TurretService.blockWasGone(t) && !settings.removeWhenBlockMissing()) {
             platform.logger().warning("The block of turret " + t.shortId() + " (" + t.pos() + ") is gone. The turret is kept"
                     + " (remove-when-block-missing: false) but never fires again, even if the block is put back, and gives"
-                    + " nothing back when it is taken down. An admin can remove it with /ir turret remove " + t.shortId() + ".");
+                    + " nothing back when it is taken down. An admin can remove it with /ars turret remove " + t.shortId() + ".");
             requestSave();
             return;
         }
@@ -1211,7 +1211,7 @@ public final class TurretsCore {
     }
 
     /**
-     * drones/ files are written once and never merged, so a server that ran Ironroost 0.8 or older keeps drone files
+     * drones/ files are written once and never merged, so a server that ran Ironroost-Arsenal 0.8 or older keeps drone files
      * with one level, no level heads and no shop price. Says so (a warning, nothing changes) for each such file
      * whose bundled version has more levels, with how to get the new one.
      */
@@ -1228,7 +1228,7 @@ public final class TurretsCore {
             }
             List<?> mine = def.groups().get(tw.sunlittown.ironroost.weapon.ResolvedStats.DEFAULT_GROUP);
             if (mine != null && mine.size() == 1 && levels.getKeys(false).size() > 1 && !def.settings().contains("shop")) {
-                found.add("drones/" + f + " has one level and no shop price: it was written by Ironroost 0.8 or older, before"
+                found.add("drones/" + f + " has one level and no shop price: it was written by Ironroost-Arsenal 0.8 or older, before"
                         + " drones had levels. To get the bundled levels, level heads and prices, rename the file (for example to "
                         + f + ".old) and reload; the current one is written. Keep it as it is for a single level.");
             }

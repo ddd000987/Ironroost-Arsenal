@@ -1,6 +1,6 @@
 # Release checklist (1.1.0)
 
-The checklist before a release, filled in for Ironroost 1.1.0 on 2026-12-21 (gun plan G08d) and updated on
+The checklist before a release, filled in for Ironroost-Arsenal 1.1.0 on 2026-12-21 (gun plan G08d) and updated on
 2026-12-22 after the audit fixes. The 1.0.0 checklist is
 in the history of this file (`git log docs/release-checklist.md`).
 `[x]` is done and checked, `[~]` is done in part (what is missing is written next to it), `[ ]` is not done.
@@ -11,16 +11,16 @@ in the history of this file (`git log docs/release-checklist.md`).
 - [ ] **Clean build.** To be run again for the release: `mvn -B clean verify` with JDK 25, and once with `-Pmysql` against a
   real MariaDB. The last full record (1,521 tests, and 1,584 with MariaDB 10.11.14, all passing) is from before the large
   turrets, bays, shop, shared ammo, attack modes and wear; the automated suite has 1,796 tests now.
-- [x] **The jar.** `Ironroost-1.1.0.jar` (1,683,877 bytes, 907 entries) has one `plugin.yml` (version `1.1.0`, main
+- [x] **The jar.** `Ironroost-Arsenal-1.1.0.jar` (1,683,877 bytes, 907 entries) has one `plugin.yml` (version `1.1.0`, main
   `tw.sunlittown.ironroost.IronroostPlugin`, softdepend Vault, Towny, WorldGuard, Lands, GriefPrevention,
   PlaceholderAPI, packetevents; loadbefore HuskSync), only `tw/sunlittown/**` classes, and the bundled files
   (`config.yml`, `ammo.yml`, `menus.yml`, `gun-hitboxes.yml`, `lang/`, `weapons/`, `turrets/`, `drones/`, 17 entries
   under `guns/`, 81 under `resourcepack/`), `LICENSE`, `NOTICE`, `licenses/WeaponMechanics-MIT.txt` and
   `licenses/MechanicsCore-MIT.txt`. No Kotlin, no server internals (`net/minecraft`, `craftbukkit`), no PacketEvents
-  classes (only Ironroost's own `hooks/PacketEventsZoom`, used after checking the plugin is there), no Paper API,
+  classes (only Ironroost-Arsenal's own `hooks/PacketEventsZoom`, used after checking the plugin is there), no Paper API,
   PlaceholderAPI, database drivers, test classes or stand-ins.
 - [x] **Resource pack credits.** Every file of the pack is listed in `resourcepack/CREDITS.md` (`AssetCreditsTest`).
-- [x] **The resource pack.** `Ironroost-pack-1.1.0.zip` is the zip the plugin builds with the default settings
+- [x] **The resource pack.** `Ironroost-Arsenal-pack-1.1.0.zip` is the zip the plugin builds with the default settings
   (written by `G04ReviewTest` with `-Dironroost.dumpPack`; built again after the audit
   fixes, same bytes): 89 files, 37 state models (`*_aim`, `*_empty`,
   `*_reload`, `*_sprint`), SHA-1 `0e595227e4ea68dccd59f05b6869ac68e6ccbb56`, the same bytes as the last pack the gun
@@ -41,4 +41,4 @@ in the history of this file (`git log docs/release-checklist.md`).
 
 Before putting 1.1.0 on the live servers (which the server owner decides on): run `docs/real-server-test-g08.md` on a
 test server. Note that 1.1.0 is meant to be installed with fresh data (old ammo kinds and stored ammo are not
-converted; back up and delete `plugins/Ironroost/` before starting).
+converted; back up and delete `plugins/Ironroost-Arsenal/` before starting).

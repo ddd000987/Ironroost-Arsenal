@@ -1,6 +1,6 @@
 # A weapon: what fires and how. drones/shield_generator.yml uses it;
 # any unit file may override a value below for its own type.
-# To make a new weapon, copy this file, change the id, then /ir reload.
+# To make a new weapon, copy this file, change the id, then /ars reload.
 id: shield_generator
 # How it fires: shield (takes part of the hits on the owner)
 behavior: shield

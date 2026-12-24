@@ -7,7 +7,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.List;
 
 /**
- * Ironroost's PlaceholderAPI expansion ({@code %ironroost_<name>%}, names in {@link PlaceholderValues#NAMES}). Only
+ * Ironroost-Arsenal's PlaceholderAPI expansion ({@code %ironroostarsenal_<name>%}, names in {@link PlaceholderValues#NAMES}). Only
  * loaded when PlaceholderAPI is enabled, so servers without it never touch its classes; PlaceholderAPI itself is
  * never packed in the jar.
  */
@@ -23,7 +23,7 @@ public final class IronroostExpansion extends PlaceholderExpansion {
 
     @Override
     public @NotNull String getIdentifier() {
-        return "ironroost";
+        return "ironroostarsenal";
     }
 
     @Override
@@ -36,7 +36,7 @@ public final class IronroostExpansion extends PlaceholderExpansion {
         return version;
     }
 
-    /** Stays registered across /papi reload: it lives inside Ironroost, not in PlaceholderAPI's expansions folder. */
+    /** Stays registered across /papi reload: it lives inside Ironroost-Arsenal, not in PlaceholderAPI's expansions folder. */
     @Override
     public boolean persist() {
         return true;
@@ -44,7 +44,7 @@ public final class IronroostExpansion extends PlaceholderExpansion {
 
     @Override
     public @NotNull List<String> getPlaceholders() {
-        return PlaceholderValues.NAMES.stream().map(n -> "%ironroost_" + n + "%").toList();
+        return PlaceholderValues.NAMES.stream().map(n -> "%ironroostarsenal_" + n + "%").toList();
     }
 
     @Override

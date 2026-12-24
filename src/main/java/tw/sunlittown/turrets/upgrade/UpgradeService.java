@@ -25,8 +25,8 @@ import java.util.function.Supplier;
  */
 public final class UpgradeService {
 
-    public static final String PERM_UPGRADE = "ironroost.turret.upgrade";
-    public static final String PERM_FREE = "ironroost.turret.upgrade.free";
+    public static final String PERM_UPGRADE = "ironroost.arsenal.turret.upgrade";
+    public static final String PERM_FREE = "ironroost.arsenal.turret.upgrade.free";
 
     /** Why an upgrade can't happen now (null = it can). */
     public enum Denial {

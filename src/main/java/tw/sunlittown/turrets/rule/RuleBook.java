@@ -37,12 +37,12 @@ public final class RuleBook {
 
     public static final String PEACE_KEY = "peacekeeping";
 
-    public static final String PERM_BYPASS_WORLD = "ironroost.turret.bypass.world";
-    public static final String PERM_BYPASS_LIMIT = "ironroost.turret.bypass.limit";
-    public static final String PERM_BYPASS_SPACING = "ironroost.turret.bypass.spacing";
-    public static final String PERM_BYPASS_TOWNY = "ironroost.turret.bypass.towny";
-    public static final String PERM_BYPASS_AREA = "ironroost.turret.bypass.area";
-    public static final String PERM_LIMIT_PREFIX = "ironroost.turret.limit.";
+    public static final String PERM_BYPASS_WORLD = "ironroost.arsenal.turret.bypass.world";
+    public static final String PERM_BYPASS_LIMIT = "ironroost.arsenal.turret.bypass.limit";
+    public static final String PERM_BYPASS_SPACING = "ironroost.arsenal.turret.bypass.spacing";
+    public static final String PERM_BYPASS_TOWNY = "ironroost.arsenal.turret.bypass.towny";
+    public static final String PERM_BYPASS_AREA = "ironroost.arsenal.turret.bypass.area";
+    public static final String PERM_LIMIT_PREFIX = "ironroost.arsenal.turret.limit.";
 
     /** Filter order numbers (see TargetFilter; the protection rules sit between them, 72 to 75). */
     public static final int ORDER_TRUSTED = 70, ORDER_PEACE = 80;

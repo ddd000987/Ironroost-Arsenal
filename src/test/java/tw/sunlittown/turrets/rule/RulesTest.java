@@ -492,10 +492,10 @@ class RulesTest {
         assertNull(deny(alice, TestCore.pos(200, 64, 200)));
         t.place(alice, TestCore.pos(200, 64, 200));
         assertEquals("place.limit", deny(alice, TestCore.pos(300, 64, 300)));
-        alice.with("ironroost.turret.limit.vip");
+        alice.with("ironroost.arsenal.turret.limit.vip");
         assertEquals(20, rules.limitOf(alice.player));
         assertNull(deny(alice, TestCore.pos(300, 64, 300)));
-        alice.with("ironroost.turret.limit.unlimited");
+        alice.with("ironroost.arsenal.turret.limit.unlimited");
         assertEquals(-1, rules.limitOf(alice.player));
     }
 

@@ -1,5 +1,5 @@
-# Ironroost English language file. Keep the <placeholders>. Colours use MiniMessage.
-# Set a line to "" to switch that message off. Run /ir reload after editing.
+# Ironroost-Arsenal English language file. Keep the <placeholders>. Colours use MiniMessage.
+# Set a line to "" to switch that message off. Run /ars reload after editing.
 
 prefix: "<white>[<aqua>Ironroost</aqua>]</white> "
 unknown-type: "<red>Unknown type (<type>)"
@@ -278,7 +278,7 @@ menu:
       lore: []
 
   home:
-    title: "<dark_gray>Ironroost"
+    title: "<dark_gray>Ironroost-Arsenal"
     turrets:
       name: "<aqua>Your turrets"
       lore:
@@ -1265,7 +1265,7 @@ root-ammo:
   line: "<yellow><id></yellow> <white>– <item> <white>(<material>), <yellow><rounds></yellow> shot(s) each"
   give: "<white>Give ammo with <yellow>/<label> turret giveammo <player> <ammo> [amount]</yellow>."
 root-help:
-  header: "<aqua>Ironroost commands:"
+  header: "<aqua>Ironroost-Arsenal commands:"
   menu: "<yellow>/<label></yellow> <white>the menu (turrets, drones, shop)"
   shop-tabs: "<yellow>/<label> shop</yellow> <white>the shop (weapons, turrets, drones, ammo)"
   turret-mine: "<yellow>/<label> turret</yellow> <white>your turrets"
@@ -1281,7 +1281,7 @@ root-help:
 root-give:
   usage: "<red>Usage: /<label> give <yellow><player></yellow> <gun|turret|drone|ammo> <name> [amount] (a drone takes no amount)"
 help:
-  header: "<aqua>Ironroost turret commands:"
+  header: "<aqua>Ironroost-Arsenal turret commands:"
   mine: "<yellow>/<label></yellow> <white>your turrets"
   setlevel-looked: "<yellow>/<label> setlevel [id] <level></yellow> <white>set a turret's level (no price; no id = the one you look at)"
   setammo-looked: "<yellow>/<label> setammo [id] <rounds></yellow> <white>set a turret's ammo (it can't be taken out)"
@@ -1325,7 +1325,7 @@ list:
 
 info:
   header: "<aqua>Turret <yellow><id>"
-  block-gone: "<red>This turret's block disappeared once, so it no longer fires and gives nothing back when taken down. An admin can remove it with /ir turret remove <yellow><id></yellow>."
+  block-gone: "<red>This turret's block disappeared once, so it no longer fires and gives nothing back when taken down. An admin can remove it with /ars turret remove <yellow><id></yellow>."
   lines:
     - "<white>Type: <type>"
     - "<white>Owner: <yellow><owner>"
@@ -1344,10 +1344,10 @@ tp:
   done: "<green>Teleported to turret <yellow><id></yellow>."
 
 storage:
-  syncing: "<white>Your Ironroost data is still being saved by the server you came from; your drones and settings are ready in a moment."
-  lease-lost: "<red>Your Ironroost data can't be saved right now (the database isn't answering). Your drone was put away; it works again as soon as the database is back."
+  syncing: "<white>Your Ironroost-Arsenal data is still being saved by the server you came from; your drones and settings are ready in a moment."
+  lease-lost: "<red>Your Ironroost-Arsenal data can't be saved right now (the database isn't answering). Your drone was put away; it works again as soon as the database is back."
 status:
-  header: "<aqua>Ironroost <yellow><version></yellow>"
+  header: "<aqua>Ironroost-Arsenal <yellow><version></yellow>"
   storage: "<white>Storage: <yellow><where></yellow>"
   server: "<white>Server id: <yellow><server></yellow><white> (<mode>)"
   mode-shared: "shared with other servers"
@@ -1374,7 +1374,7 @@ status:
     walkspeed: "<yellow>with the walk speed</yellow><white> (no slowdown)"
     packetevents: "<yellow>through PacketEvents</yellow><white> (no slowdown, up to 10x)"
     auto: "<white>auto"
-  gun-plugin-clash: "<red><name> is installed too: it and Ironroost's weapons both use the same keys. Use one of them."
+  gun-plugin-clash: "<red><name> is installed too: it and Ironroost-Arsenal's weapons both use the same keys. Use one of them."
   plugins: "<white>Optional plugins: <yellow><plugins>"
   plugin-found: "<green><name>"
   plugin-missing: "<white><name> (not found)"
@@ -1385,7 +1385,7 @@ migrate:
   players-online: "<red>Players are online. Moving the data copies what is saved now; run it when nobody is playing."
   not-sqlite: "<red>This server doesn't use SQLite now (storage.type is <yellow><type></yellow>), so there is nothing to move from it."
   bad-server-id: "<yellow><server></yellow> can't be a server id: use 1 to 64 letters, digits, dots, dashes or underscores, not standalone."
-  started: "<white>Copying all Ironroost data from <yellow><from></yellow> to <yellow><to></yellow>..."
+  started: "<white>Copying all Ironroost-Arsenal data from <yellow><from></yellow> to <yellow><to></yellow>..."
   done: "<green>Copied <yellow><rows></yellow> rows. Now set storage.type to mysql and storage.server-id to <yellow><server></yellow> in config.yml and restart. The SQLite file is kept."
   failed: "<red>Moving the data failed: <yellow><error></yellow>"
   running: "<red>The data is already being moved; wait for its result."
@@ -1466,7 +1466,7 @@ numbers:
 # Names and descriptions of the bundled turret types and custom ammo items. A turret type or ammo item that
 # sets its own display-name/lore (in turrets/*.yml or config.yml) shows that text to everyone instead.
 # For a turret type you add yourself, add turret-types.<id>.name and .lore here (and in any other language file you use).
-# turret-types, ammo-items, drone-types and gun-types: a player with an Ironroost resource pack reads the pack's text;
+# turret-types, ammo-items, drone-types and gun-types: a player with an Ironroost-Arsenal resource pack reads the pack's text;
 # the text here is what players without a pack read. To show your own text to everyone, set display-name / lore in the
 # type, ammo or weapon file.
 turret-types:
@@ -1765,7 +1765,7 @@ drone:
       - "<white>Right click: let go of the target"
       - "<white>Shift + left click: pursue the target"
   help:
-    header: "<aqua>Ironroost drone commands:"
+    header: "<aqua>Ironroost-Arsenal drone commands:"
     page: "<yellow>/<label></yellow> <white>the page of the drone you are using"
     lock: "<yellow>/<label> lock <player> <type></yellow> <white>lock a player's drone type"
     setlevel: "<yellow>/<label> setlevel <player> <type> <level></yellow> <white>set a player's drone level"
@@ -1800,7 +1800,7 @@ drone:
     lock: "<white>Use <yellow>/<label> lock <player> <type></yellow>."
     controller: "<white>Use <yellow>/<label> controller [player]</yellow>."
 
-# Hand-held weapons (/ir gun). Each weapon's name and description are in its guns/ file; gun-types.<id>.name is used for a
+# Hand-held weapons (/ars gun). Each weapon's name and description are in its guns/ file; gun-types.<id>.name is used for a
 # weapon whose file sets no display-name.
 gun:
   disabled: "<red>Weapons are switched off on this server."
@@ -1808,7 +1808,7 @@ gun:
   player-offline: "<yellow><player></yellow> is not online."
   unknown: "<red>There is no weapon '<gun>'. Weapons: <guns>"
   help:
-    header: "<aqua>Ironroost weapon commands:"
+    header: "<aqua>Ironroost-Arsenal weapon commands:"
     ammo: "<yellow>/<label> ammo <player> <ammo> [amount]</yellow> <white>give ammo items"
     pack: "<yellow>/<label> pack [status|rebuild]</yellow> <white>the weapons' resource pack: who has it, or build it again"
     pack-manual: "<yellow>/<label> pack manual <on|off></yellow> <white>tell the server whether you loaded the resource pack locally (this session)"
@@ -1846,7 +1846,7 @@ gun:
     no-economy: "<red>This weapon loads with money, but money can't be paid on this server right now."
     switched: "<white>Ammo: <yellow><ammo>"
     switched-back: "<white>Ammo: <yellow><ammo></yellow> <white>(<yellow><amount></yellow> × <old><white> back in your inventory)"
-  broken: "<red><gun><red> is worn out: repair it with <yellow>/ir gun repair</yellow>."
+  broken: "<red><gun><red> is worn out: repair it with <yellow>/ars gun repair</yellow>."
   broke: "<red><gun><red> just wore out. Repair it to fire again."
   ammo:
     usage: "<red>Use: /<label> ammo <yellow><player></yellow> <ammo> [amount]"
@@ -1890,13 +1890,13 @@ gun:
     delivery:
       none: "none (merge the zip into your own server pack)"
       url: "url (players download it from your address)"
-      self-host: "self-host (Ironroost serves it)"
+      self-host: "self-host (Ironroost-Arsenal serves it)"
     status:
       header: "<aqua>Weapons' resource pack:"
       file: "<white>File: <yellow><file></yellow> (<size> KB, <models> weapon model(s))"
       sha1: "<white>SHA-1: <yellow><sha1>"
       delivery: "<white>Sent by: <yellow><delivery>"
-      none-hint: "<white>Ironroost sends nothing. Put the zip's files into your server pack; set assume-loaded: true if every player has them."
+      none-hint: "<white>Ironroost-Arsenal sends nothing. Put the zip's files into your server pack; set assume-loaded: true if every player has them."
       url: "<white>Address: <yellow><url></yellow> <white>(upload the file again after every change: the SHA-1 must match)"
       url-mismatch: "<white>Some players failed to load the pack. Check that the file at the address is the current one (same SHA-1)."
       serving: "<white>Serving on port <yellow><port></yellow> at <yellow><address>"

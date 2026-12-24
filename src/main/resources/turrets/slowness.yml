@@ -91,7 +91,7 @@ owner-offline: {}
 placement:
   max-per-player: -1
 
-# Sold on the turret page of /ir shop (see rapid.yml)
+# Sold on the turret page of /ars shop (see rapid.yml)
 shop:
   enabled: true
   cost:

@@ -19,7 +19,7 @@ import java.util.Locale;
 import java.util.UUID;
 
 /**
- * /ir turret (under /ironroost, alias /ir): help, give, giveammo, types, list, info, tp, remove, setlevel, setammo,
+ * /ars turret (under /arsenal, alias /ars): help, give, giveammo, types, list, info, tp, remove, setlevel, setammo,
  * sethealth, trust… reload. Without arguments a player gets the list of their turrets, the console the help. Help and
  * tab completion offer only {@link #SHOWN}; the others still work.
  */
@@ -32,7 +32,7 @@ public final class TurretCommand implements TabExecutor {
             "sethealth", "pardon");
     /** The subcommands of {@link #SHOWN} players don't get by default: who has one is shown the turret help line. */
     private static final List<String> ADMIN = List.of("tp", "remove", "setlevel", "setammo", "sethealth", "pardon");
-    private static final String P = "ironroost.turret.command.";
+    private static final String P = "ironroost.arsenal.turret.command.";
     public static final String PERM_GIVE = P + "give";
     public static final String PERM_GIVE_AMMO = P + "giveammo";
 
@@ -180,7 +180,7 @@ public final class TurretCommand implements TabExecutor {
         }
     }
 
-    /** /ir turret giveammo <player> <ammo> [amount] */
+    /** /ars turret giveammo <player> <ammo> [amount] */
     private void giveAmmo(CommandSender s, String label, String[] args) {
         if (args.length < 3) {
             lang(s).send(s, "usage.giveammo", "label", label);
@@ -218,7 +218,7 @@ public final class TurretCommand implements TabExecutor {
         }
     }
 
-    /** /ir turret setlevel [id] <level> */
+    /** /ars turret setlevel [id] <level> */
     private void setLevel(CommandSender s, String label, String[] args) {
         Change c = change(s, label, args, "setlevel");
         if (c == null) {
@@ -236,7 +236,7 @@ public final class TurretCommand implements TabExecutor {
         lang(s).send(s, "setlevel.done", "id", t.shortId(), "level", t.level());
     }
 
-    /** /ir turret setammo [id] <rounds> */
+    /** /ars turret setammo [id] <rounds> */
     private void setAmmo(CommandSender s, String label, String[] args) {
         Change c = change(s, label, args, "setammo");
         if (c == null) {
@@ -266,7 +266,7 @@ public final class TurretCommand implements TabExecutor {
         lang(s).send(s, "setammo.done", "id", t.shortId(), "ammo", t.ammo(), "max", cap);
     }
 
-    /** /ir turret sethealth [id] <health|full> */
+    /** /ars turret sethealth [id] <health|full> */
     private void setHealth(CommandSender s, String label, String[] args) {
         Change c = change(s, label, args, "sethealth");
         if (c == null) {
@@ -308,7 +308,7 @@ public final class TurretCommand implements TabExecutor {
     }
 
     private void list(CommandSender s, String label, String[] args) {
-        // /ir turret list [player|all] [page]
+        // /ars turret list [player|all] [page]
         String who = null;
         int page = 1;
         for (int i = 1; i < args.length; i++) {
@@ -373,7 +373,7 @@ public final class TurretCommand implements TabExecutor {
     }
 
     /**
-     * /ir turret list network: every turret of every server sharing the database, read from the database off the main
+     * /ars turret list network: every turret of every server sharing the database, read from the database off the main
      * thread (the network's turrets aren't all in this server's memory). With SQLite that is this server's turrets.
      */
     private void listNetwork(CommandSender s, String label, int page) {
@@ -526,7 +526,7 @@ public final class TurretCommand implements TabExecutor {
         }
     }
 
-    /** /ir turret trust|untrust <player> [id|all]: the looked-at turret, one by id, or all of your own. */
+    /** /ars turret trust|untrust <player> [id|all]: the looked-at turret, one by id, or all of your own. */
     private void trust(CommandSender s, String label, String[] args, boolean add) {
         String sub = add ? "trust" : "untrust";
         if (!(s instanceof Player p)) {
@@ -589,7 +589,7 @@ public final class TurretCommand implements TabExecutor {
         }
     }
 
-    /** /ir turret trusted [id]: who is on a turret's trusted list. */
+    /** /ars turret trusted [id]: who is on a turret's trusted list. */
     private void trusted(CommandSender s, String label, String[] args) {
         Turret t = find(s, label, args, "trusted");
         if (t == null) {
@@ -609,7 +609,7 @@ public final class TurretCommand implements TabExecutor {
         }
     }
 
-    /** /ir turret pardon <player>: forgets that a player started fights, so peacekeeping turrets stop shooting them. */
+    /** /ars turret pardon <player>: forgets that a player started fights, so peacekeeping turrets stop shooting them. */
     private void pardon(CommandSender s, String label, String[] args) {
         if (args.length < 2) {
             lang(s).send(s, "usage.pardon", "label", label);

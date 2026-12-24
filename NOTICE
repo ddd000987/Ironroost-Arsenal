@@ -1,31 +1,31 @@
-Ironroost
+Ironroost-Arsenal
 Copyright (C) 2026 SunlitTown contributors
 
-Ironroost is free software: you can redistribute it and/or modify it under the terms of the
+Ironroost-Arsenal is free software: you can redistribute it and/or modify it under the terms of the
 GNU General Public License as published by the Free Software Foundation, either version 3 of the
 License, or (at your option) any later version. See the LICENSE file for the full text.
 
-Ironroost is the merge of two plugins:
+Ironroost-Arsenal is the merge of two plugins:
 
 - SunlitTurrets, by SunlitTown contributors
   Source: https://github.com/SunlitTown/SunlitTurrets (version 1.3.0,
-  commit ed119ae1db2c27ca0c38396496c9b1f8a33eac53). Ironroost starts from its code.
+  commit ed119ae1db2c27ca0c38396496c9b1f8a33eac53). Ironroost-Arsenal starts from its code.
 
 - BattleDrones, by MathiasMC, licensed under the GNU General Public License v3.0
   Original project: https://github.com/MathiasMC/BattleDrones
-  Ironroost's drones are based on the Paper 26.4 port of BattleDrones
+  Ironroost-Arsenal's drones are based on the Paper 26.4 port of BattleDrones
   (https://github.com/SunlitTown/BattleDrones-Paper26.4, version 1.3.10-paper26.4,
   commit 10e93064be311c760fd48c5146e304cc41de7efb), which is based on BattleDrones 1.3.7.
   Files taken from BattleDrones keep the original author's copyright notice.
 
-Because Ironroost contains code from BattleDrones, the whole of Ironroost is distributed under the
+Because Ironroost-Arsenal contains code from BattleDrones, the whole of Ironroost-Arsenal is distributed under the
 GNU General Public License v3.0. Anyone who receives a copy of the plugin must also be able to get
 its source code.
 
-Guns (from Ironroost 1.1.0)
+Guns (from Ironroost-Arsenal 1.1.0)
 ---------------------------
 
-Ironroost's hand-held guns contain code rewritten from WeaponMechanics and MechanicsCore,
+Ironroost-Arsenal's hand-held guns contain code rewritten from WeaponMechanics and MechanicsCore,
 licensed under the MIT License:
 
 - WeaponMechanics, Copyright (c) 2021 DeeCaaD, Copyright (c) 2025 CJCrafter
@@ -37,6 +37,6 @@ licensed under the MIT License:
 
 Their full license texts are in licenses/WeaponMechanics-MIT.txt and licenses/MechanicsCore-MIT.txt,
 which are also packed inside the plugin jar. Classes rewritten from them say so in their Javadoc.
-Ironroost does not use the WeaponMechanics resource pack or any of its art; the gun models, textures
-and sounds in Ironroost's own resource pack are made for Ironroost (sources are listed in
+Ironroost-Arsenal does not use the WeaponMechanics resource pack or any of its art; the gun models, textures
+and sounds in Ironroost-Arsenal's own resource pack are made for Ironroost-Arsenal (sources are listed in
 resourcepack/CREDITS.md once the pack exists).

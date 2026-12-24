@@ -1,4 +1,4 @@
-# Ironroost resource pack styles
+# Ironroost-Arsenal resource pack styles
 
 The server's own texts (`lang/`) are plain and neutral ("Auto Weapon"). What a player reads is decided by the resource
 pack they use: each style carries its own models, textures, sounds and names.
@@ -9,16 +9,16 @@ pack they use: each style carries its own models, textures, sounds and names.
 
 | Style | Files | Names, for example | Overrides folder on the server |
 | --- | --- | --- | --- |
-| `modern` (default) | `src/main/resources/resourcepack` | Assault Rifle | `plugins/Ironroost/resourcepack/overrides` |
-| `laser` | `src/main/resources/resourcepack-laser` | Pulse Rifle | `plugins/Ironroost/resourcepack/overrides-laser` |
-| `arcane` | `src/main/resources/resourcepack-arcane` (made by `arcane.py`) | Arcane Repeater | `plugins/Ironroost/resourcepack/overrides-arcane` |
+| `modern` (default) | `src/main/resources/resourcepack` | Assault Rifle | `plugins/Ironroost-Arsenal/resourcepack/overrides` |
+| `laser` | `src/main/resources/resourcepack-laser` | Pulse Rifle | `plugins/Ironroost-Arsenal/resourcepack/overrides-laser` |
+| `arcane` | `src/main/resources/resourcepack-arcane` (made by `arcane.py`) | Arcane Repeater | `plugins/Ironroost-Arsenal/resourcepack/overrides-arcane` |
 
 Adding a bundled style takes a resource folder (with its `index.txt`) and a line in `pack-styles.yml`. It should have
 every model, sound and text the other styles have; `PackContractTest` expects the list of styles, so add it there too.
 
 ## A server owner's style
 
-A folder `plugins/Ironroost/resourcepack/styles/<id>/` (lower case letters, digits, `_` and `-`) holding pack files and,
+A folder `plugins/Ironroost-Arsenal/resourcepack/styles/<id>/` (lower case letters, digits, `_` and `-`) holding pack files and,
 optionally, a `style.yml`:
 
 ```yaml
@@ -32,8 +32,8 @@ warning with the number of files and a few of their names.
 
 ## Building and delivery
 
-Every start, `/ir reload` and `/ir gun pack rebuild` writes each style to
-`plugins/Ironroost/resourcepack/Ironroost-pack-<id>.zip`. Players can install whichever zip they like.
+Every start, `/ars reload` and `/ars gun pack rebuild` writes each style to
+`plugins/Ironroost-Arsenal/resourcepack/Ironroost-Arsenal-pack-<id>.zip`. Players can install whichever zip they like.
 `guns.resource-pack.theme` in config.yml only chooses the one the server sends (`delivery: url` or `self-host`). A pack
 sent by the server lies above the player's own packs. A theme that names no style is reported and nothing is sent.
 

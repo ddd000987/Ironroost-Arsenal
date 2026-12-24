@@ -49,7 +49,7 @@ public final class ShopMenus {
             return page;
         }
 
-        /** The word {@code /ir shop} takes for it, also the end of its button id. */
+        /** The word {@code /ars shop} takes for it, also the end of its button id. */
         public String key() {
             return name().toLowerCase(Locale.ROOT);
         }

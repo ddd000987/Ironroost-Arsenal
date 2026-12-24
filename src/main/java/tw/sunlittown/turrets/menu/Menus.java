@@ -26,7 +26,7 @@ import java.util.Map;
  */
 public final class Menus {
 
-    /** The first page (/ir), from which every other one can be reached. */
+    /** The first page (/ars), from which every other one can be reached. */
     public static final String HOME = "home";
     /** One turret's page. */
     public static final String MAIN = "main";

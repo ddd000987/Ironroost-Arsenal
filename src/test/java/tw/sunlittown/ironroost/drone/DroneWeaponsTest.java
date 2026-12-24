@@ -135,7 +135,7 @@ class DroneWeaponsTest {
     @Test
     void aHealingDroneAimedByHandRefusesAnEnemy() {
         DroneWorld w = new DroneWorld(dir);
-        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.drone.ammo.infinite.healing");
+        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.arsenal.drone.ammo.infinite.healing");
         w.unlock(p, "healing");
         w.summon(p, "healing");
         Zombie z = w.zombie(4, 64, 0);
@@ -200,7 +200,7 @@ class DroneWeaponsTest {
     @Test
     void r08TheAimedAtTargetIsCheckedAgainWhereTheShotExplodes() {
         DroneWorld w = new DroneWorld(dir);
-        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.drone.ammo.infinite.mortar");
+        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.arsenal.drone.ammo.infinite.mortar");
         w.unlock(p, "mortar");
         w.summon(p, "mortar");
         Zombie z = w.zombie(6, 64, 0);
@@ -217,7 +217,7 @@ class DroneWeaponsTest {
     void aMissileExplodesInFrontOfAWallAndBlocksBreakOnlyWhenAsked() {
         DroneWorld w = new DroneWorld(dir);
         w.edit("weapons/faf_missile.yml", "  break-blocks: false", "  break-blocks: true");
-        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.drone.ammo.infinite.faf_missile");
+        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.arsenal.drone.ammo.infinite.faf_missile");
         w.unlock(p, "faf_missile");
         w.summon(p, "faf_missile");
         Zombie z = w.zombie(9, 64, 0);
@@ -255,7 +255,7 @@ class DroneWeaponsTest {
     void aDronePutAwayTakesWhatItFiredWithIt() {
         for (String type : List.of("mortar", "faf_missile")) {
             DroneWorld w = new DroneWorld(dir.resolve(type));
-            Mocks.TestPlayer p = w.join("Pilot").with("ironroost.drone.ammo.infinite." + type);
+            Mocks.TestPlayer p = w.join("Pilot").with("ironroost.arsenal.drone.ammo.infinite." + type);
             w.unlock(p, type);
             w.summon(p, type);
             Zombie z = w.zombie(10, 64, 0);
@@ -275,7 +275,7 @@ class DroneWeaponsTest {
     void aMortarShellComesDownWhereTheTargetStoodAndMayShellShockPlayers() {
         DroneWorld w = new DroneWorld(dir);
         w.edit("weapons/mortar.yml", "    chance: 0.5", "    chance: 1");
-        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.drone.ammo.infinite.mortar");
+        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.arsenal.drone.ammo.infinite.mortar");
         Mocks.TestPlayer foe = w.join("Foe").at(12, 64, 0);
         w.unlock(p, "mortar");
         assertTrue(w.drones().setTarget(p.player, "mortar", TargetCategory.PLAYERS, true).ok());
@@ -296,7 +296,7 @@ class DroneWeaponsTest {
     @Test
     void aMortarAtPointBlankRangeNeverDividesByZero() {
         DroneWorld w = new DroneWorld(dir);
-        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.drone.ammo.infinite.mortar");
+        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.arsenal.drone.ammo.infinite.mortar");
         w.unlock(p, "mortar");
         ActiveDrone a = w.summon(p, "mortar");
         Location head = a.body().location();
@@ -337,7 +337,7 @@ class DroneWeaponsTest {
     @Test
     void aHomingMissileFallsAwayQuietlyWhenItsTargetMayNoLongerBeHurt() {
         DroneWorld w = new DroneWorld(dir);
-        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.drone.ammo.infinite.faf_missile");
+        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.arsenal.drone.ammo.infinite.faf_missile");
         w.unlock(p, "faf_missile");
         w.summon(p, "faf_missile");
         Zombie z = w.zombie(12, 64, 0);
@@ -357,7 +357,7 @@ class DroneWeaponsTest {
     @Test
     void aHomingMissileWhoseTargetWentToAnotherWorldIsCleared() {
         DroneWorld w = new DroneWorld(dir);
-        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.drone.ammo.infinite.faf_missile");
+        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.arsenal.drone.ammo.infinite.faf_missile");
         w.unlock(p, "faf_missile");
         w.summon(p, "faf_missile");
         World nether = mock(World.class);

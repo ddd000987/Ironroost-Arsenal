@@ -15,7 +15,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * {@code /ir drone ...}: summoning and putting away, parking, ammo, friends and target groups for players; unlocking,
+ * {@code /ars drone ...}: summoning and putting away, parking, ammo, friends and target groups for players; unlocking,
  * locking and controllers for admins. Every action goes through {@link DronesCore}, which checks everything again,
  * so a command can't do what the service wouldn't.
  */
@@ -24,18 +24,18 @@ public final class DroneCommand implements TabExecutor {
     public static final List<String> SUBCOMMANDS = List.of("help", "menu", "activate", "deactivate", "park", "move", "load",
             "unload", "info", "trust", "untrust", "trusted", "target", "mode", "shop", "buy", "upgrade", "repair",
             "unlock", "lock", "setlevel", "group", "list", "prune", "controller");
-    /** Subcommands for players' own drones (each needs ironroost.drone.use). */
+    /** Subcommands for players' own drones (each needs ironroost.arsenal.drone.use). */
     static final List<String> PLAYER_SUBS = List.of("menu", "activate", "deactivate", "park", "move", "load", "unload", "info",
             "trust", "untrust", "trusted", "target", "mode", "shop", "buy", "upgrade", "repair");
     /** The subcommands help and tab completion offer (to those who may use them); menus do the rest for players. */
     static final List<String> SHOWN = List.of("lock", "setlevel", "group", "list", "prune", "controller");
-    public static final String PERM_UNLOCK = "ironroost.drone.command.unlock";
-    public static final String PERM_SETLEVEL = "ironroost.drone.command.setlevel";
-    public static final String PERM_GROUP = "ironroost.drone.command.group";
-    public static final String PERM_LIST_OTHERS = "ironroost.drone.command.list.others";
-    public static final String PERM_PRUNE = "ironroost.drone.command.prune";
-    public static final String PERM_CONTROLLER = "ironroost.drone.command.controller";
-    public static final String PERM_ADMIN = "ironroost.admin";
+    public static final String PERM_UNLOCK = "ironroost.arsenal.drone.command.unlock";
+    public static final String PERM_SETLEVEL = "ironroost.arsenal.drone.command.setlevel";
+    public static final String PERM_GROUP = "ironroost.arsenal.drone.command.group";
+    public static final String PERM_LIST_OTHERS = "ironroost.arsenal.drone.command.list.others";
+    public static final String PERM_PRUNE = "ironroost.arsenal.drone.command.prune";
+    public static final String PERM_CONTROLLER = "ironroost.arsenal.drone.command.controller";
+    public static final String PERM_ADMIN = "ironroost.arsenal.admin";
 
     private final DronesCore drones;
 
@@ -154,7 +154,7 @@ public final class DroneCommand implements TabExecutor {
         return drones.setTarget(p, rest.length > 2 ? rest[2] : null, c, v.equals("on"));
     }
 
-    /** /ir drone mode [type] &lt;alert|guard|hold&gt;. */
+    /** /ars drone mode [type] &lt;alert|guard|hold&gt;. */
     private DronesCore.Answer mode(Player p, String[] rest) {
         if (rest.length < 1 || rest.length > 2) {
             return null;
@@ -189,7 +189,7 @@ public final class DroneCommand implements TabExecutor {
         lines(p, s);
     }
 
-    /** One line per drone of a player (their own /ir drone info, or an admin's /ir drone list). */
+    /** One line per drone of a player (their own /ars drone info, or an admin's /ars drone list). */
     private void lines(CommandSender to, PlayerDrones s) {
         lang().send(to, "drone.info-group", "group", s.group());
         for (Drone d : s.drones()) {
@@ -204,7 +204,7 @@ public final class DroneCommand implements TabExecutor {
         }
     }
 
-    /** /ir drone list [player]: a player's drones (others' only with the permission, and only while they are here). */
+    /** /ars drone list [player]: a player's drones (others' only with the permission, and only while they are here). */
     private void list(CommandSender sender, String[] rest, String label) {
         Player target = rest.length > 0 ? drones.platform().player(rest[0]) : sender instanceof Player p ? p : null;
         if (rest.length == 0 && target == null) {
@@ -242,7 +242,7 @@ public final class DroneCommand implements TabExecutor {
     }
 
     /**
-     * /ir drone unlock|lock &lt;player&gt; &lt;type&gt;, setlevel &lt;player&gt; &lt;type&gt; &lt;level&gt;, group &lt;player&gt; &lt;group&gt;: for players
+     * /ars drone unlock|lock &lt;player&gt; &lt;type&gt;, setlevel &lt;player&gt; &lt;type&gt; &lt;level&gt;, group &lt;player&gt; &lt;group&gt;: for players
      * online here or offline (written to the database; refused for a player online on another server).
      */
     private void admin(CommandSender sender, String sub, String[] rest, String label) {

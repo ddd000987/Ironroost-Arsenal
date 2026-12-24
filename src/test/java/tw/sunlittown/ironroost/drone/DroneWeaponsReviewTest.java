@@ -51,7 +51,7 @@ class DroneWeaponsReviewTest {
     @Test
     void aShellThatFliesIntoAnUnloadedChunkEndsWithoutLoadingIt() {
         DroneWorld w = new DroneWorld(dir);
-        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.drone.ammo.infinite.mortar");
+        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.arsenal.drone.ammo.infinite.mortar");
         w.unlock(p, "mortar");
         w.summon(p, "mortar");
         w.zombie(17, 64, 0);

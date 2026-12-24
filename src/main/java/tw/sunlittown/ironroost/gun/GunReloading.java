@@ -18,7 +18,7 @@ import java.util.List;
 /**
  * Reloading, switching ammo and working the gun's action (plan 4, G03), rewritten from WeaponMechanics'
  * {@code ReloadHandler}, {@code AmmoConfig}, {@code ItemAmmo}, {@code MoneyAmmo} and {@code FirearmAction} (MIT, see
- * NOTICE) onto Ironroost's shared ammo kinds.
+ * NOTICE) onto Ironroost-Arsenal's shared ammo kinds.
  *
  * <p>How rounds move, so that a magazine can only lose them, never gain them (plan 4.3, 6.5):
  * <ul>
@@ -524,7 +524,7 @@ public final class GunReloading {
         return core.turrets().ammo().name(kind, core.lang());
     }
 
-    /** The gun types loaded with money, while the server has no economy plugin to pay with (for /ir status). */
+    /** The gun types loaded with money, while the server has no economy plugin to pay with (for /ars status). */
     public List<String> moneyGunsWithoutEconomy() {
         List<String> out = new ArrayList<>();
         if (!pouch.economy()) {

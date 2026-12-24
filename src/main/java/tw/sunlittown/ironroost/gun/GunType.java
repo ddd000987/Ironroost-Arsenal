@@ -30,7 +30,7 @@ public record GunType(String id, String file, String displayName, GunItemSpec it
         return type.cast(parts.get(type));
     }
 
-    /** The permission to use this gun type (besides {@code ironroost.gun.type.all}). */
+    /** The permission to use this gun type (besides {@code ironroost.arsenal.gun.type.all}). */
     public String permission() {
         return GunsCore.PERM_TYPE + id;
     }

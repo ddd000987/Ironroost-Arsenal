@@ -28,7 +28,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** The one shop: its four tabs, the turret page's purchases, and {@code /ir shop}. */
+/** The one shop: its four tabs, the turret page's purchases, and {@code /ars shop}. */
 class ShopTest {
 
     static final List<String> PAGES = List.of("gun-shop", "turret-shop", "drone-shop", "ammo-shop");
@@ -60,7 +60,7 @@ class ShopTest {
     }
 
     void run(String line) {
-        cmd.onCommand(ann.player, command, "ir", line.split(" "));
+        cmd.onCommand(ann.player, command, "ars", line.split(" "));
     }
 
     MenuView open() {
@@ -130,18 +130,18 @@ class ShopTest {
 
     @Test
     void thePermissionFollowsTheGunShopsRule() {
-        ann.denied.add("ironroost.turret.shop.burst");
+        ann.denied.add("ironroost.arsenal.turret.shop.burst");
         assertEquals("no-permission", buy("burst").key(), "denying a type wins over shop.all");
         assertNothingSold();
         ann.denied.clear();
-        ann.permissions.remove("ironroost.turret.shop.all");
+        ann.permissions.remove("ironroost.arsenal.turret.shop.all");
         assertEquals("no-permission", buy("burst").key());
         assertNothingSold();
         run("shop turrets");
         assertEquals("Nothing for sale", icon(10).name());
         click(10);
         assertNothingSold();
-        ann.permissions.add("ironroost.turret.shop.burst");
+        ann.permissions.add("ironroost.arsenal.turret.shop.burst");
         assertTrue(buy("burst").ok(), "the type's own permission is enough");
     }
 
@@ -259,17 +259,17 @@ class ShopTest {
         assertTrue(balance() < 1000, "paid");
         assertFalse(platform.receivedTotals(ann).isEmpty(), "and got the ammo");
         double after = balance();
-        ann.denied.add("ironroost.gun.shop");
+        ann.denied.add("ironroost.arsenal.gun.shop");
         assertEquals("no-permission", core.guns().shop().buyAmmo(ann.player, "rifle-round").key(),
-                "buying ammo still needs ironroost.gun.shop");
+                "buying ammo still needs ironroost.arsenal.gun.shop");
         assertEquals(after, balance(), 1e-9);
     }
 
-    // ------------------------------------------------------------------ the home page and /ir shop
+    // ------------------------------------------------------------------ the home page and /ars shop
 
     @Test
     void theHomePageHasOneWayIntoEachThing() {
-        cmd.onCommand(ann.player, command, "ir", new String[0]);
+        cmd.onCommand(ann.player, command, "ars", new String[0]);
         assertEquals("home", open().page());
         for (int slot = 0; slot < 27; slot++) {
             boolean used = slot == 10 || slot == 12 || slot == 14 || slot == 16;
@@ -291,13 +291,13 @@ class ShopTest {
                 {"gun shop", "gun-shop"}, {"drone shop", "drone-shop"}}) {
             platform.openMenus.remove(ann.player);
             run(c[0]);
-            assertEquals(c[1], open().page(), "/ir " + c[0]);
+            assertEquals(c[1], open().page(), "/ars " + c[0]);
         }
         assertEquals(List.of("guns", "turrets", "drones", "ammo"),
-                cmd.onTabComplete(ann.player, command, "ir", new String[] {"shop", ""}));
-        assertEquals(List.of("turrets"), cmd.onTabComplete(ann.player, command, "ir", new String[] {"shop", "t"}));
+                cmd.onTabComplete(ann.player, command, "ars", new String[] {"shop", ""}));
+        assertEquals(List.of("turrets"), cmd.onTabComplete(ann.player, command, "ars", new String[] {"shop", "t"}));
         ConsoleCommandSender console = mock(ConsoleCommandSender.class);
-        cmd.onCommand(console, command, "ir", new String[] {"shop"});
+        cmd.onCommand(console, command, "ars", new String[] {"shop"});
         var said = org.mockito.ArgumentCaptor.forClass(net.kyori.adventure.text.Component.class);
         verify(console).sendMessage(said.capture());
         assertTrue(tw.sunlittown.turrets.config.Lang.plain(said.getValue()).contains("Only players"));

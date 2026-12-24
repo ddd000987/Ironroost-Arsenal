@@ -10,7 +10,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Ironroost's public API (plan 7.3). Get it with {@link #get()} once Ironroost is enabled (add it to {@code depend} or
+ * Ironroost-Arsenal's public API (plan 7.3). Get it with {@link #get()} once Ironroost-Arsenal is enabled (add it to {@code depend} or
  * {@code softdepend} in your plugin.yml). Every method is for the server's main thread.
  *
  * <p>It has its own version, {@link #VERSION}: a new minor version only adds things, so code written for 1.0 keeps
@@ -23,7 +23,7 @@ public interface IronroostApi {
     /** The API version, MAJOR.MINOR. 1.1 added the guns: {@link #gun}, {@link #heldGun}, {@link #gunTypes} and the gun events. */
     String VERSION = "1.1";
 
-    /** The API, or empty when Ironroost isn't enabled. */
+    /** The API, or empty when Ironroost-Arsenal isn't enabled. */
     static Optional<IronroostApi> get() {
         try {
             var reg = Bukkit.getServicesManager().getRegistration(IronroostApi.class);
@@ -33,7 +33,7 @@ public interface IronroostApi {
         }
     }
 
-    /** {@link #VERSION} of the Ironroost that is running. */
+    /** {@link #VERSION} of the Ironroost-Arsenal that is running. */
     String version();
 
     /** This server's id ({@code standalone} with SQLite). */
@@ -62,11 +62,11 @@ public interface IronroostApi {
     /**
      * Adds a drone weapon behavior: any weapon file in weapons/ with {@code behavior: <id>}, and the drone files using
      * that weapon, then fire with it. An id can be registered once per server start. The weapon never pays, wears or
-     * destroys anything itself: it calls {@code shot.fired()} for each action that really happened, and Ironroost pays
-     * for exactly those. The weapon aims at enemies picked by Ironroost's target rules. Register in your onEnable; Ironroost reads its files again once every plugin is enabled, and
-     * /ir reload reads them again later.
+     * destroys anything itself: it calls {@code shot.fired()} for each action that really happened, and Ironroost-Arsenal pays
+     * for exactly those. The weapon aims at enemies picked by Ironroost-Arsenal's target rules. Register in your onEnable; Ironroost-Arsenal reads its files again once every plugin is enabled, and
+     * /ars reload reads them again later.
      *
-     * @return false if the id is already used by Ironroost's own weapons or another plugin's
+     * @return false if the id is already used by Ironroost-Arsenal's own weapons or another plugin's
      */
     boolean registerDroneWeapon(String id, CustomDroneWeapon weapon);
 
@@ -80,7 +80,7 @@ public interface IronroostApi {
     Optional<GunView> gun(ItemStack item);
 
     /**
-     * The gun in an online player's main hand as Ironroost has it now, with rounds fired since its item was last
+     * The gun in an online player's main hand as Ironroost-Arsenal has it now, with rounds fired since its item was last
      * written and whether it is being reloaded (API 1.1). Empty when they hold no gun.
      */
     Optional<GunView> heldGun(Player player);

@@ -18,11 +18,11 @@ import java.util.UUID;
  * Bullet paths on a real server, with the server's own ray trace (blocks with their real shapes, passable blocks and
  * fluids ignored; living entities by their hit boxes grown by the bullet's size). Spectators, marker and invisible
  * armour stands (other plugins' holograms) and dead entities are passed through, as WeaponMechanics'
- * {@code Ignore_Armor_Stand} defaults do; Ironroost's own drone bodies are hit (G07: guns can shoot drones down).
+ * {@code Ignore_Armor_Stand} defaults do; Ironroost-Arsenal's own drone bodies are hit (G07: guns can shoot drones down).
  */
 final class BulletTracer implements BulletWorld {
 
-    /** Entities hit although {@link #hittable} would pass through them: Ironroost's own drone bodies (G07). */
+    /** Entities hit although {@link #hittable} would pass through them: Ironroost-Arsenal's own drone bodies (G07). */
     private java.util.function.Predicate<Entity> alsoHit = e -> false;
 
     void alsoHit(java.util.function.Predicate<Entity> alsoHit) {

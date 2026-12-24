@@ -122,7 +122,7 @@ public record RulesConfig(
         }
     }
 
-    /** The protection plugins Ironroost knows (lower case). */
+    /** The protection plugins Ironroost-Arsenal knows (lower case). */
     public static final Set<String> KNOWN_PROTECTION = Set.of("worldguard", "towny", "lands", "griefprevention");
 
     public static RulesConfig read(YamlConfiguration c, List<String> problems) {

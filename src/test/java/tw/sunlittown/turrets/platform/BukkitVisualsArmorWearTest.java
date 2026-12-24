@@ -23,7 +23,7 @@ class BukkitVisualsArmorWearTest {
     void armourWearsAndAnElytraDoesNot() {
         JavaPlugin plugin = mock(JavaPlugin.class);
         when(plugin.namespace()).thenReturn("ironroost");
-        when(plugin.getName()).thenReturn("Ironroost");
+        when(plugin.getName()).thenReturn("Ironroost-Arsenal");
         ItemStack helmet = item(Material.IRON_HELMET);
         ItemStack elytra = item(Material.ELYTRA);
         EntityEquipment equipment = mock(EntityEquipment.class);

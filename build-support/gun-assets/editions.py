@@ -1,4 +1,4 @@
-"""Author Ironroost's two asset sets. Python 3.11+, Pillow, numpy and ffmpeg (libvorbis).
+"""Author Ironroost-Arsenal's two asset sets. Python 3.11+, Pillow, numpy and ffmpeg (libvorbis).
 Run from any folder. Does not rewrite the protected player head definition.
 All geometry, pixel art and waveforms are constructed here without input media.
 """
@@ -20,7 +20,7 @@ ACCENTS = dict(zip(GUNS + TOOLS, "3dfaff ff764b 77ff94 35d7ff f76aff ffbc42 4aff
 ACCENTS.update(zip(AMMO, "3dfaff 35adff f76aff ffba3d ff6339 ff547d 62ffbb c175ff 45ffd0 ffd23d".split()))
 ACCENTS.update(zip(TOWERS + DRONES, "ffb33b ff7044 ff414e 4cffaf 52a4ff ff7044 00f6fb 4cffaf ffad32 e678ff 5c99ff".split()))
 DARK, RUBBER, STEEL, EDGE, BODY, PLATE, TRIM, LIGHT, SIGNAL, WHITE, RED, BRASS, SCREEN, GLOW, VENT, BOLT = range(16)
-CREDIT = "Original Ironroost artwork / see CREDITS.md"
+CREDIT = "Original Ironroost-Arsenal artwork / see CREDITS.md"
 
 
 def write(path, obj):
@@ -824,9 +824,9 @@ def register():
     assets=sorted(p.relative_to(root).as_posix() for p in (root/"assets").rglob("*") if p.is_file())+["pack.png"]
     (root/"index.txt").write_bytes(("\n".join(sorted(assets+["CREDITS.md"]))+"\n").encode())
     title="Prism Array (laser)" if laser else "Field Operations (modern)"
-    text=f"""# Ironroost / {title}
+    text=f"""# Ironroost-Arsenal / {title}
 
-New artwork and audio created exclusively for Ironroost. All rights reserved to the project owner.
+New artwork and audio created exclusively for Ironroost-Arsenal. All rights reserved to the project owner.
 No stock media, sampled recordings, extracted game files or third-party art were used.
 The existing plugin code retains its own GPL-3.0 notice. This inventory does not change existing rights.
 
@@ -856,7 +856,7 @@ None added.
         elif "/items/" in path:
             origin="editions.py / model bindings"
             if path.endswith("/player_head.json"):
-                origin="Ironroost routing metadata (modern retained, laser generated)"
+                origin="Ironroost-Arsenal routing metadata (modern retained, laser generated)"
         text+="| `"+path+"` | "+origin+" |\n"
     (root/"CREDITS.md").write_bytes(text.encode())
 

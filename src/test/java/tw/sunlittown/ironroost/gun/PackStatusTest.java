@@ -33,7 +33,7 @@ class PackStatusTest {
 
     private final List<IronroostCore> started = new ArrayList<>();
 
-    static final String URL = "https://files.example.com/Ironroost-pack.zip";
+    static final String URL = "https://files.example.com/Ironroost-Arsenal-pack.zip";
 
     @AfterEach
     void stopCores() {

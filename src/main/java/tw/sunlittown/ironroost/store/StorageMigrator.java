@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Copies all of Ironroost's data from one database to another (for {@code /ir migrate-storage}, when a single
+ * Copies all of Ironroost-Arsenal's data from one database to another (for {@code /ars migrate-storage}, when a single
  * server with SQLite grows into several servers sharing MySQL/MariaDB). The source is only read, never changed or
  * deleted. The target must be empty, apart from the ammo rates a server started on it has recorded, which are
  * replaced by the source's (the copied rounds were counted at those). A turret's server becomes {@code serverId}
@@ -68,7 +68,7 @@ public final class StorageMigrator {
         String lock = to.dialect() == Dialect.MYSQL ? " FOR UPDATE" : "";
         for (String table : Schema.TABLES) {
             if (!table.equals("ammo_rates") && count(target, to, table, lock) > 0) {
-                throw new SQLException("the target database (" + to.description() + ") already has Ironroost data (table "
+                throw new SQLException("the target database (" + to.description() + ") already has Ironroost-Arsenal data (table "
                         + to.table(table) + "). Moving data only goes into an empty database, so nothing is overwritten");
             }
         }

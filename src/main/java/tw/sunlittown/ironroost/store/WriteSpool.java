@@ -173,7 +173,7 @@ public final class WriteSpool {
             // Starting without these changes would bring back rounds already handed out as items (or lose items put
             // in), so the server owner decides: the file stays where it is and nothing starts until it is moved away.
             throw new StorageException("data/" + FILE + " (changes kept when the database couldn't be reached at the last"
-                    + " stop) can't be read: " + e.getMessage() + ". Ironroost did not start, so the turrets aren't loaded"
+                    + " stop) can't be read: " + e.getMessage() + ". Ironroost-Arsenal did not start, so the turrets aren't loaded"
                     + " without those changes (ammo taken out or put in just before that stop would be undone). To start"
                     + " without them, move the file out of the data folder (keep it for a later look) and start again.", e);
         }

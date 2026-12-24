@@ -3,17 +3,17 @@
 # starting with a letter or digit). weapons/, turrets/ and drones/ name kinds by these codes in ammo.items.
 #   material      item material
 #   rounds        rounds one item is worth (1 to 1000000)
-#   custom        true = only the special item from /ir turret giveammo counts, recognised by a mark stored on it
+#   custom        true = only the special item from /ars turret giveammo counts, recognised by a mark stored on it
 #                 (never by its name), not ordinary items of that material. false = any ordinary item of that
 #                 material (renamed items, items with lore and other plugins' special items never count)
 #   display-name  the special item's name (MiniMessage), the same for every player. Unset = ammo-items.<code>.name
 #   lore          its description. Unset = ammo-items.<code>.lore in the language files
 #   item-model    its model (for resource packs); empty = the item's own look
 #   glow          make it glow
-#   shop          sold on the ammo tab of the shop (/ir shop ammo): amount = items one purchase gives, cost = its price,
+#   shop          sold on the ammo tab of the shop (/ars shop ammo): amount = items one purchase gives, cost = its price,
 #                 written like drone prices (money needs Vault and an economy plugin; items: {IRON_INGOT: 4} works
 #                 without). No shop: = not sold. Example:  shop: {amount: 32, cost: {money: 10}}
-#                 Updating Ironroost adds a bundled kind's shop: once if your kind has none; delete it again to stop
+#                 Updating Ironroost-Arsenal adds a bundled kind's shop: once if your kind has none; delete it again to stop
 #                 selling that kind (it isn't added back), or set shop.enabled: false.
 # An ordinary item can be only one kind (two kinds with the same material need custom: true on one of them).
 # A reload refuses to change the material, custom or rounds of a kind that already exists: the rounds already in
@@ -99,7 +99,7 @@ items:
         money: 13
 
 # The infinite ammo box: one marked item that stands for endless ammo of every kind. Give it with
-# /ir turret giveammo <player> infinite-box.
+# /ars turret giveammo <player> infinite-box.
 #   In the ammo bay of a turret or drone: that unit never runs out while the box is inside (one box a unit). It comes
 #   back or drops by the same rules as ordinary ammo, but a destroyed drone always keeps it.
 #   Carried by a player (main inventory or off hand): their guns reload without using ammo items. "Put all in"
@@ -124,7 +124,7 @@ ammo-bags:
     heavy-shell: 0
     rocket: 40
     energy-cell: 4
-  # The bags. The code is what /ir give <player> ammo takes. Add more of them here with a code of their own; one without
+  # The bags. The code is what /ars give <player> ammo takes. Add more of them here with a code of their own; one without
   # a display-name is called ammo-items.<code>.name in the language files
   #   capacity  room in the bag
   #   material  the bundle it is: BUNDLE or a coloured one such as GREEN_BUNDLE. Use another one for each bag

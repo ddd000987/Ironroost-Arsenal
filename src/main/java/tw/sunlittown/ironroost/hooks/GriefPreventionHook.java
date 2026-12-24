@@ -14,7 +14,7 @@ import java.util.logging.Logger;
 
 /**
  * GriefPrevention, without linking against it: every call goes through reflection on its public classes, so
- * Ironroost loads and runs the same whether it is installed or not. A claim that GriefPrevention keeps free of PvP
+ * Ironroost-Arsenal loads and runs the same whether it is installed or not. A claim that GriefPrevention keeps free of PvP
  * spares players, and an animal in a claim is only hurt by units of players with container trust there (as
  * GriefPrevention itself protects claimed animals). If a call fails, the answers are unknown for a minute, then it
  * tries again.

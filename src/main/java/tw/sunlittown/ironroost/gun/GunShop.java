@@ -26,9 +26,9 @@ import java.util.Map;
  */
 public final class GunShop {
 
-    public static final String PERM_SHOP = "ironroost.gun.shop";
-    public static final String PERM_SHOP_TYPE = "ironroost.gun.shop.";
-    public static final String PERM_SHOP_ALL = "ironroost.gun.shop.all";
+    public static final String PERM_SHOP = "ironroost.arsenal.gun.shop";
+    public static final String PERM_SHOP_TYPE = "ironroost.arsenal.gun.shop.";
+    public static final String PERM_SHOP_ALL = "ironroost.arsenal.gun.shop.all";
     /** The most items one purchase may give. */
     public static final int MAX_AMOUNT = 64;
 

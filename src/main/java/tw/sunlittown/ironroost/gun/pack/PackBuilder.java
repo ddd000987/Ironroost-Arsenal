@@ -30,7 +30,7 @@ import java.util.zip.ZipOutputStream;
 import tw.sunlittown.ironroost.gun.ModelMode;
 
 /**
- * Builds the zip of one {@link PackStyle} (plan 6.6), {@code Ironroost-pack-<style>.zip}: the built-in files packed in
+ * Builds the zip of one {@link PackStyle} (plan 6.6), {@code Ironroost-Arsenal-pack-<style>.zip}: the built-in files packed in
  * the plugin jar (for the modern style under {@code resourcepack/}), then the server owner's files (a style folder, the
  * {@code overrides/} folder: a file with the same path replaces the built-in one, others are added), then the generated {@code pack.mcmeta} and item definitions unless an override
  * already has them. Entries are sorted and carry a fixed time, so the same files always give the same zip and the
@@ -54,7 +54,7 @@ public final class PackBuilder {
 
     /** The file a style's pack is written to. */
     public static String zipName(String style) {
-        return "Ironroost-pack-" + style + ".zip";
+        return "Ironroost-Arsenal-pack-" + style + ".zip";
     }
 
     /** The result of {@link #build}: the zip's content and what went into it. */
@@ -262,7 +262,7 @@ public final class PackBuilder {
                 used.add(m);
             } else if (!reported.contains(m.modelFile()) && warned.add(m.model())) {
                 warnings.add("Gun model '" + m.model() + "' has no file " + m.modelFile() + " in the resource pack (add one in "
-                        + "plugins/Ironroost/resourcepack/" + style.overrides() + "/); guns using it look like their plain item");
+                        + "plugins/Ironroost-Arsenal/resourcepack/" + style.overrides() + "/); guns using it look like their plain item");
             }
         }
         // Each gun type has its own base item (G05, so players without the pack can tell them apart); in

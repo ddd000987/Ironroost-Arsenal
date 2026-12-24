@@ -83,7 +83,7 @@ class LockTest {
         creative.gameMode = GameMode.CREATIVE;
         Mocks.TestPlayer spectator = stranger("Spectator", 6);
         spectator.gameMode = GameMode.SPECTATOR;
-        Mocks.TestPlayer immune = stranger("Immune", 6).with("ironroost.bypass");
+        Mocks.TestPlayer immune = stranger("Immune", 6).with("ironroost.arsenal.bypass");
         owner.at(2, 64, 0);
         Cow cow = Mocks.mob(Cow.class, EntityType.COW, 3, 64, 0, 10); // animals are off
         Zombie far = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 13, 64, 0, 20); // range 12

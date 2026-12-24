@@ -1,9 +1,9 @@
-# Sniper rifle (Ironroost, bundled). Numbers from WeaponMechanics' AX-50 (MIT, see NOTICE). The name and the line of
+# Sniper rifle (Ironroost-Arsenal, bundled). Numbers from WeaponMechanics' AX-50 (MIT, see NOTICE). The name and the line of
 # description come from the language file (gun-types.sniper); set display-name and item.lore here to use your own.
 config-version: 3
 item:
   material: diamond_hoe   # what players without the resource pack see (each gun its own, so they can be told apart)
-  model: sniper       # model id in Ironroost's resource pack; "" = no model
+  model: sniper       # model id in Ironroost-Arsenal's resource pack; "" = no model
 shoot:
   trigger: right-click
   deny-when: [swimming]
@@ -65,13 +65,13 @@ effects:
     sounds: ["block.piston.contract 0.5 1.4"]
   action-close:
     sounds: ["block.piston.extend 0.5 1.4"]
-# Wear: each shot uses one point; at 0 the gun can't fire until it is repaired (/ir gun repair, or the repair button of
+# Wear: each shot uses one point; at 0 the gun can't fire until it is repaired (/ars gun repair, or the repair button of
 # the gun shop; prices in config.yml guns.repair). 0 = it never wears out
 durability: 500
-# The gun shop (/ir gun shop): what one purchase gives and costs. Prices are written like drone and turret prices:
+# The gun shop (/ars gun shop): what one purchase gives and costs. Prices are written like drone and turret prices:
 # money (needs Vault and an economy plugin; without them a price with money can't be paid) and/or items, for example
 #   items: {IRON_INGOT: 8, "ammo:rifle-round": 30}
-# Set enabled: false to not sell it. Once cost: is in this file, Ironroost never adds anything to it.
+# Set enabled: false to not sell it. Once cost: is in this file, Ironroost-Arsenal never adds anything to it.
 shop:
   enabled: true
   amount: 1           # guns per purchase (each one is its own gun with a full magazine)

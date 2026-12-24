@@ -205,7 +205,7 @@ public final class GunScoping {
         h.shown(0, false, false);
     }
 
-    /** The guns whose zoom levels this zoom method can't reach (for /ir status), with what they really get. */
+    /** The guns whose zoom levels this zoom method can't reach (for /ars status), with what they really get. */
     public List<String> cappedGuns() {
         List<String> out = new ArrayList<>();
         for (GunType t : core.registry().types()) {

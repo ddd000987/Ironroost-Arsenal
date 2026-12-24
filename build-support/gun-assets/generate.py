@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Generates Ironroost's original gun models and textures for the resource pack.
+"""Generates Ironroost-Arsenal's original gun models and textures for the resource pack.
 
-Everything this script writes is original work made for Ironroost (GPL-3.0, see resourcepack/CREDITS.md):
+Everything this script writes is original work made for Ironroost-Arsenal (GPL-3.0, see resourcepack/CREDITS.md):
 simple cuboid models and 16x16 textures drawn from a small colour palette with a fixed pseudo-random shade,
 so running it again gives byte-identical files. No outside images, models or textures are read.
 
@@ -344,7 +344,7 @@ def display(name):
 def model(name):
     tex = "ironroost:item/gun/" + name
     return {
-        "credit": "Original model made for Ironroost (GPL-3.0), see CREDITS.md",
+        "credit": "Original model made for Ironroost-Arsenal (GPL-3.0), see CREDITS.md",
         "textures": {"0": tex, "particle": tex},
         "elements": SHAPES[name],
         "display": display(name),
@@ -389,7 +389,7 @@ def state_model(name, state):
     first, third = state_poses(name, state)
     poses = {**display(name), **both_hands("firstperson", first), **both_hands("thirdperson", third)}
     return {
-        "credit": "Original model made for Ironroost (GPL-3.0), see CREDITS.md",
+        "credit": "Original model made for Ironroost-Arsenal (GPL-3.0), see CREDITS.md",
         "parent": "ironroost:item/gun/" + name,
         "display": poses,
     }

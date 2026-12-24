@@ -140,7 +140,7 @@ public final class ProtectionHooks implements Friends.Relations {
         return settings;
     }
 
-    /** The required plugins that aren't installed (lower case, sorted), for /ir status. */
+    /** The required plugins that aren't installed (lower case, sorted), for /ars status. */
     public List<String> missingRequired() {
         List<String> missing = new ArrayList<>();
         for (String r : settings.required()) {

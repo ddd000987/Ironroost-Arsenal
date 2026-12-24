@@ -41,7 +41,7 @@ public final class DroneMenus {
     public static final String AMMO = "drone-ammo";
     public static final String SHOP = "drone-shop";
     public static final String FRIENDS = "drone-friends";
-    /** The first page of /ir with no subcommand: turrets, drones and the shop. */
+    /** The first page of /ars with no subcommand: turrets, drones and the shop. */
     public static final String HOME = Menus.HOME;
     /** Online players to add as friends. */
     public static final String FRIENDS_ADD = "drone-friends-add";
@@ -125,13 +125,13 @@ public final class DroneMenus {
 
     // ------------------------------------------------------------------ opening
 
-    /** /ir with no subcommand: the first page. */
+    /** /ars with no subcommand: the first page. */
     public void openHome(Player p) {
         register();
         menus().open(p, null, HOME, 0, null);
     }
 
-    /** /ir drone menu: the player's drones. */
+    /** /ars drone menu: the player's drones. */
     public void openMain(Player p) {
         register();
         menus().open(p, null, LIST, 0, null);
@@ -143,7 +143,7 @@ public final class DroneMenus {
     }
 
     /**
-     * /drone and /ir drone without arguments: the page of the drone in use: the one that is out, else the one used
+     * /drone and /ars drone without arguments: the page of the drone in use: the one that is out, else the one used
      * last if it is still the player's, else their first one; with none, the shop.
      */
     public void openInUse(Player p) {

@@ -1,9 +1,9 @@
-# Ironroost / Arcane Epoch (arcane)
+# Ironroost-Arsenal / Arcane Epoch (arcane)
 
-License: Original work made for Ironroost
+License: Original work made for Ironroost-Arsenal
 
 The artwork, models, bilingual text and synthesized audio were created for this edition.
-Item routing and display anchors follow the Ironroost laser edition. No external media.
+Item routing and display anchors follow the Ironroost-Arsenal laser edition. No external media.
 
 ## Third-party files
 
@@ -15,114 +15,114 @@ None.
 | --- | --- |
 | `CREDITS.md` | arcane.py / pack inventory |
 | `assets/ironroost/font/menu.json` | menus.py / original pixel art |
-| `assets/ironroost/items/drone/faf_missile.json` | arcane.py / Ironroost item binding |
-| `assets/ironroost/items/drone/healing.json` | arcane.py / Ironroost item binding |
-| `assets/ironroost/items/drone/laser.json` | arcane.py / Ironroost item binding |
-| `assets/ironroost/items/drone/machine_gun.json` | arcane.py / Ironroost item binding |
-| `assets/ironroost/items/drone/mortar.json` | arcane.py / Ironroost item binding |
-| `assets/ironroost/items/drone/shield_generator.json` | arcane.py / Ironroost item binding |
-| `assets/ironroost/items/gear/ammo/ammo-bag.json` | arcane.py / Ironroost item binding |
-| `assets/ironroost/items/gear/ammo/ammo-crate.json` | arcane.py / Ironroost item binding |
-| `assets/ironroost/items/gear/ammo/energy-cell.json` | arcane.py / Ironroost item binding |
-| `assets/ironroost/items/gear/ammo/heavy-shell.json` | arcane.py / Ironroost item binding |
-| `assets/ironroost/items/gear/ammo/infinite-box.json` | arcane.py / Ironroost item binding |
-| `assets/ironroost/items/gear/ammo/light-shell.json` | arcane.py / Ironroost item binding |
-| `assets/ironroost/items/gear/ammo/pistol-round.json` | arcane.py / Ironroost item binding |
-| `assets/ironroost/items/gear/ammo/rifle-round.json` | arcane.py / Ironroost item binding |
-| `assets/ironroost/items/gear/ammo/rocket.json` | arcane.py / Ironroost item binding |
-| `assets/ironroost/items/gear/ammo/shotgun-shell.json` | arcane.py / Ironroost item binding |
-| `assets/ironroost/items/gear/controller.json` | arcane.py / Ironroost item binding |
-| `assets/ironroost/items/gear/turret/healing.json` | arcane.py / Ironroost item binding |
-| `assets/ironroost/items/gear/turret/machine_gun.json` | arcane.py / Ironroost item binding |
-| `assets/ironroost/items/gear/turret/rapid.json` | arcane.py / Ironroost item binding |
-| `assets/ironroost/items/gear/turret/siege.json` | arcane.py / Ironroost item binding |
-| `assets/ironroost/items/gear/turret/slowness.json` | arcane.py / Ironroost item binding |
+| `assets/ironroost/items/drone/faf_missile.json` | arcane.py / Ironroost-Arsenal item binding |
+| `assets/ironroost/items/drone/healing.json` | arcane.py / Ironroost-Arsenal item binding |
+| `assets/ironroost/items/drone/laser.json` | arcane.py / Ironroost-Arsenal item binding |
+| `assets/ironroost/items/drone/machine_gun.json` | arcane.py / Ironroost-Arsenal item binding |
+| `assets/ironroost/items/drone/mortar.json` | arcane.py / Ironroost-Arsenal item binding |
+| `assets/ironroost/items/drone/shield_generator.json` | arcane.py / Ironroost-Arsenal item binding |
+| `assets/ironroost/items/gear/ammo/ammo-bag.json` | arcane.py / Ironroost-Arsenal item binding |
+| `assets/ironroost/items/gear/ammo/ammo-crate.json` | arcane.py / Ironroost-Arsenal item binding |
+| `assets/ironroost/items/gear/ammo/energy-cell.json` | arcane.py / Ironroost-Arsenal item binding |
+| `assets/ironroost/items/gear/ammo/heavy-shell.json` | arcane.py / Ironroost-Arsenal item binding |
+| `assets/ironroost/items/gear/ammo/infinite-box.json` | arcane.py / Ironroost-Arsenal item binding |
+| `assets/ironroost/items/gear/ammo/light-shell.json` | arcane.py / Ironroost-Arsenal item binding |
+| `assets/ironroost/items/gear/ammo/pistol-round.json` | arcane.py / Ironroost-Arsenal item binding |
+| `assets/ironroost/items/gear/ammo/rifle-round.json` | arcane.py / Ironroost-Arsenal item binding |
+| `assets/ironroost/items/gear/ammo/rocket.json` | arcane.py / Ironroost-Arsenal item binding |
+| `assets/ironroost/items/gear/ammo/shotgun-shell.json` | arcane.py / Ironroost-Arsenal item binding |
+| `assets/ironroost/items/gear/controller.json` | arcane.py / Ironroost-Arsenal item binding |
+| `assets/ironroost/items/gear/turret/healing.json` | arcane.py / Ironroost-Arsenal item binding |
+| `assets/ironroost/items/gear/turret/machine_gun.json` | arcane.py / Ironroost-Arsenal item binding |
+| `assets/ironroost/items/gear/turret/rapid.json` | arcane.py / Ironroost-Arsenal item binding |
+| `assets/ironroost/items/gear/turret/siege.json` | arcane.py / Ironroost-Arsenal item binding |
+| `assets/ironroost/items/gear/turret/slowness.json` | arcane.py / Ironroost-Arsenal item binding |
 | `assets/ironroost/lang/en_us.json` | arcane.py / original game text |
 | `assets/ironroost/lang/zh_tw.json` | arcane.py / original game text |
-| `assets/ironroost/models/item/drone/faf_missile.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/drone/healing.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/drone/laser.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/drone/machine_gun.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/drone/mortar.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/drone/shield_generator.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/airstrike.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/cluster-grenade.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/flashbang.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/grenade.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/lmg.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/lmg_aim.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/lmg_empty.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/lmg_raised.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/lmg_reload.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/lmg_sprint.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/marksman-rifle.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/marksman-rifle_aim.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/marksman-rifle_empty.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/marksman-rifle_raised.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/marksman-rifle_reload.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/marksman-rifle_sprint.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/pistol.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/pistol_aim.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/pistol_empty.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/pistol_raised.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/pistol_reload.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/pistol_sprint.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/revolver.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/revolver_aim.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/revolver_empty.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/revolver_raised.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/revolver_reload.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/revolver_sprint.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/rifle.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/rifle_aim.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/rifle_empty.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/rifle_raised.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/rifle_reload.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/rifle_sprint.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/rocket-launcher.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/rocket-launcher_aim.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/rocket-launcher_empty.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/rocket-launcher_raised.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/rocket-launcher_reload.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/rocket-launcher_sprint.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/shotgun.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/shotgun_aim.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/shotgun_empty.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/shotgun_raised.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/shotgun_reload.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/shotgun_sprint.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/smg.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/smg_aim.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/smg_empty.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/smg_raised.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/smg_reload.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/smg_sprint.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/sniper.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/sniper_aim.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/sniper_empty.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/sniper_raised.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/sniper_reload.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/sniper_sprint.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/gun/stim.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/turret/healing.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/turret/healing_base.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/turret/healing_shell.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/turret/machine_gun.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/turret/machine_gun_base.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/turret/machine_gun_rotor.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/turret/machine_gun_shell.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/turret/rapid.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/turret/rapid_base.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/turret/rapid_left.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/turret/rapid_right.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/turret/rapid_shell.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/turret/siege.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/turret/siege_base.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/turret/siege_shell.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/turret/slowness.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/turret/slowness_base.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/models/item/turret/slowness_shell.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost/sounds.json` | arcane.py / Ironroost sound events and Arcane mix |
+| `assets/ironroost/models/item/drone/faf_missile.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/drone/healing.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/drone/laser.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/drone/machine_gun.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/drone/mortar.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/drone/shield_generator.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/airstrike.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/cluster-grenade.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/flashbang.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/grenade.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/lmg.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/lmg_aim.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/lmg_empty.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/lmg_raised.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/lmg_reload.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/lmg_sprint.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/marksman-rifle.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/marksman-rifle_aim.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/marksman-rifle_empty.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/marksman-rifle_raised.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/marksman-rifle_reload.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/marksman-rifle_sprint.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/pistol.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/pistol_aim.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/pistol_empty.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/pistol_raised.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/pistol_reload.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/pistol_sprint.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/revolver.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/revolver_aim.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/revolver_empty.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/revolver_raised.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/revolver_reload.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/revolver_sprint.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/rifle.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/rifle_aim.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/rifle_empty.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/rifle_raised.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/rifle_reload.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/rifle_sprint.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/rocket-launcher.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/rocket-launcher_aim.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/rocket-launcher_empty.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/rocket-launcher_raised.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/rocket-launcher_reload.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/rocket-launcher_sprint.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/shotgun.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/shotgun_aim.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/shotgun_empty.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/shotgun_raised.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/shotgun_reload.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/shotgun_sprint.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/smg.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/smg_aim.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/smg_empty.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/smg_raised.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/smg_reload.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/smg_sprint.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/sniper.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/sniper_aim.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/sniper_empty.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/sniper_raised.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/sniper_reload.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/sniper_sprint.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/gun/stim.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/turret/healing.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/turret/healing_base.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/turret/healing_shell.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/turret/machine_gun.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/turret/machine_gun_base.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/turret/machine_gun_rotor.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/turret/machine_gun_shell.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/turret/rapid.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/turret/rapid_base.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/turret/rapid_left.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/turret/rapid_right.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/turret/rapid_shell.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/turret/siege.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/turret/siege_base.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/turret/siege_shell.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/turret/slowness.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/turret/slowness_base.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/models/item/turret/slowness_shell.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost/sounds.json` | arcane.py / Ironroost-Arsenal sound events and Arcane mix |
 | `assets/ironroost/sounds/beam.ogg` | arcane.py / synthesized mono Vorbis |
 | `assets/ironroost/sounds/dry.ogg` | arcane.py / synthesized mono Vorbis |
 | `assets/ironroost/sounds/jet.ogg` | arcane.py / synthesized mono Vorbis |
@@ -253,22 +253,22 @@ None.
 | `assets/ironroost/textures/item/turret/rapid.png` | arcane.py / original pixel art |
 | `assets/ironroost/textures/item/turret/siege.png` | arcane.py / original pixel art |
 | `assets/ironroost/textures/item/turret/slowness.png` | arcane.py / original pixel art |
-| `assets/ironroost_gear/models/item/ammo/ammo-bag.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost_gear/models/item/ammo/ammo-crate.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost_gear/models/item/ammo/energy-cell.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost_gear/models/item/ammo/heavy-shell.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost_gear/models/item/ammo/infinite-box.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost_gear/models/item/ammo/light-shell.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost_gear/models/item/ammo/pistol-round.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost_gear/models/item/ammo/rifle-round.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost_gear/models/item/ammo/rocket.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost_gear/models/item/ammo/shotgun-shell.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost_gear/models/item/controller.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost_gear/models/item/turret/healing.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost_gear/models/item/turret/machine_gun.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost_gear/models/item/turret/rapid.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost_gear/models/item/turret/siege.json` | arcane.py / original geometry with Ironroost display anchors |
-| `assets/ironroost_gear/models/item/turret/slowness.json` | arcane.py / original geometry with Ironroost display anchors |
+| `assets/ironroost_gear/models/item/ammo/ammo-bag.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost_gear/models/item/ammo/ammo-crate.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost_gear/models/item/ammo/energy-cell.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost_gear/models/item/ammo/heavy-shell.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost_gear/models/item/ammo/infinite-box.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost_gear/models/item/ammo/light-shell.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost_gear/models/item/ammo/pistol-round.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost_gear/models/item/ammo/rifle-round.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost_gear/models/item/ammo/rocket.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost_gear/models/item/ammo/shotgun-shell.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost_gear/models/item/controller.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost_gear/models/item/turret/healing.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost_gear/models/item/turret/machine_gun.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost_gear/models/item/turret/rapid.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost_gear/models/item/turret/siege.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
+| `assets/ironroost_gear/models/item/turret/slowness.json` | arcane.py / original geometry with Ironroost-Arsenal display anchors |
 | `assets/ironroost_gear/textures/item/ammo/ammo-bag.png` | arcane.py / original pixel art |
 | `assets/ironroost_gear/textures/item/ammo/ammo-crate.png` | arcane.py / original pixel art |
 | `assets/ironroost_gear/textures/item/ammo/energy-cell.png` | arcane.py / original pixel art |
@@ -285,11 +285,11 @@ None.
 | `assets/ironroost_gear/textures/item/turret/rapid.png` | arcane.py / original pixel art |
 | `assets/ironroost_gear/textures/item/turret/siege.png` | arcane.py / original pixel art |
 | `assets/ironroost_gear/textures/item/turret/slowness.png` | arcane.py / original pixel art |
-| `assets/minecraft/items/air.json` | Ironroost / unchanged item selector from resourcepack-laser |
-| `assets/minecraft/items/blue_ice.json` | Ironroost / unchanged item selector from resourcepack-laser |
-| `assets/minecraft/items/crossbow.json` | Ironroost / unchanged item selector from resourcepack-laser |
-| `assets/minecraft/items/dispenser.json` | Ironroost / unchanged item selector from resourcepack-laser |
-| `assets/minecraft/items/golden_apple.json` | Ironroost / unchanged item selector from resourcepack-laser |
-| `assets/minecraft/items/player_head.json` | Ironroost / unchanged item selector from resourcepack-laser |
+| `assets/minecraft/items/air.json` | Ironroost-Arsenal / unchanged item selector from resourcepack-laser |
+| `assets/minecraft/items/blue_ice.json` | Ironroost-Arsenal / unchanged item selector from resourcepack-laser |
+| `assets/minecraft/items/crossbow.json` | Ironroost-Arsenal / unchanged item selector from resourcepack-laser |
+| `assets/minecraft/items/dispenser.json` | Ironroost-Arsenal / unchanged item selector from resourcepack-laser |
+| `assets/minecraft/items/golden_apple.json` | Ironroost-Arsenal / unchanged item selector from resourcepack-laser |
+| `assets/minecraft/items/player_head.json` | Ironroost-Arsenal / unchanged item selector from resourcepack-laser |
 | `index.txt` | arcane.py / pack inventory |
 | `pack.png` | arcane.py / original pixel art |

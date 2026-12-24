@@ -130,7 +130,7 @@ def background(c, kind, rows):
     im = Image.new("RGBA", (w, h))
     d = ImageDraw.Draw(im)
     style = c["name"]
-    noise = random.Random("Ironroost menu " + style + kind)
+    noise = random.Random("Ironroost-Arsenal menu " + style + kind)
 
     def cut(x0, y0, x1, y1, k, fill):
         for y in range(y0, y1 + 1):

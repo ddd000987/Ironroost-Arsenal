@@ -110,11 +110,11 @@ class M09ReviewTest {
         // on a real server a permission no plugin declared is true for every operator
         DroneWorld w = new DroneWorld(dir);
         for (String type : w.drones().types().keySet()) {
-            assertEquals(Boolean.FALSE, w.platform.declaredPermissions.get("ironroost.drone.ammo.infinite." + type),
+            assertEquals(Boolean.FALSE, w.platform.declaredPermissions.get("ironroost.arsenal.drone.ammo.infinite." + type),
                     "infinite ammo for " + type + " is nobody's by default (machine_gun is in plugin.yml)");
         }
         w.edit("config.yml", "  permission-groups: []", "  permission-groups: [vip]");
-        assertEquals(Boolean.FALSE, w.platform.declaredPermissions.get("ironroost.drone.group.vip"),
+        assertEquals(Boolean.FALSE, w.platform.declaredPermissions.get("ironroost.arsenal.drone.group.vip"),
                 "a permission group is nobody's by default, operators included");
     }
 
@@ -125,8 +125,8 @@ class M09ReviewTest {
         PluginDescriptionFile other = new PluginDescriptionFile(new StringReader(
                 "name: Drones\nversion: 1\nmain: x.Y\ncommands:\n  drones:\n    aliases: [bd]\n"));
         PluginDescriptionFile self = new PluginDescriptionFile(new StringReader(
-                "name: Ironroost\nversion: 1\nmain: a.B\ncommands:\n  ironroost:\n    aliases: [ir]\n"));
-        var taken = CommandAliases.declaredByOthers(List.of(self, other), "Ironroost");
+                "name: Ironroost-Arsenal\nversion: 1\nmain: a.B\ncommands:\n  arsenal:\n    aliases: [ars]\n"));
+        var taken = CommandAliases.declaredByOthers(List.of(self, other), "Ironroost-Arsenal");
         org.bukkit.configuration.file.YamlConfiguration c = new org.bukkit.configuration.file.YamlConfiguration();
         c.loadFromString("command-aliases:\n  enabled: true\n");
         List<String> warnings = new ArrayList<>();

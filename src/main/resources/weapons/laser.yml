@@ -1,6 +1,6 @@
 # A weapon: what fires and how. drones/laser.yml uses it;
 # any unit file may override a value below for its own type.
-# To make a new weapon, copy this file, change the id, then /ir reload.
+# To make a new weapon, copy this file, change the id, then /ars reload.
 id: laser
 # How it fires: laser (an instant beam)
 behavior: laser

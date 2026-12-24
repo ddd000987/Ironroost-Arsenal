@@ -31,7 +31,7 @@ import static org.mockito.Mockito.when;
 /**
  * M09 (plan 7.3): another plugin built only on the public API. Its events reach it the way Bukkit would deliver them
  * (each @EventHandler method by its event type, in priority order, skipping cancelled events when it asks to), its
- * queries see the units, and its own drone weapon fires and is paid for by Ironroost.
+ * queries see the units, and its own drone weapon fires and is paid for by Ironroost-Arsenal.
  */
 class ExternalApiTest {
 
@@ -131,7 +131,7 @@ class ExternalApiTest {
     @Test
     void anAddonWeaponFiresAndIronroostPaysForIt() throws Exception {
         assertTrue(addon.enable());
-        assertFalse(addon.api.registerDroneWeapon("hitscan", new SparklerWeapon()), "Ironroost's own ids stay its own");
+        assertFalse(addon.api.registerDroneWeapon("hitscan", new SparklerWeapon()), "Ironroost-Arsenal's own ids stay its own");
         assertFalse(addon.api.registerDroneWeapon("sparkler", new SparklerWeapon()), "taken");
         Path data = platform.dataFolder;
         Files.writeString(data.resolve("weapons/sparkler.yml"), """

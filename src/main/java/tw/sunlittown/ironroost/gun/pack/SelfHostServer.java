@@ -11,14 +11,14 @@ import java.util.function.Supplier;
 
 /**
  * The small web server of {@code delivery: self-host} (plan 6.6), on the JDK's built-in {@code com.sun.net.httpserver}.
- * It listens only on the configured address and port and answers only {@code GET /Ironroost-pack.zip} with the
+ * It listens only on the configured address and port and answers only {@code GET /Ironroost-Arsenal-pack.zip} with the
  * current zip; any other path is 404 and any other method 405. It never connects anywhere itself.
  */
 public final class SelfHostServer {
 
     /** The one path served. */
     /** The address's path; it stays the same whichever style is sent. */
-    public static final String PATH = "/Ironroost-pack.zip";
+    public static final String PATH = "/Ironroost-Arsenal-pack.zip";
 
     /** How long one request may take, sending the zip included, before its connection is closed. */
     private static final Duration LIMIT = Duration.ofMinutes(5);
@@ -49,7 +49,7 @@ public final class SelfHostServer {
         // a virtual thread for every request, so a connection that stalls never keeps the others waiting; interrupting
         // one that takes too long closes its connection
         server.setExecutor(task -> {
-            Thread worker = Thread.ofVirtual().name("Ironroost resource pack").start(task);
+            Thread worker = Thread.ofVirtual().name("Ironroost-Arsenal resource pack").start(task);
             Thread.ofVirtual().start(() -> {
                 try {
                     if (!worker.join(limit)) {

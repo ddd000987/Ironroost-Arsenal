@@ -1,4 +1,4 @@
-"""Ironroost original mono effects. No samples, external presets or recorded audio."""
+"""Ironroost-Arsenal original mono effects. No samples, external presets or recorded audio."""
 from pathlib import Path
 import json
 import subprocess

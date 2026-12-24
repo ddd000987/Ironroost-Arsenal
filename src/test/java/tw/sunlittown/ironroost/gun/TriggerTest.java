@@ -153,7 +153,7 @@ class TriggerTest {
     @Test
     void withoutPermissionTheGunDoesNothingAndSaysSoOnceASecond() {
         w.hold(ann, "rifle", 0);
-        ann.denied.add("ironroost.gun.type.rifle");
+        ann.denied.add("ironroost.arsenal.gun.type.rifle");
         assertTrue(w.guns().input(ann.player, GunTrigger.Key.RIGHT_CLICK).handled());
         w.tick();
         w.guns().input(ann.player, GunTrigger.Key.RIGHT_CLICK);
@@ -163,10 +163,10 @@ class TriggerTest {
         w.guns().input(ann.player, GunTrigger.Key.RIGHT_CLICK);
         assertEquals(2, ann.messages.stream().filter(m -> m.contains("You may not use")).count());
         ann.denied.clear();
-        ann.permissions.remove("ironroost.gun.use");
+        ann.permissions.remove("ironroost.arsenal.gun.use");
         w.tick();
         w.guns().input(ann.player, GunTrigger.Key.RIGHT_CLICK);
-        assertTrue(actions().isEmpty(), "ironroost.gun.use is needed for every gun");
+        assertTrue(actions().isEmpty(), "ironroost.arsenal.gun.use is needed for every gun");
     }
 
     @Test

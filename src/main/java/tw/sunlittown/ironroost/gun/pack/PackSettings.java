@@ -8,7 +8,7 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * config.yml {@code guns.resource-pack} (plan 6.6): whether Ironroost builds its resource pack and how players get
+ * config.yml {@code guns.resource-pack} (plan 6.6): whether Ironroost-Arsenal builds its resource pack and how players get
  * it ({@code model-mode} is read by {@link tw.sunlittown.ironroost.gun.GunSettings}). Wrong values are reported and replaced by the default.
  */
 public record PackSettings(boolean enabled, Delivery delivery, String url, String bind, int port, String publicAddress,
@@ -64,7 +64,7 @@ public record PackSettings(boolean enabled, Delivery delivery, String url, Strin
     private static final Pattern MATERIAL = Pattern.compile("[a-z0-9_]+");
 
     /**
-     * The shipped defaults. {@code delivery} is {@code none}: Ironroost is a public plugin, and a stranger's server
+     * The shipped defaults. {@code delivery} is {@code none}: Ironroost-Arsenal is a public plugin, and a stranger's server
      * shouldn't open a web server on a new port just because the plugin was installed (plan 6.6, section 14). Self-hosting
      * is one line in config.yml.
      */
@@ -142,7 +142,7 @@ public record PackSettings(boolean enabled, Delivery delivery, String url, Strin
                 delay, format, section.getBoolean("assume-loaded", d.assumeLoaded()), sounds, theme);
     }
 
-    /** True for a base item id Ironroost can name a definition file after ({@code feather}, {@code iron_hoe} …). */
+    /** True for a base item id Ironroost-Arsenal can name a definition file after ({@code feather}, {@code iron_hoe} …). */
     public static boolean validMaterial(String material) {
         return material != null && MATERIAL.matcher(material).matches();
     }

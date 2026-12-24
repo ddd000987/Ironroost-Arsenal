@@ -121,7 +121,7 @@ class WriteQueueTest {
         assertEquals(1, q.size());
         assertEquals(1, q.heldBackCount());
         assertFalse(q.failing(), "the database works; one record is refused");
-        assertTrue(q.lastError().contains("Data too long"), "/ir status can say why");
+        assertTrue(q.lastError().contains("Data too long"), "/ars status can say why");
         assertEquals(1, warnings.size());
 
         q.add(new Op("d", "1"));

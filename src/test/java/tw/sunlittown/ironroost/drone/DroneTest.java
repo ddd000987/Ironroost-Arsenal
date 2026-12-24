@@ -114,7 +114,7 @@ class DroneTest {
     @Test
     void t05TheMachineGunFiresOnItsCooldownAndNeverCatchesUp() {
         DroneWorld w = new DroneWorld(dir);
-        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.drone.ammo.infinite.machine_gun");
+        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.arsenal.drone.ammo.infinite.machine_gun");
         w.unlock(p);
         ActiveDrone a = w.summon(p);
         Zombie z = w.zombie(6, 64, 0);
@@ -214,7 +214,7 @@ class DroneTest {
     void aDronePutAwayInTheMiddleOfAVolleyHitsNothingMore() throws Exception {
         DroneWorld w = new DroneWorld(dir);
         twoTargets(w);
-        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.drone.ammo.infinite.machine_gun");
+        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.arsenal.drone.ammo.infinite.machine_gun");
         w.unlock(p);
         w.summon(p);
         w.zombie(6, 64, 0);
@@ -245,7 +245,7 @@ class DroneTest {
     @Test
     void infiniteAmmoUsesNothingButStillWears() {
         DroneWorld w = new DroneWorld(dir);
-        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.drone.ammo.infinite.machine_gun");
+        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.arsenal.drone.ammo.infinite.machine_gun");
         Drone d = w.unlock(p);
         w.summon(p);
         Zombie z = w.zombie(6, 64, 0);
@@ -274,7 +274,7 @@ class DroneTest {
     @Test
     void droneDamageIsMarkedAndDealtInTheOwnersName() {
         DroneWorld w = new DroneWorld(dir);
-        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.drone.ammo.infinite.machine_gun");
+        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.arsenal.drone.ammo.infinite.machine_gun");
         Drone d = w.unlock(p);
         w.summon(p);
         w.zombie(6, 64, 0);
@@ -357,8 +357,8 @@ class DroneTest {
     @Test
     void d01OnePlayerLeavingNeverTouchesAnothersDrone() {
         DroneWorld w = new DroneWorld(dir);
-        Mocks.TestPlayer a = w.join("Alice").with("ironroost.drone.ammo.infinite.machine_gun");
-        Mocks.TestPlayer b = w.join("Bob").with("ironroost.drone.ammo.infinite.machine_gun").at(0, 64, 20);
+        Mocks.TestPlayer a = w.join("Alice").with("ironroost.arsenal.drone.ammo.infinite.machine_gun");
+        Mocks.TestPlayer b = w.join("Bob").with("ironroost.arsenal.drone.ammo.infinite.machine_gun").at(0, 64, 20);
         w.unlock(a);
         w.unlock(b);
         w.summon(a);
@@ -427,7 +427,7 @@ class DroneTest {
     @Test
     void itFollowsBesideTheOwnerStaysWhenParkedAndPursuesATarget() {
         DroneWorld w = new DroneWorld(dir);
-        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.drone.ammo.infinite.machine_gun");
+        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.arsenal.drone.ammo.infinite.machine_gun");
         w.unlock(p);
         ActiveDrone a = w.summon(p);
         w.ticks(40);
@@ -489,7 +489,7 @@ class DroneTest {
     @Test
     void theControllerSwitchesModesPicksAndLetsGoWithOneActionPerClick() {
         DroneWorld w = new DroneWorld(dir);
-        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.drone.ammo.infinite.machine_gun");
+        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.arsenal.drone.ammo.infinite.machine_gun");
         w.unlock(p);
         ActiveDrone a = w.summon(p);
         Zombie near = w.zombie(6, 64, 0);
@@ -524,7 +524,7 @@ class DroneTest {
     @Test
     void aTargetPickedByHandThatDiesStopsTheDroneAndIsNeverSwapped() {
         DroneWorld w = new DroneWorld(dir);
-        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.drone.ammo.infinite.machine_gun");
+        Mocks.TestPlayer p = w.join("Pilot").with("ironroost.arsenal.drone.ammo.infinite.machine_gun");
         w.unlock(p);
         w.summon(p);
         Zombie picked = w.zombie(6, 64, 0);
@@ -549,7 +549,7 @@ class DroneTest {
         assertEquals("locked", w.drones().summon(p.player, "machine_gun").key());
         assertEquals("unknown-type", w.drones().summon(p.player, "plasma").key());
         w.unlock(p);
-        p.denied.add("ironroost.drone.type.machine_gun");
+        p.denied.add("ironroost.arsenal.drone.type.machine_gun");
         assertEquals("no-permission", w.drones().summon(p.player, "machine_gun").key());
         p.denied.clear();
         w.platform.bodies.failSpawn = true;
@@ -690,7 +690,7 @@ class DroneTest {
         assertEquals("trust-self", w.drones().trust(p.player, "Pilot").key());
         assertTrue(w.drones().trust(p.player, "Quinn").ok());
         assertTrue(w.drones().setTarget(p.player, null, TargetCategory.ANIMALS, true).ok());
-        p.denied.add("ironroost.drone.target.players");
+        p.denied.add("ironroost.arsenal.drone.target.players");
         assertEquals("no-permission-players", w.drones().setTarget(p.player, null, TargetCategory.PLAYERS, true).key());
         w.leave(p);
         w.rejoin(p);

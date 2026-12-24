@@ -34,7 +34,7 @@ class DroneCommandsAndMenusTest {
     }
 
     private static void run(IronroostCommand cmd, Command command, Mocks.TestPlayer p, String line) {
-        cmd.onCommand(p.player, command, "ir", line.isEmpty() ? new String[0] : line.split(" "));
+        cmd.onCommand(p.player, command, "ars", line.isEmpty() ? new String[0] : line.split(" "));
     }
 
     private static MenuView open(DroneWorld w, Mocks.TestPlayer p) {
@@ -144,11 +144,11 @@ class DroneCommandsAndMenusTest {
         run(cmd, command, admin, "drone list Pilot");
         assertTrue(admin.messages.size() > before);
 
-        List<String> player = cmd.onTabComplete(p.player, command, "ir", new String[] {"drone", ""});
+        List<String> player = cmd.onTabComplete(p.player, command, "ars", new String[] {"drone", ""});
         assertEquals(List.of("list"), player, "players use the menus; listing is theirs");
-        List<String> forAdmin = cmd.onTabComplete(admin.player, command, "ir", new String[] {"drone", ""});
+        List<String> forAdmin = cmd.onTabComplete(admin.player, command, "ars", new String[] {"drone", ""});
         assertEquals(List.of("lock", "setlevel", "group", "list", "prune", "controller"), forAdmin);
-        List<String> types = cmd.onTabComplete(p.player, command, "ir", new String[] {"drone", "buy", "la"});
+        List<String> types = cmd.onTabComplete(p.player, command, "ars", new String[] {"drone", "buy", "la"});
         assertEquals(List.of("laser"), types);
     }
 
@@ -172,7 +172,7 @@ class DroneCommandsAndMenusTest {
         Map<String, String> plan = CommandAliases.plan(c, n -> false, warnings);
         assertEquals(Map.of("st", "turret", "turret", "turret", "turrets", "turret", "bd", "drone", "drones", "drone"), plan);
         assertTrue(warnings.isEmpty());
-        c.set("drone", List.of("/BD", "bad name", "ir"));
+        c.set("drone", List.of("/BD", "bad name", "ars"));
         plan = CommandAliases.plan(c, Set.of("turret")::contains, warnings);
         assertEquals(Map.of("st", "turret", "turrets", "turret", "bd", "drone"), plan);
         assertEquals(2, warnings.size(), warnings.toString());

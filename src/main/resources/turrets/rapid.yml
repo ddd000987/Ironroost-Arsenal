@@ -1,5 +1,5 @@
 # Rapid-fire turret: its two barrels take turns firing small shells that explode where they hit.
-# One file per turret type. To make a new type, copy this file, change the file name and the id, then /ir reload.
+# One file per turret type. To make a new type, copy this file, change the file name and the id, then /ars reload.
 # The file name doesn't matter; the id is the type's code (lowercase letters, digits, _ and - only).
 id: rapid
 # false switches this type off for now (placed turrets are kept but don't attack)
@@ -17,7 +17,7 @@ item-model: ""
 # The weapon it fires, from weapons/ (rapid, machine_gun, siege, slowness, healing or one of your own). This file can
 # override any of the weapon's values: its numbers per level below, or a section such as ammo or effects.
 weapon: rapid
-# Permission to place this type. Empty = ironroost.turret.place.rapid (everyone has it unless you change that)
+# Permission to place this type. Empty = ironroost.arsenal.turret.place.rapid (everyone has it unless you change that)
 permission: ""
 # Height of the muzzle above the bottom of the block (1.05 to 3)
 muzzle-height: 1.65
@@ -141,8 +141,8 @@ on-hit: []
 #   armor:     armour and shields (for example mode: NONE makes this type ignore armour)
 #   kills:     whether killed mobs drop items
 
-# Sold on the turret page of /ir shop. Players need ironroost.turret.shop.<type> (everyone has
-# ironroost.turret.shop.all by default). One purchase gives one level 1 turret.
+# Sold on the turret page of /ars shop. Players need ironroost.arsenal.turret.shop.<type> (everyone has
+# ironroost.arsenal.turret.shop.all by default). One purchase gives one level 1 turret.
 shop:
   # false = this type isn't sold
   enabled: true

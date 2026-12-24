@@ -206,7 +206,7 @@ class BukkitPlatformUnitSoundTest {
 
         JavaPlugin plugin = mock(JavaPlugin.class);
         when(plugin.namespace()).thenReturn("ironroost");
-        when(plugin.getName()).thenReturn("Ironroost");
+        when(plugin.getName()).thenReturn("Ironroost-Arsenal");
         when(plugin.getLogger()).thenReturn(Logger.getLogger("test"));
         BukkitPlatform bp = new BukkitPlatform(plugin);
 
@@ -256,7 +256,7 @@ class BukkitPlatformUnitSoundTest {
                 guns:
                   resource-pack:
                     delivery: url
-                    url: https://files.example.com/Ironroost-pack.zip
+                    url: https://files.example.com/Ironroost-Arsenal-pack.zip
                     send-delay-ticks: 0
                     sounds: per-player
                 """);
@@ -277,7 +277,7 @@ class BukkitPlatformUnitSoundTest {
 
         JavaPlugin plugin = mock(JavaPlugin.class);
         when(plugin.namespace()).thenReturn("ironroost");
-        when(plugin.getName()).thenReturn("Ironroost");
+        when(plugin.getName()).thenReturn("Ironroost-Arsenal");
         when(plugin.getLogger()).thenReturn(Logger.getLogger("test"));
         BukkitPlatform bp = new BukkitPlatform(plugin);
 

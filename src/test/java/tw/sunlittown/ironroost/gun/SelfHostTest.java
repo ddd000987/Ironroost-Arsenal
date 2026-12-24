@@ -44,21 +44,21 @@ class SelfHostTest {
         SelfHostServer server = SelfHostServer.start("127.0.0.1", 0, () -> zip[0]);
         try {
             int port = server.port();
-            Answer ok = request(port, "GET", "/Ironroost-pack.zip");
+            Answer ok = request(port, "GET", "/Ironroost-Arsenal-pack.zip");
             assertEquals(200, ok.code());
             assertArrayEquals(new byte[] {1, 2, 3, 4}, ok.body());
-            assertEquals(200, request(port, "GET", "/Ironroost-pack.zip?v=0123456789ab").code(), "the cache-busting query is ignored");
+            assertEquals(200, request(port, "GET", "/Ironroost-Arsenal-pack.zip?v=0123456789ab").code(), "the cache-busting query is ignored");
             zip[0] = new byte[] {5, 6};
-            assertArrayEquals(new byte[] {5, 6}, request(port, "GET", "/Ironroost-pack.zip").body(), "a rebuilt pack is served at once");
-            for (String path : List.of("/", "/index.html", "/Ironroost-pack.zip/../config.yml", "/plugins/Ironroost/config.yml",
+            assertArrayEquals(new byte[] {5, 6}, request(port, "GET", "/Ironroost-Arsenal-pack.zip").body(), "a rebuilt pack is served at once");
+            for (String path : List.of("/", "/index.html", "/Ironroost-Arsenal-pack.zip/../config.yml", "/plugins/Ironroost-Arsenal/config.yml",
                     "/ironroost-pack.zip")) {
                 assertEquals(404, request(port, "GET", path).code(), path);
             }
             for (String method : List.of("POST", "PUT", "DELETE", "HEAD", "OPTIONS")) {
-                assertEquals(405, request(port, method, "/Ironroost-pack.zip").code(), method);
+                assertEquals(405, request(port, method, "/Ironroost-Arsenal-pack.zip").code(), method);
             }
             zip[0] = null;
-            assertEquals(503, request(port, "GET", "/Ironroost-pack.zip").code(), "no pack yet");
+            assertEquals(503, request(port, "GET", "/Ironroost-Arsenal-pack.zip").code(), "no pack yet");
         } finally {
             server.stop();
         }
@@ -77,7 +77,7 @@ class SelfHostTest {
                 stalled.add(s);
             }
             Thread.sleep(500); // the server is now waiting for the rest of all four requests
-            assertEquals(200, request(server.port(), "GET", "/Ironroost-pack.zip").code(), "not kept waiting");
+            assertEquals(200, request(server.port(), "GET", "/Ironroost-Arsenal-pack.zip").code(), "not kept waiting");
             for (java.net.Socket s : stalled) {
                 s.setSoTimeout(20_000);
                 int read;
@@ -133,13 +133,13 @@ class SelfHostTest {
         GunWorld w = PackWorld.start(dir, true, "delivery: self-host", "self-host:", "  bind: 127.0.0.1", "  port: " + first, "send-delay-ticks: 0");
         try {
             assertEquals(first, w.guns().pack().servingPort());
-            assertEquals(200, request(first, "GET", "/Ironroost-pack.zip").code());
+            assertEquals(200, request(first, "GET", "/Ironroost-Arsenal-pack.zip").code());
             int second = PackDeliveryTest.freePort();
             java.nio.file.Files.writeString(dir.resolve("config.yml"),
                     java.nio.file.Files.readString(dir.resolve("config.yml")).replace("port: " + first, "port: " + second));
             w.core.turrets().reload();
             assertEquals(second, w.guns().pack().servingPort(), "moved to the new port");
-            assertEquals(200, request(second, "GET", "/Ironroost-pack.zip").code());
+            assertEquals(200, request(second, "GET", "/Ironroost-Arsenal-pack.zip").code());
             java.nio.file.Files.writeString(dir.resolve("config.yml"),
                     java.nio.file.Files.readString(dir.resolve("config.yml")).replace("delivery: self-host", "delivery: none"));
             w.core.turrets().reload();

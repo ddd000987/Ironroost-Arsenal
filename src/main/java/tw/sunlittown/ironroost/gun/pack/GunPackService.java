@@ -27,20 +27,20 @@ import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 /**
- * Ironroost's gun resource pack at run time (plan 6.6): on start, reload and rebuild it writes every
- * {@link PackStyle} to {@code plugins/Ironroost/resourcepack/Ironroost-pack-<style>.zip}; the style config.yml's
+ * Ironroost-Arsenal's gun resource pack at run time (plan 6.6): on start, reload and rebuild it writes every
+ * {@link PackStyle} to {@code plugins/Ironroost-Arsenal/resourcepack/Ironroost-Arsenal-pack-<style>.zip}; the style config.yml's
  * {@code theme} names it serves ({@code self-host}) or points players at ({@code url}) and sends a little after
  * they join, keeps each player's answer, and says per player whether the guns' pack sounds or vanilla sounds play.
  * The pack is added next to any other server pack (it has its own fixed id and never replaces the others).
  */
 public final class GunPackService {
 
-    /** Ironroost's pack id: the same on every server, so a client keeps one copy and a resend replaces it. */
+    /** Ironroost-Arsenal's pack id: the same on every server, so a client keeps one copy and a resend replaces it. */
     public static final UUID PACK_ID = UUID.nameUUIDFromBytes("ironroost:guns-resource-pack".getBytes(StandardCharsets.UTF_8));
     public static final String FOLDER = "resourcepack";
     public static final String OVERRIDES = "overrides";
     /** The one zip of versions before styles had their own; it is removed so nobody uploads it by mistake. */
-    private static final String OLD_ZIP = "Ironroost-pack.zip";
+    private static final String OLD_ZIP = "Ironroost-Arsenal-pack.zip";
 
     /** What {@link #prepare} worked out, put in use by {@link #apply}: the pack of each style, none when off. */
     public record Prepared(PackSettings settings, ModelMode mode, List<PackModel> models,
@@ -61,7 +61,7 @@ public final class GunPackService {
         }
     }
 
-    /** {@code /ir gun pack status}. */
+    /** {@code /ars gun pack status}. */
     public record Report(boolean enabled, Delivery delivery, String sha1, int bytes, int models, String address,
                          boolean serving, String serverProblem, Map<String, PackState> players) {
     }
@@ -219,7 +219,7 @@ public final class GunPackService {
         }
     }
 
-    /** {@code /ir gun pack rebuild}: builds again from the files (the overrides may have changed). Returns the warnings. */
+    /** {@code /ars gun pack rebuild}: builds again from the files (the overrides may have changed). Returns the warnings. */
     public RebuildResult rebuild() {
         if (!settings.enabled()) {
             return new RebuildResult(false, false, List.of(), 0);
@@ -290,7 +290,7 @@ public final class GunPackService {
 
     // ------------------------------------------------------------------ players
 
-    /** True when Ironroost sends the pack itself (url, or self-host with the server running). */
+    /** True when Ironroost-Arsenal sends the pack itself (url, or self-host with the server running). */
     public boolean sending() {
         if (!active || !settings.enabled() || built == null || !known) {
             return false;

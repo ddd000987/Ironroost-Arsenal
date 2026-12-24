@@ -63,9 +63,9 @@ class PlaceholderTest {
         w.unlock(p);
         w.summon(p);
         IronroostExpansion e = new IronroostExpansion(new PlaceholderValues(w.core), "0.9.0");
-        assertEquals("ironroost", e.getIdentifier());
+        assertEquals("ironroostarsenal", e.getIdentifier());
         assertTrue(e.persist());
-        assertTrue(e.getPlaceholders().contains("%ironroost_drone_health%"));
+        assertTrue(e.getPlaceholders().contains("%ironroostarsenal_drone_health%"));
         OfflinePlayer op = mock(OfflinePlayer.class);
         when(op.getUniqueId()).thenReturn(p.id);
         assertEquals("machine_gun", e.onRequest(op, "drone"));

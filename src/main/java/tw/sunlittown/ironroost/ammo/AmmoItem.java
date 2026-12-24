@@ -4,7 +4,7 @@ import java.util.List;
 
 /**
  * One kind of ammo from {@code ammo.yml}. A plain one is any ordinary item of that material; a custom one is only
- * the special item this plugin hands out ({@code /ir turret giveammo}), recognised by its stored mark and material,
+ * the special item this plugin hands out ({@code /ars turret giveammo}), recognised by its stored mark and material,
  * never by its name. {@code displayName} "" and {@code lore} null mean the texts come from the language files
  * ({@code ammo-items.<id>}). Turrets and drones use the same kinds.
  *

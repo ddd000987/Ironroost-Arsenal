@@ -361,7 +361,7 @@ def models(role):
             lift = BASE_DROP - (0 if part == 'base' else (PIVOT - SHELL_MIDDLE) / 16)
             display = dict(fixed=dict(translation=[0, round(lift / BASE_SCALE * 16, 3), 0], scale=[1 / BASE_SCALE] * 3))
         out[role + ('' if part == 'gun' else '_' + part)] = dict(
-            credit='Ironroost contributors, GPL-3.0', textures=dict(skin=name, particle=name), elements=shape.parts,
+            credit='Ironroost-Arsenal contributors, GPL-3.0', textures=dict(skin=name, particle=name), elements=shape.parts,
             display=display)
     return out, paint.png()
 

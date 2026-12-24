@@ -7,7 +7,7 @@ import org.bukkit.plugin.Plugin;
 
 import java.util.UUID;
 
-/** Test stand-in for the part of Lands' API that Ironroost's hook calls (never in the plugin jar). */
+/** Test stand-in for the part of Lands' API that Ironroost-Arsenal's hook calls (never in the plugin jar). */
 public interface LandsIntegration {
     static LandsIntegration of(Plugin plugin) {
         return StubState.current;

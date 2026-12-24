@@ -121,7 +121,7 @@ class AmmoUpgradeTest {
 
         r.w.core.turrets().reload();
         assertFalse(r.w.core.turrets().reloadErrors().isEmpty(),
-                "/ir reload says to fix it, as for a turret or drone naming a missing kind");
+                "/ars reload says to fix it, as for a turret or drone naming a missing kind");
         assertTrue(r.w.type("rifle").reload().needsAmmo(), "and the gun in use still isn't free");
     }
 

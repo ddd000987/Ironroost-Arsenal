@@ -65,29 +65,29 @@ class PackStylesTest {
 
     @Test
     void eachStyleHasItsOwnZipAndTheSingleOldOneGoes() throws IOException {
-        put("Ironroost-pack.zip", "from an older version");
+        put("Ironroost-Arsenal-pack.zip", "from an older version");
         GunPackService pack = start("delivery: none");
         Map<String, String> modern = zip("modern");
         Map<String, String> laser = zip("laser");
-        assertFalse(Files.exists(dir.resolve("resourcepack/Ironroost-pack.zip")));
-        assertTrue(modern.get("pack.mcmeta").contains("Ironroost | Field Operations"), modern.get("pack.mcmeta"));
-        assertTrue(laser.get("pack.mcmeta").contains("Ironroost | Prism Array"), laser.get("pack.mcmeta"));
+        assertFalse(Files.exists(dir.resolve("resourcepack/Ironroost-Arsenal-pack.zip")));
+        assertTrue(modern.get("pack.mcmeta").contains("Ironroost-Arsenal | Field Operations"), modern.get("pack.mcmeta"));
+        assertTrue(laser.get("pack.mcmeta").contains("Ironroost-Arsenal | Prism Array"), laser.get("pack.mcmeta"));
         for (Map<String, String> files : List.of(modern, laser)) {
             assertTrue(files.containsKey("assets/ironroost/lang/en_us.json"));
             assertTrue(files.containsKey("assets/ironroost/lang/zh_tw.json"));
         }
         assertNotEquals(modern.get("assets/ironroost/lang/en_us.json"), laser.get("assets/ironroost/lang/en_us.json"));
-        assertEquals("Ironroost-pack-modern.zip", pack.zipFile().getFileName().toString());
+        assertEquals("Ironroost-Arsenal-pack-modern.zip", pack.zipFile().getFileName().toString());
         assertEquals(List.of(), problems());
     }
 
     @Test
     void theThemeIsTheStyleSent() throws IOException {
         GunPackService pack = start("delivery: url", "url: " + URL, "theme: Laser");
-        assertEquals("Ironroost-pack-laser.zip", pack.zipFile().getFileName().toString());
+        assertEquals("Ironroost-Arsenal-pack-laser.zip", pack.zipFile().getFileName().toString());
         assertArrayEquals(Files.readAllBytes(pack.zipFile()), pack.built().bytes());
         assertTrue(pack.sending());
-        assertTrue(Files.exists(dir.resolve("resourcepack/Ironroost-pack-modern.zip")));
+        assertTrue(Files.exists(dir.resolve("resourcepack/Ironroost-Arsenal-pack-modern.zip")));
     }
 
     @Test
@@ -99,8 +99,8 @@ class PackStylesTest {
         Mocks.TestPlayer ann = PackWorld.join(w, "Ann", "play.example.com");
         w.ticks(5);
         assertEquals(List.of(), PackWorld.sent(ann));
-        assertTrue(Files.exists(dir.resolve("resourcepack/Ironroost-pack-modern.zip")));
-        assertTrue(Files.exists(dir.resolve("resourcepack/Ironroost-pack-laser.zip")));
+        assertTrue(Files.exists(dir.resolve("resourcepack/Ironroost-Arsenal-pack-modern.zip")));
+        assertTrue(Files.exists(dir.resolve("resourcepack/Ironroost-Arsenal-pack-laser.zip")));
     }
 
     @Test
@@ -128,7 +128,7 @@ class PackStylesTest {
         assertFalse(modern.containsKey("assets/ironroost/from-retro.txt"));
         assertFalse(retro.containsKey("style.yml"));
         assertTrue(retro.get("pack.mcmeta").contains("\"Retro \\\"Pack\\\"\""), retro.get("pack.mcmeta"));
-        assertEquals("Ironroost-pack-retro.zip", pack.zipFile().getFileName().toString());
+        assertEquals("Ironroost-Arsenal-pack-retro.zip", pack.zipFile().getFileName().toString());
         assertEquals(List.of(), problems());
     }
 
@@ -157,8 +157,8 @@ class PackStylesTest {
         assertTrue(about.stream().anyMatch(p -> p.contains("styles/laser") && p.contains("bundled")), about.toString());
         assertTrue(about.stream().anyMatch(p -> p.contains("leads back")), about.toString());
         assertTrue(about.stream().anyMatch(p -> p.contains("'nowhere' is not a style")), about.toString());
-        assertTrue(Files.exists(dir.resolve("resourcepack/Ironroost-pack-one.zip")));
-        assertFalse(Files.exists(dir.resolve("resourcepack/Ironroost-pack-My Style.zip")));
+        assertTrue(Files.exists(dir.resolve("resourcepack/Ironroost-Arsenal-pack-one.zip")));
+        assertFalse(Files.exists(dir.resolve("resourcepack/Ironroost-Arsenal-pack-My Style.zip")));
     }
 
     @Test
@@ -167,10 +167,10 @@ class PackStylesTest {
         assertFalse(pack.rebuild().changed());
         String sent = pack.built().sha1Hex();
         put("overrides-laser/assets/ironroost/added.txt", "new");
-        Files.delete(dir.resolve("resourcepack/Ironroost-pack-modern.zip"));
+        Files.delete(dir.resolve("resourcepack/Ironroost-Arsenal-pack-modern.zip"));
         assertTrue(pack.rebuild().changed());
         assertEquals("new", zip("laser").get("assets/ironroost/added.txt"));
-        assertTrue(Files.exists(dir.resolve("resourcepack/Ironroost-pack-modern.zip")));
+        assertTrue(Files.exists(dir.resolve("resourcepack/Ironroost-Arsenal-pack-modern.zip")));
         assertEquals(sent, pack.built().sha1Hex(), "the style in use did not change");
     }
 }

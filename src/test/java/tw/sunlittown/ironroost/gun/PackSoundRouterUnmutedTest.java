@@ -30,7 +30,7 @@ class PackSoundRouterUnmutedTest {
 
     private final List<IronroostCore> started = new ArrayList<>();
 
-    private static final String URL = "https://files.example.com/Ironroost-pack.zip";
+    private static final String URL = "https://files.example.com/Ironroost-Arsenal-pack.zip";
     private static final PackSoundRouter.Cue VANILLA = new PackSoundRouter.Cue("minecraft:entity.arrow.shoot", 0.8f, 1.4f);
     private static final PackSoundRouter.Cue PACKED = new PackSoundRouter.Cue("ironroost:unit.burst.shoot", 0.8f, 1.0f);
 

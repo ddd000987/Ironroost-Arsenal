@@ -51,7 +51,7 @@ class FirstPlayableTest {
         var ann = w.join("Ann");
         Map<String, Integer> magazines = Map.of("rifle", 30, "pistol", 7, "shotgun", 8, "sniper", 5, "smg", 32, "lmg", 100);
         for (String gun : List.of("rifle", "pistol", "shotgun", "sniper", "smg", "lmg")) {
-            new GunCommand(w.guns()).onCommand(admin.player, null, "ir gun", new String[] {"give", "Ann", gun});
+            new GunCommand(w.guns()).onCommand(admin.player, null, "ars gun", new String[] {"give", "Ann", gun});
             ItemStack got = w.port().given.get(ann.id).getLast();
             GunStack s = w.port().data.get(got);
             assertEquals(gun, s.typeId());

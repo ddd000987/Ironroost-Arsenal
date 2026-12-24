@@ -41,7 +41,7 @@ class ReleaseChecksTest {
         } catch (Exception e) {
             throw new AssertionError(e);
         }
-        ConfigurationSection children = y.getConfigurationSection("permissions/ironroost.admin/children");
+        ConfigurationSection children = y.getConfigurationSection("permissions/ironroost.arsenal.admin/children");
         for (String k : children.getKeys(false)) {
             if (children.getBoolean(k)) {
                 out.add(k);
@@ -74,8 +74,8 @@ class ReleaseChecksTest {
             assertTrue(en.contains(TurretCommand.helpKey(sub)), "en " + TurretCommand.helpKey(sub));
         }
         for (String sub : TurretCommand.SUBCOMMANDS) {
-            assertTrue(perms.contains("ironroost.turret.command." + sub), "plugin.yml ironroost.turret.command." + sub);
-            assertTrue(admin.contains("ironroost.turret.command." + sub), "admin gets ironroost.turret.command." + sub);
+            assertTrue(perms.contains("ironroost.arsenal.turret.command." + sub), "plugin.yml ironroost.arsenal.turret.command." + sub);
+            assertTrue(admin.contains("ironroost.arsenal.turret.command." + sub), "admin gets ironroost.arsenal.turret.command." + sub);
         }
     }
 
@@ -100,11 +100,11 @@ class ReleaseChecksTest {
     @Test
     void adminsGetEveryManagementPermission() {
         // these are left out on purpose: they change how the game treats the admin as a player
-        Set<String> notForAdmins = Set.of("ironroost.admin", "ironroost.bypass", "ironroost.turret.upgrade.free",
-                "ironroost.turret.repair.free", "ironroost.turret.ammo.infinite", "ironroost.turret.limit.vip",
-                "ironroost.turret.limit.mvp", "ironroost.turret.limit.unlimited", "ironroost.drone.ammo.infinite.machine_gun",
-                "ironroost.drone.upgrade.free", "ironroost.drone.repair.free", "ironroost.drone.costs.free",
-                "ironroost.gun.ammo.infinite", "ironroost.gun.repair.free");
+        Set<String> notForAdmins = Set.of("ironroost.arsenal.admin", "ironroost.arsenal.bypass", "ironroost.arsenal.turret.upgrade.free",
+                "ironroost.arsenal.turret.repair.free", "ironroost.arsenal.turret.ammo.infinite", "ironroost.arsenal.turret.limit.vip",
+                "ironroost.arsenal.turret.limit.mvp", "ironroost.arsenal.turret.limit.unlimited", "ironroost.arsenal.drone.ammo.infinite.machine_gun",
+                "ironroost.arsenal.drone.upgrade.free", "ironroost.arsenal.drone.repair.free", "ironroost.arsenal.drone.costs.free",
+                "ironroost.arsenal.gun.ammo.infinite", "ironroost.arsenal.gun.repair.free");
         Set<String> admin = adminChildren();
         List<String> missing = new ArrayList<>();
         for (String perm : declared()) {

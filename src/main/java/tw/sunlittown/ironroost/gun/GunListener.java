@@ -36,7 +36,7 @@ import org.bukkit.inventory.MerchantInventory;
  * Server events for guns (WeaponMechanics' trigger and weapon listeners and MechanicsCore's equip listener, MIT, see
  * NOTICE, rewritten): each handler reads the event, hands it to {@link GunsCore} and cancels it when the gun took it.
  * <p>
- * Priorities: the keys are read at LOW, before Ironroost's drone listener (HIGH): a gun that uses the swap-hands key
+ * Priorities: the keys are read at LOW, before Ironroost-Arsenal's drone listener (HIGH): a gun that uses the swap-hands key
  * cancels the event, so the drone hotkey leaves it alone (plan risk R8); a gun that doesn't lets the drone hotkey have
  * the key, and only then (HIGHEST) keeps the gun from moving to the off hand. A player leaving is handled at LOWEST, so
  * magazines are on the items before inventory sync plugins save them (plan 8).
@@ -239,7 +239,7 @@ public final class GunListener implements Listener {
         guns.died(e.getPlayer(), e.getDrops());
     }
 
-    /** A client's answer about a resource pack: Ironroost's own pack decides which gun sounds the player hears. */
+    /** A client's answer about a resource pack: Ironroost-Arsenal's own pack decides which gun sounds the player hears. */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onPackStatus(org.bukkit.event.player.PlayerResourcePackStatusEvent e) {
         guns.pack().statusChanged(e.getPlayer(), e.getID(), e.getStatus());

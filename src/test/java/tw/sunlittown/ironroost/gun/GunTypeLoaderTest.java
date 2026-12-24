@@ -219,7 +219,7 @@ class GunTypeLoaderTest {
         YamlConfiguration future = yaml("config-version: 9\n");
         GunFiles.upgrade("own.yml", future, null, problems);
         assertEquals(9, future.getInt("config-version"));
-        assertTrue(problems.getLast().startsWith("guns/own.yml config-version: '9' is from a newer Ironroost"), problems.toString());
+        assertTrue(problems.getLast().startsWith("guns/own.yml config-version: '9' is from a newer Ironroost-Arsenal"), problems.toString());
     }
 
     // ------------------------------------------------------------------ in the plugin
@@ -229,7 +229,7 @@ class GunTypeLoaderTest {
         GunWorld w = new GunWorld(dir);
         assertEquals(Set.of("rifle", "sidearm"), w.guns().registry().all().keySet());
         assertTrue(Files.readString(dir.resolve("guns/sidearm.yml")).contains("config-version: " + GunFiles.CURRENT));
-        assertTrue(w.platform.declaredPermissions.containsKey("ironroost.gun.type.rifle"));
+        assertTrue(w.platform.declaredPermissions.containsKey("ironroost.arsenal.gun.type.rifle"));
         assertTrue(Files.exists(dir.resolve("data/bundled-guns.txt")));
         assertTrue(Files.readString(dir.resolve("config.yml")).contains("model-mode: custom-model-data"),
                 "config.yml gets the guns section");
@@ -273,9 +273,9 @@ class GunTypeLoaderTest {
     void theStatusAndTheFingerprintKnowTheGuns() {
         assertTrue(tw.sunlittown.ironroost.store.ConfigFingerprint.FOLDERS.contains("guns"));
         GunWorld w = new GunWorld(dir);
-        var admin = tw.sunlittown.turrets.testkit.Mocks.admin(w.platform, "Op").with("ironroost.command.status");
+        var admin = tw.sunlittown.turrets.testkit.Mocks.admin(w.platform, "Op").with("ironroost.arsenal.command.status");
         new tw.sunlittown.ironroost.command.IronroostCommand(w.core, new tw.sunlittown.turrets.command.TurretCommand(w.core.turrets()))
-                .onCommand(admin.player, null, "ir", new String[] {"status"});
+                .onCommand(admin.player, null, "ars", new String[] {"status"});
         assertTrue(admin.messages.stream().anyMatch(m -> m.contains("Weapons: 2 types")), admin.messages.toString());
     }
 }

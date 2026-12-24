@@ -12,7 +12,7 @@ import java.util.Map;
 
 /**
  * Keeps {@code guns/*.yml} up to date with the plugin (plan 1.2, "設定檔升級"): each file has its own
- * {@code config-version}, and a file named like a bundled gun gets the settings a newer Ironroost added to that gun,
+ * {@code config-version}, and a file named like a bundled gun gets the settings a newer Ironroost-Arsenal added to that gun,
  * without changing any value the server owner set. A gun file the owner made themselves only gets its version written:
  * missing values there use the defaults in code.
  */
@@ -84,7 +84,7 @@ public final class GunFiles {
                     + ". Leave this value as the plugin writes it"));
             from = 0;
         } else if (n.intValue() > CURRENT) {
-            problems.add(ConfigProblems.format(file, KEY, n.intValue(), "is from a newer Ironroost (this one reads gun files up to "
+            problems.add(ConfigProblems.format(file, KEY, n.intValue(), "is from a newer Ironroost-Arsenal (this one reads gun files up to "
                     + CURRENT + "); settings it added may be ignored"));
             from = n.intValue();
         } else {

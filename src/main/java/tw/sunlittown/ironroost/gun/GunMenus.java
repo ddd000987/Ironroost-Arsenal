@@ -29,7 +29,7 @@ public final class GunMenus {
 
     public static final String GUNS = "gun-shop";
     public static final String AMMO = "ammo-shop";
-    /** The first page of /ir (the drone part's page). */
+    /** The first page of /ars (the drone part's page). */
     public static final String HOME = Menus.HOME;
 
     private final GunsCore core;
@@ -65,7 +65,7 @@ public final class GunMenus {
         Nav.register(m, AMMO, HOME);
     }
 
-    /** /ir gun shop: the guns for sale. */
+    /** /ars gun shop: the guns for sale. */
     public void openShop(Player p) {
         register();
         menus().open(p, null, GUNS, 0, null);

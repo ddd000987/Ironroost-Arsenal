@@ -21,7 +21,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The values behind the PlaceholderAPI placeholders {@code %ironroost_<name>%} (plan 7.3). Kept apart from the
+ * The values behind the PlaceholderAPI placeholders {@code %ironroostarsenal_<name>%} (plan 7.3). Kept apart from the
  * expansion class so it needs no PlaceholderAPI classes and can be tested alone. Every value comes from what this
  * server holds in memory (never the database on the asking thread), so it is cheap enough for scoreboards that ask
  * every tick. {@code turrets_total} (the player's turrets on every server sharing the database) is counted in the
@@ -76,7 +76,7 @@ public final class PlaceholderValues {
         this.core = core;
     }
 
-    /** The value of {@code %ironroost_<name>%} for this player, or null for a name that isn't ours. */
+    /** The value of {@code %ironroostarsenal_<name>%} for this player, or null for a name that isn't ours. */
     public String value(UUID player, String name) {
         if (player == null || name == null) {
             return null;

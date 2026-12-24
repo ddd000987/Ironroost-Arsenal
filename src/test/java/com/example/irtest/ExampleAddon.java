@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A stand-in for another server's plugin that uses Ironroost: it may only use the public API (the api packages and
+ * A stand-in for another server's plugin that uses Ironroost-Arsenal: it may only use the public API (the api packages and
  * the drone weapon interfaces) and Bukkit, which ExternalApiTest checks. In a real plugin it would get the API with
  * {@code IronroostApi.get()} in onEnable and register itself with the plugin manager.
  */

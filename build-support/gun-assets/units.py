@@ -1,4 +1,4 @@
-"""Generate the optional Ironroost unit models and their vanilla item selectors. Python 3, standard library."""
+"""Generate the optional Ironroost-Arsenal unit models and their vanilla item selectors. Python 3, standard library."""
 import json, math, random, zlib, struct
 from pathlib import Path
 import turrets
@@ -166,7 +166,7 @@ def build(role, accent):
     display={'head':dict(translation=[0,5,0],scale=[1.1]*3),'gui':dict(rotation=[24,145,0],scale=[.57]*3)}
     display['fixed']=dict(scale=[round(DRONE_SCALE/DRONE_DISPLAY_SCALE,4)]*3)
     check_overlaps(role,parts)
-    emit('ironroost/models/'+tex+'.json',dict(credit='Ironroost contributors, GPL-3.0',textures=textures,elements=parts,display=display))
+    emit('ironroost/models/'+tex+'.json',dict(credit='Ironroost-Arsenal contributors, GPL-3.0',textures=textures,elements=parts,display=display))
 
 def model_of(path):
     return dict(type='minecraft:model',model=path)

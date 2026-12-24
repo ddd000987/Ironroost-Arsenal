@@ -33,12 +33,12 @@ import java.util.UUID;
  */
 public final class GunsCore {
 
-    public static final String PERM_USE = "ironroost.gun.use";
-    public static final String PERM_TYPE = "ironroost.gun.type.";
-    public static final String PERM_TYPE_ALL = "ironroost.gun.type.all";
-    public static final String PERM_GIVE = "ironroost.gun.command.give";
-    public static final String PERM_LIST = "ironroost.gun.command.list";
-    public static final String PERM_INFINITE = "ironroost.gun.ammo.infinite";
+    public static final String PERM_USE = "ironroost.arsenal.gun.use";
+    public static final String PERM_TYPE = "ironroost.arsenal.gun.type.";
+    public static final String PERM_TYPE_ALL = "ironroost.arsenal.gun.type.all";
+    public static final String PERM_GIVE = "ironroost.arsenal.gun.command.give";
+    public static final String PERM_LIST = "ironroost.arsenal.gun.command.list";
+    public static final String PERM_INFINITE = "ironroost.arsenal.gun.ammo.infinite";
 
     /**
      * The gun files bundled in the jar, written to {@code guns/} once (one the owner deleted is not written again). Each
@@ -203,7 +203,7 @@ public final class GunsCore {
     }
 
     /**
-     * Counts a gun's hit on one of Ironroost's drone bodies (G07): set by {@code IronroostCore} to the drones' own hit
+     * Counts a gun's hit on one of Ironroost-Arsenal's drone bodies (G07): set by {@code IronroostCore} to the drones' own hit
      * counting ({@code DronesCore#bodyHit}), which applies the drone's hit damage, its cooldown and where players may
      * fight. Returns true if the hit counted.
      */
@@ -266,7 +266,7 @@ public final class GunsCore {
     public GunExplosions explosions() { return explosions; }
     /** Scopes and zoom (G04). */
     public GunScoping scoping() { return scoping; }
-    /** Ironroost's resource pack for the guns (G04R). */
+    /** Ironroost-Arsenal's resource pack for the guns (G04R). */
     public tw.sunlittown.ironroost.gun.pack.GunPackService pack() { return pack; }
     /** Shared sound routing between resource-pack cues and vanilla fallbacks. */
     public tw.sunlittown.ironroost.gun.pack.PackSoundRouter soundRouter() { return soundRouter; }
@@ -670,7 +670,7 @@ public final class GunsCore {
     // ------------------------------------------------------------------ sounds
 
     /**
-     * Plays a gun's {@code effect} sounds at {@code at} (plan 6.6): players who loaded Ironroost's resource pack hear the
+     * Plays a gun's {@code effect} sounds at {@code at} (plan 6.6): players who loaded Ironroost-Arsenal's resource pack hear the
      * effect's {@code pack-sounds}, everyone else its vanilla {@code sounds}. While nobody has the pack (or the effect
      * has no pack sounds) the vanilla sounds play the usual way, as one sound in the world.
      */
@@ -899,7 +899,7 @@ public final class GunsCore {
         return item != null && port().read(item).isPresent();
     }
 
-    /** True if {@code p} may use guns of this type (ironroost.gun.use, and the type's own or .all, not set false). */
+    /** True if {@code p} may use guns of this type (ironroost.arsenal.gun.use, and the type's own or .all, not set false). */
     public boolean mayUse(Player p, GunType type) {
         String own = type.permission();
         return p.hasPermission(PERM_USE) && (p.hasPermission(own) || p.hasPermission(PERM_TYPE_ALL))
@@ -910,7 +910,7 @@ public final class GunsCore {
 
     /**
      * A key pressed with a gun in the main hand (plan 6.3). Returns {@link Input#HANDLED} when the gun takes the key: the
-     * listener then cancels the event, so the base item does nothing and other plugins' and Ironroost's own handlers of
+     * listener then cancels the event, so the base item does nothing and other plugins' and Ironroost-Arsenal's own handlers of
      * that event (the drone hotkey) leave it alone. A key no action of the gun uses is {@link Input#PASS}.
      */
     public Input input(Player p, GunTrigger.Key key) {

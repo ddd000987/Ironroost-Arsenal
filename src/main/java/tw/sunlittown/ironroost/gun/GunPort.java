@@ -230,7 +230,7 @@ public interface GunPort {
     // ------------------------------------------------------------------ the other weapons (G07); defaults do nothing
 
     /**
-     * Lets bullets and explosions reach these entities too, although they'd be passed through otherwise: Ironroost's
+     * Lets bullets and explosions reach these entities too, although they'd be passed through otherwise: Ironroost-Arsenal's
      * own drone bodies (invisible armour stands), so guns can shoot drones down. Set when the guns start.
      */
     default void alsoHit(java.util.function.Predicate<org.bukkit.entity.Entity> alsoHit) {

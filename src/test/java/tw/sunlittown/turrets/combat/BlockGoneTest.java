@@ -91,7 +91,7 @@ class BlockGoneTest {
     @Test
     void anAdminRemovesItWithoutHandingOutItsContents() {
         Mocks.TestPlayer admin = Mocks.admin(t.platform, "Admin");
-        new TurretCommand(t.core).onCommand(admin.player, mock(Command.class), "ir", new String[]{"remove", turret.shortId()});
+        new TurretCommand(t.core).onCommand(admin.player, mock(Command.class), "ars", new String[]{"remove", turret.shortId()});
         assertNull(t.core.turrets().byId(turret.id()));
         assertTrue(t.platform.drops.isEmpty(), "no ammo dropped at the block");
     }
@@ -99,7 +99,7 @@ class BlockGoneTest {
     @Test
     void infoSaysItsBlockWasGone() {
         Mocks.TestPlayer admin = Mocks.admin(t.platform, "Admin");
-        new TurretCommand(t.core).onCommand(admin.player, mock(Command.class), "ir", new String[]{"info", turret.shortId()});
+        new TurretCommand(t.core).onCommand(admin.player, mock(Command.class), "ars", new String[]{"info", turret.shortId()});
         assertTrue(admin.messages.contains(t.msg("info.block-gone", "id", turret.shortId())), admin.messages.toString());
     }
 }

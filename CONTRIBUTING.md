@@ -1,4 +1,4 @@
-# Contributing to Ironroost
+# Contributing to Ironroost-Arsenal
 
 This file is for people changing the code. Server owners: see [README.md](README.md).
 
@@ -16,7 +16,7 @@ first. It builds `paper-api 26.4` from Paper's public source, PlaceholderAPI 2.1
 `com.github.retrooper:packetevents-api:2.15.1-local`, only for the optional scope zoom hook) from their sources, into
 your local Maven repository; then run `mvn package`. All three are `provided` dependencies, never packed in the jar.
 Some machines default to an older JDK: point `JAVA_HOME` at JDK 25 before running the script and Maven. The result is
-`target/Ironroost-<version>.jar`.
+`target/Ironroost-Arsenal-<version>.jar`.
 
 ## Tests
 
@@ -38,15 +38,15 @@ For 1.0.0 they were run against MariaDB 10.11.14 (Ubuntu package) and MySQL 8.0.
 drivers are not packed in the jar: Paper ships sqlite-jdbc and mysql-connector-j (see the `paper-server` build file);
 the tests use the same versions.
 
-## Where Ironroost is going
+## Where Ironroost-Arsenal is going
 
-Ironroost merges SunlitTurrets and BattleDrones into one plugin. The work goes in milestones, each with its
+Ironroost-Arsenal merges SunlitTurrets and BattleDrones into one plugin. The work goes in milestones, each with its
 own tests:
 
 | Milestone | Content |
 | --- | --- |
 | M00 | Baseline: both original test suites run (SunlitTurrets 296, BattleDrones 22) |
-| M01 | One plugin started from SunlitTurrets: one entry point, `/ironroost` (`/ir`), `ironroost.*` permissions, GPL-3.0 |
+| M01 | One plugin started from SunlitTurrets: one entry point, `/arsenal` (`/ars`), `ironroost.arsenal.*` permissions, GPL-3.0 |
 | M02 | Unit contract: turrets and drones behind one interface (`UnitRef`, `UnitSnapshot`, `UnitPort`) |
 | M03 | Turret types and weapons: a `WeaponRegistry`, config versions that fill in new keys |
 | M04 | Storage: SQLite by default, optional MySQL/MariaDB shared by several servers, player leases for server switching |
@@ -63,7 +63,7 @@ independent review after each one:
 | Phase | Content |
 | --- | --- |
 | G00 | Baseline and probes: the file-by-file inventory of WeaponMechanics (`docs/gun-inventory.md`), view rotation, zoom and resource pack API probes, MIT notice |
-| G01 | Gun skeleton: gun types from `guns/*.yml`, gun items and identity, keys and situations, `/ir gun give` and `list` |
+| G01 | Gun skeleton: gun types from `guns/*.yml`, gun items and identity, keys and situations, `/ars gun give` and `list` |
 | G02 | Shooting and damage: fire modes, spread, instant and flying bullets, hit zones, dropoff, armour wear, protection |
 | G03 | Magazines and reloading, the action (slide, pump, lever, revolver), shared ammo, money ammo, write-back, dupe safety |
 | G04 | Recoil, view kick, scopes (attribute, walk speed or PacketEvents zoom), night vision |
@@ -79,8 +79,8 @@ Source: `src/main/java/`.
 
 - `tw/sunlittown/ironroost/`: new code. `IronroostPlugin` is the only entry point (the only class that
   extends `JavaPlugin`) and refuses to start while SunlitTurrets or BattleDrones is installed (enabled or
-  not); `IronroostCore` starts and stops everything and owns the one `core/GameClock`; `command/IronroostCommand` is `/ironroost`
-  (`/ir`), which hands `/ir turret ...` to the turret commands. New shared code goes under this package.
+  not); `IronroostCore` starts and stops everything and owns the one `core/GameClock`; `command/IronroostCommand` is `/arsenal`
+  (`/ars`), which hands `/ars turret ...` to the turret commands. New shared code goes under this package.
 - `tw/sunlittown/ironroost/core/`: the unit contract shared by turrets and drones. `UnitRef` is a unit's
   permanent identity (`kind` tells a turret from a drone of the same type id; look things up by `typeKey()`),
   `UnitSnapshot` is its read-only state at one `revision`, and `UnitPort` is how shared code reads a unit and
@@ -122,7 +122,7 @@ Source: `src/main/java/`.
     off hand, which makes the game hold both arms out; it is never a real item. `AmmoBar` maps magazine rounds onto the item's durability bar
     (`guns.ammo-bar`), `GunRepair` handles `guns.durability.enabled` and `guns.repair.price-share`, and
     `AmmoLot` handles `reload.ammo-per-shot`.
-- `tw/sunlittown/ironroost/gun/pack/`: the gun resource pack. `PackBuilder` builds `Ironroost-pack-<style>.zip` for
+- `tw/sunlittown/ironroost/gun/pack/`: the gun resource pack. `PackBuilder` builds `Ironroost-Arsenal-pack-<style>.zip` for
   each `PackStyle`: the bundled ones are listed in `pack-styles.yml` (a folder such as `resourcepack-laser/` with its
   `index.txt`), the owner's are folders under `resourcepack/styles/`. On top come the server's `overrides/`, then the
   generated `pack.mcmeta` and item definitions (`ItemDefinitions`, every one with `hand_animation_on_swap: false`).
@@ -130,7 +130,7 @@ Source: `src/main/java/`.
   `sounds: both` routes them without any player command.
   Entries are sorted with a fixed time, so the same files always give the same SHA-1. `GunPackService` builds them on
   start and reload, sends the one `theme` names (`url`, or `self-host` through `SelfHostServer`, which only answers
-  `GET /Ironroost-pack.zip`) and tracks each player's answer for `/ir gun pack status` and per-player sounds.
+  `GET /Ironroost-Arsenal-pack.zip`) and tracks each player's answer for `/ars gun pack status` and per-player sounds.
   Names and lore: `Lang` sends the keys of `gun-types`, `ammo-items`, `turret-types` and `drone-types` as translatable
   text `ironroost.<key>` with the server's neutral text as fallback; each style has them in
   `assets/ironroost/lang/*.json` (`PackContractTest` keeps all files in step). `build-support/gun-assets/EDITIONS.md`
@@ -184,7 +184,7 @@ Source: `src/main/java/`.
   all see the owner) inside `DroneDamage.run`, so `DroneDamage.current()` tells listeners a hit came from a drone.
   The server side is `turrets/platform/BukkitDroneBodies` (a small invisible armor stand with an item display or a head, not
   saved with the chunk, tagged with unit id, generation and owner) and `BukkitDroneItems` (the controller).
-  `DroneCommand` is `/ir drone` (with `AttackMode`: `alert`, `guard`, `hold`, and `PlayerTargets`; `GuardDuty` and `GuardMemory`
+  `DroneCommand` is `/ars drone` (with `AttackMode`: `alert`, `guard`, `hold`, and `PlayerTargets`; `GuardDuty` and `GuardMemory`
   track recent fights for `drones.guard.forget-seconds`), `DroneListener` the events. Tests: `drone/DroneTest`, `drone/FirstScenarioTest` and
   `store/MysqlDroneNetworkTest` (two plugin instances on one real database).
 - `tw/sunlittown/ironroost/drone/weapon/` (M08): what each drone does, one `DroneWeapon` per behavior. A drone weapon
@@ -221,7 +221,7 @@ Source: `src/main/java/`.
 - Public API (M09), `tw/sunlittown/ironroost/api/`: `IronroostApi` (a Bukkit service registered by `IronroostPlugin`,
   implemented by `IronroostApiImpl`), `UnitView`, the events in `api/event` and addon weapons in `api/weapon`
   (`CustomDroneWeapon`, `WeaponShot`; `AddonWeapon` wraps one as an internal `DroneWeapon`). Nothing outside the
-  `api` packages is meant for other plugins, and the `api` sources import nothing else of Ironroost.
+  `api` packages is meant for other plugins, and the `api` sources import nothing else of Ironroost-Arsenal.
   `com.example.irtest` in the tests is a stand-in addon that may only import those (`ExternalApiTest` and
   `drone/M09ReviewTest` check the imports; events reach its `@EventHandler` methods the way Bukkit delivers them).
   Weapons registered by addons are read on the first tick after every plugin is enabled. The reference for addon
@@ -232,7 +232,7 @@ Source: `src/main/java/`.
   enabled.
 - Prices: a `cost:` with a part that can't be read gets `upgrade/UnreadableCost`, which can never be paid (turret
   levels in `UpgradeService.load`, drone prices in `DronePrices.costs`), so a mistake never makes something free.
-- Permissions made from file names (`ironroost.drone.ammo.infinite.<type>`, `ironroost.drone.group.<group>`) are
+- Permissions made from file names (`ironroost.arsenal.drone.ammo.infinite.<type>`, `ironroost.arsenal.drone.group.<group>`) are
   declared at load as nobody's (`Platform.declarePermission`); Bukkit gives undeclared permissions to operators.
 - Ammo rates (M09), `store/AmmoRates` and schema version 2 (`ammo_rates`): what one item of each kind was worth at
   the last start. A changed `rounds` in `ammo.yml` rescales stored balances to the same number of items (rounded
@@ -242,7 +242,7 @@ Source: `src/main/java/`.
   tests keep working, and moves into `tw/sunlittown/ironroost/` module by module as the milestones go.
   Everything below describes this package.
 
-- `TurretsCore`: wires everything together; startup, `/ir reload` and saving on shutdown all go through it.
+- `TurretsCore`: wires everything together; startup, `/ars reload` and saving on shutdown all go through it.
 - `platform/`: everything that talks to the server sits behind the `Platform` interface (`BukkitPlatform`
   is the real server). Tests use a fake platform (`testkit/FakePlatform`), so most logic can be tested
   without a server.
@@ -274,7 +274,7 @@ Source: `src/main/java/`.
   `home`, `prev` and `next` buttons; their texts are `menu.nav` unless the page has its own. `PlayerPicker` is a page
   that picks a player, and `Platform.askText` asks for a line of text (a dialog).
 - The lists and settings of everything a player has are in `ironroost/menu/MainMenus`, the admin pages in
-  `AdminMenus`. An admin button runs the `/ir` command that does the same, so permissions, checks and messages stay in
+  `AdminMenus`. An admin button runs the `/ars` command that does the same, so permissions, checks and messages stay in
   one place. `TurretCards` draws a turret in a list and reads the other servers' turrets in the background.
 - Rules: all in `rule/`. `RuleBook` reads the rule sections of `config.yml` and per-type overrides
   (`TypeRules`) and hooks them in: target rules `trusted`(70), `towny`(75), `peacekeeping`(80); fire gates
@@ -298,7 +298,7 @@ Source: `src/main/java/`.
   over when it isn't renewed, so a crashed server restarted at once by a hosting panel starts; tests pass a `Waiter`
   that moves a clock instead of sleeping) and
   `LeaseRepository`/`PlayerLeases` (which server may change a player's data; times are the database's clock).
-  `StorageSettings` reads `storage:` in `config.yml` at start only. `StorageMigrator` backs `/ir migrate-storage`.
+  `StorageSettings` reads `storage:` in `config.yml` at start only. `StorageMigrator` backs `/ars migrate-storage`.
   Writes still waiting when the server stops and the database can't be reached go to `data/pending-writes.dat`
   (`WriteSpool`, via `WriteQueue.Op.pending()`) and are written at the next start, before anything is loaded,
   with the same revision checks (already there: skipped; overtaken by something newer: dropped and logged).
@@ -314,7 +314,7 @@ Source: `src/main/java/`.
   key of `Turret.data()` goes to `unit_extras` unchanged, so data put there by new features is saved with it).
   Features keep calling `markDirty()`/`requestSave()` and never touch the database. A save the database refuses
   (someone else changed the turret) reads it again and puts the database's values in the placed turret.
-  `data/turrets.yml` from Ironroost 0.1 to 0.3 is moved into the database once (`TurretStorage` reads it).
+  `data/turrets.yml` from Ironroost-Arsenal 0.1 to 0.3 is moved into the database once (`TurretStorage` reads it).
 - Ammo (M05): the shared part is `tw/sunlittown/ironroost/ammo/`, used by turrets and drones alike, with no turret
   or server classes (`CoreIndependenceTest`). `AmmoCatalog` reads the kinds in `ammo.yml` and checks a unit's
   `ammo:` section (`AmmoRules`; anything that would widen what it takes is an error, and the kept reading is the
@@ -427,14 +427,14 @@ Source: `src/main/java/`.
 1. Bump the version in `pom.xml` (`plugin.yml` takes it from `${project.version}`), and the version in the title and
    the install step of both READMEs.
 2. Run `mvn -B clean verify` and `mvn -B -Pmysql test` against MariaDB and MySQL 8; write down the counts.
-3. Check the jar (`target/Ironroost-<version>.jar`): one `plugin.yml` with the right version, only
+3. Check the jar (`target/Ironroost-Arsenal-<version>.jar`): one `plugin.yml` with the right version, only
    `tw/sunlittown/**` classes (no Paper API, PlaceholderAPI, database drivers, bStats, test classes or stand-ins;
    `PackagingTest` checks part of this), and the bundled files (`config.yml`, `ammo.yml`, `menus.yml`, `lang/`,
    `weapons/`, `turrets/`, `drones/`, `guns/`, `resourcepack/`). Since 1.1 also: no Kotlin, NMS or PacketEvents
    classes in it, the MIT licence text of WeaponMechanics and MechanicsCore under `licenses/`, and every resource pack
    file credited in `CREDITS.md`.
 4. Try the jar on a test server with the checklists in `docs/real-server-test-*.md`.
-5. Tag `v<version>` and create a GitHub release with the jar and the resource packs (`Ironroost-pack-<style>-<version>.zip`,
+5. Tag `v<version>` and create a GitHub release with the jar and the resource packs (`Ironroost-Arsenal-pack-<style>-<version>.zip`,
    the zips the plugin builds with the default settings) attached. Write the changes in the release notes
    themselves, not only a link: English in the top half, Traditional Chinese in the bottom half
    (`docs/release-notes/` keeps each version's notes).

@@ -22,21 +22,21 @@ import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * /ironroost (alias /ir): the one command. Players need {@code /ir} (the menu), {@code /ir shop}, {@code /ir turret}
- * and {@code /ir drone}; admins {@code /ir give}, {@code /ir reload}, {@code /ir status} and, on the console,
- * {@code /ir migrate-storage}. {@code /ir help} and tab completion offer these; the older subcommands still work.
+ * /arsenal (alias /ars): the one command. Players need {@code /ars} (the menu), {@code /ars shop}, {@code /ars turret}
+ * and {@code /ars drone}; admins {@code /ars give}, {@code /ars reload}, {@code /ars status} and, on the console,
+ * {@code /ars migrate-storage}. {@code /ars help} and tab completion offer these; the older subcommands still work.
  */
 public final class IronroostCommand implements TabExecutor {
 
     public static final List<String> SUBCOMMANDS = List.of("help", "menu", "shop", "turret", "drone", "ammo", "give", "gun", "reload",
             "status", "migrate-storage");
-    /** What /ir give can give. */
+    /** What /ars give can give. */
     public static final List<String> GIVE_KINDS = List.of("gun", "turret", "drone", "ammo");
-    public static final String RELOAD_PERMISSION = "ironroost.turret.command.reload";
-    public static final String STATUS_PERMISSION = "ironroost.command.status";
-    /** The optional plugins /ir status reports. */
+    public static final String RELOAD_PERMISSION = "ironroost.arsenal.turret.command.reload";
+    public static final String STATUS_PERMISSION = "ironroost.arsenal.command.status";
+    /** The optional plugins /ars status reports. */
     public static final List<String> OPTIONAL_PLUGINS = List.of("Vault", "WorldGuard", "Towny", "Lands", "GriefPrevention", "PlaceholderAPI");
-    /** Plugins that fight Ironroost's guns for the same keys (plan 7.4): /ir status warns when one is installed. */
+    /** Plugins that fight Ironroost-Arsenal's guns for the same keys (plan 7.4): /ars status warns when one is installed. */
     public static final List<String> CLASHING_GUN_PLUGINS = List.of("WeaponMechanics");
 
     private final IronroostCore core;
@@ -44,7 +44,7 @@ public final class IronroostCommand implements TabExecutor {
     private final tw.sunlittown.ironroost.drone.DroneCommand drone;
     private final tw.sunlittown.ironroost.gun.GunCommand gun;
 
-    /** Opens the database /ir migrate-storage copies into. */
+    /** Opens the database /ars migrate-storage copies into. */
     @FunctionalInterface
     public interface TargetOpener {
         Database open(StorageSettings settings, java.nio.file.Path dataFolder) throws StorageException;
@@ -52,7 +52,7 @@ public final class IronroostCommand implements TabExecutor {
 
     private TargetOpener targetOpener = Database::open;
     private long migrateFlushMillis = 10_000;
-    /** True while /ir migrate-storage is copying: a second copy into the same empty database would collide. */
+    /** True while /ars migrate-storage is copying: a second copy into the same empty database would collide. */
     private final AtomicBoolean migrating = new AtomicBoolean();
 
     public IronroostCommand(IronroostCore core, TurretCommand turret) {
@@ -98,20 +98,20 @@ public final class IronroostCommand implements TabExecutor {
         return true;
     }
 
-    /** A command of its own that stands for {@code /ir <sub>} (/drone and the config.yml shortcuts). */
+    /** A command of its own that stands for {@code /ars <sub>} (/drone and the config.yml shortcuts). */
     public TabExecutor shortcut(String sub) {
         return new TabExecutor() {
             @Override
             public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
                 if (sub.equals("drone")) {
-                    return drone.onCommand(sender, command, "drone", args); // its texts say /drone, not /ir drone
+                    return drone.onCommand(sender, command, "drone", args); // its texts say /drone, not /ars drone
                 }
-                return IronroostCommand.this.onCommand(sender, command, "ir", CommandAliases.expand(sub, args));
+                return IronroostCommand.this.onCommand(sender, command, "ars", CommandAliases.expand(sub, args));
             }
 
             @Override
             public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
-                return IronroostCommand.this.onTabComplete(sender, command, "ir",
+                return IronroostCommand.this.onTabComplete(sender, command, "ars",
                         CommandAliases.expand(sub, args.length == 0 ? new String[] {""} : args));
             }
         };
@@ -121,7 +121,7 @@ public final class IronroostCommand implements TabExecutor {
         return core.turrets().lang();
     }
 
-    /** /ir shop [guns|turrets|drones|ammo]: that tab of the shop, else the first one there is. */
+    /** /ars shop [guns|turrets|drones|ammo]: that tab of the shop, else the first one there is. */
     private void shop(CommandSender s, String[] args) {
         if (s instanceof org.bukkit.entity.Player p) {
             core.shopMenus().open(p, args.length == 0 ? null : tw.sunlittown.ironroost.shop.ShopMenus.Tab.parse(args[0]));
@@ -130,7 +130,7 @@ public final class IronroostCommand implements TabExecutor {
         }
     }
 
-    /** The permission of the old command that gives this kind: /ir give adds no way around any of them. */
+    /** The permission of the old command that gives this kind: /ars give adds no way around any of them. */
     public static boolean mayGive(CommandSender s, String kind) {
         return switch (kind) {
             case "gun" -> s.hasPermission(tw.sunlittown.ironroost.gun.GunsCore.PERM_GIVE);
@@ -147,8 +147,8 @@ public final class IronroostCommand implements TabExecutor {
     }
 
     /**
-     * /ir give &lt;player&gt; &lt;gun|turret|drone|ammo&gt; &lt;name&gt; [amount]: runs the old command of that kind (/ir gun give,
-     * /ir turret give, /ir drone unlock, /ir turret giveammo or /ir gun ammo), with its checks and messages.
+     * /ars give &lt;player&gt; &lt;gun|turret|drone|ammo&gt; &lt;name&gt; [amount]: runs the old command of that kind (/ars gun give,
+     * /ars turret give, /ars drone unlock, /ars turret giveammo or /ars gun ammo), with its checks and messages.
      */
     private void give(CommandSender s, Command command, String label, String[] args) {
         String kind = args.length < 2 ? "" : args[1].toLowerCase(Locale.ROOT);
@@ -186,7 +186,7 @@ public final class IronroostCommand implements TabExecutor {
         }
     }
 
-    /** /ir ammo: the ammo kinds (their item and rounds per item), and for admins how to give them. */
+    /** /ars ammo: the ammo kinds (their item and rounds per item), and for admins how to give them. */
     private void ammo(CommandSender s, String label) {
         Lang l = lang();
         var catalog = core.turrets().ammo().catalog();
@@ -195,7 +195,7 @@ public final class IronroostCommand implements TabExecutor {
             s.sendMessage(l.get("root-ammo.line", "id", a.id(), "item", core.turrets().ammo().name(a, l), "material", a.material(),
                     "rounds", a.rounds()));
         }
-        if (s.hasPermission("ironroost.turret.command.giveammo")) {
+        if (s.hasPermission("ironroost.arsenal.turret.command.giveammo")) {
             s.sendMessage(l.get("root-ammo.give", "label", label));
         }
         if (s.hasPermission(tw.sunlittown.ironroost.gun.GunCommand.PERM_GIVE_AMMO)) {
@@ -258,7 +258,7 @@ public final class IronroostCommand implements TabExecutor {
         statusLines().forEach(s::sendMessage);
     }
 
-    /** What /ir status says, a line each. */
+    /** What /ars status says, a line each. */
     public List<net.kyori.adventure.text.Component> statusLines() {
         List<net.kyori.adventure.text.Component> out = new ArrayList<>();
         Lang l = lang();
@@ -317,7 +317,7 @@ public final class IronroostCommand implements TabExecutor {
         return out;
     }
 
-    /** /ir migrate-storage sqlite mysql &lt;server-id&gt;: copies everything from this server's SQLite file to MySQL. */
+    /** /ars migrate-storage sqlite mysql &lt;server-id&gt;: copies everything from this server's SQLite file to MySQL. */
     private void migrate(CommandSender s, String label, String[] args) {
         Lang l = lang();
         if (!(s instanceof ConsoleCommandSender)) {
@@ -404,7 +404,7 @@ public final class IronroostCommand implements TabExecutor {
             List<String> out = new ArrayList<>();
             for (String sub : SUBCOMMANDS) {
                 boolean offered = switch (sub) {
-                    case "menu", "ammo" -> false; // /ir itself and the shop do these; both still work
+                    case "menu", "ammo" -> false; // /ars itself and the shop do these; both still work
                     case "shop" -> s instanceof org.bukkit.entity.Player;
                     case "drone" -> droneVisible(s);
                     case "give" -> mayGiveSomething(s);
@@ -447,7 +447,7 @@ public final class IronroostCommand implements TabExecutor {
         return List.of();
     }
 
-    /** Completion for /ir give: the player, a kind the sender may give, then the names of that kind. */
+    /** Completion for /ars give: the player, a kind the sender may give, then the names of that kind. */
     private List<String> completeGive(CommandSender s, String[] args) {
         if (!mayGiveSomething(s)) {
             return List.of();

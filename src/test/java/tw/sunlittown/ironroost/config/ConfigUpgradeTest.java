@@ -38,7 +38,7 @@ class ConfigUpgradeTest {
         assertFalse(Files.exists(dir.resolve("types")));
     }
 
-    /** An Ironroost 0.2.0 folder: no config-version, turret types in types/ choosing an attack. */
+    /** An Ironroost-Arsenal 0.2.0 folder: no config-version, turret types in types/ choosing an attack. */
     @Test
     void aFolderFromOneVersionAgoIsMovedOverAndKeepsTheOwnersValues(@TempDir Path dir) throws Exception {
         Files.writeString(dir.resolve("config.yml"), "language: zh_tw\nscan-interval-ticks: 7\n");
@@ -116,7 +116,7 @@ class ConfigUpgradeTest {
         Files.writeString(dir.resolve("config.yml"), text);
         TestCore t = new TestCore(dir);
         assertEquals(1, t.core.problems().size(), t.core.problems().toString());
-        assertTrue(t.core.problems().getFirst().contains("newer Ironroost"));
+        assertTrue(t.core.problems().getFirst().contains("newer Ironroost-Arsenal"));
         assertEquals(99, config(dir).getInt(ConfigUpgrader.KEY));
         assertNotNull(t.burst(), "it still works");
     }

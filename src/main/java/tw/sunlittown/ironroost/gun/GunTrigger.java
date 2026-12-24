@@ -4,7 +4,7 @@ import java.util.Locale;
 
 /**
  * A key that can start a gun action (WeaponMechanics' {@code TriggerType}, MIT, see NOTICE, cut down to the keys a gun
- * uses in Ironroost): a {@link Key} pressed, either whatever the player is doing or only while sneaking.
+ * uses in Ironroost-Arsenal): a {@link Key} pressed, either whatever the player is doing or only while sneaking.
  * <p>
  * A plain trigger ({@code right-click}) works while sneaking too, so a player can shoot while crouched; a sneaking
  * trigger ({@code sneak-swap-hands}) wins over the plain one of the same key while sneaking ({@link GunKeys#actionFor}).
