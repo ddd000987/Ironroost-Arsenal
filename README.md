@@ -729,7 +729,8 @@ sends the pack, it goes by whether the download worked. Models, menu pictures an
 Custom sounds in weapon or unit files are left untouched.
 
 **Styles.** A pack style decides how everything looks, sounds and reads; the weapons work the same in all of them.
-The bundled style, `modern`, is present-day military gear, and you can add your own. The server writes one zip per style,
+Two are bundled: `modern`, present-day military gear, and `vanilla`, crossbows, dispensers and golems made of the
+game's own blocks. You can add your own. The server writes one zip per style,
 `plugins/Ironroost-Arsenal/resourcepack/Ironroost-Arsenal-pack-<style>.zip`, again on every start and `/ars reload`; each release has
 them attached too. Every player can install the style they like.
 

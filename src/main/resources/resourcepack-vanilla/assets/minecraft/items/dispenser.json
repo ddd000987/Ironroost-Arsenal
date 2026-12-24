@@ -1,0 +1,1 @@
+{"model":{"index":0,"type":"minecraft:select","property":"minecraft:custom_model_data","cases":[{"when":"ironroost:turret/siege","model":{"type":"minecraft:model","model":"ironroost:item/turret/siege"}}],"fallback":{"type":"minecraft:model","model":"minecraft:block/dispenser"}}}

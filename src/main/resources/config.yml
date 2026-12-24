@@ -275,8 +275,9 @@ guns:
   resource-pack:
     enabled: true
     # Every start, reload and /ars gun pack rebuild writes each style as its own zip,
-    # plugins/Ironroost-Arsenal/resourcepack/Ironroost-Arsenal-pack-<style>.zip. The bundled style is modern. Add your
-    # own as a folder plugins/Ironroost-Arsenal/resourcepack/styles/<id>/ (id: lower case letters, digits, _ and -) holding
+    # plugins/Ironroost-Arsenal/resourcepack/Ironroost-Arsenal-pack-<style>.zip. The bundled styles are modern
+    # (present-day military gear) and vanilla (contraptions made of the game's own blocks). Add your own as a
+    # folder plugins/Ironroost-Arsenal/resourcepack/styles/<id>/ (id: lower case letters, digits, _ and -) holding
     # pack files and a style.yml:
     #   title: "My pack"
     #   based-on: modern     # fills in what the folder lacks; leave out for a style that has everything itself

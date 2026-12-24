@@ -1,0 +1,59 @@
+"""Use the client's sound events. Keep clear of the server's muted fallback set."""
+SHOTS = {
+    'pistol': ('item.crossbow.shoot', 1.28),
+    'revolver': ('block.dispenser.launch', .78),
+    'rifle': ('item.crossbow.shoot', .95),
+    'smg': ('entity.arrow.shoot', 1.37),
+    'marksman-rifle': ('item.crossbow.shoot', .79),
+    'sniper': ('item.trident.throw', .66),
+    'shotgun': ('entity.generic.explode', 1.32),
+    'lmg': ('block.dispenser.launch', .93),
+    'rocket-launcher': ('entity.firework_rocket.launch', .89),
+}
+UNITS = {
+    'rapid': ('block.dispenser.launch', 1.17),
+    'machine_gun': ('entity.arrow.shoot', 1.08),
+    'siege': ('entity.generic.explode', .62),
+    'mortar': ('entity.firework_rocket.launch', .7),
+    'healing': ('block.amethyst_block.chime', 1.26),
+    'slowness': ('block.glass.break', .83),
+    'laser': ('block.beacon.activate', 1.65),
+    'faf_missile': ('entity.firework_rocket.launch', 1.22),
+    'shield_generator': ('item.shield.block', 1.12),
+}
+OTHER = {
+    'empty': ('block.dispenser.fail', 1.18),
+    'reload-start': ('item.crossbow.loading_start', .97),
+    'reload-finish': ('item.crossbow.loading_end', 1.06),
+    'throw': ('entity.snowball.throw', .8),
+    'explode': ('entity.generic.explode', .95),
+    'hit': ('entity.generic.explode', 1.15),
+    'gun.flashbang.explode': ('entity.firework_rocket.blast', 1.55),
+    'gun.airstrike.explode': ('entity.generic.explode', .67),
+    'gun.cluster-grenade.explode': ('entity.firework_rocket.large_blast', .73),
+    'unit.healing.hit': ('block.amethyst_block.hit', 1.35),
+    'unit.slowness.hit': ('block.glass.break', 1.27),
+    'unit.laser.hit': ('block.amethyst_block.break', 1.45),
+    'feedback.hit': ('entity.arrow.hit_player', .94),
+    'feedback.headshot': ('entity.arrow.hit_player', 1.44),
+    'feedback.kill': ('entity.experience_orb.pickup', 1.23),
+    'mechanism.equip': ('item.armor.equip_iron', 1.05),
+    'mechanism.open': ('block.iron_trapdoor.open', 1.21),
+    'mechanism.close': ('block.iron_trapdoor.close', 1.13),
+}
+
+
+def sounds(keys):
+    result = {}
+    for key in keys:
+        *prefix, action = key.split('.')
+        if action == 'shoot':
+            event, pitch = (SHOTS if prefix[0]=='gun' else UNITS)[prefix[1]]
+        else:
+            event, pitch = OTHER[key] if key in OTHER else OTHER[action]
+        volume = .46 if action in ('hit','shoot') else .68
+        if action == 'explode' or event == 'entity.generic.explode':
+            volume = .38
+        result[key] = dict(sounds=[dict(type='event', name='minecraft:'+event,
+                                        pitch=pitch, volume=volume)])
+    return result

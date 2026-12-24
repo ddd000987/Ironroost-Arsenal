@@ -1,0 +1,82 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "cases": [
+      {
+        "when": "ironroost:drone/machine_gun",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/drone/machine_gun"
+        }
+      },
+      {
+        "when": "ironroost:drone/faf_missile",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/drone/faf_missile"
+        }
+      },
+      {
+        "when": "ironroost:drone/mortar",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/drone/mortar"
+        }
+      },
+      {
+        "when": "ironroost:drone/laser",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/drone/laser"
+        }
+      },
+      {
+        "when": "ironroost:drone/healing",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/drone/healing"
+        }
+      },
+      {
+        "when": "ironroost:drone/shield_generator",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/drone/shield_generator"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:special",
+      "base": "minecraft:item/template_skull",
+      "model": {
+        "type": "minecraft:player_head"
+      },
+      "transformation": {
+        "left_rotation": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "right_rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "translation": [
+          0.5,
+          0,
+          0.5
+        ]
+      }
+    }
+  }
+}

@@ -32,11 +32,11 @@ STYLES = {
         name="modern", edge="#0e1011", rim="#737c82", body="#2f3437", low="#25292c", card="#1f2326", line="#4b5358",
         plate="#c3c8c4", plate_low="#9ca39f", accent="#f0a23c", ink="#dfe4e3", second="#8e9a9f", dim="#6d777c",
         bad="#ea6550", good="#8fd36a", tile="#3b4246", tile_low="#2a3033", slot="#16191b"),
-    # a first palette for the vanilla style, after the game's own chest window: change it with the style
+    # Chest slots, copper rivets and green toggle indicators.
     "resourcepack-vanilla": dict(
         name="vanilla", edge="#000000", rim="#ffffff", body="#c6c6c6", low="#c6c6c6", card="#b4b4b4", line="#ffffff",
-        plate="#d6d6d6", plate_low="#c6c6c6", accent="#8a5a2b", ink="#fcfcfc", second="#a8a8a8", dim="#8b8b8b",
-        bad="#d6453a", good="#7ecb4a", tile="#6f6f6f", tile_low="#5a5a5a", slot="#8b8b8b"),
+        plate="#cecece", plate_low="#c6c6c6", accent="#df9237", ink="#fff5d4", second="#a6d4cc", dim="#aaa7a2",
+        bad="#ff7161", good="#84ef73", tile="#6f6f6f", tile_low="#5a5a5a", slot="#8b8b8b"),
 }
 
 
@@ -63,6 +63,9 @@ def mix(a, b, t):
 
 
 def icon(c, name, rows, on):
+    if c["name"] == "vanilla":
+        from vanilla.art import icon as vanilla_icon
+        return vanilla_icon(c, name, rows, on, MEANING)
     im = Image.new("RGBA", (16, 16))
     d = ImageDraw.Draw(im)
     top, low = (mix(c["accent"], "#ffffff", .12), mix(c["accent"], "#000000", .14)) if on else (rgb(c["tile"]), rgb(c["tile_low"]))
@@ -234,9 +237,11 @@ def write(root, files):
         path.write_text(text + "\n", encoding="utf-8", newline="\n")
 
 
-def main():
+def main(only=None):
     icons = drawings()
     for folder, c in STYLES.items():
+        if only is not None and folder != only:
+            continue
         if not (RES / folder / "index.txt").is_file():
             print(folder, "has no index.txt yet, skipped")
             continue
