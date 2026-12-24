@@ -10,7 +10,7 @@ pack they use: each style carries its own models, textures, sounds and names.
 | Style | Files | Names, for example | Overrides folder on the server |
 | --- | --- | --- | --- |
 | `modern` (default) | `src/main/resources/resourcepack` | Assault Rifle | `plugins/Ironroost-Arsenal/resourcepack/overrides` |
-| `vanilla` (not made yet) | `src/main/resources/resourcepack-vanilla` | | `plugins/Ironroost-Arsenal/resourcepack/overrides-vanilla` |
+| `vanilla` | `src/main/resources/resourcepack-vanilla` | Redstone crossbow | `plugins/Ironroost-Arsenal/resourcepack/overrides-vanilla` |
 
 Adding a bundled style takes a resource folder and a line in `pack-styles.yml`. Until the folder has an `index.txt` the
 style is left out: no zip, and `theme` doesn't know it. [STYLE_GUIDE.md](STYLE_GUIDE.md) says what the folder must hold;
@@ -84,6 +84,22 @@ character of `font/menu.json`, so nothing shows without the pack. The game write
 the picture needs something light behind both. The glass panes around the buttons are invisible in a pack with that font.
 
 ## Rebuilding the assets
+
+For visual changes, run the following from the project root with Python 3.11+, Pillow and NumPy.
+The first command preserves the existing sounds. Vanilla derives poses from modern, so keep this order.
+
+    python -B build-support/gun-assets/editions.py --art-only
+    python -B build-support/gun-assets/vanilla/generate.py
+    python -B build-support/gun-assets/menus.py
+    python -B build-support/gun-assets/check_art.py
+
+Both styles use four-frame sheets from `pulse.py`. Modern uses the item atlas for instrument lights,
+vanilla uses the block atlas for crystal patterns. These textures animate colour without shaders.
+Keep the modern mortar drone's dorsal armour closed. Its only muzzle is on the underslung tube.
+For live checks compare the two packs in the shop, first person, third person and while deployed.
+Check the optional `_aim` view separately with state models enabled and aim-pose disabled.
+
+### Full modern regeneration including sound
 
 Python 3.11 or newer, Pillow, NumPy and FFmpeg with libvorbis. From the project root:
 

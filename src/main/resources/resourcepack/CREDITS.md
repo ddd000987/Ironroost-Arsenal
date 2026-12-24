@@ -263,6 +263,38 @@ None added.
 | `assets/ironroost/textures/item/projectile/rapid.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/projectile/rocket.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/projectile/siege.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/pulse/airstrike.png` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/airstrike.png.mcmeta` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/controller.png` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/controller.png.mcmeta` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/energy-cell.png` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/energy-cell.png.mcmeta` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/faf_missile.png` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/faf_missile.png.mcmeta` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/healing.png` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/healing.png.mcmeta` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/infinite-box.png` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/infinite-box.png.mcmeta` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/laser.png` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/laser.png.mcmeta` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/machine_gun.png` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/machine_gun.png.mcmeta` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/missile.png` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/missile.png.mcmeta` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/mortar.png` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/mortar.png.mcmeta` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/rapid.png` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/rapid.png.mcmeta` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/rocket.png` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/rocket.png.mcmeta` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/shield_generator.png` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/shield_generator.png.mcmeta` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/siege.png` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/siege.png.mcmeta` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/slowness.png` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/slowness.png.mcmeta` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/stim.png` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/stim.png.mcmeta` | pulse.py / animated instrument light |
 | `assets/ironroost/textures/item/turret/healing.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/turret/machine_gun.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/turret/rapid.png` | editions.py / original geometry and pixel art |

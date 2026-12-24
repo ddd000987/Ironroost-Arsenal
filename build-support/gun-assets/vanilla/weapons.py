@@ -1,6 +1,6 @@
 """The five bows share a lock and sight line. The remaining arms use powder or fireworks."""
 from mesh import (Mesh, OAK, WOOD, BARK, IRON, STEEL, DARK, VOID, COPPER, PATINA, GOLD,
-                  RED, FIRE, LIGHT, GEM, ROPE, TNT, LEATHER, SIDES)
+                  RED, FIRE, LIGHT, GEM, ROPE, TNT, LEATHER, SIDES, EMBER, ARCANE, SUN, HEART)
 
 # Height relative to the item pivot. The larger spyglass needs a higher mount.
 SIGHT = 5.18
@@ -19,9 +19,13 @@ def sight(m, reach, scope, metal):
     b = m.box
     if scope:
         # Open spyglass. No lens plane through the crosshair.
-        length = 7 if reach == 18 else 4
+        length = 9 if reach == 18 else 4
         b(STEEL, 0, 3.17, 0, 1.35, 2.3, length-1)
         m.ring(metal, 0, SIGHT, 0, 1.55, .52, length)
+        if reach==18:
+            m.ring(PATINA,0,SIGHT,-4.65,1.95,.72,2.6)
+            m.ring(GOLD,0,SIGHT,-5.95,2.02,.68,.65)
+            b(ARCANE,0,SIGHT+1.81,0,1,.88,1,'y',45)
         for s in SIDES:
             m.ring(GOLD, 0, SIGHT, s*length/2, 1.6, .72, .78)
             b(GEM, s*1.96, SIGHT, .2, .48, .85, 1.6)
@@ -49,7 +53,27 @@ def bow(m, name):
         b(limb, s*span*.32, 1, -reach+1, span*.64, 1.8, 1.6)
         b(limb, s*span*.8, 1, -reach+1+span*.17, span*.53, 1.55, 1.5, 'y', -45*s)
         b(trim, s*span*.98, 1, -reach+1+span*.36, 1.3, 2, 1.6)
-        b(ROPE, s*span*.49, 1.72, -reach+1+span*.56, span*1.07, .27, .27, 'y', 22.5*s)
+        b(ROPE, s*span*.49, 1.72, -reach+1+span*.56, span*1.07, .39, .39, 'y', 22.5*s)
+        b(BARK,s*span*.98,1,-reach+1+span*.36,1.42,.59,1.76)
+        b(IRON,s*span*.29,1.12,-reach+1,1.16,2,1.86)
+        b(trim,s*1.28,.93,-reach*.48,.24,.67,reach*.56)
+        b(IRON,s*1.44,.94,-reach*.68,.23,.64,.64,'x',45)
+        if name=='rifle':
+            b(RED,s*1.46,.92,-reach*.46,.28,.39,6.8)
+            b(COPPER,s*1.46,.22,-4.25,.67,2.37,2.37,'x',45)
+            b(EMBER,s*1.86,.22,-4.25,.26,1.43,1.43,'x',45)
+            b(COPPER,s*1.43,.91,6.51,.56,2.83,1.63)
+        elif name=='sniper':
+            b(PATINA,s*span*.34,-.21,-reach+1,span*.65,.94,1.97)
+            b(COPPER,s*span*.79,-.08,-reach+1+span*.17,span*.55,1.12,1.78,'y',-45*s)
+            b(COPPER,s*1.53,-.08,10,.68,3.89,1.22)
+            b(IRON,s*1.65,.24,10,.66,1.19,1.19,'x',45)
+        elif name=='marksman-rifle':
+            b(GOLD,s*1.33,1.45,6,.23,.46,8)
+            b(ARCANE,s*1.53,1.44,6,.38,1.12,1.12,'x',45)
+        elif name=='smg':
+            b(PATINA,s*1.38,.6,4.4,.49,2.7,2)
+            b(COPPER,s*1.64,.73,4.4,.28,.93,.94,'x',45)
         b(trim, s*1.51, 1, .5, .45, 1.65, 1.65, 'x', 45)
         b(RED if not heavy else GEM, s*1.8, 1, .5, .28, .94, .94, 'x', 45)
     if name != 'pistol':
@@ -61,6 +85,9 @@ def bow(m, name):
             b(trim, 0, -1.5-size*.45, -2.85-size*.18, 2.85, .94, 3.35, 'x', 22.5)
             b(RED, 0, -.54, -2.6, 2.92, .58, 3.3)
         else:
+            b(BARK,0,-.85,10,3.35,3.27,7.8)
+            b(WOOD,0,2.1,10.73,3.28,1.18,5.53)
+            b(IRON,0,-.35,14,3.9,4.83,1.1)
             for s in SIDES:
                 b(IRON, s*2, -.42, -9, .8, 2.2, 7)
                 b(COPPER, s*2, -.42, -11, 1.1, 2.5, 1)
@@ -75,11 +102,17 @@ def firearm(name):
     b(WOOD, 0, -2, 2.25, 1.95, 5.05, 2.25, 'x', -22.5)
     b(BARK, 0, -4.21, 3.17, 2.24, .87, 2.6, 'x', -22.5)
     b(GOLD, 0, -1, .32, .56, 1.65, .58, 'x', 22.5)
+    b(LEATHER,0,-2.55,2.48,2.22,1.36,2.45,'x',-22.5)
+    b(COPPER,0,-3.37,2.84,2.29,.35,2.55,'x',-22.5)
     if name in BOWS:
         bow(m, name)
         return m
     reach = {'revolver': 9, 'shotgun': 14, 'lmg': 16, 'rocket-launcher': 14}[name]
     if name == 'rocket-launcher':
+        for s in SIDES:
+            b(GOLD,2.38*s,.8,7,.42,.63,7)
+            b(EMBER,2.58*s,.8,9,.41,1.3,1.3,'x',45)
+        b(BARK,0,-1.77,-6,3.11,1.61,8.5)
         b(PATINA, 0, .84, 0, 4.7, 4.7, 26)
         for z in (-12.5,-5,4,12.5):
             b(COPPER, 0, .84, z, 5.25, 5.25, 1.5)
@@ -95,6 +128,13 @@ def firearm(name):
         back = 4 if sidearm else 11
         b(BARK, 0, .6, (back-4)/2, 2.65, 2.65, back+4)
         b(STEEL, 0, 1.26, -(reach+1)/2, 2, 2, reach-1)
+        for z in (-reach*.44,-reach*.69):
+            b(COPPER,0,1.26,z,2.53,2.52,.76)
+        for s in SIDES:
+            b(IRON,s*1.37,.6,2.9,.48,.83,.83,'x',45)
+            if not sidearm:
+                b(LEATHER,s*1.53,-.24,7,.41,3.31,1.28)
+                b(COPPER,s*1.75,.33,7,.28,.87,.87,'x',45)
         if not sidearm:
             b(WOOD, 0, -.5, 8, 2.94, 3.1, 6.3)
             b(IRON, 0, -.16, 11, 3.22, 4.2, 1.12)
@@ -131,6 +171,7 @@ def utility(name):
     m = Mesh()
     b = m.box
     if name == 'stim':
+        b(HEART,0,1.36,0,6.42,.72,5.35)
         b(RED, 0,-1,0, 6,6,5)
         b(RED, 0,-1,0, 8,3,4)
         for s in SIDES:
@@ -144,12 +185,15 @@ def utility(name):
     elif name == 'airstrike':
         b(DARK, 0,-3,0, 8,3,8)
         b(COPPER, 0,-1.25,0, 7.2,.86,7.2)
-        b(RED, 0,1.52,0, 4,4,4,'y',45)
+        b(EMBER, 0,1.52,0, 4,4,4,'y',45)
+        m.ring(GOLD,0,1.36,0,4.44,.73,.81)
         b(FIRE, 0,4,0, 2,1.6,2)
         for s in SIDES:
             b(GOLD, s*3,1,0, 1,5,1)
             b(GOLD, 0,1,s*3, 1,5,1)
     elif name == 'flashbang':
+        b(SUN,0,0,0,6.28,1.33,6.28,'y',45)
+        b(COPPER,0,-3.66,0,4.2,.76,4.2)
         b('glowstone', 0,0,0, 6,6,6, 'y',45)
         for s in SIDES:
             b(GOLD, 0,s*3,0, 5,1.2,5)
@@ -158,13 +202,21 @@ def utility(name):
     else:
         if name == 'grenade':
             b(TNT, 0,-.75,0, 7,7,7)
+            for y in (-3.94,2.44):
+                b(COPPER,0,y,0,7.31,.68,7.31)
+            b(ROPE,0,3.06,0,4.62,.48,4.62)
             b(STEEL, 0,2.94,0, 3,1,3)
         else:
             for x in SIDES:
                 for z in SIDES:
-                    b(TNT, x*2.04,-.5,z*2.04, 3.94,7,3.94)
-            b(LEATHER, 0,-.42,0, 8.3,1.12,8.3)
-            b(GOLD, 0,-.42,-4.26, 2,1.62,.52)
+                    b(TNT, x*2.4,-.5,z*2.4, 3.88,7,3.88)
+                    b(STEEL,x*2.4,3.16,z*2.4,2.64,.6,2.64)
+                    b(LEATHER,x*1.25,3.35,z*1.25,4.22,.67,.81,'y',-45*x*z)
+            for h in (-2.32,1.46):
+                b(LEATHER,0,h,0,8.96,1.06,8.96)
+                b(GOLD,0,h,-4.58,1.94,1.33,.56)
+            b(BARK,0,0,0,1.35,6.64,9.12)
+            b(STEEL,0,3.25,0,2.6,.98,2.6)
         b(BARK, 0,3.92,0, .91,2.2,.91,'z',-22.5)
-        b(FIRE, .54,5.02,0, 1.4,1.4,1.4)
+        b(SUN, .54,5.02,0, 1.4,1.4,1.4)
     return m

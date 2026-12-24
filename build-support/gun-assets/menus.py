@@ -29,14 +29,14 @@ MEANING = {"remove": RED, "cancel": RED, "upgrade_denied": RED, "repair_denied":
 
 STYLES = {
     "resourcepack": dict(
-        name="modern", edge="#0e1011", rim="#737c82", body="#2f3437", low="#25292c", card="#1f2326", line="#4b5358",
-        plate="#c3c8c4", plate_low="#9ca39f", accent="#f0a23c", ink="#dfe4e3", second="#8e9a9f", dim="#6d777c",
-        bad="#ea6550", good="#8fd36a", tile="#3b4246", tile_low="#2a3033", slot="#16191b"),
+        name="modern", edge="#0b1117", rim="#8ba1af", body="#2c3b49", low="#19232f", card="#14212b", line="#536b7b",
+        plate="#e7edea", plate_low="#a2b7c4", accent="#ffb446", ink="#e9f6ff", second="#72c4d6", dim="#8293a3",
+        bad="#ff7663", good="#64e6ad", tile="#405667", tile_low="#202c3a", slot="#26323c"),
     # Chest slots, copper rivets and green toggle indicators.
     "resourcepack-vanilla": dict(
-        name="vanilla", edge="#000000", rim="#ffffff", body="#c6c6c6", low="#c6c6c6", card="#b4b4b4", line="#ffffff",
-        plate="#cecece", plate_low="#c6c6c6", accent="#df9237", ink="#fff5d4", second="#a6d4cc", dim="#aaa7a2",
-        bad="#ff7161", good="#84ef73", tile="#6f6f6f", tile_low="#5a5a5a", slot="#8b8b8b"),
+        name="vanilla", edge="#291c19", rim="#f4bb77", body="#99603a", low="#603721", card="#453029", line="#dfaf74",
+        plate="#fff1c9", plate_low="#d9b582", accent="#ffb144", ink="#fff1bd", second="#86e3d5", dim="#bca994",
+        bad="#ff7762", good="#88f093", tile="#876343", tile_low="#4b3529", slot="#95816c"),
 }
 
 
@@ -92,6 +92,13 @@ def icon(c, name, rows, on):
         if not on and ch == "#":
             colour = mix(colour, "#000000", .16 * (y - 2) / 11)
         im.putpixel((x, y), (*colour, 255))
+    d.line((2,0,8,0),fill="#fff2ba" if on else "#8ca8b9")
+    d.line((10,15,14,15),fill="#ffdd90" if on else "#0e1921")
+    if on:
+        d.line((3,14,12,14),fill="#7b420e")
+        d.line((4,14,10,14),fill="#fff0bc")
+    else:
+        d.line((14,1,14,3),fill=c["accent"] if name in SWITCHES else "#6e8b9f")
     return im
 
 
@@ -99,6 +106,16 @@ def gauge(c, lit):
     """One piece of the ammo bar: GAUGE upright cells, the first lit ones glowing."""
     im = Image.new("RGBA", (16, 16))
     d = ImageDraw.Draw(im)
+    if c["name"]=="vanilla":
+        d.rectangle((0,2,15,13),fill="#312019")
+        for k in range(4):
+            x=k*4
+            d.rectangle((x,3,x+2,12),fill="#a0201a" if k<lit else "#654235")
+            d.rectangle((x,5,x+2,10),fill="#ff5630" if k<lit else "#422a22")
+            d.line((x+1,5,x+1,8),fill="#ffe680" if k<lit else "#75503d")
+            for y in (2,13):
+                d.line((x,y,x+2,y),fill="#db985c")
+        return im
     d.rectangle((0, 1, 15, 14), fill=rgb(c["slot"]))
     d.line((0, 1, 15, 1), fill=mix(c["slot"], "#000000", .55))
     d.line((0, 14, 15, 14), fill=rgb(c["line"]))
@@ -106,11 +123,11 @@ def gauge(c, lit):
         x = 4 * k
         for y in range(3, 13):
             if k < lit:
-                shade = mix(mix(c["accent"], "#ffffff", .35), mix(c["accent"], "#000000", .25), (y - 3) / 9)
+                shade = mix("#fff1bb", "#f69022", (y - 3) / 9)
             else:
                 shade = mix(c["slot"], c["tile"], .55)
             for dx in range(3):
-                if c["name"] == "modern" and (y, dx) in ((3, 2), (12, 0)):  # cut corners
+                if y==8 or (y, dx) in ((3, 2), (12, 0)):
                     continue
                 light = .3 if k < lit and dx == (0 if c["name"] == "modern" else 1) else 0
                 im.putpixel((x + dx, y), (*mix(shade, "#ffffff", light), 255))
@@ -138,6 +155,13 @@ def background(c, kind, rows):
             shade = mix(c["body"], c["low"], y / h)
             if style == "modern" and noise.random() < .10:
                 shade = mix(shade, "#ffffff", .035)
+            if style=="vanilla":
+                if y%9 in (0,1):
+                    shade=mix(shade,"#301c16" if y%9==0 else "#ffbd71",.38)
+                elif (x+23*(y//9))%58==0:
+                    shade=mix(shade,"#391e15",.53)
+                elif (x//7+y*11)%9 < 2:
+                    shade=mix(shade,"#392318",.18)
             im.putpixel((x, y), (*shade, 255))
 
     def plate(y0, y1):  # light, because the game writes on it in dark grey
@@ -159,17 +183,18 @@ def background(c, kind, rows):
         d.line((x, y, x, y + 17), fill=mix(c["slot"], "#000000", .5))
         d.line((x + 1, y + 17, x + 17, y + 17), fill=rgb(c["line"]))
         d.line((x + 17, y + 1, x + 17, y + 17), fill=rgb(c["line"]))
+        if style=="modern":
+            d.line((x+1,y+1,x+4,y+1),fill="#4f6371")
+            d.line((x+1,y+2,x+1,y+4),fill="#4f6371")
+        else:
+            d.line((x+1,y+1,x+16,y+1),fill="#76604e")
+            d.line((x+1,y+2,x+1,y+16),fill="#76604e")
+            d.line((x+2,y+16,x+16,y+16),fill="#ad9579")
 
     def cell(s):
         slot(7 + 18 * (s % 9), 17 + 18 * (s // 9))
 
     plate(4, 15)
-    right = w - 7
-    if style == "modern":
-        for k in range(4):
-            for y in range(5, 15):
-                x = right - 8 * k - (y - 5) // 2
-                d.line((x - 3, y, x, y), fill=rgb(c["accent"]))
     foot = 17 + 18 * (rows - 1)
     d.line((6, foot - 1, w - 7, foot - 1), fill=mix(c["line"], c["accent"], .25))
     if kind == "small":
@@ -195,6 +220,38 @@ def background(c, kind, rows):
             slot(7 + 18 * k, inv + 18 * r)
     for k in range(9):
         slot(7 + 18 * k, inv + 58)
+    # Hardware lives in the gutters so neither text nor item positions move.
+    for y in (4,inv-12):
+        if style=="vanilla":
+            for x in (154,163):
+                d.polygon([(x,y+1),(x+4,y+5),(x,y+9),(x-4,y+5)],fill="#7b4126")
+                d.polygon([(x,y+2),(x+3,y+5),(x,y+8),(x-3,y+5)],fill="#b32918")
+                d.line((x-1,y+5,x,y+4),fill="#ffcb71")
+        else:
+            d.line((6,y+1,6,y+9),fill="#ffab37")
+            for x in range(142,166,6):
+                for i in range(8):
+                    u=x+(7-i)//2
+                    d.line((u,y+1+i,u+2,y+1+i),fill=c["accent"] if x==142 else "#35485c")
+    for x in (2,169):
+        for y in (2,foot-2,inv-5,h-7):
+            d.rectangle((x,y,x+4,y+4),fill=c["edge"])
+            d.rectangle((x+1,y+1,x+3,y+3),fill="#d3894e" if style=="vanilla" else "#7893a7")
+            d.line((x+1,y+1,x+3,y+1),fill="#ffdf83" if style=="vanilla" else "#bccad5")
+            d.point((x+2,y+2),fill=c["edge"])
+    for x in (10,160):
+        for y in range(39,foot-3,18):
+            if kind!="list":
+                continue
+            if style=="vanilla":
+                d.line((x+2,y-5,x+2,y+12),fill="#58251b",width=2)
+                d.rectangle((x,y,x+5,y+5),fill="#48261b")
+                d.rectangle((x+1,y+1,x+4,y+4),fill="#b53723")
+                d.line((x+2,y+1,x+2,y+3),fill="#ff9b52")
+            else:
+                d.line((x,y,x+5,y),fill="#91adba")
+                d.line((x,y+3,x+3,y+3),fill="#6b889d")
+                d.line((x,y+6,x+2,y+6),fill="#faaf42")
     return im
 
 

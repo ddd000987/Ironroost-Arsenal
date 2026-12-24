@@ -27,6 +27,7 @@ ROPE = 'white_wool'
 TNT = 'tnt_side'
 LEATHER = 'brown_terracotta'
 SIDES = (-1, 1)
+EMBER, HEART, FROST, ARCANE, SUN = ('pulse/'+t for t in ('ember','heart','frost','arcane','sun'))
 
 
 def spin(p, axis, degrees):
@@ -49,7 +50,7 @@ class Mesh:
                                 [(w,h)]*2 + [(w,d)]*2 + [(d,h)]*2):
             face = front if side == 'north' and front else mat
             # Crop long-grain wood and metal at a consistent texel density.
-            if full or mat == TNT or face != mat:
+            if full or mat == TNT or face != mat or mat.startswith('pulse/'):
                 uv = [0, 0, 16, 16]
             else:
                 a, b = min(8, max(1, round(u))), min(8, max(1, round(v)))
@@ -88,8 +89,8 @@ class Mesh:
 
     def model(self, display, rotation):
         keys = {face['texture'][1:] for p in self.parts for face in p['faces'].values()}
-        textures = {key:'minecraft:block/'+key for key in sorted(keys)}
-        textures['particle'] = 'minecraft:block/'+self.parts[0]['faces']['south']['texture'][1:]
+        textures = {key:('ironroost:' if key.startswith('pulse/') else 'minecraft:')+'block/'+key for key in sorted(keys)}
+        textures['particle'] = textures[self.parts[0]['faces']['south']['texture'][1:]]
         display['gui'] = self.gui(rotation)
         return dict(credit='Ironroost-Arsenal / Vanilla / see CREDITS.md',
                     textures=textures, display=display, elements=self.parts)

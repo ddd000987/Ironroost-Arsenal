@@ -114,6 +114,16 @@ assets/ironroost/models/item/turret/slowness.json
 assets/ironroost/models/item/turret/slowness_base.json
 assets/ironroost/models/item/turret/slowness_shell.json
 assets/ironroost/sounds.json
+assets/ironroost/textures/block/pulse/arcane.png
+assets/ironroost/textures/block/pulse/arcane.png.mcmeta
+assets/ironroost/textures/block/pulse/ember.png
+assets/ironroost/textures/block/pulse/ember.png.mcmeta
+assets/ironroost/textures/block/pulse/frost.png
+assets/ironroost/textures/block/pulse/frost.png.mcmeta
+assets/ironroost/textures/block/pulse/heart.png
+assets/ironroost/textures/block/pulse/heart.png.mcmeta
+assets/ironroost/textures/block/pulse/sun.png
+assets/ironroost/textures/block/pulse/sun.png.mcmeta
 assets/ironroost/textures/gui/menu/list.png
 assets/ironroost/textures/gui/menu/panel.png
 assets/ironroost/textures/gui/menu/small.png

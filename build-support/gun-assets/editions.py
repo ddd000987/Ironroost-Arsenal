@@ -9,6 +9,7 @@ import math
 from itertools import product
 import random
 from synthesis import soundbank
+from pulse import pulse_sheet
 
 RES = Path(__file__).resolve().parents[2] / "src/main/resources"
 GUNS = "pistol revolver smg rifle shotgun lmg marksman-rifle sniper rocket-launcher".split()
@@ -46,7 +47,12 @@ def atlas(item, size):
     scheme = {"ammo-bag": 1, "ammo-crate": 0, "missile": 3}.get(item)
     if scheme is None:
         scheme = (GUNS + TOOLS + TOWERS + DRONES + AMMO[:8] + ["controller"]).index(item) % 4
-    colors = ("11161a 24292c 414c52 8d9ba0 " + paint[scheme] + " 363b34 bcc8bc").split()
+    finishes = {"smg": "34515a 689499", "rifle": "414f44 899575",
+                "sniper": "445568 99afbd", "marksman-rifle": "62583e b59a63",
+                "healing": "c1d3cb f1faf4", "siege": "703e30 a46043",
+                "laser": "385266 6894aa", "mortar": "4c4761 9189a9",
+                "shield_generator": "2f4866 547ea5", "slowness": "436380 9bc4db"}
+    colors = ("141c25 293039 596771 a8bdca " + finishes.get(item,paint[scheme]) + " 373e42 d9e3de").split()
     if item in GUNS or item == "controller":
         accent = "ffa339"
     colors += [accent] + "ebf9ff d33b32 e9af55 083145".split() + [accent, "192231", "a0a9ad"]
@@ -57,15 +63,23 @@ def atlas(item, size):
         for y in range(step):
             for x in range(step):
                 u, v = x * 16 // step, y * 16 // step
-                d = rng.randrange(-10, 11)
+                d = rng.randrange(-5, 6)
                 if k in (BODY, PLATE):
-                    d += (int(math.sin(u//3 * 7 + v//3 * 13)*14))
+                    d += (7,-7,2,0)[(u//4+v//6)%4]
+                    if v in (2,12) and u in (4,6,10):
+                        d += 28
+                if k in (STEEL,EDGE,BRASS):
+                    d += (22 if v in (2,4) else -12 if v>8 else 0)
+                    if (u+v//2)%16 == 6 and v<7:
+                        d += 22
+                if k==RUBBER:
+                    d += 13 if (u+v)%4==0 else -6
                 if k in (VENT, SCREEN):
                     d += 27 if v % 4 < 2 else -12
                 if k in (SIGNAL, GLOW):
                     d += (118 if k == GLOW else 35) * (1 - abs(v-7.5)/8)
                 elif v < 2 or u == 0:
-                    d += 21
+                    d += 35 if k!=RUBBER else 15
                 elif v >= 14 or u == 15:
                     d -= 21
                 if k == BOLT and 5 <= v <= 10:
@@ -118,7 +132,15 @@ class Mesh:
         lo,hi = corner(-1),corner(1)
         assert min(lo) >= -16 and max(hi) <= 32 and min(dims)>0, (lo, hi)
         u,v = 4*(color%4),4*(color//4)
-        faces = {side:dict(uv=[u,v,u+4,v+4],texture="#"+skin) for side in ("up","down","north","south","east","west")}
+        # Each swatch has its own bevel. Crop the short dimension to keep the grain square.
+        faces={}
+        for side in ("up","down","north","south","east","west"):
+            a,b=(w,l) if side in ("up","down") else (w,h) if side in ("north","south") else (l,h)
+            du,dv=[max(.5,round(8*d/max(a,b))*.5) for d in (a,b)]
+            x,y=u+2-du/2,v+2-dv/2
+            faces[side]=dict(uv=[x,y,x+du,y+dv],texture="#"+skin)
+        if skin=="pulse":
+            faces={side:dict(uv=[0,0,16,16],texture="#pulse") for side in faces}
         if skin=="rotor":
             faces={side:dict(uv=[0,0,16,16],texture="#rotor") for side in ("up","down")}
         element = {"from":lo,"to":hi,"faces":faces}
@@ -168,6 +190,9 @@ class Mesh:
         sheet = sheet or name
         tex = ns+":item/"+path+sheet
         textures = dict(skin=tex,particle=tex)
+        if any(f["texture"]=="#pulse" for e in self.parts for f in e["faces"].values()):
+            textures["pulse"]="ironroost:item/pulse/"+sheet
+            pulse_sheet(root, "item", sheet, ACCENTS.get(sheet, "ffad46"))
         if rotor:
             textures["rotor"]="ironroost:item/drone/rotor"
         base = root/"assets"/ns
@@ -178,12 +203,17 @@ class Mesh:
             write(root/("assets/ironroost/items/"+key+".json"),dict(model=model_ref(ns+":item/"+path+name)))
 
 
-def hand_pose(size, state="", tool=False):
+def hand_pose(size, state="", tool=False, name=None):
     first = {"aim":((0,0,0),(-8.96,4.8,-1)), "raised":((0,0,0),(-1,2.2,-1.8)),
              "empty":((10,0,2),(-1,2,-1)), "reload":((8,28,32),(-2,2,-1)),
              "sprint":((16,40,-12),(-1,1,-2))}.get(state, ((0,0,0),(-1,2.2,-1.8)))
     third = {"aim":76,"raised":0,"sprint":48,"reload":95,"empty":57}.get(state,68)
-    views = dict(gui=transform((18,108 if not tool else 146,0),(0,.35,0),size),
+    if state=="aim":
+        height={"sniper":5.15,"marksman-rifle":4.70,"pistol":3.2,"revolver":3.68,
+                "shotgun":3.3,"rocket-launcher":4.15}.get(name,3.79)
+        first=((0,0,0),(-8.96,round(8.32-.68*height,4),-1))
+    angle=(21,147,0) if tool else (26,124,-18) if name in ("pistol","revolver") else (38,138,-30)
+    views = dict(gui=transform(angle,(0,.35,0),size),
                  fixed=transform((0,90,0),scale=size),ground=transform(at=(0,2,0),scale=.4))
     for hand in ("righthand","lefthand"):
         views["firstperson_"+hand]=transform(*first,.68 if not tool else .58)
@@ -207,6 +237,12 @@ def field(m, name, n):
         b(-2.6,2,-2,1.3,2,5,STEEL)
         b(-2.6,2,.58,.9,1.3,.25,SIGNAL)
         b(0,3.3,-5,1,.8,6,EDGE)
+        for s in (-1,1):
+            b(s*2.23,1,-9,.24,1.8,3,BRASS)
+            b(s*2.37,1,-9,.14,.58,2.55,DARK)
+            b(s*2.16,1,5,.4,3.3,3.24,RUBBER)
+        b(0,-1.8,-5,1.4,3.5,1.8,RUBBER,"x",22.5)
+        b(0,1,-12.68,2.8,2.8,.22,DARK,"z",45)
         return .52
     # Receiver, selector, trigger guard and grip.
     b(0,1,0,2.15,2.5,7,STEEL)
@@ -214,13 +250,17 @@ def field(m, name, n):
     b(0,-2.4,2.35,1.7,5.25,2.25,RUBBER,"x",-22.5)
     b(0,-4.83,3.4,1.85,.67,2.45,STEEL,"x",-22.5)
     b(0,-1.9,.15,.6,.35,2.9,STEEL)
-    b(0,-.9,-1.25,.6,2,.26,STEEL)
+    b(0,-.9,-1.25,.55,2,.26,STEEL)
     b(0,-.65,.1,.4,1,.37,DARK,"x",22.5)
+    for j in range(3):
+        b(0,-2.52-j*.72,2.4+j*.30,1.79,.24,2.32,TRIM,"x",-22.5)
     for s in (-1,1):
         b(1.11*s,.8,1.75,.2,.58,1.14,BOLT)
         b(1.16*s,1.4,2,.15,.32,.45,RED)
         b(1.11*s,1.2,-1,.2,.65,2.7,DARK)
         b(1.22*s,1.25,-1.5,.12,.36,1,EDGE)
+        b(1.17*s,1.92,1.37,.15,.26,1.68,BRASS)
+        b(1.18*s,.38,2.75,.21,.4,.4,EDGE,"x",45)
     if sidearm:
         b(0,1.16,-4.4,1.58,1.62,3.5 if n==0 else 6,STEEL)
         if n==0:
@@ -236,8 +276,17 @@ def field(m, name, n):
                 b(1.65*s,1,0,.24,.72,2.4,DARK)
             b(0,2.25,-4.6,1.2,.6,5,EDGE)
             b(0,2.45,3.6,.75,1.6,.8,RUBBER,"x",45)
-        b(0,2.62,-5.3,.45,.55,.8,SIGNAL)
-        b(0,2.62,3,1.6,.55,.55,DARK)
+        h=2.81 if n==0 else 3.24
+        b(0,h,-5.3,.45,.56,.8,SIGNAL)
+        b(0,h-.3,-5.3,.55,.6,.73,STEEL)
+        for s in (-1,1):
+            b(.64*s,h,3,.42,1.04,.6,DARK)
+            b(.64*s,h+.38,3,.46,.25,.66,LIGHT)
+            if n==1:
+                for y in (.25,1.75):
+                    b(s*1.62,y,0,.35,.39,2.6,DARK)
+            else:
+                b(s*1.19,1.7,-3.2,.14,.24,4.2,LIGHT)
     else:
         end=[0,0,9,13,12,13,14,15][n]
         b(0,1,end/2+1,1.3,1.5,end-2,STEEL)
@@ -253,6 +302,19 @@ def field(m, name, n):
         b(0,2.2,-fore*.42,1.6,.52,fore+6,RUBBER)
         for j in range(-3,int(fore+2)):
             b(0,2.52,-j,1.88,.25,.62,STEEL)
+        for s in (-1,1):
+            b(s*1.085,1.86,-fore*.65,.12,.18,fore*.83,EDGE)
+            if n!=2:
+                b(s*1.15,1.4,end-3,.18,.5,3.9,TRIM)
+            if n==3:
+                for j in range(3):
+                    b(s*.91,-2.75,-3.96+j*.69,.14,3,.23,RUBBER,"x",22.5)
+            if n==2:
+                b(s*.78,.08,6.45,.37,.53,4.7,PLATE)
+                b(s*1.19,1.09,-4.6,.18,.42,2.67,SIGNAL)
+        if n==4:
+            b(0,2.54,-10,.52,1.15,.64,STEEL)
+            b(0,3.02,-10,.48,.26,.65,BRASS)
         if n==4:
             b(0,-.49,-7,1.14,1.12,10,RUBBER)
             b(0,-.66,-6,2.28,1.58,5,BODY)
@@ -266,7 +328,7 @@ def field(m, name, n):
             b(0,-5.44,-2.7,4.9,.9,5,RUBBER)
             b(0,-2.2,-2.7,4.82,.8,4.9,PLATE)
             for j in range(5):
-                b(1.4+j*.4,.42-j*.36,-2,.56,.6,2,BRASS)
+                b(1.4+j*.4,.44-j*.36,-2,.56,.6,2+.06*(j%2),BRASS)
             for s in (-1,1):
                 b(.92*s,-1.1,-9,.48,4.8,.62,STEEL,"z",22.5*s)
         else:
@@ -276,23 +338,44 @@ def field(m, name, n):
             b(0,-h+.24,-3.72 if n==3 else -2.86,1.9,.73,w+.25,RUBBER)
             b(0,-1.3,-2.6,1.83,.66,w+.15,BODY)
         if n in (6,7):
-            length=8 if n==7 else 6
-            b(0,3.72,.25,1.7,1.74,length+1,RUBBER)
-            for z in (-length/2,length/2):
-                b(0,3.7,z,2.35,2.32,1.6,STEEL)
-                b(0,3.7,z+(.87 if z>0 else -.87),1.67,1.6,.24,SCREEN)
-            b(0,4.85,0,1.2,.85,1.1,EDGE)
+            # Leave the sight axis empty, including the adjustment dial.
+            heavy=n==7
+            h,r,length=(5.15,1.64,9.6) if heavy else (4.70,1.24,5.6)
+            for z in (-1.6,1.6):
+                b(0,3.08,z,1.28,1.17,.83,STEEL)
+            for z,span,rad,t,color in [(0,length,r,.48,RUBBER),
+                                       (-length/2,1.86,r+.16,.78,STEEL),
+                                       (length/2,1.28,r+.11,.7,STEEL),
+                                       (-length/2-.84,.26,r+.18,.85,BRASS if heavy else EDGE)]:
+                for i in range(8):
+                    ang=i*math.pi/4
+                    width,height=(t,rad*.86) if i%4==2 else (rad*.86,t)
+                    b(rad*math.sin(ang),h+rad*math.cos(ang),z,width,height,span,color,
+                      "z",(0,-45,0,45)[i%4])
+            b(0,h+r+.44,0,1.28,.77,1.36,EDGE)
+            b(0,h+r+.84,0,1.36,.27,1.46,TRIM)
+            if heavy:
+                for s in (-1,1):
+                    b(s*1.55,-1.44,-9,.65,5.35,.86,STEEL,"z",s*22.5)
+                    b(s*2.5,-3.83,-9,1.22,.67,1.58,RUBBER)
+                b(0,2.69,12,2.75,.95,5.4,PLATE)
+                b(0,-.55,12,2.47,2.52,5.7,BODY)
+                b(0,1.24,-16.3,2.01,2.01,4.5,RUBBER)
+                for z in (-18,-17,-16):
+                    b(0,1.24,z,2.12,2.12,.36,EDGE)
+                b(0,1.24,-18.59,1.37,1.37,.2,DARK)
             b(1.96,.75,2.9,2.1,.48,.55,EDGE)
             b(3,.75,2.9,.92,.92,.92,RUBBER)
         elif n!=4:
             b(0,2.97,.25,1.88,.6,2,RUBBER)
             for s in (-1,1):
                 b(s*.8,3.6,.5,.31,1.46,1.25,STEEL)
-            b(0,4.24,.5,1.8,.34,1.25,STEEL)
-            b(0,3.57,.5,.24,.24,.25,SIGNAL)
+            b(0,4.24,.5,1.8,.34,1.32,STEEL)
+            b(0,3.39,.5,.24,.24,.25,SIGNAL)
     b(0,1.24,-(reach+3)/2,1.19,1.19,reach-3,STEEL)
-    b(0,1.24,-reach+1,1.61,1.61,2.4,RUBBER)
-    b(0,1.24,-reach-.26,.94,.94,.24,DARK)
+    if n!=7:
+        b(0,1.24,-reach+1,1.61,1.61,2.4,RUBBER)
+        b(0,1.24,-reach-.26,.94,.94,.24,DARK)
     if not sidearm:
         b(0,1.24,-reach+2,1.68,1.68,.42,EDGE)
     return [1.04,.91,.73,.526,.568,.508,.47,.43][n]
@@ -303,7 +386,12 @@ def utility(m,n):
     if n==4:
         b(0,0,0,3.5,7,3.5,WHITE)
         b(0,.7,0,3.7,3.25,3.7,SCREEN)
-        b(0,.8,0,3.81,2.5,3.81,SIGNAL)
+        b(0,.8,0,3.81,2.5,3.81,SIGNAL,skin="pulse")
+        for z in (-1.95,1.95):
+            b(0,.8,z,1.9,.58,.16,WHITE)
+            b(0,.8,z, .58,1.9,.18,WHITE)
+        for j in range(3):
+            b(-.85,-1.4-j*.64,-1.77,.94,.18,.12,STEEL)
         b(0,4,0,4.75,1.07,4.75,STEEL)
         b(0,5.4,0,1.6,2,1.6,EDGE)
         b(0,6.3,0,3.5,.61,3.5,SIGNAL)
@@ -312,26 +400,45 @@ def utility(m,n):
     elif n==3:
         b(0,-1,0,6.4,9.2,4,STEEL)
         b(0,.7,0,6.68,3.6,4.3,SCREEN)
-        b(0,.7,0,5.4,.5,4.6,RED)
+        b(0,.7,0,5.4,.5,4.6,RED,skin="pulse")
+        b(0,.7,0,.46,2.85,4.55,RED)
+        b(-2.1,7.67,0,.98,.63,.98,RED)
         b(-2.1,4.95,0,.77,5.6,.77,DARK)
         b(1.45,4.25,0,1.75,1.5,1.75,RED)
         for x in (-1.55,0,1.55):
             b(x,-2.4,0,1,1,4.4,EDGE)
         b(0,-4.4,0,4.7,.7,4.2,VENT)
     else:
-        w=[6,7,4.6][n]
-        b(0,-1,0,w,7,w,[BODY,STEEL,EDGE][n])
-        for y in (-4.4,2.35):
-            b(0,y,0,w+.5,.94,w+.5,RUBBER)
-        b(0,1.4,0,w+.1,.72,w+.1,BRASS if n==0 else RED if n==1 else LIGHT)
+        w=[6,7.8,4.2][n]
+        if n==0:
+            for j,width in enumerate((4.3,5.9,6.8,6.45,5.35,3.8)):
+                y=-4.86+j*1.38
+                b(0,y,0,width*.92,1.29,width*.92,BODY,"y",45)
+                b(0,y,0,width,1.34,width,PLATE if j!=4 else BRASS)
+                for s in (-1,1):
+                    b(0,y,s*width*.501,.28,1.36,.16,TRIM)
+        elif n==1:
+            for s,k in product((-1,1),repeat=2):
+                x,z=s*2.07,k*2.07
+                b(x,-1.16,z,3.57,7.24,3.57,BODY)
+                for y in (2.16,-4.56):
+                    b(x,y,z,3.72,.87,3.72,RED)
+                b(x,2.82,z,2.46,.63,2.46,STEEL)
+            b(0,-1,0,8.02,1.45,8.02,TRIM)
+            b(0,-1,0,8.15,.42,8.15,BRASS)
+        else:
+            b(0,-1.88,0,3.85,9.7,3.85,DARK)
+            for j in range(4):
+                b(0,-4.91+j*1.92,0,4.1,.99,4.1,WHITE)
+            for s,k in product((-1,1),repeat=2):
+                b(1.93*s,-1.89,1.93*k,.61,9.16,.61,STEEL)
+            for y in (-6.3,2.38):
+                b(0,y,0,4.83,1.46,4.83,EDGE)
+                b(0,y,0,4.94,.54,4.94,BRASS)
         b(0,3.64,0,3,2,3,STEEL)
         b(.5,4.81,0,6,.72,2,EDGE)
         b(w/2+.79,1.48,0,.67,7,1.88,EDGE,"z",22.5)
-        for j in range(-1,2):
-            for k in range(4 if n!=1 else 3):
-                x=(k-(1.5 if n!=1 else 1))*w*.23
-                b(x,-1.53+j*1.58,0,w*.19,1.24,w+.32,[PLATE,BODY,DARK][n])
-                b(0,-1.53+j*1.58,x,w+.32,1.24,w*.19,[PLATE,BODY,DARK][n])
+        m.halo(-1.3,1.03,.34,EDGE,y=4.05)
 
 
 def pouch(m):
@@ -389,7 +496,7 @@ def crate(m):
             b(x,5.15,z,.65,.7,.65,RED if z>0 else EDGE)
     for x in (-2.4,0,2.4):
         b(x,-3.2,-4.15,1.3,2.4,.35,LIGHT)
-        b(x,-1.5,-4.15,.8,1.1,.35,LIGHT)
+        b(x,-1.5,-4.15,.8,1.1,.39,LIGHT)
         b(x,-4,-4.3,1.4,.45,.25,DARK)
 
 
@@ -397,9 +504,14 @@ def supply(m,n):
     b=m.box
     if n==8:
         pouch(m)
+        b(0,-3.1,3.45,5,2.16,.52,TRIM)
+        b(0,2.16,0,8.53,.47,5.44,BRASS)
         return
     if n==9:
         crate(m)
+        for x in (-3.6,3.6):
+            b(x,-2.7,-4.25,1.1,5.85,.62,TRIM)
+            b(x,-1.3,-4.64,1.28,1.4,.46,BRASS)
         return
     if n==7:
         b(0,0,0,12,8,8,BODY)
@@ -412,21 +524,28 @@ def supply(m,n):
                 b(d*1.15,0,4.39*s,1.8,1.8,.29,BRASS,"z",45)
                 b(d*1.15,0,4.58*s,.89,.89,.2,SCREEN,"z",45)
         b(0,4.83,0,4,1,1.4,EDGE)
+        b(0,0,-4.46,5.8,.41,.36,GLOW,skin="pulse")
         return
     if n==6:
         b(0,0,0,5.9,10,5.9,STEEL)
         b(0,0,0,6.1,7,6.1,SCREEN)
         for j in range(-1,2):
-            b(0,j*2.05,0,6.3,1.38,6.3,GLOW)
+            b(0,j*2.05,0,6.3,1.38,6.3,GLOW,skin="pulse")
+        for x,z in product((-3,3),repeat=2):
+            b(x,0,z,.68,9.63,.68,EDGE)
         b(0,5.38,0,3,1.13,3,BRASS)
         return
-    for x in ([-3,0,3] if n==0 else [-1.95,1.95] if n in (1,2,3) else [0]):
+    for x in ([-3,0,3] if n==0 else [-2.06,2.06] if n in (1,2,3) else [0]):
         w=[2.5,3,3.5,3.25,5.4,4.25][n]
         h=[5.7,7,8.5,6.5,8,9][n]
         y=-1.75 if n!=2 else 0
         b(x,y,0,w,h,w,[BRASS,BRASS,RED,BODY,STEEL,BODY][n])
         b(x,y-h/2,0,w+.45,1.02,w+.45,BRASS if n!=5 else STEEL)
         b(x,y-h/2+.85,0,w+.13,.36,w+.13,RUBBER)
+        b(x,y+h*.26,0,w+.16,.56,w+.16,[EDGE,RED,WHITE,BRASS,RED,BRASS][n])
+        if n in (3,4):
+            for j in range(n-2):
+                b(x,y-.5-j,0,w+.19,.38,w+.19,TRIM)
         if n==2:
             b(x,y-h/2+1,0,w+.25,1.15,w+.25,BRASS)
             b(x,2,0,w+.1,.65,w+.1,LIGHT)
@@ -437,7 +556,7 @@ def supply(m,n):
             b(x,y+2.82,0,w*.43,1.19,w*.43,EDGE if n<2 else BRASS)
             if n==5:
                 b(0,-4.5,0,8,3,.85,PLATE)
-                b(0,-4.5,0,.85,3,8,PLATE)
+                b(0,-4.5,0,.85,3.12,8,PLATE)
                 b(0,1,0,w+.17,.74,w+.17,RED)
 
 
@@ -453,6 +572,7 @@ def controller(m):
         b(s*3.5,4.8,0,.73,4.6,.73,EDGE)
         b(s*3.5,6.63,0,.9,.95,.9,RED)
     b(0,-1.95,0,4,.5,3.3,VENT)
+    b(0,-.54,-1.83,4.7,.33,.22,SIGNAL,skin="pulse")
 
 def tower(m,n,part):
     b=m.box
@@ -475,14 +595,21 @@ def tower(m,n,part):
                 b(s*11.82,y,0,.95,.97,4.4,VENT)
         return
     if part=="base":
-        b(0,-7.4,0,14.5,3.45,14.5,RUBBER)
+        b(0,-7.4,0,14.5,4.1,14.5,RUBBER)
         b(0,-6.8,0,13.8,2.34,13.8,STEEL,"y",45)
         b(0,-5.34,0,12,1.1,12,EDGE)
-        b(0,-4.15,0,10,1.7,10,BODY)
+        b(0,-4.15,0,10,1.7,9.74,BODY)
         for s in (-1,1):
             b(s*6.6,-2.7,0,2.26,7.1,5.35,PLATE)
             b(s*7.9,0,0,.6,3.1,3.1,TRIM,"x",45)
             b(s*8.3,0,0,.42,1.7,1.7,SIGNAL,"x",45)
+            if n==2:
+                b(s*7.33,-5.74,0,2.75,3.82,11,STEEL)
+                b(s*7.33,-5.72,-5.52,2.2,2.53,.42,BRASS)
+            if n==3:
+                b(s*7.92,-4,0,.58,2.87,3.8,WHITE)
+                b(s*8.29,-4,0,.22,2.45,.84,SIGNAL)
+                b(s*8.31,-4,0,.25,.84,2.45,SIGNAL)
         return
     if part in ("left","right"):
         s=-1 if part=="left" else 1
@@ -502,12 +629,38 @@ def tower(m,n,part):
             b(0,0,z,6.14,6.14,1.29,EDGE,"z",45)
         return
     b(0,0,1,10.8,7.4,12,RUBBER)
-    b(0,2.93,1.5,11.4,2.68,11,PLATE)
+    b(0,2.93,1.5,11.4,2.68,11.24,PLATE)
     b(0,4.57,1.5,7.2,1.3,8,STEEL)
     b(0,5.9,1,5.7,1.86,3.9,BODY)
-    b(0,5.92,-1.07,4.4,1,.44,SIGNAL)
+    b(0,5.92,-1.07,4.4,1,.44,SIGNAL,skin="pulse")
+    if n==0:
+        for s in (-1,1):
+            b(s*4.65,4.45,1,1.86,1.26,9,STEEL)
+            b(s*4.65,4.58,-3.25,1.96,.79,1.25,BRASS)
+    elif n==1:
+        b(-5.23,4.27,1,3.37,3.02,8,TRIM)
+        for i in range(6):
+            b(-6.85,4.78,3.62-i*1.12,1.67,2.52,.86,BRASS)
+            b(-6.87,5.96,3.62-i*1.12,1.7,.52,.89,RED)
+    elif n==2:
+        for s in (-1,1):
+            b(s*4.64,4.42,1,3.36,3.4,12.65,BODY)
+            b(s*4.64,5.52,-4.1,3.47,1.58,2.64,PLATE)
+            for j in range(4):
+                b(s*4.64,6.1,-1+1.73*j,2.88,.45,.89,VENT)
+    elif n==3:
+        b(0,7.1,1.1,2,5.96,1.36,SIGNAL)
+        b(0,7.55,1.1,5.64,1.97,1.42,SIGNAL)
+        for s in (-1,1):
+            b(s*4.52,4.23,1,2.24,2.36,8.3,WHITE)
+            b(s*4.52,4.24,1,2.39,2.5,5.2,SIGNAL,skin="pulse")
+    else:
+        for s in (-1,1):
+            for j in range(3):
+                b(s*4.47,5.16+j*.44,-2+j*2.65,1.02,4.4+j*.86,1.66,EDGE,"z",-22.5*s)
+                b(s*(5.33+.15*j),7.16+j*.83,-2+j*2.65,1.1,.84,1.78,SIGNAL,"z",-22.5*s)
     for s in (-1,1):
-        b(s*5.47,.8,4,1,5,6,BODY)
+        b(s*5.47,.8,4,1,5,6.48,BODY)
         b(s*5.99,1.56,4,.4,1,4,SIGNAL)
         b(s*3.47,0,7.3,3,4,1,VENT)
     if n in (0,1):
@@ -527,10 +680,10 @@ def tower(m,n,part):
             m.halo(z,4.4,1.39,PLATE,True)
         if n==3:
             for w,h in ((6,2),(2,6)):
-                b(0,0,-10,w,h,5,SIGNAL)
+                b(0,0,-10,w,h,5.09 if w==2 else 5,SIGNAL)
             b(0,4.8,2,1.6,.87,6,SIGNAL)
         else:
-            b(0,0,-10,4.3,4.3,6,GLOW,"z",45)
+            b(0,0,-10,4.3,4.3,6,GLOW,"z",45,skin="pulse")
             for s in (-1,1):
                 b(s*4.3,0,-10,1.8,2.5,9,BODY)
                 b(0,s*4.3,-10,2.5,1.8,9,TRIM)
@@ -539,8 +692,8 @@ def tower(m,n,part):
 def projectile(m,n):
     """What flies: rapid, siege, mortar, missile, rocket, airstrike. Nose up, only the airstrike's bomb falls nose down."""
     down=-1 if n==5 else 1
-    def b(x,y,z,w,h,l,k,axis=None,angle=0):
-        m.box(x,y*down,z,w,h,l,k,axis,angle)
+    def b(x,y,z,w,h,l,k,axis=None,angle=0,skin="skin"):
+        m.box(x,y*down,z,w,h,l,k,axis,angle,skin)
     if n in (3,4):
         # A slim missile, and a rocket with a thick warhead.
         w=[2.8,1.9][n-3]
@@ -559,7 +712,7 @@ def projectile(m,n):
                 b(s*2,2.2,0,1.4,1.3,.4,BODY)
                 b(0,2.2,s*2,.4,1.3,1.4,BODY)
         b(0,-6.9,0,w*.8,.9,w*.8,DARK)
-        b(0,-7.4,0,w*.5,.5,w*.5,GLOW)
+        b(0,-7.4,0,w*.5,.5,w*.5,GLOW,skin="pulse")
         return
     w=[4.4,7,5.2,0,0,6.4][n]
     body,nose=[(BODY,PLATE),(STEEL,RED),(BODY,EDGE),(),(),(BODY,RED)][n]
@@ -567,6 +720,7 @@ def projectile(m,n):
     b(0,-2.4,0,w*.94,6.3,w*.94,body,"y",45)
     b(0,-5.7,0,w+.6,.9,w+.6,BRASS if n<2 else EDGE)
     b(0,.2,0,w+.3,.8,w+.3,SIGNAL)
+    b(0,-4.42,0,w+.26,.51,w+.26,TRIM)
     b(0,2.1,0,w*.8,3,w*.8,nose)
     b(0,4.3,0,w*.52,1.8,w*.52,nose)
     b(0,5.5,0,w*.26,.9,w*.26,BRASS)
@@ -579,10 +733,10 @@ def projectile(m,n):
 
 def drone(m,n):
     b=m.box
-    b(0,.2,0,7.1,4.8,9,STEEL)
+    b(0,.2,0,7.1,4.8,9,WHITE if n==2 else STEEL)
     b(0,2.24,0,7.6,2.1,7.6,PLATE)
     b(0,.48,-4.5,5.8,2.8,1.39,RUBBER)
-    b(0,.5,-5.36,3.6,1.13,.56,SIGNAL)
+    b(0,.5,-5.36,3.6,1.13,.56,SIGNAL,skin="pulse")
     for s in (-1,1):
         b(3.66*s,.24,1,.6,2.7,4,VENT)
         for k in (-1,1):
@@ -591,8 +745,39 @@ def drone(m,n):
             b(s*8,3.1,k*5,2.35,.65,2.35,SIGNAL)
             b(s*8,3.67,k*5,8,.26,8,0,skin="rotor")
             b(s*8,3.87,k*5,1.3,.41,1.3,EDGE)
-        b(2.9*s,-3,0,.63,3.6,1,EDGE,"z",s*22.5)
-        b(3.53*s,-4.53,0,.68,.58,6,STEEL)
+        if n not in (0,5):
+            b(2.9*s,-3,0,.63,3.6,1,EDGE,"z",s*22.5)
+            b(3.53*s,-4.53,0,.68,.58,6,STEEL)
+        b(s*2.56,.77,4.6,1.6,.78,.56,SIGNAL)
+        if n==0:
+            b(s*2.83,2.41,4.67,.71,3.8,3.57,BODY,"x",22.5)
+            b(s*2.83,4.04,5.53,.8,.62,2.72,SIGNAL,"x",22.5)
+            b(s*2,-1.96,-6.6,2,2,.82,BRASS)
+        elif n==1:
+            b(s*3.58,2.84,-2.68,.94,4.23,2.01,PLATE,"z",-22.5*s)
+            b(s*4.33,4.71,-2.68,1.12,.87,2.13,GLOW,"z",-22.5*s)
+        elif n==2:
+            b(s*4.56,-.59,0,2.04,3.19,6.2,WHITE)
+            b(s*4.56,-.51,0,2.16,3.3,2.51,SIGNAL)
+        elif n==3:
+            b(s*5, .47,-1,4.24,.85,8.37,STEEL)
+            b(s*5,-1.4,-2.7,4.06,3.75,.81,BRASS)
+        elif n==4:
+            b(s*4.42,-.88,.34,3.42,4.83,7.98,PLATE)
+            for j in range(3):
+                b(s*4.42,-.77+j*.94,-3.76,2.5,.49,.34,VENT)
+            b(s*6.14,-.84,.56,.33,3.62,5.32,BODY)
+            for j in range(3):
+                b(s*6.34,-.93,-1.14+j*1.49,.24,2.61,.48,EDGE,"x",22.5)
+            b(s*6.35,.67,.45,.24,.39,4.6,SIGNAL)
+        else:
+            # Protective ducts below the rotor plane. Keep the vanes unobstructed.
+            for z in (-5,5):
+                for j in range(8):
+                    a=j*math.pi/4
+                    w,l=(.68,3.6) if j%4==2 else (3.6,.68)
+                    b(s*8+4.12*math.sin(a),2.36,z+4.12*math.cos(a),
+                      w,1.24,l,PLATE if j%2 else SIGNAL,"y",(0,45,0,-45)[j%4])
     if n==0:
         for s in (-1,1):
             b(s*2,-1.95,-4,1.7,1.7,7,STEEL)
@@ -602,19 +787,29 @@ def drone(m,n):
         m.halo(-5.4,2.33,.68,EDGE,True,y=-1.34)
         b(0,-1.34,-5.8,2,2,2.8,GLOW,"z",45)
     elif n==2:
+        b(0,3.44,0,5.72,.46,1.68,SIGNAL)
+        b(0,3.47,0,1.68,.5,5.72,SIGNAL)
         b(0,-1,-5.8,5,5,1.2,WHITE)
         b(0,-1,-6.53,1.45,4,.46,SIGNAL)
         b(0,-1,-6.54,4,1.45,.5,SIGNAL)
     elif n==3:
         for s in (-1,1):
-            b(s*5,-1.3,-1,3.7,3.5,7,BODY)
+            b(s*5,-1.3,-1,3.7,3.5,7.24,BODY)
             for k in (-1,1):
                 b(s*5+k*.86,-1.3,-5.23,1.38,1.38,2.5,EDGE,"z",45)
                 b(s*5+k*.86,-1.3,-6.6,.93,.93,.83,RED)
     elif n==4:
+        # Closed armoured spine. Only the underslung tube has a muzzle.
+        b(0,3.54,.18,4.22,1.06,6.96,BODY)
+        for s in (-1,1):
+            b(s*2.48,3.48,.18,1.46,.87,6.89,PLATE,"z",-22.5*s)
+        for j in range(4):
+            b(0,4.14,-.64+1.02*j,3.62,.46,.53,EDGE,"x",-22.5)
+        b(0,4.11,-2.36,1.16,.25,1.72,SIGNAL)
         b(0,-3.27,-.4,4.6,4.6,6.4,BODY,"x",-22.5)
-        b(0,-4.45,-3.4,4.8,4.8,1,STEEL,"x",-22.5)
-        b(0,-4.78,-4.14,3.15,3.15,.86,DARK,"x",-22.5)
+        b(0,-4.45,-3.4,4.8,4.8,1.15,STEEL,"x",-22.5)
+        b(0,-4.72,-4.05,4.97,4.97,.51,EDGE,"x",-22.5)
+        b(0,-4.85,-4.38,3.58,3.58,.32,DARK,"x",-22.5)
     else:
         m.halo(-5.8,4.3,.83,PLATE,True)
         for s in (-1,1):
@@ -652,11 +847,11 @@ def models():
     for n,name in enumerate(GUNS):
         m=Mesh()
         zoom=field(m,name,n)
-        views=hand_pose(zoom)
+        views=hand_pose(zoom,name=name)
         m.save("gun",name,views)
         for state in ("aim","empty","reload","sprint","raised"):
             write(root/("assets/ironroost/models/item/gun/"+name+"_"+state+".json"),
-                  dict(credit=CREDIT,parent="ironroost:item/gun/"+name,display=dict(hand_pose(zoom,state),gui=views["gui"])))
+                  dict(credit=CREDIT,parent="ironroost:item/gun/"+name,display=dict(hand_pose(zoom,state,name=name),gui=views["gui"])))
     for n,name in enumerate(TOOLS):
         m=Mesh()
         utility(m,n)
@@ -664,7 +859,10 @@ def models():
     for n,name in enumerate(AMMO):
         m=Mesh()
         supply(m,n)
-        m.save("ammo",name,hand_pose(.94 if n in (5,7,9) else 1.09,tool=True))
+        views=hand_pose(.94 if n in (5,7,9) else 1.09,tool=True)
+        if n<6:
+            views["gui"]=transform((19,157,-26 if n!=4 else -14))
+        m.save("ammo",name,views)
     m=Mesh()
     controller(m)
     m.save("kit","controller",hand_pose(1,tool=True))
@@ -694,7 +892,7 @@ def models():
         m=Mesh()
         drone(m,n)
         m.save("drone",name,dict(head=transform(at=(0,5,0),scale=1.1),
-                                fixed=dict(scale=[.5618]*3),gui=transform((24,155,0),scale=.6)),rotor=True)
+                                fixed=dict(scale=[.5618]*3),gui=transform((29,161,0),scale=.6)),rotor=True)
     # Four 16 px frames laid out in a 2x2 grid.
     rot=Image.new("RGBA",(32,32))
     d=ImageDraw.Draw(rot)
@@ -738,7 +936,9 @@ None added.
 """
     for path in assets:
         origin="editions.py / original geometry and pixel art"
-        if "/menu/" in path or path.endswith("font/menu.json"):
+        if "/pulse/" in path:
+            origin="pulse.py / animated instrument light"
+        elif "/menu/" in path or path.endswith("font/menu.json"):
             origin="menus.py / original pixel art"
         elif path.endswith(".ogg") or path.endswith("sounds.json"):
             origin="synthesis.py / original procedural sound design (mono Vorbis)"
@@ -755,6 +955,8 @@ None added.
 if __name__=="__main__":
     root=RES/"resourcepack"
     models()
-    soundbank(root/"assets/ironroost",GUNS,TOOLS,TOWERS,DRONES)
+    import sys
+    if "--art-only" not in sys.argv:
+        soundbank(root/"assets/ironroost",GUNS,TOOLS,TOWERS,DRONES)
     register()
 

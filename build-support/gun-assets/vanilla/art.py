@@ -39,11 +39,17 @@ GLYPHS = {
 
 
 def icon(c, name, rows, on, meaning):
-    im = Image.new('RGBA',(16,16),'#222020')
+    im = Image.new('RGBA',(16,16),'#2e1c18')
     d = ImageDraw.Draw(im)
-    d.rectangle((1,1,14,14),fill='#296651' if on else '#737375')
-    d.line([(1,14),(1,1),(14,1)], fill='#acffd8' if on else '#c1c1c1')
-    d.line([(1,14),(14,14),(14,1)],fill='#144235' if on else '#414142')
+    d.rectangle((1,1,14,14),fill='#246458' if on else '#644937')
+    for y in (4,9,13):
+        d.line((2,y,13,y),fill='#1e524c' if on else '#54392e')
+    d.line([(1,14),(1,1),(14,1)], fill='#acffd8' if on else '#ffc87e')
+    d.line([(1,14),(14,14),(14,1)],fill='#103c35' if on else '#a56942')
+    for x in (1,13):
+        for y in (1,13):
+            d.rectangle((x,y,x+1,y+1),fill='#b06937')
+            d.point((x,y),fill='#ffe197')
     a, b, shape = GLYPHS.get(name,(c[meaning.get(name,'ink')][1:],c['second'][1:],rows))
     marks = {(x+2,y+2):ch for y,line in enumerate(shape) for x,ch in enumerate(line) if ch!='.'}
     for x,y in marks:
@@ -55,7 +61,10 @@ def icon(c, name, rows, on, meaning):
         k = .78 if (x,y+1) not in marks else 1
         im.putpixel((x,y),tuple(round(n*k) for n in color)+(255,))
     if on:
-        d.line([(11,15),(15,15),(15,11)],fill='#a8ff94')
+        d.line([(3,14),(11,14)],fill='#a8ff94')
+        d.rectangle((11,11,15,15),fill='#57231c')
+        d.rectangle((12,12,14,14),fill='#ff482b')
+        d.line((12,12,13,12),fill='#ffec97')
     return im
 
 

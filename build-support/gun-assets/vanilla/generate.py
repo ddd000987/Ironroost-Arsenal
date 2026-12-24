@@ -15,6 +15,7 @@ from events import SHOTS, sounds
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import menus
+from pulse import pulse_sheet
 
 SOURCE = menus.RES / 'resourcepack'
 ROOT = menus.RES / 'resourcepack-vanilla'
@@ -74,7 +75,7 @@ def language():
 def models():
     for name in SHOTS:
         path = MODELS+'gun/'+name
-        angle = [36,126,-22] if name in BOWS else [22,116,-12]
+        angle = [48,146,0] if name in BOWS else [34,135,-23]
         model(path+'.json', firearm(name), angle, 'weapons')
         gui = json.loads((ROOT/(path+'.json')).read_bytes())['display']['gui']
         for state in ('aim','empty','raised','reload','sprint'):
@@ -113,6 +114,12 @@ def main():
     emit('pack.png', badge(), 'vanilla/art.py / original pixel art')
     emit(ART+'sounds.json', sounds(read(ART+'sounds.json')), 'vanilla/events.py / references to client events')
     models()
+    # A separate block-atlas sheet keeps vanilla block references compatible.
+    for key,tint in (("ember","ff5423"), ("heart","32ea85"), ("frost","58c8ff"),
+                     ("arcane","b477ff"), ("sun","ffb735")):
+        pulse_sheet(ROOT, "block", key, tint)
+        for ext in (".png", ".png.mcmeta"):
+            AUTHORS[ART+"textures/block/pulse/"+key+ext]="pulse.py / animated crystal facets"
     language()
     credits = ['# Ironroost-Arsenal | Vanilla', '',
                'Original Ironroost-Arsenal artwork and text, GPL-3.0. See LICENSE in the plugin.',

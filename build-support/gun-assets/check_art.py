@@ -1,0 +1,75 @@
+"""Offline checks for both visual styles. No game files or running client required."""
+import json
+from math import radians, sin, cos
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+RES = Path(__file__).resolve().parents[2] / 'src/main/resources'
+
+
+def intersects(element, height):
+    """Transform the centre line into local space and intersect the box slabs."""
+    origin = np.array([8., 8.+height, 8.])
+    direction = np.array([0., 0., 1.])
+    if r := element.get("rotation"):
+        pivot = np.array(r["origin"])
+        a = radians(-r["angle"])
+        i = "xyz".index(r["axis"])
+        u, v = (i+1)%3, (i+2)%3
+        rot = np.eye(3)
+        rot[u,u] = rot[v,v] = cos(a)
+        rot[u,v], rot[v,u] = -sin(a), sin(a)
+        origin = pivot + rot @ (origin-pivot)
+        direction = rot @ direction
+    near, far = -100., 100.
+    for p,d,lo,hi in zip(origin, direction, element["from"], element["to"]):
+        if abs(d)<1e-8:
+            if not lo-.03 <= p <= hi+.03:
+                return False
+        else:
+            a,b = sorted(((lo-p)/d, (hi-p)/d))
+            near, far = max(a,near), min(b,far)
+    return near<=far
+
+
+def check(root):
+    assets = root/'assets/ironroost'
+    poses = list((assets/'models/item/gun').glob('*_aim.json'))
+    assert len(poses)==9, poses
+    for file in poses:
+        child = json.loads(file.read_bytes())
+        mesh = json.loads(file.with_name(file.name.replace('_aim','')).read_bytes())
+        for hand in ('firstperson_righthand','firstperson_lefthand'):
+            pose = child['display'][hand]
+            assert pose['rotation']==[0,0,0] and abs(pose['translation'][0]+8.96)<.001, file
+            height = (8.32-pose['translation'][1])/pose['scale'][1]
+            for element in mesh['elements']:
+                assert not intersects(element,height), (file,hand,element)
+    used = set()
+    for file in (root/'assets').glob('*/models/item/**/*.json'):
+        data = json.loads(file.read_bytes())
+        for texture in data.get('textures',{}).values():
+            if '/pulse/' in texture:
+                used.add(texture.split(':')[1])
+        for element in data.get('elements',[]):
+            for face in element['faces'].values():
+                assert all(0<=n<=16 for n in face['uv']), file
+                assert face['texture'][1:] in data['textures'], file
+    folder = assets/'textures'
+    sheets = list(folder.glob('*/pulse/*.png'))
+    assert used and used=={p.relative_to(folder).with_suffix('').as_posix() for p in sheets}, used
+    for file in sheets:
+        anim = json.loads(file.with_suffix('.png.mcmeta').read_bytes())['animation']
+        assert (anim['width'],anim['height'])==(16,16) and anim['frametime']>0, file
+        with Image.open(file) as image:
+            assert image.size==(32,32), file
+            frames = {image.crop((x,y,x+16,y+16)).tobytes() for x in (0,16) for y in (0,16)}
+            assert len(frames)==4, file
+    print(root.name, len(poses)*2, 'hand poses and', len(sheets), 'animated sheets OK')
+
+
+if __name__=='__main__':
+    for name in ('resourcepack','resourcepack-vanilla'):
+        check(RES/name)

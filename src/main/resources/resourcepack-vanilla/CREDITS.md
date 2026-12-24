@@ -121,6 +121,16 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost/models/item/turret/slowness_base.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/turret/slowness_shell.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/sounds.json` | vanilla/events.py / references to client events |
+| `assets/ironroost/textures/block/pulse/arcane.png` | pulse.py / animated crystal facets |
+| `assets/ironroost/textures/block/pulse/arcane.png.mcmeta` | pulse.py / animated crystal facets |
+| `assets/ironroost/textures/block/pulse/ember.png` | pulse.py / animated crystal facets |
+| `assets/ironroost/textures/block/pulse/ember.png.mcmeta` | pulse.py / animated crystal facets |
+| `assets/ironroost/textures/block/pulse/frost.png` | pulse.py / animated crystal facets |
+| `assets/ironroost/textures/block/pulse/frost.png.mcmeta` | pulse.py / animated crystal facets |
+| `assets/ironroost/textures/block/pulse/heart.png` | pulse.py / animated crystal facets |
+| `assets/ironroost/textures/block/pulse/heart.png.mcmeta` | pulse.py / animated crystal facets |
+| `assets/ironroost/textures/block/pulse/sun.png` | pulse.py / animated crystal facets |
+| `assets/ironroost/textures/block/pulse/sun.png.mcmeta` | pulse.py / animated crystal facets |
 | `assets/ironroost/textures/gui/menu/list.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/gui/menu/panel.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/gui/menu/small.png` | menus.py / original pixel art |
