@@ -118,6 +118,23 @@ class PilotGunTest {
     }
 
     @Test
+    void whileItFliesSidewaysItHitsWhatThePilotSeesInTheCrosshair() {
+        fly("machine_gun");
+        w.platform.seats.keys = new DroneSeats.Keys(false, false, false, true, false, false);
+        double seen = w.platform.seats.eyes.getX(), step = 0;
+        for (int i = 0; i < 30; i++) { // as the player's game moves their view
+            w.tick();
+            step = (w.platform.seats.eyes.getX() - seen) / DroneSeats.GLIDE_TICKS;
+            seen += step;
+        }
+        double behind = seen - w.platform.seats.eyes.getX();
+        assertTrue(behind > 0.7, "the view is behind the drone: " + behind);
+        Zombie z = ahead(5, seen + step - drone.getX());
+        hold(1);
+        assertEquals(1, w.droneShotsAt(z));
+    }
+
+    @Test
     void friendsAndForbiddenPlayersAreSpared() {
         fly("machine_gun");
         Mocks.TestPlayer bob = w.join("Bob");

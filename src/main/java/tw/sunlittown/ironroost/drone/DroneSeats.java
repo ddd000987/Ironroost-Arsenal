@@ -12,6 +12,13 @@ import java.util.UUID;
  */
 public interface DroneSeats {
 
+    /**
+     * Over how many ticks a player's game spreads each move of their eyes. It hears of one every tick, but two may come
+     * between two of its own ticks and none between the next: with fewer than 4 the flight then visibly jerks. The view stays
+     * one tick less than this behind.
+     */
+    int GLIDE_TICKS = 4;
+
     /** The keys a player holds down now. */
     record Keys(boolean forward, boolean backward, boolean left, boolean right, boolean up, boolean down) {
         public static final Keys NONE = new Keys(false, false, false, false, false, false);

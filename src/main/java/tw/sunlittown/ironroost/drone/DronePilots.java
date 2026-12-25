@@ -28,8 +28,8 @@ import java.util.function.Supplier;
  */
 public final class DronePilots {
 
-    /** The share of the way to the speed the keys ask for that the drone gains or loses in a tick: it stops in half a second. */
-    private static final double EASE = 0.2;
+    /** The share of the way to the speed the keys ask for that the drone gains or loses in a tick: it stops in a third of a second. */
+    private static final double EASE = 0.3;
     private static final int SHOW_TICKS = 5, WARN_TICKS = 20, TOLD_TICKS = 50;
     /** How far ahead the drone's gun points (blocks). */
     private static final double AHEAD = 32;
@@ -39,6 +39,8 @@ public final class DronePilots {
         final ActiveDrone drone;
         final DroneSeats.Seat seat;
         Vector speed = new Vector();
+        /** Where the player's game shows them their eyes: a little behind the drone. */
+        final Vector eyes;
         /** Keys still held from before they took off do nothing until they are let go. */
         boolean mayRise, maySink;
         final PilotGun gun;
@@ -52,6 +54,7 @@ public final class DronePilots {
             this.player = player;
             this.drone = drone;
             this.seat = seat;
+            this.eyes = drone.body().middle().toVector();
         }
     }
 
@@ -278,7 +281,9 @@ public final class DronePilots {
         to.setPitch(view.getPitch());
         a.body().move(to);
         a.body().lookAt(a.body().eye().add(view.getDirection().multiply(AHEAD)));
-        f.seat.move(a.body().middle());
+        Location middle = a.body().middle();
+        f.seat.move(middle);
+        f.eyes.add(middle.toVector().subtract(f.eyes).multiply(1.0 / DroneSeats.GLIDE_TICKS));
         f.gun.step(s, a, type, stats, p, eyes(f, view), now);
         if (flown.get(s.player()) != f) {
             return; // the shot brought them back
@@ -295,8 +300,9 @@ public final class DronePilots {
         }
     }
 
+    /** Shots go where the player sees their crosshair, also while they fly sideways. */
     private static Location eyes(Flown f, Location view) {
-        Location eyes = f.drone.body().middle();
+        Location eyes = f.eyes.toLocation(view.getWorld());
         eyes.setYaw(view.getYaw());
         eyes.setPitch(view.getPitch());
         return eyes;

@@ -44,8 +44,6 @@ final class BukkitDroneSeats implements DroneSeats {
 
     /** How small a pilot is, and how far above the display their eyes are then (blocks): seat 0.6 below, eyes 1.62 above. */
     private static final double SMALL = 0.1, EYES = (1.62 - 0.6) * SMALL;
-    /** Ticks in which players' games move the display to its next place: a little more than one evens out the network. */
-    private static final int GLIDE_TICKS = 2;
     private static final int GEAR_TICKS = 10;
     /** Mobs this near that were after the player go for the body they left (blocks). */
     private static final double HUNTERS = 32;
