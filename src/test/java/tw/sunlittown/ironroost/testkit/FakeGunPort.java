@@ -685,6 +685,15 @@ public final class FakeGunPort implements GunPort {
         return true;
     }
 
+    /** Mobs kept where they are now. */
+    public final List<org.bukkit.entity.Mob> held = new ArrayList<>();
+
+    @Override
+    public Runnable holdStill(org.bukkit.entity.Mob mob) {
+        held.add(mob);
+        return () -> held.remove(mob);
+    }
+
     @Override
     public double heal(Player p, double amount) {
         double room = Math.max(0, 20 - p.getHealth());

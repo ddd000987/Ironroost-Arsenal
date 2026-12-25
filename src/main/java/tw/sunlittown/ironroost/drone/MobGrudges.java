@@ -70,6 +70,11 @@ public final class MobGrudges implements Listener {
         hunts.clear();
     }
 
+    /** This mob is no longer after a drone. */
+    public void forget(UUID mob) {
+        hunts.remove(mob);
+    }
+
     /** A drone hurt this one, which is still alive. */
     void provoked(ActiveDrone a, LivingEntity victim) {
         if (mode() != DroneSettings.Mobs.IGNORE && victim instanceof Mob m && !(m instanceof Tameable pet && pet.isTamed())) {

@@ -116,6 +116,7 @@ public final class GunsCore {
     private final GunReloading reloading;
     private final GunScoping scoping;
     private final GunExplosions explosions;
+    private final MobDaze daze = new MobDaze(this);
     private final tw.sunlittown.ironroost.gun.pack.GunPackService pack;
     private final tw.sunlittown.ironroost.gun.pack.PackSoundRouter soundRouter;
     private final GunShop shop = new GunShop(this);
@@ -220,6 +221,10 @@ public final class GunsCore {
         default boolean wouldCount(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, Player shooter) {
             return true;
         }
+
+        /** A flashbang reached this drone: it loses its target and finds none for this long. */
+        default void daze(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, int ticks) {
+        }
     }
 
     private DroneHits droneHits = (body, shooter, damage) -> false;
@@ -266,6 +271,8 @@ public final class GunsCore {
     public GunReloading reloading() { return reloading; }
     /** Explosions, grenades and rockets (G05). */
     public GunExplosions explosions() { return explosions; }
+    /** Mobs a flashbang has dazed. */
+    public MobDaze daze() { return daze; }
     /** Scopes and zoom (G04). */
     public GunScoping scoping() { return scoping; }
     /** Ironroost-Arsenal's resource pack for the guns (G04R). */
@@ -397,6 +404,7 @@ public final class GunsCore {
             tw.sunlittown.ironroost.gun.explode.ExplosionSpec blast = GunExplosions.explosion(t);
             if (blast.enabled()) {
                 warnEffects(t, "explosion.effects", blast.effects(), known, found); // bomblets share these
+                warnEffects(t, "explosion.sight.effects", blast.sight().effects(), known, found);
             }
         }
     }
@@ -513,6 +521,7 @@ public final class GunsCore {
         stopTick.run();
         stopTick = () -> { };
         firing.stopAll();
+        daze.stopAll();
         explosions.stopAll(); // blocks waiting to regenerate come back now
         for (Player p : platform.onlinePlayers()) {
             clearStates(p);
@@ -574,6 +583,7 @@ public final class GunsCore {
             nextTick.clear();
             now.forEach(Runnable::run);
         }
+        daze.tick();
         if (!settings.enabled()) {
             return;
         }

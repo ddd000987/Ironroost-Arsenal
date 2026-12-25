@@ -70,6 +70,9 @@ public final class GunExplosions {
     /** A broken block whose chunk isn't loaded when it is due is tried again this many ticks later (R5). */
     static final long REGENERATE_RETRY_TICKS = 100;
 
+    /** Ticks a blast lights up what is around it, about ({@code muzzle-light} STEADY). */
+    private static final int LIGHT_TICKS = 3;
+
     /**
      * At most this many blocks of one explosion's shape are looked at (R5), the ones nearest its centre; a shape the
      * gun file makes bigger than that loses its outer edge.
@@ -499,6 +502,9 @@ public final class GunExplosions {
         for (ShotEffects.Particle p : ex.particles()) {
             core.platform().visuals().particle(where, p.name(), p.count(), p.spread());
         }
+        if (ex.light() > 0) {
+            core.platform().visuals().light(java.util.UUID.randomUUID(), where, ex.light(), LIGHT_TICKS);
+        }
         double accentDamage = ex.damage() > 0 ? ex.damage() : shot.damage().base();
         GunVisualEffects.explosionAccent(GunVisualEffects.emitter(core.platform().visuals()), where, ex, accentDamage);
         if (type != null) {
@@ -523,6 +529,9 @@ public final class GunExplosions {
         for (Map.Entry<LivingEntity, Double> en : exposures.entrySet()) {
             hurt.add(hurt(shooter, shot.gunType(), ex, from, where, en.getKey(), en.getValue(), base));
         }
+        if (ex.sight().enabled()) {
+            dazzle(shooter, ex, from, where, in);
+        }
         if (base > 0) {
             core.turretBlast(shooter, where); // turrets nearby lose health as in any explosion, in the shooter's name (R3)
         }
@@ -546,6 +555,10 @@ public final class GunExplosions {
             // a drone body in the blast (G07): one hit on the drone if the blast reaches it at all
             if (exposure <= 0) {
                 return new Hurt(target, exposure, 0, "not-exposed", DamageResult.NONE);
+            }
+            int dazed = (int) Math.round(ex.daze().drones() * Math.min(1, exposure));
+            if (dazed > 0 && firing.droneRefusal(shooter, drone, target, from, where) == null) {
+                core.droneHits().daze(drone, dazed);
             }
             String no = firing.droneHit(shooter, gunType, base * exposure, drone, target, from, where, true);
             return new Hurt(target, exposure, no == null ? base * exposure : 0, no, DamageResult.NONE);
@@ -601,10 +614,30 @@ public final class GunExplosions {
         return new Hurt(target, exposure, amount, null, r);
     }
 
-    /** The blast's effects (G07), each for the share of its time that the target's exposure is. */
+    /** The blast's effects (G07) and its daze, each for the share of its time that the target's exposure is. */
     private void giveEffects(ExplosionSpec ex, LivingEntity target, double exposure) {
+        if (ex.daze().spares(target)) {
+            return;
+        }
+        core.daze().daze(target, (int) Math.round(ex.daze().ticks() * Math.min(1, exposure)));
         for (tw.sunlittown.ironroost.gun.EffectSpec fx : ex.effects()) {
-            fx.scaled(exposure).give(core.port(), target);
+            (ex.fade() ? fx.scaled(exposure) : fx).give(core.port(), target);
+        }
+    }
+
+    /** The effects of having seen it, by the rules for whom the shooter may hurt; their own flash counts too. */
+    private void dazzle(Player shooter, ExplosionSpec ex, Location from, Location where, ExplosionWorld in) {
+        Vector at = where.toVector();
+        for (LivingEntity e : in.nearby(where.getWorld(), at, ex.sight().range() + 2)) {
+            if (!(e instanceof Player p) || p.isDead()) {
+                continue;
+            }
+            boolean self = p.getUniqueId().equals(shooter.getUniqueId());
+            Location eye = self && ex.ownerImmune() ? null : core.port().eye(p);
+            if (eye != null && ex.sight().seen(eye, at, in)
+                    && (self || core.firing().refusal(shooter, p, from, where) == null)) {
+                ex.sight().effects().forEach(fx -> fx.give(core.port(), p));
+            }
         }
     }
 

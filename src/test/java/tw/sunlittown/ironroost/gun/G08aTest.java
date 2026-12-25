@@ -156,7 +156,7 @@ class G08aTest {
                 found);
         assertEquals(2, found.size(), found.toString());
         assertTrue(found.stream().anyMatch(s -> s.contains("injection.effects") && s.contains("minecraft:speed")), found.toString());
-        assertTrue(found.stream().anyMatch(s -> s.contains("explosion.effects") && s.contains("minecraft:blindness")),
+        assertTrue(found.stream().anyMatch(s -> s.contains("explosion.sight.effects") && s.contains("minecraft:blindness")),
                 found.toString());
     }
 }

@@ -394,7 +394,7 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
 
 ### `muzzle-light`：開火照亮周圍
 在暗處，砲塔、無人機和槍械開火時會照亮槍口附近，口徑越大越亮、照得越遠（`weapons/*.yml` 的 `effects.muzzle-light`、
-`guns/*.yml` 的 `effects.shoot.light`，0 到 15）。沒裝材質包也看得到，而且不會改到地圖。`mode` 可以選 `STEADY`（機槍和其他連射武器開火時一直亮著，
+`guns/*.yml` 的 `effects.shoot.light`，0 到 15）。閃光彈爆炸時也會照亮周圍（`effects.explode.light`）。沒裝材質包也看得到，而且不會改到地圖。`mode` 可以選 `STEADY`（機槍和其他連射武器開火時一直亮著，
 其餘的每發亮一下）、`PULSE`（連射武器每秒約閃三次）、`EVERY_SHOT`（每發都閃）或 `NONE`（關閉）。燈每次亮起或熄滅，玩家的電腦都要重畫
 附近的地形，所以 `EVERY_SHOT` 對配備較弱的電腦負擔最大；`view-distance` 和 `max-at-once` 用來限制數量。
 
@@ -598,7 +598,7 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 | 火箭筒（`rocket-launcher`） | 發射火箭，落地爆炸 | 1 | `rocket` | 100 |
 | 手榴彈（`grenade`） | 丟出去，會彈跳，引信燒完爆炸 | 一個物品一顆 | 不用 | — |
 | 集束手榴彈（`cluster-grenade`） | 丟出去，爆炸時灑出小炸彈，一秒後再爆 | 一個物品一顆 | 不用 | — |
-| 閃光彈（`flashbang`） | 丟出去，看得到爆炸的人會被致盲、暈眩，越近越久；沒有傷害 | 一個物品一顆 | 不用 | — |
+| 閃光彈（`flashbang`） | 丟出去，24 格內看到爆炸的玩家會失明（轉身就不會；`explosion.sight`），8 格內的人會畫面扭曲並變慢，躲在牆後則沒事。範圍內的怪物最多呆住 5 秒並忘記目標（`explosion.daze-mobs`；終界龍、凋零怪、監守者免疫），敵方無人機也會丟失目標（`explosion.daze-drones`）。沒有傷害 | 一個物品一顆 | 不用 | — |
 | 空襲標記（`airstrike`） | 丟出去，落點周圍會落下兩波炸彈 | 一個物品一顆 | 不用 | — |
 | 急救針（`stim`） | 立刻補血，並給短暫的回復和加速；滿血時不會用掉 | 一個物品一支 | 不用 | — |
 

@@ -595,6 +595,11 @@ public final class BukkitGunPort implements GunPort {
     }
 
     @Override
+    public Runnable holdStill(org.bukkit.entity.Mob mob) {
+        return StandStill.hold(mob);
+    }
+
+    @Override
     public boolean fullHealth(Player p) {
         org.bukkit.attribute.AttributeInstance max = p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
         return p.getHealth() >= (max == null ? 20 : max.getValue());

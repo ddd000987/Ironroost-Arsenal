@@ -754,13 +754,33 @@ public final class GunFiring {
      */
     String droneHit(Player shooter, String gunType, double amount, tw.sunlittown.ironroost.drone.DroneBodies.Tag drone,
                     LivingEntity body, Location from, Location at, boolean explosion) {
-        UUID me = shooter.getUniqueId();
-        UUID owner = drone.owner();
-        if (owner == null || owner.equals(me)) {
+        if (drone.owner() == null || drone.owner().equals(shooter.getUniqueId())) {
             return "own-drone";
         }
         if (!(amount > 0)) {
             return "no-damage"; // a blast that hurts nobody (a flashbang) knocks no drone down either
+        }
+        String no = droneRefusal(shooter, drone, body, from, at);
+        if (no != null) {
+            return no;
+        }
+        if (!core.droneHits().wouldCount(drone, shooter)) {
+            return "not-counted"; // in the drone's hit cooldown, or it is going away: no GunHitEvent for it (R3)
+        }
+        if (core.platform().callEvent(new tw.sunlittown.ironroost.api.event.GunHitEvent(shooter, gunType, body,
+                amount, "drone", explosion)).isCancelled()) {
+            return "cancelled";
+        }
+        return core.droneHits().hit(drone, shooter, amount) ? null : "not-counted";
+    }
+
+    /** Why this player may do nothing to a drone, or null if they may. */
+    String droneRefusal(Player shooter, tw.sunlittown.ironroost.drone.DroneBodies.Tag drone, LivingEntity body, Location from,
+                        Location at) {
+        UUID me = shooter.getUniqueId();
+        UUID owner = drone.owner();
+        if (owner == null || owner.equals(me)) {
+            return "own-drone";
         }
         ProtectionHooks protection = core.turrets().protection();
         if (protection != null) {
@@ -780,14 +800,7 @@ public final class GunFiring {
                 }
             }
         }
-        if (!core.droneHits().wouldCount(drone, shooter)) {
-            return "not-counted"; // in the drone's hit cooldown, or it is going away: no GunHitEvent for it (R3)
-        }
-        if (core.platform().callEvent(new tw.sunlittown.ironroost.api.event.GunHitEvent(shooter, gunType, body,
-                amount, "drone", explosion)).isCancelled()) {
-            return "cancelled";
-        }
-        return core.droneHits().hit(drone, shooter, amount) ? null : "not-counted";
+        return null;
     }
 
     /** The animals the protection plugins' claims protect: the drones' animal group (animals, water mobs, bats). */

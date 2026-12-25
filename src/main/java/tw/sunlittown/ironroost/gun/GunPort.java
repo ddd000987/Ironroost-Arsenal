@@ -257,6 +257,11 @@ public interface GunPort {
         return false;
     }
 
+    /** Keeps a mob where it is, without a will of its own, until what is returned is run ({@link MobDaze}). */
+    default Runnable holdStill(org.bukkit.entity.Mob mob) {
+        return () -> { };
+    }
+
     /**
      * True if the server knows an effect key ({@code minecraft:blindness}); used to warn about a misspelt effect when the
      * files are read (G08a). True when it can't be told.

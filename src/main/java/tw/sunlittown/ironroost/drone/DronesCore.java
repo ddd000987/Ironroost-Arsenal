@@ -1121,6 +1121,25 @@ public final class DronesCore {
         }
     }
 
+    /** A flash blinds a drone: it lets go of its target, comes back if it was sent after one, and aims at nothing until then. */
+    public void daze(DroneBodies.Tag tag, int ticks) {
+        ActiveDrone a = active(tag.unitId());
+        if (a == null || a.generation() != tag.generation() || a.dying() || ticks <= 0) {
+            return;
+        }
+        DroneType type = type(a.drone().typeId());
+        DroneWeapon weapon = type == null ? null : weapon(stats(ownerOfActive(tag.unitId()), a.drone()));
+        if (weapon == null || weapon.aiming() == DroneWeapon.Aiming.PASSIVE) {
+            return; // a shield needs no eyes
+        }
+        a.setDazedUntil(Math.max(a.dazedUntil(), clock.now() + ticks));
+        if (a.chosen() != null) {
+            release(a);
+        }
+        runtimes.get(a.drone().id(), clock.now()).lock().clear();
+        a.setFacing(null, false);
+    }
+
     /** True if a hit by this player on this body would count now ({@link #bodyHit}'s checks, changing nothing). */
     public boolean bodyHitWouldCount(DroneBodies.Tag tag, Player attacker) {
         ActiveDrone a = active(tag.unitId());

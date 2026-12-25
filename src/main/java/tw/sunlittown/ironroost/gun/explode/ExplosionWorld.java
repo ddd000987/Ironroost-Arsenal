@@ -21,6 +21,11 @@ public interface ExplosionWorld {
      */
     boolean blocked(World world, Vector a, Vector b);
 
+    /** True if a block nobody can see through stands between two points (glass and bars don't hide what is behind them). */
+    default boolean hidden(World world, Vector a, Vector b) {
+        return blocked(world, a, b);
+    }
+
     /** Living entities whose position is within a cube of half-size {@code reach} around {@code center}. */
     List<LivingEntity> nearby(World world, Vector center, double reach);
 

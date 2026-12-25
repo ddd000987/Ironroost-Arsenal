@@ -336,7 +336,7 @@ public final class DroneTicker implements Runnable {
             }
             return;
         }
-        if (now < rt.nextAction()) {
+        if (now < a.dazedUntil() || now < rt.nextAction()) {
             return;
         }
         if (now < rt.nextScan() && lock.isEmpty() && !byHand) {

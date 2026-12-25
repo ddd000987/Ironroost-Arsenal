@@ -70,6 +70,21 @@ final class BukkitExplosions implements ExplosionWorld {
 
     @Override
     public boolean blocked(World world, Vector a, Vector b) {
+        return stopped(world, a, b, block -> true);
+    }
+
+    @Override
+    public boolean hidden(World world, Vector a, Vector b) {
+        return stopped(world, a, b, block -> !seeThrough(block.getType().name()));
+    }
+
+    /** The blocks the game looks through (their visual shape is empty): glass, panes, bars and grates. Leaves aren't. */
+    static boolean seeThrough(String material) {
+        return material.endsWith("GLASS") || material.endsWith("GLASS_PANE") || material.endsWith("_BARS")
+                || material.endsWith("COPPER_GRATE") || material.equals("BARRIER");
+    }
+
+    private static boolean stopped(World world, Vector a, Vector b, java.util.function.Predicate<Block> counts) {
         if (world == null) {
             return false;
         }
@@ -80,7 +95,7 @@ final class BukkitExplosions implements ExplosionWorld {
         }
         // stop just short of the target point, which lies on the entity's box and may touch the ground it stands on
         RayTraceResult r = world.rayTraceBlocks(a.toLocation(world), d.multiply(1 / len), Math.max(0, len - 0.05),
-                FluidCollisionMode.NEVER, true);
+                FluidCollisionMode.NEVER, true, counts);
         return r != null && r.getHitBlock() != null;
     }
 

@@ -1,5 +1,5 @@
-# Flashbang (Ironroost-Arsenal, bundled; G07). Thrown like a grenade; when it goes off it blinds and dazes everyone who can see
-# the blast, for longer the closer they are. It does no damage. The name and the line of description come from the
+# Flashbang (Ironroost-Arsenal, bundled; G07). Thrown like a grenade; when it goes off it blinds the players who see it, dazes
+# everyone near it, and mobs stand still. It does no damage. The name and the line of description come from the
 # language file (gun-types.flashbang); set display-name and item.lore here to use your own.
 config-version: 3
 item:
@@ -34,11 +34,27 @@ reload:
 explosion:
   shape: sphere
   radius: 8
-  exposure: default           # behind a wall you see less of the flash
+  exposure: default           # behind a wall nothing below reaches you
   damage: 0                   # with damage.base 0 it hurts nobody: only the effects below
   knockback: 0
   owner-immune: false         # look away from your own flashbang
-  effects: ["blindness 5", "nausea 6", "slowness 3 1"]   # each for its time times how much of the flash reached them
+  effects: ["nausea 6", "slowness 3 1"]   # for everyone within the radius who isn't behind a wall, wherever they look
+  effects-fade: false         # true = the farther away or the better covered, the shorter
+  # For players who see it go off: at most range blocks away, with it within angle degrees of the middle of their view, and
+  # nothing but glass, bars or grates in between
+  sight:
+    range: 24
+    angle: 60
+    effects: ["blindness 5"]
+  # Blindness means nothing to mobs, so they stand still instead: they forget whom they were after, find nobody new and
+  # neither bite nor shoot. For this long next to the blast, less farther away; 0 = off
+  daze-mobs:
+    seconds: 5
+    immune: [ender_dragon, wither, warden]   # mobs that neither this nor the effects above do anything to
+  # Drones of other players within the radius lose their target and find none for this long, less farther away; one sent
+  # after somebody comes back. Not those of friends, nor shield drones; 0 = off
+  daze-drones:
+    seconds: 5
   detonation:
     on-spawn: true
     delay-ticks: 40           # 2 seconds after the throw
@@ -53,6 +69,7 @@ effects:
     sounds: ["entity.dragon_fireball.explode 3.0 1.8"]
     pack-sounds: ["ironroost:gun.flashbang.explode 3.0 1.0"]
     particles: ["firework 30 1.0", "end_rod 40 1.5"]
+    light: 15   # lights up what is around for a moment, 0 to 15 (config.yml muzzle-light)
 durability: 0
 shop:
   enabled: true

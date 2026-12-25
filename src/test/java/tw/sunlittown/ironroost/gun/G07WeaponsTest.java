@@ -141,7 +141,7 @@ class G07WeaponsTest {
     // ------------------------------------------------------------------ the flashbang
 
     @Test
-    void aFlashbangBlindsEveryoneItReachesByExposureAndHurtsNobody() {
+    void aFlashbangBlindsWhoSeesItDazesWhoItReachesAndHurtsNobody() {
         BlastWorld b = world();
         b.w.port().entities.add(b.ann.player);
         LivingEntity near = b.zombie(0, 64, 2);
@@ -153,17 +153,18 @@ class G07WeaponsTest {
         assertEquals(40, b.untilBlast(60), "detonation.on-spawn, delay-ticks: 40");
         GunExplosions.Report r = b.blasts().getLast();
         List<String> fx = b.w.port().effects;
-        assertTrue(fx.stream().anyMatch(s -> s.startsWith("ZOMBIE minecraft:blindness")), fx.toString());
+        assertTrue(fx.stream().anyMatch(s -> s.startsWith("ZOMBIE minecraft:nausea")), fx.toString());
         assertTrue(fx.stream().anyMatch(s -> s.startsWith("Ann minecraft:blindness")), "owner-immune: false");
         assertTrue(b.w.platform.droneHits.isEmpty(), "damage 0: nobody is hurt");
         GunExplosions.Hurt wall = r.hurt().stream().filter(h -> h.target() == behindWall).findFirst().orElse(null);
         assertTrue(wall == null || wall.exposure() == 0, "behind the wall the flash isn't seen");
-        long blinded = fx.stream().filter(s -> s.contains("blindness")).count();
-        assertEquals(2, blinded, "Ann and the near zombie; not the one behind the wall");
+        assertEquals(1, fx.stream().filter(s -> s.contains("blindness")).count(), "only players are blinded: Ann");
+        assertEquals(2, fx.stream().filter(s -> s.contains("nausea")).count(), "Ann and the near zombie; not the one behind the wall");
         GunExplosions.Hurt nearHurt = r.hurt().stream().filter(h -> h.target() == near).findFirst().orElseThrow();
-        String line = fx.stream().filter(s -> s.startsWith("ZOMBIE minecraft:blindness")).findFirst().orElseThrow();
+        String line = fx.stream().filter(s -> s.startsWith("ZOMBIE minecraft:nausea")).findFirst().orElseThrow();
         int ticks = Integer.parseInt(line.split(" ")[2]);
-        assertEquals(Math.max(1, Math.round(100 * nearHurt.exposure())), ticks, "5 seconds times the exposure");
+        assertTrue(nearHurt.exposure() < 1);
+        assertEquals(120, ticks, "effects-fade: false, all 6 seconds");
     }
 
     @Test

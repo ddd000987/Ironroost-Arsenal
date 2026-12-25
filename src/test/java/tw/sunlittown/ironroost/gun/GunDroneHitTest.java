@@ -145,6 +145,55 @@ class GunDroneHitTest {
         assertTrue(s.w.platform.events(GunHitEvent.class).isEmpty(), "and no hit event for it");
     }
 
+    /** A flash one block from the drone, thrown by this player. */
+    private void flash(Mocks.TestPlayer by) {
+        Location at = body.location();
+        GunType flash = s.w.type("flashbang");
+        s.w.guns().explosions().explode(new GunFiring.Shot(by.id, "flashbang",
+                        flash.part(tw.sunlittown.ironroost.gun.damage.DamageSpec.class), at.getWorld(), at.toVector()),
+                flash.part(tw.sunlittown.ironroost.gun.explode.ExplosionSpec.class), at.getWorld(),
+                at.toVector().add(new Vector(1, 0, 0)));
+    }
+
+    /** A zombie the drone goes for, with rounds to do it. */
+    private LivingEntity prey() {
+        drone.ammo().load(java.util.List.of(new tw.sunlittown.ironroost.ammo.AmmoAccount.Entry("rifle-round", 200, true)));
+        Location at = body.location();
+        LivingEntity zombie = s.zombie(at.getX(), 64, at.getZ() + 4);
+        s.w.platform.entities.add(zombie);
+        return zombie;
+    }
+
+    private tw.sunlittown.ironroost.target.LockState lock() {
+        DronesCore drones = s.w.core.drones();
+        return drones.runtimes().get(drone.id(), s.w.core.clock().now()).lock();
+    }
+
+    @Test
+    void aFlashbangMakesAnEnemysDroneLoseItsTargetForAWhile() {
+        LivingEntity zombie = prey();
+        s.ticks(60);
+        assertTrue(lock().holds(zombie), "it is after the zombie");
+
+        flash(bob);
+        assertTrue(lock().holds(zombie), "its owner's own flash does nothing to it");
+        flash(s.ann);
+        assertTrue(lock().isEmpty());
+        s.ticks(60);
+        assertTrue(lock().isEmpty(), "still dazed after 3 seconds");
+        s.ticks(80);
+        assertTrue(lock().holds(zombie), "it finds it again");
+    }
+
+    @Test
+    void aFlashbangSparesAFriendsDrone() {
+        LivingEntity zombie = prey();
+        s.ticks(60);
+        s.w.core.drones().player(bob.id).friends().put(s.ann.id, "Ann");
+        flash(s.ann);
+        assertTrue(lock().holds(zombie));
+    }
+
     @Test
     void aFriendsBulletsDontCountWithFriendlyFireOff() {
         s.w.core.drones().player(bob.id).friends().put(s.ann.id, "Ann");

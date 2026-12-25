@@ -460,7 +460,7 @@ compressed air (the rivet set).
 
 ### `muzzle-light`: shots light up what is around
 In the dark, the shots of turrets, drones and guns light up the land around the muzzle: the bigger the gun, the brighter and the
-farther (`effects.muzzle-light` in `weapons/*.yml`, `effects.shoot.light` in `guns/*.yml`, 0 to 15). It works without the
+farther (`effects.muzzle-light` in `weapons/*.yml`, `effects.shoot.light` in `guns/*.yml`, 0 to 15). A flashbang does the same where it goes off (`effects.explode.light`). It works without the
 resource pack and never changes the world. `mode` is `STEADY` (on all the time a machine gun or another automatic gun fires, a
 flash with every shot of the others), `PULSE` (automatic guns blink about three times a second), `EVERY_SHOT` or `NONE`. Players' computers redraw the land each time a light goes on or off,
 so `EVERY_SHOT` costs weak ones the most; `view-distance` and `max-at-once` keep it down.
@@ -708,7 +708,7 @@ guns use the same ammo list (`ammo.yml`), protection rules, shop menu and money 
 | Rocket Launcher (`rocket-launcher`) | A rocket that explodes where it lands | 1 | `rocket` | 100 |
 | Hand Grenade (`grenade`) | Thrown; bounces and goes off after a fuse | one per item | none | — |
 | Cluster Grenade (`cluster-grenade`) | Thrown; throws out small bombs that go off a second later | one per item | none | — |
-| Flashbang (`flashbang`) | Thrown; blinds and dazes everyone who can see the blast, for longer the closer they are. No damage | one per item | none | — |
+| Flashbang (`flashbang`) | Thrown; blinds the players who see it go off within 24 blocks (turn away and you keep your sight; `explosion.sight`) and makes everyone within 8 blocks dizzy and slow, except behind a wall. Mobs there stand still for up to 5 seconds and forget their target (`explosion.daze-mobs`; not the ender dragon, the wither and the warden), and enemy drones lose theirs (`explosion.daze-drones`). No damage | one per item | none | — |
 | Airstrike Marker (`airstrike`) | Thrown; calls in two waves of bombs around where it lands | one per item | none | — |
 | Stim Injection (`stim`) | Heals you at once and gives a short regeneration and speed; nothing happens at full health | one per item | none | — |
 

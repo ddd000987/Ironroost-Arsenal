@@ -1014,9 +1014,9 @@ animations:
 
 # ---------------------------------------------------------------- Light of shots
 # The flash of a shot lights up what is around the muzzle, for turrets, drones and guns. How bright: muzzle-light in
-# weapons/*.yml, effects.shoot.light in guns/*.yml. Only what players see changes, never the world, and it works without
-# the resource pack. There is none where it is already bright. Every time a light goes on or off, the players' computers
-# redraw the land it reaches
+# weapons/*.yml, effects.shoot.light in guns/*.yml (and effects.explode.light for a blast, as the flashbang's). Only what
+# players see changes, never the world, and it works without the resource pack. There is none where it is already bright.
+# Every time a light goes on or off, the players' computers redraw the land it reaches
 muzzle-light:
   # STEADY      on all the time a machine gun or another automatic gun fires (at most 5 ticks between its shots), and a
   #             flash with every shot of the others. It is dark as soon as the gun stops

@@ -34,6 +34,7 @@ public final class ActiveDrone {
     private Location summonedAt;
     private long lastHitTick = Long.MIN_VALUE;
     private boolean dying;
+    private long dazedUntil = Long.MIN_VALUE;
     private LivingEntity facing;
     private boolean aimed;
     private int healthWarned = 101;
@@ -88,6 +89,9 @@ public final class ActiveDrone {
     /** True once it has pointed at {@link #facing()}; from then on it only follows it. */
     boolean aimed() { return aimed; }
     void setFacing(LivingEntity target, boolean aimed) { this.facing = target; this.aimed = aimed; }
+    /** Until this tick it aims at nothing. */
+    long dazedUntil() { return dazedUntil; }
+    void setDazedUntil(long t) { dazedUntil = t; }
     boolean dying() { return dying; }
     /** The lowest health and ammo warning (percent) told since it was last above it (101 = none yet). */
     int healthWarned() { return healthWarned; }

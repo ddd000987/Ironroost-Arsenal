@@ -67,6 +67,7 @@ public final class IronroostCore {
             tw.sunlittown.ironroost.drone.PlayerDrones pd = drones.player(owner);
             return pd != null && pd.isFriend(other);
         });
+        guns.daze().onDaze(mob -> drones.grudges().forget(mob.getUniqueId()));
         guns.droneHits(new tw.sunlittown.ironroost.gun.GunsCore.DroneHits() {
             public boolean hit(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, org.bukkit.entity.Player shooter, double damage) {
                 return drones.bodyHit(body, shooter, damage);
@@ -74,6 +75,10 @@ public final class IronroostCore {
 
             public boolean wouldCount(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, org.bukkit.entity.Player shooter) {
                 return drones.bodyHitWouldCount(body, shooter);
+            }
+
+            public void daze(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, int ticks) {
+                drones.daze(body, ticks);
             }
         }); // guns can shoot drones down, counted as the drones count any hit (G07)
         this.turretShop = new tw.sunlittown.ironroost.shop.TurretShop(turrets);

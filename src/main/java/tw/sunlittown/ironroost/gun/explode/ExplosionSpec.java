@@ -32,19 +32,109 @@ import java.util.Set;
  *                      (a flashbang; G07)
  * @param cluster       bomblets thrown out when it goes off (a cluster grenade; G07)
  * @param airstrike     it marks a spot instead of exploding: bombs of this explosion fall there (G07)
+ * @param daze          what it does to the minds of mobs ({@code explosion.daze-mobs})
+ * @param sight         effects for the players who see it go off ({@code explosion.sight})
+ * @param fade          true = {@code effects} last a share of their time as large as the exposure; false = all of it
+ * @param light         how brightly it lights up what is around for a moment ({@code effects.explode.light}, 0 to 15)
  */
 public record ExplosionSpec(boolean enabled, ExplosionShape shape, Exposure exposure, double damage, String damageType,
                             double knockback, int fireTicks, boolean ownerImmune, Detonation detonation,
                             BlockDamage blocks, List<ShotEffects.Sound> explodeSounds,
                             List<ShotEffects.Particle> particles, List<tw.sunlittown.ironroost.gun.EffectSpec> effects,
-                            Cluster cluster, Airstrike airstrike) {
+                            Cluster cluster, Airstrike airstrike, Daze daze, Sight sight, boolean fade, int light) {
+
+    /**
+     * Mobs the blast reaches stand still and forget their target.
+     *
+     * @param ticks  how long at full exposure (0 = not at all)
+     * @param immune mobs (entity type names) that neither this nor the blast's effects do anything to
+     * @param drones the same as {@code ticks} for other players' drones, which lose their target ({@code daze-drones})
+     */
+    public record Daze(int ticks, Set<String> immune, int drones) {
+        public static final Daze NONE = new Daze(0, Set.of(), 0);
+        static final List<String> BOSSES = List.of("ender_dragon", "wither", "warden");
+
+        public Daze {
+            immune = Set.copyOf(immune);
+        }
+
+        public boolean spares(org.bukkit.entity.LivingEntity e) {
+            return !immune.isEmpty() && immune.contains(e.getType().name());
+        }
+
+        static Daze read(GunReader in, String path, String dronePath) {
+            int drones = in.has(dronePath) ? seconds(in, dronePath) : 0;
+            if (!in.has(path)) {
+                return new Daze(0, Set.of(), drones);
+            }
+            Set<String> immune = new java.util.HashSet<>();
+            for (String line : in.has(path + ".immune") ? in.strings(path + ".immune") : BOSSES) {
+                String name = line.trim().toUpperCase(Locale.ROOT).replace("MINECRAFT:", "");
+                try {
+                    immune.add(org.bukkit.entity.EntityType.valueOf(name).name());
+                } catch (IllegalArgumentException e) {
+                    in.warn(path + ".immune", line, "is not a mob; skipped");
+                }
+            }
+            return new Daze(seconds(in, path), immune, drones);
+        }
+
+        private static int seconds(GunReader in, String path) {
+            return (int) Math.round(in.number(path + ".seconds", 5, 0, 60) * 20);
+        }
+    }
+
+    /**
+     * Effects, for their whole time, for the players who see the blast: near enough, with it in front of them and nothing
+     * they can't see through in between. The rule is the game's own for a creaking that is looked at, with its three
+     * points one above the other, so a blast on the ground isn't lost behind the edge of a slab.
+     *
+     * @param range   blocks from the blast (0 = nobody)
+     * @param angle   degrees from the middle of their view
+     * @param effects what they get
+     */
+    public record Sight(double range, double angle, List<tw.sunlittown.ironroost.gun.EffectSpec> effects) {
+        public static final Sight NONE = new Sight(0, 0, List.of());
+        private static final double[] HEIGHTS = {0, 0.5, 1};
+
+        public Sight {
+            effects = List.copyOf(effects);
+        }
+
+        public boolean enabled() {
+            return range > 0 && !effects.isEmpty();
+        }
+
+        /** True if somebody looking from {@code eye} sees a blast at {@code at}. */
+        public boolean seen(org.bukkit.Location eye, org.bukkit.util.Vector at, ExplosionWorld in) {
+            org.bukkit.util.Vector from = eye.toVector();
+            if (from.distanceSquared(at) > range * range) {
+                return false;
+            }
+            double least = Math.cos(Math.toRadians(angle));
+            for (double h : HEIGHTS) {
+                org.bukkit.util.Vector point = at.clone().add(new org.bukkit.util.Vector(0, h, 0));
+                org.bukkit.util.Vector to = point.clone().subtract(from);
+                double far = to.length();
+                if ((far < 1e-6 || eye.getDirection().dot(to) / far >= least) && !in.hidden(eye.getWorld(), from, point)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        static Sight read(GunReader in, String path) {
+            return !in.has(path) ? NONE : new Sight(in.number(path + ".range", 24, 0, 64),
+                    in.number(path + ".angle", 60, 1, 180), tw.sunlittown.ironroost.gun.EffectSpec.read(in, path + ".effects"));
+        }
+    }
 
     /** An explosion without effects, bomblets or airstrike (G05's fields). */
     public ExplosionSpec(boolean enabled, ExplosionShape shape, Exposure exposure, double damage, String damageType,
                          double knockback, int fireTicks, boolean ownerImmune, Detonation detonation,
                          BlockDamage blocks, List<ShotEffects.Sound> explodeSounds, List<ShotEffects.Particle> particles) {
         this(enabled, shape, exposure, damage, damageType, knockback, fireTicks, ownerImmune, detonation, blocks,
-                explodeSounds, particles, List.of(), Cluster.NONE, Airstrike.NONE);
+                explodeSounds, particles, List.of(), Cluster.NONE, Airstrike.NONE, Daze.NONE, Sight.NONE, true, 0);
     }
 
     /**
@@ -99,14 +189,14 @@ public record ExplosionSpec(boolean enabled, ExplosionShape shape, Exposure expo
         return new ExplosionSpec(true, new ExplosionShape.Sphere(cluster.radius()), exposure,
                 cluster.damage() > 0 ? cluster.damage() : damage, damageType, knockback, fireTicks, ownerImmune,
                 new Detonation(Set.of(Trigger.SPAWN), Math.max(1, cluster.delayTicks())), blocks, explodeSounds,
-                particles, effects, Cluster.NONE, Airstrike.NONE);
+                particles, effects, Cluster.NONE, Airstrike.NONE, daze, sight, fade, light);
     }
 
     /** The explosion each airstrike bomb makes where it lands: this one, going off on impact, without the airstrike. */
     public ExplosionSpec bomb() {
         return new ExplosionSpec(true, shape, exposure, damage, damageType, knockback, fireTicks, ownerImmune,
                 new Detonation(Set.of(Trigger.BLOCK, Trigger.ENTITY), 1), blocks, explodeSounds, particles, effects,
-                cluster, Airstrike.NONE);
+                cluster, Airstrike.NONE, daze, sight, fade, light);
     }
 
     public static final String DEFAULT_DAMAGE_TYPE = "minecraft:player_explosion";
@@ -145,6 +235,8 @@ public record ExplosionSpec(boolean enabled, ExplosionShape shape, Exposure expo
         effects = List.copyOf(effects);
         java.util.Objects.requireNonNull(cluster, "cluster");
         java.util.Objects.requireNonNull(airstrike, "airstrike");
+        java.util.Objects.requireNonNull(daze, "daze");
+        java.util.Objects.requireNonNull(sight, "sight");
     }
 
     public static final GunPart<ExplosionSpec> PART = new GunPart<>() {
@@ -223,7 +315,9 @@ public record ExplosionSpec(boolean enabled, ExplosionShape shape, Exposure expo
         }
         return new ExplosionSpec(true, shape, exposure, damage, type, knockback, fire, ownerImmune,
                 new Detonation(triggers, delay), blocks, sounds(in, "effects.explode.sounds"),
-                ShotEffects.particles(in, "effects.explode.particles"), effects, cluster, airstrike);
+                ShotEffects.particles(in, "effects.explode.particles"), effects, cluster, airstrike,
+                Daze.read(in, p + "daze-mobs", p + "daze-drones"), Sight.read(in, p + "sight"),
+                in.bool(p + "effects-fade", true), in.integer("effects.explode.light", 0, 0, 15));
     }
 
     private static List<ShotEffects.Sound> sounds(GunReader in, String path) {
