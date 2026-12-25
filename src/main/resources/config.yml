@@ -994,6 +994,9 @@ animations:
   sweep-degrees: 90
   # Seconds for one full sweep, there and back
   sweep-seconds: 8
+  # A turret that is turned off stops sweeping, turns back to that direction and lowers its head by this many degrees
+  # (0 = stay level). Above about 30 the barrels of the resource pack touch the base
+  off-pitch: 25
   # How far a siege turret's head tilts when firing (degrees, negative = up)
   siege-pitch: -35
   # What is seen of a shot of a turret or drone. It does nothing

@@ -30,6 +30,8 @@ final class HeadPose {
     long arrives = Long.MIN_VALUE;
     /** True from the first sight of a target until the head has turned back. */
     boolean engaged;
+    /** True while the turret is off and the head hangs down. */
+    boolean resting;
     long targetSeenAt;
     /** The head's tick at which the current sweep started at the turret's facing (in the future while turning back). */
     long sweepStart;

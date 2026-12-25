@@ -34,13 +34,14 @@ import java.util.function.BiFunction;
 
 /**
  * The turning part on top of a turret (an item shown with a Display entity): it follows the target the turret is
- * locked on, and with none it turns back to the turret's {@link Facing} and sweeps around it. Switched off with
+ * locked on, and with none it turns back to the turret's {@link Facing} and sweeps around it; the head of a turret that is
+ * turned off hangs down there. Switched off with
  * config.yml {@code animations.enabled}, or per type with {@code head.enabled}.
  */
 public final class TurretHeads {
 
     public record Config(boolean enabled, int turnTicks, double idleAfterSeconds, double siegePitch,
-                         double sweepDegrees, double sweepSeconds) {
+                         double sweepDegrees, double sweepSeconds, double offPitch) {
     }
 
     /** The head item of each attack when a type file doesn't name one. */
@@ -63,6 +64,8 @@ public final class TurretHeads {
     static final int SWEEP_TICKS = 6;
     /** Ticks the head takes to turn back to its facing. */
     static final int RETURN_TICKS = 10;
+    /** Ticks the head of a turret that is turned off takes to go down. */
+    static final int REST_TICKS = 20;
     /** Smaller turns than this aren't sent. */
     static final float MIN_TURN_DEGREES = 1f;
     static final float DEFAULT_RECOIL = 0.08f;
@@ -184,7 +187,8 @@ public final class TurretHeads {
                 Merge.clamp(s, "idle-after-seconds", 3, 0, 3600, problems, w),
                 Merge.clamp(s, "siege-pitch", -35, -90, 90, problems, w),
                 Merge.clamp(s, "sweep-degrees", 90, 0, 360, problems, w),
-                Merge.clamp(s, "sweep-seconds", 8, 1, 600, problems, w));
+                Merge.clamp(s, "sweep-seconds", 8, 1, 600, problems, w),
+                Merge.clamp(s, "off-pitch", 25, 0, 90, problems, w));
         platform.visuals().shotStyle(!config.enabled() ? Visuals.ShotStyle.NONE
                 : new Visuals.ShotStyle(s.getBoolean("shots.casings", true),
                 (int) Merge.clamp(s, "shots.max-casings-per-unit", 10, 1, 100, problems, w),
@@ -506,6 +510,15 @@ public final class TurretHeads {
     /** Follows the locked target; without one, turns back to the facing after a while and then sweeps around it. */
     private void move(HeadPose h, boolean sweepStep) {
         Turret t = h.turret;
+        if (!t.settings().enabled()) {
+            rest(h);
+            return;
+        }
+        if (h.resting) { // turned on again: it comes up before it sweeps
+            h.resting = false;
+            h.engaged = true;
+            h.targetSeenAt = platform.nowMillis() - (long) (config.idleAfterSeconds() * 1000);
+        }
         LivingEntity creature = locks.apply(t, h.focus);
         Object target = goal(h, creature);
         if (target != null) {
@@ -545,6 +558,14 @@ public final class TurretHeads {
         turn(h, wrapYaw(Facing.of(t) + swept), 0f, SWEEP_TICKS);
     }
 
+    /** The turret is off: its head turns to the facing and hangs down. */
+    private void rest(HeadPose h) {
+        h.resting = true;
+        h.focus = null;
+        h.aimed = null;
+        turn(h, wrapYaw(Facing.of(h.turret)), (float) config.offPitch(), config.turnTicks() == 0 ? 0 : REST_TICKS);
+    }
+
     /** What the gun follows now: a threat it was just told of, else its target if that lives, else nothing. */
     private Object goal(HeadPose h, LivingEntity creature) {
         return ticks - h.threatSeen <= THREAT_TICKS ? h.threat : creature != null && !creature.isDead() ? creature : null;
@@ -558,7 +579,7 @@ public final class TurretHeads {
         return h.spin > 0 || ticks - h.firedAt <= SPIN_FIRING_TICKS;
     }
 
-    /** One step of a rotor: it speeds up while the turret fires and runs down after that. Keeps following the target. */
+    /** One step of a rotor: it speeds up while the turret fires and runs down after that. Keeps following the target while the turret is on. */
     private void spin(HeadPose h) {
         boolean firing = ticks - h.firedAt <= SPIN_FIRING_TICKS;
         h.spin = firing ? Math.min(SPIN_SPEED, h.spin + SPIN_UP) : h.spin * SPIN_KEEP;
@@ -566,8 +587,9 @@ public final class TurretHeads {
             h.spin = 0;
         }
         h.turned = (h.turned + h.spin * TRACK_TICKS) % 360;
-        LivingEntity creature = locks.apply(h.turret, h.focus);
-        Object target = goal(h, creature);
+        boolean on = h.turret.settings().enabled();
+        LivingEntity creature = on ? locks.apply(h.turret, h.focus) : null;
+        Object target = on ? goal(h, creature) : null;
         TurretType type = types.get(h.turret.typeId());
         if (target != null && type != null) {
             Aim aim = aim(h, platform.worlds().muzzle(h.turret.pos(), type.muzzleHeight()), target, type);

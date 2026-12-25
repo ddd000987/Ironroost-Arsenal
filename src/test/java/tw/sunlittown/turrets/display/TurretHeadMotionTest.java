@@ -149,6 +149,39 @@ class TurretHeadMotionTest {
     }
 
     @Test
+    void aTurretThatIsOffFacesAheadAndLowersItsHeadUntilItIsOnAgain() {
+        tc.core.heads().upkeep();
+        locked = target;
+        run(TurretHeads.TRACK_TICKS);
+        turret.settings().setEnabled(false);
+        List<float[]> down = run(400); // at once, although the target is still locked
+        assertEquals(1, down.size(), "it goes down and stays there");
+        assertEquals(90f, down.getFirst()[0], 0.01f);
+        assertEquals(25f, down.getFirst()[1], 0.01f);
+
+        turret.settings().setEnabled(true);
+        locked = null;
+        List<float[]> up = run(TurretHeads.TRACK_TICKS);
+        assertEquals(1, up.size(), "it comes up without waiting");
+        assertEquals(90f, up.getFirst()[0], 0.01f);
+        assertEquals(0f, up.getFirst()[1], 0.01f);
+        assertFalse(run(160).isEmpty(), "and sweeps again");
+
+        turret.settings().setEnabled(false);
+        run(TurretHeads.TRACK_TICKS);
+        turret.settings().setEnabled(true);
+        locked = target;
+        assertEquals(0f, run(TurretHeads.TRACK_TICKS).getFirst()[0], 0.01f, "a target is faced straight away");
+    }
+
+    @Test
+    void theHeadOfATurretThatWasOffBeforeARestartGoesDownAgain() {
+        turret.settings().setEnabled(false);
+        tc.core.heads().upkeep();
+        assertEquals(25f, run(TurretHeads.TRACK_TICKS).getFirst()[1], 0.01f);
+    }
+
+    @Test
     void theTurretLoopsLockIsFollowedByTheCore() {
         tc.core.stop();
         tc = new TestCore(dir);

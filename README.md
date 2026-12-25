@@ -440,7 +440,8 @@ the language files.
 A "head" on top of the turret starts facing whoever placed it (snapped to 8 directions), turns to follow
 its locked target (`turn-ticks`, default `4`), and after the target is gone for `idle-after-seconds` (default `3`)
 turns back and sweeps from side to side around that direction (`sweep-degrees: 90` — 45° each side, `0` =
-off — over `sweep-seconds: 8`). `siege-pitch` (default `-35`) sets how far the siege turret raises its head to fire.
+off — over `sweep-seconds: 8`). A turret that is turned off turns back there too and lowers its head (`off-pitch: 25`
+degrees, `0` = stay level). `siege-pitch` (default `-35`) sets how far the siege turret raises its head to fire.
 A turret only fires once its gun points at its target, and a drone once it faces it; until then nothing is used up.
 Turning `enabled` off removes the head, and turrets then fire at once. The head's item and size are
 `head` in `turrets/*.yml`. With `height: 1.65` and `scale: 1.0` (the default) the resource pack shows the bundled

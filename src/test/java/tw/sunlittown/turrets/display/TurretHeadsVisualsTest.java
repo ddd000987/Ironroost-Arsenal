@@ -110,6 +110,7 @@ class TurretHeadsVisualsTest {
         BlockPos pos = new BlockPos("world", 0, 64, 0);
         Turret turret = new Turret(UUID.randomUUID(), "healing", UUID.randomUUID(), "Alex", pos, 0L, 1, 32,
                 mock(TargetSettings.class));
+        when(turret.settings().enabled()).thenReturn(true);
         turrets.add(turret);
 
         TypeRegistry types = mock(TypeRegistry.class);
