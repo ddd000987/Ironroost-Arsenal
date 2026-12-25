@@ -124,7 +124,7 @@ class GunAuditFixesTest {
         r.tick();
         assertEquals(List.of("ironroost:pistol", "sprint"), r.w.port().stringsOf(r.w.port().itemAt(r.ann.player, 0)));
         when(r.ann.player.isDead()).thenReturn(true);
-        r.w.guns().died(r.ann.player, new ArrayList<>()); // keepInventory: nothing drops
+        r.w.guns().hands().died(r.ann.player, new ArrayList<>()); // keepInventory: nothing drops
         assertEquals(List.of("ironroost:pistol"), r.w.port().stringsOf(r.w.port().itemAt(r.ann.player, 0)));
         r.ticks(20);
         assertEquals(List.of("ironroost:pistol"), r.w.port().stringsOf(r.w.port().itemAt(r.ann.player, 0)),
@@ -140,9 +140,9 @@ class GunAuditFixesTest {
         r.setItemMagazine(2);
         r.w.port().put(r.ann.player, 1, other);
         r.w.port().write(r.ann.player, 1, r.w.port().at(r.ann.player, 1).orElseThrow().withMagazine(1)); // room to load
-        assertTrue(r.w.guns().dropKey(r.ann.player, r.w.port().itemAt(r.ann.player, 0)), "the drop is cancelled");
+        assertTrue(r.w.guns().keys().dropKey(r.ann.player, r.w.port().itemAt(r.ann.player, 0)), "the drop is cancelled");
         r.w.port().select(r.ann.player, 1); // another slot before the next tick
-        r.w.guns().slotChanged(r.ann.player, 1);
+        r.w.guns().keys().slotChanged(r.ann.player, 1);
         r.ticks(2);
         assertNull(r.w.guns().holderIfAny(r.ann.id).job(), "the gun now in hand is not reloaded");
     }

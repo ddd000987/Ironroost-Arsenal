@@ -116,12 +116,12 @@ class CombatRulesDroneTest {
         w.summon(p);
         Mocks.TestPlayer q = w.join("Quinn").at(6, 64, 0);
         w.platform.entities.add(q.player);
-        assertTrue(w.drones().setTarget(p.player, null, tw.sunlittown.ironroost.target.TargetCategory.PLAYERS, false).ok());
+        assertTrue(w.drones().orders().setTarget(p.player, null, tw.sunlittown.ironroost.target.TargetCategory.PLAYERS, false).ok());
         assertEquals("controller.locked", w.drones().control().lock(p.player, q.player).key());
         p.denied.add(DronesCore.PERM_TARGET_PLAYERS);
         assertEquals("controller.refused", w.drones().control().lock(p.player, q.player).key());
         p.denied.clear();
-        assertTrue(w.drones().trust(p.player, "Quinn").ok());
+        assertTrue(w.drones().orders().trust(p.player, "Quinn").ok());
         assertEquals("controller.refused", w.drones().control().lock(p.player, q.player).key());
     }
 }

@@ -37,7 +37,7 @@ class ShieldDutyTest {
         owner = player("Owner", 0);
         friend = player("Friend", 10);
         other = player("Other", 11);
-        w.drones().trust(owner.player, "Friend");
+        w.drones().orders().trust(owner.player, "Friend");
         d = w.unlock(owner, "shield_generator");
         w.give(d, "shield_cell", 10);
         out = w.summon(owner, "shield_generator");
@@ -85,7 +85,7 @@ class ShieldDutyTest {
         w.ticks(30);
         assertEquals(10, d.ammo().total(), "too far from the owner");
         friend.at(10, 64, 0);
-        assertTrue(w.drones().flipProtect(w.drones().player(owner.id), d, Option.TRUSTED));
+        assertTrue(w.drones().orders().flipProtect(w.drones().player(owner.id), d, Option.TRUSTED));
         hit(friend.player, foe);
         w.ticks(30);
         assertEquals(10, d.ammo().total(), "switched off");
@@ -128,7 +128,7 @@ class ShieldDutyTest {
 
     @Test
     void withAnotherOrderTheOwnerIsNobodySpecial() {
-        assertTrue(w.drones().setShieldPriority(w.drones().player(owner.id), d, Priority.FIRST));
+        assertTrue(w.drones().orders().setShieldPriority(w.drones().player(owner.id), d, Priority.FIRST));
         hit(friend.player, foe);
         w.ticks(2);
         hit(owner.player, foe);
@@ -142,7 +142,7 @@ class ShieldDutyTest {
 
     @Test
     void theMostHurtGoesFirstWhenChosen() {
-        assertTrue(w.drones().setShieldPriority(w.drones().player(owner.id), d, Priority.HURT));
+        assertTrue(w.drones().orders().setShieldPriority(w.drones().player(owner.id), d, Priority.HURT));
         friend.health = 5;
         hit(owner.player, foe);
         hit(friend.player, foe);

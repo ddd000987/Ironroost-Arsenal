@@ -36,10 +36,10 @@ class InjectionAndDropKeyEdgeCasesTest {
                 new String[] {"switcher.yml", SWITCHER});
         r.hold("quiet");
         r.w.port().put(r.ann.player, GunPort.OFF_HAND_SLOT, r.w.guns().newItem(r.w.type("switcher")));
-        r.w.guns().inHand(r.ann.player);
-        assertTrue(r.w.guns().dualWielding(r.ann.player));
+        r.w.guns().hands().inHand(r.ann.player);
+        assertTrue(r.w.guns().hands().dualWielding(r.ann.player));
         ItemStack mainItem = r.w.port().itemAt(r.ann.player, 0);
-        assertFalse(r.w.guns().dropKey(r.ann.player, mainItem),
+        assertFalse(r.w.guns().keys().dropKey(r.ann.player, mainItem),
                 "the off hand's Q would do nothing while dual wielding, so Q drops the main gun");
     }
 

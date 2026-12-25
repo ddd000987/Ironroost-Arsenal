@@ -162,7 +162,7 @@ class UpdateFromOneZeroTest {
         assertNotNull(t);
 
         w.hold(ann, "rifle", 0);
-        w.guns().input(ann.player, GunTrigger.Key.RIGHT_CLICK);
+        w.guns().keys().input(ann.player, GunTrigger.Key.RIGHT_CLICK);
         w.ticks(2);
         assertTrue(w.core.turrets().health().damageTaken(t) > 0, "health.from-projectiles of 1.0.0's config.yml");
     }

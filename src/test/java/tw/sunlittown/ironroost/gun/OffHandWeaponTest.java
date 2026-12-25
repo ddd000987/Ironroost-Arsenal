@@ -37,7 +37,7 @@ class OffHandWeaponTest {
         ItemStack item = b.guns().newItem(b.w.type(gun));
         b.w.port().put(b.ann.player, GunPort.OFF_HAND_SLOT, item);
         b.w.port().select(b.ann.player, 3); // an empty hotbar slot
-        b.guns().slotChanged(b.ann.player, 3);
+        b.guns().keys().slotChanged(b.ann.player, 3);
         return b;
     }
 

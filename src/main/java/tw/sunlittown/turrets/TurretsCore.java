@@ -1,11 +1,8 @@
 package tw.sunlittown.turrets;
 
 import org.bukkit.entity.Player;
-import org.bukkit.configuration.InvalidConfigurationException;
-import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import tw.sunlittown.ironroost.config.ConfigProblems;
-import tw.sunlittown.ironroost.config.ConfigUpgrader;
 import tw.sunlittown.turrets.ammo.HeldHandOvers;
 import tw.sunlittown.ironroost.store.WriteQueue;
 import tw.sunlittown.ironroost.store.StorageException;
@@ -14,12 +11,8 @@ import tw.sunlittown.ironroost.store.StorageSettings;
 import tw.sunlittown.ironroost.store.UnitRecord;
 import tw.sunlittown.ironroost.turret.TurretRecords;
 import tw.sunlittown.ironroost.turret.TurretStore;
-import tw.sunlittown.ironroost.weapon.DroneTypeLoader;
-import tw.sunlittown.ironroost.weapon.StatLayers;
 import tw.sunlittown.ironroost.weapon.UnitCatalog;
 import tw.sunlittown.ironroost.weapon.UnitTypeDef;
-import tw.sunlittown.ironroost.weapon.WeaponDef;
-import tw.sunlittown.ironroost.weapon.WeaponLoader;
 import tw.sunlittown.ironroost.weapon.WeaponRegistry;
 import tw.sunlittown.turrets.combat.BurstAttack;
 import tw.sunlittown.ironroost.target.Friends;
@@ -46,7 +39,6 @@ import tw.sunlittown.turrets.combat.TurretTicker;
 import tw.sunlittown.ironroost.target.BuiltinFilters;
 import tw.sunlittown.ironroost.ammo.AmmoCatalog;
 import tw.sunlittown.ironroost.ammo.AmmoRules;
-import tw.sunlittown.turrets.ammo.AmmoConfig;
 import tw.sunlittown.turrets.ammo.AmmoService;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.config.Languages;
@@ -61,7 +53,6 @@ import tw.sunlittown.turrets.menu.RepairButtons;
 import tw.sunlittown.turrets.upgrade.UpgradeService;
 import tw.sunlittown.turrets.config.Settings;
 import tw.sunlittown.turrets.menu.DefaultButtons;
-import tw.sunlittown.turrets.menu.ButtonSpec;
 import tw.sunlittown.turrets.menu.Menus;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.platform.Platform;
@@ -70,21 +61,15 @@ import tw.sunlittown.turrets.rule.RuleBook;
 import tw.sunlittown.turrets.menu.RuleButtons;
 import tw.sunlittown.turrets.store.TurretRegistry;
 import tw.sunlittown.turrets.type.TurretType;
-import tw.sunlittown.turrets.type.TurretFiles;
-import tw.sunlittown.turrets.type.TypeLoader;
 import tw.sunlittown.turrets.type.TypeRegistry;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.random.RandomGenerator;
-import java.util.stream.Stream;
 
 /**
  * The whole plugin without the server: files, turrets, combat, menus. {@link tw.sunlittown.ironroost.IronroostPlugin} makes one with
@@ -198,15 +183,6 @@ public final class TurretsCore {
 
     /** Parts with files of their own, in the order they were added. */
     public final List<ExtraFiles> extraFiles = new java.util.concurrent.CopyOnWriteArrayList<>();
-
-    private final FileAccess fileAccess = new FileAccess() {
-        public Path dataFolder() { return platform.dataFolder(); }
-        public Map<String, YamlConfiguration> folder(String folder, List<String> found) throws IOException { return readFolder(folder, found); }
-        public void offerBundled(String folder, List<String> files, String marker, List<String> found) throws IOException {
-            TurretsCore.this.offerBundled(folder, files, marker, found);
-        }
-        public YamlConfiguration bundled(String path) { return TurretsCore.this.bundled(path); }
-    };
 
     public TurretsCore(Platform platform, RandomGenerator random) {
         this(platform, random, new GameClock(), true);
@@ -389,7 +365,7 @@ public final class TurretsCore {
      * stays off rather than run without its data.
      */
     public void start() {
-        Loaded files = readFiles();
+        FilesReader.Loaded files = readFiles();
         apply(files);
         if (files.storageProblems().hasErrors()) {
             throw new IllegalStateException("Ironroost-Arsenal did not start because of the storage settings in config.yml: "
@@ -410,7 +386,7 @@ public final class TurretsCore {
         }
     }
 
-    private void startWithStorage(Loaded files) {
+    private void startWithStorage(FilesReader.Loaded files) {
         store = new TurretStore(storage, platform::sync, platform.logger());
         store.onReloaded(this::reloadedFromDatabase);
         service.waitingForDatabase = id -> store != null && store.rereading(id);
@@ -490,8 +466,8 @@ public final class TurretsCore {
      * and the returned problems say what to fix.
      */
     public List<String> reload() {
-        Loaded next = readFiles();
-        kindsKeepTheirWorth(ammo.catalog(), next.ammoCatalog(), next.problems());
+        FilesReader.Loaded next = readFiles();
+        FilesReader.kindsKeepTheirWorth(ammo.catalog(), next.ammoCatalog(), next.problems());
         if (next.problems().hasErrors()) {
             reloadErrors = next.problems().errors();
             List<String> p = new ArrayList<>(next.problems());
@@ -528,35 +504,6 @@ public final class TurretsCore {
         }
         reportProblems();
         return problems;
-    }
-
-    /**
-     * Plan section 4.2: a reload may not change what an ammo kind already in use is: its rounds per item, its item or
-     * whether it is the special item. Units keep rounds by kind, and whole items of the kind come out, so lowering
-     * {@code rounds} from 32 to 1 would let 2 shells put in come out as 63 (and raising it would swallow what was
-     * put in); changing the item would turn arrows put in into something else. Adding and removing kinds is fine.
-     */
-    static void kindsKeepTheirWorth(AmmoCatalog now, AmmoCatalog next, List<String> problems) {
-        if (now == null || next == null) {
-            return;
-        }
-        for (tw.sunlittown.ironroost.ammo.AmmoItem was : now.items().values()) {
-            tw.sunlittown.ironroost.ammo.AmmoItem is = next.get(was.id());
-            if (is == null) {
-                continue;
-            }
-            String what = was.rounds() != is.rounds() ? "rounds"
-                    : !was.material().equals(is.material()) ? "material"
-                    : was.custom() != is.custom() ? "custom" : null;
-            if (what != null) {
-                Object value = what.equals("rounds") ? is.rounds() : what.equals("material") ? is.material() : is.custom();
-                tw.sunlittown.ironroost.config.ConfigProblems.error(problems, tw.sunlittown.ironroost.config.ConfigProblems.format(
-                        AmmoCatalog.FILE, "items." + was.id() + "." + what, value,
-                        "can't change by a reload: the rounds of '" + was.id() + "' already in turrets and drones would be"
-                                + " worth other items when taken out. Add a new kind with its own code instead (and swap it in"
-                                + " the units' ammo.items), or put the old value back"));
-            }
-        }
     }
 
     /**
@@ -711,19 +658,6 @@ public final class TurretsCore {
 
     // ------------------------------------------------------------------ files
 
-    /** Everything read from the files, checked, and not in use yet. */
-    private record Loaded(YamlConfiguration config, Settings settings, Languages languages, YamlConfiguration menus,
-                          Map<String, WeaponDef> weapons, Map<String, TurretType> types, Map<String, UnitTypeDef> drones,
-                          ConfigProblems problems, StorageSettings storage, ConfigProblems storageProblems,
-                          AmmoConfig ammoConfig, AmmoCatalog ammoCatalog, Map<String, AmmoRules> turretAmmo,
-                          Map<String, AmmoRules> droneAmmo, List<Runnable> extras) {
-    }
-
-    /**
-     * Reads and checks every file without changing anything in use. Missing files are written from the bundled
-     * ones, files are brought up to the current layout (see {@link ConfigUpgrader}) and new settings added to
-     * them; that is the only thing written.
-     */
     /**
      * Before any unit is loaded: if ammo.yml's rounds per item changed since the last start, the rounds already
      * stored are changed to be worth the same number of items (AmmoRates), and the server owner is told once.
@@ -750,100 +684,13 @@ public final class TurretsCore {
         }
     }
 
-    private Loaded readFiles() {
-        ConfigProblems found = new ConfigProblems();
-        Path dir = platform.dataFolder();
-        YamlConfiguration config = new YamlConfiguration();
-        Settings readSettings = null;
-        Languages readLanguages = null;
-        YamlConfiguration menuYaml = new YamlConfiguration();
-        Map<String, WeaponDef> readWeapons = Map.of();
-        Map<String, TurretType> readTypes = Map.of();
-        Map<String, UnitTypeDef> readDrones = Map.of();
-        ConfigProblems storageFound = new ConfigProblems();
-        StorageSettings readStorage = StorageSettings.DEFAULTS;
-        AmmoConfig readAmmoConfig = null;
-        AmmoCatalog readCatalog = null;
-        Map<String, AmmoRules> readTurretAmmo = Map.of();
-        Map<String, AmmoRules> readDroneAmmo = Map.of();
-        List<Runnable> readExtras = new ArrayList<>();
-        try {
-            Files.createDirectories(dir);
-            config = loadMerged("config.yml", found);
-            readSettings = Settings.read(config, found);
-            readStorage = StorageSettings.read(config.getConfigurationSection("storage"), storageFound);
-            readLanguages = loadLanguages(config, found);
-            menuYaml = loadMerged("menus.yml", found);
-
-            offerBundled("weapons", BUNDLED_WEAPONS, "bundled-weapons.txt", found);
-            offerBundled("turrets", BUNDLED_TURRETS, "bundled-turrets.txt", found);
-            offerBundled("drones", BUNDLED_DRONES, "bundled-drones.txt", found);
-            ConfigurationSection globals = config.getConfigurationSection("unit-defaults");
-            if (globals != null) {
-                StatLayers.base(List.of(new StatLayers.Layer(globals, "config.yml unit-defaults")), found);
-            }
-            readWeapons = new WeaponLoader(weapons).load(readFolder("weapons", found), found);
-            Map<String, WeaponDef> w = readWeapons;
-            Map<String, YamlConfiguration> turretFiles = readFolder("turrets", found);
-            for (Map.Entry<String, YamlConfiguration> e : turretFiles.entrySet()) {
-                YamlConfiguration jar = BUNDLED_TURRETS.contains(e.getKey()) ? bundled("turrets/" + e.getKey()) : null;
-                if (TurretFiles.upgrade(e.getKey(), e.getValue(), jar, found)) {
-                    TurretFiles.save(dir, e.getKey(), e.getValue(), found);
-                }
-            }
-            readTypes = new TypeLoader(platform::isPlaceableBlock, w::get, weapons::behavior, globals)
-                    .load(turretFiles, readSettings.targeting(), found);
-            if (readTypes.isEmpty()) {
-                found.add("turrets/ has no usable turret type");
-            }
-            readDrones = new DroneTypeLoader(w::get, weapons::behavior).load(readFolder("drones", found), globals, found);
-
-            // ammo: the kinds of ammo.yml, then every unit type's rules checked against them (an unknown kind is an
-            // error that refuses the reload, never a reason to take every kind)
-            readAmmoConfig = AmmoConfig.read(config, found);
-            readCatalog = AmmoCatalog.read(loadMerged(AmmoCatalog.FILE, found), platform.inventories()::isItem, found);
-            readTurretAmmo = AmmoService.readRules(readCatalog, readTypes.values(), readAmmoConfig.defaultCapacity(), found);
-            Map<String, AmmoRules> droneAmmo = new LinkedHashMap<>();
-            for (UnitTypeDef d : readDrones.values()) {
-                droneAmmo.put(d.id(), readCatalog.rules(d.settings().getConfigurationSection("ammo"), d.file(), found));
-            }
-            readDroneAmmo = droneAmmo;
-            List<UnitTypeDef> pendingUnits = new ArrayList<>(readDrones.values());
-            for (TurretType t : readTypes.values()) {
-                pendingUnits.add(t.unitType());
-            }
-            UnitCatalog pendingCatalog = new UnitCatalog(catalog.version() + 1, readWeapons, pendingUnits);
-            FileAccess loadAccess = new FileAccess() {
-                public Path dataFolder() { return fileAccess.dataFolder(); }
-                public Map<String, YamlConfiguration> folder(String folder, List<String> f) throws IOException { return fileAccess.folder(folder, f); }
-                public void offerBundled(String folder, List<String> fs, String marker, List<String> f) throws IOException { fileAccess.offerBundled(folder, fs, marker, f); }
-                public YamlConfiguration bundled(String path) { return fileAccess.bundled(path); }
-                public UnitCatalog unitCatalog() { return pendingCatalog; }
-            };
-            for (ExtraFiles extra : extraFiles) {
-                readExtras.add(extra.read(loadAccess, config, readCatalog, found));
-            }
-        } catch (IOException e) {
-            ConfigProblems.error(found, "Reading the settings failed: " + e.getMessage());
-        }
-        if (readSettings == null) {
-            readSettings = settings != null ? settings : Settings.read(new YamlConfiguration(), found);
-        }
-        if (readLanguages == null) {
-            readLanguages = languages != null ? languages : bundledLanguagesOnly(found);
-        }
-        if (readAmmoConfig == null) {
-            readAmmoConfig = ammo.config() != null ? ammo.config() : AmmoConfig.read(new YamlConfiguration(), found);
-        }
-        if (readCatalog == null) {
-            readCatalog = ammo.catalog();
-        }
-        return new Loaded(config, readSettings, readLanguages, menuYaml, readWeapons, readTypes, readDrones, found, readStorage,
-                storageFound, readAmmoConfig, readCatalog, readTurretAmmo, readDroneAmmo, readExtras);
+    private FilesReader.Loaded readFiles() {
+        return new FilesReader(platform, new DataFiles(platform), weapons, extraFiles).read(new FilesReader.InUse(
+                settings, languages, ammo.config(), ammo.catalog(), catalog.version()));
     }
 
-    /** Puts what {@link #readFiles} read in use. */
-    private void apply(Loaded l) {
+    /** Puts what {@link FilesReader} read in use. */
+    private void apply(FilesReader.Loaded l) {
         ConfigProblems found = l.problems();
         settings = l.settings();
         service.setSettings(settings);
@@ -867,56 +714,6 @@ public final class TurretsCore {
             extra.run();
         }
         problems = List.copyOf(found);
-    }
-
-    /** The .yml files of a folder in the data folder, by file name, in name order (none if there's no folder). */
-    private Map<String, YamlConfiguration> readFolder(String folder, List<String> found) throws IOException {
-        Map<String, YamlConfiguration> out = new LinkedHashMap<>();
-        Path d = platform.dataFolder().resolve(folder);
-        if (Files.isDirectory(d)) {
-            try (Stream<Path> files = Files.list(d)) {
-                for (Path f : files.filter(p -> p.toString().endsWith(".yml")).sorted().toList()) {
-                    out.put(f.getFileName().toString(), read(f, found));
-                }
-            }
-        }
-        return out;
-    }
-
-    /**
-     * Reads the lang/*.yml files for the language config.yml chooses. The bundled languages are written to
-     * lang/ when missing and get new keys added; any other file there is a language the server owner added.
-     */
-    private Languages loadLanguages(YamlConfiguration config, List<String> found) throws IOException {
-        Path langDir = platform.dataFolder().resolve("lang");
-        for (String code : BUNDLED_LANGS) {
-            copyIfMissing("lang/" + code + ".yml");
-        }
-        Map<String, YamlConfiguration> bundled = new LinkedHashMap<>();
-        for (String code : BUNDLED_LANGS) {
-            bundled.put(code, bundled("lang/" + code + ".yml"));
-        }
-        Map<String, YamlConfiguration> files = new LinkedHashMap<>();
-        if (Files.isDirectory(langDir)) {
-            try (Stream<Path> list = Files.list(langDir)) {
-                for (Path f : list.filter(p -> p.toString().endsWith(".yml")).sorted().toList()) {
-                    String code = Languages.normalize(f.getFileName().toString().replaceFirst("\\.yml$", ""));
-                    YamlConfiguration y = read(f, found);
-                    addMissing(y, bundled.get(code), f, found);
-                    files.put(code, y);
-                }
-            }
-        }
-        return new Languages(files, bundled, Languages.chosen(config), found);
-    }
-
-    private Languages bundledLanguagesOnly(List<String> found) {
-        Map<String, YamlConfiguration> bundled = new LinkedHashMap<>();
-        for (String code : BUNDLED_LANGS) {
-            YamlConfiguration b = bundled("lang/" + code + ".yml");
-            bundled.put(code, b == null ? new YamlConfiguration() : b);
-        }
-        return new Languages(Map.of(), bundled, Languages.FALLBACK, found);
     }
 
     /** Ammo, upgrades and the floating text (read after the types, which they look at). */
@@ -967,272 +764,6 @@ public final class TurretsCore {
         } else if (!platform.wallet().active()) {
             found.add("No economy plugin found (needs Vault plus an economy plugin that works with Vault): money for " + what
                     + " can't be paid for now, and the menu shows it as unavailable");
-        }
-    }
-
-    /**
-     * Puts each bundled file of a folder (weapons/, turrets/) there once. A file the owner deleted afterwards is
-     * not put back: data/&lt;marker&gt; remembers what was offered.
-     */
-    private void offerBundled(String folder, List<String> bundledFiles, String markerName, List<String> found) throws IOException {
-        Path marker = platform.dataFolder().resolve("data").resolve(markerName);
-        java.util.Set<String> offered = new java.util.LinkedHashSet<>();
-        if (Files.exists(marker)) {
-            for (String line : Files.readAllLines(marker, StandardCharsets.UTF_8)) {
-                if (!line.isBlank()) {
-                    offered.add(line.trim());
-                }
-            }
-        }
-        boolean changed = !Files.exists(marker);
-        for (String f : bundledFiles) {
-            if (offered.add(f)) {
-                copyIfMissing(folder + "/" + f);
-                changed = true;
-            }
-        }
-        if (changed) {
-            try {
-                Files.createDirectories(marker.getParent());
-                Files.write(marker, offered, StandardCharsets.UTF_8);
-            } catch (IOException e) {
-                found.add("data/" + markerName + " could not be saved: " + e.getMessage());
-            }
-        }
-    }
-
-    /** Reads a file from the data folder, writing the bundled one first if missing, and adds new keys. */
-    private YamlConfiguration loadMerged(String name, List<String> found) throws IOException {
-        copyIfMissing(name);
-        Path file = platform.dataFolder().resolve(name);
-        YamlConfiguration y = read(file, found);
-        YamlConfiguration defaults = bundled(name);
-        if (name.equals("menus.yml") && y.isConfigurationSection(Menus.MAIN) && !y.contains(ButtonSpec.ICONS)) {
-            // a layout from before the shared icons: its slots and the new buttons would lie on top of each other
-            Path aside = file.resolveSibling("menus-old.yml");
-            for (int i = 2; Files.exists(aside); i++) {
-                aside = file.resolveSibling("menus-old-" + i + ".yml");
-            }
-            Files.move(file, aside);
-            copyIfMissing(name);
-            y = read(file, found);
-            platform.logger().warning("menus.yml has a new layout. Yours was kept as " + aside.getFileName()
-                    + "; make your changes again in the new menus.yml.");
-        }
-        if (name.equals("config.yml") && ConfigUpgrader.upgrade(platform.dataFolder(), y, found, platform.logger()::info)) {
-            if (defaults != null) {
-                y.setComments(ConfigUpgrader.KEY, defaults.getComments(ConfigUpgrader.KEY));
-            }
-            try {
-                y.save(file.toFile());
-            } catch (IOException e) {
-                found.add("config.yml could not be saved after updating its layout: " + e.getMessage());
-            }
-        }
-        addMissing(y, defaults, file, found);
-        return y;
-    }
-
-    private void addMissing(YamlConfiguration y, YamlConfiguration defaults, Path file, List<String> found) {
-        if (defaults == null) {
-            return;
-        }
-        List<String> fileLists = ownLists(file);
-        boolean changed = offerNewListEntries(y, defaults, file, fileLists);
-        List<String> ownLists = fileLists.stream().filter(y::isConfigurationSection).toList();
-        // sections this file doesn't have yet (a new block such as guns:): they get their explanation too, not only
-        // the settings under them
-        List<String> newSections = new ArrayList<>();
-        for (String key : defaults.getKeys(true)) {
-            if (defaults.isConfigurationSection(key) && !y.contains(key, true)
-                    && ownLists.stream().noneMatch(list -> key.startsWith(list + "."))) {
-                newSections.add(key);
-            }
-        }
-        for (String key : defaults.getKeys(true)) {
-            if (ownLists.stream().anyMatch(list -> key.startsWith(list + "."))) {
-                continue;
-            }
-            if (!defaults.isConfigurationSection(key) && !y.contains(key, true)) {
-                y.set(key, defaults.get(key));
-                y.setComments(key, defaults.getComments(key));
-                changed = true;
-            }
-        }
-        for (String key : newSections) {
-            if (!y.contains(key, true) && defaults.getConfigurationSection(key).getKeys(false).isEmpty()) {
-                y.createSection(key); // an empty one, such as guns.hitboxes: {}, filled in by the owner
-                changed = true;
-            }
-            if (y.isConfigurationSection(key) && !defaults.getComments(key).isEmpty()) {
-                y.setComments(key, defaults.getComments(key));
-                changed = true;
-            }
-        }
-        if (changed) {
-            try {
-                y.save(file.toFile());
-            } catch (IOException e) {
-                found.add(file.getFileName() + " could not be saved after adding new settings: " + e.getMessage());
-            }
-        }
-    }
-
-    /**
-     * Lists the server owner fills in themselves (ammo kinds, limit tiers): once the file has the list,
-     * entries they deleted are not added back.
-     */
-    static final Map<String, List<String>> OWN_LISTS = Map.of("config.yml", List.of("limits.tiers"), "ammo.yml", List.of("items"));
-
-    /**
-     * Settings a newer version added under the bundled entries of one of {@link #OWN_LISTS} (file, then list, then the
-     * setting under each entry). An entry the owner already has gets such a setting once, when it is missing (for
-     * example the gun ammo kinds' {@code shop:} prices, added in 1.1 to kinds a 1.1 test build had already written);
-     * a setting the owner deleted afterwards stays deleted, and a value the owner wrote is never touched.
-     */
-    static final Map<String, Map<String, List<String>>> OWN_LIST_SETTINGS = Map.of("ammo.yml", Map.of("items", List.of("shop")));
-
-    private List<String> ownLists(Path file) {
-        String name = platform.dataFolder().relativize(file).toString().replace('\\', '/');
-        return OWN_LISTS.getOrDefault(name, List.of());
-    }
-
-    /**
-     * Adds entries that a newer version put into one of {@link #OWN_LISTS} (e.g. a new ammo kind) once, so a
-     * server updating the plugin gets them, while an entry the owner deleted stays deleted.
-     */
-    private boolean offerNewListEntries(YamlConfiguration y, YamlConfiguration defaults, Path file, List<String> lists) {
-        // entries of config.yml are remembered as "list.entry", those of other files as "file:list.entry"
-        String name = platform.dataFolder().relativize(file).toString().replace('\\', '/');
-        String prefix = name.equals("config.yml") ? "" : name + ":";
-        if (lists.stream().noneMatch(defaults::isConfigurationSection)) {
-            return false;
-        }
-        Path marker = platform.dataFolder().resolve("data").resolve("bundled-list-entries.txt");
-        java.util.Set<String> offered = new java.util.LinkedHashSet<>();
-        try {
-            if (Files.exists(marker)) {
-                for (String line : Files.readAllLines(marker, StandardCharsets.UTF_8)) {
-                    if (!line.isBlank()) {
-                        offered.add(line.trim());
-                    }
-                }
-            }
-        } catch (IOException e) {
-            return false;
-        }
-        boolean changed = false;
-        boolean markerChanged = !Files.exists(marker);
-        for (String list : lists) {
-            var d = defaults.getConfigurationSection(list);
-            if (d == null) {
-                continue;
-            }
-            for (String entry : d.getKeys(false)) {
-                String key = list + "." + entry;
-                if (!offered.add(prefix + key)) {
-                    continue;
-                }
-                markerChanged = true;
-                if (y.isConfigurationSection(list) && !y.contains(key, true)) {
-                    if (defaults.isConfigurationSection(key)) {
-                        for (String leaf : defaults.getConfigurationSection(key).getKeys(true)) {
-                            String full = key + "." + leaf;
-                            if (!defaults.isConfigurationSection(full)) {
-                                y.set(full, defaults.get(full));
-                            }
-                        }
-                    } else {
-                        y.set(key, defaults.get(key));
-                    }
-                    y.setComments(key, defaults.getComments(key));
-                    changed = true;
-                }
-            }
-            // settings a newer version added to entries the owner already has (remembered as "list.entry.setting")
-            for (String setting : OWN_LIST_SETTINGS.getOrDefault(name, Map.of()).getOrDefault(list, List.of())) {
-                for (String entry : d.getKeys(false)) {
-                    String key = list + "." + entry + "." + setting;
-                    if (!defaults.contains(key, true) || !offered.add(prefix + key)) {
-                        continue;
-                    }
-                    markerChanged = true;
-                    if (!y.isConfigurationSection(list + "." + entry) || y.contains(key, true)) {
-                        continue; // the owner deleted the entry, or already has the setting: theirs either way
-                    }
-                    if (defaults.isConfigurationSection(key)) {
-                        for (String leaf : defaults.getConfigurationSection(key).getKeys(true)) {
-                            String full = key + "." + leaf;
-                            if (!defaults.isConfigurationSection(full)) {
-                                y.set(full, defaults.get(full));
-                            }
-                        }
-                    } else {
-                        y.set(key, defaults.get(key));
-                    }
-                    y.setComments(key, defaults.getComments(key));
-                    changed = true;
-                }
-            }
-        }
-        if (markerChanged) {
-            try {
-                Files.createDirectories(marker.getParent());
-                Files.write(marker, offered, StandardCharsets.UTF_8);
-            } catch (IOException ignored) {
-                // tried again next time
-            }
-        }
-        return changed;
-    }
-
-    private YamlConfiguration read(Path file, List<String> found) {
-        YamlConfiguration y = new YamlConfiguration();
-        y.options().parseComments(true);
-        try {
-            y.loadFromString(Files.readString(file, StandardCharsets.UTF_8));
-        } catch (IOException | InvalidConfigurationException e) {
-            ConfigProblems.error(found, platform.dataFolder().relativize(file).toString().replace('\\', '/')
-                    + " has a format error; using the defaults for this file: " + firstLine(e.getMessage())
-                    + ". Check its indentation and quotes, or delete it to get the bundled one back");
-            YamlConfiguration b = bundled(platform.dataFolder().relativize(file).toString().replace('\\', '/'));
-            return b != null ? b : new YamlConfiguration();
-        }
-        return y;
-    }
-
-    private static String firstLine(String s) {
-        if (s == null) {
-            return "";
-        }
-        int i = s.indexOf('\n');
-        return i < 0 ? s : s.substring(0, i);
-    }
-
-    YamlConfiguration bundled(String path) {
-        try (InputStream in = platform.resource(path)) {
-            if (in == null) {
-                return null;
-            }
-            YamlConfiguration y = new YamlConfiguration();
-            y.options().parseComments(true);
-            y.loadFromString(new String(in.readAllBytes(), StandardCharsets.UTF_8));
-            return y;
-        } catch (IOException | InvalidConfigurationException e) {
-            throw new IllegalStateException("bundled " + path + " is broken", e);
-        }
-    }
-
-    private void copyIfMissing(String path) throws IOException {
-        Path target = platform.dataFolder().resolve(path);
-        if (Files.exists(target)) {
-            return;
-        }
-        try (InputStream in = platform.resource(path)) {
-            if (in != null) {
-                Files.createDirectories(target.getParent());
-                Files.copy(in, target);
-            }
         }
     }
 

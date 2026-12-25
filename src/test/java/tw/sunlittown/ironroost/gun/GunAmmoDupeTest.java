@@ -148,7 +148,7 @@ class GunAmmoDupeTest {
         ItemStack inInventory = w.hold(ann, "rifle", 0);
         int lower = staleMemory(w, ann);
         ItemStack dropCopy = w.port().item(w.inSlot(ann, 0)); // the server's copy in the drops
-        w.guns().died(ann.player, new ArrayList<>(List.of(dropCopy)));
+        w.guns().hands().died(ann.player, new ArrayList<>(List.of(dropCopy)));
         assertEquals(lower, w.port().data.get(dropCopy).magazine());
         assertEquals(lower, w.port().data.get(inInventory).magazine(), "a grave plugin may take the items from here");
         assertFalse(w.guns().holder(ann.player).unwritten(w.port().data.get(dropCopy).gunId()), "and memory forgot it");

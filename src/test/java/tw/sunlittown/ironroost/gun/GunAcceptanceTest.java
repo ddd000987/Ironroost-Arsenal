@@ -70,7 +70,7 @@ class GunAcceptanceTest {
 
         s.w.guns().playerJoined(s.ann.player);
         s.w.port().select(s.ann.player, 0);
-        s.w.guns().slotChanged(s.ann.player, 0);
+        s.w.guns().keys().slotChanged(s.ann.player, 0);
         assertEquals(written, s.rounds(), "coming back reads the item");
         s.ticks(40);
         assertEquals(written, s.rounds(), "and the old held key does not carry on firing");
@@ -94,7 +94,7 @@ class GunAcceptanceTest {
         assertTrue(w.core.turrets().reloadErrors().isEmpty(), w.core.turrets().reloadErrors().toString());
         assertEquals(20, w.inSlot(ann, 0).magazine(), "the gun in hand is cut to the new magazine at once");
         assertEquals(id, w.inSlot(ann, 0).gunId(), "the same gun: nothing was swapped or lost");
-        assertTrue(w.guns().input(ann.player, GunTrigger.Key.RIGHT_CLICK).handled());
+        assertTrue(w.guns().keys().input(ann.player, GunTrigger.Key.RIGHT_CLICK).handled());
         assertEquals(19, w.guns().holder(ann.player).current().magazine(), "and it still fires");
     }
 
@@ -115,7 +115,7 @@ class GunAcceptanceTest {
         int most = 0;
         for (int t = 0; t < 10; t++) {
             for (Mocks.TestPlayer p : shooters) {
-                w.guns().input(p.player, GunTrigger.Key.RIGHT_CLICK);
+                w.guns().keys().input(p.player, GunTrigger.Key.RIGHT_CLICK);
             }
             w.tick();
             most = Math.max(most, w.guns().firing().flights().flying());

@@ -54,7 +54,7 @@ class ScopeTest {
     }
 
     static GunsCore.Input scopeKey(ShotWorld s) {
-        return s.w.guns().input(s.ann.player, GunTrigger.Key.LEFT_CLICK);
+        return s.w.guns().keys().input(s.ann.player, GunTrigger.Key.LEFT_CLICK);
     }
 
     static double view(ShotWorld s) {
@@ -163,18 +163,18 @@ class ScopeTest {
         s.hold("rifle");
         scopeKey(s);
         s.w.port().select(s.ann.player, 3);
-        s.w.guns().slotChanged(s.ann.player, 3);
+        s.w.guns().keys().slotChanged(s.ann.player, 3);
         assertEquals(0.0, view(s), "another slot");
         s.w.port().select(s.ann.player, 0);
-        s.w.guns().slotChanged(s.ann.player, 0);
+        s.w.guns().keys().slotChanged(s.ann.player, 0);
         s.tick();
         scopeKey(s);
         assertEquals(1.5, view(s));
         when(s.ann.player.isDead()).thenReturn(true);
-        s.w.guns().died(s.ann.player, new ArrayList<>());
+        s.w.guns().hands().died(s.ann.player, new ArrayList<>());
         assertEquals(0.0, view(s), "death");
         when(s.ann.player.isDead()).thenReturn(false);
-        s.w.guns().slotChanged(s.ann.player, 0);
+        s.w.guns().keys().slotChanged(s.ann.player, 0);
         s.tick();
         scopeKey(s);
         assertEquals(1.5, view(s));
@@ -182,7 +182,7 @@ class ScopeTest {
         assertEquals(0.0, view(s), "leaving: undone before the player's data is saved");
         s.w.guns().playerJoined(s.ann.player);
         assertTrue(s.w.port().restored.contains("Ann"), "joining undoes what a crash may have left");
-        s.w.guns().slotChanged(s.ann.player, 0);
+        s.w.guns().keys().slotChanged(s.ann.player, 0);
         s.tick();
         scopeKey(s);
         assertEquals(1.5, view(s));
@@ -245,7 +245,7 @@ class ScopeTest {
         scopeKey(s);
         assertEquals(2.0, view(s));
         assertFalse(s.w.port().night.contains(s.ann.id), "guns.zoom.night-vision: false");
-        s.w.guns().slotChanged(s.ann.player, 0);
+        s.w.guns().keys().slotChanged(s.ann.player, 0);
         s.hold("rifle");
         s.tick();
         scopeKey(s);

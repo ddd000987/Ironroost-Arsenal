@@ -70,22 +70,22 @@ public final class IronroostCore {
         guns.daze().onDaze(mob -> drones.grudges().forget(mob.getUniqueId()));
         guns.droneHits(new tw.sunlittown.ironroost.gun.GunsCore.DroneHits() {
             public boolean hit(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, org.bukkit.entity.Player shooter, double damage) {
-                return drones.bodyHit(body, shooter, damage);
+                return drones.hits().bodyHit(body, shooter, damage);
             }
 
             public boolean wouldCount(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, org.bukkit.entity.Player shooter) {
-                return drones.bodyHitWouldCount(body, shooter);
+                return drones.hits().bodyHitWouldCount(body, shooter);
             }
 
             public void daze(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, int ticks) {
-                drones.daze(body, ticks);
+                drones.hits().daze(body, ticks);
             }
         }); // guns can shoot drones down, counted as the drones count any hit
         this.turretShop = new tw.sunlittown.ironroost.shop.TurretShop(turrets);
         this.shopMenus = new tw.sunlittown.ironroost.shop.ShopMenus(turrets, drones, guns, turretShop);
         this.mainMenus = new tw.sunlittown.ironroost.menu.MainMenus(this);
         turrets.threats().add(drones.projectiles()::each);
-        turrets.threats().add(drones::airThreats);
+        turrets.threats().add(drones.hits()::airThreats);
         turrets.threats().add(guns.explosions()::each);
         units.register(new TurretAdapter(turrets));
         units.register(new tw.sunlittown.ironroost.drone.DroneAdapter(drones));
@@ -166,7 +166,7 @@ public final class IronroostCore {
         storage.leases().addListener(new PlayerLeases.Listener() {
             @Override
             public void ready(UUID player) {
-                drones.leaseReady(player);
+                drones.sessions().leaseReady(player);
             }
 
             @Override
@@ -179,7 +179,7 @@ public final class IronroostCore {
 
             @Override
             public void lost(UUID player) {
-                drones.leaseLost(player);
+                drones.sessions().leaseLost(player);
                 Player p = platform.player(player);
                 if (p != null) {
                     turrets.lang().send(p, "storage.lease-lost");
@@ -187,7 +187,7 @@ public final class IronroostCore {
             }
         });
         for (Player p : platform.onlinePlayers()) {
-            drones.playerJoined(p);
+            drones.sessions().playerJoined(p);
             storage.leases().joined(p.getUniqueId());
         }
     }
@@ -207,7 +207,7 @@ public final class IronroostCore {
         if (running && storage != null) {
             Player p = platform.player(player);
             if (p != null) {
-                drones.playerJoined(p);
+                drones.sessions().playerJoined(p);
             }
             storage.leases().joined(player);
         }
@@ -224,8 +224,8 @@ public final class IronroostCore {
         if (running && storage != null) {
             var s = drones.player(player);
             List<UUID> ids = s == null ? List.of() : s.drones().stream().map(tw.sunlittown.ironroost.drone.Drone::id).toList();
-            List<String> keys = drones.writeKeys(player, ids);
-            drones.playerLeft(player);
+            List<String> keys = drones.sessions().writeKeys(player, ids);
+            drones.sessions().playerLeft(player);
             storage.leases().left(player, () -> {
                 storage.queue().drain(true);
                 for (String k : keys) {

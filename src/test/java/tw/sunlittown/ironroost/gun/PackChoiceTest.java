@@ -141,7 +141,7 @@ class PackChoiceTest {
 
         w.hold(has, "rifle", 0);
         w.platform.visuals.sounds.clear();
-        w.guns().input(has.player, GunTrigger.Key.RIGHT_CLICK);
+        w.guns().keys().input(has.player, GunTrigger.Key.RIGHT_CLICK);
         assertEquals(List.of(), w.platform.visuals.sounds);
         only(has, "ironroost:gun.rifle.shoot", "minecraft:entity.zombie.attack_iron_door");
         only(plain, "minecraft:entity.zombie.attack_iron_door", "ironroost:gun.rifle.shoot");

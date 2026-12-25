@@ -66,7 +66,7 @@ class HeldAmmoTest {
     private static Drone loadedDrone(DroneWorld w, Mocks.TestPlayer p) {
         Drone d = w.unlock(p);
         w.giveLight(p, 0, 2);
-        w.drones().load(p.player, null);
+        w.drones().ammo().load(p.player, null);
         w.tick();
         return d;
     }
@@ -77,7 +77,7 @@ class HeldAmmoTest {
         Mocks.TestPlayer p = w.join("Pilot");
         Drone d = loadedDrone(w, p);
         breakWrites(w);
-        assertEquals("unloading", w.drones().unload(p.player, null).key());
+        assertEquals("unloading", w.drones().ammo().unload(p.player, null).key());
         later(w);
         assertEquals(0, light(w, p), "not saved yet, so nothing is handed over");
         assertTrue(p.messages.stream().anyMatch(m -> m.contains("once that is saved")), p.messages.toString());
@@ -94,7 +94,7 @@ class HeldAmmoTest {
         Mocks.TestPlayer p = w.join("Pilot");
         loadedDrone(w, p);
         breakWrites(w);
-        w.drones().unload(p.player, null);
+        w.drones().ammo().unload(p.player, null);
         w.leave(p);
         w.rejoin(p);
         later(w);
@@ -114,7 +114,7 @@ class HeldAmmoTest {
         Mocks.TestPlayer p = w.join("Pilot");
         loadedDrone(w, p);
         breakWrites(w);
-        w.drones().unload(p.player, null);
+        w.drones().ammo().unload(p.player, null);
         w.leave(p);
         mendWrites(w);
         later(w);
@@ -162,7 +162,7 @@ class HeldAmmoTest {
         Mocks.TestPlayer p = w.join("Pilot");
         Drone d = loadedDrone(w, p);
         loseNextCommitAnswer(w);
-        w.drones().unload(p.player, null);
+        w.drones().ammo().unload(p.player, null);
         later(w);
         later(w);
         assertEquals(2, light(w, p), "it was this server's own write, not a change made elsewhere");
@@ -175,7 +175,7 @@ class HeldAmmoTest {
         Mocks.TestPlayer p = w.join("Pilot");
         Drone d = loadedDrone(w, p);
         loseNextCommitAnswer(w);
-        w.drones().unload(p.player, null);
+        w.drones().ammo().unload(p.player, null);
         d.setDamageTaken(1);
         w.drones().saveAll(); // merged into the write waiting to be tried again
         later(w);
@@ -210,7 +210,7 @@ class HeldAmmoTest {
         Mocks.TestPlayer p = w.join("Pilot");
         loadedDrone(w, p);
         breakWrites(w);
-        w.drones().unload(p.player, null);
+        w.drones().ammo().unload(p.player, null);
         when(p.player.isDead()).thenReturn(true); // their inventory would be emptied at respawn
         mendWrites(w);
         later(w);
@@ -227,7 +227,7 @@ class HeldAmmoTest {
         Mocks.TestPlayer p = w.join("Pilot");
         loadedDrone(w, p);
         breakWrites(w);
-        w.drones().unload(p.player, null);
+        w.drones().ammo().unload(p.player, null);
         w.core.storage().setShutdownWait(50);
         w.core.stop();
         assertEquals(2, light(w, p), "the change is kept on disk for the next start, so the ammo goes out now");
@@ -240,16 +240,16 @@ class HeldAmmoTest {
         Drone d = loadedDrone(w, p);
         long rounds = d.ammo().total();
         breakWrites(w);
-        w.drones().load(p.player, null); // nothing to put in, but the drone is saved and that fails
+        w.drones().ammo().load(p.player, null); // nothing to put in, but the drone is saved and that fails
         w.give(d, "light", 1);
         rounds = d.ammo().total();
         w.drones().saveAll();
         later(w);
         w.platform.putCursor(p.player, "IRON_NUGGET", "light", 3);
         w.giveLight(p, 1, 2);
-        assertEquals("storage-busy", w.drones().loadFrom(p.player, "machine_gun", PlayerItems.CURSOR, 3).key());
-        assertEquals("storage-busy", w.drones().loadFrom(p.player, "machine_gun", 1, 2).key());
-        assertEquals("storage-busy", w.drones().unload(p.player, "machine_gun").key());
+        assertEquals("storage-busy", w.drones().ammo().loadFrom(p.player, "machine_gun", PlayerItems.CURSOR, 3).key());
+        assertEquals("storage-busy", w.drones().ammo().loadFrom(p.player, "machine_gun", 1, 2).key());
+        assertEquals("storage-busy", w.drones().ammo().unload(p.player, "machine_gun").key());
         assertEquals(3, w.platform.onCursor(p.player));
         assertEquals(2, w.platform.carried(p.player, "IRON_NUGGET", "light"));
         assertEquals(rounds, d.ammo().total());
@@ -257,10 +257,10 @@ class HeldAmmoTest {
         mendWrites(w);
         later(w);
         later(w);
-        assertEquals("loaded", w.drones().loadFrom(p.player, "machine_gun", PlayerItems.CURSOR, 1).key());
+        assertEquals("loaded", w.drones().ammo().loadFrom(p.player, "machine_gun", PlayerItems.CURSOR, 1).key());
         assertEquals(2, w.platform.onCursor(p.player));
         assertEquals(rounds + 32, d.ammo().total());
-        assertEquals("unloading", w.drones().unload(p.player, "machine_gun").key());
+        assertEquals("unloading", w.drones().ammo().unload(p.player, "machine_gun").key());
         later(w);
         assertEquals((rounds + 32) / 32, light(w, p));
         assertEquals(0, d.ammo().total());
@@ -306,7 +306,7 @@ class HeldAmmoTest {
         w.drones().menus().openDrone(p.player, "machine_gun");
         menu.click(12, ClickType.LEFT);
         assertNull(menu.view().at(25), "ammo stays in, so there is nothing to take out");
-        assertEquals("ammo-stays-in", w.drones().unload(p.player, "machine_gun").key());
+        assertEquals("ammo-stays-in", w.drones().ammo().unload(p.player, "machine_gun").key());
         assertEquals(32, d.ammo().total());
         menu.click(18, ClickType.LEFT);
         assertEquals("drone", menu.view().page());

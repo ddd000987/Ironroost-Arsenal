@@ -47,7 +47,7 @@ class FirstScenarioTest {
         // one stack of 3 light: 2 into the turret, 1 into the drone
         w.giveLight(p, 0, 3);
         assertEquals(2, w.core.turrets().ammo().deposit(p.player, turret, w.light(), 2, -1));
-        assertTrue(w.drones().load(p.player, "machine_gun").ok());
+        assertTrue(w.drones().ammo().load(p.player, "machine_gun").ok());
         assertEquals(0, w.platform.carried(p.player, "IRON_NUGGET", "light"), "nothing left in the inventory");
         assertEquals(64, turret.ammo());
         assertEquals(32, drone.ammo().total());
@@ -66,7 +66,7 @@ class FirstScenarioTest {
         w.platform.behindWalls.add(hidden);
         Zombie seen = w.zombie(7, 64, 0);
         TrustedList.add(turret, q.id, "Friend");
-        assertTrue(w.drones().trust(p.player, "Friend").ok());
+        assertTrue(w.drones().orders().trust(p.player, "Friend").ok());
         w.platform.entities.add(q.player);
 
         w.ticks(40);
@@ -82,7 +82,7 @@ class FirstScenarioTest {
 
         // players allowed, the friend still can't be hurt, even aimed at by hand
         turret.settings().setTargets(TargetCategory.PLAYERS, true);
-        assertTrue(w.drones().setTarget(p.player, null, TargetCategory.PLAYERS, true).ok());
+        assertTrue(w.drones().orders().setTarget(p.player, null, TargetCategory.PLAYERS, true).ok());
         assertFalse(w.drones().control().lock(p.player, q.player).ok());
         assertFalse(w.core.turrets().ticker().aim(turret, q.player).allowed(), "the turret can't be aimed at the friend either");
         long before = w.droneShotsAt(q.player);

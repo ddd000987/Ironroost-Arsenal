@@ -92,7 +92,7 @@ class RepairTest {
 
     void fire(int shots) {
         for (int i = 0; i < shots; i++) {
-            w.guns().input(ann.player, GunTrigger.Key.RIGHT_CLICK);
+            w.guns().keys().input(ann.player, GunTrigger.Key.RIGHT_CLICK);
             w.ticks(2);
         }
     }
@@ -315,7 +315,7 @@ class RepairTest {
 
         w.hold(ann, "knife", 0);
         assertEquals(1000, memory().durability());
-        w.guns().input(ann.player, GunTrigger.Key.LEFT_CLICK);
+        w.guns().keys().input(ann.player, GunTrigger.Key.LEFT_CLICK);
         w.ticks(12);
         assertEquals(999, memory().durability(), "one stab wears 1 durability");
     }

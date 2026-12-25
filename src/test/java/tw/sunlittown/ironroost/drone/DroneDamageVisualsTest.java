@@ -28,20 +28,20 @@ class DroneDamageVisualsTest {
             // Full health: no smoke
             w.platform.visuals.particles.clear();
             w.tick();
-            assertFalse(w.platform.visuals.particles.contains(DronesCore.LOW_HEALTH_SMOKE_PARTICLE));
+            assertFalse(w.platform.visuals.particles.contains(DroneUpkeep.LOW_HEALTH_SMOKE_PARTICLE));
 
             // Exactly 25% health: not below threshold, no smoke
             drone.setDamageTaken(max * 0.75);
             w.platform.visuals.particles.clear();
             w.tick();
-            assertFalse(w.platform.visuals.particles.contains(DronesCore.LOW_HEALTH_SMOKE_PARTICLE));
+            assertFalse(w.platform.visuals.particles.contains(DroneUpkeep.LOW_HEALTH_SMOKE_PARTICLE));
 
             // Strictly below 25% health: emits sparse smoke cue once per upkeep
             drone.setDamageTaken(max * 0.75 + 1.0);
             w.platform.visuals.particles.clear();
             w.tick();
             long smokeCount = w.platform.visuals.particles.stream()
-                    .filter(DronesCore.LOW_HEALTH_SMOKE_PARTICLE::equals)
+                    .filter(DroneUpkeep.LOW_HEALTH_SMOKE_PARTICLE::equals)
                     .count();
             assertEquals(1, smokeCount);
 
@@ -49,7 +49,7 @@ class DroneDamageVisualsTest {
             w.drones().retract(session, null);
             w.platform.visuals.particles.clear();
             w.tick();
-            assertFalse(w.platform.visuals.particles.contains(DronesCore.LOW_HEALTH_SMOKE_PARTICLE));
+            assertFalse(w.platform.visuals.particles.contains(DroneUpkeep.LOW_HEALTH_SMOKE_PARTICLE));
         } finally {
             w.core.stop();
         }
@@ -70,17 +70,17 @@ class DroneDamageVisualsTest {
             w.platform.visuals.particles.clear();
             w.drones().retract(session, null);
             assertTrue(w.platform.visuals.blasts.isEmpty());
-            assertFalse(w.platform.visuals.particles.contains(DronesCore.DESTROY_SPARK_PARTICLE));
+            assertFalse(w.platform.visuals.particles.contains(DroneHits.DESTROY_SPARK_PARTICLE));
 
             // Default destroy effect enabled: emits blast and compact spark
             active = w.summon(pilot);
             drone.setDamageTaken(w.drones().maxHealth(session, drone) - 1.0);
             w.platform.visuals.blasts.clear();
             w.platform.visuals.particles.clear();
-            assertTrue(w.drones().bodyHit(new DroneBodies.Tag(drone.id(), active.generation(), pilot.id), enemy.player, 1));
+            assertTrue(w.drones().hits().bodyHit(new DroneBodies.Tag(drone.id(), active.generation(), pilot.id), enemy.player, 1));
             assertEquals(1, w.platform.visuals.blasts.size());
             assertEquals(1, w.platform.visuals.particles.stream()
-                    .filter(DronesCore.DESTROY_SPARK_PARTICLE::equals)
+                    .filter(DroneHits.DESTROY_SPARK_PARTICLE::equals)
                     .count());
 
             // Disable destroy effect: neither blast nor spark is emitted
@@ -95,9 +95,9 @@ class DroneDamageVisualsTest {
             drone.setDamageTaken(w.drones().maxHealth(session, drone) - 1.0);
             w.platform.visuals.blasts.clear();
             w.platform.visuals.particles.clear();
-            assertTrue(w.drones().bodyHit(new DroneBodies.Tag(drone.id(), active.generation(), pilot.id), enemy.player, 1));
+            assertTrue(w.drones().hits().bodyHit(new DroneBodies.Tag(drone.id(), active.generation(), pilot.id), enemy.player, 1));
             assertTrue(w.platform.visuals.blasts.isEmpty());
-            assertFalse(w.platform.visuals.particles.contains(DronesCore.DESTROY_SPARK_PARTICLE));
+            assertFalse(w.platform.visuals.particles.contains(DroneHits.DESTROY_SPARK_PARTICLE));
         } finally {
             w.core.stop();
         }

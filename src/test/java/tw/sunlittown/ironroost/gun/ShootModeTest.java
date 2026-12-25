@@ -106,7 +106,7 @@ class ShootModeTest {
     void burstFiresItsShotsTicksApartOncePerPull() {
         ShotWorld s = new ShotWorld(dir);
         s.hold("smg");
-        assertTrue(s.w.guns().input(s.ann.player, GunTrigger.Key.SWAP_HANDS).handled());
+        assertTrue(s.w.guns().keys().input(s.ann.player, GunTrigger.Key.SWAP_HANDS).handled());
         assertEquals(FireMode.BURST, s.holder().current().mode());
         s.tick();
         s.pull();
@@ -131,7 +131,7 @@ class ShootModeTest {
         s.hold("rifle");
         GunStack two = s.holder().current().withMagazine(2);
         s.w.port().write(s.ann.player, 0, two);
-        s.w.guns().slotChanged(s.ann.player, 0);
+        s.w.guns().keys().slotChanged(s.ann.player, 0);
         assertEquals(2, s.rounds());
         int writes = s.w.port().writes.size();
         for (int t = 0; t < 12; t++) {
@@ -145,7 +145,7 @@ class ShootModeTest {
         verify(s.ann.player, atLeastOnce()).sendActionBar(any(net.kyori.adventure.text.Component.class));
         assertEquals(writes, s.w.port().writes.size(), "shots change memory only, never the item at once");
         assertEquals(2, s.w.inSlot(s.ann, 0).magazine());
-        s.w.guns().writeBack(s.ann.player);
+        s.w.guns().hands().writeBack(s.ann.player);
         assertEquals(0, s.w.inSlot(s.ann, 0).magazine(), "the write-back point writes the lower count");
     }
 
@@ -160,9 +160,9 @@ class ShootModeTest {
         assertTrue(s.holder().unwritten(s.holder().gunId()));
         // the item gets fewer rounds behind memory's back (someone else used it): the item wins, no rounds come back
         s.w.port().write(s.ann.player, 0, s.w.inSlot(s.ann, 0).withMagazine(3));
-        s.w.guns().inHand(s.ann.player);
+        s.w.guns().hands().inHand(s.ann.player);
         assertEquals(3, s.rounds());
-        s.w.guns().writeBack(s.ann.player);
+        s.w.guns().hands().writeBack(s.ann.player);
         assertEquals(3, s.w.inSlot(s.ann, 0).magazine());
     }
 

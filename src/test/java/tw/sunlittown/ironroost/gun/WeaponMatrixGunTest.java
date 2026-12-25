@@ -113,7 +113,7 @@ class WeaponMatrixGunTest {
     void use(BlastWorld b, GunType type) {
         GunTrigger t = type.keys().trigger(GunAction.SHOOT);
         assertNotEquals(GunTrigger.NONE, t, type.id() + " has a use key");
-        b.guns().input(b.ann.player, t.key());
+        b.guns().keys().input(b.ann.player, t.key());
     }
 
     @ParameterizedTest

@@ -37,7 +37,7 @@ class SwitchDelayTest {
 
     private static void select(ShotWorld s, int slot) {
         s.w.port().select(s.ann.player, slot);
-        s.w.guns().slotChanged(s.ann.player, slot);
+        s.w.guns().keys().slotChanged(s.ann.player, slot);
     }
 
     /** One press of the shoot key; how many rounds it used. */

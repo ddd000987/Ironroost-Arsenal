@@ -111,7 +111,7 @@ class MysqlDroneNetworkTest {
         assertTrue(sa.drones().player(p.id).ready());
         assertTrue(sa.drones().unlock(p.player, "machine_gun").ok());
         sa.platform().putItem(p.player, 0, "IRON_NUGGET", "light", 1);
-        assertTrue(sa.drones().load(p.player, null).ok());
+        assertTrue(sa.drones().ammo().load(p.player, null).ok());
         assertTrue(sa.drones().summon(p.player, "machine_gun").ok());
         Zombie z = zombie(sa, 6, 64, 0);
         for (int i = 0; i < 100 && sa.platform().droneHits.size() < 10; i++) {

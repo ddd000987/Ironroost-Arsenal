@@ -29,7 +29,7 @@ class ReloadInterruptTest {
         r.ticks(8); // two shells in
         ItemStack item = r.w.port().itemAt(r.ann.player, 0);
         List<ItemStack> drops = new ArrayList<>(List.of(item));
-        r.w.guns().died(r.ann.player, drops);
+        r.w.guns().hands().died(r.ann.player, drops);
         r.w.port().put(r.ann.player, 0, null);
         r.ticks(60);
         assertEquals(7, r.w.port().data.get(item).magazine());
@@ -61,7 +61,7 @@ class ReloadInterruptTest {
         r.reloadKey();
         r.ticks(20);
         ItemStack item = r.w.port().itemAt(r.ann.player, 0);
-        r.w.guns().inventoryClicked(r.ann.player);
+        r.w.guns().keys().inventoryClicked(r.ann.player);
         r.w.port().put(r.ann.player, 0, null);
         r.w.port().put(r.ann.player, 5, item);
         r.ticks(80);

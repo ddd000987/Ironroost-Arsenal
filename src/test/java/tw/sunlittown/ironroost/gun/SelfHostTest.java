@@ -120,7 +120,7 @@ class SelfHostTest {
                 w.ticks(3);
                 assertEquals(List.of(), PackWorld.sent(ann), "nothing is sent while nothing serves it");
                 w.hold(ann, "pistol", 0);
-                assertTrue(w.guns().input(ann.player, GunTrigger.Key.RIGHT_CLICK).handled(), "guns work without the pack");
+                assertTrue(w.guns().keys().input(ann.player, GunTrigger.Key.RIGHT_CLICK).handled(), "guns work without the pack");
             } finally {
                 w.core.stop();
             }

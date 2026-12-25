@@ -107,7 +107,7 @@ class GunDroneHitTest {
         LivingEntity zombie = s.zombie(behind.getX(), behind.getY() - 0.9, behind.getZ());
         s.w.port().look(bob.player, (float) Math.toDegrees(Math.atan2(-to.getX(), to.getZ())),
                 (float) Math.toDegrees(-Math.asin(to.getY() / to.length())));
-        s.w.guns().input(bob.player, GunTrigger.Key.RIGHT_CLICK);
+        s.w.guns().keys().input(bob.player, GunTrigger.Key.RIGHT_CLICK);
         assertTrue(s.w.guns().firing().recentHits().stream().noneMatch(h -> h.target() == stand),
                 "the owner's bullet doesn't stop at their own drone");
         assertTrue(s.w.guns().firing().recentHits().stream().anyMatch(h -> h.target() == zombie),

@@ -23,7 +23,7 @@ class DupeTest {
         ItemStack copy = r.w.port().item(original); // a creative-mode copy, id included
         r.w.port().put(r.ann.player, 1, copy);
         r.w.port().select(r.ann.player, 1);
-        r.w.guns().slotChanged(r.ann.player, 1);
+        r.w.guns().keys().slotChanged(r.ann.player, 1);
         GunStack held = r.w.inSlot(r.ann, 1);
         assertNotEquals(original.gunId(), held.gunId(), "the copy got its own id");
         r.ammo("rifle-round", 30);
@@ -44,9 +44,9 @@ class DupeTest {
             r.reloadKey();
             r.ticks(1 + i % 50);
             r.w.port().select(r.ann.player, 1);
-            r.w.guns().slotChanged(r.ann.player, 1);
+            r.w.guns().keys().slotChanged(r.ann.player, 1);
             r.w.port().select(r.ann.player, 0);
-            r.w.guns().slotChanged(r.ann.player, 0);
+            r.w.guns().keys().slotChanged(r.ann.player, 0);
             r.tick();
         }
         assertEquals(40, r.carried("rifle-round"));
@@ -64,9 +64,9 @@ class DupeTest {
             r.reloadKey();
             r.ticks(5); // one shell
             r.w.port().select(r.ann.player, 1);
-            r.w.guns().slotChanged(r.ann.player, 1);
+            r.w.guns().keys().slotChanged(r.ann.player, 1);
             r.w.port().select(r.ann.player, 0);
-            r.w.guns().slotChanged(r.ann.player, 0);
+            r.w.guns().keys().slotChanged(r.ann.player, 0);
             r.tick();
         }
         assertEquals(35, r.carried("shotgun-shell") + r.item().magazine(), "every shell is in the gun or the inventory");
@@ -96,8 +96,8 @@ class DupeTest {
         r.reloadKey();
         r.ticks(8); // two shells
         ItemStack item = r.w.port().itemAt(r.ann.player, 0);
-        r.w.guns().inventoryClicked(r.ann.player);
-        r.w.guns().released(r.ann.player, item, r.w.port().data.get(item));
+        r.w.guns().keys().inventoryClicked(r.ann.player);
+        r.w.guns().hands().released(r.ann.player, item, r.w.port().data.get(item));
         r.w.port().put(r.ann.player, 0, null);
         r.ticks(40);
         assertEquals(7, r.w.port().data.get(item).magazine());

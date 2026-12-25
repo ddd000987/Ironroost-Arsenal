@@ -75,12 +75,12 @@ class ApiGunTest {
         ItemStack item = guns().newItem(guns().registry().get(gun));
         platform.guns.put(ann.player, 0, item);
         platform.guns.select(ann.player, 0);
-        guns().slotChanged(ann.player, 0);
+        guns().keys().slotChanged(ann.player, 0);
         return item;
     }
 
     void pull() {
-        guns().input(ann.player, GunTrigger.Key.RIGHT_CLICK);
+        guns().keys().input(ann.player, GunTrigger.Key.RIGHT_CLICK);
         for (int i = 0; i < 3; i++) {
             platform.runRepeating();
         }
@@ -175,7 +175,7 @@ class ApiGunTest {
         int left = magazine();
         assertTrue(left < 30);
         addon.refuseReloads = true;
-        guns().input(ann.player, GunTrigger.Key.DROP);
+        guns().keys().input(ann.player, GunTrigger.Key.DROP);
         for (int i = 0; i < 100; i++) {
             platform.runRepeating();
         }
@@ -185,7 +185,7 @@ class ApiGunTest {
         assertFalse(api.heldGun(ann.player).orElseThrow().reloading());
 
         addon.refuseReloads = false;
-        guns().input(ann.player, GunTrigger.Key.DROP);
+        guns().keys().input(ann.player, GunTrigger.Key.DROP);
         assertTrue(api.heldGun(ann.player).orElseThrow().reloading(), "the next one goes ahead");
     }
 }

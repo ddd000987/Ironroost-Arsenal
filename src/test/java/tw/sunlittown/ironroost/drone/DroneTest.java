@@ -63,7 +63,7 @@ class DroneTest {
         Drone d = w.unlock(p);
         w.giveLight(p, 0, 3);
         assertEquals(2, w.core.turrets().ammo().deposit(p.player, t, w.light(), 2, -1));
-        assertTrue(w.drones().load(p.player, null).ok());
+        assertTrue(w.drones().ammo().load(p.player, null).ok());
         assertEquals(0, w.platform.carried(p.player, "IRON_NUGGET", "light"));
         w.summon(p);
         // two zombies that die from their first hit: each unit fires exactly once
@@ -99,14 +99,14 @@ class DroneTest {
         Mocks.TestPlayer p = w.join("Pilot");
         Drone d = w.unlock(p);
         w.platform.putItem(p.player, 1, "ARROW", null, 10);
-        assertEquals("no-ammo-carried", w.drones().load(p.player, null).key(), "the machine gun takes light only");
+        assertEquals("no-ammo-carried", w.drones().ammo().load(p.player, null).key(), "the machine gun takes light only");
         w.giveLight(p, 0, 6);
-        DronesCore.Answer a = w.drones().load(p.player, null);
+        DronesCore.Answer a = w.drones().ammo().load(p.player, null);
         assertTrue(a.ok());
         assertEquals(160, d.ammo().total(), "capacity 160: 5 boxes");
         assertEquals(1, w.platform.carried(p.player, "IRON_NUGGET", "light"), "the sixth box stays in the inventory");
         assertEquals(10, w.platform.carried(p.player, "ARROW", null));
-        assertEquals("ammo-full", w.drones().load(p.player, null).key());
+        assertEquals("ammo-full", w.drones().ammo().load(p.player, null).key());
     }
 
     // ------------------------------------------------------------------ T05 for the drone
@@ -212,8 +212,8 @@ class DroneTest {
         ActiveDrone a = w.summon(p);
         PlayerDrones s = w.drones().player(p.id);
         p.messages.clear();
-        w.drones().destroy(s, a);
-        w.drones().destroy(s, a);
+        w.drones().hits().destroy(s, a);
+        w.drones().hits().destroy(s, a);
         assertEquals(1, p.messages.stream().filter(m -> m.contains("broke down")).count(), "told once: " + p.messages);
         assertNull(s.drone("machine_gun"), "it left the bay");
         assertEquals(3, d.level(), "with its upgrades");
@@ -262,7 +262,7 @@ class DroneTest {
         w.ticks(20);
         assertEquals(0, w.droneShotsAt(z));
         w.giveLight(p, 0, 1);
-        w.drones().load(p.player, null);
+        w.drones().ammo().load(p.player, null);
         w.ticks(20);
         assertTrue(w.droneShotsAt(z) > 0);
         assertEquals(32 - w.droneShotsAt(z), d.ammo().total());
@@ -278,20 +278,20 @@ class DroneTest {
         Drone d = w.unlock(p);
         ActiveDrone a = w.summon(p);
         DroneBodies.Tag tag = ((FakePlatform.FakeBody) a.body()).tag;
-        assertFalse(w.drones().bodyHit(tag, p.player, 1), "the owner's own hits don't count");
-        assertTrue(w.drones().bodyHit(tag, enemy.player, 1));
-        assertFalse(w.drones().bodyHit(tag, enemy.player, 1), "a melee hit and an arrow in the same tick count once");
+        assertFalse(w.drones().hits().bodyHit(tag, p.player, 1), "the owner's own hits don't count");
+        assertTrue(w.drones().hits().bodyHit(tag, enemy.player, 1));
+        assertFalse(w.drones().hits().bodyHit(tag, enemy.player, 1), "a melee hit and an arrow in the same tick count once");
         w.ticks(5);
-        assertFalse(w.drones().bodyHit(tag, enemy.player, 1), "within the 10-tick cooldown");
+        assertFalse(w.drones().hits().bodyHit(tag, enemy.player, 1), "within the 10-tick cooldown");
         w.ticks(5);
-        assertTrue(w.drones().bodyHit(tag, enemy.player, 1));
+        assertTrue(w.drones().hits().bodyHit(tag, enemy.player, 1));
         assertEquals(2, d.damageTaken());
         w.ticks(10);
         w.platform.noPvpWorlds.add("world");
-        assertFalse(w.drones().bodyHit(tag, enemy.player, 1), "where players can't fight, drones can't be shot down either");
+        assertFalse(w.drones().hits().bodyHit(tag, enemy.player, 1), "where players can't fight, drones can't be shot down either");
         w.platform.noPvpWorlds.clear();
         DroneBodies.Tag old = new DroneBodies.Tag(tag.unitId(), tag.generation() - 1, tag.owner());
-        assertFalse(w.drones().bodyHit(old, enemy.player, 1), "a body of an older generation is not this drone");
+        assertFalse(w.drones().hits().bodyHit(old, enemy.player, 1), "a body of an older generation is not this drone");
     }
 
     @Test
@@ -306,9 +306,9 @@ class DroneTest {
         DroneBodies.Tag tag = ((FakePlatform.FakeBody) a.body()).tag;
         d.setDamageTaken(39);
         p.messages.clear();
-        assertTrue(w.drones().bodyHit(tag, enemy.player, 1));
+        assertTrue(w.drones().hits().bodyHit(tag, enemy.player, 1));
         w.ticks(20);
-        assertFalse(w.drones().bodyHit(tag, enemy.player, 1), "a destroyed drone takes no more hits");
+        assertFalse(w.drones().hits().bodyHit(tag, enemy.player, 1), "a destroyed drone takes no more hits");
         assertNull(w.drones().activeOf(p.player));
         assertEquals(1, p.messages.stream().filter(m -> m.contains("broke down")).count());
         assertNull(w.drones().player(p.id).drone("machine_gun"));
@@ -578,10 +578,10 @@ class DroneTest {
         Mocks.TestPlayer p = w.join("Pilot");
         Drone d = w.unlock(p);
         w.giveLight(p, 0, 2);
-        w.drones().load(p.player, null);
+        w.drones().ammo().load(p.player, null);
         w.tick();
         w.platform.holdAsync = true;
-        assertEquals("unloading", w.drones().unload(p.player, null).key());
+        assertEquals("unloading", w.drones().ammo().unload(p.player, null).key());
         assertEquals(0, d.ammo().total());
         assertEquals(0, w.platform.receivedTotals(p).getOrDefault("ammo:light", 0), "nothing handed over before the write");
         w.platform.holdAsync = false;
@@ -600,10 +600,10 @@ class DroneTest {
         Mocks.TestPlayer p = w.join("Pilot");
         Drone d = w.unlock(p);
         w.giveLight(p, 0, 2);
-        w.drones().load(p.player, null);
+        w.drones().ammo().load(p.player, null);
         w.tick();
         w.platform.holdAsync = true;
-        assertEquals("unloading", w.drones().unload(p.player, null).key());
+        assertEquals("unloading", w.drones().ammo().unload(p.player, null).key());
         w.platform.holdAsync = false; // the server drops the held task: it never runs
         w.platform.heldAsync.clear();
         w.core.stop();
@@ -639,13 +639,13 @@ class DroneTest {
         Mocks.TestPlayer p = w.join("Pilot");
         Drone d = w.unlock(p);
         w.giveLight(p, 0, 2);
-        w.drones().load(p.player, null);
+        w.drones().ammo().load(p.player, null);
         w.tick();
         // someone else changed the stored drone meanwhile (an admin, another server)
         var units = w.core.storage().units();
         UnitRecord now = units.load(d.id()).orElseThrow();
         assertEquals(tw.sunlittown.ironroost.store.WriteResult.DONE, units.save(now.withRevision(now.revision() + 5), now.revision(), "other"));
-        DronesCore.Answer a = w.drones().unload(p.player, null);
+        DronesCore.Answer a = w.drones().ammo().unload(p.player, null);
         assertEquals("unloading", a.key());
         assertEquals(0, w.platform.receivedTotals(p).getOrDefault("ammo:light", 0), "nothing handed over");
         assertTrue(p.messages.stream().anyMatch(m -> m.contains("changed elsewhere")), p.messages.toString());
@@ -660,11 +660,11 @@ class DroneTest {
         Mocks.TestPlayer p = w.join("Pilot");
         Mocks.TestPlayer q = w.join("Quinn");
         w.unlock(p);
-        assertEquals("trust-self", w.drones().trust(p.player, "Pilot").key());
-        assertTrue(w.drones().trust(p.player, "Quinn").ok());
-        assertTrue(w.drones().setTarget(p.player, null, TargetCategory.ANIMALS, true).ok());
+        assertEquals("trust-self", w.drones().orders().trust(p.player, "Pilot").key());
+        assertTrue(w.drones().orders().trust(p.player, "Quinn").ok());
+        assertTrue(w.drones().orders().setTarget(p.player, null, TargetCategory.ANIMALS, true).ok());
         p.denied.add("ironroost.arsenal.drone.target.players");
-        assertEquals("no-permission-players", w.drones().setTarget(p.player, null, TargetCategory.PLAYERS, true).key());
+        assertEquals("no-permission-players", w.drones().orders().setTarget(p.player, null, TargetCategory.PLAYERS, true).key());
         w.leave(p);
         w.rejoin(p);
         PlayerDrones s = w.drones().player(p.id);
@@ -672,7 +672,7 @@ class DroneTest {
         assertTrue(s.drone("machine_gun").targets(TargetCategory.ANIMALS));
         assertTrue(s.drone("machine_gun").targets(TargetCategory.MONSTERS), "monsters stay on");
         assertFalse(s.drone("machine_gun").targets(TargetCategory.PLAYERS));
-        assertTrue(w.drones().untrust(p.player, "Quinn").ok());
+        assertTrue(w.drones().orders().untrust(p.player, "Quinn").ok());
         assertFalse(s.isFriend(q.id));
     }
 

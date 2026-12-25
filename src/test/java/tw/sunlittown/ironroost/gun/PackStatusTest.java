@@ -139,7 +139,7 @@ class PackStatusTest {
         GunType rifle = w.type("rifle");
         Location at = new Location(Mocks.WORLD, 1, 64, 1);
         w.platform.visuals.sounds.clear();
-        w.guns().sound(rifle, "shoot", at, rifle.part(ShotEffects.class).shoot());
+        w.guns().sounds().sound(rifle, "shoot", at, rifle.part(ShotEffects.class).shoot());
         verify(ann.player).playSound(eq(at), eq("ironroost:gun.rifle.shoot"), anyFloat(), anyFloat());
         verify(ann.player, never()).playSound(eq(at), eq("minecraft:entity.zombie.attack_iron_door"), anyFloat(), anyFloat());
         verify(bob.player).playSound(eq(at), eq("minecraft:entity.zombie.attack_iron_door"), anyFloat(), anyFloat());
@@ -156,7 +156,7 @@ class PackStatusTest {
         w.guns().pack().statusChanged(bob.player, GunPackService.PACK_ID, Status.DECLINED);
         GunType rifle = w.type("rifle");
         w.platform.visuals.sounds.clear();
-        w.guns().sound(rifle, "shoot", new Location(Mocks.WORLD, 1, 64, 1), rifle.part(ShotEffects.class).shoot());
+        w.guns().sounds().sound(rifle, "shoot", new Location(Mocks.WORLD, 1, 64, 1), rifle.part(ShotEffects.class).shoot());
         assertEquals(List.of("minecraft:entity.zombie.attack_iron_door"), w.platform.visuals.sounds);
         verify(bob.player, never()).playSound(any(Location.class), anyString(), anyFloat(), anyFloat());
     }
@@ -179,7 +179,7 @@ class PackStatusTest {
         w.guns().pack().statusChanged(ann.player, GunPackService.PACK_ID, Status.SUCCESSFULLY_LOADED);
         GunType custom = w.type("plain-action");
         w.platform.visuals.sounds.clear();
-        w.guns().sound(custom, "action-open", new Location(Mocks.WORLD, 1, 64, 1), custom.part(ReloadEffects.class).open());
+        w.guns().sounds().sound(custom, "action-open", new Location(Mocks.WORLD, 1, 64, 1), custom.part(ReloadEffects.class).open());
         assertEquals(List.of("minecraft:block.note_block.hat"), w.platform.visuals.sounds);
     }
 
@@ -204,7 +204,7 @@ class PackStatusTest {
         GunType gun = w.type("empty-pack");
         Location at = new Location(Mocks.WORLD, 1, 64, 1);
         w.platform.visuals.sounds.clear();
-        w.guns().sound(gun, "shoot", at, gun.part(ShotEffects.class).shoot());
+        w.guns().sounds().sound(gun, "shoot", at, gun.part(ShotEffects.class).shoot());
         assertEquals(List.of("minecraft:entity.zombie.attack_iron_door"), w.platform.visuals.sounds);
         verify(ann.player, never()).playSound(any(Location.class), anyString(), anyFloat(), anyFloat());
         verify(bob.player, never()).playSound(any(Location.class), anyString(), anyFloat(), anyFloat());
@@ -225,7 +225,7 @@ class PackStatusTest {
         assertTrue(w.guns().pack().anyPackSounds());
         GunType rifle = w.type("rifle");
         Location at = new Location(Mocks.WORLD, 1, 64, 1);
-        w.guns().sound(rifle, "shoot", at, rifle.part(ShotEffects.class).shoot());
+        w.guns().sounds().sound(rifle, "shoot", at, rifle.part(ShotEffects.class).shoot());
         verify(ann.player).playSound(eq(at), eq("ironroost:gun.rifle.shoot"), anyFloat(), anyFloat());
     }
 
@@ -241,7 +241,7 @@ class PackStatusTest {
         GunType rifle = w.type("rifle");
         Location at = new Location(Mocks.WORLD, 1, 64, 1);
         w.platform.visuals.sounds.clear();
-        w.guns().sound(rifle, "shoot", at, rifle.part(ShotEffects.class).shoot());
+        w.guns().sounds().sound(rifle, "shoot", at, rifle.part(ShotEffects.class).shoot());
         assertEquals(List.of("minecraft:entity.zombie.attack_iron_door"), w.platform.visuals.sounds);
         verify(ann.player, never()).playSound(any(Location.class), anyString(), anyFloat(), anyFloat());
     }
@@ -289,7 +289,7 @@ class PackStatusTest {
         GunType rifle = w.type("rifle");
         Location at = new Location(Mocks.WORLD, 1, 64, 1);
         w.platform.visuals.sounds.clear();
-        w.guns().sound(rifle, "shoot", at, rifle.part(ShotEffects.class).shoot());
+        w.guns().sounds().sound(rifle, "shoot", at, rifle.part(ShotEffects.class).shoot());
         verify(loaded.player).playSound(eq(at), eq("ironroost:gun.rifle.shoot"), anyFloat(), anyFloat());
         verify(loaded.player, never()).playSound(eq(at), eq("minecraft:entity.zombie.attack_iron_door"), anyFloat(), anyFloat());
         for (Mocks.TestPlayer p : List.of(pending, failed, discarded)) {
@@ -303,7 +303,7 @@ class PackStatusTest {
         assertFalse(pack.usesPackSounds(loaded.id));
         assertFalse(pack.anyPackSounds());
         w.platform.visuals.sounds.clear();
-        w.guns().sound(rifle, "shoot", at, rifle.part(ShotEffects.class).shoot());
+        w.guns().sounds().sound(rifle, "shoot", at, rifle.part(ShotEffects.class).shoot());
         assertEquals(List.of("minecraft:entity.zombie.attack_iron_door"), w.platform.visuals.sounds);
         verify(loaded.player, times(1)).playSound(eq(at), eq("ironroost:gun.rifle.shoot"), anyFloat(), anyFloat());
         for (Mocks.TestPlayer p : List.of(pending, failed, discarded)) {
@@ -332,7 +332,7 @@ class PackStatusTest {
         GunType rifle = w.type("rifle");
         Location at = new Location(Mocks.WORLD, 1, 64, 1);
         w.platform.visuals.sounds.clear();
-        w.guns().sound(rifle, "shoot", at, rifle.part(ShotEffects.class).shoot());
+        w.guns().sounds().sound(rifle, "shoot", at, rifle.part(ShotEffects.class).shoot());
         assertEquals(List.of("minecraft:entity.zombie.attack_iron_door"), w.platform.visuals.sounds);
         verify(ann.player, never()).playSound(any(Location.class), anyString(), anyFloat(), anyFloat());
 
@@ -346,7 +346,7 @@ class PackStatusTest {
         }
         assertEquals(List.of(), ann.messages);
         w.platform.visuals.sounds.clear();
-        w.guns().sound(rifle, "shoot", at, rifle.part(ShotEffects.class).shoot());
+        w.guns().sounds().sound(rifle, "shoot", at, rifle.part(ShotEffects.class).shoot());
         verify(ann.player).playSound(eq(at), eq("ironroost:gun.rifle.shoot"), anyFloat(), anyFloat());
         verify(ann.player, never()).playSound(eq(at), eq("minecraft:entity.zombie.attack_iron_door"), anyFloat(), anyFloat());
     }
@@ -383,7 +383,7 @@ class PackStatusTest {
         GunType rifle = w.type("rifle");
         Location at = new Location(Mocks.WORLD, 1, 64, 1);
         w.platform.visuals.sounds.clear();
-        w.guns().sound(rifle, "shoot", at, rifle.part(ShotEffects.class).shoot());
+        w.guns().sounds().sound(rifle, "shoot", at, rifle.part(ShotEffects.class).shoot());
         assertEquals(List.of("minecraft:entity.zombie.attack_iron_door"), w.platform.visuals.sounds);
         verify(ann.player, never()).playSound(any(Location.class), eq("ironroost:gun.rifle.shoot"), anyFloat(), anyFloat());
 
@@ -392,7 +392,7 @@ class PackStatusTest {
         assertTrue(pack.usesPackSounds(ann.id));
         assertTrue(pack.anyPackSounds());
         w.platform.visuals.sounds.clear();
-        w.guns().sound(rifle, "shoot", at, rifle.part(ShotEffects.class).shoot());
+        w.guns().sounds().sound(rifle, "shoot", at, rifle.part(ShotEffects.class).shoot());
         verify(ann.player).playSound(eq(at), eq("ironroost:gun.rifle.shoot"), anyFloat(), anyFloat());
     }
 
@@ -426,7 +426,7 @@ class PackStatusTest {
         for (Mocks.TestPlayer p : List.of(ann, bob)) {
             w.hold(p, "pistol", 0);
             int before = w.inSlot(p, 0).magazine();
-            assertTrue(w.guns().input(p.player, GunTrigger.Key.RIGHT_CLICK).handled(), p.player.getName());
+            assertTrue(w.guns().keys().input(p.player, GunTrigger.Key.RIGHT_CLICK).handled(), p.player.getName());
             assertEquals(before - 1, w.guns().holder(p.player).current().magazine(), p.player.getName() + " fired one round");
             w.ticks(20);
         }

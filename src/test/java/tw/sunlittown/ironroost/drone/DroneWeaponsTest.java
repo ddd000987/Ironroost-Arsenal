@@ -146,8 +146,8 @@ class DroneWeaponsTest {
         Mocks.TestPlayer b = w.join("Ben").at(3, 64, -3); // not in the circle around Ann
         Mocks.TestPlayer enemy = w.join("Eve").at(2, 64, 2);
         Drone d = w.unlock(p, "healing");
-        assertTrue(w.drones().trust(p.player, "Ann").ok());
-        assertTrue(w.drones().trust(p.player, "Ben").ok());
+        assertTrue(w.drones().orders().trust(p.player, "Ann").ok());
+        assertTrue(w.drones().orders().trust(p.player, "Ben").ok());
         a.health = 7;          // 7 of 40
         b.health = 6;          // 6 of 40: the most hurt by share
         w.platform.actions.maxHealth.put(a.player, 40.0);
@@ -213,8 +213,8 @@ class DroneWeaponsTest {
         Mocks.TestPlayer p = w.join("Pilot");
         Mocks.TestPlayer q = w.join("Quinn").at(6, 64, 1.5);
         Drone d = w.unlock(p, "faf_missile");
-        assertTrue(w.drones().trust(p.player, "Quinn").ok());
-        assertTrue(w.drones().setTarget(p.player, "faf_missile", TargetCategory.PLAYERS, true).ok());
+        assertTrue(w.drones().orders().trust(p.player, "Quinn").ok());
+        assertTrue(w.drones().orders().setTarget(p.player, "faf_missile", TargetCategory.PLAYERS, true).ok());
         w.platform.entities.add(q.player);
         w.platform.entities.add(p.player);
         w.give(d, "guided", 1);
@@ -244,7 +244,7 @@ class DroneWeaponsTest {
         w.tick();
         assertEquals(1, w.drones().projectiles().size());
         // while it flies the owner stops the drone shooting monsters: the blast spares it
-        assertTrue(w.drones().setTarget(p.player, "mortar", TargetCategory.MONSTERS, false).ok());
+        assertTrue(w.drones().orders().setTarget(p.player, "mortar", TargetCategory.MONSTERS, false).ok());
         land(w);
         assertEquals(0, w.droneShotsAt(z));
         assertEquals(1, w.platform.visuals.blasts.size(), "it still explodes");
@@ -315,8 +315,8 @@ class DroneWeaponsTest {
         Mocks.TestPlayer p = w.join("Pilot").with("ironroost.arsenal.drone.ammo.infinite.mortar");
         Mocks.TestPlayer foe = w.join("Foe").at(12, 64, 0);
         w.unlock(p, "mortar");
-        assertTrue(w.drones().setTarget(p.player, "mortar", TargetCategory.PLAYERS, true).ok());
-        assertTrue(w.drones().setTarget(p.player, "mortar", TargetCategory.MONSTERS, false).ok());
+        assertTrue(w.drones().orders().setTarget(p.player, "mortar", TargetCategory.PLAYERS, true).ok());
+        assertTrue(w.drones().orders().setTarget(p.player, "mortar", TargetCategory.MONSTERS, false).ok());
         w.platform.entities.add(foe.player);
         w.summon(p, "mortar");
         w.ticks(2);
@@ -381,7 +381,7 @@ class DroneWeaponsTest {
         Zombie other = w.zombie(8, 64, 3);
         w.tick();
         assertEquals(1, w.drones().projectiles().size());
-        assertTrue(w.drones().setTarget(p.player, "faf_missile", TargetCategory.MONSTERS, false).ok());
+        assertTrue(w.drones().orders().setTarget(p.player, "faf_missile", TargetCategory.MONSTERS, false).ok());
         w.tick();
         assertEquals(0, w.drones().projectiles().size(), "it fell away");
         w.ticks(80);

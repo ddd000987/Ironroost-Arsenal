@@ -6,37 +6,27 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import tw.sunlittown.ironroost.ammo.AmmoItem;
-import tw.sunlittown.ironroost.ammo.AmmoLedger;
 import tw.sunlittown.ironroost.ammo.AmmoRules;
 import tw.sunlittown.ironroost.combat.RuntimeTable;
 import tw.sunlittown.ironroost.combat.UnitRuntime;
 import tw.sunlittown.ironroost.core.GameClock;
 import tw.sunlittown.ironroost.core.UnitKind;
-import tw.sunlittown.ironroost.drone.weapon.ShieldRules;
 import tw.sunlittown.ironroost.drone.weapon.DroneWeapon;
 import tw.sunlittown.ironroost.store.PlayerLeases;
 import tw.sunlittown.turrets.ammo.HeldHandOvers;
 import tw.sunlittown.ironroost.store.PackChoice;
-import tw.sunlittown.ironroost.store.ProfileRecord;
 import tw.sunlittown.ironroost.store.StorageService;
 import tw.sunlittown.ironroost.store.UnitRecord;
-import tw.sunlittown.ironroost.store.WriteQueue;
-import tw.sunlittown.ironroost.target.HealTargets;
-import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.ironroost.weapon.ResolvedStats;
 import tw.sunlittown.ironroost.weapon.UnitCatalog;
 import tw.sunlittown.ironroost.weapon.UnitTypeDef;
 import tw.sunlittown.ironroost.weapon.UpgradeTrack;
 import tw.sunlittown.ironroost.weapon.Upgrades;
 import tw.sunlittown.turrets.TurretsCore;
-import tw.sunlittown.turrets.ammo.AmmoService;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.platform.Platform;
-import tw.sunlittown.turrets.platform.Visuals;
 
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -44,8 +34,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.ToIntFunction;
 import java.util.random.RandomGenerator;
@@ -73,18 +61,6 @@ public final class DronesCore {
     public static final String PERM_GROUP = "ironroost.arsenal.drone.group.";
     public static final String PERM_BYPASS_LIMIT = "ironroost.arsenal.drone.bypass.limit";
 
-    /** Bundled drone types that carry {@code ironroost:drone/<id>} custom model data on {@code PLAYER_HEAD} helmets. */
-    static final Set<String> BUNDLED_DRONE_MODELS = Set.of(
-            "faf_missile", "healing", "laser", "machine_gun", "mortar", "rivet", "shield_generator");
-
-    static final double LOW_HEALTH_SMOKE_RATIO = 0.25;
-    static final String LOW_HEALTH_SMOKE_PARTICLE = "SMOKE";
-    static final int LOW_HEALTH_SMOKE_COUNT = 2;
-    static final double LOW_HEALTH_SMOKE_SPREAD = 0.15;
-    static final String DESTROY_SPARK_PARTICLE = "ELECTRIC_SPARK";
-    static final int DESTROY_SPARK_COUNT = 6;
-    static final double DESTROY_SPARK_SPREAD = 0.35;
-
     private final Platform platform;
     private final TurretsCore turrets;
     private final GameClock clock;
@@ -96,7 +72,12 @@ public final class DronesCore {
      * put away or given a new body, so neither recharges it. By drone id; memory only.
      */
     private final Map<UUID, Long> actionReady = new HashMap<>();
-    private final Map<UUID, PlayerDrones> sessions = new LinkedHashMap<>();
+    private final DroneSessions sessions = new DroneSessions(this);
+    private final DroneUpkeep upkeep = new DroneUpkeep(this);
+    private final DroneLooks looks = new DroneLooks(this);
+    private final DroneHits hits = new DroneHits(this);
+    private final DroneAmmo ammo = new DroneAmmo(this);
+    private final DroneOrders orders = new DroneOrders(this);
     /** Active drones by unit id (to find the drone a hit or an event is about). */
     private final Map<UUID, PlayerDrones> activeByUnit = new HashMap<>();
     private final DroneTicker ticker;
@@ -116,7 +97,6 @@ public final class DronesCore {
     private final MobGrudges grudges = new MobGrudges(this);
     private long typesVersion = -1;
     private DroneStore store;
-    private long tokens;
     private boolean running;
     private Runnable stopTick = () -> { };
     private Runnable stopUpkeep = () -> { };
@@ -135,7 +115,7 @@ public final class DronesCore {
         this.random = random;
         this.ticker = new DroneTicker(this);
         turrets.loadListeners.add(this::configLoaded);
-        turrets.rules().droneKeepers = this::keeper;
+        turrets.rules().droneKeepers = orders::keeper;
     }
 
     // ------------------------------------------------------------------ getters
@@ -153,6 +133,16 @@ public final class DronesCore {
     /** The drones that are items or lie on the ground. */
     public LooseDrones loose() { return loose; }
     public DroneControl control() { return control; }
+    /** The players who are here, arriving and leaving. */
+    public DroneSessions sessions() { return sessions; }
+    DroneLooks looks() { return looks; }
+    /** Hits on drones that are out. */
+    public DroneHits hits() { return hits; }
+    /** Loading and unloading drones. */
+    public DroneAmmo ammo() { return ammo; }
+    /** Friends, targets and attack modes. */
+    public DroneOrders orders() { return orders; }
+    HeldHandOvers handOvers() { return handOvers; }
     List<tw.sunlittown.turrets.upgrade.Cost> controllerPrice() { return controllerPrice; }
     public DroneStore store() { return store; }
     public DroneProjectiles projectiles() { return projectiles; }
@@ -178,7 +168,7 @@ public final class DronesCore {
     }
 
     public Collection<PlayerDrones> players() {
-        return sessions.values();
+        return sessions.all();
     }
 
     /** The numbers of a drone at its owner's group and with its upgrades. */
@@ -324,7 +314,7 @@ public final class DronesCore {
         running = true; // from here stop() has something to undo, also when the rest of this fails
         StorageService storage = turrets.storage();
         store = new DroneStore(storage, platform::sync, platform.logger());
-        store.onRefused(this::reread);
+        store.onRefused(sessions::reread);
         int stray = platform.droneBodies().removeStray((unit, gen) -> false);
         if (stray > 0) {
             platform.logger().info("Removed " + stray + " drone bodies left from before.");
@@ -336,7 +326,11 @@ public final class DronesCore {
             loose.tick();
             grudges.tick();
         }, 1);
-        stopUpkeep = platform.repeat(this::upkeep, 20);
+        stopUpkeep = platform.repeat(() -> {
+            handOvers.tick();
+            loose.upkeep();
+            upkeep.tick();
+        }, 20);
         int autosave = turrets.settings() == null ? 5 : Math.max(1, turrets.settings().autosaveSeconds());
         stopAutosave = platform.repeat(this::saveAll, autosave * 20L);
     }
@@ -351,7 +345,7 @@ public final class DronesCore {
         stopUpkeep.run();
         stopAutosave.run();
         stopTick = stopUpkeep = stopAutosave = () -> { };
-        for (PlayerDrones s : new ArrayList<>(sessions.values())) {
+        for (PlayerDrones s : new ArrayList<>(sessions.all())) {
             if (s.ready()) {
                 boolean out = s.active() != null;
                 retract(s, null);
@@ -377,7 +371,7 @@ public final class DronesCore {
 
     /** Every few seconds: everything that changed goes to the queue. */
     public void saveAll() {
-        for (PlayerDrones s : sessions.values()) {
+        for (PlayerDrones s : sessions.all()) {
             capture(s);
         }
     }
@@ -397,269 +391,8 @@ public final class DronesCore {
         }
     }
 
-    private PlayerLeases leases() {
+    PlayerLeases leases() {
         return turrets.storage().leases();
-    }
-
-    /** Once a second: loads that failed are tried again, drones heal. */
-    private void upkeep() {
-        handOvers.tick();
-        loose.upkeep();
-        long now = platform.nowMillis();
-        for (PlayerDrones s : new ArrayList<>(sessions.values())) {
-            try {
-                if (!s.ready() && !s.loading() && leases().ready(s.player()) && now >= s.nextLoad()) {
-                    load(s);
-                }
-                if (s.ready()) {
-                    refreshGroup(s);
-                }
-                ActiveDrone a = s.active();
-                for (Drone d : s.drones()) {
-                    regenerate(s, d, a != null && a.drone() == d ? a : null);
-                }
-                if (a != null) {
-                    warn(s, a);
-                    lowHealthSmoke(s, a);
-                }
-            } catch (RuntimeException e) {
-                platform.logger().warning("Error in the drone upkeep of " + s.name() + ": " + e);
-            }
-        }
-    }
-
-    /** Health a drone gets back: out and with nothing to do, or, faster, in its bay. {@code a}: its body, or null. */
-    private void regenerate(PlayerDrones s, Drone d, ActiveDrone a) {
-        DroneType type = type(d.typeId());
-        if (type == null || d.damageTaken() <= 0) {
-            d.setNextRegen(Long.MIN_VALUE);
-            return;
-        }
-        var regen = type.def().settings().getConfigurationSection("regen");
-        ResolvedStats stats = stats(s, d);
-        Map<String, Double> extra = stats == null ? Map.of() : stats.values().extra();
-        // a level's own regen-amount and regen-seconds come first
-        double amount = extra.containsKey("regen-amount") ? extra.get("regen-amount") : regen == null ? 0 : regen.getDouble("amount", 0);
-        double every = extra.containsKey("regen-seconds") ? extra.get("regen-seconds")
-                : regen == null ? 0 : regen.getDouble("every-seconds", 0);
-        if (a == null) {
-            every /= settings.loose().storedRegen();
-        }
-        if (!(amount > 0) || !(every > 0) || Double.isInfinite(every)) {
-            return;
-        }
-        long now = clock.now();
-        long step = Math.max(20, Math.round(every * 20));
-        if (d.nextRegen() == Long.MIN_VALUE || d.nextRegen() > now + step) {
-            d.setNextRegen(now + step);
-            return;
-        }
-        if (now < d.nextRegen()) {
-            return;
-        }
-        d.setNextRegen(now + step);
-        UnitRuntime rt = a == null ? null : runtimes.find(d.id());
-        if (rt != null && !rt.lock().isEmpty()) {
-            return; // only while it has nothing to shoot
-        }
-        d.setDamageTaken(d.damageTaken() - amount); // never below 0, so never above the maximum
-    }
-
-    private void lowHealthSmoke(PlayerDrones s, ActiveDrone a) {
-        if (a.dying() || !a.body().valid()) {
-            return;
-        }
-        Drone d = a.drone();
-        if (d.damageTaken() <= 0) {
-            return;
-        }
-        double max = maxHealth(s, d);
-        double health = d.health(max);
-        if (health > 0 && health < max * LOW_HEALTH_SMOKE_RATIO) {
-            Location at = a.body().middle();
-            if (at != null) {
-                platform.visuals().particle(at, LOW_HEALTH_SMOKE_PARTICLE, LOW_HEALTH_SMOKE_COUNT, LOW_HEALTH_SMOKE_SPREAD);
-            }
-        }
-    }
-
-    // ------------------------------------------------------------------ players arriving and leaving
-
-    /** A player joined: their data is LOADING until this server holds their lease and has read it. */
-    public void playerJoined(Player p) {
-        PlayerDrones old = sessions.get(p.getUniqueId());
-        if (old != null) {
-            // joined again without the quit reaching us (or the plugin restarted with them online): what the old
-            // session changed since the last autosave is queued first, so the new read doesn't lose it
-            if (old.ready()) {
-                boolean out = old.active() != null;
-                retract(old, null);
-                old.setResumeRequested(out);
-                capture(old);
-            } else if (old.active() != null) {
-                retract(old, null);
-            }
-            sessions.remove(p.getUniqueId());
-            if (store != null) {
-                store.forget(p.getUniqueId(), old.drones().stream().map(Drone::id).toList());
-            }
-        }
-        sessions.put(p.getUniqueId(), new PlayerDrones(p.getUniqueId(), p.getName(), ++tokens));
-    }
-
-    /** The player's data lease is held (at once with SQLite): read their data. */
-    public void leaseReady(UUID player) {
-        PlayerDrones s = sessions.get(player);
-        if (s == null) {
-            Player p = platform.player(player);
-            if (p == null) {
-                return;
-            }
-            s = new PlayerDrones(player, p.getName(), ++tokens);
-            sessions.put(player, s);
-        }
-        if (!s.ready()) {
-            load(s);
-        }
-    }
-
-    /** The player's lease was lost: their drone goes away and nothing of theirs is written until it is back. */
-    public void leaseLost(UUID player) {
-        PlayerDrones s = sessions.get(player);
-        if (s == null) {
-            return;
-        }
-        if (s.active() != null) {
-            retract(s, null);
-        }
-        List<UUID> ids = s.drones().stream().map(Drone::id).toList();
-        s.unload();
-        s.bumpLoad();
-        if (store != null) {
-            store.forget(player, ids);
-        }
-    }
-
-    private void load(PlayerDrones s) {
-        StorageService storage = turrets.storage();
-        if (storage == null || store == null) {
-            return;
-        }
-        s.setLoading(true);
-        int seq = s.bumpLoad();
-        UUID player = s.player();
-        DroneStore st = store;
-        platform.async(() -> {
-            ProfileRecord profile;
-            List<UnitRecord> records;
-            String error = null;
-            try {
-                // writes of this player still waiting (they left and came back quickly) go first, so the read is current
-                storage.queue().drain(true);
-                if (st.unsaved(player)) {
-                    // reading now would bring back what was taken out since the last save that worked
-                    throw new IllegalStateException("their last changes are not saved yet");
-                }
-                profile = storage.units().loadProfile(player).orElse(null);
-                records = storage.units().loadOwned(player, UnitKind.DRONE);
-            } catch (SQLException | RuntimeException e) {
-                profile = null;
-                records = null;
-                error = e.getMessage();
-            }
-            ProfileRecord fp = profile;
-            List<UnitRecord> fr = records;
-            String why = error;
-            platform.sync(() -> loaded(s, seq, fp, fr, why));
-        });
-    }
-
-    private void loaded(PlayerDrones s, int seq, ProfileRecord profile, List<UnitRecord> records, String error) {
-        s.setLoading(false);
-        if (sessions.get(s.player()) != s || s.loadSeq() != seq || !leases().ready(s.player()) || store == null) {
-            return; // the player left, lost the lease meanwhile, or a newer read started: this one is out of date
-        }
-        if (error != null) {
-            s.setNextLoad(platform.nowMillis() + 5000);
-            platform.logger().warning("Reading the drones of " + s.name() + " failed (" + error + "); trying again in 5 seconds.");
-            return;
-        }
-        if (profile != null) {
-            store.loaded(profile);
-        }
-        for (UnitRecord r : records) {
-            store.loaded(r);
-        }
-        Player p = platform.player(s.player());
-        s.loaded(profile, records, p == null ? null : p.getName());
-        if (p != null) {
-            refreshGroup(s);
-            for (Drone d : s.drones()) {
-                setLevels(s, d, d::level); // no higher than its type's levels, which may be fewer than when it was saved
-            }
-            platform.callEvent(new tw.sunlittown.ironroost.api.event.DroneDataLoadedEvent(p,
-                    s.drones().stream().map(d -> view(s, d)).toList()));
-        }
-        if (s.resumeRequested() && settings.enabled()) {
-            // (on a server with drones switched off the request is kept as it is, for the next server)
-            if (settings.resumeOnJoin() && p != null && s.lastType() != null) {
-                Answer a = summon(p, s.lastType());
-                if (!a.ok()) {
-                    tell(p, a);
-                }
-            }
-            s.setResumeRequested(s.active() != null);
-            capture(s);
-        }
-    }
-
-    /**
-     * A player left (or moved to another server): their drone is put away (and remembered, so it comes back where
-     * they arrive) and their changes are queued. The caller then gives up their lease once these writes are done.
-     */
-    public void playerLeft(UUID player) {
-        PlayerDrones s = sessions.remove(player);
-        if (s == null) {
-            return;
-        }
-        if (s.ready()) {
-            boolean out = s.active() != null;
-            retract(s, null);
-            s.setResumeRequested(out);
-            capture(s);
-        } else if (s.active() != null) {
-            retract(s, null);
-        }
-        if (store != null) {
-            store.forget(player, s.drones().stream().map(Drone::id).toList());
-        }
-    }
-
-    /** The keys of a player's writes (to check they all went through before the lease is given up). */
-    public List<String> writeKeys(UUID player, Collection<UUID> drones) {
-        List<String> keys = new ArrayList<>();
-        keys.add(DroneStore.PROFILE_PREFIX + player);
-        for (UUID d : drones) {
-            keys.add(DroneStore.DRONE_PREFIX + d);
-        }
-        return keys;
-    }
-
-    /** The database refused a write of this player's: read their data again. */
-    private void reread(UUID player) {
-        PlayerDrones s = sessions.get(player);
-        if (s == null || !leases().ready(player)) {
-            return;
-        }
-        if (s.active() != null) {
-            retract(s, null);
-        }
-        List<UUID> ids = s.drones().stream().map(Drone::id).toList();
-        s.unload();
-        if (store != null) {
-            store.forget(player, ids);
-        }
-        load(s);
     }
 
     // ------------------------------------------------------------------ summoning and putting away
@@ -720,7 +453,7 @@ public final class DronesCore {
         UnitRuntime rt = newRuntime(d.id());
         Location spawnAt = Flight.spawnPoint(at, type.stationary(), type.flight(), platform.droneBodies()::room);
         DroneBodies.Body body = platform.droneBodies().spawn(new DroneBodies.Tag(d.id(), rt.generation(), d.owner()), spawnAt,
-                look(type, p, s, d));
+                looks.look(type, p, s, d));
         if (body == null) {
             forgetRuntime(d.id());
             return Answer.no("cant-spawn");
@@ -734,67 +467,6 @@ public final class DronesCore {
         activeByUnit.put(d.id(), s);
         capture(s);
         return Answer.ok("summoned", "type", typeName(type));
-    }
-
-    private DroneBodies.Look look(DroneType type, Player owner, PlayerDrones s, Drone d) {
-        DroneType.Look l = type.look(s.group(), d.level());
-        Component name = l.name().isBlank() ? null : Lang.parse(l.name(), "type", typeName(type), "player",
-                owner.getName(), "level", d.level());
-        String customModelData = resolveCustomModelData(type, s.group(), d.level(), l);
-        return new DroneBodies.Look(l.headTexture(), l.headMaterial(), name, customModelData);
-    }
-
-    static String resolveCustomModelData(DroneType type, String group, int level, DroneType.Look look) {
-        if (type == null || look == null) {
-            return "";
-        }
-        String explicit = explicitCustomModelData(type, group, level);
-        if (explicit != null) {
-            return explicit;
-        }
-        boolean isPlayerHead = (look.headTexture() != null && !look.headTexture().isBlank())
-                || look.headMaterial() == null || look.headMaterial().isBlank()
-                || "PLAYER_HEAD".equalsIgnoreCase(look.headMaterial().trim());
-        if (!isPlayerHead) {
-            return "";
-        }
-        String id = type.id() == null ? "" : type.id().toLowerCase(Locale.ROOT);
-        return BUNDLED_DRONE_MODELS.contains(id) ? "ironroost:drone/" + id : "";
-    }
-
-    /** True for the model of a bundled type, which has one for the broken drone, too. */
-    static boolean isBundledModel(String customModelData) {
-        return customModelData.startsWith("ironroost:drone/")
-                && BUNDLED_DRONE_MODELS.contains(customModelData.substring("ironroost:drone/".length()));
-    }
-
-    private static String explicitCustomModelData(DroneType type, String group, int level) {
-        ConfigurationSection settings = type.def().settings();
-        if (settings == null) {
-            return null;
-        }
-        String value = null;
-        ConfigurationSection base = settings.getConfigurationSection("appearance");
-        if (base != null && base.contains("custom-model-data")) {
-            value = base.getString("custom-model-data", "");
-        }
-        String g = group == null ? ResolvedStats.DEFAULT_GROUP : group;
-        if (type.def().upgrades(g) != null && !type.def().upgrades(g).tracks().contains(UpgradeTrack.LEVEL)) {
-            return value; // upgraded piece by piece: it always looks the same
-        }
-        ConfigurationSection lv = DronePrices.levelsSection(settings, g);
-        if (lv == null && !ResolvedStats.DEFAULT_GROUP.equals(g)) {
-            lv = DronePrices.levelsSection(settings, ResolvedStats.DEFAULT_GROUP);
-        }
-        if (lv != null) {
-            for (int i = 1; i <= level; i++) {
-                ConfigurationSection a = lv.getConfigurationSection(i + ".appearance");
-                if (a != null && a.contains("custom-model-data")) {
-                    value = a.getString("custom-model-data", "");
-                }
-            }
-        }
-        return value;
     }
 
     /** The name of a drone type: its own {@code display-name} if set, else {@code drone-types.<id>.name}, else its id. */
@@ -983,6 +655,11 @@ public final class DronesCore {
         return s == null ? null : s.active();
     }
 
+    /** The players who have a drone out. */
+    Collection<PlayerDrones> withDroneOut() {
+        return activeByUnit.values();
+    }
+
     PlayerDrones ownerOfActive(UUID unitId) {
         return activeByUnit.get(unitId);
     }
@@ -1042,7 +719,7 @@ public final class DronesCore {
         }
         UnitRuntime rt = newRuntime(d.id());
         Location at = stay != null ? stay : Flight.spawnPoint(p.getLocation(), type.stationary(), type.flight(), platform.droneBodies()::room);
-        DroneBodies.Body body = platform.droneBodies().spawn(new DroneBodies.Tag(d.id(), rt.generation(), d.owner()), at, look(type, p, s, d));
+        DroneBodies.Body body = platform.droneBodies().spawn(new DroneBodies.Tag(d.id(), rt.generation(), d.owner()), at, looks.look(type, p, s, d));
         if (body == null) {
             forgetRuntime(d.id());
             lang().send(p, "drone.cant-spawn");
@@ -1068,166 +745,8 @@ public final class DronesCore {
 
     // ------------------------------------------------------------------ hits and destruction
 
-    /**
-     * Something hurt the body of a drone that is out: {@code by} is who is behind it, or null (an explosion nobody
-     * lit). Returns true if it counted.
-     */
-    boolean struck(DroneBodies.Tag tag, LivingEntity by, double damage) {
-        if (by instanceof Player p) {
-            return bodyHit(tag, p, damage);
-        }
-        UUID master = by instanceof org.bukkit.entity.Tameable pet ? pet.getOwnerUniqueId() : null;
-        ActiveDrone a = active(tag.unitId());
-        PlayerDrones s = ownerOfActive(tag.unitId());
-        if (by instanceof org.bukkit.entity.Mob && settings.mobs() == DroneSettings.Mobs.IGNORE || !hittable(tag, a, s) || !(damage > 0)
-                || master != null && (master.equals(s.player())
-                || turrets.protection().pvpRefusal(master, a.body().location()) != null)) {
-            return false;
-        }
-        hurt(s, a, by, damage);
-        return true;
-    }
-
-    /**
-     * A player hit a drone body (in melee, with a projectile or a gun). Counts only for another player than the owner, where
-     * players may fight (the protection plugins and the world's pvp setting decide), and not within
-     * {@code hit-cooldown-ticks} of the last hit that counted. Returns true if it counted.
-     */
-    public boolean bodyHit(DroneBodies.Tag tag, Player attacker, double damage) {
-        if (!(damage > 0) || !bodyHitWouldCount(tag, attacker)) {
-            return false;
-        }
-        hurt(ownerOfActive(tag.unitId()), active(tag.unitId()), attacker, damage);
-        return true;
-    }
-
-    private void hurt(PlayerDrones s, ActiveDrone a, LivingEntity by, double damage) {
-        a.setLastHitTick(clock.now());
-        Drone d = a.drone();
-        d.setLastHitMillis(platform.nowMillis());
-        d.setDamageTaken(d.damageTaken() + damage);
-        Player owner = platform.player(s.player());
-        if (by != null) {
-            guard.attacked(s.player(), by);
-        }
-        hitFeedback(a.body().eye(), damage, owner, by instanceof Player p ? p : null);
-        double max = maxHealth(s, d);
-        if (d.health(max) <= 0) {
-            destroy(s, a);
-        } else if (owner != null) {
-            lang().send(owner, "drone.hit", "health", fmt(d.health(max)), "max", fmt(max));
-        }
-    }
-
-    /** A flash blinds a drone: it lets go of its target, comes back if it was sent after one, and aims at nothing until then. */
-    public void daze(DroneBodies.Tag tag, int ticks) {
-        ActiveDrone a = active(tag.unitId());
-        if (a == null || a.generation() != tag.generation() || a.dying() || ticks <= 0) {
-            return;
-        }
-        DroneType type = type(a.drone().typeId());
-        DroneWeapon weapon = type == null ? null : weapon(stats(ownerOfActive(tag.unitId()), a.drone()));
-        if (weapon == null || weapon.aiming() == DroneWeapon.Aiming.PASSIVE) {
-            return; // a shield needs no eyes
-        }
-        a.setDazedUntil(Math.max(a.dazedUntil(), clock.now() + ticks));
-        if (a.chosen() != null) {
-            release(a);
-        }
-        runtimes.get(a.drone().id(), clock.now()).lock().clear();
-        a.setFacing(null, false);
-    }
-
-    /** True if a hit by this player on this body would count now ({@link #bodyHit}'s checks, changing nothing). */
-    public boolean bodyHitWouldCount(DroneBodies.Tag tag, Player attacker) {
-        ActiveDrone a = active(tag.unitId());
-        PlayerDrones s = ownerOfActive(tag.unitId());
-        return attacker != null && hittable(tag, a, s) && !attacker.getUniqueId().equals(s.player())
-                && turrets.protection().pvpRefusal(attacker.getUniqueId(), a.body().location()) == null;
-    }
-
-    /** The drones that are out, for turrets that may shoot them ({@code intercept.enemy-drones}). */
-    public void airThreats(java.util.function.Consumer<tw.sunlittown.ironroost.target.AirThreat> to) {
-        for (PlayerDrones s : activeByUnit.values()) {
-            ActiveDrone a = s.active();
-            if (a != null && !a.dying()) {
-                to.accept(new AirDrone(s, a));
-            }
-        }
-    }
-
-    private final class AirDrone implements tw.sunlittown.turrets.combat.AntiAirAttack.AirDrone {
-        private final PlayerDrones s;
-        private final ActiveDrone a;
-
-        AirDrone(PlayerDrones s, ActiveDrone a) {
-            this.s = s;
-            this.a = a;
-        }
-
-        public Object key() { return a; }
-        public UUID owner() { return s.player(); }
-        public Location at() { return a.body().middle(); }
-
-        public void hit(tw.sunlittown.turrets.model.Turret by, double damage) {
-            var tag = new DroneBodies.Tag(a.drone().id(), a.generation(), s.player());
-            if (damage > 0 && s.active() == a && hittable(tag, a, s)
-                    && turrets.protection().pvpRefusal(by.owner(), a.body().location()) == null) {
-                hurt(s, a, null, damage);
-            }
-        }
-    }
-
-    private boolean hittable(DroneBodies.Tag tag, ActiveDrone a, PlayerDrones s) {
-        return a != null && s != null && a.generation() == tag.generation() && !a.dying()
-                && (settings.hitCooldownTicks() <= 0 || a.lastHitTick() == Long.MIN_VALUE
-                || clock.now() - a.lastHitTick() >= settings.hitCooldownTicks());
-    }
-
-    /** A counted hit: the hit sound and the floating damage number, as on a turret. */
-    private void hitFeedback(Location at, double damage, Player owner, Player attacker) {
-        DroneSettings.Feedback f = settings.feedback();
-        platform.visuals().sound(at, f.hitSound(), f.hitVolume(), f.hitPitch());
-        turrets.numbers().droneHit(at.clone().add(0, 0.5, 0), damage, owner, attacker);
-    }
-
     static String fmt(double v) {
         return v == Math.floor(v) ? Long.toString((long) v) : String.format(java.util.Locale.ROOT, "%.1f", v);
-    }
-
-    /** The drone's health is gone: it breaks down once, and falls to the ground ({@link LooseDrones#breakDown}). */
-    void destroy(PlayerDrones s, ActiveDrone a) {
-        if (a.dying()) {
-            return;
-        }
-        a.setDying();
-        DroneSettings.Feedback f = settings.feedback();
-        if (f.destroyEffect()) { // looks and sounds only: nothing really explodes
-            Location at = a.body().middle();
-            platform.visuals().blast(at, 1.5, new Visuals.BlastStyle("EXPLOSION", 1, f.destroySound(), 1f, 1f));
-            if (at != null) {
-                platform.visuals().particle(at, DESTROY_SPARK_PARTICLE, DESTROY_SPARK_COUNT, DESTROY_SPARK_SPREAD);
-            }
-        }
-        if (!a.drone().ammo().busy()) {
-            fallDown(s, a);
-        } // while rounds are set aside (a volley in flight), it falls once the volley is paid (afterVolley)
-    }
-
-    /** After a volley is paid ({@link DroneSpend#finish}): a drone whose health went meanwhile falls now. */
-    void afterVolley(PlayerDrones s, ActiveDrone a) {
-        if (a.dying() && s.active() == a && !a.drone().ammo().busy()) {
-            fallDown(s, a);
-        }
-    }
-
-    private void fallDown(PlayerDrones s, ActiveDrone a) {
-        Location from = a.body().location();
-        retract(s, null);
-        s.setResumeRequested(false);
-        loose.breakDown(s, a.drone(), type(a.drone().typeId()), from);
-        capture(s);
-        turrets.storage().requestDrain();
     }
 
     // ------------------------------------------------------------------ weapons
@@ -1254,196 +773,6 @@ public final class DronesCore {
         return s.drones().size() == 1 ? s.drones().iterator().next() : null;
     }
 
-    /** What every way of moving ammo into or out of a drone checks first; {@code refused} is null when it may go on. */
-    private record AmmoAccess(PlayerDrones session, Drone drone, Answer refused) {
-        static AmmoAccess no(String key, Object... placeholders) {
-            return new AmmoAccess(null, null, Answer.no(key, placeholders));
-        }
-    }
-
-    /** {@code putting}: items go into the drone, which must be unlocked and of a type that takes ammo. */
-    private AmmoAccess ammoAccess(Player p, String typeId, boolean putting) {
-        PlayerDrones s = sessions.get(p.getUniqueId());
-        if (s == null || !s.ready()) {
-            return AmmoAccess.no("syncing");
-        }
-        Drone d = chosen(s, typeId);
-        if (d == null || putting && !d.unlocked()) {
-            return AmmoAccess.no("locked", "type", String.valueOf(typeId == null ? s.lastType() : typeId));
-        }
-        if (putting && !takesAmmo(d)) {
-            return AmmoAccess.no("no-ammo-needed");
-        }
-        StorageService storage = turrets.storage();
-        if (storage == null || storage.closed() || storage.queue().failing()
-                || storage.queue().heldBack(DroneStore.DRONE_PREFIX + d.id())) {
-            // a write the database may refuse would bring the drone back without the items put in, or with the
-            // items taken out
-            return AmmoAccess.no("storage-busy");
-        }
-        return new AmmoAccess(s, d, null);
-    }
-
-    /** True if the drone's type needs or takes ammo. */
-    public boolean takesAmmo(Drone d) {
-        AmmoRules r = ammoRules(d);
-        return r.required() || !r.order().isEmpty() || r.acceptAll();
-    }
-
-    /** Puts every kind of ammo the drone takes from the player's inventory in, as much as fits whole. */
-    public Answer load(Player p, String typeId) {
-        AmmoAccess access = ammoAccess(p, typeId, true);
-        if (access.refused() != null) {
-            return access.refused();
-        }
-        PlayerDrones s = access.session();
-        Drone d = access.drone();
-        AmmoService ammo = turrets.ammo();
-        AmmoRules r = ammoRules(d);
-        long cap = capacity(s, d);
-        long items = 0;
-        long rounds = 0;
-        boolean full = false;
-        for (AmmoItem kind : r.accepted(ammo.catalog())) {
-            AmmoService.Exchange e = ammo.depositInto(p, d.ammo(), cap, r, kind, Integer.MAX_VALUE, -1);
-            if (e.outcome() == AmmoLedger.Outcome.FULL) {
-                full = true;
-            } else if (e.outcome() == AmmoLedger.Outcome.BUSY) {
-                return Answer.no("busy");
-            }
-            items += e.items();
-            rounds += e.rounds();
-        }
-        if (items == 0) {
-            return Answer.no(full ? "ammo-full" : "no-ammo-carried");
-        }
-        capture(s);
-        return Answer.ok("loaded", "items", items, "rounds", rounds, "total", d.ammo().total(), "max", cap);
-    }
-
-    /**
-     * Puts up to {@code maxItems} of the ammo in one place (an inventory slot, or
-     * {@link tw.sunlittown.turrets.platform.PlayerItems#CURSOR}) into the drone, as many as fit whole.
-     */
-    public Answer loadFrom(Player p, String typeId, int source, int maxItems) {
-        AmmoAccess access = ammoAccess(p, typeId, true);
-        if (access.refused() != null) {
-            return access.refused();
-        }
-        PlayerDrones s = access.session();
-        Drone d = access.drone();
-        AmmoService ammo = turrets.ammo();
-        AmmoRules r = ammoRules(d);
-        if (ammo.holdsBox(p, source)) {
-            return loadBox(p, s, d, source);
-        }
-        var held = platform.inventories().slot(p, source);
-        AmmoItem kind = r.accepted(ammo.catalog()).stream()
-                .filter(a -> tw.sunlittown.turrets.platform.PlayerItems.ItemMatch.of(a).matches(held))
-                .findFirst().orElse(null);
-        if (kind == null) {
-            return Answer.no("not-accepted");
-        }
-        long cap = capacity(s, d);
-        AmmoService.Exchange e = ammo.depositInto(p, d.ammo(), cap, r, kind, maxItems, source);
-        return switch (e.outcome()) {
-            case DONE -> {
-                capture(s);
-                // "loaded-full": only part of what was asked for fitted
-                boolean partly = e.items() < maxItems && AmmoLedger.room(d.ammo(), kind, cap) == 0;
-                yield Answer.ok(partly ? "loaded-full" : "loaded", "items", e.items(), "rounds", e.rounds(),
-                        "total", d.ammo().total(), "max", cap);
-            }
-            case FULL -> Answer.no("ammo-full");
-            case BUSY, CLOSED -> Answer.no("busy");
-            case NONE -> Answer.no("no-ammo-carried");
-            case NOT_ACCEPTED -> Answer.no("not-accepted");
-        };
-    }
-
-    /** The infinite ammo box placed by hand into a drone: one per drone, never by "put all in". */
-    private Answer loadBox(Player p, PlayerDrones s, Drone d, int source) {
-        AmmoService.Exchange e = turrets.ammo().depositBox(p, d.ammo(), source);
-        return switch (e.outcome()) {
-            case DONE -> {
-                capture(s);
-                yield Answer.ok("box-loaded");
-            }
-            case FULL -> Answer.no("box-already");
-            case NONE -> Answer.no("no-ammo-carried");
-            default -> Answer.no("busy");
-        };
-    }
-
-    /** What menus and lists show as the drone's rounds: the count, or "infinite" while the box is in. */
-    public Object ammoShown(Drone d) {
-        return d.ammo().hasBox() ? tw.sunlittown.turrets.config.LocalText.key("ammo.infinite") : d.ammo().total();
-    }
-
-    /**
-     * Takes everything that may come out of the drone into the player's inventory, as much as fits: the infinite ammo
-     * box, and with {@code ammo.take-out} on every kind of ammo (free rounds never come out). The drone is saved without them before they are handed over (the write barrier); if the database
-     * refuses that write, nothing is handed over.
-     */
-    public Answer unload(Player p, String typeId) {
-        boolean ammoToo = turrets.ammo().config().takeOut();
-        var catalog = turrets.ammo().catalog();
-        List<AmmoItem> kinds = new java.util.ArrayList<>(ammoToo ? catalog.items().values() : List.of());
-        kinds.add(catalog.box());
-        AmmoAccess access = ammoAccess(p, typeId, false);
-        if (access.refused() != null) {
-            return access.refused();
-        }
-        PlayerDrones s = access.session();
-        Drone d = access.drone();
-        if (d.ammo().busy()) {
-            return Answer.no("busy");
-        }
-        StorageService storage = turrets.storage();
-        AmmoService ammo = turrets.ammo();
-        AmmoService.Room room = ammo.room(p);
-        Map<AmmoItem, Long> out = new LinkedHashMap<>();
-        boolean full = false;
-        for (AmmoItem a : kinds) {
-            AmmoService.Exchange e = tw.sunlittown.ironroost.ammo.AmmoCatalog.BOX_ID.equals(a.id())
-                    ? ammo.withdrawBox(d.ammo(), room) : ammo.withdrawFrom(p, d.ammo(), a, Long.MAX_VALUE, room);
-            if (e.outcome() == AmmoLedger.Outcome.FULL) {
-                full = true;
-            } else if (e.items() > 0) {
-                out.put(a, e.items());
-            }
-        }
-        if (out.isEmpty()) {
-            return Answer.no(full ? "inventory-full" : ammoToo ? "nothing-to-unload" : "ammo-stays-in");
-        }
-        long total = out.values().stream().mapToLong(Long::longValue).sum();
-        long refusedBefore = store.refusals(d.id());
-        UUID who = p.getUniqueId();
-        capture(s);
-        DroneStore st = store;
-        BlockPos where = pos(p.getLocation());
-        handOvers.hold(storage.queue(), DroneStore.DRONE_PREFIX + d.id(), who, outcome -> {
-            Player now = platform.player(who);
-            if (outcome != WriteQueue.Outcome.SAVED || st.refusals(d.id()) != refusedBefore) {
-                // the database had another version: it is read again (rounds included), nothing is handed over
-                if (now != null) {
-                    lang().send(now, "drone.unload-refused");
-                }
-                return;
-            }
-            out.forEach((a, n) -> ammo.handOver(who, a, n, now == null ? where : pos(now.getLocation())));
-            if (now != null) {
-                lang().send(now, "drone.unloaded", "items", total, "total", d.ammo().total());
-            }
-        }, () -> {
-            Player now = platform.player(who);
-            if (now != null) {
-                lang().send(now, "drone.unload-waiting");
-            }
-        });
-        return Answer.ok("unloading", "items", total);
-    }
-
     static BlockPos pos(Location l) {
         return new BlockPos(l.getWorld() == null ? "world" : l.getWorld().getName(), l.getBlockX(), l.getBlockY(), l.getBlockZ());
     }
@@ -1465,74 +794,6 @@ public final class DronesCore {
         s.setPackChoice(choice);
         capture(s);
         return true;
-    }
-
-    // ------------------------------------------------------------------ friends and target groups
-
-    public Answer trust(Player p, String name) {
-        PlayerDrones s = sessions.get(p.getUniqueId());
-        if (s == null || !s.ready()) {
-            return Answer.no("syncing");
-        }
-        Platform.KnownPlayer k = platform.knownPlayer(name);
-        if (k == null) {
-            return Answer.no("unknown-player", "player", name);
-        }
-        if (k.id().equals(p.getUniqueId())) {
-            return Answer.no("trust-self");
-        }
-        if (s.friends().size() >= 100 && !s.isFriend(k.id())) {
-            return Answer.no("trust-full");
-        }
-        s.friends().put(k.id(), k.name());
-        capture(s);
-        return Answer.ok("trusted", "player", k.name());
-    }
-
-    public Answer untrust(Player p, String name) {
-        PlayerDrones s = sessions.get(p.getUniqueId());
-        if (s == null || !s.ready()) {
-            return Answer.no("syncing");
-        }
-        UUID found = null;
-        for (Map.Entry<UUID, String> e : s.friends().entrySet()) {
-            if (e.getValue().equalsIgnoreCase(name)) {
-                found = e.getKey();
-            }
-        }
-        if (found == null) {
-            Platform.KnownPlayer k = platform.knownPlayer(name);
-            found = k == null || !s.isFriend(k.id()) ? null : k.id();
-        }
-        if (found == null) {
-            return Answer.no("not-trusted", "player", name);
-        }
-        s.friends().remove(found);
-        capture(s);
-        return Answer.ok("untrusted", "player", name);
-    }
-
-    /** Switches one target group of the chosen drone on or off. */
-    public Answer setTarget(Player p, String typeId, TargetCategory category, boolean on) {
-        PlayerDrones s = sessions.get(p.getUniqueId());
-        if (s == null || !s.ready()) {
-            return Answer.no("syncing");
-        }
-        Drone d = chosen(s, typeId);
-        if (d == null) {
-            return Answer.no("locked", "type", String.valueOf(typeId));
-        }
-        if (category == TargetCategory.PLAYERS) {
-            return setPlayers(p, typeId, !on ? PlayerTargets.OFF
-                    : firstAttackersOnly(d) && !mayChooseFirst(p) ? PlayerTargets.FIRST : PlayerTargets.ON);
-        }
-        d.setTargets(category, on);
-        UnitRuntime rt = runtimes.find(d.id());
-        if (rt != null) {
-            rt.lock().markStale();
-        }
-        capture(s);
-        return Answer.ok(on ? "target-on" : "target-off", "group", category.key());
     }
 
     // ------------------------------------------------------------------ admin
@@ -1698,7 +959,7 @@ public final class DronesCore {
         return level(s, d, track);
     }
 
-    private void setLevels(PlayerDrones s, Drone d, ToIntFunction<UpgradeTrack> levels) {
+    void setLevels(PlayerDrones s, Drone d, ToIntFunction<UpgradeTrack> levels) {
         DroneType type = type(d.typeId());
         if (type != null) {
             apply(d, type.def().upgrades(s.group()), levels);
@@ -1727,7 +988,7 @@ public final class DronesCore {
         return null;
     }
 
-    private void refreshGroup(PlayerDrones s) {
+    void refreshGroup(PlayerDrones s) {
         Player p = platform.player(s.player());
         if (p != null) {
             s.setPermissionGroup(permissionGroup(p));
@@ -1739,203 +1000,6 @@ public final class DronesCore {
         s.setSavedGroup(group);
         refreshGroup(s);
         capture(s);
-    }
-
-    // ------------------------------------------------------------------ warnings
-
-    /** Low health and low ammo warnings: each percentage once, until the drone is above it again. */
-    private void warn(PlayerDrones s, ActiveDrone a) {
-        Player p = platform.player(s.player());
-        if (p == null || a.dying()) {
-            return;
-        }
-        Drone d = a.drone();
-        double max = maxHealth(s, d);
-        int health = (int) Math.floor(100 * d.health(max) / max);
-        int warnedH = threshold(settings.players().healthWarnings(), health);
-        if (warnedH < a.healthWarned()) {
-            lang().send(p, "drone.low-health", "type", typeName(type(d.typeId())), "percent", health);
-        }
-        a.setHealthWarned(warnedH);
-        if (!usesAmmo(p, d)) {
-            return;
-        }
-        long cap = Math.max(1, capacity(s, d));
-        int ammo = (int) Math.floor(100.0 * Math.min(cap, d.ammo().total()) / cap);
-        int warnedA = threshold(settings.players().ammoWarnings(), ammo);
-        if (warnedA < a.ammoWarned()) {
-            lang().send(p, ammo <= 0 ? "drone.out-of-ammo" : "drone.low-ammo", "type", typeName(type(d.typeId())), "percent", ammo);
-        }
-        a.setAmmoWarned(warnedA);
-    }
-
-    /** The lowest warning percentage at or above {@code now} (101 when it is above every one). */
-    static int threshold(List<Integer> warnings, int now) {
-        int out = 101;
-        for (int w : warnings) {
-            if (now <= w) {
-                out = Math.min(out, w);
-            }
-        }
-        return out;
-    }
-
-    // ------------------------------------------------------------------ attack mode
-
-    public AttackMode mode(Drone d) {
-        return d.attackMode();
-    }
-
-    /** Which players the drone attacks. Without peacekeeping on this server there is no "only who attacked first". */
-    public PlayerTargets playerTargets(Drone d) {
-        return !d.targets(TargetCategory.PLAYERS) ? PlayerTargets.OFF : firstAttackersOnly(d) ? PlayerTargets.FIRST : PlayerTargets.ON;
-    }
-
-    private boolean firstAttackersOnly(Drone d) {
-        Boolean own = d.firstAttackersOnly();
-        return (own != null ? own : settings.players().peacekeepingDefault()) && turrets.rules().config().peacekeeping().enabled();
-    }
-
-    /** Sets which players the chosen drone attacks. */
-    public Answer setPlayers(Player p, String typeId, PlayerTargets want) {
-        PlayerDrones s = sessions.get(p.getUniqueId());
-        if (s == null || !s.ready()) {
-            return Answer.no("syncing");
-        }
-        Drone d = chosen(s, typeId);
-        if (d == null) {
-            return Answer.no("locked", "type", String.valueOf(typeId));
-        }
-        if (want != PlayerTargets.OFF) {
-            if (!p.hasPermission(PERM_TARGET_PLAYERS)) {
-                return Answer.no("no-permission-players");
-            }
-            var pk = turrets.rules().config().peacekeeping();
-            boolean first = want == PlayerTargets.FIRST;
-            if (first && !pk.enabled()) {
-                return Answer.no("peacekeeping.disabled");
-            }
-            if (first != firstAttackersOnly(d) && !mayChooseFirst(p)) { // for admins only on this server
-                return Answer.no("peacekeeping.no-toggle");
-            }
-            if (pk.enabled()) {
-                d.setFirstAttackersOnly(first);
-            }
-        }
-        d.setTargets(TargetCategory.PLAYERS, want != PlayerTargets.OFF);
-        targetsChanged(s, d);
-        return Answer.ok("players." + want.key(), "type", typeName(type(d.typeId())));
-    }
-
-    private boolean mayChooseFirst(Player p) {
-        return turrets.rules().config().peacekeeping().playerCanToggle() || p.hasPermission(DroneCommand.PERM_ADMIN);
-    }
-
-    /** The position a click on the menu's "attack players" switch leads to, of those this player may choose. */
-    PlayerTargets nextPlayers(Player p, Drone d, boolean backwards) {
-        List<PlayerTargets> offered = new ArrayList<>(List.of(PlayerTargets.OFF));
-        if (!turrets.rules().config().peacekeeping().enabled()) {
-            offered.add(PlayerTargets.ON);
-        } else if (mayChooseFirst(p)) {
-            offered.addAll(List.of(PlayerTargets.FIRST, PlayerTargets.ON));
-        } else {
-            offered.add(firstAttackersOnly(d) ? PlayerTargets.FIRST : PlayerTargets.ON);
-        }
-        return offered.get(Math.floorMod(offered.indexOf(playerTargets(d)) + (backwards ? -1 : 1), offered.size()));
-    }
-
-    /** The drone looks for a target again at once, by its new settings, and they are saved. */
-    private void targetsChanged(PlayerDrones s, Drone d) {
-        UnitRuntime rt = runtimes.find(d.id());
-        if (rt != null) {
-            rt.lock().markStale();
-        }
-        capture(s);
-    }
-
-    /** False for drones that never pick an enemy by themselves (healing, shield): they have no mode. */
-    boolean attacksOnItsOwn(PlayerDrones s, Drone d) {
-        DroneWeapon w = weapon(stats(s, d));
-        return w != null && w.aiming() == DroneWeapon.Aiming.ENEMIES;
-    }
-
-    /** The rules of a shield drone by the server's files, or null if it is none. */
-    ShieldRules shieldRules(PlayerDrones s, Drone d) {
-        DroneType type = type(d.typeId());
-        return type == null || !(weapon(stats(s, d)) instanceof tw.sunlittown.ironroost.drone.weapon.ShieldWeapon shield) ? null
-                : ShieldRules.read(type.def().settings().getConfigurationSection(shield.id()));
-    }
-
-    /** Switches whom a shield drone protects. False if it isn't its owner's any more. */
-    boolean flipProtect(PlayerDrones s, Drone d, HealTargets.Option option) {
-        ShieldRules now = shieldRules(s, d);
-        if (!stillTheirs(s, d) || now == null || !now.whom().mayChange(option)) {
-            return false;
-        }
-        now.whom().flip(option, d.settings());
-        targetsChanged(s, d);
-        return true;
-    }
-
-    /** Sets whom a shield drone protects first. False if it isn't its owner's any more or they may not. */
-    boolean setShieldPriority(PlayerDrones s, Drone d, ShieldRules.Priority priority) {
-        ShieldRules now = shieldRules(s, d);
-        if (!stillTheirs(s, d) || now == null || now.priorityLocked()) {
-            return false;
-        }
-        d.settings().put(ShieldRules.PRIORITY, priority.key());
-        targetsChanged(s, d);
-        return true;
-    }
-
-    private boolean stillTheirs(PlayerDrones s, Drone d) {
-        return sessions.get(s.player()) == s && s.ready() && s.drone(d.typeId()) == d;
-    }
-
-    /** Whom this drone heals by the server's files, or null if it is no healing drone. */
-    HealTargets healTargets(PlayerDrones s, Drone d) {
-        DroneType type = type(d.typeId());
-        return type == null || !(weapon(stats(s, d)) instanceof tw.sunlittown.ironroost.drone.weapon.HealingWeapon healing) ? null
-                : HealTargets.read(type.def().settings().getConfigurationSection(healing.id()));
-    }
-
-    /** Switches whom the drone heals. False if it isn't its owner's any more. */
-    boolean flipHeal(PlayerDrones s, Drone d, HealTargets.Option option) {
-        HealTargets now = healTargets(s, d);
-        if (!stillTheirs(s, d) || now == null || !now.mayChange(option)) {
-            return false;
-        }
-        now.flip(option, d.settings());
-        targetsChanged(s, d);
-        return true;
-    }
-
-    /** Sets the attack mode of the chosen drone. */
-    public Answer setMode(Player p, String typeId, AttackMode mode) {
-        PlayerDrones s = sessions.get(p.getUniqueId());
-        if (s == null || !s.ready()) {
-            return Answer.no("syncing");
-        }
-        Drone d = chosen(s, typeId);
-        if (d == null) {
-            return Answer.no("locked", "type", String.valueOf(typeId));
-        }
-        if (!attacksOnItsOwn(s, d)) {
-            return Answer.no("attack-mode.no-attack", "type", typeName(type(d.typeId())));
-        }
-        d.setAttackMode(mode);
-        targetsChanged(s, d);
-        return Answer.ok("attack-mode.set-" + mode.key(), "type", typeName(type(d.typeId())));
-    }
-
-    /** For the shared peacekeeping rule: a drone that is out and keeps the peace, and where it is. */
-    public Optional<tw.sunlittown.turrets.rule.RuleBook.Keeper> keeper(UUID unitId) {
-        PlayerDrones s = activeByUnit.get(unitId);
-        ActiveDrone a = s == null ? null : s.active();
-        if (a == null || GuardDuty.guards(a.drone()) || !firstAttackersOnly(a.drone())) {
-            return Optional.empty();
-        }
-        return Optional.of(new tw.sunlittown.turrets.rule.RuleBook.Keeper(pos(a.body().location())));
     }
 
     // ------------------------------------------------------------------ shots, hits and kills

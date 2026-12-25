@@ -40,7 +40,7 @@ class AimPoseTest {
     }
 
     private static void scopeKey(ReloadWorld r) {
-        r.w.guns().input(r.ann.player, GunTrigger.Key.LEFT_CLICK);
+        r.w.guns().keys().input(r.ann.player, GunTrigger.Key.LEFT_CLICK);
     }
 
     private static List<String> strings(ReloadWorld r) {
@@ -101,7 +101,7 @@ class AimPoseTest {
     @Test
     void anotherSlotLeavingAndStoppingEndThePose() {
         ReloadWorld slot = aiming(new ReloadWorld(dir));
-        slot.w.guns().slotChanged(slot.ann.player, 3);
+        slot.w.guns().keys().slotChanged(slot.ann.player, 3);
         assertBack(slot);
 
         ReloadWorld quit = aiming(new ReloadWorld(dir));
@@ -116,7 +116,7 @@ class AimPoseTest {
     @Test
     void deathEndsThePose() {
         ReloadWorld r = aiming(new ReloadWorld(dir));
-        r.w.guns().died(r.ann.player, new java.util.ArrayList<>());
+        r.w.guns().hands().died(r.ann.player, new java.util.ArrayList<>());
         assertBack(r);
     }
 

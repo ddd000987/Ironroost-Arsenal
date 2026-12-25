@@ -69,7 +69,7 @@ class DronesCoreLookTest {
                     base.targeting(), base.flight(), base.effects(), base.damageType(),
                     base.headTexture(), base.headMaterial(), base.name(),
                     base.stationary(), base.looks());
-            assertEquals("", DronesCore.resolveCustomModelData(custom, "default", 1, custom.look("default", 1)));
+            assertEquals("", DroneLooks.resolveCustomModelData(custom, "default", 1, custom.look("default", 1)));
         } finally {
             w.core.stop();
         }

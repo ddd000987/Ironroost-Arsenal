@@ -101,8 +101,8 @@ public final class DroneMenus {
         m.register(DRONE, "ammo", this::ammoLink);
         m.register(DRONE, "park", this::park);
         m.register(DRONE, "move", this::move);
-        m.register(DRONE, "load", (s, spec) -> action(s, spec, p -> core.load(p, s.context()), true));
-        m.register(DRONE, "unload", (s, spec) -> action(s, spec, p -> core.unload(p, s.context()), true));
+        m.register(DRONE, "load", (s, spec) -> action(s, spec, p -> core.ammo().load(p, s.context()), true));
+        m.register(DRONE, "unload", (s, spec) -> action(s, spec, p -> core.ammo().unload(p, s.context()), true));
         for (TargetCategory c : TargetCategory.values()) {
             m.register(DRONE, "target-" + c.key(), c == TargetCategory.PLAYERS ? this::players : (s, spec) -> target(s, spec, c));
         }
@@ -125,7 +125,7 @@ public final class DroneMenus {
         m.registerTitleValues(AMMO, s -> gauge(s).placeholders());
         m.registerInventoryClick(AMMO, this::inventoryClick);
         m.register(AMMO, "deposit-all", (s, spec) -> action(s, spec,
-                p -> mayUse(p) ? core.load(p, s.context()) : null, true));
+                p -> mayUse(p) ? core.ammo().load(p, s.context()) : null, true));
         m.register(AMMO, "withdraw-all", this::takeOut);
 
         m.registerList(SHOP, "entries", this::shopEntries);
@@ -141,7 +141,7 @@ public final class DroneMenus {
             PlayerDrones p = session(s);
             return p != null && !other.getUniqueId().equals(s.viewer().getUniqueId()) && !p.isFriend(other.getUniqueId());
         }, (s, name) -> {
-            core.tell(s.viewer(), core.trust(s.viewer(), name));
+            core.tell(s.viewer(), core.orders().trust(s.viewer(), name));
             s.redraw();
         });
         m.register(FRIENDS, "info", (s, spec) -> Button.display(s.icon(spec, null)));
@@ -279,12 +279,12 @@ public final class DroneMenus {
         int[] had = core.upgrades(s, d);
         return new Object[] {"type", core.typeName(type), "level", d.level(), "max_level", type.def().maxLevel(s.group()),
                 "upgrades", had[0], "max_upgrades", had[1], "speed", DronesCore.fmt(type.speed(st)),
-                "health", DronesCore.fmt(d.health(max)), "max", DronesCore.fmt(max), "ammo", core.ammoShown(d),
+                "health", DronesCore.fmt(d.health(max)), "max", DronesCore.fmt(max), "ammo", core.ammo().ammoShown(d),
                 "capacity", core.capacity(s, d), "range", st == null ? "?" : DronesCore.fmt(st.range()),
                 "damage", st == null ? "?" : DronesCore.fmt(st.values().damage()), "group", s.group(),
                 "radius", extra(st, "shield-radius", 1), "seconds", extra(st, "shield-seconds", 1),
                 "state", lang().get(out ? "drone.state-out" : d.unlocked() ? "drone.state-ready" : "drone.state-locked"),
-                "mode", lang().get("drone.attack-mode." + core.mode(d).key())};
+                "mode", lang().get("drone.attack-mode." + core.orders().mode(d).key())};
     }
 
     // ------------------------------------------------------------------ the list of the player's drones
@@ -454,23 +454,23 @@ public final class DroneMenus {
     private HealButtons.Unit healing(MenuSession s) {
         PlayerDrones p = session(s);
         Drone d = drone(s);
-        HealTargets rules = p == null || d == null ? null : core.healTargets(p, d);
-        return rules == null ? null : new HealButtons.Unit(rules, d.settings(), o -> core.flipHeal(p, d, o));
+        HealTargets rules = p == null || d == null ? null : core.orders().healTargets(p, d);
+        return rules == null ? null : new HealButtons.Unit(rules, d.settings(), o -> core.orders().flipHeal(p, d, o));
     }
 
     /** Whom the page's drone protects, or null if it is no shield drone. */
     private HealButtons.Unit protecting(MenuSession s) {
         PlayerDrones p = session(s);
         Drone d = drone(s);
-        ShieldRules rules = p == null || d == null ? null : core.shieldRules(p, d);
-        return rules == null ? null : new HealButtons.Unit(rules.whom(), d.settings(), o -> core.flipProtect(p, d, o));
+        ShieldRules rules = p == null || d == null ? null : core.orders().shieldRules(p, d);
+        return rules == null ? null : new HealButtons.Unit(rules.whom(), d.settings(), o -> core.orders().flipProtect(p, d, o));
     }
 
     /** Who gets the shield first. Left click: the next one; right click: the one before. */
     private Button protectFirst(MenuSession s, ButtonSpec spec) {
         PlayerDrones p = session(s);
         Drone d = drone(s);
-        ShieldRules rules = p == null || d == null ? null : core.shieldRules(p, d);
+        ShieldRules rules = p == null || d == null ? null : core.orders().shieldRules(p, d);
         if (rules == null) {
             return null;
         }
@@ -478,14 +478,14 @@ public final class DroneMenus {
         return Button.of(s.icon(spec, now.key()), c -> {
             if (rules.priorityLocked()) {
                 s.lang().send(c.player(), "menu.locked");
-            } else if (core.setShieldPriority(p, d, now.next(c.right()))) {
+            } else if (core.orders().setShieldPriority(p, d, now.next(c.right()))) {
                 s.redraw();
             }
         });
     }
 
     private boolean isShield(PlayerDrones p, Drone d) {
-        return core.shieldRules(p, d) != null;
+        return core.orders().shieldRules(p, d) != null;
     }
 
     private static String extra(ResolvedStats s, String key, double times) {
@@ -503,7 +503,7 @@ public final class DroneMenus {
         return new Button() {
             public ItemStack icon() { return icon; }
             public void click(MenuClick click) {
-                core.tell(click.player(), core.setTarget(click.player(), d.typeId(), c, !d.targets(c)));
+                core.tell(click.player(), core.orders().setTarget(click.player(), d.typeId(), c, !d.targets(c)));
                 s.open(DRONE, s.context());
             }
         };
@@ -515,13 +515,13 @@ public final class DroneMenus {
         if (d == null || healing(s) != null || protecting(s) != null) {
             return null;
         }
-        PlayerTargets now = core.playerTargets(d);
+        PlayerTargets now = core.orders().playerTargets(d);
         List<Component> unused = GuardDuty.guards(d) ? List.of(Lang.noItalic(lang().get("drone.guard-unused"))) : List.of();
         ItemStack icon = s.icon(spec, now == PlayerTargets.FIRST ? "mixed" : now.key(), null, unused);
         return new Button() {
             public ItemStack icon() { return icon; }
             public void click(MenuClick click) {
-                core.tell(click.player(), core.setPlayers(click.player(), d.typeId(), core.nextPlayers(click.player(), d, click.right())));
+                core.tell(click.player(), core.orders().setPlayers(click.player(), d.typeId(), core.orders().nextPlayers(click.player(), d, click.right())));
                 s.open(DRONE, s.context());
             }
         };
@@ -531,15 +531,15 @@ public final class DroneMenus {
     private Button attackMode(MenuSession s, ButtonSpec spec) {
         PlayerDrones p = session(s);
         Drone d = drone(s);
-        if (p == null || d == null || !core.attacksOnItsOwn(p, d)) {
+        if (p == null || d == null || !core.orders().attacksOnItsOwn(p, d)) {
             return null;
         }
-        AttackMode now = core.mode(d);
+        AttackMode now = core.orders().mode(d);
         ItemStack icon = s.icon(spec, now.key());
         return new Button() {
             public ItemStack icon() { return icon; }
             public void click(MenuClick c) {
-                core.tell(c.player(), core.setMode(c.player(), d.typeId(), now.next(c.right())));
+                core.tell(c.player(), core.orders().setMode(c.player(), d.typeId(), now.next(c.right())));
                 s.open(DRONE, s.context());
             }
         };
@@ -703,7 +703,7 @@ public final class DroneMenus {
     private Button ammoLink(MenuSession s, ButtonSpec spec) {
         PlayerDrones p = session(s);
         Drone d = drone(s);
-        if (p == null || d == null || !core.takesAmmo(d) && d.ammo().total() == 0 && !d.ammo().hasBox()) {
+        if (p == null || d == null || !core.ammo().takesAmmo(d) && d.ammo().total() == 0 && !d.ammo().hasBox()) {
             return null;
         }
         ItemStack icon = s.icon(spec, null, gauge(s).placeholders());
@@ -746,7 +746,7 @@ public final class DroneMenus {
             public ItemStack icon() { return icon; }
             public void click(MenuClick c) {
                 if (mayUse(c.player())) {
-                    core.tell(c.player(), core.unload(c.player(), s.context()));
+                    core.tell(c.player(), core.ammo().unload(c.player(), s.context()));
                     s.open(AMMO, s.context());
                 }
             }
@@ -774,7 +774,7 @@ public final class DroneMenus {
 
     private void put(MenuClick c, int source, int max) {
         String typeId = c.view().context();
-        core.tell(c.player(), core.loadFrom(c.player(), typeId, source, max));
+        core.tell(c.player(), core.ammo().loadFrom(c.player(), typeId, source, max));
         menus().redraw(c.player(), c.view());
     }
 
@@ -861,7 +861,7 @@ public final class DroneMenus {
             out.add(new Button() {
                 public ItemStack icon() { return icon; }
                 public void click(MenuClick c) {
-                    core.tell(c.player(), core.untrust(c.player(), name));
+                    core.tell(c.player(), core.orders().untrust(c.player(), name));
                     s.open(FRIENDS, s.pageIndex());
                 }
             });

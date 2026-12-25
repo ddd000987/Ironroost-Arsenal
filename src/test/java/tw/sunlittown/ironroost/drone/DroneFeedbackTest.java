@@ -57,17 +57,17 @@ class DroneFeedbackTest {
     @Test
     void aCountedHitSoundsAndShowsItsDamageOnce() {
         setUp();
-        assertTrue(w.drones().bodyHit(tag(), enemy.player, 1));
+        assertTrue(w.drones().hits().bodyHit(tag(), enemy.player, 1));
         assertEquals(List.of(HIT), w.platform.visuals.sounds);
         assertEquals(List.of("-1"), w.platform.visuals.numberTexts().stream().map(t -> t.replace(".0", "")).toList());
         assertTrue(w.platform.visuals.blasts.isEmpty());
 
         // inside the cooldown, and the owner's own swing: nothing
         quiet();
-        assertFalse(w.drones().bodyHit(tag(), enemy.player, 1));
+        assertFalse(w.drones().hits().bodyHit(tag(), enemy.player, 1));
         w.ticks(10);
         quiet();
-        assertFalse(w.drones().bodyHit(tag(), pilot.player, 1));
+        assertFalse(w.drones().hits().bodyHit(tag(), pilot.player, 1));
         assertTrue(w.platform.visuals.sounds.isEmpty());
         assertTrue(w.platform.visuals.numbers.isEmpty());
         w.core.stop();
@@ -77,7 +77,7 @@ class DroneFeedbackTest {
     void theKillingHitAlsoShowsTheDestruction() {
         setUp();
         leaveOneHealth();
-        assertTrue(w.drones().bodyHit(tag(), enemy.player, 1));
+        assertTrue(w.drones().hits().bodyHit(tag(), enemy.player, 1));
         assertTrue(w.platform.visuals.sounds.contains(HIT));
         assertTrue(destroySeen());
         assertEquals(1, w.platform.visuals.blasts.size());
@@ -106,7 +106,7 @@ class DroneFeedbackTest {
         drone = active.drone();
         leaveOneHealth();
         quiet();
-        assertTrue(w.drones().bodyHit(tag(), enemy.player, 1));
+        assertTrue(w.drones().hits().bodyHit(tag(), enemy.player, 1));
         assertTrue(w.platform.visuals.sounds.stream().noneMatch(s -> s.contains("anvil") || s.contains("explode")));
         assertTrue(w.platform.visuals.numbers.isEmpty());
         assertTrue(w.platform.visuals.blasts.isEmpty());

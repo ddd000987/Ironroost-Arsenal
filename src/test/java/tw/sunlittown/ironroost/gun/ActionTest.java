@@ -133,9 +133,9 @@ class ActionTest {
         r.ticks(58); // loaded, the slide not yet closed
         assertEquals(30, r.memory().magazine());
         r.w.port().select(r.ann.player, 1);
-        r.w.guns().slotChanged(r.ann.player, 1);
+        r.w.guns().keys().slotChanged(r.ann.player, 1);
         r.w.port().select(r.ann.player, 0);
-        r.w.guns().slotChanged(r.ann.player, 0);
+        r.w.guns().keys().slotChanged(r.ann.player, 0);
         assertNull(r.holder().job(), "taking the gun out of hand ended the reload");
         assertTrue(r.holder().actionOpen(r.memory().gunId()));
         r.pull();

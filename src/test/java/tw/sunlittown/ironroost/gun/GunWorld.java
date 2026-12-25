@@ -123,7 +123,7 @@ final class GunWorld {
         ItemStack item = guns().newItem(type(gun));
         port().put(p.player, slot, item);
         port().select(p.player, slot);
-        guns().slotChanged(p.player, slot);
+        guns().keys().slotChanged(p.player, slot);
         return item;
     }
 

@@ -313,7 +313,7 @@ public final class LooseDrones {
         double max = max(d);
         int[] had = upgrades(d);
         Object[] ph = {"type", type == null ? Component.text(r.typeId()) : core.typeName(type), "upgrades", had[0], "max_upgrades", had[1],
-                "health", DronesCore.fmt(d.health(max)), "max", DronesCore.fmt(max), "ammo", core.ammoShown(d),
+                "health", DronesCore.fmt(d.health(max)), "max", DronesCore.fmt(max), "ammo", core.ammo().ammoShown(d),
                 "price", core.platform().wallet().format(price(d))};
         ItemStack shown = core.platform().icons().drone(r.typeId() + (broken ? "_broken" : ""), look.headTexture(), look.headMaterial(),
                 core.lang().item(key + ".name", ph), core.lang().itemList(key + ".lore", ph), false);
@@ -450,8 +450,8 @@ public final class LooseDrones {
             return;
         }
         DroneType.Look look = type.look(null, l.record.level());
-        String model = DronesCore.resolveCustomModelData(type, null, l.record.level(), look);
-        if (l.broken() && DronesCore.isBundledModel(model)) {
+        String model = DroneLooks.resolveCustomModelData(type, null, l.record.level(), look);
+        if (l.broken() && DroneLooks.isBundledModel(model)) {
             model += "_broken";
         }
         Component name = core.lang().get("drone.loose." + (l.broken() ? "name-broken" : "name-whole"), "type", core.typeName(type));
@@ -540,7 +540,7 @@ public final class LooseDrones {
         }
         if (!near.isEmpty()) {
             Visuals v = core.platform().visuals();
-            v.particle(near, at, DronesCore.LOW_HEALTH_SMOKE_PARTICLE, 1, 0.08);
+            v.particle(near, at, DroneUpkeep.LOW_HEALTH_SMOKE_PARTICLE, 1, 0.08);
         }
     }
 

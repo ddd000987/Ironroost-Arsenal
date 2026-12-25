@@ -214,7 +214,7 @@ public final class GunHolder {
 
     /**
      * Keeps {@code stack} in memory. With {@code changed}, it differs from its item and is written back at the next
-     * write-back point ({@link GunsCore#writeBack}); without, it is what its item says (just written or just read).
+     * write-back point ({@link GunHands#writeBack}); without, it is what its item says (just written or just read).
      */
     public void remember(GunStack stack, boolean changed) {
         cache.put(stack.gunId(), stack);

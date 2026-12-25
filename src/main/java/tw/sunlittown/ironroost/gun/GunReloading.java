@@ -295,7 +295,7 @@ public final class GunReloading {
 
     /** Loads up to {@code most} rounds of one kind (or for money); returns as {@link #loadStep}. */
     private int loadKind(Player p, GunHolder h, ReloadJob job, String ammoId, int most) {
-        GunsCore.Held held = core.inHandOf(p, h);
+        GunsCore.Held held = core.hands().inHandOf(p, h);
         if (held == null || !held.stack().gunId().equals(job.gunId())) {
             return -1;
         }
@@ -527,7 +527,7 @@ public final class GunReloading {
         if (at == null) {
             return;
         }
-        core.sound(type, effect, at, sounds);
+        core.sounds().sound(type, effect, at, sounds);
     }
 
     private void bar(Player p, String key, Object... placeholders) {

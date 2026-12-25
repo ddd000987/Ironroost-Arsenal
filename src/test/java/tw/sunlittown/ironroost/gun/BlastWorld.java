@@ -61,7 +61,7 @@ final class BlastWorld {
     }
 
     GunsCore.Input pull() {
-        return guns().input(ann.player, GunTrigger.Key.RIGHT_CLICK);
+        return guns().keys().input(ann.player, GunTrigger.Key.RIGHT_CLICK);
     }
 
     void ticks(int n) {

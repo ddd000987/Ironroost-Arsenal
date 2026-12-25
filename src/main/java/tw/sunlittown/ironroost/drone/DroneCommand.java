@@ -115,10 +115,10 @@ public final class DroneCommand implements TabExecutor {
                 drones.menus().openShop(p);
                 yield DronesCore.Answer.ok("none", new Object[0]);
             }
-            case "load" -> drones.load(p, type);
-            case "unload" -> drones.unload(p, type);
-            case "trust" -> type == null ? null : drones.trust(p, type);
-            case "untrust" -> type == null ? null : drones.untrust(p, type);
+            case "load" -> drones.ammo().load(p, type);
+            case "unload" -> drones.ammo().unload(p, type);
+            case "trust" -> type == null ? null : drones.orders().trust(p, type);
+            case "untrust" -> type == null ? null : drones.orders().untrust(p, type);
             case "target" -> target(p, rest);
             case "trusted" -> {
                 trusted(p);
@@ -147,12 +147,12 @@ public final class DroneCommand implements TabExecutor {
         }
         String v = rest[1].toLowerCase(Locale.ROOT);
         if (c == TargetCategory.PLAYERS && v.equals(PlayerTargets.FIRST.key())) {
-            return drones.setPlayers(p, rest.length > 2 ? rest[2] : null, PlayerTargets.FIRST);
+            return drones.orders().setPlayers(p, rest.length > 2 ? rest[2] : null, PlayerTargets.FIRST);
         }
         if (!v.equals("on") && !v.equals("off")) {
             return null;
         }
-        return drones.setTarget(p, rest.length > 2 ? rest[2] : null, c, v.equals("on"));
+        return drones.orders().setTarget(p, rest.length > 2 ? rest[2] : null, c, v.equals("on"));
     }
 
     /** /ars drone mode [type] &lt;alert|guard|hold&gt;. */
@@ -161,7 +161,7 @@ public final class DroneCommand implements TabExecutor {
             return null;
         }
         AttackMode mode = AttackMode.parse(rest[rest.length - 1]);
-        return mode == null ? null : drones.setMode(p, rest.length == 2 ? rest[0] : null, mode);
+        return mode == null ? null : drones.orders().setMode(p, rest.length == 2 ? rest[0] : null, mode);
     }
 
     private void trusted(Player p) {
@@ -200,9 +200,9 @@ public final class DroneCommand implements TabExecutor {
             int[] had = drones.upgrades(s, d);
             lang().send(to, "drone.info-line", "type", type == null ? d.typeId() : drones.typeName(type),
                     "level", d.level(), "max_level", max, "upgrades", had[0], "max_upgrades", had[1], "health", (long) Math.ceil(d.health(drones.maxHealth(s, d))),
-                    "max", (long) drones.maxHealth(s, d), "ammo", drones.ammoShown(d), "capacity", drones.capacity(s, d),
+                    "max", (long) drones.maxHealth(s, d), "ammo", drones.ammo().ammoShown(d), "capacity", drones.capacity(s, d),
                     "state", lang().get(out ? "drone.state-out" : d.unlocked() ? "drone.state-ready" : "drone.state-locked"),
-                    "mode", lang().get("drone.attack-mode." + drones.mode(d).key()));
+                    "mode", lang().get("drone.attack-mode." + drones.orders().mode(d).key()));
         }
     }
 

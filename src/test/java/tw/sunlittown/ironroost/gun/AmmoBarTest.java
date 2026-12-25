@@ -200,12 +200,12 @@ class AmmoBarTest {
         assertEquals(5, r.memory().magazine());
 
         // player clicks inventory and moves pistol from slot 0 to slot 3, puts rifle in slot 0
-        r.w.guns().inventoryClicked(r.ann.player);
+        r.w.guns().keys().inventoryClicked(r.ann.player);
         assertEquals(5, r.w.port().data.get(pistol).magazine(), "inventory click wrote back 5 rounds");
         r.w.port().put(r.ann.player, 0, other);
         r.w.port().put(r.ann.player, 3, pistol);
         r.w.port().select(r.ann.player, 3);
-        r.w.guns().slotChanged(r.ann.player, 3);
+        r.w.guns().keys().slotChanged(r.ann.player, 3);
         r.ticks(25);
 
         assertEquals(5, r.w.inSlot(r.ann, 3).magazine(), "no duplicated rounds after moving mid-fire");

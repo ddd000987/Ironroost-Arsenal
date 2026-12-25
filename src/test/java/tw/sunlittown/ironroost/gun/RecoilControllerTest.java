@@ -102,7 +102,7 @@ class RecoilControllerTest {
         assertTrue(up > 3f, "upwards: " + up);
         s.w.port().put(s.ann.player, 1, null);
         s.w.port().select(s.ann.player, 1);
-        s.w.guns().slotChanged(s.ann.player, 1);
+        s.w.guns().keys().slotChanged(s.ann.player, 1);
         int before = turns.size();
         s.ticks(20);
         assertEquals(before, turns.size(), "the rest of the kick is forgotten with the gun");

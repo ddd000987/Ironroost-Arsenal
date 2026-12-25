@@ -270,10 +270,10 @@ class AmmoConservationSequenceTest {
                     return "turret withdraw all -> " + done;
                 }
                 case 5 -> {
-                    return "drone load -> " + w.drones().load(p.player, null).key();
+                    return "drone load -> " + w.drones().ammo().load(p.player, null).key();
                 }
                 case 6 -> {
-                    return "drone unload -> " + w.drones().unload(p.player, null).key();
+                    return "drone unload -> " + w.drones().ammo().unload(p.player, null).key();
                 }
                 case 7 -> {
                     String summon = w.drones().activeOf(p.player) == null ? w.drones().summon(p.player, "machine_gun").key() : "out";

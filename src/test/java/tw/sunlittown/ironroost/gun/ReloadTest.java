@@ -109,7 +109,7 @@ class ReloadTest {
         r.reloadKey();
         r.ticks(30);
         r.w.port().select(r.ann.player, 1);
-        r.w.guns().slotChanged(r.ann.player, 1);
+        r.w.guns().keys().slotChanged(r.ann.player, 1);
         r.ticks(100);
         assertEquals(40, r.carried("rifle-round"));
         assertEquals(0, r.item().magazine());
@@ -223,9 +223,9 @@ class ReloadTest {
         ReloadWorld r = new ReloadWorld(dir);
         r.hold("rifle");
         var item = r.w.port().itemAt(r.ann.player, 0);
-        assertTrue(r.w.guns().dropKey(r.ann.player, item), "with permission Q reloads (the drop is cancelled)");
+        assertTrue(r.w.guns().keys().dropKey(r.ann.player, item), "with permission Q reloads (the drop is cancelled)");
         r.ann.denied.add(GunsCore.PERM_USE);
-        assertFalse(r.w.guns().dropKey(r.ann.player, item), "without it Q drops the gun");
+        assertFalse(r.w.guns().keys().dropKey(r.ann.player, item), "without it Q drops the gun");
     }
 
     @Test

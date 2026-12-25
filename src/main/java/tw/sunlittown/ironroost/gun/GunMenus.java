@@ -143,7 +143,7 @@ public final class GunMenus {
         }
         Player viewer = s.viewer();
         GunRepair repair = core.repair();
-        GunsCore.Held held = core.inHand(viewer);
+        GunsCore.Held held = core.hands().inHand(viewer);
         String state;
         List<Component> extra = new ArrayList<>();
         Object[] ph;

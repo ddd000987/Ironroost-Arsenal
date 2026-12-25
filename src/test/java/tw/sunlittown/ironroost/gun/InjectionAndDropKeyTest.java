@@ -97,8 +97,8 @@ class InjectionAndDropKeyTest {
         ReloadWorld r = new ReloadWorld(dir, new String[] {"twin.yml", DualWieldTest.TWIN}, new String[] {"quiet.yml", QUIET});
         r.hold(main);
         r.w.port().put(r.ann.player, GunPort.OFF_HAND_SLOT, r.w.guns().newItem(r.w.type(off)));
-        r.w.guns().inHand(r.ann.player);
-        assertTrue(r.w.guns().dualWielding(r.ann.player));
+        r.w.guns().hands().inHand(r.ann.player);
+        assertTrue(r.w.guns().hands().dualWielding(r.ann.player));
         r.ammo("pistol-round", 64);
         return r;
     }
@@ -107,12 +107,12 @@ class InjectionAndDropKeyTest {
     void theDropKeyReloadsTheOffHandsGunWithoutThrowingAwayAMainGunThatDoesntUseIt() {
         ReloadWorld r = dual("quiet", "twin");
         for (int i = 0; i < 3; i++) {
-            r.w.guns().input(r.ann.player, GunTrigger.Key.LEFT_CLICK); // the off hand's gun fires
+            r.w.guns().keys().input(r.ann.player, GunTrigger.Key.LEFT_CLICK); // the off hand's gun fires
             r.tick();
         }
         assertEquals(7, r.holder().offHandIfAny().current().magazine());
         ItemStack mainItem = r.w.port().itemAt(r.ann.player, 0);
-        assertTrue(r.w.guns().dropKey(r.ann.player, mainItem), "the drop is cancelled: the main gun stays");
+        assertTrue(r.w.guns().keys().dropKey(r.ann.player, mainItem), "the drop is cancelled: the main gun stays");
         r.tick();
         assertNotNull(r.holder().offHandIfAny().job(), "the off hand's gun reloads with Q");
         assertNull(r.holder().job(), "the main gun has nothing on Q");
@@ -125,7 +125,7 @@ class InjectionAndDropKeyTest {
     void withNeitherGunOnTheDropKeyQStillDropsTheMainGun() {
         ReloadWorld r = dual("quiet", "quiet");
         ItemStack mainItem = r.w.port().itemAt(r.ann.player, 0);
-        assertFalse(r.w.guns().dropKey(r.ann.player, mainItem), "Q is the server's again: the gun is dropped");
+        assertFalse(r.w.guns().keys().dropKey(r.ann.player, mainItem), "Q is the server's again: the gun is dropped");
     }
 
     @Test
@@ -135,7 +135,7 @@ class InjectionAndDropKeyTest {
         r.tick();
         r.ann.sneaking = true;
         ItemStack mainItem = r.w.port().itemAt(r.ann.player, 0);
-        assertTrue(r.w.guns().dropKey(r.ann.player, mainItem));
+        assertTrue(r.w.guns().keys().dropKey(r.ann.player, mainItem));
         r.tick();
         assertNotNull(r.holder().job(), "sneak + Q is the main gun's reload");
     }
@@ -148,11 +148,11 @@ class InjectionAndDropKeyTest {
         Map<String, GunType> types = Map.of("stim", b.w.type("stim"), "flashbang", b.w.type("flashbang"),
                 "rifle", b.w.type("rifle"));
         List<String> all = new ArrayList<>();
-        GunsCore.warnUnknownEffects(types, k -> true, all);
+        GunFileChecks.warnUnknownEffects(types, k -> true, all);
         assertTrue(all.isEmpty(), "the bundled weapons' effects are all real: " + all);
 
         List<String> found = new ArrayList<>();
-        GunsCore.warnUnknownEffects(types, k -> !k.equals("minecraft:speed") && !k.equals("minecraft:blindness"),
+        GunFileChecks.warnUnknownEffects(types, k -> !k.equals("minecraft:speed") && !k.equals("minecraft:blindness"),
                 found);
         assertEquals(2, found.size(), found.toString());
         assertTrue(found.stream().anyMatch(s -> s.contains("injection.effects") && s.contains("minecraft:speed")), found.toString());

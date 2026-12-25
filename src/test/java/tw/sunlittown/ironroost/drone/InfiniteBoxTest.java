@@ -142,13 +142,13 @@ class InfiniteBoxTest {
         Mocks.TestPlayer p = w.join("Pilot");
         Drone d = w.unlock(p);
         putRounds(w, p, 0, "rifle-round", 3);
-        assertTrue(w.drones().load(p.player, "machine_gun").ok());
+        assertTrue(w.drones().ammo().load(p.player, "machine_gun").ok());
         putBox(w, p, 1);
-        w.drones().load(p.player, "machine_gun");
+        w.drones().ammo().load(p.player, "machine_gun");
         assertEquals(1, boxes(w, p), "put all in leaves the box alone");
-        assertEquals("box-loaded", w.drones().loadFrom(p.player, "machine_gun", 1, 1).key());
+        assertEquals("box-loaded", w.drones().ammo().loadFrom(p.player, "machine_gun", 1, 1).key());
         putBox(w, p, 1);
-        assertEquals("box-already", w.drones().loadFrom(p.player, "machine_gun", 1, 1).key());
+        assertEquals("box-already", w.drones().ammo().loadFrom(p.player, "machine_gun", 1, 1).key());
         assertEquals(1, boxes(w, p));
         w.platform.inventories.get(p.id).remove(1);
 
@@ -163,7 +163,7 @@ class InfiniteBoxTest {
         again.rejoin(p);
         Drone loaded = again.drones().player(p.id).drone("machine_gun");
         assertTrue(loaded.ammo().hasBox());
-        assertEquals("unloading", again.drones().unload(p.player, "machine_gun").key());
+        assertEquals("unloading", again.drones().ammo().unload(p.player, "machine_gun").key());
         again.ticks(100);
         assertEquals(1, again.platform.receivedTotals(p).get("ammo:infinite-box"));
         assertFalse(loaded.ammo().hasBox());
@@ -177,7 +177,7 @@ class InfiniteBoxTest {
         ActiveDrone a = w.summon(p);
         d.ammo().load(List.of(new AmmoAccount.Entry("rifle-round", 10, true),
                 new AmmoAccount.Entry(AmmoCatalog.BOX_ID, 1, true)));
-        w.drones().destroy(w.drones().player(p.id), a);
+        w.drones().hits().destroy(w.drones().player(p.id), a);
         Drone wreck = DroneRecords.fromRecord(w.drones().loose().all().iterator().next().record);
         assertTrue(wreck.ammo().hasBox());
         assertEquals(d.ammo().total(), wreck.ammo().total());

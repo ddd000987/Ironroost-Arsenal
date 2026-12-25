@@ -102,14 +102,14 @@ class DroneCommandsAndMenusTest {
         click(w, p, 18, false); // back
         assertEquals("drone", open(w, p).page());
         click(w, p, 34, false); // attack mode
-        assertEquals(AttackMode.GUARD, w.drones().mode(d));
+        assertEquals(AttackMode.GUARD, w.drones().orders().mode(d));
         click(w, p, 28, false); // attack players
-        assertEquals(PlayerTargets.FIRST, w.drones().playerTargets(d));
+        assertEquals(PlayerTargets.FIRST, w.drones().orders().playerTargets(d));
         assertEquals(0.5, w.platform.bars.get(open(w, p).at(28).icon()));
         click(w, p, 28, false);
-        assertEquals(PlayerTargets.ON, w.drones().playerTargets(d));
+        assertEquals(PlayerTargets.ON, w.drones().orders().playerTargets(d));
         click(w, p, 28, false);
-        assertEquals(PlayerTargets.OFF, w.drones().playerTargets(d));
+        assertEquals(PlayerTargets.OFF, w.drones().orders().playerTargets(d));
     }
 
     @Test

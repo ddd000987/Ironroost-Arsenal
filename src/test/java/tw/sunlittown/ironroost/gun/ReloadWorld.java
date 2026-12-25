@@ -123,13 +123,13 @@ final class ReloadWorld {
     }
 
     GunsCore.Input reloadKey() {
-        return w.guns().input(ann.player, GunTrigger.Key.DROP);
+        return w.guns().keys().input(ann.player, GunTrigger.Key.DROP);
     }
 
     GunsCore.Input switchKey() {
         ann.sneaking = true;
         try {
-            return w.guns().input(ann.player, GunTrigger.Key.SWAP_HANDS);
+            return w.guns().keys().input(ann.player, GunTrigger.Key.SWAP_HANDS);
         } finally {
             ann.sneaking = false;
         }
@@ -158,7 +158,7 @@ final class ReloadWorld {
         ItemStack i = w.port().itemAt(ann.player, 0);
         // rounds that were loaded (paid for), not the free magazine a new gun comes with
         w.port().data.put(i, w.port().data.get(i).withMagazine(rounds).withFreeRounds(0));
-        w.guns().inHand(ann.player);
+        w.guns().hands().inHand(ann.player);
     }
 
     void tick() {

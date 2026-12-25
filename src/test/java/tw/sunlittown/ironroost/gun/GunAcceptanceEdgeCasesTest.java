@@ -45,7 +45,7 @@ class GunAcceptanceEdgeCasesTest {
         ItemStack darts = w.hold(ann, "dart", 0);
         w.port().amounts.put(darts, 5);
         for (int i = 0; i < 3; i++) {
-            w.guns().input(ann.player, GunTrigger.Key.RIGHT_CLICK);
+            w.guns().keys().input(ann.player, GunTrigger.Key.RIGHT_CLICK);
             w.tick();
         }
         var f = w.guns().firing().flights();

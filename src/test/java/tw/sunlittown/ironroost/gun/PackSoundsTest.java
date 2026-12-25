@@ -90,7 +90,7 @@ class PackSoundsTest {
                 """}));
         GunType gun = w.type("empty-pack");
         w.platform.visuals.sounds.clear();
-        w.guns().sound(gun, "shoot", new Location(Mocks.WORLD, 1, 64, 1), gun.part(ShotEffects.class).shoot());
+        w.guns().sounds().sound(gun, "shoot", new Location(Mocks.WORLD, 1, 64, 1), gun.part(ShotEffects.class).shoot());
         assertEquals(List.of("minecraft:block.vault.open_shutter"), w.platform.visuals.sounds);
     }
     /** {@link PackWorld} with one extra gun file. */

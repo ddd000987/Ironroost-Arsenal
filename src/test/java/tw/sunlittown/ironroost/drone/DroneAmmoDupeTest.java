@@ -34,7 +34,7 @@ class DroneAmmoDupeTest {
         DroneSpend spend = DroneSpend.begin(w.drones(), s, a, w.drones().stats(s, d), p.player, 3);
         assertNotNull(spend);
         assertTrue(d.ammo().busy(), "the volley's rounds are set aside");
-        w.drones().destroy(s, a);
+        w.drones().hits().destroy(s, a);
         assertSame(d, s.drone("machine_gun"), "rounds are set aside: it can't go yet");
         spend.act();
         spend.finish();
@@ -64,7 +64,7 @@ class DroneAmmoDupeTest {
         Drone d = w.unlock(p);
         w.giveLight(p, 0, 2);
         w.core.storage().close();
-        assertEquals("storage-busy", w.drones().load(p.player, null).key());
+        assertEquals("storage-busy", w.drones().ammo().load(p.player, null).key());
         assertEquals(0, d.ammo().total(), "nothing taken: a refused write would have lost the items");
         assertEquals(2, w.platform.carried(p.player, "IRON_NUGGET", "light"));
     }

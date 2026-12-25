@@ -42,7 +42,7 @@ class GuardDroneTest {
         owner = w.join("Owner");
         drone = w.unlock(owner);
         w.give(drone, "rifle-round", 500);
-        assertEquals("attack-mode.set-guard", w.drones().setMode(owner.player, null, AttackMode.GUARD).key());
+        assertEquals("attack-mode.set-guard", w.drones().orders().setMode(owner.player, null, AttackMode.GUARD).key());
         w.summon(owner);
     }
 
@@ -92,7 +92,7 @@ class GuardDroneTest {
     @Test
     void strikesBackAtAMobArrowAndAPlayerWhateverTheSwitchesSay() {
         setUp();
-        w.drones().setTarget(owner.player, null, TargetCategory.MONSTERS, false);
+        w.drones().orders().setTarget(owner.player, null, TargetCategory.MONSTERS, false);
         Skeleton skeleton = Mocks.mob(Skeleton.class, EntityType.SKELETON, 6, 64, 0, 20);
         w.platform.entities.add(skeleton);
         Arrow arrow = mock(Arrow.class);
@@ -151,7 +151,7 @@ class GuardDroneTest {
     @Test
     void anAlertDroneKeepsItsTargetUntilSomeoneAttacksItsOwner() {
         setUp();
-        w.drones().setMode(owner.player, null, AttackMode.ALERT);
+        w.drones().orders().setMode(owner.player, null, AttackMode.ALERT);
         Zombie far = w.zombie(6, 64, 0);
         assertTrue(shots(far) > 0);
         Zombie near = w.zombie(0, 64, 3);
@@ -169,7 +169,7 @@ class GuardDroneTest {
         Zombie z = w.zombie(5, 64, 0);
         hit(z, owner.player);
         assertTrue(shots(z) > 0);
-        assertEquals("attack-mode.set-hold", w.drones().setMode(owner.player, null, AttackMode.HOLD).key());
+        assertEquals("attack-mode.set-hold", w.drones().orders().setMode(owner.player, null, AttackMode.HOLD).key());
         assertEquals(0, shots(z));
         assertTrue(w.drones().control().lock(owner.player, z).ok());
         assertTrue(shots(z) > 0);
@@ -178,7 +178,7 @@ class GuardDroneTest {
     @Test
     void calmMobsAreSparedUntilTheyAreAfterSomeone() {
         setUp();
-        w.drones().setMode(owner.player, null, AttackMode.ALERT);
+        w.drones().orders().setMode(owner.player, null, AttackMode.ALERT);
         Zombie piglin = Mocks.mob(Zombie.class, EntityType.ZOMBIFIED_PIGLIN, 5, 64, 0, 20);
         w.platform.entities.add(piglin);
         assertEquals(0, shots(piglin));
@@ -230,7 +230,7 @@ class GuardDroneTest {
         setUp();
         Mocks.TestPlayer bad = other("Bad", 5);
         DroneBodies.Tag tag = w.platform.bodies.spawned.getLast().tag;
-        assertTrue(w.drones().bodyHit(tag, bad.player, 1));
+        assertTrue(w.drones().hits().bodyHit(tag, bad.player, 1));
         assertTrue(shots(bad.player) > 0);
     }
 
@@ -240,7 +240,7 @@ class GuardDroneTest {
         Mocks.TestPlayer friend = other("Friend", 5);
         Mocks.TestPlayer mate = other("Mate", 6);
         Mocks.TestPlayer stranger = other("Stranger", 7);
-        w.drones().trust(owner.player, "Friend");
+        w.drones().orders().trust(owner.player, "Friend");
         w.platform.townyInstalled = true;
         w.platform.towns.townOf.put(owner.id, "home");
         w.platform.towns.townOf.put(mate.id, "home");
@@ -287,16 +287,16 @@ class GuardDroneTest {
         var cmd = new DroneCommand(w.drones());
         var bukkit = mock(org.bukkit.command.Command.class);
         cmd.onCommand(owner.player, bukkit, "drone", new String[] {"mode", "alert"});
-        assertEquals(AttackMode.ALERT, w.drones().mode(drone));
+        assertEquals(AttackMode.ALERT, w.drones().orders().mode(drone));
         cmd.onCommand(owner.player, bukkit, "drone", new String[] {"mode", "machine_gun", "guard"});
-        assertEquals(AttackMode.GUARD, w.drones().mode(drone));
+        assertEquals(AttackMode.GUARD, w.drones().orders().mode(drone));
         assertEquals(List.of("guard"), cmd.onTabComplete(owner.player, bukkit, "drone", new String[] {"mode", "machine_gun", "g"}));
         assertEquals(AttackMode.HOLD, AttackMode.GUARD.next(false));
         assertEquals(AttackMode.ALERT, AttackMode.GUARD.next(true));
         w.leave(owner);
         w.rejoin(owner);
-        assertEquals(AttackMode.GUARD, w.drones().mode(w.drones().player(owner.id).drone("machine_gun")));
+        assertEquals(AttackMode.GUARD, w.drones().orders().mode(w.drones().player(owner.id).drone("machine_gun")));
         w.unlock(owner, "healing");
-        assertEquals("attack-mode.no-attack", w.drones().setMode(owner.player, "healing", AttackMode.GUARD).key());
+        assertEquals("attack-mode.no-attack", w.drones().orders().setMode(owner.player, "healing", AttackMode.GUARD).key());
     }
 }

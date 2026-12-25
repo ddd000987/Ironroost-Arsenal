@@ -195,7 +195,7 @@ public final class GunRepair {
         if (!core.wearEnabled()) {
             return Answer.no("wear-disabled");
         }
-        GunsCore.Held held = core.inHand(p);
+        GunsCore.Held held = core.hands().inHand(p);
         if (held == null) {
             return Answer.no("no-gun");
         }

@@ -82,12 +82,12 @@ class FirstPlayableTest {
         r.ticks(80);
         assertEquals(30, r.memory().magazine(), "the drop key reloads");
         r.tick();
-        r.w.guns().input(r.ann.player, GunTrigger.Key.LEFT_CLICK);
+        r.w.guns().keys().input(r.ann.player, GunTrigger.Key.LEFT_CLICK);
         assertEquals(1.5, r.w.port().zoomOf(r.ann.player), "left click scopes");
         r.hold("sniper");
         for (double level : new double[] {1.5, 4, 10}) {
             r.tick();
-            r.w.guns().input(r.ann.player, GunTrigger.Key.LEFT_CLICK);
+            r.w.guns().keys().input(r.ann.player, GunTrigger.Key.LEFT_CLICK);
             assertEquals(level, r.w.port().zoomOf(r.ann.player), "the sniper zooms in steps");
         }
     }
@@ -117,10 +117,10 @@ class FirstPlayableTest {
         s.ann.sneaking = true;
         assertTrue(spread.spreadFor(h.situations(s.ann.player, h.current())) < still, "sneaking narrows it");
         s.ann.sneaking = false;
-        s.w.guns().input(s.ann.player, GunTrigger.Key.LEFT_CLICK);
+        s.w.guns().keys().input(s.ann.player, GunTrigger.Key.LEFT_CLICK);
         assertTrue(spread.spreadFor(h.situations(s.ann.player, h.current())) < still, "so does the scope");
         s.tick();
-        s.w.guns().input(s.ann.player, GunTrigger.Key.LEFT_CLICK);
+        s.w.guns().keys().input(s.ann.player, GunTrigger.Key.LEFT_CLICK);
         s.w.port().motion.put(s.ann.id, new Motion(0, 66, 0, false, true));
         s.tick();
         assertTrue(spread.spreadFor(h.situations(s.ann.player, h.current())) > still, "jumping widens it");
@@ -192,12 +192,12 @@ class FirstPlayableTest {
             s.ticks(8);
         }
         s.w.port().select(s.ann.player, 1);
-        s.w.guns().slotChanged(s.ann.player, 1);
+        s.w.guns().keys().slotChanged(s.ann.player, 1);
         assertEquals(4, s.w.inSlot(s.ann, 0).magazine(), "written when switching slots");
         s.w.guns().playerLeft(s.ann.player);
         s.w.guns().playerJoined(s.ann.player);
         s.w.port().select(s.ann.player, 0);
-        s.w.guns().slotChanged(s.ann.player, 0);
+        s.w.guns().keys().slotChanged(s.ann.player, 0);
         assertEquals(4, s.holder().current().magazine(), "after joining again");
         s.pull();
         s.ticks(30);
@@ -205,8 +205,8 @@ class FirstPlayableTest {
         IronroostCore again = new IronroostCore(s.w.platform, new SplittableRandom(2));
         again.start();
         again.guns().playerJoined(s.ann.player);
-        again.guns().slotChanged(s.ann.player, 0);
-        assertEquals(3, again.guns().inHand(s.ann.player).stack().magazine(), "after a restart");
+        again.guns().keys().slotChanged(s.ann.player, 0);
+        assertEquals(3, again.guns().hands().inHand(s.ann.player).stack().magazine(), "after a restart");
     }
 
     @Test
@@ -237,7 +237,7 @@ class FirstPlayableTest {
         s.w.core.turrets().reload();
         s.hold("sniper");
         s.ann.sneaking = true; // with the scope: the sniper's tightest spread
-        s.w.guns().input(s.ann.player, GunTrigger.Key.LEFT_CLICK);
+        s.w.guns().keys().input(s.ann.player, GunTrigger.Key.LEFT_CLICK);
         s.ticks(17);
         s.pull();
         GunFiring.HitReport atBob = s.w.guns().firing().recentHits().getLast();
@@ -247,7 +247,7 @@ class FirstPlayableTest {
         s.w.port().entities.remove(bob.player);
         LivingEntity zombie = s.zombie(0, 64.5, 10);
         s.ticks(40);
-        s.w.guns().input(s.ann.player, GunTrigger.Key.LEFT_CLICK);
+        s.w.guns().keys().input(s.ann.player, GunTrigger.Key.LEFT_CLICK);
         s.ticks(17);
         s.pull();
         assertTrue(s.hits().stream().anyMatch(h -> h.target() == zombie), "the zombie in the same spot is hit");

@@ -57,17 +57,17 @@ class SpecialWeaponsTest {
         b.hold("knife", 1);
         GunStack before = b.w.inSlot(b.ann, 0);
         assertFalse(b.pull().handled(), "right click: a knife does nothing with it");
-        assertTrue(b.guns().input(b.ann.player, GunTrigger.Key.LEFT_CLICK).handled(), "the attack key stabs");
+        assertTrue(b.guns().keys().input(b.ann.player, GunTrigger.Key.LEFT_CLICK).handled(), "the attack key stabs");
         List<GunFiring.HitReport> h = hits(b, near.e);
         assertEquals(1, h.size());
         assertNull(h.getFirst().refusal());
         assertTrue(h.getFirst().damage() > 0);
         assertEquals(before.magazine(), b.guns().holder(b.ann.player).current().magazine(), "no round is used");
         assertEquals(1, b.w.platform.events(GunShootEvent.class).size(), "the same use path as a gun");
-        b.guns().input(b.ann.player, GunTrigger.Key.LEFT_CLICK);
+        b.guns().keys().input(b.ann.player, GunTrigger.Key.LEFT_CLICK);
         assertEquals(1, hits(b, near.e).size(), "delay-between-shots: 10 ticks between stabs");
         b.ticks(10);
-        b.guns().input(b.ann.player, GunTrigger.Key.LEFT_CLICK);
+        b.guns().keys().input(b.ann.player, GunTrigger.Key.LEFT_CLICK);
         assertEquals(2, hits(b, near.e).size());
     }
 
@@ -76,7 +76,7 @@ class SpecialWeaponsTest {
         BlastWorld b = world();
         Mob far = new Mob(b, 0, 64, 4, 180);
         b.hold("knife", 1);
-        b.guns().input(b.ann.player, GunTrigger.Key.LEFT_CLICK);
+        b.guns().keys().input(b.ann.player, GunTrigger.Key.LEFT_CLICK);
         assertTrue(hits(b, far.e).isEmpty(), "melee.range: 3");
         assertEquals(1, b.w.platform.events(GunShootEvent.class).size(), "a swing at the air is still a use");
     }
@@ -86,11 +86,11 @@ class SpecialWeaponsTest {
         BlastWorld b = world();
         Mob facing = new Mob(b, 0, 64, 2, 180); // faces Ann
         b.hold("knife", 1);
-        b.guns().input(b.ann.player, GunTrigger.Key.LEFT_CLICK);
+        b.guns().keys().input(b.ann.player, GunTrigger.Key.LEFT_CLICK);
         double front = hits(b, facing.e).getLast().damage();
         facing.at.setYaw(0); // turned away from her, the way she looks
         b.ticks(10);
-        b.guns().input(b.ann.player, GunTrigger.Key.LEFT_CLICK);
+        b.guns().keys().input(b.ann.player, GunTrigger.Key.LEFT_CLICK);
         double back = hits(b, facing.e).getLast().damage();
         assertEquals(2 * front, back, 1e-9, "melee.backstab-multiplier: 2");
     }

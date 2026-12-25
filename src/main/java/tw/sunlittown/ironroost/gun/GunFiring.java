@@ -409,7 +409,7 @@ public final class GunFiring {
             return true;
         }
         ShotEffects fx = effects(type);
-        core.sound(type, "shoot", eye, fx.shoot());
+        core.sounds().sound(type, "shoot", eye, fx.shoot());
         boolean gun = !melee.enabled() && !injection.enabled() && !thrown.consumeItem();
         List<Muzzle.View> views = gun ? views(p, h, type, eye, fx, fireSpec.projectile()) : List.of();
         for (Muzzle.View v : views) {
@@ -583,7 +583,7 @@ public final class GunFiring {
             return;
         }
         h.setLastShotTick(now);
-        core.sound(type, "empty", p.getLocation(), effects(type).empty());
+        core.sounds().sound(type, "empty", p.getLocation(), effects(type).empty());
         p.sendActionBar(core.lang().get("gun.broken", "gun", core.name(type)));
     }
 
@@ -594,7 +594,7 @@ public final class GunFiring {
         }
         h.setLastShotTick(now);
         Location at = p.getLocation();
-        core.sound(type, "empty", at, effects(type).empty());
+        core.sounds().sound(type, "empty", at, effects(type).empty());
         p.sendActionBar(core.lang().get("gun.empty", "gun", core.name(type)));
     }
 

@@ -252,7 +252,7 @@ public final class DroneListener implements Listener {
             }
             // (what drones and turrets do to others never counts here)
             if (DroneDamage.current() == null && tw.sunlittown.turrets.combat.TurretDamage.current() == null) {
-                drones.struck(tag, GuardDuty.attacker(e), e.getDamage());
+                drones.hits().struck(tag, GuardDuty.attacker(e), e.getDamage());
             }
         }
     }
@@ -284,7 +284,7 @@ public final class DroneListener implements Listener {
         } else if (mob && !drones.grudges().griefing(e.getEntity().getWorld())) { // the game wouldn't let it do anything
             e.setCancelled(true);
             e.getEntity().remove();
-            drones.struck(tag, (LivingEntity) shooter, MobGrudges.shot(e.getEntity()));
+            drones.hits().struck(tag, (LivingEntity) shooter, MobGrudges.shot(e.getEntity()));
         }
     }
 

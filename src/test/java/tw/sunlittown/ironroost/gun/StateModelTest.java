@@ -80,7 +80,7 @@ class StateModelTest {
         r.tick();
         assertEquals(PLAIN, strings(r, 0), "the state string is taken off again");
 
-        r.w.guns().input(r.ann.player, GunTrigger.Key.LEFT_CLICK); // the pistol's scope
+        r.w.guns().keys().input(r.ann.player, GunTrigger.Key.LEFT_CLICK); // the pistol's scope
         r.tick();
         assertEquals(state("aim"), strings(r, 0));
 
@@ -118,7 +118,7 @@ class StateModelTest {
         r.pull();
         r.tick();
         assertEquals(PLAIN, strings(r, 0), "the muzzle points where the player shoots");
-        r.ticks(GunsCore.SPRINT_POSE_AFTER_SHOT);
+        r.ticks(GunStates.SPRINT_POSE_AFTER_SHOT);
         assertEquals(state("sprint"), strings(r, 0));
     }
 
@@ -146,16 +146,16 @@ class StateModelTest {
         r.tick();
         assertEquals(state("sprint"), strings(r, 0));
         r.w.port().select(r.ann.player, 1);
-        r.w.guns().slotChanged(r.ann.player, 1);
+        r.w.guns().keys().slotChanged(r.ann.player, 1);
         assertEquals(PLAIN, strings(r, 0), "switching slots takes it off");
 
         r.w.port().select(r.ann.player, 0);
-        r.w.guns().slotChanged(r.ann.player, 0);
+        r.w.guns().keys().slotChanged(r.ann.player, 0);
         r.tick();
         assertEquals(state("sprint"), strings(r, 0));
         ItemStack item = r.w.port().itemAt(r.ann.player, 0);
         r.w.port().put(r.ann.player, 0, null);
-        r.w.guns().released(r.ann.player, item, r.w.port().data.get(item)); // dropped
+        r.w.guns().hands().released(r.ann.player, item, r.w.port().data.get(item)); // dropped
         assertEquals(PLAIN, r.w.port().stringsOf(item), "a dropped gun shows its plain model");
     }
 
@@ -166,7 +166,7 @@ class StateModelTest {
         r.w.port().modelStrings(old, state("reload")); // as a crash or another server left it
         r.w.port().put(r.ann.player, 0, old);
         r.w.port().select(r.ann.player, 0);
-        r.w.guns().slotChanged(r.ann.player, 0);
+        r.w.guns().keys().slotChanged(r.ann.player, 0);
         r.tick();
         assertEquals(PLAIN, strings(r, 0));
     }
@@ -209,8 +209,8 @@ class StateModelTest {
 
         r.hold("pistol");
         r.w.port().put(r.ann.player, GunPort.OFF_HAND_SLOT, r.w.guns().newItem(r.w.type("revolver")));
-        r.w.guns().inHand(r.ann.player);
-        assertTrue(r.w.guns().dualWielding(r.ann.player));
+        r.w.guns().hands().inHand(r.ann.player);
+        assertTrue(r.w.guns().hands().dualWielding(r.ann.player));
         r.tick();
         assertEquals(state("sprint"), strings(r, 0));
         assertEquals(List.of("ironroost:revolver", "sprint"), strings(r, GunPort.OFF_HAND_SLOT), "the off hand's gun too");

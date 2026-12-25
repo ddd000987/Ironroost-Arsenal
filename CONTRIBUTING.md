@@ -96,8 +96,9 @@ Source: `src/main/java/`.
 - `tw/sunlittown/ironroost/gun/`: hand-held guns (1.1, rewritten from WeaponMechanics, see NOTICE and the gun plan's
   phases G01 to G08). A gun is an item, not a unit. `GunsCore` owns the gun types (`GunRegistry`, read from `guns/*.yml`
   by `GunTypeLoader` together with every other file through `TurretsCore.extraFiles`, so a broken gun file refuses the
-  reload like any other), each player's `GunHolder`, the key routing (`GunKeys`: one key per action, a sneaking key wins
-  while sneaking, a key no action uses stays free for the drone hotkey) and the write-back points. Each action is a
+  reload like any other) and each player's `GunHolder`; `GunHands` takes guns in hand and writes them back to their items,
+  `GunStates` shows a gun's state model and ammo bar, `GunSounds` plays sounds, and `GunInput` routes the keys (`GunKeys`: one key per action, a sneaking key wins
+  while sneaking, a key no action uses stays free for the drone hotkey). Each action is a
   `GunActionHandler` set in `GunsCore#registerHandlers`; sections of the gun files added by later phases are `GunPart`s
   (`GunsCore#registerParts`). Gun items keep their `GunStack` in persistent data (`GunItemData`); `GunIdentities` gives a
   copied gun a new id so two guns never share a magazine. Everything from the server goes through `GunPort`
@@ -117,7 +118,7 @@ Source: `src/main/java/`.
   - State on the item: the magazine is kept in `GunHolder` while firing and written onto the item
     (`write-back-idle-ticks`, slot change, inventory, drop, death, quit). The quit listener runs at `LOWEST` and
     `plugin.yml` has `loadbefore: [HuskSync]`, so the rounds are written before an inventory sync plugin saves.
-  - Dual wielding (`GunsCore#dropKey`, `DualWieldSpec`) and state models (`GunsCore` picks reload > aim > empty >
+  - Dual wielding (`GunInput#dropKey`, `DualWieldSpec`) and state models (`GunStates` picks reload > aim > empty >
     sprint; `ModelMode`) were added in G07b. `AimPose` (`guns.aim-pose`) shows clients an unseen loaded crossbow in the
     off hand, which makes the game hold both arms out; it is never a real item. The guns' base items are
     spears, which the game holds with the arm half raised; `SpearHold` takes their attacks off. `AmmoBar` maps magazine rounds onto the item's durability bar
@@ -168,7 +169,9 @@ Source: `src/main/java/`.
   `Hitscan.Shot` (targets, accuracy, random, damage roll, effects, `fired()` to pay, `strike()` to deal damage, `miss()`);
   the random numbers are drawn in the same order for both, so the same seed gives the same volley.
 - `tw/sunlittown/ironroost/drone/` (M07): drones. `DronesCore` wires them (types from the shared `UnitCatalog`,
-  sessions, upkeep, summon/retract, ammo exchange, admin unlock); `DroneTicker` runs every tick
+  summon/retract, admin unlock); `DroneSessions` reads and saves each player's drones as they come and go, `DroneUpkeep`
+  heals and warns once a second, `DroneAmmo` loads and unloads, `DroneOrders` holds the owner's choices (friends, targets,
+  modes), `DroneHits` counts hits and breaks drones, `DroneLooks` picks the model; `DroneTicker` runs every tick
   on the shared `GameClock`: owner checks, flight (`Flight`: a spot beside the owner, half a range from a chosen target or a place it was sent to, with a path check
   before each step), and firing through the shared `TargetPolicy`/`TargetFinder` with `AmmoLedger`
   reserve/commit, like `TurretTicker`. Drones keep their own `RuntimeTable` (the turret upkeep forgets every id that
@@ -246,13 +249,15 @@ Source: `src/main/java/`.
   Everything below describes this package.
 
 - `TurretsCore`: wires everything together; startup, `/ars reload` and saving on shutdown all go through it.
+- `DataFiles` writes the bundled files, adds new settings to the owner's and reads them; `FilesReader` reads and checks all
+  of them for a start or reload.
 - `platform/`: everything that talks to the server sits behind the `Platform` interface (`BukkitPlatform`
   is the real server). Tests use a fake platform (`testkit/FakePlatform`), so most logic can be tested
   without a server.
 - Turret types: `turrets/*.yml` (each naming a weapon from `weapons/*.yml`) → `TypeLoader` → `TurretType`.
   Stats per level are `LevelStats` (the same numbers as the shared `StatValues`); unknown numeric fields go
   into `LevelStats.extra()` for new features to read. `TurretType.section()` is the weapon's file with the
-  type's file laid over it. `TurretsCore.reload()` reads and checks everything first (`readFiles`) and only
+  type's file laid over it. `TurretsCore.reload()` reads and checks everything first (`FilesReader`) and only
   then puts it in use in one step (`apply`).
 - Targeting: `combat/FilterChain` is an ordered list of rules (`TargetFilter`). Cheap ones run first, and
   `expensive()` ones (line of sight) run last, only on the sorted candidates. Add rules with

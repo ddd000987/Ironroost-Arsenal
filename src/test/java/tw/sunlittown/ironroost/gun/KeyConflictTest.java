@@ -110,7 +110,7 @@ class KeyConflictTest {
     void aGunThatUsesTheKeyHasIt() {
         GunWorld w = new GunWorld(dir);
         List<GunUse> ammoSwitches = new ArrayList<>();
-        w.guns().handle(GunAction.SWITCH_AMMO, ammoSwitches::add);
+        w.guns().keys().handle(GunAction.SWITCH_AMMO, ammoSwitches::add);
         Mocks.TestPlayer p = pilot(w);
         w.hold(p, "rifle", 0);
 
@@ -158,7 +158,7 @@ class KeyConflictTest {
         assertNull(w.core.drones().activeOf(p.player));
         // the gun is put away: an empty slot is selected
         w.port().select(p.player, 4);
-        w.guns().slotChanged(p.player, 4);
+        w.guns().keys().slotChanged(p.player, 4);
         w.tick();
         PlayerSwapHandItemsEvent e = pressF(w, p);
         assertTrue(e.isCancelled());

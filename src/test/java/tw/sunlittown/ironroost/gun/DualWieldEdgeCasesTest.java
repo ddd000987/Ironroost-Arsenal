@@ -58,15 +58,15 @@ class DualWieldEdgeCasesTest {
         assertEquals(List.of("ironroost:pistol", "sprint"), strings(r, 5), "the reload only reaches the hands");
 
         r.w.port().select(r.ann.player, 5);
-        r.w.guns().slotChanged(r.ann.player, 5);
+        r.w.guns().keys().slotChanged(r.ann.player, 5);
         r.tick();
         assertEquals(List.of("ironroost:pistol"), strings(r, 5), "taken in hand, it shows its plain model again");
 
         int changes = r.w.port().modelChanges.size();
         r.w.port().select(r.ann.player, 1);
-        r.w.guns().slotChanged(r.ann.player, 1);
+        r.w.guns().keys().slotChanged(r.ann.player, 1);
         r.w.port().select(r.ann.player, 5);
-        r.w.guns().slotChanged(r.ann.player, 5);
+        r.w.guns().keys().slotChanged(r.ann.player, 5);
         r.ticks(3);
         assertEquals(changes, r.w.port().modelChanges.size(), "a gun without a state is never rewritten while it's off");
     }
@@ -81,15 +81,15 @@ class DualWieldEdgeCasesTest {
         r.ann.denied.add("ironroost.arsenal.gun.type.revolver");
         r.hold("pistol");
         r.w.port().put(r.ann.player, GunPort.OFF_HAND_SLOT, r.w.guns().newItem(r.w.type("revolver")));
-        r.w.guns().inHand(r.ann.player);
+        r.w.guns().hands().inHand(r.ann.player);
         int rounds = r.w.inSlot(r.ann, GunPort.OFF_HAND_SLOT).magazine();
-        assertFalse(r.w.guns().dualWielding(r.ann.player));
-        assertTrue(r.w.guns().input(r.ann.player, GunTrigger.Key.LEFT_CLICK).handled());
+        assertFalse(r.w.guns().hands().dualWielding(r.ann.player));
+        assertTrue(r.w.guns().keys().input(r.ann.player, GunTrigger.Key.LEFT_CLICK).handled());
         assertTrue(r.holder().zooming(), "the left click works the main hand's pistol: its scope");
         assertEquals(rounds, r.w.inSlot(r.ann, GunPort.OFF_HAND_SLOT).magazine(), "the revolver never fired");
 
         r.ann.denied.clear();
-        r.w.guns().inHand(r.ann.player);
-        assertTrue(r.w.guns().dualWielding(r.ann.player), "with the permission back, the two guns are dual wielded");
+        r.w.guns().hands().inHand(r.ann.player);
+        assertTrue(r.w.guns().hands().dualWielding(r.ann.player), "with the permission back, the two guns are dual wielded");
     }
 }

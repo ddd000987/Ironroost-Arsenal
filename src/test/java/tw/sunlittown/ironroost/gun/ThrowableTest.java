@@ -56,7 +56,7 @@ class ThrowableTest {
         b.ticks(20);
         b.pull();
         assertEquals(1, b.w.port().amountAt(b.ann.player, 0));
-        assertFalse(b.guns().creativeItem(b.ann.player, item), "a creative copy keeps the shared id");
+        assertFalse(b.guns().hands().creativeItem(b.ann.player, item), "a creative copy keeps the shared id");
     }
 
     @Test

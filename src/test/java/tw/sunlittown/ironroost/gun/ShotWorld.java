@@ -52,7 +52,7 @@ final class ShotWorld {
     }
 
     GunsCore.Input pull() {
-        return w.guns().input(ann.player, GunTrigger.Key.RIGHT_CLICK);
+        return w.guns().keys().input(ann.player, GunTrigger.Key.RIGHT_CLICK);
     }
 
     GunHolder holder() {

@@ -330,7 +330,7 @@ public final class DroneTicker implements Runnable {
                        DroneWeapon weapon) {
         LockState lock = rt.lock();
         boolean byHand = a.chosen() != null;
-        if (!byHand && core.mode(a.drone()) == AttackMode.HOLD && weapon.aiming() == DroneWeapon.Aiming.ENEMIES) {
+        if (!byHand && core.orders().mode(a.drone()) == AttackMode.HOLD && weapon.aiming() == DroneWeapon.Aiming.ENEMIES) {
             if (!lock.isEmpty()) {
                 lock.lock(List.of(), now);
             }

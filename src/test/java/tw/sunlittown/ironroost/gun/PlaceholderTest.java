@@ -89,7 +89,7 @@ class PlaceholderTest {
         assertEquals("3", v.value(ann.id, "gun_durability"));
         assertEquals("3", v.value(ann.id, "gun_durability_max"));
         assertEquals("100", v.value(ann.id, "gun_durability_percent"));
-        w.guns().input(ann.player, GunTrigger.Key.RIGHT_CLICK);
+        w.guns().keys().input(ann.player, GunTrigger.Key.RIGHT_CLICK);
         assertEquals("2", v.value(ann.id, "gun_durability"));
         assertEquals("67", v.value(ann.id, "gun_durability_percent"));
     }

@@ -78,7 +78,7 @@ class WriteBackTest {
         assertTrue(r.holder().unwritten(r.w.port().data.get(pistol).gunId()), "memory still owes the pistol its 3 shots");
         r.w.port().put(r.ann.player, 3, pistol); // put down in the hotbar and selected
         r.w.port().select(r.ann.player, 3);
-        r.w.guns().slotChanged(r.ann.player, 3);
+        r.w.guns().keys().slotChanged(r.ann.player, 3);
         assertEquals(4, r.w.inSlot(r.ann, 3).magazine(), "the item got memory's count");
         assertEquals(4, r.holder().current().magazine(), "and memory didn't take the old count back");
         r.ticks(30);
@@ -112,12 +112,12 @@ class WriteBackTest {
                 case 3 -> { r.tick(); r.switchKey(); step = "switch ammo"; }
                 case 4 -> {
                     r.w.port().select(r.ann.player, 1);
-                    r.w.guns().slotChanged(r.ann.player, 1);
+                    r.w.guns().keys().slotChanged(r.ann.player, 1);
                     r.w.port().select(r.ann.player, 0);
-                    r.w.guns().slotChanged(r.ann.player, 0);
+                    r.w.guns().keys().slotChanged(r.ann.player, 0);
                     step = "slot away and back";
                 }
-                case 5 -> { r.w.guns().inventoryClicked(r.ann.player); step = "inventory click"; }
+                case 5 -> { r.w.guns().keys().inventoryClicked(r.ann.player); step = "inventory click"; }
                 default -> { r.ticks(25); step = "idle"; }
             }
             r.tick();

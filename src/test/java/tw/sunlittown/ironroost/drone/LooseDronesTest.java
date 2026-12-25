@@ -61,7 +61,7 @@ class LooseDronesTest {
     private LooseDrones.Lying wreck() {
         Drone d = w.unlock(pilot);
         d.ammo().load(List.of(new AmmoAccount.Entry("light", 50, true)));
-        w.drones().destroy(bay(pilot), w.summon(pilot));
+        w.drones().hits().destroy(bay(pilot), w.summon(pilot));
         w.ticks(40);
         return loose().all().iterator().next();
     }
@@ -265,7 +265,7 @@ class LooseDronesTest {
         Drone d = w.unlock(pilot);
         ActiveDrone a = w.summon(pilot);
         assertEquals("loose.put-away-first", w.drones().takeOut(pilot.player, "machine_gun").key());
-        assertTrue(w.drones().bodyHit(new DroneBodies.Tag(d.id(), a.generation(), pilot.id), other.player, 3));
+        assertTrue(w.drones().hits().bodyHit(new DroneBodies.Tag(d.id(), a.generation(), pilot.id), other.player, 3));
         w.drones().deactivate(pilot.player);
         assertEquals("loose.just-hit", w.drones().takeOut(pilot.player, "machine_gun").key());
         w.platform.now += 11_000;
@@ -342,12 +342,12 @@ class LooseDronesTest {
         ActiveDrone a = w.summon(pilot);
         DroneBodies.Tag tag = new DroneBodies.Tag(d.id(), a.generation(), pilot.id);
         Zombie z = w.zombie(1, 64, 0);
-        assertTrue(w.drones().struck(tag, z, 4.5));
+        assertTrue(w.drones().hits().struck(tag, z, 4.5));
         assertEquals(4.5, d.damageTaken());
-        assertFalse(w.drones().struck(tag, z, 4.5), "once every half second");
+        assertFalse(w.drones().hits().struck(tag, z, 4.5), "once every half second");
         w.ticks(10);
         w.edit("config.yml", "  mobs: neutral", "  mobs: ignore");
-        assertFalse(w.drones().struck(tag, z, 4.5));
+        assertFalse(w.drones().hits().struck(tag, z, 4.5));
     }
 
     @Test

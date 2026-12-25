@@ -209,7 +209,7 @@ public final class MobGrudges implements Listener {
         }
         h.struck = now;
         h.mob.swingMainHand();
-        core.struck(core.platform().droneBodies().tagOf(body), h.mob, power.getValue());
+        core.hits().struck(core.platform().droneBodies().tagOf(body), h.mob, power.getValue());
     }
 
     /** What a mob's projectile does to a drone. */
@@ -234,7 +234,7 @@ public final class MobGrudges implements Listener {
             }
             double near = 1 - a.body().location().distance(at) / wide;
             if (near > 0 && core.platform().droneBodies().clearPath(at.clone().add(0, 0.5, 0), a.body().eye())) {
-                core.struck(new DroneBodies.Tag(a.drone().id(), a.generation(), a.drone().owner()), by,
+                core.hits().struck(new DroneBodies.Tag(a.drone().id(), a.generation(), a.drone().owner()), by,
                         Math.floor((near * near + near) / 2 * 7 * wide + 1));
             }
         }

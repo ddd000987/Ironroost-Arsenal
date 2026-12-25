@@ -192,7 +192,7 @@ class GunItemsTest {
         // a copy with the same data in slot 1 (a creative middle-click, a duplication bug)
         w.port().put(ann.player, 1, w.port().item(first));
         w.port().select(ann.player, 1);
-        w.guns().slotChanged(ann.player, 1);
+        w.guns().keys().slotChanged(ann.player, 1);
         GunStack copy = w.inSlot(ann, 1);
         assertNotEquals(first.gunId(), copy.gunId(), "the copy got a new id");
         assertEquals(first.gunId(), w.port().data.get(original).gunId(), "the original keeps its id");
@@ -202,7 +202,7 @@ class GunItemsTest {
         w.port().put(ann.player, 5, original);
         w.port().put(ann.player, 0, null);
         w.port().select(ann.player, 5);
-        w.guns().slotChanged(ann.player, 5);
+        w.guns().keys().slotChanged(ann.player, 5);
         assertEquals(first.gunId(), w.inSlot(ann, 5).gunId());
     }
 
@@ -214,7 +214,7 @@ class GunItemsTest {
         w.hold(ann, "rifle", 0);
         GunStack anns = w.inSlot(ann, 0);
         w.port().put(bob.player, 0, w.port().item(anns));
-        w.guns().slotChanged(bob.player, 0);
+        w.guns().keys().slotChanged(bob.player, 0);
         assertNotEquals(anns.gunId(), w.inSlot(bob, 0).gunId());
         assertEquals(anns.gunId(), w.inSlot(ann, 0).gunId());
     }
@@ -226,10 +226,10 @@ class GunItemsTest {
         ItemStack held = w.hold(ann, "rifle", 0);
         GunStack s = w.inSlot(ann, 0);
         ItemStack cursor = w.port().item(s);
-        assertTrue(w.guns().creativeItem(ann.player, cursor));
+        assertTrue(w.guns().hands().creativeItem(ann.player, cursor));
         assertNotEquals(s.gunId(), w.port().data.get(cursor).gunId());
         assertEquals(s.gunId(), w.port().data.get(held).gunId());
-        assertFalse(w.guns().creativeItem(ann.player, w.port().plainItem("dirt")));
+        assertFalse(w.guns().hands().creativeItem(ann.player, w.port().plainItem("dirt")));
     }
 
     // ------------------------------------------------------------------ no ingredient

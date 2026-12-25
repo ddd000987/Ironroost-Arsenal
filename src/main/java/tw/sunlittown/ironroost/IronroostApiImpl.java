@@ -139,7 +139,7 @@ public final class IronroostApiImpl implements IronroostApi {
         if (player == null || !guns.settings().enabled()) {
             return Optional.empty();
         }
-        var held = guns.inHand(player);
+        var held = guns.hands().inHand(player);
         return held == null ? Optional.empty()
                 : Optional.of(guns.view(held.type(), held.stack(), held.holder().reloading()));
     }

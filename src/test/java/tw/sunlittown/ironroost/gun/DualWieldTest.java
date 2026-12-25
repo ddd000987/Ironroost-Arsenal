@@ -48,12 +48,12 @@ class DualWieldTest {
         r.hold(main);
         ItemStack item = r.w.guns().newItem(r.w.type(off));
         r.w.port().put(r.ann.player, OFF, item);
-        r.w.guns().inHand(r.ann.player);
+        r.w.guns().hands().inHand(r.ann.player);
         return item;
     }
 
     private static GunsCore.Input left(ReloadWorld r) {
-        return r.w.guns().input(r.ann.player, GunTrigger.Key.LEFT_CLICK);
+        return r.w.guns().keys().input(r.ann.player, GunTrigger.Key.LEFT_CLICK);
     }
 
     private static GunStack offItem(ReloadWorld r) {
@@ -69,7 +69,7 @@ class DualWieldTest {
     void theLeftClickFiresTheOffHandsGunAndTheRightClickTheMainHands() {
         ReloadWorld r = world(dir);
         dual(r, "pistol", "pistol");
-        assertTrue(r.w.guns().dualWielding(r.ann.player));
+        assertTrue(r.w.guns().hands().dualWielding(r.ann.player));
         assertTrue(r.lastBar().contains("left click"), "the player is told how the two guns fire: " + r.lastBar());
         assertTrue(r.pull().handled());
         assertEquals(6, r.memory().magazine(), "the right click fired the main hand's pistol");
@@ -86,7 +86,7 @@ class DualWieldTest {
     void aGunAloneInTheOffHandDoesNothing() {
         ReloadWorld r = world(dir);
         dual(r, "rifle", "pistol"); // the bundled rifle doesn't allow dual wielding
-        assertFalse(r.w.guns().dualWielding(r.ann.player));
+        assertFalse(r.w.guns().hands().dualWielding(r.ann.player));
         left(r); // the rifle's scope key
         assertNull(offMemory(r));
         assertEquals(7, offItem(r).magazine(), "the off hand's pistol never fired");
@@ -99,7 +99,7 @@ class DualWieldTest {
         left(r); // the pistol's scope
         assertTrue(r.holder().zooming());
         r.w.port().put(r.ann.player, OFF, r.w.guns().newItem(r.w.type("pistol")));
-        r.w.guns().inHand(r.ann.player);
+        r.w.guns().hands().inHand(r.ann.player);
         assertFalse(r.holder().zooming(), "a zoom ends when the player starts dual wielding");
         assertEquals(0, r.w.port().zoomOf(r.ann.player));
         left(r);
@@ -137,11 +137,11 @@ class DualWieldTest {
         // the two pistols trade hands: the one that just fired is in the off hand now
         ItemStack main = r.w.port().itemAt(r.ann.player, 0);
         ItemStack off = r.w.port().itemAt(r.ann.player, OFF);
-        r.w.guns().inventoryClicked(r.ann.player);
+        r.w.guns().keys().inventoryClicked(r.ann.player);
         r.w.port().put(r.ann.player, 0, off);
         r.w.port().put(r.ann.player, OFF, main);
         r.tick();
-        r.w.guns().inHand(r.ann.player);
+        r.w.guns().hands().inHand(r.ann.player);
         assertEquals(fired, offMemory(r).gunId());
         left(r);
         assertEquals(6, offMemory(r).magazine(), "still the pistol's delay: no second shot yet");
@@ -156,8 +156,8 @@ class DualWieldTest {
         r.hold("pistol");
         GunStack original = r.item();
         r.w.port().put(r.ann.player, OFF, r.w.port().item(original)); // the same gun data, id included
-        r.w.guns().inHand(r.ann.player);
-        assertTrue(r.w.guns().dualWielding(r.ann.player));
+        r.w.guns().hands().inHand(r.ann.player);
+        assertTrue(r.w.guns().hands().dualWielding(r.ann.player));
         assertNotEquals(original.gunId(), offItem(r).gunId(), "two items can't be the same gun");
         assertEquals(original.gunId(), r.item().gunId(), "the one in the main hand keeps its id");
     }
@@ -166,15 +166,15 @@ class DualWieldTest {
     void theServerCanSwitchDualWieldingOff() throws Exception {
         ReloadWorld r = world(dir);
         dual(r, "pistol", "pistol");
-        assertTrue(r.w.guns().dualWielding(r.ann.player));
+        assertTrue(r.w.guns().hands().dualWielding(r.ann.player));
         Path config = dir.resolve("config.yml");
         String text = Files.readString(config);
         String on = "dual-wield:\n    enabled: true";
         assertTrue(text.contains(on), "the switch is in the bundled config.yml");
         Files.writeString(config, text.replace(on, "dual-wield:\n    enabled: false"));
         r.w.core.turrets().reload();
-        r.w.guns().inHand(r.ann.player);
-        assertFalse(r.w.guns().dualWielding(r.ann.player));
+        r.w.guns().hands().inHand(r.ann.player);
+        assertFalse(r.w.guns().hands().dualWielding(r.ann.player));
         left(r);
         assertEquals(7, offItem(r).magazine());
     }
@@ -210,7 +210,7 @@ class DualWieldTest {
         assertEquals(7, offMemory(r).magazine());
         assertEquals(10, offItem(r).magazine(), "shots only change memory");
         r.hold("rifle"); // the main hand takes a one-handed gun: the off hand's twin lets go
-        assertFalse(r.w.guns().dualWielding(r.ann.player));
+        assertFalse(r.w.guns().hands().dualWielding(r.ann.player));
         assertEquals(7, offItem(r).magazine(), "its rounds were written onto it");
     }
 
@@ -247,17 +247,17 @@ class DualWieldTest {
                     ItemStack off = r.w.port().itemAt(r.ann.player, OFF);
                     r.w.port().put(r.ann.player, 0, off);
                     r.w.port().put(r.ann.player, OFF, main);
-                    r.w.guns().handsSwapped(r.ann.player);
+                    r.w.guns().keys().handsSwapped(r.ann.player);
                     step = "swap hands";
                 }
                 case 5 -> {
                     r.w.port().select(r.ann.player, 1);
-                    r.w.guns().slotChanged(r.ann.player, 1);
+                    r.w.guns().keys().slotChanged(r.ann.player, 1);
                     r.w.port().select(r.ann.player, 0);
-                    r.w.guns().slotChanged(r.ann.player, 0);
+                    r.w.guns().keys().slotChanged(r.ann.player, 0);
                     step = "slot away and back";
                 }
-                case 6 -> { r.w.guns().inventoryClicked(r.ann.player); step = "inventory click"; }
+                case 6 -> { r.w.guns().keys().inventoryClicked(r.ann.player); step = "inventory click"; }
                 default -> { r.ticks(25); step = "idle"; }
             }
             r.tick();

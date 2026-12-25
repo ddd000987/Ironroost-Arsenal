@@ -65,7 +65,7 @@ public final class GunListener implements Listener {
             e.setCancelled(true);
             return;
         }
-        GunType type = guns.typeInHand(p);
+        GunType type = guns.hands().typeInHand(p);
         if (type == null) {
             return;
         }
@@ -75,16 +75,16 @@ public final class GunListener implements Listener {
             return;
         }
         boolean right = action == Action.RIGHT_CLICK_AIR || action == Action.RIGHT_CLICK_BLOCK;
-        if (!guns.input(p, right ? GunTrigger.Key.RIGHT_CLICK : GunTrigger.Key.LEFT_CLICK).handled()) {
+        if (!guns.keys().input(p, right ? GunTrigger.Key.RIGHT_CLICK : GunTrigger.Key.LEFT_CLICK).handled()) {
             if (action == Action.RIGHT_CLICK_BLOCK) {
-                guns.writeBack(p); // the block may take the gun (a decorated pot, a shelf): with its magazine as it is
+                guns.hands().writeBack(p); // the block may take the gun (a decorated pot, a shelf): with its magazine as it is
             }
             return;
         }
         if (action == Action.RIGHT_CLICK_BLOCK && !type.cancel().blockInteractions()) {
             e.setUseItemInHand(Event.Result.DENY); // the block (a door, a button) still works
             if (e.getClickedBlock() != null && takesItems(e.getClickedBlock().getType())) {
-                guns.writeBack(p); // and may take the gun
+                guns.hands().writeBack(p); // and may take the gun
             }
         } else {
             e.setCancelled(true);
@@ -94,16 +94,16 @@ public final class GunListener implements Listener {
     @EventHandler(priority = EventPriority.LOW)
     public void onInteractEntity(PlayerInteractEntityEvent e) {
         if (e.getHand() != EquipmentSlot.HAND) {
-            if (guns.typeInHand(e.getPlayer()) != null || offHandGun(e.getPlayer())) {
+            if (guns.hands().typeInHand(e.getPlayer()) != null || offHandGun(e.getPlayer())) {
                 e.setCancelled(true); // nor is a gun in the off hand used on an entity (a dye on a sheep)
             }
             return;
         }
-        if (guns.input(e.getPlayer(), GunTrigger.Key.RIGHT_CLICK).handled()) {
+        if (guns.keys().input(e.getPlayer(), GunTrigger.Key.RIGHT_CLICK).handled()) {
             e.setCancelled(true);
         } else {
             // an item frame, an armour stand or an allay may take the gun: with its magazine as it is
-            guns.writeBack(e.getPlayer());
+            guns.hands().writeBack(e.getPlayer());
         }
     }
 
@@ -118,7 +118,7 @@ public final class GunListener implements Listener {
      */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onCommand(org.bukkit.event.player.PlayerCommandPreprocessEvent e) {
-        guns.writeBack(e.getPlayer());
+        guns.hands().writeBack(e.getPlayer());
     }
 
     /**
@@ -138,21 +138,21 @@ public final class GunListener implements Listener {
     /** A gun is no club: a left click on an entity is the left-click key, and no hit. */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onAttack(PrePlayerAttackEntityEvent e) {
-        if (guns.input(e.getPlayer(), GunTrigger.Key.LEFT_CLICK).handled()) {
+        if (guns.keys().input(e.getPlayer(), GunTrigger.Key.LEFT_CLICK).handled()) {
             e.setCancelled(true);
         }
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onDrop(PlayerDropItemEvent e) {
-        if (guns.dropKey(e.getPlayer(), e.getItemDrop().getItemStack())) {
+        if (guns.keys().dropKey(e.getPlayer(), e.getItemDrop().getItemStack())) {
             e.setCancelled(true);
         }
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onSwapHands(PlayerSwapHandItemsEvent e) {
-        if (guns.typeInHand(e.getPlayer()) != null && guns.input(e.getPlayer(), GunTrigger.Key.SWAP_HANDS).handled()) {
+        if (guns.hands().typeInHand(e.getPlayer()) != null && guns.keys().input(e.getPlayer(), GunTrigger.Key.SWAP_HANDS).handled()) {
             e.setCancelled(true);
         }
     }
@@ -160,7 +160,7 @@ public final class GunListener implements Listener {
     /** After the drone hotkey had its turn: a gun with {@code cancel.swap-hands} still stays in the main hand. */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onSwapHandsLast(PlayerSwapHandItemsEvent e) {
-        if (guns.keepsGunInHand(e.getPlayer())) {
+        if (guns.keys().keepsGunInHand(e.getPlayer())) {
             e.setCancelled(true);
         }
     }
@@ -168,7 +168,7 @@ public final class GunListener implements Listener {
     /** The hands' items really were swapped: a gun may have come into or left the off hand (dual wielding). */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onSwapHandsDone(PlayerSwapHandItemsEvent e) {
-        guns.handsSwapped(e.getPlayer());
+        guns.keys().handsSwapped(e.getPlayer());
     }
 
     /**
@@ -193,7 +193,7 @@ public final class GunListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent e) {
-        if (guns.blocksBreaking(e.getPlayer())) {
+        if (guns.keys().blocksBreaking(e.getPlayer())) {
             e.setCancelled(true);
         }
     }
@@ -203,10 +203,10 @@ public final class GunListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onSlotChange(PlayerItemHeldEvent e) {
         if (e.getPreviousSlot() == e.getNewSlot()) {
-            guns.inHand(e.getPlayer());
+            guns.hands().inHand(e.getPlayer());
             return;
         }
-        guns.slotChanged(e.getPlayer(), e.getNewSlot());
+        guns.keys().slotChanged(e.getPlayer(), e.getNewSlot());
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -218,10 +218,10 @@ public final class GunListener implements Listener {
             c.setCancelled(true); // a creative client sends back what it was shown: it would replace the real off hand item
             return;
         }
-        guns.inventoryClicked(p);
+        guns.keys().inventoryClicked(p);
         if (e instanceof InventoryCreativeEvent c && !c.isCancelled()) {
             ItemStack cursor = c.getCursor();
-            if (guns.creativeItem(p, cursor)) {
+            if (guns.hands().creativeItem(p, cursor)) {
                 c.setCursor(cursor);
             }
         }
@@ -230,13 +230,13 @@ public final class GunListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onOpen(InventoryOpenEvent e) {
         if (e.getPlayer() instanceof Player p) {
-            guns.inventoryOpened(p);
+            guns.keys().inventoryOpened(p);
         }
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onDeath(PlayerDeathEvent e) {
-        guns.died(e.getPlayer(), e.getDrops());
+        guns.hands().died(e.getPlayer(), e.getDrops());
     }
 
     /** A client's answer about a resource pack: Ironroost-Arsenal's own pack decides which gun sounds the player hears. */

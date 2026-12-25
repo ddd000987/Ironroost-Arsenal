@@ -167,7 +167,7 @@ class GunPriceUpdateTest {
         w.core.turrets().reload();
         assertEquals(List.of(), w.core.turrets().reloadErrors());
         assertEquals(5, w.guns().holder(ann.player).current().durability(), "the gun in hand starts full");
-        w.guns().input(ann.player, GunTrigger.Key.RIGHT_CLICK);
+        w.guns().keys().input(ann.player, GunTrigger.Key.RIGHT_CLICK);
         w.ticks(2);
         GunStack fired = w.guns().holder(ann.player).current();
         assertEquals(49, fired.magazine(), "it fires: it isn't worn out");
@@ -175,7 +175,7 @@ class GunPriceUpdateTest {
         assertEquals(4, w.core.guns().view(w.type("plain"), fired, false).durability());
 
         w.port().select(ann.player, 1);
-        w.guns().slotChanged(ann.player, 1);
+        w.guns().keys().slotChanged(ann.player, 1);
         assertEquals(5, w.guns().holder(ann.player).current().durability(), "the other one starts full too");
         assertEquals(5, w.inSlot(ann, 1).durability(), "and its item says so");
 

@@ -358,7 +358,7 @@ public final class GunExplosions {
         GunType type = core.registry().get(shot.gunType());
         if (type != null) {
             AirstrikeEffects fx = type.part(AirstrikeEffects.class);
-            core.sound(type, "airstrike", where, fx == null ? List.of() : fx.sounds());
+            core.sounds().sound(type, "airstrike", where, fx == null ? List.of() : fx.sounds());
         }
         for (int layer = 0; layer < a.layers(); layer++) {
             waves.add(new Wave(now + a.delayTicks() + (long) layer * a.ticksBetweenLayers(), shot, ex, world, at.clone()));
@@ -507,7 +507,7 @@ public final class GunExplosions {
         double accentDamage = ex.damage() > 0 ? ex.damage() : shot.damage().base();
         GunVisualEffects.explosionAccent(GunVisualEffects.emitter(core.platform().visuals()), where, ex, accentDamage);
         if (type != null) {
-            core.sound(type, "explode", where, ex.explodeSounds());
+            core.sounds().sound(type, "explode", where, ex.explodeSounds());
         } else {
             for (ShotEffects.Sound s : ex.explodeSounds()) {
                 core.platform().visuals().sound(where, s.name(), s.volume(), s.pitch());
