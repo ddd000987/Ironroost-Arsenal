@@ -620,7 +620,7 @@ def tower(m,n,part):
         for s in (-1,1):
             for k in (-1,1):
                 b(s*8.45,-5.62,k*8.45,3,12.6,3,RUBBER)
-                b(s*8.45,-5.25,k*8.45,3.12,1.1,3.12,SIGNAL)
+                b(s*8.45,-5.25,k*8.45,3.12,1.1,3.12,RED if TOWERS[n]=="anti_air" else SIGNAL)
             for x in (-5,5):
                 b(x,-5.68,s*8.87,2.3,11,1,BODY)
                 b(s*8.87,-5.68,x,1,11,2.3,BODY)
@@ -629,9 +629,9 @@ def tower(m,n,part):
                 b(s*11.82,y,0,.95,.97,4.4,VENT)
         return
     if TOWERS[n]=="anti_air":
-        palette = (RUBBER, STEEL, EDGE, LIGHT, BODY, RED, SIGNAL, DARK)
+        palette = (RUBBER, STEEL, EDGE, LIGHT, BODY, RED, RED, DARK)
         if part.startswith("missile_"):
-            palette = (DARK, STEEL, EDGE, PLATE, BODY, RED, SIGNAL, DARK)
+            palette = (DARK, STEEL, EDGE, PLATE, BODY, RED, RED, DARK)
         elif part=="radar":
             palette = (DARK, STEEL, EDGE, BODY, LIGHT, RED, WHITE, DARK)
         def box(mat,x,y,z,w,h,d,*turn):
