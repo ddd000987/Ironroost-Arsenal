@@ -16,6 +16,7 @@ import pilot
 import no_power
 import anti_air
 import rivet
+import controller
 
 RES = Path(__file__).resolve().parents[2] / "src/main/resources"
 ORIGINAL_GUNS = "pistol revolver smg rifle shotgun lmg marksman-rifle sniper rocket-launcher".split()
@@ -129,7 +130,7 @@ def atlas(item, size):
                 if k == BOLT and 5 <= v <= 10:
                     d -= 98
                 im.putpixel(((k%4)*step+x, (k//4)*step+y), tuple(max(0,min(255,int(c+d))) for c in rgb(color)))
-    return im
+    return controller.paint(im) if item=="controller" else im
 
 
 def badge():
@@ -239,6 +240,8 @@ class Mesh:
             pulse_sheet(root, "item", sheet, ACCENTS.get(sheet, "ffad46"))
         if rotor:
             textures["rotor"]="ironroost:item/drone/rotor"
+        for face in sorted({f["texture"] for e in self.parts for f in e["faces"].values() if f["texture"].startswith("#screen_")}):
+            textures[face[1:]]=tex+"_"+face[1:]
         base = root/"assets"/ns
         write(base/("models/item/"+path+name+".json"),dict(credit=CREDIT,textures=textures,display=display,elements=self.parts))
         png(base/("textures/item/"+path+sheet+".png"),atlas(sheet,256 if path=="turret/" else 32))
@@ -641,20 +644,6 @@ def supply(m,n):
                 b(0,-4.5,0,.85,3.12,8,PLATE)
                 b(0,1,0,w+.17,.74,w+.17,RED)
 
-
-def controller(m):
-    b=m.box
-    b(0,0,0,11,6,3,STEEL)
-    b(0,.8,0,6.2,4.2,3.5,SCREEN)
-    for s in (-1,1):
-        b(s*5,-.83,0,2.6,7,3.35,RUBBER,"z",s*-22.5)
-        b(s*4,0,0,1.7,1.7,4.4,EDGE,"z",45)
-        b(s*4,0,0,1,1,4.7,SIGNAL)
-        b(s*1.34,1.08,0,2,.5,3.7,GLOW,"z",s*45)
-        b(s*3.5,4.8,0,.73,4.6,.73,EDGE)
-        b(s*3.5,6.63,0,.9,.95,.9,RED)
-    b(0,-1.95,0,4,.5,3.3,VENT)
-    b(0,-.54,-1.83,4.7,.33,.22,SIGNAL,skin="pulse")
 
 def tower(m,n,part):
     if TOWERS[n]=="rivet":
@@ -1129,8 +1118,10 @@ def models():
             views["gui"]=transform((19,157,-26 if n!=4 else -14))
         m.save("ammo",name,views)
     m=Mesh()
-    controller(m)
-    m.save("kit","controller",hand_pose(1,tool=True))
+    controller.build(m)
+    m.save("kit","controller",controller.pose(hand_pose(1,tool=True)))
+    for name,image in controller.screens().items():
+        png(root/("assets/ironroost_gear/textures/item/controller_"+name+".png"),image)
     for n,name in enumerate(TOWERS):
         kit=Mesh()
         for part in ["head","base","shell"]+{"rapid":["left","right"],"machine_gun":["rotor"],"anti_air":anti_air.MOVING}.get(name,[]):
@@ -1225,6 +1216,8 @@ None added.
         origin="editions.py / original geometry and pixel art"
         if "/rivet" in path and "/models/" in path:
             origin="rivet.py / original pneumatic tools"
+        elif path.startswith("assets/ironroost_gear/") and "/item/controller" in path:
+            origin="controller.py / original geometry and pixel art"
         elif "projectile/flash" in path:
             origin="flash.py / original pixel art"
         elif "projectile/barrier" in path:

@@ -682,8 +682,6 @@ None added.
 | `assets/ironroost/textures/item/projectile/wave_3_wall.png` | wave.py / original pixel art |
 | `assets/ironroost/textures/item/pulse/airstrike.png` | pulse.py / animated instrument light |
 | `assets/ironroost/textures/item/pulse/airstrike.png.mcmeta` | pulse.py / animated instrument light |
-| `assets/ironroost/textures/item/pulse/controller.png` | pulse.py / animated instrument light |
-| `assets/ironroost/textures/item/pulse/controller.png.mcmeta` | pulse.py / animated instrument light |
 | `assets/ironroost/textures/item/pulse/emp-grenade.png` | pulse.py / animated instrument light |
 | `assets/ironroost/textures/item/pulse/emp-grenade.png.mcmeta` | pulse.py / animated instrument light |
 | `assets/ironroost/textures/item/pulse/energy-cell.png` | pulse.py / animated instrument light |
@@ -733,7 +731,7 @@ None added.
 | `assets/ironroost_gear/models/item/ammo/rifle-round.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/ammo/rocket.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/ammo/shotgun-shell.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost_gear/models/item/controller.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost_gear/models/item/controller.json` | controller.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/turret/anti_air.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/turret/freeze.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/turret/healing.json` | editions.py / original geometry and pixel art |
@@ -751,7 +749,13 @@ None added.
 | `assets/ironroost_gear/textures/item/ammo/rifle-round.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/ammo/rocket.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/ammo/shotgun-shell.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost_gear/textures/item/controller.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost_gear/textures/item/controller.png` | controller.py / original geometry and pixel art |
+| `assets/ironroost_gear/textures/item/controller_screen_1.png` | controller.py / original geometry and pixel art |
+| `assets/ironroost_gear/textures/item/controller_screen_2.png` | controller.py / original geometry and pixel art |
+| `assets/ironroost_gear/textures/item/controller_screen_3.png` | controller.py / original geometry and pixel art |
+| `assets/ironroost_gear/textures/item/controller_screen_4.png` | controller.py / original geometry and pixel art |
+| `assets/ironroost_gear/textures/item/controller_screen_5.png` | controller.py / original geometry and pixel art |
+| `assets/ironroost_gear/textures/item/controller_screen_6.png` | controller.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/turret/anti_air.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/turret/freeze.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/turret/healing.png` | editions.py / original geometry and pixel art |

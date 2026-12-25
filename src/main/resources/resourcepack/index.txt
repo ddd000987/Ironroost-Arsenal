@@ -664,8 +664,6 @@ assets/ironroost/textures/item/projectile/wave_3.png
 assets/ironroost/textures/item/projectile/wave_3_wall.png
 assets/ironroost/textures/item/pulse/airstrike.png
 assets/ironroost/textures/item/pulse/airstrike.png.mcmeta
-assets/ironroost/textures/item/pulse/controller.png
-assets/ironroost/textures/item/pulse/controller.png.mcmeta
 assets/ironroost/textures/item/pulse/emp-grenade.png
 assets/ironroost/textures/item/pulse/emp-grenade.png.mcmeta
 assets/ironroost/textures/item/pulse/energy-cell.png
@@ -734,6 +732,12 @@ assets/ironroost_gear/textures/item/ammo/rifle-round.png
 assets/ironroost_gear/textures/item/ammo/rocket.png
 assets/ironroost_gear/textures/item/ammo/shotgun-shell.png
 assets/ironroost_gear/textures/item/controller.png
+assets/ironroost_gear/textures/item/controller_screen_1.png
+assets/ironroost_gear/textures/item/controller_screen_2.png
+assets/ironroost_gear/textures/item/controller_screen_3.png
+assets/ironroost_gear/textures/item/controller_screen_4.png
+assets/ironroost_gear/textures/item/controller_screen_5.png
+assets/ironroost_gear/textures/item/controller_screen_6.png
 assets/ironroost_gear/textures/item/turret/anti_air.png
 assets/ironroost_gear/textures/item/turret/freeze.png
 assets/ironroost_gear/textures/item/turret/healing.png
