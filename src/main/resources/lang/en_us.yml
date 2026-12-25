@@ -1804,6 +1804,12 @@ turret-types:
       - "<white>Six spinning barrels hit foes instantly."
       - "<white>Very fast, and hungry for ammo."
       - "<white>Good for: <yellow>shredding single targets"
+  rivet:
+    name: "<aqua>Rivet Turret"
+    lore:
+      - "<white>Fires nuggets with compressed air."
+      - "<white>Takes plain iron or copper nuggets."
+      - "<white>Good for: <yellow>a cheap first defence"
   anti_air:
     name: "<aqua>Anti-air Turret"
     lore:
@@ -1835,6 +1841,16 @@ turret-types:
       - "<white>Has a chance to knock enemies back."
       - "<white>Good for: <yellow>wearing down tough foes"
 ammo-items:
+  iron-nugget:
+    name: "<aqua>Iron Nugget"
+    lore:
+      - "<white>For riveters, rivet turrets and drones."
+      - "<white>One item is one shot."
+  copper-nugget:
+    name: "<aqua>Copper Nugget"
+    lore:
+      - "<white>For riveters, rivet turrets and drones."
+      - "<white>One item is one shot."
   pistol-round:
     name: "<aqua>Light Ammo"
     lore:
@@ -1904,6 +1920,12 @@ drone-types:
       - "<white>Fires a rapid stream of standard ammo."
       - "<white>Follows you and tracks targets fast."
       - "<white>Good for: <yellow>steady close-range support"
+  rivet:
+    name: "<aqua>Rivet Drone"
+    lore:
+      - "<white>Follows you and fires nuggets at monsters."
+      - "<white>Takes plain iron or copper nuggets."
+      - "<white>Good for: <yellow>your first nights outside"
   laser:
     name: "<aqua>Laser Drone"
     lore:
@@ -2374,6 +2396,12 @@ gun-types:
       - "<white>Single-shot backup with heavy head hits."
       - "<white>Can be used one in each hand."
       - "<white>Good for: <yellow>quick backup and precision shots"
+  rivet-gun:
+    name: "<aqua>Riveter"
+    lore:
+      - "<white>Fires one nugget at a time with air."
+      - "<white>Takes iron and copper nuggets, also mixed."
+      - "<white>Good for: <yellow>your first fights"
   smg:
     name: "<aqua>Rapid Weapon"
     lore:

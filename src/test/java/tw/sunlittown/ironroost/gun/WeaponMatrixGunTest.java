@@ -94,8 +94,8 @@ class WeaponMatrixGunTest {
                 assertTrue(others.add(material), id + " shares its base item " + material + " with another weapon");
             }
         });
-        assertEquals(7, spears.size(), "nine guns, and the game has seven spears");
-        assertEquals(GunsCore.BUNDLED_GUNS.size() - 9, others.size());
+        assertEquals(7, spears.size(), "ten guns, and the game has seven spears");
+        assertEquals(GunsCore.BUNDLED_GUNS.size() - 10, others.size());
     }
 
     // ------------------------------------------------------------------ one use, through the shared path

@@ -121,6 +121,13 @@ public interface Visuals {
 
     void particle(Location at, String particle, int count, double spread);
 
+    /** Puffs of white smoke at the muzzle of something that fires with compressed air (0 = none). */
+    default void puff(Location at, int count) {
+        if (count > 0) {
+            particle(at, "WHITE_SMOKE", count, 0.03);
+        }
+    }
+
     /** The same, seen by these players only. */
     default void particle(Collection<? extends Player> viewers, Location at, String particle, int count, double spread) {
     }
@@ -154,7 +161,7 @@ public interface Visuals {
         /** The bundled heads (custom model data) with the pack's other parts, named {@code _base} and {@code _shell}. */
         public static final java.util.Set<String> BUNDLED = java.util.Set.of("ironroost:turret/rapid",
                 "ironroost:turret/machine_gun", "ironroost:turret/siege", "ironroost:turret/healing", "ironroost:turret/freeze",
-                "ironroost:turret/anti_air");
+                "ironroost:turret/anti_air", "ironroost:turret/rivet");
 
         /** The barrels each bundled head has as models of their own ({@code _left}, {@code _right}, {@code _rotor}). */
         private static final java.util.Map<String, java.util.List<String>> MOVING = java.util.Map.of(

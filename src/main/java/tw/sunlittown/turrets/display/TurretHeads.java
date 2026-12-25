@@ -51,6 +51,7 @@ public final class TurretHeads {
     static final Map<String, String> BUNDLED_HEAD_ITEMS = Map.of(
             "rapid", "CROSSBOW",
             "machine_gun", "CROSSBOW",
+            "rivet", "CROSSBOW",
             "siege", "DISPENSER",
             "healing", "GOLDEN_APPLE",
             "freeze", "BLUE_ICE",
@@ -313,7 +314,7 @@ public final class TurretHeads {
     /** What is seen of a shot besides its shell or line: the fire at the muzzle and its light, and the empty case. */
     private void showShot(FireContext ctx) {
         TurretType.Effects fx = ctx.type().effects();
-        Aim aim = fx == null || fx.flash() <= 0 && fx.light() <= 0 ? null
+        Aim aim = fx == null || fx.flash() <= 0 && fx.light() <= 0 && fx.smoke() <= 0 ? null
                 : aim(ctx.muzzle(), ctx.aimPoint(), lobs(ctx.type()));
         if (aim != null) {
             Location muzzle = ctx.barrelEnd().clone();
@@ -321,6 +322,7 @@ public final class TurretHeads {
             muzzle.setPitch(aim.pitch());
             platform.visuals().flash(ctx.turret().id(), muzzle, fx.flash());
             platform.visuals().light(ctx.turret().id(), muzzle, fx.light(), ctx.stats().cooldownTicks());
+            platform.visuals().puff(muzzle, fx.smoke());
         }
         Casing casing = ctx.tube() >= 0 ? null : style(ctx.type()).casing();
         Location breech = casing == null ? null : breech(ctx, casing);

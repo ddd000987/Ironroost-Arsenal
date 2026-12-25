@@ -17,6 +17,8 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost/items/drone/machine_gun_broken.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/drone/mortar.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/drone/mortar_broken.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
+| `assets/ironroost/items/drone/rivet.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
+| `assets/ironroost/items/drone/rivet_broken.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/drone/shield_generator.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/drone/shield_generator_broken.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/gear/ammo/ammo-bag.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
@@ -35,6 +37,7 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost/items/gear/turret/healing.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/gear/turret/machine_gun.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/gear/turret/rapid.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
+| `assets/ironroost/items/gear/turret/rivet.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/gear/turret/siege.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/lang/en_us.json` | vanilla/lore.txt / original names and lore, menus.py / background glyphs |
 | `assets/ironroost/lang/zh_tw.json` | vanilla/lore.txt / original names and lore, menus.py / background glyphs |
@@ -50,6 +53,8 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost/models/item/drone/machine_gun_rotor.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/drone/mortar.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/drone/mortar_broken.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost/models/item/drone/rivet.json` | rivet.py / original block model, shared poses |
+| `assets/ironroost/models/item/drone/rivet_broken.json` | rivet.py / original block model, shared poses |
 | `assets/ironroost/models/item/drone/shield_generator.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/drone/shield_generator_broken.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/gun/airstrike.json` | vanilla/weapons.py / original block model, shared poses |
@@ -86,6 +91,12 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost/models/item/gun/rifle_raised.json` | vanilla/generate.py / Vanilla parent and sights, shared hand poses |
 | `assets/ironroost/models/item/gun/rifle_reload.json` | vanilla/generate.py / Vanilla parent and sights, shared hand poses |
 | `assets/ironroost/models/item/gun/rifle_sprint.json` | vanilla/generate.py / Vanilla parent and sights, shared hand poses |
+| `assets/ironroost/models/item/gun/rivet-gun.json` | rivet.py / original block model, shared poses |
+| `assets/ironroost/models/item/gun/rivet-gun_aim.json` | vanilla/generate.py / Vanilla parent and sights, shared hand poses |
+| `assets/ironroost/models/item/gun/rivet-gun_empty.json` | vanilla/generate.py / Vanilla parent and sights, shared hand poses |
+| `assets/ironroost/models/item/gun/rivet-gun_raised.json` | vanilla/generate.py / Vanilla parent and sights, shared hand poses |
+| `assets/ironroost/models/item/gun/rivet-gun_reload.json` | vanilla/generate.py / Vanilla parent and sights, shared hand poses |
+| `assets/ironroost/models/item/gun/rivet-gun_sprint.json` | vanilla/generate.py / Vanilla parent and sights, shared hand poses |
 | `assets/ironroost/models/item/gun/rocket-launcher.json` | vanilla/weapons.py / original block model, shared poses |
 | `assets/ironroost/models/item/gun/rocket-launcher_aim.json` | vanilla/generate.py / Vanilla parent and sights, shared hand poses |
 | `assets/ironroost/models/item/gun/rocket-launcher_empty.json` | vanilla/generate.py / Vanilla parent and sights, shared hand poses |
@@ -150,6 +161,9 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost/models/item/turret/rapid_left.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/turret/rapid_right.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/turret/rapid_shell.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost/models/item/turret/rivet.json` | rivet.py / original block model, shared poses |
+| `assets/ironroost/models/item/turret/rivet_base.json` | rivet.py / original block model, shared poses |
+| `assets/ironroost/models/item/turret/rivet_shell.json` | rivet.py / original block model, shared poses |
 | `assets/ironroost/models/item/turret/siege.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/turret/siege_base.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/turret/siege_shell.json` | vanilla/units.py / original block model, shared poses |
@@ -164,6 +178,8 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost/textures/block/pulse/heart.png.mcmeta` | pulse.py / animated crystal facets |
 | `assets/ironroost/textures/block/pulse/sun.png` | pulse.py / animated crystal facets |
 | `assets/ironroost/textures/block/pulse/sun.png.mcmeta` | pulse.py / animated crystal facets |
+| `assets/ironroost/textures/block/rotor.png` | pulse.py / animated rotor |
+| `assets/ironroost/textures/block/rotor.png.mcmeta` | pulse.py / animated rotor |
 | `assets/ironroost/textures/block/wreck/amethyst_block.png` | vanilla/generate.py / original pixel art |
 | `assets/ironroost/textures/block/wreck/anvil.png` | vanilla/generate.py / original pixel art |
 | `assets/ironroost/textures/block/wreck/arcane.png` | vanilla/generate.py / original pixel art |
@@ -315,6 +331,7 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost_gear/models/item/turret/healing.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost_gear/models/item/turret/machine_gun.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost_gear/models/item/turret/rapid.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost_gear/models/item/turret/rivet.json` | rivet.py / original block model, shared poses |
 | `assets/ironroost_gear/models/item/turret/siege.json` | vanilla/units.py / original block model, shared poses |
 | `assets/minecraft/items/air.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/minecraft/items/blue_ice.json` | Ironroost-Arsenal / shared selectors and original fallbacks |

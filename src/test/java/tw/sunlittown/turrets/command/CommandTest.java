@@ -236,7 +236,7 @@ class CommandTest {
         run(admin, "reload");
         assertEquals(20, t.burst().stats(1).range());
         assertNotNull(t.core.turrets().byId(a.id()));
-        assertEquals(t.msg("reload.done", "types", 7, "problems", 0), admin.lastMessage());
+        assertEquals(t.msg("reload.done", "types", 8, "problems", 0), admin.lastMessage());
     }
 
     @Test
@@ -305,7 +305,7 @@ class CommandTest {
         assertEquals(t.msg("command.no-permission"), bob.lastMessage());
         assertEquals(List.of("arrow", "spectral", "shell", "tnt", "light", "energy", "warhead", "guided", "fuel", "medical",
                         "shield_cell", "phase_cell", "pistol-round", "rifle-round", "shotgun-shell", "sniper-round", "rocket",
-                        "infinite-box", "ammo-bag", "ammo-crate"),
+                        "iron-nugget", "copper-nugget", "infinite-box", "ammo-bag", "ammo-crate"),
                 cmd.onTabComplete(admin.player, command, "st", new String[]{"giveammo", "Bob", ""}));
     }
 

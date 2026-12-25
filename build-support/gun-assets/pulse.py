@@ -1,6 +1,7 @@
 """Four looping frames in a single 32 px sheet, used by either block or item models."""
-from PIL import Image
+from PIL import Image, ImageDraw
 import json
+import math
 
 
 def pulse_sheet(root, atlas, name, tint):
@@ -23,3 +24,21 @@ def pulse_sheet(root, atlas, name, tint):
     sheet.save(path, optimize=True)
     meta = {"animation": {"width":16, "height":16, "frametime":6, "interpolate":True}}
     path.with_suffix(".png.mcmeta").write_bytes((json.dumps(meta)+"\n").encode())
+
+
+def rotor_sheet(path, edge, blade, tip):
+    """A turning two-blade rotor: four 16 px frames laid out in a 2x2 grid."""
+    sheet = Image.new("RGBA", (32,32))
+    d = ImageDraw.Draw(sheet)
+    for j in range(4):
+        cx,cy = 7.5+j%2*16, 7.5+j//2*16
+        for a in (j*math.pi/4, j*math.pi/4+math.pi):
+            def end(r):
+                return (round(cx+r*math.cos(a)), round(cy+r*math.sin(a)))
+            d.line((end(0),end(7.4)), fill=edge, width=3)
+            d.line((end(0),end(6)), fill=blade, width=1)
+            d.line((end(6),end(7.4)), fill=tip, width=2)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(path, optimize=True)
+    meta = {"animation": {"width":16, "height":16, "frametime":1}}
+    path.with_suffix(".png.mcmeta").write_bytes((json.dumps(meta, separators=(",", ":"))+"\n").encode())

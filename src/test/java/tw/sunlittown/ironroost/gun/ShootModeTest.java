@@ -204,7 +204,7 @@ class ShootModeTest {
             var spread = type.shoot().fire().spread();
             assertEquals(1.5, spread.multipliers().get(GunSituation.SPRINTING), 1e-9, type.id());
         }
-        assertEquals(9, guns);
+        assertEquals(10, guns);
         s.hold("pistol");
         when(s.ann.player.isSprinting()).thenReturn(true);
         s.pull();

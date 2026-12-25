@@ -98,6 +98,9 @@ def bow(m, name):
 
 def firearm(name):
     m = Mesh()
+    if name == 'rivet-gun':
+        m.pneumatic('gun')
+        return m
     b = m.box
     b(WOOD, 0, -2, 2.25, 1.95, 5.05, 2.25, 'x', -22.5)
     b(BARK, 0, -4.21, 3.17, 2.24, .87, 2.6, 'x', -22.5)

@@ -25,7 +25,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class InfiniteBoxTest {
 
     static final Set<String> KINDS = Set.of("light-shell", "pistol-round", "rifle-round", "shotgun-shell", "heavy-shell", "rocket",
-            "energy-cell");
+            "energy-cell", "iron-nugget", "copper-nugget");
+    static final List<String> NUGGETS = List.of("iron-nugget", "copper-nugget");
     static final BlockPos AT = TestCore.pos(1, 64, -2);
     static final Map<String, Integer> ONE_BOX = Map.of("ammo:infinite-box", 1);
 
@@ -54,7 +55,7 @@ class InfiniteBoxTest {
     }
 
     @Test
-    void everyBundledWeaponAndGunTakesExactlyOneOfTheSevenKinds() {
+    void everyBundledWeaponAndGunTakesOneKindAndTheRivetSetBothNuggets() {
         DroneWorld w = new DroneWorld(dir);
         var ammo = w.core.turrets().ammo();
         assertEquals(KINDS, ammo.catalog().items().keySet());
@@ -62,14 +63,14 @@ class InfiniteBoxTest {
         w.core.turrets().types().ids().forEach(id -> rules.add(ammo.rules(w.core.turrets().types().get(id))));
         for (AmmoRules r : rules) {
             if (r.required()) {
-                assertEquals(1, r.order().size(), r.toString());
-                assertTrue(KINDS.contains(r.order().getFirst()), r.toString());
+                assertTrue(r.order().size() == 1 && KINDS.contains(r.order().getFirst()) || r.order().equals(NUGGETS), r.toString());
             }
         }
         for (var gun : w.core.guns().registry().types()) {
             if (gun.reload().needsAmmo()) {
-                assertEquals(1, gun.reload().ammo().size(), gun.id());
-                assertTrue(KINDS.contains(gun.reload().ammo().getFirst()), gun.id());
+                List<String> takes = gun.reload().ammo();
+                assertTrue(gun.id().equals("rivet-gun") ? takes.equals(NUGGETS) : takes.size() == 1 && KINDS.contains(takes.getFirst()),
+                        gun.id());
             }
         }
     }

@@ -49,9 +49,24 @@ OTHER = {
 SILENT = ('unit.healing.loop.', 'unit.healing.stop')
 
 
+# The rivet set fires with compressed air: a soft puff, a little different each time.
+PUFF = ('entity.breeze.shoot', .44, 1.7, 1.79, 1.88)
+RIVET = {
+    'gun.rivet-gun.shoot': PUFF,
+    'unit.rivet.shoot': PUFF,
+    'gun.rivet-gun.empty': ('block.dispenser.fail', .32, 1.48),
+    'gun.rivet-gun.reload-start': ('item.crossbow.loading_start', .39, 1.21),
+    'gun.rivet-gun.reload-finish': ('item.crossbow.loading_end', .36, 1.36),
+}
+
+
 def sounds(keys):
     result = {}
     for key in keys:
+        if key in RIVET:
+            event, volume, *pitches = RIVET[key]
+            result[key] = dict(sounds=[dict(type='event', name='minecraft:'+event, pitch=p, volume=volume) for p in pitches])
+            continue
         if key.startswith(SILENT):
             result[key] = dict(sounds=[dict(type='event', name='minecraft:block.amethyst_block.hit', pitch=1, volume=.001)])
             continue

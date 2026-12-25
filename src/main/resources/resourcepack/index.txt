@@ -10,6 +10,8 @@ assets/ironroost/items/drone/machine_gun.json
 assets/ironroost/items/drone/machine_gun_broken.json
 assets/ironroost/items/drone/mortar.json
 assets/ironroost/items/drone/mortar_broken.json
+assets/ironroost/items/drone/rivet.json
+assets/ironroost/items/drone/rivet_broken.json
 assets/ironroost/items/drone/shield_generator.json
 assets/ironroost/items/drone/shield_generator_broken.json
 assets/ironroost/items/gear/ammo/ammo-bag.json
@@ -28,6 +30,7 @@ assets/ironroost/items/gear/turret/freeze.json
 assets/ironroost/items/gear/turret/healing.json
 assets/ironroost/items/gear/turret/machine_gun.json
 assets/ironroost/items/gear/turret/rapid.json
+assets/ironroost/items/gear/turret/rivet.json
 assets/ironroost/items/gear/turret/siege.json
 assets/ironroost/lang/en_us.json
 assets/ironroost/lang/zh_tw.json
@@ -43,6 +46,8 @@ assets/ironroost/models/item/drone/machine_gun_broken.json
 assets/ironroost/models/item/drone/machine_gun_rotor.json
 assets/ironroost/models/item/drone/mortar.json
 assets/ironroost/models/item/drone/mortar_broken.json
+assets/ironroost/models/item/drone/rivet.json
+assets/ironroost/models/item/drone/rivet_broken.json
 assets/ironroost/models/item/drone/shield_generator.json
 assets/ironroost/models/item/drone/shield_generator_broken.json
 assets/ironroost/models/item/gun/airstrike.json
@@ -79,6 +84,12 @@ assets/ironroost/models/item/gun/rifle_empty.json
 assets/ironroost/models/item/gun/rifle_raised.json
 assets/ironroost/models/item/gun/rifle_reload.json
 assets/ironroost/models/item/gun/rifle_sprint.json
+assets/ironroost/models/item/gun/rivet-gun.json
+assets/ironroost/models/item/gun/rivet-gun_aim.json
+assets/ironroost/models/item/gun/rivet-gun_empty.json
+assets/ironroost/models/item/gun/rivet-gun_raised.json
+assets/ironroost/models/item/gun/rivet-gun_reload.json
+assets/ironroost/models/item/gun/rivet-gun_sprint.json
 assets/ironroost/models/item/gun/rocket-launcher.json
 assets/ironroost/models/item/gun/rocket-launcher_aim.json
 assets/ironroost/models/item/gun/rocket-launcher_empty.json
@@ -146,6 +157,9 @@ assets/ironroost/models/item/turret/rapid_base.json
 assets/ironroost/models/item/turret/rapid_left.json
 assets/ironroost/models/item/turret/rapid_right.json
 assets/ironroost/models/item/turret/rapid_shell.json
+assets/ironroost/models/item/turret/rivet.json
+assets/ironroost/models/item/turret/rivet_base.json
+assets/ironroost/models/item/turret/rivet_shell.json
 assets/ironroost/models/item/turret/siege.json
 assets/ironroost/models/item/turret/siege_base.json
 assets/ironroost/models/item/turret/siege_shell.json
@@ -202,6 +216,19 @@ assets/ironroost/sounds/rifle-1.ogg
 assets/ironroost/sounds/rifle-2.ogg
 assets/ironroost/sounds/rifle-3.ogg
 assets/ironroost/sounds/rifle-4.ogg
+assets/ironroost/sounds/rivet-gun-1.ogg
+assets/ironroost/sounds/rivet-gun-2.ogg
+assets/ironroost/sounds/rivet-gun-3.ogg
+assets/ironroost/sounds/rivet-gun-4.ogg
+assets/ironroost/sounds/rivet-gun-empty-1.ogg
+assets/ironroost/sounds/rivet-gun-empty-2.ogg
+assets/ironroost/sounds/rivet-gun-empty-3.ogg
+assets/ironroost/sounds/rivet-gun-reload-finish-1.ogg
+assets/ironroost/sounds/rivet-gun-reload-finish-2.ogg
+assets/ironroost/sounds/rivet-gun-reload-finish-3.ogg
+assets/ironroost/sounds/rivet-gun-reload-start-1.ogg
+assets/ironroost/sounds/rivet-gun-reload-start-2.ogg
+assets/ironroost/sounds/rivet-gun-reload-start-3.ogg
 assets/ironroost/sounds/rocket-launcher-1.ogg
 assets/ironroost/sounds/rocket-launcher-2.ogg
 assets/ironroost/sounds/rocket-launcher-3.ogg
@@ -388,6 +415,10 @@ assets/ironroost/sounds/unit-rapid-shoot-1.ogg
 assets/ironroost/sounds/unit-rapid-shoot-2.ogg
 assets/ironroost/sounds/unit-rapid-shoot-3.ogg
 assets/ironroost/sounds/unit-rapid-shoot-4.ogg
+assets/ironroost/sounds/unit-rivet-shoot-1.ogg
+assets/ironroost/sounds/unit-rivet-shoot-2.ogg
+assets/ironroost/sounds/unit-rivet-shoot-3.ogg
+assets/ironroost/sounds/unit-rivet-shoot-4.ogg
 assets/ironroost/sounds/unit-shield_generator-shoot-1.ogg
 assets/ironroost/sounds/unit-shield_generator-shoot-2.ogg
 assets/ironroost/sounds/unit-shield_generator-shoot-3.ogg
@@ -413,6 +444,8 @@ assets/ironroost/textures/item/drone/machine_gun.png
 assets/ironroost/textures/item/drone/machine_gun_broken.png
 assets/ironroost/textures/item/drone/mortar.png
 assets/ironroost/textures/item/drone/mortar_broken.png
+assets/ironroost/textures/item/drone/rivet.png
+assets/ironroost/textures/item/drone/rivet_broken.png
 assets/ironroost/textures/item/drone/rotor.png
 assets/ironroost/textures/item/drone/rotor.png.mcmeta
 assets/ironroost/textures/item/drone/shield_generator.png
@@ -426,6 +459,7 @@ assets/ironroost/textures/item/gun/marksman-rifle.png
 assets/ironroost/textures/item/gun/pistol.png
 assets/ironroost/textures/item/gun/revolver.png
 assets/ironroost/textures/item/gun/rifle.png
+assets/ironroost/textures/item/gun/rivet-gun.png
 assets/ironroost/textures/item/gun/rocket-launcher.png
 assets/ironroost/textures/item/gun/shotgun.png
 assets/ironroost/textures/item/gun/smg.png
@@ -583,6 +617,7 @@ assets/ironroost/textures/item/turret/freeze.png
 assets/ironroost/textures/item/turret/healing.png
 assets/ironroost/textures/item/turret/machine_gun.png
 assets/ironroost/textures/item/turret/rapid.png
+assets/ironroost/textures/item/turret/rivet.png
 assets/ironroost/textures/item/turret/siege.png
 assets/ironroost_gear/models/item/ammo/ammo-bag.json
 assets/ironroost_gear/models/item/ammo/ammo-crate.json
@@ -600,6 +635,7 @@ assets/ironroost_gear/models/item/turret/freeze.json
 assets/ironroost_gear/models/item/turret/healing.json
 assets/ironroost_gear/models/item/turret/machine_gun.json
 assets/ironroost_gear/models/item/turret/rapid.json
+assets/ironroost_gear/models/item/turret/rivet.json
 assets/ironroost_gear/models/item/turret/siege.json
 assets/ironroost_gear/textures/item/ammo/ammo-bag.png
 assets/ironroost_gear/textures/item/ammo/ammo-crate.png
@@ -617,6 +653,7 @@ assets/ironroost_gear/textures/item/turret/freeze.png
 assets/ironroost_gear/textures/item/turret/healing.png
 assets/ironroost_gear/textures/item/turret/machine_gun.png
 assets/ironroost_gear/textures/item/turret/rapid.png
+assets/ironroost_gear/textures/item/turret/rivet.png
 assets/ironroost_gear/textures/item/turret/siege.png
 assets/minecraft/items/air.json
 assets/minecraft/items/blue_ice.json

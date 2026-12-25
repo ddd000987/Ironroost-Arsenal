@@ -15,13 +15,13 @@ outside that folder alone, except its generator under `build-support/gun-assets/
 | `index.txt` | Every file of the folder except itself, one path per line |
 | `CREDITS.md` | A row for every file: the path in backquotes and where it comes from. Menu rows are added by `menus.py` |
 | `pack.png` | The pack's picture |
-| `assets/minecraft/items/*.json` | Which model a marked item shows. Copy these nine files from `modern`; keep every mark (`when`) and every `fallback` |
+| `assets/minecraft/items/*.json` | Which model a marked item shows. Copy these eight files from `modern`; keep every mark (`when`) and every `fallback` |
 | `assets/ironroost/items/**` | The same for drones, ammo, the controller and the turret items. Copy them |
-| `assets/ironroost/models/item/gun/` | 9 guns, each with `_aim`, `_empty`, `_raised`, `_reload` and `_sprint`, and 5 thrown or used items |
-| `assets/ironroost/models/item/turret/` | The placed turrets, in parts (see below) |
+| `assets/ironroost/models/item/gun/` | 10 guns, each with `_aim`, `_empty`, `_raised`, `_reload` and `_sprint`, and 5 thrown or used items |
+| `assets/ironroost/models/item/turret/` | The 7 placed turrets, in parts (see below) |
 | `assets/ironroost/models/item/projectile/` | The six projectiles that can be seen flying, and empty cases (see below) |
-| `assets/ironroost/models/item/drone/` | 6 drones |
-| `assets/ironroost_gear/models/item/` | Inventory looks: 10 ammo items, 5 turrets, the controller |
+| `assets/ironroost/models/item/drone/` | 7 drones and their broken variants |
+| `assets/ironroost_gear/models/item/` | Inventory looks: 10 ammo items, 7 turrets, the controller |
 | `assets/ironroost/sounds.json`, `sounds/*.ogg` | The same events as `modern`. Files are mono Ogg Vorbis; a sound may also be `"type": "event"` with a `minecraft:` event |
 | `assets/ironroost/lang/en_us.json`, `zh_tw.json` | Names and lore, the same keys in both files as in `modern`, no `<tags>`. A section sign code may switch colour |
 | `assets/*/textures/**` | Own textures. Not needed for a model that only uses the game's |
@@ -57,6 +57,7 @@ The plugin moves these parts; the style only decides their shape. All coordinate
 | `<turret>` | The head. Turns and tilts about 8, 8, 8 towards the target, which is at -Z |
 | `<turret>_base` | Turns with the head, never tilts |
 | `<turret>_shell` | Stands still, facing whoever placed the turret |
+| `rivet` | The single barrel is part of the head. Its head uses the crossbow selector, its base and shell use blue ice |
 | `rapid_left`, `rapid_right` | Turn and tilt with the head. They slide back 0.2 blocks one after the other, one shot each |
 | `machine_gun_rotor` | Turns and tilts with the head. **While firing it always spins** about the line x = 8, y = 8 (the Z axis); nothing else of this turret moves. A shape without a round part looks wrong |
 | `anti_air_rotor` | As `machine_gun_rotor`, for the gun in the middle |

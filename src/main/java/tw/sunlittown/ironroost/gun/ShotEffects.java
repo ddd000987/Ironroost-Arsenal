@@ -13,9 +13,14 @@ import java.util.Locale;
  * @param muzzle {@code effects.shoot.muzzle}: blocks from the shooter to the gun's muzzle, where its shots are seen to
  *               start ({@link Muzzle})
  * @param light  {@code effects.shoot.light}: the light level of a shot, 0 to 15 (0 = none)
+ * @param air    {@code effects.shoot.air-powered}: shots leave without fire or an empty case
  */
 public record ShotEffects(List<Sound> shoot, List<Particle> shootParticles, List<Sound> empty, double muzzle,
-                          int light) {
+                          int light, boolean air) {
+
+    public ShotEffects(List<Sound> shoot, List<Particle> shootParticles, List<Sound> empty, double muzzle, int light) {
+        this(shoot, shootParticles, empty, muzzle, light, false);
+    }
 
     public ShotEffects(List<Sound> shoot, List<Particle> shootParticles, List<Sound> empty) {
         this(shoot, shootParticles, empty, Muzzle.DEFAULT_REACH, 0);
@@ -45,7 +50,7 @@ public record ShotEffects(List<Sound> shoot, List<Particle> shootParticles, List
                     in.has("effects.empty.sounds") ? sounds(in, "effects.empty.sounds")
                             : List.of(new Sound("minecraft:block.dispenser.fail", 0.6f, 1.6f)),
                     in.number("effects.shoot.muzzle", Muzzle.DEFAULT_REACH, 0, 4),
-                    (int) in.number("effects.shoot.light", 0, 0, 15));
+                    (int) in.number("effects.shoot.light", 0, 0, 15), in.bool("effects.shoot.air-powered", false));
         }
     };
 

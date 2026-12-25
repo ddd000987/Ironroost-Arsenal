@@ -6,6 +6,7 @@ from mesh import (Mesh, WOOD, IRON, STEEL, DARK, VOID, STONE, COPPER, PATINA, GO
 
 # Foundation, bearing, signal
 TOWERS = {
+    'rivet': (WOOD, STEEL, COPPER),
     'rapid': (WOOD, IRON, RED),
     'machine_gun': (STONE, COPPER, RED),
     'anti_air': (STONE, PATINA, GOLD),
@@ -14,6 +15,7 @@ TOWERS = {
     'healing': (SEA, GOLD, GREEN),
 }
 GOLEMS = {
+    'rivet': (STEEL, COPPER, FIRE),
     'machine_gun': (IRON, COPPER, RED),
     'mortar': (STONE, STEEL, FIRE),
     'faf_missile': (ENDER, PATINA, GREEN),
@@ -27,6 +29,10 @@ def turret(name):
     body, rim, jewel = TOWERS[name]
     shell, base, head = Mesh(), Mesh(), Mesh()
     parts = {'_shell': shell, '_base': base, '': head}
+    if name == 'rivet':
+        for suffix, mesh in parts.items():
+            mesh.pneumatic(suffix.lstrip('_') or 'head')
+        return turret_kit(parts, body, rim)
     b = shell.box
     b(body, 0,-6,0, 16.8,16.8,16.8)
     b(body, 0,-6.06 if name == 'anti_air' else -6.1,0, 16.6,16.6,16.6, 'y',45)
@@ -189,6 +195,9 @@ def golem_rotor(m, y=0):
 def golem(name, gun=True, broken=False):
     m = Mesh()
     b = m.box
+    if name == 'rivet':
+        m.pneumatic('drone', broken)
+        return m
     body, trim, eye = GOLEMS[name]
     b(body, 0,0,0, 9,8,8)
     b(trim, 0,3.8,0, 10,1.45,9)
@@ -347,6 +356,8 @@ def wreck(name):
                 if side=='north':
                     u,v,r,t = face['uv']
                     face['uv'] = [r,v,u,t]
+    if name == 'rivet':
+        return m
     # Pair the cut with a narrow polished edge. The mortar takes the hit on its barrel.
     if name == 'mortar':
         m.box(VOID,2.04,6.71,-3.86,5.8,.63,.26,'z',22.5)

@@ -193,6 +193,12 @@ items:
       amount: 1
       cost:
         money: 25
+  iron-nugget:
+    material: IRON_NUGGET
+    rounds: 1
+  copper-nugget:
+    material: COPPER_NUGGET
+    rounds: 1
 
 infinite-box:
   material: ENDER_CHEST
@@ -209,6 +215,8 @@ ammo-bags:
     heavy-shell: 0
     rocket: 40
     energy-cell: 4
+    iron-nugget: 0
+    copper-nugget: 0
   # The bags. The code is what /ars give <player> ammo takes. Add more of them here with a code of their own; one without
   # a display-name is called ammo-items.<code>.name in the language files
   #   capacity  room in the bag

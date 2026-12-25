@@ -1,4 +1,5 @@
 [gun-types]
+rivet-gun|鐵粒氣弩|氣弩以壓縮空氣推動，半自動逐發射擊。|直接用鐵粒或銅粒當彈藥，兩種可混用。|新手練習單發射擊|Pneumatic Handbow|Compressed air fires one shot per trigger pull.|Fires plain iron or copper nuggets.|beginners practising single shots
 pistol|手弩|短弩一扣，射出一支短矢。|可雙手各持一把，命中頭部傷害極高。|近身補射|Hand Crossbow|Loose a short bolt with each pull.|Can be dual-wielded. Aim for the head.|finishing close fights
 revolver|轉輪火銃|短矢擊中牆壁後會彈射一次。|逐發裝填，雙手各能握一把。|繞過轉角打擊敵人|Revolving Hand Cannon|Short bolts bounce off a wall once.|Load one at a time. Can be dual-wielded.|banking shots around corners
 smg|速射短弩|短矢快如驟雨，距離愈遠愈難瞄準。|按 F 切換三連發。|貼身突襲|Quickfire Bow|Sprays short bolts in a wide spread.|Press F to switch to bursts of three.|close ambushes
@@ -14,6 +15,7 @@ flashbang|螢光彈|彈跳後迸出強光，不直接造成傷害。|使看得�
 stim|活力藥瓶|右鍵恢復生命，短暫獲得回復與加速。|生命值已滿時不會消耗。|交戰中緊急自救|Vigor Flask|Right-click to heal and gain regeneration and speed.|Kept in your pack if already at full health.|a quick recovery in combat
 airstrike|轟炸信標|擲出信標，在落點召來兩波轟炸。|炸彈不分敵我，投出後請遠離。|轟炸露天敵陣|Bombardment Beacon|Throw to call down two waves of bombs.|Keep clear. The blasts can hit allies too.|bombarding open ground
 [turret-types]
+rivet|鐵粒機關|造價低廉，每次鎖定一個目標射擊。|直接用鐵粒或銅粒當彈藥，兩種可混用。|新手看守家門|Nugget Sentry|A low-cost guard that fires at one target at a time.|Fires plain iron or copper nuggets.|beginners guarding a doorway
 anti_air|烽火防空塔|六管連射攔下近處的飛敵與來襲彈體。|遠處的飛敵交給四枚追蹤煙火。|守住天空|Skyward Watch|Six barrels shred nearby flyers and incoming shells.|Four seeking rockets reach for those far away.|guarding the sky
 rapid|雙連發射器|兩個發射口輪流射出輕型火藥彈。|小範圍爆炸，不破壞方塊。|攔截接連湧來的敵人|Twin Dispenser|Its two mouths take turns firing powder charges.|Small blasts leave blocks intact.|waves of enemies
 machine_gun|旋轉連發器|六根鐵管輪轉，連續射出重矢。|射速極快，記得備足箭矢。|集中攻擊單一目標|Rotary Dispenser|Six spinning barrels loose heavy bolts.|Fires quickly and empties its quiver fast.|a single tough foe
@@ -22,6 +24,7 @@ freeze|寒冰結晶塔|冰晶射出寒光，凍住目標與周圍敵人。|優�
 healing|生命之泉|替附近受傷的友軍和寵物恢復生命。|無須彈藥，右鍵開啟選單。|固守據點|Wellspring|Restores health to nearby allies and pets.|No ammo needed. Right-click for the menu.|holding your ground
 poison-example|劇毒之塔|使擊中的敵人中毒。|有機會將目標擊退。|消耗強敵體力|Venom Spire|Poisons enemies on hit.|Sometimes knocks them back.|wearing down tough foes
 [drone-types]
+rivet|鐵粒魔像|跟著你飛行，自動射擊附近的怪物。|直接用鐵粒或銅粒當彈藥，兩種可混用。|新手在野外探險|Nugget Golem|Follows you and shoots nearby monsters.|Fires plain iron or copper nuggets.|beginners exploring the wilds
 machine_gun|連弩魔像|緊跟在你身旁，快速鎖定敵人。|下方的連弩會連續射出重矢。|近身火力支援|Crossbow Golem|Stays by your side and takes aim quickly.|Its underslung bow rains down heavy bolts.|close support
 laser|聚光魔像|紅色晶眼射出瞬間命中的光束。|升級後光束還能擊退敵人。|對付快速移動的目標|Lens Golem|Its ruby eye strikes instantly with a beam.|Upgrades add knockback.|swift targets
 healing|生命精靈|為你、好友與寵物恢復生命。|展翅跟隨，會自動照顧傷者。|長時間作戰|Life Wisp|Heals you, your friends and your pets.|Follows you and tends to wounds on its own.|long battles
@@ -29,6 +32,8 @@ mortar|投彈魔像|將重型火藥彈高高拋向遠方。|落地時爆炸，�
 faf_missile|追獵魔像|射出的煙火會自行追蹤目標。|擊中時爆炸，波及附近敵人。|追擊遠處或敏捷的敵人|Seeker Golem|Fires fireworks that follow their target.|The burst also hits nearby foes.|chasing distant or nimble foes
 shield_generator|守護魔像|同伴受到攻擊時會趕到身旁，張開護盾。|護盾帶來吸收之心與抗性，之後需要充能。|與同伴並肩死守|Ward Golem|Hurries to a friend under attack to raise a ward.|Wards grant absorption and resistance.|standing together under attack
 [ammo-items]
+iron-nugget|鐵粒|供鐵粒氣弩、鐵粒機關和鐵粒魔像使用。|每顆可射一發。|Iron Nugget|For pneumatic handbows, nugget sentries and nugget golems.|One nugget per shot.
+copper-nugget|銅粒|供鐵粒氣弩、鐵粒機關和鐵粒魔像使用。|每顆可射一發。|Copper Nugget|For pneumatic handbows, nugget sentries and nugget golems.|One nugget per shot.
 pistol-round|短矢|供手弩、轉輪火銃和速射短弩使用。|每支可射一發。|Short Bolt|For hand crossbows, revolving hand cannons and quickfire bows.|One bolt per shot.
 rifle-round|重矢|供紅石連弩、精密連弩、兩種連發器與連弩魔像使用。|望遠重弩每發需消耗多支。|Heavy Bolt|For redstone and piercing bows, heavy and rotary dispensers and crossbow golems.|Spyglass arbalests use several per shot.
 shotgun-shell|鐵砂包|供散射火銃使用。|每包可射一發。|Iron Shot Pouch|For the blunderbuss.|One pouch per shot.

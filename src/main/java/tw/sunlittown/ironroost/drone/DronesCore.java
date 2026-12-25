@@ -77,7 +77,7 @@ public final class DronesCore {
 
     /** Bundled drone types that carry {@code ironroost:drone/<id>} custom model data on {@code PLAYER_HEAD} helmets. */
     static final Set<String> BUNDLED_DRONE_MODELS = Set.of(
-            "faf_missile", "healing", "laser", "machine_gun", "mortar", "shield_generator");
+            "faf_missile", "healing", "laser", "machine_gun", "mortar", "rivet", "shield_generator");
 
     static final double LOW_HEALTH_SMOKE_RATIO = 0.25;
     static final String LOW_HEALTH_SMOKE_PARTICLE = "SMOKE";

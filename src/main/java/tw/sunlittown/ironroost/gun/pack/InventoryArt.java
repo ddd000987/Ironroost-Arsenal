@@ -22,6 +22,7 @@ public enum InventoryArt {
     CRATE("ammo/ammo-crate", "green_bundle"),
     RAPID("turret/rapid", "chiseled_tuff_bricks"),
     MACHINE("turret/machine_gun", "chiseled_deepslate"),
+    RIVET("turret/rivet", "chiseled_resin_bricks"),
     ANTI_AIR("turret/anti_air", "chiseled_nether_bricks"),
     HEALING("turret/healing", "sea_lantern"),
     ICE("turret/freeze", "packed_ice"),
@@ -30,7 +31,7 @@ public enum InventoryArt {
 
     /** The bundled drone types: the pack has a model for each, whole and {@code _broken}, shown on a plain player head. */
     private static final Set<String> DRONES = Set.of("drone/faf_missile", "drone/healing", "drone/laser",
-            "drone/machine_gun", "drone/mortar", "drone/shield_generator");
+            "drone/machine_gun", "drone/mortar", "drone/rivet", "drone/shield_generator");
 
     final String id;
     final String material;

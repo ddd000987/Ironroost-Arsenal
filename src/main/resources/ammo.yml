@@ -97,6 +97,15 @@ items:
       amount: 10
       cost:
         money: 13
+  # The rivet gun, turret and drone: ordinary nuggets, as they come from crafting and smelting
+  iron-nugget:
+    material: IRON_NUGGET
+    custom: false
+    rounds: 1
+  copper-nugget:
+    material: COPPER_NUGGET
+    custom: false
+    rounds: 1
 
 # The infinite ammo box: one marked item that stands for endless ammo of every kind. Give it with
 # /ars turret giveammo <player> infinite-box.
@@ -124,6 +133,8 @@ ammo-bags:
     heavy-shell: 0
     rocket: 40
     energy-cell: 4
+    iron-nugget: 0
+    copper-nugget: 0
   # The bags. The code is what /ars give <player> ammo takes. Add more of them here with a code of their own; one without
   # a display-name is called ammo-items.<code>.name in the language files
   #   capacity  room in the bag

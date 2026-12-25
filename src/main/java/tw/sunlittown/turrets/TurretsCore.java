@@ -93,13 +93,14 @@ import java.util.stream.Stream;
  */
 public final class TurretsCore {
 
-    public static final List<String> BUNDLED_TURRETS = List.of("rapid.yml", "machine_gun.yml", "anti_air.yml", "siege.yml", "freeze.yml",
+    public static final List<String> BUNDLED_TURRETS = List.of("rapid.yml", "machine_gun.yml", "rivet.yml", "anti_air.yml", "siege.yml", "freeze.yml",
             "healing.yml", "example-custom.yml");
     public static final List<String> BUNDLED_WEAPONS = List.of("rapid.yml", "siege.yml", "freeze.yml", "healing.yml",
-            "machine_gun.yml", "laser.yml", "mortar.yml", "faf_missile.yml", "shield_generator.yml", "anti_air.yml");
+            "machine_gun.yml", "laser.yml", "mortar.yml", "faf_missile.yml", "shield_generator.yml", "anti_air.yml",
+            "rivet.yml");
     /** The bundled drone types. */
     public static final List<String> BUNDLED_DRONES = List.of("machine_gun.yml", "laser.yml", "healing.yml",
-            "mortar.yml", "faf_missile.yml", "shield_generator.yml");
+            "mortar.yml", "faf_missile.yml", "shield_generator.yml", "rivet.yml");
     public static final List<String> BUNDLED_LANGS = List.of("en_us", "zh_tw");
 
     private final Platform platform;

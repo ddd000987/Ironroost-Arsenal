@@ -94,6 +94,20 @@
           "type": "minecraft:model",
           "model": "ironroost:item/drone/shield_generator_broken"
         }
+      },
+      {
+        "when": "ironroost:drone/rivet",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/drone/rivet"
+        }
+      },
+      {
+        "when": "ironroost:drone/rivet_broken",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/drone/rivet_broken"
+        }
       }
     ],
     "fallback": {

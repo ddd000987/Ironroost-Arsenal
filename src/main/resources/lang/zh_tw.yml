@@ -1800,6 +1800,12 @@ turret-types:
       - "<white>六根旋轉砲管瞬間命中射程內的敵人。"
       - "<white>射速極快，彈藥消耗也很快。"
       - "<white>適合：<yellow>集中火力打單一目標"
+  rivet:
+    name: "<aqua>鉚釘砲塔"
+    lore:
+      - "<white>用壓縮空氣射出鐵粒，一次打一個目標。"
+      - "<white>直接用鐵粒或銅粒當彈藥。"
+      - "<white>適合：<yellow>新手的第一道防線"
   anti_air:
     name: "<aqua>防空砲塔"
     lore:
@@ -1831,6 +1837,16 @@ turret-types:
       - "<white>有機率擊退逼近的敵人。"
       - "<white>適合：<yellow>消耗高血量敵人的戰力"
 ammo-items:
+  iron-nugget:
+    name: "<aqua>鐵粒"
+    lore:
+      - "<white>鉚釘系列使用。"
+      - "<white>一個是一發。"
+  copper-nugget:
+    name: "<aqua>銅粒"
+    lore:
+      - "<white>鉚釘系列使用。"
+      - "<white>一個是一發。"
   pistol-round:
     name: "<aqua>輕型彈藥"
     lore:
@@ -1900,6 +1916,12 @@ drone-types:
       - "<white>以極高射速連續發射標準彈藥。"
       - "<white>緊跟在你身邊快速鎖定敵人。"
       - "<white>適合：<yellow>近距離穩定火力支援"
+  rivet:
+    name: "<aqua>鉚釘無人機"
+    lore:
+      - "<white>跟著你，用壓縮空氣射擊附近的怪物。"
+      - "<white>直接用鐵粒或銅粒當彈藥。"
+      - "<white>適合：<yellow>剛開始的冒險"
   laser:
     name: "<aqua>雷射無人機"
     lore:
@@ -2369,6 +2391,12 @@ gun-types:
       - "<white>單發副武器，命中頭部傷害極高。"
       - "<white>支援雙手各持一件同時發射。"
       - "<white>適合：<yellow>近身支援與精準點射"
+  rivet-gun:
+    name: "<aqua>鉚釘器"
+    lore:
+      - "<white>用壓縮空氣一次射出一顆鐵粒。"
+      - "<white>直接用鐵粒或銅粒當彈藥，兩種可混用。"
+      - "<white>適合：<yellow>新手的第一把武器"
   smg:
     name: "<aqua>高速武器"
     lore:

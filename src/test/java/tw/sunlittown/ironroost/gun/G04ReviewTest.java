@@ -173,7 +173,7 @@ class G04ReviewTest {
                 "ironroost:sniper", "ironroost:smg", "ironroost:grenade", "ironroost:rocket-launcher",
                 // G07
                 "ironroost:stim", "ironroost:flashbang", "ironroost:cluster-grenade",
-                "ironroost:airstrike", "ironroost:revolver", "ironroost:marksman-rifle")), guns,
+                "ironroost:airstrike", "ironroost:revolver", "ironroost:marksman-rifle", "ironroost:rivet-gun")), guns,
                 "every bundled gun, sniper, lmg, grenade and rocket launcher included, and G07's weapons");
         for (String t : textures) {
             String path = t.contains(":") ? t.replace(":", "/textures/") : "minecraft/textures/" + t;

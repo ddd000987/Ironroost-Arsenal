@@ -1,0 +1,98 @@
+# Rivet turret: a cheap starter turret that shoots ordinary iron and copper nuggets with compressed air. It fires
+# weapons/rivet.yml, the weapon the rivet drone uses, with its own numbers. rapid.yml explains every setting.
+# To make a new type, copy this file, change the file name and the id, then /ars reload.
+id: rivet
+enabled: true
+# Name and description: turret-types.rivet in lang/*.yml (see rapid.yml to set a fixed text here instead)
+block: CHISELED_RESIN_BRICKS
+item-model: ""
+weapon: rivet
+# The weapon's damage type names the drone's owner as the attacker; a turret's bullets come from the turret
+damage-type: "minecraft:arrow"
+permission: ""
+muzzle-height: 1.65
+# How far the gun can tilt from level, in degrees (see rapid.yml)
+aim-up-degrees: 60
+aim-down-degrees: 45
+
+defaults:
+  enabled: true
+  targets:
+    players: false
+    monsters: true
+    animals: false
+    others: false
+  priority: CLOSEST
+
+player-can-change:
+  enabled: true
+  players: true
+  monsters: true
+  animals: true
+  others: true
+  priority: true
+  split-targets: true
+
+allowed-priorities:
+  - CLOSEST
+  - FARTHEST
+  - LOWEST_HEALTH
+  - HIGHEST_HEALTH
+
+targeting: {}
+
+ammo:
+  starting-ammo: 16
+
+# Stats per level (as in rapid.yml). Level 1 starts from the weapon's numbers (weapons/rivet.yml)
+levels:
+  1:
+    range: 10
+    damage: 3
+    cooldown-ticks: 12
+    accuracy: 0.9
+    max-ammo: 100
+    health: 40
+    crit-chance: 0
+    crit-multiplier: 1.5
+  2:
+    range: 12
+    damage: 3.5
+    cooldown-ticks: 11
+    max-ammo: 200
+    health: 70
+    cost:
+      money: 250
+  3:
+    range: 14
+    damage: 4
+    cooldown-ticks: 10
+    accuracy: 0.95
+    max-ammo: 300
+    health: 100
+    cost:
+      money: 600
+
+peacekeeping: {}
+owner-offline: {}
+placement:
+  max-per-player: -1
+
+head:
+  enabled: true
+  # The look with the resource pack is chosen by the type's id; this item is what everyone else sees
+  item: CROSSBOW
+  item-model: ""
+  height: 1.65
+  scale: 1.0
+
+on-hit: []
+
+# Sold on the turret page of /ars shop (see rapid.yml)
+shop:
+  enabled: true
+  cost:
+    items: {IRON_INGOT: 24, COPPER_INGOT: 16}
+
+# Which version of this file the plugin wrote; leave it alone
+config-version: 2

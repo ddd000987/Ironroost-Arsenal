@@ -19,7 +19,7 @@ from events import SHOTS, sounds
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import menus
-from pulse import pulse_sheet
+from pulse import pulse_sheet, rotor_sheet
 import barrier
 import flash
 
@@ -51,7 +51,8 @@ def emit(path, content, origin):
 
 def model(path, mesh, rotation, source):
     display = read(path)['display']
-    emit(path, mesh.model(display, rotation), 'vanilla/'+source+'.py / original block model, shared poses')
+    script = 'rivet' if '/rivet' in path else 'vanilla/'+source
+    emit(path, mesh.model(display, rotation), script+'.py / original block model, shared poses')
 
 
 def charred(material):
@@ -102,7 +103,7 @@ def language():
 
 
 def models():
-    for name in SHOTS:
+    for name in [*SHOTS, 'rivet-gun']:
         path = MODELS+'gun/'+name
         angle = [48,146,0] if name in BOWS else [34,135,-23]
         model(path+'.json', firearm(name), angle, 'weapons')
@@ -111,7 +112,7 @@ def models():
             child = path+'_'+state+'.json'
             pose = read(child)['display']
             pose['gui'] = gui
-            if state == 'aim':
+            if state == 'aim' and name != 'rivet-gun':
                 height = SIGHT if name in ('sniper','marksman-rifle') else NOTCH
                 for hand in ('righthand','lefthand'):
                     first = pose['firstperson_'+hand]
@@ -177,6 +178,10 @@ def main():
         pulse_sheet(ROOT, "block", key, tint)
         for ext in (".png", ".png.mcmeta"):
             AUTHORS[ART+"textures/block/pulse/"+key+ext]="pulse.py / animated crystal facets"
+    # Oak blades with copper tips for the rivet drone.
+    rotor_sheet(ROOT/(ART+"textures/block/rotor.png"), "#c29d62", "#7e6237", "#c26b4c")
+    for ext in (".png", ".png.mcmeta"):
+        AUTHORS[ART+"textures/block/rotor"+ext]="pulse.py / animated rotor"
     language()
     credits = ['# Ironroost-Arsenal | Vanilla', '',
                'Original Ironroost-Arsenal artwork and text, GPL-3.0. See LICENSE in the plugin.',

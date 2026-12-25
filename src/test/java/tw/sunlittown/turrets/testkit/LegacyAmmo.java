@@ -45,7 +45,7 @@ public final class LegacyAmmo {
         // the bundled kinds count as offered already, so they aren't added to this catalogue
         StringBuilder offered = new StringBuilder();
         for (String kind : new String[] {"pistol-round", "rifle-round", "shotgun-shell", "light-shell", "heavy-shell",
-                "rocket", "energy-cell"}) {
+                "rocket", "energy-cell", "iron-nugget", "copper-nugget"}) {
             offered.append("ammo.yml:items.").append(kind).append('\n');
         }
         write(folder, "data/bundled-list-entries.txt", offered.toString());

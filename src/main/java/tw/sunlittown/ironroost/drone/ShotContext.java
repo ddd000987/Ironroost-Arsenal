@@ -234,6 +234,7 @@ final class ShotContext implements DroneShot {
         core.platform().effects().shoot(type.effects(), type.file(), front);
         visuals().flash(unitId(), front, type.effects().flash());
         visuals().light(unitId(), front, type.effects().light(), stats.cooldownTicks());
+        visuals().puff(front, type.effects().smoke());
         if (drone.body() != null) {
             drone.body().fired();
         }

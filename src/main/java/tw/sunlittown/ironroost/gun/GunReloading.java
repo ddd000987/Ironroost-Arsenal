@@ -85,7 +85,7 @@ public final class GunReloading {
             AmmoItem kind = boxed ? boxKind(r, stack) : loadable(p, r, stack);
             if (kind == null) {
                 AmmoItem wanted = catalog().get(stack.ammoId());
-                if (wanted == null) {
+                if (wanted == null || r.mixAmmo()) {
                     bar(p, "gun.reload.no-ammo-any");
                 } else if (r.ammoPerShot() > 1 && pouch.count(p, wanted) > 0) {
                     bar(p, "gun.reload.not-enough", "amount", AmmoLot.of(r, wanted).items(), "ammo", ammoName(wanted));
@@ -132,12 +132,12 @@ public final class GunReloading {
     /**
      * The ammo kind a reload loads: the one in the magazine while it holds rounds (kinds can't be mixed); with an empty
      * magazine the chosen kind if the player has it, else the first other kind of the list they carry (WeaponMechanics
-     * switches the same way). Null if they carry none.
+     * switches the same way). A gun that mixes its kinds takes any of them at any time. Null if they carry none.
      */
     private AmmoItem loadable(Player p, ReloadSpec r, GunStack stack) {
         List<String> order = new ArrayList<>();
         order.add(stack.ammoId());
-        if (stack.magazine() == 0) {
+        if (stack.magazine() == 0 || r.mixAmmo()) {
             for (String id : r.ammo()) {
                 if (!order.contains(id)) {
                     order.add(id);
@@ -159,7 +159,7 @@ public final class GunReloading {
      */
     private AmmoItem boxKind(ReloadSpec r, GunStack stack) {
         AmmoItem chosen = r.ammo().contains(stack.ammoId()) ? catalog().get(stack.ammoId()) : null;
-        if (chosen != null || stack.magazine() > 0) {
+        if (chosen != null || stack.magazine() > 0 && !r.mixAmmo()) {
             return chosen;
         }
         return r.ammo().stream().map(catalog()::get).filter(java.util.Objects::nonNull).findFirst().orElse(null);
@@ -222,7 +222,7 @@ public final class GunReloading {
             if (done == ReloadPhase.CLOSE) {
                 h.setActionOpen(job.gunId(), false);
             } else if (done == ReloadPhase.LOAD) {
-                int added = loadStep(p, h, job);
+                int added = loadStep(p, h, type, job);
                 if (added < 0) {
                     end(h);
                     return;
@@ -236,7 +236,9 @@ public final class GunReloading {
                 } else {
                     if (job.loaded() == 0) {
                         AmmoItem kind = catalog().get(job.ammoId());
-                        if (kind != null) {
+                        if (kind != null && r.mixAmmo()) {
+                            bar(p, "gun.reload.no-ammo-any");
+                        } else if (kind != null) {
                             bar(p, "gun.reload.no-ammo", "ammo", ammoName(kind)); // it was taken out meanwhile
                         } else if (r.money()) {
                             bar(p, "gun.reload.no-money", "price", pouch.format(pouch.price(r.moneyPerRound())));
@@ -256,8 +258,8 @@ public final class GunReloading {
 
     private boolean canLoadMore(Player p, ReloadSpec r, ReloadJob job) {
         if (r.needsAmmo()) {
-            AmmoItem kind = catalog().get(job.ammoId());
-            return kind != null && (pouch.infiniteBox(p) || pouch.count(p, kind) >= AmmoLot.of(r, kind).items());
+            return pouch.infiniteBox(p) || (r.mixAmmo() ? r.ammo() : List.of(job.ammoId())).stream().map(catalog()::get)
+                    .anyMatch(kind -> kind != null && pouch.count(p, kind) >= AmmoLot.of(r, kind).items());
         }
         return !r.money() || pouch.balance(p) >= pouch.price(r.moneyPerRound());
     }
@@ -274,9 +276,29 @@ public final class GunReloading {
 
     /**
      * One load step: takes the ammo (or money), writes the gun item with the new count, then lets memory count it.
-     * Returns the rounds put in, 0 if there was nothing to put in, -1 if the gun is gone (nothing was kept).
+     * A gun that mixes its kinds goes on with the other kinds when the first runs out. Returns the rounds put in, 0 if
+     * there was nothing to put in, -1 if the gun is gone (nothing more was kept).
      */
-    private int loadStep(Player p, GunHolder h, ReloadJob job) {
+    private int loadStep(Player p, GunHolder h, GunType type, ReloadJob job) {
+        ReloadSpec r = type.reload();
+        int most = r.stepwise() ? r.roundsPerLoad() : r.magazine();
+        int loaded = loadKind(p, h, job, job.ammoId(), most);
+        if (r.mixAmmo()) {
+            for (String id : r.ammo()) {
+                if (loaded < 0 || loaded >= most) {
+                    break;
+                }
+                if (!id.equals(job.ammoId())) {
+                    int more = loadKind(p, h, job, id, most - loaded);
+                    loaded = more < 0 ? -1 : loaded + more;
+                }
+            }
+        }
+        return loaded;
+    }
+
+    /** Loads up to {@code most} rounds of one kind (or for money); returns as {@link #loadStep}. */
+    private int loadKind(Player p, GunHolder h, ReloadJob job, String ammoId, int most) {
         GunsCore.Held held = core.inHandOf(p, h);
         if (held == null || !held.stack().gunId().equals(job.gunId())) {
             return -1;
@@ -287,12 +309,12 @@ public final class GunReloading {
         if (room <= 0) {
             return 0;
         }
-        int want = r.stepwise() ? Math.min(r.roundsPerLoad(), room) : room;
+        int want = Math.min(most, room);
         if (r.needsAmmo()) {
-            AmmoItem kind = catalog().get(job.ammoId());
+            AmmoItem kind = catalog().get(ammoId);
             if (kind == null || !r.ammo().contains(kind.id())
-                    || (s.magazine() > 0 && !kind.id().equals(s.ammoId()))) {
-                return 0; // the magazine holds another kind now: never mix them
+                    || (s.magazine() > 0 && !r.mixAmmo() && !kind.id().equals(s.ammoId()))) {
+                return 0; // the magazine holds another kind now, and this gun doesn't mix them
             }
             if (pouch.infiniteBox(p)) {
                 // free rounds: the switch-ammo key never turns them into items
@@ -457,8 +479,8 @@ public final class GunReloading {
         if (h.job() != null) {
             return;
         }
-        if (!r.needsAmmo() || r.ammo().size() < 2) {
-            return;
+        if (!r.needsAmmo() || r.ammo().size() < 2 || r.mixAmmo()) {
+            return; // rounds of mixed kinds can't be told apart, so none could be given back as the item it was
         }
         GunStack s = use.stack();
         String next = nextKnownKind(r.ammo(), s.ammoId());

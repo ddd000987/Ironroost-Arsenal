@@ -8,24 +8,27 @@ import json
 import math
 from itertools import product
 import random
-from pulse import pulse_sheet
+from pulse import pulse_sheet, rotor_sheet
 import barrier
 import flash
 import anti_air
+import rivet
 
 RES = Path(__file__).resolve().parents[2] / "src/main/resources"
-GUNS = "pistol revolver smg rifle shotgun lmg marksman-rifle sniper rocket-launcher".split()
+ORIGINAL_GUNS = "pistol revolver smg rifle shotgun lmg marksman-rifle sniper rocket-launcher".split()
 TOOLS = "grenade cluster-grenade flashbang airstrike stim".split()
 ORIGINAL_TOWERS = "rapid machine_gun siege healing freeze".split()
-TOWERS = ORIGINAL_TOWERS + ["anti_air"]
-DRONES = "machine_gun laser healing faf_missile mortar shield_generator".split()
+TOWERS = ORIGINAL_TOWERS + ["anti_air", "rivet"]
+ORIGINAL_DRONES = "machine_gun laser healing faf_missile mortar shield_generator".split()
+GUNS = ORIGINAL_GUNS + ["rivet-gun"]
+DRONES = ORIGINAL_DRONES + ["rivet"]
 PROJECTILES = "rapid siege mortar missile rocket airstrike".split()
 SHOTS = "casing_rifle casing_light casing_heavy".split()
 AMMO = "pistol-round rifle-round shotgun-shell light-shell heavy-shell rocket energy-cell infinite-box ammo-bag ammo-crate".split()
-ACCENTS = dict(zip(GUNS + TOOLS, "3dfaff ff764b 77ff94 35d7ff f76aff ffbc42 4affce b882ff ff547d ff683d ffb93a ffef88 ff4674 5affaf".split()))
+ACCENTS = dict(zip(ORIGINAL_GUNS + TOOLS, "3dfaff ff764b 77ff94 35d7ff f76aff ffbc42 4affce b882ff ff547d ff683d ffb93a ffef88 ff4674 5affaf".split()))
 ACCENTS.update(zip(AMMO, "3dfaff 35adff f76aff ffba3d ff6339 ff547d 62ffbb c175ff 45ffd0 ffd23d".split()))
-ACCENTS.update(zip(TOWERS + DRONES, "ffb33b ff7044 ff414e 4cffaf 52a4ff ff7a2e ff7044 00f6fb 4cffaf ffad32 e678ff 5c99ff".split()))
-ACCENTS.update(missile="ff7a2e", casing="ffb14a")
+ACCENTS.update(zip(ORIGINAL_TOWERS + ["anti_air"] + ORIGINAL_DRONES, "ffb33b ff7044 ff414e 4cffaf 52a4ff ff7a2e ff7044 00f6fb 4cffaf ffad32 e678ff 5c99ff".split()))
+ACCENTS.update(rivet="ffab22", missile="ff7a2e", casing="ffb14a")
 DARK, RUBBER, STEEL, EDGE, BODY, PLATE, TRIM, LIGHT, SIGNAL, WHITE, RED, BRASS, SCREEN, GLOW, VENT, BOLT = range(16)
 CREDIT = "Original Ironroost-Arsenal artwork / see CREDITS.md"
 
@@ -75,9 +78,9 @@ def atlas(item, size):
     accent = ACCENTS.get(item, "38ffed")
     paint = ["605f48 908965", "735944 b08d63", "44554b 79836a", "4b5961 84949a"]
     # The carriers and the missile pick their own cloth and paint and leave everybody else's place in the list alone.
-    scheme = {"anti_air": 3, "ammo-bag": 1, "ammo-crate": 0, "missile": 3, "casing": 0}.get(item)
+    scheme = {"rivet": 3, "rivet-gun": 3, "anti_air": 3, "ammo-bag": 1, "ammo-crate": 0, "missile": 3, "casing": 0}.get(item)
     if scheme is None:
-        scheme = (GUNS + TOOLS + ORIGINAL_TOWERS + DRONES + AMMO[:8] + ["controller"]).index(item) % 4
+        scheme = (ORIGINAL_GUNS + TOOLS + ORIGINAL_TOWERS + ORIGINAL_DRONES + AMMO[:8] + ["controller"]).index(item) % 4
     finishes = {"smg": "34515a 689499", "rifle": "414f44 899575",
                 "sniper": "445568 99afbd", "marksman-rifle": "62583e b59a63",
                 "healing": "c1d3cb f1faf4", "siege": "703e30 a46043",
@@ -87,6 +90,8 @@ def atlas(item, size):
     if item in GUNS or item == "controller":
         accent = "ffa339"
     colors += [accent] + "ebf9ff d33b32 e9af55 083145".split() + [accent, "192231", "a0a9ad"]
+    if item in ("rivet", "rivet-gun"):
+        colors[BODY], colors[PLATE], colors[BRASS] = "9c6134", "cd6537", "ffad70"
     im = Image.new("RGB", (size, size))
     rng = random.Random({"freeze": "slowness"}.get(item, item))  # its texture was drawn under its first name
     step = size // 4
@@ -243,10 +248,10 @@ def hand_pose(size, state="", tool=False, name=None):
     level, turn = round(math.degrees(.8),2), -round(math.degrees(.1),2)
     third = (68,0,0) if tool else (round(level+{"sprint":-20,"reload":27,"empty":-11}.get(state,0),2),turn,0)
     if state=="aim":
-        height={"sniper":5.15,"marksman-rifle":4.70,"pistol":3.2,"revolver":3.68,
+        height={"sniper":5.15,"marksman-rifle":4.70,"rivet-gun":3.2,"pistol":3.2,"revolver":3.68,
                 "shotgun":3.3,"rocket-launcher":4.15}.get(name,3.79)
         first=((0,0,0),(-8.96,round(8.32-.68*height,4),-1))
-    angle=(21,147,0) if tool else (26,124,-18) if name in ("pistol","revolver") else (38,138,-30)
+    angle=(21,147,0) if tool else (26,124,-18) if name in ("pistol","revolver","rivet-gun") else (38,138,-30)
     views = dict(gui=transform(angle,(0,.35,0),size),
                  fixed=transform((0,90,0),scale=size),ground=transform(at=(0,2,0),scale=.4))
     for hand in ("righthand","lefthand"):
@@ -259,7 +264,19 @@ def hand_pose(size, state="", tool=False, name=None):
     return views
 
 
+def pneumatic(m, part, broken=False):
+    def box(mat,x,y,z,w,h,d,*turn):
+        if mat=="rotor":
+            m.box(x,y,z,w,h,d,0,skin="rotor")
+        else:
+            m.box(x,y,z,w,h,d,mat,*turn)
+    rivet.build(part, box, (DARK,RUBBER,STEEL,EDGE,BODY,PLATE,BRASS,SIGNAL), broken)
+
+
 def field(m, name, n):
+    if name=="rivet-gun":
+        pneumatic(m, "gun")
+        return 1.04
     b=m.box
     sidearm=n<2
     reach=[7,9,10,14,13,15,16,18,13][n]
@@ -609,6 +626,8 @@ def controller(m):
     b(0,-.54,-1.83,4.7,.33,.22,SIGNAL,skin="pulse")
 
 def tower(m,n,part):
+    if TOWERS[n]=="rivet":
+        return pneumatic(m, part)
     b=m.box
     if part=="shell":
         # Fixed and rotating display pivots differ by twelve model units.
@@ -829,6 +848,8 @@ def drone_rotor(m,y=0):
 
 def drone(m,n,gun=True,broken=False):
     """The plugin supplies the wreck's tilt. All damage is local to the part that failed."""
+    if DRONES[n]=="rivet":
+        return pneumatic(m, "drone", broken)
     def b(x,y,z,w,h,l,color,axis=None,angle=0,skin="skin"):
         m.box(x,y,z,w,h,l,color,axis,angle,"skin" if broken else skin)
     b(0,.2,0,7.1,4.8,9,WHITE if n==2 else STEEL)
@@ -1046,7 +1067,7 @@ def selectors():
                    fallback=bow("_pulling_0"),entries=[dict(threshold=.58,model=bow("_pulling_1")),
                                                      dict(threshold=1,model=bow("_pulling_2"))])
     idle = dict(type="minecraft:condition",property="minecraft:using_item",on_true=drawing,on_false=bow())
-    unit("crossbow", TOWERS[:2], select("charge_type",dict(arrow=bow("_arrow"),rocket=bow("_firework")),idle))
+    unit("crossbow", TOWERS[:2]+["rivet"], select("charge_type",dict(arrow=bow("_arrow"),rocket=bow("_firework")),idle))
     unit("blue_ice",["freeze"]+[k+"_"+p for k in TOWERS for p in ("base","shell")],model_ref("minecraft:block/blue_ice"))
     unit("air",["rapid_left","rapid_right","machine_gun_rotor"]+["projectile/"+k for k in SHOTS+flash.names()+barrier.names()]+["drone/machine_gun_rotor"]+["anti_air_"+p for p in anti_air.MOVING],dict(type="minecraft:empty"))
     unit("lightning_rod",PROJECTILES[:5],model_ref("minecraft:block/lightning_rod"),"projectile")
@@ -1092,7 +1113,7 @@ def models():
             if part!="shell":
                 kit.parts.extend(m.parts)
         if name!="anti_air":
-            kit.box(0,-8.8,0,17,2,17,PLATE)
+            kit.box(0,-8.8,0,17,2,17,BODY if name=="rivet" else PLATE)
             kit.box(0,-10.5,0,18,1.5,18,STEEL)
         views=hand_pose(.42,tool=True)
         views["gui"]=transform((24,132,0),(1.35,.22,0),.51 if n<3 else .56)
@@ -1132,20 +1153,7 @@ def models():
         drone(m,n,broken=True)
         m.save("drone",name+"_broken",dict(head=transform(at=(0,5,0),scale=1.1),
                                           fixed=dict(scale=[.5618]*3),gui=transform((29,161,0),scale=.6)))
-    # Four 16 px frames laid out in a 2x2 grid.
-    rot=Image.new("RGBA",(32,32))
-    d=ImageDraw.Draw(rot)
-    for j in range(4):
-        cx,cy=7.5+j%2*16,7.5+j//2*16
-        for a in (j*math.pi/4, j*math.pi/4+math.pi):
-            def end(r):
-                return (round(cx+r*math.cos(a)),round(cy+r*math.sin(a)))
-            d.line((end(0),end(7.4)),fill="#79848b",width=3)
-            d.line((end(0),end(6)),fill="#343e47",width=1)
-            d.line((end(6),end(7.4)),fill="#fac14c",width=2)
-    rotor=root/"assets/ironroost/textures/item/drone/rotor.png"
-    png(rotor,rot)
-    write(Path(str(rotor)+".mcmeta"),dict(animation=dict(width=16,height=16,frametime=1)))
+    rotor_sheet(root/"assets/ironroost/textures/item/drone/rotor.png","#79848b","#343e47","#fac14c")
     selectors()
 
 
@@ -1175,7 +1183,9 @@ None added.
 """
     for path in assets:
         origin="editions.py / original geometry and pixel art"
-        if "projectile/flash" in path:
+        if "/rivet" in path and "/models/" in path:
+            origin="rivet.py / original pneumatic tools"
+        elif "projectile/flash" in path:
             origin="flash.py / original pixel art"
         elif "projectile/barrier" in path:
             origin="barrier.py / original pixel art"
@@ -1183,7 +1193,9 @@ None added.
             origin="pulse.py / animated instrument light"
         elif "/menu/" in path or path.endswith("font/menu.json"):
             origin="menus.py / original pixel art"
-        elif path.endswith(".ogg") or path.endswith("sounds.json"):
+        elif path.endswith("sounds.json"):
+            origin="sounds.py / procedural sounds and client event references"
+        elif path.endswith(".ogg"):
             origin="sounds.py / original procedural sound design (mono Vorbis)"
         elif "/lang/" in path:
             origin="hand-written names and lore (not generated; this script only lists it)"

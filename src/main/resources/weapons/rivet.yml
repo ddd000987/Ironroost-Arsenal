@@ -1,0 +1,59 @@
+# A weapon: what fires and how. drones/rivet.yml and turrets/rivet.yml use it;
+# any unit file may override a value below for its own type.
+# To make a new weapon, copy this file, change the id, then /ars reload.
+id: rivet
+# How it fires: hitscan (instant hit)
+behavior: hitscan
+# Damage type (affects armour and the death message). Drones deal damage in their owner's name
+damage-type: "minecraft:player_attack"
+
+# Numbers of level 1 of every unit using this weapon. A unit file's levels can change them;
+# a value a level leaves out is taken from the level before.
+# Damage per hit (1 = half a heart). With min and max a hit does min; bonus-roll-chance (0 to 1) is how often it does
+# something between the two instead
+damage: 3
+# Ticks between shots (20 = 1 second)
+cooldown-ticks: 12
+# How often a shot hits (0 to 1, 1 = never misses). A miss costs ammo too
+accuracy: 0.9
+# A creature that was just hurt takes no more damage for half a second. true = this weapon's hits still count then (and
+# neither use that time up nor push the creature), which a weapon that fires faster than that needs
+ignore-hurt-cooldown: true
+targeting:
+  # How many targets one shot can hit at once
+  max-targets: 1
+
+# Ammo (has no effect when ammo.enabled in config.yml is false)
+ammo:
+  # false = it works without ammo
+  required: true
+  # Which ammo it takes (codes from ammo.yml)
+  items:
+    - iron-nugget
+    - copper-nugget
+  # Rounds used for each target shot at
+  rounds-per-shot: 1
+
+# Shot effects
+# The resource pack replaces the sounds below with its own; another sound written here is heard as it is
+effects:
+  # What is seen of a shot: tracer = a streak of light that flies to the target, "tracer #RRGGBB" in another color, or a
+  # particle along the line to the target (NONE = nothing)
+  particle: "tracer #D8D2C4"
+  # Blocks between two particles (a tracer doesn't use it)
+  particle-spacing: 0.8
+  # Firing sound ("" = none), its volume and pitch
+  shoot-sound: "minecraft:entity.breeze.shoot"
+  shoot-volume: 0.7
+  shoot-pitch: 1.8
+  # Sound at the target when it is hit ("" = none)
+  hit-sound: ""
+  hit-volume: 0.5
+  hit-pitch: 1.2
+  # Fire at the muzzle with every shot: how long it is in blocks (0 = none). The bigger the gun, the bigger the fire
+  muzzle-flash: 0
+  # Light a shot throws on what is around the muzzle, as a light level of the game: 0 (none) to 15. A light reaches one
+  # block less than its level. config.yml muzzle-light says how often a fast gun may do that
+  muzzle-light: 0
+  # Puffs of white smoke at the muzzle with every shot (0 = none), for guns that fire with compressed air
+  muzzle-smoke: 2

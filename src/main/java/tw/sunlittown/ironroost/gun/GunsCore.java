@@ -59,7 +59,8 @@ public final class GunsCore {
             "cluster-grenade.yml", // G07
             "airstrike.yml",       // G07
             "revolver.yml",        // G07
-            "marksman-rifle.yml"   // G07
+            "marksman-rifle.yml",  // G07
+            "rivet-gun.yml"
     );
 
     /** Bundled firearm ids eligible for subtle pack mechanism cues (equip and action fallbacks). */
@@ -72,7 +73,8 @@ public final class GunsCore {
             "lmg",
             "rocket-launcher",
             "revolver",
-            "marksman-rifle"
+            "marksman-rifle",
+            "rivet-gun"
     );
 
     /** Subtle equip cue only the player hears, if they have the pack. */

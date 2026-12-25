@@ -28,6 +28,8 @@ None added.
 | `assets/ironroost/items/drone/machine_gun_broken.json` | editions.py / model bindings |
 | `assets/ironroost/items/drone/mortar.json` | editions.py / model bindings |
 | `assets/ironroost/items/drone/mortar_broken.json` | editions.py / model bindings |
+| `assets/ironroost/items/drone/rivet.json` | editions.py / model bindings |
+| `assets/ironroost/items/drone/rivet_broken.json` | editions.py / model bindings |
 | `assets/ironroost/items/drone/shield_generator.json` | editions.py / model bindings |
 | `assets/ironroost/items/drone/shield_generator_broken.json` | editions.py / model bindings |
 | `assets/ironroost/items/gear/ammo/ammo-bag.json` | editions.py / model bindings |
@@ -46,6 +48,7 @@ None added.
 | `assets/ironroost/items/gear/turret/healing.json` | editions.py / model bindings |
 | `assets/ironroost/items/gear/turret/machine_gun.json` | editions.py / model bindings |
 | `assets/ironroost/items/gear/turret/rapid.json` | editions.py / model bindings |
+| `assets/ironroost/items/gear/turret/rivet.json` | editions.py / model bindings |
 | `assets/ironroost/items/gear/turret/siege.json` | editions.py / model bindings |
 | `assets/ironroost/lang/en_us.json` | hand-written names and lore (not generated; this script only lists it) |
 | `assets/ironroost/lang/zh_tw.json` | hand-written names and lore (not generated; this script only lists it) |
@@ -61,6 +64,8 @@ None added.
 | `assets/ironroost/models/item/drone/machine_gun_rotor.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/drone/mortar.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/drone/mortar_broken.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/drone/rivet.json` | rivet.py / original pneumatic tools |
+| `assets/ironroost/models/item/drone/rivet_broken.json` | rivet.py / original pneumatic tools |
 | `assets/ironroost/models/item/drone/shield_generator.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/drone/shield_generator_broken.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/gun/airstrike.json` | editions.py / original geometry and pixel art |
@@ -97,6 +102,12 @@ None added.
 | `assets/ironroost/models/item/gun/rifle_raised.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/gun/rifle_reload.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/gun/rifle_sprint.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/rivet-gun.json` | rivet.py / original pneumatic tools |
+| `assets/ironroost/models/item/gun/rivet-gun_aim.json` | rivet.py / original pneumatic tools |
+| `assets/ironroost/models/item/gun/rivet-gun_empty.json` | rivet.py / original pneumatic tools |
+| `assets/ironroost/models/item/gun/rivet-gun_raised.json` | rivet.py / original pneumatic tools |
+| `assets/ironroost/models/item/gun/rivet-gun_reload.json` | rivet.py / original pneumatic tools |
+| `assets/ironroost/models/item/gun/rivet-gun_sprint.json` | rivet.py / original pneumatic tools |
 | `assets/ironroost/models/item/gun/rocket-launcher.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/gun/rocket-launcher_aim.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/gun/rocket-launcher_empty.json` | editions.py / original geometry and pixel art |
@@ -164,10 +175,13 @@ None added.
 | `assets/ironroost/models/item/turret/rapid_left.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/turret/rapid_right.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/turret/rapid_shell.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/turret/rivet.json` | rivet.py / original pneumatic tools |
+| `assets/ironroost/models/item/turret/rivet_base.json` | rivet.py / original pneumatic tools |
+| `assets/ironroost/models/item/turret/rivet_shell.json` | rivet.py / original pneumatic tools |
 | `assets/ironroost/models/item/turret/siege.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/turret/siege_base.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/turret/siege_shell.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/sounds.json` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds.json` | sounds.py / procedural sounds and client event references |
 | `assets/ironroost/sounds/airstrike-explode-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/airstrike-explode-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/airstrike-explode-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
@@ -220,6 +234,19 @@ None added.
 | `assets/ironroost/sounds/rifle-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/rifle-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/rifle-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/rivet-gun-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/rivet-gun-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/rivet-gun-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/rivet-gun-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/rivet-gun-empty-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/rivet-gun-empty-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/rivet-gun-empty-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/rivet-gun-reload-finish-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/rivet-gun-reload-finish-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/rivet-gun-reload-finish-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/rivet-gun-reload-start-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/rivet-gun-reload-start-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/rivet-gun-reload-start-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/rocket-launcher-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/rocket-launcher-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/rocket-launcher-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
@@ -406,6 +433,10 @@ None added.
 | `assets/ironroost/sounds/unit-rapid-shoot-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/unit-rapid-shoot-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/unit-rapid-shoot-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-rivet-shoot-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-rivet-shoot-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-rivet-shoot-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-rivet-shoot-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/unit-shield_generator-shoot-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/unit-shield_generator-shoot-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/unit-shield_generator-shoot-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
@@ -431,6 +462,8 @@ None added.
 | `assets/ironroost/textures/item/drone/machine_gun_broken.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/drone/mortar.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/drone/mortar_broken.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/drone/rivet.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/drone/rivet_broken.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/drone/rotor.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/drone/rotor.png.mcmeta` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/drone/shield_generator.png` | editions.py / original geometry and pixel art |
@@ -444,6 +477,7 @@ None added.
 | `assets/ironroost/textures/item/gun/pistol.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/gun/revolver.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/gun/rifle.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/gun/rivet-gun.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/gun/rocket-launcher.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/gun/shotgun.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/gun/smg.png` | editions.py / original geometry and pixel art |
@@ -601,6 +635,7 @@ None added.
 | `assets/ironroost/textures/item/turret/healing.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/turret/machine_gun.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/turret/rapid.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/turret/rivet.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/turret/siege.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/ammo/ammo-bag.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/ammo/ammo-crate.json` | editions.py / original geometry and pixel art |
@@ -618,6 +653,7 @@ None added.
 | `assets/ironroost_gear/models/item/turret/healing.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/turret/machine_gun.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/turret/rapid.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost_gear/models/item/turret/rivet.json` | rivet.py / original pneumatic tools |
 | `assets/ironroost_gear/models/item/turret/siege.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/ammo/ammo-bag.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/ammo/ammo-crate.png` | editions.py / original geometry and pixel art |
@@ -635,6 +671,7 @@ None added.
 | `assets/ironroost_gear/textures/item/turret/healing.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/turret/machine_gun.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/turret/rapid.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost_gear/textures/item/turret/rivet.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/turret/siege.png` | editions.py / original geometry and pixel art |
 | `assets/minecraft/items/air.json` | editions.py / model bindings |
 | `assets/minecraft/items/blue_ice.json` | editions.py / model bindings |

@@ -56,9 +56,16 @@ public record TurretType(
     /**
      * @param flash {@code muzzle-flash}: how long the fire at the muzzle is, in blocks (0 = none)
      * @param light {@code muzzle-light}: the light level of a shot, 0 to 15 (0 = none)
+     * @param smoke {@code muzzle-smoke}: puffs of white smoke at the muzzle (0 = none)
      */
     public record Effects(String particle, double particleSpacing, String shootSound, float shootVolume,
-                          float shootPitch, String hitSound, float hitVolume, float hitPitch, double flash, int light) {
+                          float shootPitch, String hitSound, float hitVolume, float hitPitch, double flash, int light,
+                          int smoke) {
+
+        public Effects(String particle, double particleSpacing, String shootSound, float shootVolume, float shootPitch,
+                       String hitSound, float hitVolume, float hitPitch, double flash, int light) {
+            this(particle, particleSpacing, shootSound, shootVolume, shootPitch, hitSound, hitVolume, hitPitch, flash, light, 0);
+        }
 
         public Effects(String particle, double particleSpacing, String shootSound, float shootVolume,
                        float shootPitch, String hitSound, float hitVolume, float hitPitch) {
@@ -80,7 +87,8 @@ public record TurretType(
                     (float) ef.getDouble("hit-volume", 0.6),
                     (float) ef.getDouble("hit-pitch", 1.2),
                     Math.clamp(ef.getDouble("muzzle-flash", 0), 0, 4),
-                    Math.clamp(ef.getInt("muzzle-light", 0), 0, 15));
+                    Math.clamp(ef.getInt("muzzle-light", 0), 0, 15),
+                    Math.clamp(ef.getInt("muzzle-smoke", 0), 0, 20));
         }
     }
 

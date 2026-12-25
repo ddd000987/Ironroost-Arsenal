@@ -87,7 +87,7 @@ the picture needs something light behind both. The glass panes around the button
 ## Rebuilding the assets
 
 For visual changes, run the following from the project root with Python 3.11+, Pillow and NumPy.
-No command here touches the modern style's sounds. Vanilla derives poses from modern, so keep this order.
+The modern build refreshes Rivet client events and leaves audio files alone. Vanilla derives poses from modern, so keep this order.
 
     python -B build-support/gun-assets/editions.py
     python -B build-support/gun-assets/vanilla/generate.py

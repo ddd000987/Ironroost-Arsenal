@@ -47,7 +47,7 @@ class BundledStatsTest {
     }
 
     /** Turrets 0.2.0 didn't have. */
-    private static final java.util.Set<String> NEW_TYPES = java.util.Set.of("rapid", "machine_gun", "freeze", "anti_air");
+    private static final java.util.Set<String> NEW_TYPES = java.util.Set.of("rapid", "machine_gun", "freeze", "anti_air", "rivet");
 
     /** Turret type -> its sounds in 0.2.0 and now. */
     private static final Map<String, List<String[]>> SOUNDS = Map.of(
@@ -71,7 +71,7 @@ class BundledStatsTest {
             }
             if (f.length > 1 && f[1].equals("fx")) {
                 line = line.substring(0, line.lastIndexOf('|')) + "|1.65"; // the muzzle of the large turrets (1.2)
-                line = line.replaceFirst("]", f[0].equals("siege") ? ", flash=1.7, light=15]" : ", flash=0.0, light=0]");
+                line = line.replaceFirst("]", f[0].equals("siege") ? ", flash=1.7, light=15, smoke=0]" : ", flash=0.0, light=0, smoke=0]");
             }
             // the sounds the resource pack may silence (gun/pack/UnitSounds): the looks and numbers are the same
             for (String[] sound : SOUNDS.getOrDefault(f[0], List.of())) {

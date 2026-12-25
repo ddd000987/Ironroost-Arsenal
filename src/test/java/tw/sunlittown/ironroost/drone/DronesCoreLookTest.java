@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class DronesCoreLookTest {
 
     private static final List<String> BUNDLED_DRONES = List.of(
-            "faf_missile", "healing", "laser", "machine_gun", "mortar", "shield_generator");
+            "faf_missile", "healing", "laser", "machine_gun", "mortar", "rivet", "shield_generator");
 
     @TempDir
     Path dir;
@@ -29,7 +29,7 @@ class DronesCoreLookTest {
                 w.summon(p, id);
                 FakePlatform.FakeBody body = w.platform.bodies.spawned.getLast();
                 assertEquals("ironroost:drone/" + id, body.look.customModelData(), "drone " + id);
-                assertFalse(body.look.headTexture().isBlank(), "skin retained for " + id);
+                assertEquals(id.equals("rivet"), body.look.headTexture().isBlank(), "skin retained for " + id);
                 assertEquals("PLAYER_HEAD", body.look.material(), "material for " + id);
                 assertNotNull(body.look.name(), "name retained for " + id);
             }

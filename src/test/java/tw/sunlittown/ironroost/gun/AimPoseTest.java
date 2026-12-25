@@ -161,6 +161,6 @@ class AimPoseTest {
                 assertNotNull(getClass().getResource(file), file);
             }
         }
-        assertEquals(9, scoped);
+        assertEquals(10, scoped);
     }
 }

@@ -184,6 +184,9 @@ final class GunVisualEffects {
         for (ShotEffects.Particle s : fx.shootParticles()) {
             emitter.particle(muzzle, s.name(), s.count(), s.spread());
         }
+        if (fx.air()) {
+            return;
+        }
         emitter.particle(muzzle, MUZZLE_FLASH_PARTICLE, MUZZLE_FLASH_COUNT, MUZZLE_FLASH_SPREAD);
         if (!explosive && type.reload().action().type() != ActionType.REVOLVER) {
             emitter.dust(view.breech().toLocation(world), BRASS_EJECTION_COUNT, 0.04, 0.03, 0.04, BRASS_DUST);

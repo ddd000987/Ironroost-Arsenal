@@ -33,9 +33,9 @@ class AssetCreditsTest {
 
     static final Path ROOT = Path.of("src/main/resources/resourcepack");
 
-    private static final List<String> TURRET_IDS = List.of("rapid", "machine_gun", "anti_air", "healing", "freeze", "siege");
+    private static final List<String> TURRET_IDS = List.of("rapid", "machine_gun", "rivet", "anti_air", "healing", "freeze", "siege");
     private static final List<String> DRONE_IDS = List.of(
-            "faf_missile", "healing", "laser", "machine_gun", "mortar", "shield_generator");
+            "faf_missile", "healing", "laser", "machine_gun", "mortar", "rivet", "shield_generator");
 
     static List<String> files() throws Exception {
         try (Stream<Path> walk = Files.walk(ROOT)) {
@@ -165,7 +165,8 @@ class AssetCreditsTest {
     void unitItemDefinitionsMapAllModelsWithExistingModelsAndTextures() throws Exception {
         Map<String, Map<String, String>> expectedByItem = new LinkedHashMap<>();
         expectedByItem.put("crossbow", Map.of("ironroost:turret/rapid", "ironroost:item/turret/rapid",
-                "ironroost:turret/machine_gun", "ironroost:item/turret/machine_gun"));
+                "ironroost:turret/machine_gun", "ironroost:item/turret/machine_gun",
+                "ironroost:turret/rivet", "ironroost:item/turret/rivet"));
         Map<String, String> onAir = new LinkedHashMap<>(); // the barrels that move on their own
         for (String part : List.of("rapid_left", "rapid_right", "machine_gun_rotor", "anti_air_rotor", "anti_air_radar",
                 "anti_air_missile_1", "anti_air_missile_2", "anti_air_missile_3", "anti_air_missile_4")) {
@@ -251,7 +252,7 @@ class AssetCreditsTest {
             allMapped.putAll(actualCases);
         }
 
-        assertEquals(59, allMapped.size(), "expected 6 turret, 6 turret base, 6 turret shell, 3 barrel, 6 other anti-air part, 6 projectile, 3 empty case, 6 flash, 3 barrier, 6 drone, 6 broken drone and 2 machine-gun drone part custom_model_data keys");
+        assertEquals(64, allMapped.size(), "expected 7 turret, 7 turret base, 7 turret shell, 3 barrel, 6 other anti-air part, 6 projectile, 3 empty case, 6 flash, 3 barrier, 7 drone, 7 broken drone and 2 machine-gun drone part custom_model_data keys");
         for (String id : TURRET_IDS) {
             assertUnitModelAndTexture("turret", id);
         }

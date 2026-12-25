@@ -71,16 +71,18 @@ This guide is written for server owners and needs no programming.
 
 ## Features
 
-- **Six drone types** (`drones/*.yml`): machine gun, laser, healing, mortar, F&F missile and shield generator. A drone follows its owner and, by default, attacks monsters in range;
+- **Seven drone types** (`drones/*.yml`): rivet (for beginners), machine gun, laser, healing, mortar, F&F missile and shield generator. A drone follows its owner and, by default, attacks monsters in range;
   with a drone controller you lock it onto a target, send it to a place or call it back. See [Drones](#drones).
-- **Fourteen hand-held weapons** (`guns/*.yml`, new in 1.1.0): assault rifle, pistol, revolver, submachine gun, shotgun,
+- **Fifteen hand-held weapons** (`guns/*.yml`, new in 1.1.0): rivet gun, assault rifle, pistol, revolver, submachine gun, shotgun,
   marksman rifle, sniper rifle, machine gun, rocket launcher, three kinds of grenade, an airstrike marker and a
   stim. Fire modes, recoil, scopes, reloading, head and leg hits, pistols in both hands, a gun shop and a resource pack
   with original models. See [Guns](#guns).
-- **Ten bundled weapons** (`weapons/*.yml`). A weapon says how a unit fires: damage, shots per second, accuracy,
+- **Eleven bundled weapons** (`weapons/*.yml`). A weapon says how a unit fires: damage, shots per second, accuracy,
   ammo, effects. Turret and drone types name a weapon and can change any of its values.
-- **Six bundled turret types** (one `turrets/*.yml` file each, every value can be changed, 3 levels each). With the
+- **Seven bundled turret types** (one `turrets/*.yml` file each, every value can be changed, 3 levels each). With the
   resource pack they stand about two blocks tall and cover their block; they need an open block above:
+  - **Rivet turret** (`rivet.yml`, block: chiseled resin bricks): a cheap starter turret, bought with iron and copper
+    ingots, that shoots ordinary iron or copper nuggets at one target.
   - **Rapid-fire turret** (`rapid.yml`, block: chiseled tuff bricks): two barrels take turns firing light shells that
     explode in a small area. With the resource pack each barrel kicks back as it fires.
   - **Machine-gun turret** (`machine_gun.yml`, block: chiseled deepslate): fires the machine-gun drone's weapon very
@@ -114,7 +116,7 @@ This guide is written for server owners and needs no programming.
 - **Peacekeeping**: only attacks players who struck first or hold dangerous items; monsters are still
   attacked. See [Peacekeeping](#peacekeeping).
 - **Trusted list**: players on it and their pets are never attacked.
-- **Ammo**: seven shared ammo kinds (`ammo.yml`) cover guns, turrets and drones, at one round per item, plus an
+- **Ammo**: seven shared ammo kinds (`ammo.yml`) cover guns, turrets and drones, at one round per item (the rivet set takes plain iron and copper nuggets), plus an
   infinite ammo box for ammo bays or player inventories, and ammo bags that guns reload from. A turret with no ammo stops firing. Only shots really fired
   are paid for (a miss still is), only whole items of the kind put in come back out, and the rounds a turret starts
   with never do.
@@ -330,7 +332,7 @@ out, and a turret that is taken down still gives its ammo back), whether trusted
 whether starting ammo comes only with brand-new turret items (`starting-ammo-only-new-items`, on by
 default, so picking a turret up and placing it again doesn't give it again).
 
-The **ammo kinds** are in `ammo.yml`: seven shared marked items, each worth 1 round (arrows and TNT are no longer
+The **ammo kinds** are in `ammo.yml`: seven shared marked items and two ordinary nuggets, each worth 1 round (arrows and TNT are no longer
 bundled ammo). Special items are recognised by a mark stored on them and their item, never by their name; ordinary
 ammo and item costs only take ordinary items (renamed items, items with lore, a custom model or enchantments, and
 items from other plugins are left alone). You can add kinds.
@@ -344,6 +346,7 @@ items from other plugins are left alone). You can add kinds.
 | `heavy-shell` | Gray dye | 4 for 12 | Siege turret, mortar drone (1) |
 | `rocket` | Firework rocket | 1 for 10 | Rocket launcher, F&F missile drone (1) |
 | `energy-cell` | Prismarine crystals | 10 for 13 | Freeze turret, laser/healing drones (1); shield drone (5) |
+| `iron-nugget`, `copper-nugget` | Ordinary iron and copper nuggets | not sold | Rivet gun, rivet turret, rivet drone (1). They don't go into ammo bags |
 
 **Infinite ammo box** (`infinite-box` in `ammo.yml`, a glowing ender chest that can't be placed or crafted with):
 give it with `/ars give <player> ammo infinite-box` (or `/ars turret giveammo <player> infinite-box`). Placed in a
@@ -452,6 +455,9 @@ with the `modern` resource pack see them. `max-casings-per-unit`, `max-in-air` a
 Every machine-gun shot is a streak of light from the barrel to the target, with or without the pack: set
 `effects.particle` in `weapons/machine_gun.yml` (`tracer`, `"tracer #RRGGBB"` for another color, a particle, or `NONE`).
 
+`effects.muzzle-smoke` in `weapons/*.yml` puts puffs of white smoke at the muzzle instead, for units that fire with
+compressed air (the rivet set).
+
 ### `muzzle-light`: shots light up what is around
 In the dark, the shots of turrets, drones and guns light up the land around the muzzle: the bigger the gun, the brighter and the
 farther (`effects.muzzle-light` in `weapons/*.yml`, `effects.shoot.light` in `guns/*.yml`, 0 to 15). It works without the
@@ -553,6 +559,7 @@ there until you stop (`drones.follow` in `config.yml`). It flies around blocks, 
 
 | Drone (`drones/`) | What it does | Ammo (`ammo.yml`, per shot) |
 |---|---|---|
+| `rivet` | A starter drone: slow, weak single shots; bought with iron and copper ingots | `iron-nugget` or `copper-nugget` (1) |
 | `machine_gun` | Fast instant shots at one target | `rifle-round` (1) |
 | `laser` | An instant laser beam every second or so | `energy-cell` (1) |
 | `healing` | Heals you, your drone friends, your town and your pets (the most hurt first); whom, and whether you go first, is chosen in its menu. Others in the circle around whoever its beam is on get half; never attacks | `energy-cell` (1, every 4 seconds of healing at first) |
@@ -691,6 +698,7 @@ guns use the same ammo list (`ammo.yml`), protection rules, shop menu and money 
 | --- | --- | --- | --- | --- |
 | Assault Rifle (`rifle`) | Fully automatic, F switches to single shots, 1.5x scope | 30 | `rifle-round` | 3000 |
 | Pistol (`pistol`) | Single shots, can be held in both hands | 7 | `pistol-round` | 1500 |
+| Rivet Gun (`rivet-gun`) | A starter gun that fires with compressed air: single shots, short reach. Costs iron and copper ingots | 9 | `iron-nugget` or `copper-nugget`, also mixed | never wears out |
 | Revolver (`revolver`) | Six heavy rounds loaded one at a time; a bullet can glance off a wall once; can be held in both hands | 6 | `pistol-round` | 1000 |
 | Submachine Gun (`smg`) | Fully automatic, F switches to bursts | 32 | `pistol-round` | 3000 |
 | Pump Shotgun (`shotgun`) | Ten pellets a shot, loaded one shell at a time (firing stops the reload) | 8 | `shotgun-shell` | 800 |
@@ -758,7 +766,8 @@ can aim. `guns.dual-wield.enabled: false` in `config.yml` turns this off for the
 
 Guns load ammo items from the shared `ammo.yml` list (see [`ammo`](#ammo)). Each item is 1 round; a gun file can
 set `reload.ammo-per-shot` (1 to 64) when one round in the magazine takes more than one item (the sniper rifle takes
-4 `rifle-round` items per round). Carrying an `infinite-box` reloads guns without using ammo items, and
+4 `rifle-round` items per round). A gun with several kinds in `reload.ammo` changes kind only when empty, unless
+`reload.mix-ammo: true` lets them share the magazine (the rivet gun); its rounds then can't be turned back into items. Carrying an `infinite-box` reloads guns without using ammo items, and
 guns also load from an ammo bag or crate the player carries.
 
 Players buy guns, ammo and repairs on the guns and ammo tabs of [the shop](#menus-and-the-shop) (`/ars shop`;
@@ -787,7 +796,7 @@ file can override this with `repair-price:`, and guns without a shop money price
 
 ### The resource pack (gun models and sounds)
 
-The optional pack adds models for 14 handheld weapons, six turrets and six drones, plus original mono
+The optional pack adds models for 15 handheld weapons, seven turrets and seven drones, plus original mono
 Vorbis effects. Use a vanilla client with the default `custom-model-data` mode. No client mod is required.
 The opt-in `item-model` mode leaves unit heads in their vanilla form and requires the pack for custom gun models.
 

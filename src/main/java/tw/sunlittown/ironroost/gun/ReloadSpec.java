@@ -21,9 +21,15 @@ import java.util.Locale;
  *                      stops it (WeaponMechanics' {@code Ammo_Per_Reload}: shotguns loaded shell by shell)
  * @param action        how the gun's action opens and closes ({@code action:})
  * @param ammoPerShot   ammo items one round of the magazine costs ({@code reload.ammo-per-shot})
+ * @param mixAmmo       rounds of every kind in {@code ammo} may share the magazine ({@code reload.mix-ammo})
  */
 public record ReloadSpec(int magazine, List<String> ammo, double moneyPerRound, int durationTicks, int roundsPerLoad,
-                         ActionSpec action, int ammoPerShot) {
+                         ActionSpec action, int ammoPerShot, boolean mixAmmo) {
+
+    public ReloadSpec(int magazine, List<String> ammo, double moneyPerRound, int durationTicks, int roundsPerLoad,
+                      ActionSpec action, int ammoPerShot) {
+        this(magazine, ammo, moneyPerRound, durationTicks, roundsPerLoad, action, ammoPerShot, false);
+    }
 
     public static final int MAX_MAGAZINE = 10_000;
     public static final int MAX_AMMO_PER_SHOT = 64;
@@ -116,7 +122,8 @@ public record ReloadSpec(int magazine, List<String> ammo, double moneyPerRound, 
         int duration = in.integer("reload.duration-ticks", 40, 0, MAX_TICKS);
         int perLoad = in.integer("reload.rounds-per-load", 0, 0, magazine);
         int perShot = in.integer("reload.ammo-per-shot", 1, 1, MAX_AMMO_PER_SHOT);
-        return new ReloadSpec(magazine, ammo, price, duration, perLoad, readAction(in), perShot);
+        return new ReloadSpec(magazine, ammo, price, duration, perLoad, readAction(in), perShot,
+                in.bool("reload.mix-ammo", false));
     }
 
     private static ActionSpec readAction(GunReader in) {

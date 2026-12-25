@@ -23,6 +23,7 @@ public final class UnitSounds {
             Map.entry("shield_generator", "minecraft:block.beacon.power_select"),
             Map.entry("siege", "minecraft:entity.dragon_fireball.explode"),
             Map.entry("freeze", "minecraft:entity.witch.throw"),
+            Map.entry("rivet", "minecraft:entity.breeze.shoot"),
             Map.entry("anti_air", "minecraft:entity.zombie.attack_iron_door"),
             Map.entry("anti_air_missile", "minecraft:entity.wither.shoot")
     );

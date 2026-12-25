@@ -47,7 +47,9 @@ class DroneWeaponsTest {
         DroneWorld w = new DroneWorld(dir);
         assertEquals(List.of(), w.core.turrets().problems().stream()
                 .filter(p -> p.contains("drones/") || p.contains("weapons/") || p.contains("ammo.yml")).toList());
-        assertEquals(Set.copyOf(TYPES), w.drones().types().keySet());
+        Set<String> all = new java.util.HashSet<>(TYPES);
+        all.add("rivet"); // RivetSetTest
+        assertEquals(all, w.drones().types().keySet());
         Map<String, String> ammo = Map.of("machine_gun", "light", "laser", "energy", "healing", "medical", "mortar", "warhead",
                 "faf_missile", "guided", "shield_generator", "shield_cell");
         Mocks.TestPlayer p = w.join("Pilot");

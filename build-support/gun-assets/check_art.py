@@ -37,7 +37,7 @@ def intersects(element, height):
 def check(root):
     assets = root/'assets/ironroost'
     poses = list((assets/'models/item/gun').glob('*_aim.json'))
-    assert len(poses)==9, poses
+    assert len(poses)==10, poses
     for file in poses:
         child = json.loads(file.read_bytes())
         mesh = json.loads(file.with_name(file.name.replace('_aim','')).read_bytes())

@@ -40,6 +40,10 @@ class Mesh:
     def __init__(self):
         self.parts = []
 
+    def pneumatic(self, part, broken=False):
+        import rivet
+        rivet.build(part, self.box, (VOID,DARK,STEEL,IRON,OAK,COPPER,GOLD,FIRE), broken, vanilla=True)
+
     def box(self, mat, x, y, z, w, h, d, axis=None, angle=0, front=None, full=False):
         dims = (w, h, d)
         ctr = [round(8 + a, 4) for a in (x, y, z)]
@@ -56,6 +60,8 @@ class Mesh:
                 a, b = min(8, max(1, round(u))), min(8, max(1, round(v)))
                 uv = [8-a, 8-b, 8+a, 8+b]
             faces[side] = dict(texture='#'+face, uv=uv)
+        if mat == 'rotor':
+            faces = {side: dict(texture='#rotor', uv=[0,0,16,16]) for side in ('up','down')}
         part = {'from': lo, 'to': hi, 'faces': faces}
         if angle:
             part['rotation'] = dict(origin=ctr, axis=axis, angle=angle)
@@ -89,7 +95,7 @@ class Mesh:
 
     def model(self, display, rotation):
         keys = {face['texture'][1:] for p in self.parts for face in p['faces'].values()}
-        textures = {key:('ironroost:' if key.startswith(('pulse/', 'wreck/')) else 'minecraft:')+'block/'+key for key in sorted(keys)}
+        textures = {key:('ironroost:' if key.startswith(('pulse/', 'wreck/', 'rotor')) else 'minecraft:')+'block/'+key for key in sorted(keys)}
         textures['particle'] = textures[self.parts[0]['faces']['south']['texture'][1:]]
         display['gui'] = self.gui(rotation)
         return dict(credit='Ironroost-Arsenal / Vanilla / see CREDITS.md',

@@ -61,6 +61,7 @@ public final class BukkitDroneBodies implements DroneBodies {
             "ironroost:drone/laser",
             "ironroost:drone/machine_gun",
             "ironroost:drone/mortar",
+            "ironroost:drone/rivet",
             "ironroost:drone/shield_generator");
 
     /**
@@ -95,7 +96,7 @@ public final class BukkitDroneBodies implements DroneBodies {
 
         static Front of(String customModelData) {
             return switch (customModelData.trim()) {
-                case MACHINE_GUN -> GUN;
+                case MACHINE_GUN, "ironroost:drone/rivet" -> GUN;
                 case "ironroost:drone/faf_missile" -> MISSILE;
                 case "ironroost:drone/mortar" -> MORTAR;
                 default -> PLAIN;

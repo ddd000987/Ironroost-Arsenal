@@ -1994,5 +1994,127 @@
         "pitch": 0.995
       }
     ]
+  },
+  "gun.rivet-gun.shoot": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:rivet-gun-1",
+        "volume": 0.51,
+        "pitch": 0.988
+      },
+      {
+        "type": "file",
+        "name": "ironroost:rivet-gun-2",
+        "volume": 0.51,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:rivet-gun-3",
+        "volume": 0.51,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:rivet-gun-4",
+        "volume": 0.51,
+        "pitch": 0.994
+      }
+    ]
+  },
+  "gun.rivet-gun.empty": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:rivet-gun-empty-1",
+        "volume": 0.44,
+        "pitch": 0.989
+      },
+      {
+        "type": "file",
+        "name": "ironroost:rivet-gun-empty-2",
+        "volume": 0.44,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:rivet-gun-empty-3",
+        "volume": 0.44,
+        "pitch": 1.011
+      }
+    ]
+  },
+  "gun.rivet-gun.reload-start": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:rivet-gun-reload-start-1",
+        "volume": 0.44,
+        "pitch": 0.989
+      },
+      {
+        "type": "file",
+        "name": "ironroost:rivet-gun-reload-start-2",
+        "volume": 0.44,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:rivet-gun-reload-start-3",
+        "volume": 0.44,
+        "pitch": 1.011
+      }
+    ]
+  },
+  "gun.rivet-gun.reload-finish": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:rivet-gun-reload-finish-1",
+        "volume": 0.46,
+        "pitch": 0.989
+      },
+      {
+        "type": "file",
+        "name": "ironroost:rivet-gun-reload-finish-2",
+        "volume": 0.46,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:rivet-gun-reload-finish-3",
+        "volume": 0.46,
+        "pitch": 1.011
+      }
+    ]
+  },
+  "unit.rivet.shoot": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-rivet-shoot-1",
+        "volume": 0.49,
+        "pitch": 0.988
+      },
+      {
+        "type": "file",
+        "name": "ironroost:unit-rivet-shoot-2",
+        "volume": 0.49,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:unit-rivet-shoot-3",
+        "volume": 0.49,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:unit-rivet-shoot-4",
+        "volume": 0.49,
+        "pitch": 0.994
+      }
+    ]
   }
 }
