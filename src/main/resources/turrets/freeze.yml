@@ -29,6 +29,7 @@ player-can-change:
   animals: true
   others: true
   priority: true
+  split-targets: true
 
 allowed-priorities:
   - CLOSEST

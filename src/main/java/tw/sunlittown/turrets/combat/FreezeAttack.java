@@ -88,6 +88,11 @@ public final class FreezeAttack implements AttackBehavior {
     }
 
     @Override
+    public boolean freezes() {
+        return true;
+    }
+
+    @Override
     public List<LivingEntity> chooseTargets(TargetRequest req) {
         Rules r = rules(req.type());
         if (!r.preferUnslowed()) {

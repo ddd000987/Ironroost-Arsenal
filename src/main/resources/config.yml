@@ -448,6 +448,10 @@ targeting:
   ignore-owner-pets: true
   # Players with ironroost.arsenal.bypass are never shot by turrets or drones (guns aren't affected)
   bypass-permission: true
+  # Turrets of one owner shoot different targets: one that the others can deal with comes last. With few targets, or
+  # one that takes a lot, they shoot together, and everything within 8 blocks is shot by all of them. Anti-air turrets
+  # also save missiles where enough are on their way. Players can switch it for each turret in its menu
+  split-targets: true
   # Don't shoot creatures named with a name tag
   ignore-named-mobs: false
   # Entity types never shot (for example ARMOR_STAND, VILLAGER)

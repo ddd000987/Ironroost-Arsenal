@@ -19,9 +19,10 @@ import java.util.function.IntFunction;
 public interface AttackBehavior extends WeaponBehavior {
 
     /** What an attack may use to pick its own targets. {@code enemies.apply(n)} is the normal choice of up to n enemies,
-     * {@code held} what the turret has been acting on until now. */
+     * {@code held} what the turret has been acting on until now, {@code taken} what other turrets deal with already. */
     record TargetRequest(Turret turret, TurretType type, LevelStats stats, Location muzzle,
-                         IntFunction<List<LivingEntity>> enemies, List<LivingEntity> held) {
+                         IntFunction<List<LivingEntity>> enemies, List<LivingEntity> held,
+                         java.util.function.Predicate<LivingEntity> taken) {
     }
 
     @Override
@@ -44,6 +45,21 @@ public interface AttackBehavior extends WeaponBehavior {
      */
     default List<LivingEntity> chooseTargets(TargetRequest request) {
         return null;
+    }
+
+    /** Damage it does to one target in a second, about; {@link Teamwork} counts with it. */
+    default double damagePerSecond(LevelStats stats) {
+        return stats.damage() * stats.accuracy() * 20 / Math.max(1, stats.cooldownTicks());
+    }
+
+    /** True if it is there to freeze its targets rather than to kill them. */
+    default boolean freezes() {
+        return false;
+    }
+
+    /** Damage already flying to this target from turrets of the same owner, if the attack knows. */
+    default double onTheWay(Turret turret, LivingEntity target) {
+        return 0;
     }
 
     /** How many times the weapon's rounds-per-shot the next shot at these targets costs; 0 to hold fire for now. */

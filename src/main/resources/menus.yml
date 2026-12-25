@@ -58,6 +58,7 @@ icons:
   animals: LEATHER
   others: BELL
   priority: TARGET
+  split: SPECTRAL_ARROW
   attack: IRON_SWORD
   peace: WHITE_BANNER
   guard: SHIELD
@@ -137,6 +138,10 @@ main:
     target-others:
       slot: 31
       icon: others
+      switch: true
+    split-targets:
+      slot: 32
+      icon: split
       switch: true
     priority:
       slot: 33

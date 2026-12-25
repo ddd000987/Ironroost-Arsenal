@@ -525,6 +525,8 @@ None added.
 | `assets/ironroost/textures/item/menu/self_on.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/settings.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/shop.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/split.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/split_on.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/take_out.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/town.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/town_on.png` | menus.py / original pixel art |

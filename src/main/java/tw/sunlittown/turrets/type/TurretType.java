@@ -51,7 +51,7 @@ public record TurretType(
         ConfigurationSection section) {
 
     /** Option keys a player may be allowed to change: enabled, priority and the four target groups. */
-    public static final List<String> OPTION_KEYS = List.of("enabled", "players", "monsters", "animals", "others", "priority");
+    public static final List<String> OPTION_KEYS = List.of("enabled", "players", "monsters", "animals", "others", "priority", "split-targets");
 
     /**
      * @param flash {@code muzzle-flash}: how long the fire at the muzzle is, in blocks (0 = none)

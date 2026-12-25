@@ -104,6 +104,16 @@ class MenuTest {
     }
 
     @Test
+    void sharingOutTargetsIsASwitchOfItsOwn() {
+        assertTrue(tw.sunlittown.turrets.combat.Teamwork.on(turret, t.burst()), "on by default");
+        open(bob, Menus.MAIN);
+        click(bob, 32, false);
+        assertFalse(tw.sunlittown.turrets.combat.Teamwork.on(turret, t.burst()));
+        click(bob, 32, false);
+        assertTrue(tw.sunlittown.turrets.combat.Teamwork.on(turret, t.burst()));
+    }
+
+    @Test
     void lockedOptionsNeedAnAdmin() throws Exception {
         Files.writeString(dir.resolve("turrets/burst.yml"),
                 Files.readString(dir.resolve("turrets/burst.yml")).replace("  players: true\n  monsters: true\n  animals: true",

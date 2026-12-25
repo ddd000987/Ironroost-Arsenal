@@ -108,6 +108,12 @@ menu:
       name: "<white>優先攻擊：<yellow><priority>"
       lore:
         - "<white>左鍵換下一個，右鍵換上一個。"
+    split-targets:
+      name: "<white>分工攻擊：<state>"
+      lore:
+        - "<white>附近同主人的砲塔會分開打不同目標，"
+        - "<white>目標不夠分時會一起打。"
+        - "<white>點一下切換。"
     heal-owner:
       "on":
         name: "<green>治療主人"

@@ -4,6 +4,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import tw.sunlittown.turrets.TurretService;
 import tw.sunlittown.turrets.combat.HealingAttack;
+import tw.sunlittown.turrets.combat.Teamwork;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.config.LocalText;
 import tw.sunlittown.ironroost.target.Priority;
@@ -17,7 +18,7 @@ import java.util.Locale;
 import java.util.function.BooleanSupplier;
 
 /**
- * The buttons that come with the plugin: a turret's page (info, on/off, the four target groups, priority, remove) and
+ * The buttons that come with the plugin: a turret's page (info, on/off, the four target groups, priority, sharing out targets, remove) and
  * the remove confirmation.
  */
 public final class DefaultButtons {
@@ -41,6 +42,7 @@ public final class DefaultButtons {
             menus.register(Menus.MAIN, "target-" + c.key(), (s, spec) -> d.target(s, spec, c));
         }
         menus.register(Menus.MAIN, "priority", d::priority);
+        menus.register(Menus.MAIN, "split-targets", d::split);
         HealButtons.register(menus, Menus.MAIN, s -> {
             TurretType type = service.types().get(s.turret().typeId());
             return !heals(type) ? null : new HealButtons.Unit(healing.rules(type).targets(), s.turret().data(), o -> {
@@ -182,6 +184,17 @@ public final class DefaultButtons {
                 s.redraw();
             }
         };
+    }
+
+    private Button split(MenuSession s, ButtonSpec spec) {
+        Turret t = s.turret();
+        TurretType type = service.types().get(t.typeId());
+        if (type == null || heals(type)) {
+            return null;
+        }
+        boolean on = Teamwork.on(t, type);
+        ItemStack icon = s.icon(spec, on ? "on" : "off", "state", LocalText.key(on ? "state.on" : "state.off"));
+        return toggle(s, icon, "split-targets", () -> Teamwork.set(t, !Teamwork.on(t, type)));
     }
 
     private Button toggle(MenuSession s, ItemStack icon, String option, Runnable flip) {

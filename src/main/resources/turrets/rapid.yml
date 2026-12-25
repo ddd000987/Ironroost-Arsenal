@@ -45,6 +45,7 @@ player-can-change:
   animals: true
   others: true
   priority: true
+  split-targets: true
 
 # Priorities players can pick in the menu
 allowed-priorities:

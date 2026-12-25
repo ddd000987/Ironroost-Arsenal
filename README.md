@@ -105,7 +105,8 @@ This guide is written for server owners and needs no programming.
 - **One shop** (`/ars shop`): guns, turrets, drones and ammo in four tabs. See
   [Menus and the shop](#menus-and-the-shop).
 - **Menu**: right-click a turret. Turn it on or off, choose targets (players / monsters / animals /
-  other), priority (nearest, farthest, lowest health, highest health), peacekeeping, trusted list,
+  other), priority (nearest, farthest, lowest health, highest health), sharing out targets with your other
+  turrets, peacekeeping, trusted list,
   ammo, upgrade, repair and removal. The ammo button shows the turret's ammo.
 - **Ammo page** (turrets and drones): how much ammo is in, as a number and a bar. Click the bar with ammo on your cursor
   (right click: one item), drag over it, or shift-click a stack in your inventory, and the number goes up. How much fits is

@@ -155,6 +155,61 @@ class AntiAirTest {
         assertTrue(t.platform.hits.stream().anyMatch(h -> h.amount() == 12));
     }
 
+    /** Runs until a missile leaves its tube, and has its target die in the same tick. */
+    private Phantom diesAtLaunch() {
+        Phantom p = phantom(40, 90);
+        when(p.isDead()).thenAnswer(i -> loaded() != AntiAirAttack.ALL_LOADED);
+        when(p.isValid()).thenAnswer(i -> loaded() == AntiAirAttack.ALL_LOADED);
+        return p;
+    }
+
+    @Test
+    void aMissileWhoseTargetIsGoneBlowsUpAwayFromTheTurretAndHurtsNobody() {
+        diesAtLaunch();
+        for (int i = 0; i < 100 && loaded() == AntiAirAttack.ALL_LOADED; i++) {
+            ticks(1);
+        }
+        assertEquals(1, t.core.antiAir().flying(), "it left its tube");
+        ticks(20);
+        assertEquals(0, t.core.antiAir().flying());
+        assertEquals(1, t.platform.visuals.blasts.size());
+        double away = t.platform.visuals.blasts.getFirst().at().distance(new Location(Mocks.WORLD, 0.5, 65.65, 0.5));
+        assertTrue(away >= AntiAirAttack.SAFE_DISTANCE, "" + away);
+        assertTrue(t.platform.hits.isEmpty());
+    }
+
+    @Test
+    void aMissileWhoseTargetIsGoneTakesAnotherOneNearIt() {
+        diesAtLaunch();
+        for (int i = 0; i < 100 && loaded() == AntiAirAttack.ALL_LOADED; i++) {
+            ticks(1);
+        }
+        Phantom next = phantom(12, 78);
+        ticks(10);
+        assertTrue(t.platform.hits.stream().anyMatch(h -> h.target() == next && h.amount() == 12), "" + t.platform.hits);
+    }
+
+    @Test
+    void noMissileIsWastedOnATargetThatOthersWillKill() {
+        turret.setLevel(3); // one missile does 22
+        Phantom p = Mocks.mob(Phantom.class, EntityType.PHANTOM, 55, 80, 0.5, 20);
+        when(p.hasGravity()).thenReturn(true);
+        t.platform.entities.add(p);
+        t.placeType(owner, "anti_air", TestCore.pos(0, 64, 3)).setLevel(3);
+        int most = 0;
+        for (int i = 0; i < 200; i++) {
+            ticks(1);
+            most = Math.max(most, t.core.antiAir().flying());
+        }
+        assertEquals(1, most);
+        Teamwork.set(turret, false);
+        for (int i = 0; i < 300; i++) {
+            ticks(1);
+            most = Math.max(most, t.core.antiAir().flying());
+        }
+        assertTrue(most > 1, "switched off it fires as before");
+    }
+
     @Test
     void withoutATargetTheTubesFillUpButThatIsNoShortcut() {
         Phantom p = phantom(26, 75);

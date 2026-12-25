@@ -17,6 +17,7 @@ import java.util.Set;
  * best one again for every shot. {@code excludedRegions}: WorldGuard region ids, per target group, where that group
  * is never shot ({@code __global__} means everywhere); only used when WorldGuard is installed.
  * {@code airborneOnly}: only what is in the air is shot ({@link Airborne}).
+ * {@code splitTargets}: turrets of one owner shoot different targets while there are enough (drones don't use it).
  */
 public record Targeting(
         boolean lineOfSight,
@@ -32,12 +33,23 @@ public record Targeting(
         Map<String, TargetCategory> categoryOverrides,
         boolean keepTarget,
         Map<TargetCategory, Set<String>> excludedRegions,
-        boolean airborneOnly) {
+        boolean airborneOnly,
+        boolean splitTargets) {
 
     public Targeting {
         excludedEntityTypes = Set.copyOf(excludedEntityTypes);
         categoryOverrides = Map.copyOf(categoryOverrides);
         excludedRegions = Map.copyOf(excludedRegions);
+    }
+
+    /** With turrets sharing out their targets. */
+    public Targeting(boolean lineOfSight, boolean ignoreInvisible, boolean ignoreVanished, boolean ignoreCreative,
+                     boolean ignoreSpectator, boolean neverTargetOwner, boolean ignoreOwnerPets, boolean bypassPermission,
+                     boolean ignoreNamedMobs, Set<String> excludedEntityTypes, Map<String, TargetCategory> categoryOverrides,
+                     boolean keepTarget, Map<TargetCategory, Set<String>> excludedRegions, boolean airborneOnly) {
+        this(lineOfSight, ignoreInvisible, ignoreVanished, ignoreCreative, ignoreSpectator, neverTargetOwner,
+                ignoreOwnerPets, bypassPermission, ignoreNamedMobs, excludedEntityTypes, categoryOverrides, keepTarget,
+                excludedRegions, airborneOnly, true);
     }
 
     /** The rules as they were before keep-target and excluded regions (both off). */
@@ -114,6 +126,7 @@ public record Targeting(
                 Map.copyOf(overrides),
                 s.getBoolean("keep-target", base.keepTarget),
                 regions,
-                s.getBoolean("airborne-only", base.airborneOnly));
+                s.getBoolean("airborne-only", base.airborneOnly),
+                s.getBoolean("split-targets", base.splitTargets));
     }
 }

@@ -60,6 +60,10 @@ public final class AntiAirAttack implements Interceptor {
     /** Steps in which a missile is seen to join its real path, which starts at the muzzle and not at its tube. */
     private static final int JOIN_STEPS = 5;
     private static final double MOST_CLOSE_IN = 4;
+    /** A missile that lost its target looks this far around itself for another one (blocks). */
+    static final double NEXT_TARGET = 24;
+    /** Without another target it flies on and only blows up this far from its turret (blocks). */
+    static final double SAFE_DISTANCE = 20;
 
     private static final Visuals.BlastStyle SHOT_DOWN =
             new Visuals.BlastStyle("EXPLOSION", 1, "minecraft:entity.firework_rocket.blast", 1f, 0.8f);
@@ -209,13 +213,14 @@ public final class AntiAirAttack implements Interceptor {
 
     // ------------------------------------------------------------------ creatures: the gun near, missiles far away
 
-    /** Those the gun reaches come first, then the others, each in the turret's own order. */
+    /** What other turrets deal with comes last; of the rest those the gun reaches first, each in the turret's own order. */
     @Override
     public List<LivingEntity> chooseTargets(TargetRequest request) {
         int max = request.stats().maxTargets();
         List<LivingEntity> found = new ArrayList<>(request.enemies().apply(Math.max(max, 8)));
         double reach = gunRange(request.stats());
-        found.sort(Comparator.comparing(e -> distance(request.muzzle(), e) > reach)); // keeps the order within each half
+        found.sort(Comparator.<LivingEntity, Boolean>comparing(request.taken()::test)
+                .thenComparing(e -> distance(request.muzzle(), e) > reach)); // keeps the order within each part
         return found.size() > max ? List.copyOf(found.subList(0, max)) : found;
     }
 
@@ -224,6 +229,23 @@ public final class AntiAirAttack implements Interceptor {
     public boolean staysOn(LivingEntity held, LevelStats stats, Location muzzle, List<LivingEntity> others) {
         double reach = gunRange(stats);
         return others.isEmpty() || distance(muzzle, held) <= reach || distance(muzzle, others.getFirst()) > reach;
+    }
+
+    /** The slower of its two weapons: it says little about which of them will do the work. */
+    @Override
+    public double damagePerSecond(LevelStats stats) {
+        return Math.min(Interceptor.super.damagePerSecond(stats), stats.extra("missile-damage", 12) * TUBES * 20 / Math.max(1, reloadTicks(stats)));
+    }
+
+    @Override
+    public double onTheWay(Turret turret, LivingEntity target) {
+        double damage = 0;
+        for (Missile f : flying) {
+            if (f.target == target && f.ctx.turret().owner().equals(turret.owner())) {
+                damage += f.ctx.stats().extra("missile-damage", 12);
+            }
+        }
+        return damage;
     }
 
     @Override
@@ -243,7 +265,8 @@ public final class AntiAirAttack implements Interceptor {
         r.missileNext = true;
         r.reloadTicks = reloadTicks(stats);
         boolean ready = r.next() >= 0 && !r.filling && now >= r.nextLaunch
-                && flying.stream().filter(f -> f.ctx.turret().id().equals(turret.id()) && f.target == target).count() < m.perTarget();
+                && flying.stream().filter(f -> f.ctx.turret().id().equals(turret.id()) && f.target == target).count() < m.perTarget()
+                && !(Teamwork.on(turret, type) && onTheWay(turret, target) >= Teamwork.health(target));
         return ready ? m.rounds() : 0;
     }
 
@@ -361,11 +384,15 @@ public final class AntiAirAttack implements Interceptor {
         return flying.size();
     }
 
-    /** A missile follows its target and explodes at it, at a wall, or when its time is up. Only valid targets are hurt. */
+    /**
+     * A missile follows its target and explodes at it, at a wall, or when its time is up. Only valid targets are hurt.
+     * When its target is gone it takes another one near it, or flies straight on until it is well away from the turret.
+     */
     private final class Missile implements AirThreat {
 
         final FireContext ctx;
-        final LivingEntity target;
+        /** What it follows, or null while there is nothing. */
+        LivingEntity target;
         private final MissileRules m;
         /** From its real path to where it is seen at first. */
         private final Vector beside;
@@ -395,27 +422,30 @@ public final class AntiAirAttack implements Interceptor {
             if (!ctx.sourceStillThere()) {
                 return true;
             }
-            if (target.isDead() || !target.isValid() || !Worlds.same(at, target.getLocation())
-                    || !selector.allowed(ctx.turret(), ctx.type(), ctx.stats(), target, at, ctx.muzzle())) {
+            if (target == null || !follows(target)) {
+                target = another();
+            }
+            double left = m.speed();
+            if (target != null) {
+                Vector way = way();
+                left = Aim.point(target).distance(at);
+                double closeIn = Math.min(MOST_CLOSE_IN, 2 * m.speed() / m.turn());
+                heading = left < closeIn ? way : Aim.turned(heading, way, m.turn());
+            } else if (at.distanceSquared(ctx.muzzle()) >= SAFE_DISTANCE * SAFE_DISTANCE) {
                 return burst(false); // nothing left to follow
             }
-            Vector way = way();
-            double left = Aim.point(target).distance(at);
-            double closeIn = Math.min(MOST_CLOSE_IN, 2 * m.speed() / m.turn());
-            heading = left < closeIn ? way : Aim.turned(heading, way, m.turn());
             Location to = at.clone().add(heading.clone().multiply(Math.min(m.speed(), left)));
             if (!worlds.isLoaded(new BlockPos(to.getWorld() == null ? ctx.turret().pos().world()
                     : to.getWorld().getName(), to.getBlockX(), to.getBlockY(), to.getBlockZ()))) {
                 return true;
             }
             if (!worlds.clear(at, to)) {
-                return burst(true);
+                return burst(target != null);
             }
             at = to;
             age++;
-            double near = m.triggerDistance() + target.getWidth() / 2;
-            if (Aim.point(target).distanceSquared(at) <= near * near || age >= m.maxFlightTicks()) {
-                return burst(true);
+            if (age >= m.maxFlightTicks() || target != null && reached(target)) {
+                return burst(target != null);
             }
             Location seen = at.clone().add(beside.clone().multiply(Math.max(0, 1 - age / (double) JOIN_STEPS)));
             if (shown == null) {
@@ -425,6 +455,37 @@ public final class AntiAirAttack implements Interceptor {
             }
             visuals.particle(seen, m.trail(), 1, 0.02);
             return false;
+        }
+
+        private boolean reached(LivingEntity e) {
+            double near = m.triggerDistance() + e.getWidth() / 2;
+            return Aim.point(e).distanceSquared(at) <= near * near;
+        }
+
+        private boolean follows(LivingEntity e) {
+            return !e.isDead() && e.isValid() && Worlds.same(at, e.getLocation())
+                    && selector.allowed(ctx.turret(), ctx.type(), ctx.stats(), e, at, ctx.muzzle());
+        }
+
+        /**
+         * The nearest creature around it that the turret may shoot and nothing is in front of, or null. One that other
+         * missiles are going to kill is only taken when there is nothing else.
+         */
+        private LivingEntity another() {
+            double range = ctx.stats().range(), nearest = NEXT_TARGET * NEXT_TARGET;
+            LivingEntity best = null;
+            boolean bestTaken = true;
+            for (LivingEntity e : worlds.nearby(at, NEXT_TARGET)) {
+                double d = TargetPolicy.distanceSquared(at, e);
+                boolean taken = onTheWay(ctx.turret(), e) >= Teamwork.health(e);
+                if ((taken == bestTaken ? d <= nearest : bestTaken && d <= NEXT_TARGET * NEXT_TARGET) && TargetPolicy.distanceSquared(ctx.muzzle(), e) <= range * range && follows(e)
+                        && worlds.clear(at, Aim.point(e))) {
+                    best = e;
+                    bestTaken = taken;
+                    nearest = d;
+                }
+            }
+            return best;
         }
 
         private boolean burst(boolean hurts) {
@@ -459,7 +520,8 @@ public final class AntiAirAttack implements Interceptor {
         public UUID owner() { return ctx.turret().owner(); }
         public Location at() { return at.clone(); }
         public boolean comesNear(Location place, double radius) {
-            return target.getLocation().distanceSquared(place) <= radius * radius
+            return target != null && Worlds.same(place, target.getLocation())
+                    && target.getLocation().distanceSquared(place) <= radius * radius
                     || AirThreat.passes(at, heading.clone().multiply(m.speed()), 0, 1, place, radius);
         }
         public void shotDown() { end(); }

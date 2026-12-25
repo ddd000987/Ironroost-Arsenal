@@ -78,14 +78,16 @@ class BundledStatsTest {
                 line = line.replace("minecraft:" + sound[0] + ",", "minecraft:" + sound[1] + ",");
             }
             if (f[0].equals("healing")) { // a beam that is always on since
-                line = line.replace("HAPPY_VILLAGER", "tracer #5CFF8A");
+                line = line.replace("HAPPY_VILLAGER", "tracer #5CFF8A")
+                        .replace("shootVolume=0.8", "shootVolume=1.2").replace("hitVolume=0.3", "hitVolume=0.45"); // and louder
             }
             if (f[0].equals("burst")) {
                 line = line.replace("hitPitch=1.2", "hitPitch=1.5");
             }
             if (f[0].equals("siege")) { // its shells fly faster since 1.1
                 line = line.replace("speed=0.8, minFlightTicks=10", "speed=1.3, minFlightTicks=8")
-                        .replace("item=FIRE_CHARGE", "item=LIGHTNING_ROD"); // and nose first
+                        .replace("item=FIRE_CHARGE", "item=LIGHTNING_ROD") // and nose first
+                        .replace("shootVolume=0.5", "shootVolume=0.75").replace(" volume=1.0", " volume=1.4"); // and louder
             }
             if (f.length > 1 && f[1].equals("ammo")) {
                 // each weapon takes exactly one of the six kinds since; the numbers are the same
@@ -105,9 +107,10 @@ class BundledStatsTest {
     static String sorted(tw.sunlittown.ironroost.target.Targeting x) {
         assertFalse(x.keepTarget());
         assertFalse(x.airborneOnly());
+        assertTrue(x.splitTargets());
         assertTrue(x.excludedRegions().values().stream().allMatch(java.util.Set::isEmpty), x.excludedRegions().toString());
         return x.toString()
-                .replace(", airborneOnly=false", "")
+                .replace(", airborneOnly=false, splitTargets=true", "")
                 .replace(", keepTarget=false, excludedRegions=" + x.excludedRegions(), "")
                 .replace("categoryOverrides=" + x.categoryOverrides(), "categoryOverrides=" + new TreeMap<>(x.categoryOverrides()))
                 .replace("excludedEntityTypes=" + x.excludedEntityTypes(), "excludedEntityTypes=" + new java.util.TreeSet<>(x.excludedEntityTypes()));

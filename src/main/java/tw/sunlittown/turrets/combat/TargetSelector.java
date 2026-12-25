@@ -65,7 +65,13 @@ public final class TargetSelector {
 
     /** Like {@link #select(Turret, TurretType, LevelStats, Location, int)}, carrying on from the lock's cursor. */
     public List<LivingEntity> select(Turret turret, TurretType type, LevelStats stats, Location muzzle, int max, LockState lock) {
-        return finder.select(new TurretShooter(turret, type, stats), muzzle, max, lock);
+        return select(turret, type, stats, muzzle, max, lock, null);
+    }
+
+    /** The same, by the order {@code first} (null = none) before the turret's own priority. */
+    public List<LivingEntity> select(Turret turret, TurretType type, LevelStats stats, Location muzzle, int max, LockState lock,
+                                     java.util.Comparator<LivingEntity> first) {
+        return finder.select(new TurretShooter(turret, type, stats), muzzle, max, lock, e -> true, first);
     }
 
     /** How many candidates per scan may get the expensive checks (line of sight); protects against mob farms. */

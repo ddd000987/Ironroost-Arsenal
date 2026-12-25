@@ -64,6 +64,7 @@ public final class TurretTicker implements Runnable {
     private final GameClock clock;
     private final boolean ownsClock;
     private final RuntimeTable runtimes;
+    private final Teamwork teamwork;
     private long actions;
     private final List<Turret> snapshot = new ArrayList<>();
     public final List<LockLost> lockListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -92,6 +93,7 @@ public final class TurretTicker implements Runnable {
         this.clock = clock;
         this.ownsClock = ownsClock;
         this.runtimes = runtimes;
+        this.teamwork = new Teamwork(turrets, types, weapons, runtimes);
     }
 
     /** The current tick of the plugin's clock. */
@@ -378,7 +380,7 @@ public final class TurretTicker implements Runnable {
         if (!hurts) {
             // healing picks its own friends afresh every time, by its own rules
             List<LivingEntity> friends = attack.chooseTargets(new AttackBehavior.TargetRequest(t, type, stats, muzzle,
-                    n -> selector.select(t, type, stats, muzzle, n, lock), List.copyOf(lock.targets())));
+                    n -> selector.select(t, type, stats, muzzle, n, lock), List.copyOf(lock.targets()), e -> false));
             friends = friends == null ? List.of() : List.copyOf(friends);
             lock.lock(friends, now);
             return friends;
@@ -401,16 +403,18 @@ public final class TurretTicker implements Runnable {
             return kept;
         }
         int max = stats.maxTargets();
+        Teamwork.View team = teamwork.view(t, type, attack, muzzle, List.copyOf(lock.targets()), now);
         List<LivingEntity> found = attack.chooseTargets(new AttackBehavior.TargetRequest(t, type, stats, muzzle,
-                n -> selector.select(t, type, stats, muzzle, n, lock), List.copyOf(lock.targets())));
+                n -> selector.select(t, type, stats, muzzle, n, lock, team.order()), List.copyOf(lock.targets()), team.taken()));
         if (found == null) {
-            found = selector.select(t, type, stats, muzzle, max, lock);
+            found = selector.select(t, type, stats, muzzle, max, lock, team.order());
         }
         // an empty scan can mean it ran out of its budget before reaching the held ones, which are still allowed
         boolean keep = (type.targeting().keepTarget() || !kept.isEmpty() && rt.steady(now))
                 && (kept.isEmpty() || attack.staysOn(kept.getFirst(), stats, muzzle, found));
         List<LivingEntity> locked = LockState.relock(lock.targets(), waiting, found, keep, max);
         lock.lock(locked, now);
+        teamwork.chose(t, now);
         return locked.stream().filter(e -> !waiting.contains(e)).toList();
     }
 

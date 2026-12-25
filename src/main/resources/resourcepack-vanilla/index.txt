@@ -260,6 +260,8 @@ assets/ironroost/textures/item/menu/self.png
 assets/ironroost/textures/item/menu/self_on.png
 assets/ironroost/textures/item/menu/settings.png
 assets/ironroost/textures/item/menu/shop.png
+assets/ironroost/textures/item/menu/split.png
+assets/ironroost/textures/item/menu/split_on.png
 assets/ironroost/textures/item/menu/take_out.png
 assets/ironroost/textures/item/menu/town.png
 assets/ironroost/textures/item/menu/town_on.png

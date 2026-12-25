@@ -106,6 +106,12 @@ menu:
       name: "<white>Attack first: <yellow><priority>"
       lore:
         - "<white>Left-click: next. Right-click: previous."
+    split-targets:
+      name: "<white>Split up targets: <state>"
+      lore:
+        - "<white>Turrets of the same owner that are near each other"
+        - "<white>shoot different targets while there are enough."
+        - "<white>Click to switch."
     heal-owner:
       "on":
         name: "<green>Heals its owner"
