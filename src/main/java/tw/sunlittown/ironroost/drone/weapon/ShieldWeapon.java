@@ -19,7 +19,7 @@ import java.util.List;
 public final class ShieldWeapon implements DroneWeapon {
 
     public static final String ID = "shield";
-    private static final String ABSORPTION = "ABSORPTION";
+    public static final String ABSORPTION = "ABSORPTION";
     private static final String RESISTANCE = "RESISTANCE";
 
     @Override

@@ -85,6 +85,7 @@ public final class DronesCore {
     private final DroneProjectiles projectiles = new DroneProjectiles();
     /** What the shield drones do, and who has a shield. */
     private final ShieldDuty shields = new ShieldDuty(this);
+    private final DroneOutages outages = new DroneOutages(this);
     private volatile DroneSettings settings = DroneSettings.DEFAULTS;
     private volatile Map<String, DroneType> types = Map.of();
     private volatile Map<String, DronePrices> prices = Map.of();
@@ -129,6 +130,8 @@ public final class DronesCore {
     public DroneTicker ticker() { return ticker; }
     public GuardDuty guard() { return guard; }
     public ShieldDuty shields() { return shields; }
+    /** Drones that have no power. */
+    public DroneOutages outages() { return outages; }
     public MobGrudges grudges() { return grudges; }
     /** The drones that are items or lie on the ground. */
     public LooseDrones loose() { return loose; }
@@ -444,6 +447,10 @@ public final class DronesCore {
         if (old != null && old.drone() == d) {
             return Answer.no("already-out", "type", type.id());
         }
+        Answer noPower = outages.refusal(old);
+        if (noPower != null) {
+            return noPower;
+        }
         int maxOut = settings.players().maxOut();
         if (maxOut > 0 && old == null && activeByUnit.size() >= maxOut && !p.hasPermission(PERM_BYPASS_LIMIT)) {
             return Answer.no("server-full", "max", maxOut);
@@ -550,6 +557,10 @@ public final class DronesCore {
         if (s.active() == null) {
             return Answer.no("none-out");
         }
+        Answer noPower = outages.refusal(s.active());
+        if (noPower != null) {
+            return noPower;
+        }
         retract(s, null);
         s.setResumeRequested(false);
         capture(s);
@@ -561,6 +572,10 @@ public final class DronesCore {
         ActiveDrone a = activeOf(p);
         if (a == null) {
             return Answer.no("none-out");
+        }
+        Answer noPower = outages.refusal(a);
+        if (noPower != null) {
+            return noPower;
         }
         if (a.mode() == ActiveDrone.Mode.PARK) {
             release(a);
@@ -594,6 +609,10 @@ public final class DronesCore {
         if (a == null) {
             return Answer.no("none-out");
         }
+        Answer noPower = outages.refusal(a);
+        if (noPower != null) {
+            return noPower;
+        }
         DroneType type = type(a.drone().typeId());
         boolean parked = a.mode() == ActiveDrone.Mode.PARK;
         if (type == null || !parked && !type.stationary()) {
@@ -625,6 +644,10 @@ public final class DronesCore {
             return null;
         }
         if (s.active() != null) {
+            Answer noPower = outages.refusal(s.active());
+            if (noPower != null) {
+                return noPower;
+            }
             Answer unpaid = trade.charge(p, type(s.active().drone().typeId()), "swap");
             if (unpaid != null) {
                 return unpaid;
@@ -728,6 +751,7 @@ public final class DronesCore {
         ActiveDrone fresh = new ActiveDrone(d, rt.generation(), body);
         fresh.setHealthWarned(a.healthWarned());
         fresh.setAmmoWarned(a.ammoWarned());
+        outages.carryOver(a, fresh);
         s.setActive(fresh);
         activeByUnit.put(d.id(), s);
         return true;
@@ -1055,6 +1079,9 @@ public final class DronesCore {
         }
         if (a == null || a.generation() != tag.generation() || !s.player().equals(p.getUniqueId())) {
             return false;
+        }
+        if (outages.clicked(s, a, p)) {
+            return true;
         }
         menus.openDrone(p, a.drone().typeId());
         return true;

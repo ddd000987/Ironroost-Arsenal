@@ -2116,5 +2116,105 @@
         "pitch": 0.994
       }
     ]
+  },
+  "gun.emp-grenade.throw": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:emp-grenade-throw-1",
+        "volume": 0.61,
+        "pitch": 0.988
+      },
+      {
+        "type": "file",
+        "name": "ironroost:emp-grenade-throw-2",
+        "volume": 0.61,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:emp-grenade-throw-3",
+        "volume": 0.61,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:emp-grenade-throw-4",
+        "volume": 0.61,
+        "pitch": 0.994
+      }
+    ]
+  },
+  "gun.emp-grenade.explode": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:emp-grenade-explode-1",
+        "volume": 0.78,
+        "pitch": 0.988
+      },
+      {
+        "type": "file",
+        "name": "ironroost:emp-grenade-explode-2",
+        "volume": 0.78,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:emp-grenade-explode-3",
+        "volume": 0.78,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:emp-grenade-explode-4",
+        "volume": 0.78,
+        "pitch": 0.994
+      }
+    ]
+  },
+  "unit.shutdown": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-shutdown-1",
+        "volume": 0.44,
+        "pitch": 0.989
+      },
+      {
+        "type": "file",
+        "name": "ironroost:unit-shutdown-2",
+        "volume": 0.44,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:unit-shutdown-3",
+        "volume": 0.44,
+        "pitch": 1.011
+      }
+    ]
+  },
+  "unit.restart": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:unit-restart-1",
+        "volume": 0.5,
+        "pitch": 0.989
+      },
+      {
+        "type": "file",
+        "name": "ironroost:unit-restart-2",
+        "volume": 0.5,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:unit-restart-3",
+        "volume": 0.5,
+        "pitch": 1.011
+      }
+    ]
   }
 }

@@ -50,10 +50,13 @@ public final class ShieldDuty {
         final LivingEntity who;
         final long given, until;
         final boolean resists;
+        /** The drone that gave it. */
+        final UUID from;
         final ShieldRules.Look look;
         long shown = Long.MIN_VALUE;
 
-        Shield(LivingEntity who, long given, long until, boolean resists, ShieldRules.Look look) {
+        Shield(LivingEntity who, long given, long until, boolean resists, UUID from, ShieldRules.Look look) {
+            this.from = from;
             this.who = who;
             this.given = given;
             this.until = until;
@@ -262,6 +265,22 @@ public final class ShieldDuty {
         owed.remove(a.drone().id());
     }
 
+    /** The drone has lost its power, and the shields it gave go out with it. */
+    void cut(ActiveDrone a) {
+        released(a);
+        UUID id = a.drone().id();
+        shields.values().removeIf(sh -> {
+            if (!sh.from.equals(id)) {
+                return false;
+            }
+            core.platform().actions().endPotion(sh.who, ShieldWeapon.ABSORPTION);
+            if (sh.resists) {
+                core.platform().actions().endPotion(sh.who, RESISTANCE);
+            }
+            return true;
+        });
+    }
+
     /** One tick of a drone that is locked onto somebody: it gives them the shield it owes them once it can. */
     private void attend(PlayerDrones s, ActiveDrone a, DroneType type, ResolvedStats stats, Player owner, ShieldWeapon weapon,
                         long now) {
@@ -313,7 +332,7 @@ public final class ShieldDuty {
         core.fired(s, a, targets);
         boolean resists = ShieldWeapon.resistance(shot) > 0;
         for (LivingEntity e : targets) {
-            shields.put(e.getUniqueId(), new Shield(e, now, now + ShieldWeapon.ticks(shot), resists, rules.look()));
+            shields.put(e.getUniqueId(), new Shield(e, now, now + ShieldWeapon.ticks(shot), resists, id, rules.look()));
         }
         Location middle = shot.muzzle();
         middle.setY(trip.to().getLocation().getY() + 0.15);

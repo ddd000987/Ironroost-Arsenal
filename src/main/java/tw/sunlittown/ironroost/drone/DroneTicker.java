@@ -116,6 +116,9 @@ public final class DroneTicker implements Runnable {
             }
             a = s.active();
         }
+        if (core.outages().step(s, a, now)) {
+            return; // it has no power
+        }
         if (a.mode() == ActiveDrone.Mode.RETURN) {
             comeHome(a, type, stats, owner);
         } else if (a.mode() != ActiveDrone.Mode.FOLLOW && !type.stationary() && tooFar(a, owner)) {

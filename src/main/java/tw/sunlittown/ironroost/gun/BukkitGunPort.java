@@ -595,6 +595,17 @@ public final class BukkitGunPort implements GunPort {
     }
 
     @Override
+    public List<org.bukkit.Location> silenceShriekers(org.bukkit.Location around, double radius,
+                                                      java.util.function.Predicate<org.bukkit.Location> allowed) {
+        return BukkitExplosions.silenceShriekers(around, radius, allowed);
+    }
+
+    @Override
+    public boolean isShrieker(org.bukkit.Location at) {
+        return at.isChunkLoaded() && at.getBlock().getType() == org.bukkit.Material.SCULK_SHRIEKER;
+    }
+
+    @Override
     public Runnable holdStill(org.bukkit.entity.Mob mob) {
         return StandStill.hold(mob);
     }

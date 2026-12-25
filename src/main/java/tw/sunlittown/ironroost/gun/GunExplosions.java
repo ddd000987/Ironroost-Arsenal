@@ -129,7 +129,7 @@ public final class GunExplosions {
             this.e = e;
         }
 
-        public Kind kind() { return Kind.ROCKET; }
+        public Kind kind() { return e.shot().explosion().pulse().enabled() ? Kind.EMP : Kind.ROCKET; }
         public Object key() { return e; }
         public UUID owner() { return e.shooter(); }
         public Location at() { return e.position().toLocation(e.world()); }
@@ -504,6 +504,9 @@ public final class GunExplosions {
         if (ex.light() > 0) {
             core.platform().visuals().light(java.util.UUID.randomUUID(), where, ex.light(), LIGHT_TICKS);
         }
+        if (ex.pulse().enabled()) {
+            core.platform().visuals().wave(where.clone().add(0, 0.3, 0), ex.shape().maxDistance());
+        }
         double accentDamage = ex.damage() > 0 ? ex.damage() : shot.damage().base();
         GunVisualEffects.explosionAccent(GunVisualEffects.emitter(core.platform().visuals()), where, ex, accentDamage);
         if (type != null) {
@@ -527,6 +530,9 @@ public final class GunExplosions {
         Location from = shot.origin() == null ? where : shot.origin().toLocation(world);
         for (Map.Entry<LivingEntity, Double> en : exposures.entrySet()) {
             hurt.add(hurt(shooter, shot.gunType(), ex, from, where, en.getKey(), en.getValue(), base));
+        }
+        if (ex.pulse().enabled()) {
+            core.pulses().goOff(shooter, ex, from, where);
         }
         if (ex.sight().enabled()) {
             dazzle(shooter, ex, from, where, in);
@@ -559,6 +565,7 @@ public final class GunExplosions {
             if (dazed > 0 && firing.droneRefusal(shooter, drone, target, from, where) == null) {
                 core.droneHits().daze(drone, dazed);
             }
+            core.pulses().reach(shooter, ex.pulse(), drone, target, from, where);
             String no = firing.droneHit(shooter, gunType, base * exposure, drone, target, from, where, true);
             return new Hurt(target, exposure, no == null ? base * exposure : 0, no, DamageResult.NONE);
         }
@@ -569,10 +576,14 @@ public final class GunExplosions {
         // the shooter's own blast may hurt them (unless owner-immune); everyone else goes through the protection rules:
         // no-PvP areas where the blast is and where they stand, friendly fire, claimed animals
         String refusal = self ? null : core.firing().refusal(shooter, target, from, where);
+        boolean kills = !self && ex.pulse().kills(target);
+        if (kills && refusal == null && !(target instanceof org.bukkit.entity.Enemy) && core.turrets().protection() != null) {
+            refusal = core.turrets().protection().animalRefusal(shooter.getUniqueId(), target); // an allay is no "animal" to refusal()
+        }
         if (refusal != null) {
             return new Hurt(target, exposure, 0, refusal, DamageResult.NONE);
         }
-        if (base <= 0) {
+        if (base <= 0 && !kills) {
             // a blast that does no damage at all (a flashbang): only its effects, where the protection rules let
             // this player hurt this target, by how much of the blast reached them
             if (exposure > 0) {
@@ -580,7 +591,7 @@ public final class GunExplosions {
             }
             return new Hurt(target, exposure, 0, null, DamageResult.NONE);
         }
-        double amount = base * exposure;
+        double amount = kills ? Pulses.DEADLY : base * exposure;
         if (amount > 0) {
             var event = core.platform().callEvent(new tw.sunlittown.ironroost.api.event.GunHitEvent(shooter, gunType, target,
                     amount, "explosion", true));

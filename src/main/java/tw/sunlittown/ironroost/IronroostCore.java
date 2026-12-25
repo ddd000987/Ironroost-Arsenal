@@ -80,7 +80,13 @@ public final class IronroostCore {
             public void daze(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, int ticks) {
                 drones.hits().daze(body, ticks);
             }
+
+            public void shutDown(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, org.bukkit.entity.Player by, int ticks) {
+                drones.outages().shutDown(body, by, ticks);
+            }
         }); // guns can shoot drones down, counted as the drones count any hit
+        turrets.outages().onPower(guns.pulses()::power);
+        drones.outages().onPower(guns.pulses()::power);
         this.turretShop = new tw.sunlittown.ironroost.shop.TurretShop(turrets);
         this.shopMenus = new tw.sunlittown.ironroost.shop.ShopMenus(turrets, drones, guns, turretShop);
         this.mainMenus = new tw.sunlittown.ironroost.menu.MainMenus(this);

@@ -69,6 +69,15 @@ public interface DroneBodies {
         /** Moves it (the location's yaw and pitch set where it faces). */
         void move(Location to);
 
+        /** False: it has lost its power, so its rotors stand still; true: they turn again. */
+        default void power(boolean on) {
+        }
+
+        /** Called every tick instead of {@link #lookAt} while it has no power: it levels out and moves no more. */
+        default void still() {
+            lookAt(null);
+        }
+
         /** Turns its head towards a point, or back to level when null. */
         void lookAt(Location target);
 

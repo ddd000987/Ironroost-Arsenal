@@ -45,6 +45,8 @@ public final class TurretService {
     public final List<Consumer<Turret>> forgetListeners = new CopyOnWriteArrayList<>();
     /** Told when a turret is taken down in a way that gives things back (ammo…). */
     public final List<RemovalHook> removalHooks = new CopyOnWriteArrayList<>();
+    /** Seconds until a turret that a pulse shut down has power again; 0 for any other. */
+    public java.util.function.ToIntFunction<Turret> secondsWithoutPower = t -> 0;
     /** Builds the description lore for a turret item at a given level (wired by {@link TurretsCore}). */
     public java.util.function.BiFunction<TurretType, Integer, List<Component>> itemLore;
 

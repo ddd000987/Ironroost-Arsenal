@@ -101,13 +101,15 @@ missile:
 intercept:
   enabled: true
   # Only those that will come within this many blocks of the turret
-  radius: 8
+  radius: 16
   # Ticks between two bullets at them
   cooldown-ticks: 1
   # Bullets that have to hit before one is shot down (0 = this kind is left alone)
   hits:
     # Rockets, grenades and airstrike bombs of guns
     rocket: 3
+    # EMP grenades; one that is shot down does nothing
+    emp: 6
     # Missiles of drones and of other anti-air turrets
     missile: 3
     # Shells of turrets and mortar drones

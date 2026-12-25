@@ -11,6 +11,7 @@ lmg|重型連發器|大箭匣可供機關長時間連射。|重新裝滿箭匣�
 rocket-launcher|煙火發射器|每次裝填一枚煙火，擊中時爆炸。|爆焰能越過薄掩體並點燃目標。|擊潰密集敵群|Firework Launcher|Launches one firework that bursts on impact.|Flames reach past thin cover and ignite foes.|breaking up a crowd
 grenade|火藥彈|右鍵擲出，落地後會彈跳滾動。|引信燒盡時爆炸並點燃目標。|逼出藏身的敵人|Powder Bomb|Right-click to throw. Bounces and rolls.|The burning fuse ends in a fiery blast.|flushing foes out of hiding
 cluster-grenade|集束火藥彈|落地彈跳，爆炸後散出五枚小火藥彈。|小火藥彈會再炸一次。|封鎖開闊地帶|Bundled Bombs|Bounces and bursts into five smaller bombs.|A second blast covers the surrounding ground.|denying open ground
+emp-grenade|磁石震瓶|彈跳後迸出磁力震波，會穿過牆壁。|使敵方砲塔停擺、無人機落地。|突破有砲塔防守的據點|Lodestone Flask|Bounces, then bursts in a pulse that passes walls.|Stills enemy turrets and grounds their drones.|silencing a guarded keep
 flashbang|螢光彈|彈跳後迸出強光，不直接造成傷害。|使看得見閃光的敵人失明、暈眩並緩速。|闖入敵人據守的房間|Glowstone Flask|Bounces before flashing. Deals no direct damage.|Blinds, slows and dazes exposed foes.|entering guarded rooms
 stim|活力藥瓶|右鍵恢復生命，短暫獲得回復與加速。|生命值已滿時不會消耗。|交戰中緊急自救|Vigor Flask|Right-click to heal and gain regeneration and speed.|Kept in your pack if already at full health.|a quick recovery in combat
 airstrike|轟炸信標|擲出信標，在落點召來兩波轟炸。|炸彈不分敵我，投出後請遠離。|轟炸露天敵陣|Bombardment Beacon|Throw to call down two waves of bombs.|Keep clear. The blasts can hit allies too.|bombarding open ground

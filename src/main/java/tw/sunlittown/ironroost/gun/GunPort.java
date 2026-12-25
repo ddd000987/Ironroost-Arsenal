@@ -257,6 +257,20 @@ public interface GunPort {
         return false;
     }
 
+    /**
+     * Makes the sculk shriekers around a point that could summon a warden ones that never do, where {@code allowed} lets
+     * it. Returns the corners of the blocks that changed.
+     */
+    default java.util.List<org.bukkit.Location> silenceShriekers(org.bukkit.Location around, double radius,
+                                                                 java.util.function.Predicate<org.bukkit.Location> allowed) {
+        return java.util.List.of();
+    }
+
+    /** True if a sculk shrieker stands there. */
+    default boolean isShrieker(org.bukkit.Location at) {
+        return false;
+    }
+
     /** Keeps a mob where it is, without a will of its own, until what is returned is run ({@link MobDaze}). */
     default Runnable holdStill(org.bukkit.entity.Mob mob) {
         return () -> { };

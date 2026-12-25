@@ -53,6 +53,14 @@ final class ShotDisplays {
     static final String PANE = "pane";
     static final int BARRIER_STEP = 2;
 
+    /** The steps in which the ring of a pulse fades: this and a number from 1 to {@link #WAVES} (build-support/gun-assets/wave.py). */
+    static final String WAVE = "ironroost:projectile/wave_";
+    static final int WAVES = 3;
+    static final int WAVE_STEP = 4;
+    /** Ticks it takes to spread, and how high the wall around it is made (blocks). */
+    static final int WAVE_TICKS = 10;
+    static final float WAVE_HEIGHT = 3;
+
     /** Shows an entity to one player. */
     interface Shower {
         void show(Player player, ItemDisplay display);
@@ -61,6 +69,10 @@ final class ShotDisplays {
     /** Shows the game's own flames to those without the pack. */
     interface Flames {
         void show(List<Player> players, Location at, double size);
+    }
+
+    /** The ring of a pulse for those without the pack, made of dots. */
+    private record Ripple(Location middle, double radius, List<Player> viewers, int born) {
     }
 
     private abstract static class Piece {
@@ -90,6 +102,8 @@ final class ShotDisplays {
     /** Cases in the air of each unit. */
     private final Map<UUID, Integer> cases = new HashMap<>();
     private int flashes;
+    private final List<Ripple> ripples = new ArrayList<>();
+    private java.util.function.BiConsumer<List<Player>, Location> dots = (players, at) -> { };
     /** The tick each unit last had flames. */
     private final Map<UUID, Integer> flamed = new HashMap<>();
     /** The number of each unit's last flash. */
@@ -211,6 +225,60 @@ final class ShotDisplays {
         });
     }
 
+    /** How a dot of a pulse's ring is shown to those without the pack. */
+    void dots(java.util.function.BiConsumer<List<Player>, Location> dots) {
+        this.dots = dots;
+    }
+
+    /** The ring of a pulse, which reaches {@code radius} blocks in {@link #WAVE_TICKS}. */
+    void wave(Location at, double radius) {
+        if (at.getWorld() == null || radius <= 0) {
+            return;
+        }
+        int now = clock.getAsInt();
+        List<Player> plain = near(at, FLASH_DISTANCE, false);
+        if (!plain.isEmpty()) {
+            ripples.add(new Ripple(at.clone(), radius, plain, now));
+        }
+        ItemDisplay d = spawn(ProjectileDisplay.turned(at, null), near(at, FLASH_DISTANCE, true), WAVE + 1, flat(0.5),
+                new Display.Brightness(15, 15));
+        if (d == null) {
+            return;
+        }
+        flashes++;
+        pieces.add(new Piece(d, null, now) {
+            @Override
+            boolean step() {
+                if (age == 1) {
+                    display.setInterpolationDelay(0);
+                    display.setInterpolationDuration(WAVE_TICKS);
+                    display.setTransformation(flat(2 * radius));
+                }
+                if (age % WAVE_STEP == 0 && age / WAVE_STEP < WAVES) {
+                    display.setItemStack(items.apply(WAVE + (1 + age / WAVE_STEP)));
+                }
+                return age >= WAVES * WAVE_STEP;
+            }
+        });
+    }
+
+    private static Transformation flat(double across) {
+        return new Transformation(new Vector3f(), new Quaternionf(), new Vector3f((float) across,
+                (float) Math.min(across, WAVE_HEIGHT), (float) across), new Quaternionf());
+    }
+
+    /** One tick of a ring of dots. True when it is over. */
+    private boolean spread(Ripple r, int now) {
+        int age = now - r.born();
+        double out = r.radius() * Math.min(age, WAVE_TICKS) / WAVE_TICKS;
+        int count = (int) Math.clamp(Math.round(out * 5), 8, 64);
+        for (int i = 0; i < count; i++) {
+            double angle = 2 * Math.PI * i / count;
+            dots.accept(r.viewers(), r.middle().clone().add(Math.cos(angle) * out, 0, Math.sin(angle) * out));
+        }
+        return age >= WAVE_TICKS;
+    }
+
     private static Transformation sized(double size) {
         return new Transformation(new Vector3f(), new Quaternionf(), new Vector3f((float) size), new Quaternionf());
     }
@@ -258,11 +326,12 @@ final class ShotDisplays {
     }
 
     boolean busy() {
-        return !pieces.isEmpty();
+        return !pieces.isEmpty() || !ripples.isEmpty();
     }
 
     void tick() {
         int now = clock.getAsInt();
+        ripples.removeIf(r -> now > r.born() && spread(r, now));
         pieces.removeIf(piece -> {
             if (piece.born == now) {
                 return false; // the game must see where it starts before it is told where it goes
@@ -280,6 +349,7 @@ final class ShotDisplays {
     void clear() {
         pieces.forEach(this::over);
         pieces.clear();
+        ripples.clear();
     }
 
     private void over(Piece piece) {

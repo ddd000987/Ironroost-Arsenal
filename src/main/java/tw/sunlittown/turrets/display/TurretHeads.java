@@ -510,7 +510,7 @@ public final class TurretHeads {
     /** Follows the locked target; without one, turns back to the facing after a while and then sweeps around it. */
     private void move(HeadPose h, boolean sweepStep) {
         Turret t = h.turret;
-        if (!t.settings().enabled()) {
+        if (!t.running()) {
             rest(h);
             return;
         }
@@ -587,7 +587,7 @@ public final class TurretHeads {
             h.spin = 0;
         }
         h.turned = (h.turned + h.spin * TRACK_TICKS) % 360;
-        boolean on = h.turret.settings().enabled();
+        boolean on = h.turret.running();
         LivingEntity creature = on ? locks.apply(h.turret, h.focus) : null;
         Object target = on ? goal(h, creature) : null;
         TurretType type = types.get(h.turret.typeId());
@@ -664,7 +664,7 @@ public final class TurretHeads {
             return;
         }
         UUID id = h.turret.id();
-        if (style.radar() && radarStep && h.turret.settings().enabled() && platform.visuals().watched(id)) {
+        if (style.radar() && radarStep && h.turret.running() && platform.visuals().watched(id)) {
             platform.visuals().radar(id, RADAR_TICKS);
         }
         int loaded = style.tubes() ? tubes.applyAsInt(id) : -1;

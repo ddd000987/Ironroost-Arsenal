@@ -28,6 +28,10 @@ public interface EntityActions {
     /** Gives a potion effect (e.g. SLOWNESS). Returns false if there is no such effect. */
     boolean potion(LivingEntity e, String effect, int ticks, int amplifier, boolean particles, boolean icon);
 
+    /** Ends a potion effect the entity has. */
+    default void endPotion(LivingEntity e, String effect) {
+    }
+
     /** The amplifier of an effect the entity has (0 = level I), or -1 if it doesn't have it. */
     int effectLevel(LivingEntity e, String effect);
 

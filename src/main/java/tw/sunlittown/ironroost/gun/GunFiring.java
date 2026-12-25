@@ -825,6 +825,24 @@ public final class GunFiring {
         return core.droneHits().hit(drone, shooter, amount) ? null : "not-counted";
     }
 
+    /** Why this player's pulse leaves a turret alone, or null: as for a drone, and whoever its owner trusts with it counts as a friend. */
+    String turretRefusal(Player shooter, tw.sunlittown.turrets.model.Turret t, Location from, Location at, Location turret) {
+        UUID me = shooter.getUniqueId();
+        UUID owner = t.owner();
+        if (owner.equals(me)) {
+            return "own-turret";
+        }
+        ProtectionHooks protection = core.turrets().protection();
+        String no = protection == null ? null : protection.pvpRefusal(me, from, at, turret);
+        if (no != null || settings.friendlyFire()) {
+            return no;
+        }
+        if (friends.test(me, owner) || friends.test(owner, me) || tw.sunlittown.turrets.rule.TrustedList.contains(t, me)) {
+            return "friend";
+        }
+        return protection == null ? null : protection.relationRefusal(me, owner);
+    }
+
     /** Why this player may do nothing to a drone, or null if they may. */
     String droneRefusal(Player shooter, tw.sunlittown.ironroost.drone.DroneBodies.Tag drone, LivingEntity body, Location from,
                         Location at) {

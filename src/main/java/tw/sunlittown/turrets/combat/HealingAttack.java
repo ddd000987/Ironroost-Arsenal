@@ -175,7 +175,7 @@ public final class HealingAttack implements AttackBehavior {
         }
 
         public UUID unit() { return ctx.turret().id(); }
-        public boolean there() { return ctx.sourceStillThere() && ctx.turret().settings().enabled(); }
+        public boolean there() { return ctx.sourceStillThere() && ctx.turret().running(); }
         public Location front() { return ctx.barrelEnd(); }
         public Collection<LivingEntity> nearby(Location at, double radius) { return worlds.nearby(at, radius); }
         public boolean friend(LivingEntity e) { return friends.isFriend(shooter, e, who); }

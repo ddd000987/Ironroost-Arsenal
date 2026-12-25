@@ -67,6 +67,9 @@ public final class AntiAirAttack implements Interceptor {
 
     private static final Visuals.BlastStyle SHOT_DOWN =
             new Visuals.BlastStyle("EXPLOSION", 1, "minecraft:entity.firework_rocket.blast", 1f, 0.8f);
+    /** An EMP grenade that is shot down only gives a few sparks. */
+    private static final Visuals.BlastStyle FIZZLED =
+            new Visuals.BlastStyle("ELECTRIC_SPARK", 12, "minecraft:entity.firework_rocket.blast", 0.7f, 1.4f);
 
     public record MissileRules(double speed, double turn, int intervalTicks, int rounds, int perTarget, int maxFlightTicks,
                                double triggerDistance, String trail, Visuals.ShellStyle shell, Visuals.BlastStyle blast,
@@ -190,7 +193,7 @@ public final class AntiAirAttack implements Interceptor {
         w = where + ".intercept";
         ConfigurationSection h = part(i, "hits");
         Map<AirThreat.Kind, Integer> hits = new EnumMap<>(AirThreat.Kind.class);
-        for (Map.Entry<AirThreat.Kind, Integer> e : Map.of(AirThreat.Kind.ROCKET, 3, AirThreat.Kind.MISSILE, 3,
+        for (Map.Entry<AirThreat.Kind, Integer> e : Map.of(AirThreat.Kind.ROCKET, 3, AirThreat.Kind.EMP, 6, AirThreat.Kind.MISSILE, 3,
                 AirThreat.Kind.SHELL, 5, AirThreat.Kind.TNT, 8, AirThreat.Kind.FIREBALL, 3).entrySet()) {
             int n = (int) Merge.clamp(h, e.getKey().name().toLowerCase(java.util.Locale.ROOT), e.getValue(), 0, 1000, problems, w + ".hits");
             if (n > 0) {
@@ -198,7 +201,7 @@ public final class AntiAirAttack implements Interceptor {
             }
         }
         return new Rules(missile, new InterceptRules(i.getBoolean("enabled", true),
-                Merge.clamp(i, "radius", 8, 0, 64, problems, w),
+                Merge.clamp(i, "radius", 16, 0, 64, problems, w),
                 (int) Merge.clamp(i, "cooldown-ticks", 1, 1, 200, problems, w),
                 hits, i.getBoolean("enemy-drones", false)));
     }
@@ -598,7 +601,7 @@ public final class AntiAirAttack implements Interceptor {
         if (threat instanceof AirDrone drone) {
             drone.hit(ctx.turret(), ctx.stats().rollDamage(ctx.random()));
         } else if (threats.hit(threat, rules(ctx.type()).intercept().hits().getOrDefault(threat.kind(), 1))) {
-            visuals.blast(at, 1, SHOT_DOWN);
+            visuals.blast(at, 1, threat.kind() == AirThreat.Kind.EMP ? FIZZLED : SHOT_DOWN);
         }
     }
 

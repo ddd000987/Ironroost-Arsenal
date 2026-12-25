@@ -25,7 +25,8 @@ public final class Turret {
     private final TargetSettings settings;
     private final Map<String, String> data = new LinkedHashMap<>();
 
-    /** Not saved: the server tick at or after which the turret may fire again. */
+    /** Not saved: a pulse has cut its power ({@code Outages}). */
+    private boolean jammed;
 
     /** A turret holding {@code ammo} free rounds (see {@link AmmoAccount#ofFree}). */
     public Turret(UUID id, String typeId, UUID owner, String ownerName, BlockPos pos, long placedAt,
@@ -62,6 +63,11 @@ public final class Turret {
     /** The turret's rounds by source. Only the ammo ledger changes them. */
     public AmmoAccount ammoAccount() { return ammo; }
     public TargetSettings settings() { return settings; }
+    /** True while a pulse keeps it shut down, however its owner has set it. */
+    public boolean jammed() { return jammed; }
+    public void setJammed(boolean jammed) { this.jammed = jammed; }
+    /** True if it is turned on and has power. */
+    public boolean running() { return settings.enabled() && !jammed; }
     /** Free-form saved values for later features (key → text). */
     public Map<String, String> data() { return data; }
 }

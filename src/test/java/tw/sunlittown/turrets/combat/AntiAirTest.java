@@ -352,6 +352,18 @@ class AntiAirTest {
     }
 
     @Test
+    void anEmpGrenadeTakesSixBullets() {
+        long before = ammo();
+        Rocket r = rocket();
+        r.kind = AirThreat.Kind.EMP;
+        for (int i = 0; i < 40 && !r.down; i++) {
+            ticks(1);
+        }
+        assertTrue(r.down);
+        assertEquals(before - 6, ammo());
+    }
+
+    @Test
     void whatIsFarOffOrMissesOrIsAFriendsIsLeftAlone() {
         Rocket far = rocket(), aside = rocket(), own = rocket(), trusted = rocket();
         far.x = 45;

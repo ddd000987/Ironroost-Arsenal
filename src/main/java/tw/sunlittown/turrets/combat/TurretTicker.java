@@ -229,7 +229,7 @@ public final class TurretTicker implements Runnable {
 
     /** One turret's turn. Returns false if its block is gone. */
     boolean step(Turret t, long now) {
-        if (!t.settings().enabled()) {
+        if (!t.running()) {
             return true;
         }
         UnitRuntime rt = runtimes.get(t.id(), now);

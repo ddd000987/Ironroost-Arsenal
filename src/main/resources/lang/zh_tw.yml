@@ -8,6 +8,7 @@ unknown-type: "<red>未知種類（<type>）"
 state:
   "on": "<green>開啟"
   "off": "<red>關閉"
+  no-power: "<aqua>斷電中（<seconds> 秒）"
 priority:
   closest: "最近的"
   farthest: "最遠的"
@@ -1547,6 +1548,17 @@ display:
   health-full: "<white>血量：<green><health></green>/<yellow><max_health>"
   health-low: "<red>血量：<health>/<max_health>"
   health-none: ""
+  # 砲塔被電磁脈衝關機時多出來的一行
+  no-power: "<aqua>斷電中：<yellow><seconds></yellow> 秒"
+
+# 被電磁脈衝關機
+outage:
+  turrets: "<aqua>電磁脈衝讓你的 <yellow><count></yellow> 座砲塔斷電了！<white><yellow><seconds></yellow> 秒後重新啟動。"
+  turrets-manual: "<aqua>電磁脈衝讓你的 <yellow><count></yellow> 座砲塔關機了！<white>請到砲塔選單重新打開。"
+  turret: "<aqua>這座砲塔斷電了。<white><yellow><seconds></yellow> 秒後重新啟動。"
+  drone: "<aqua>電磁脈衝讓你的無人機斷電了！<white><yellow><seconds></yellow> 秒後重新啟動。"
+  drone-manual: "<aqua>電磁脈衝讓你的無人機關機了！<white>走過去右鍵它就能重新啟動。"
+  drone-back: "<green>無人機恢復供電了。"
 
 command:
   unknown: "<red>沒有這個指令。打 <yellow>/<label> help</yellow> 看可以用的指令。"
@@ -1971,6 +1983,8 @@ drone:
   left-world: "<white>這個世界不能使用無人機，已收回你的無人機。"
   owner-died: "<white>你死亡時已收回你的無人機。"
   type-gone: "<white>你的無人機種類已不存在，已收回。"
+  no-power: "<aqua>無人機斷電了。<white><yellow><seconds></yellow> 秒後重新啟動。"
+  no-power-manual: "<aqua>無人機關機了。<white>走過去右鍵它就能重新啟動。"
   hit: "<red>你的無人機被擊中了！<white>生命：<yellow><health>/<max></yellow>"
   box-loaded: "<green>已放入無限彈藥盒，這台無人機的彈藥現在是無限的。"
   box-already: "<red>裡面已經有一個無限彈藥盒了。"
@@ -2445,6 +2459,12 @@ gun-types:
       - "<white>丟出彈跳後爆閃，不造成直接傷害。"
       - "<white>使視野內目標失明、暈眩並緩速。"
       - "<white>適合：<yellow>攻堅進場前干擾敵人"
+  emp-grenade:
+    name: "<aqua>電磁脈衝球"
+    lore:
+      - "<white>丟出彈跳後放出電磁脈衝，會穿過牆壁。"
+      - "<white>使敵方砲塔關機、無人機落地。"
+      - "<white>適合：<yellow>突破有砲塔防守的基地"
   cluster-grenade:
     name: "<aqua>分裂爆裂球"
     lore:

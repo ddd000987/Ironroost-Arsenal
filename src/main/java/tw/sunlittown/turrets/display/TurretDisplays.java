@@ -60,7 +60,7 @@ public final class TurretDisplays implements Runnable {
     /** Everything a turret's text depends on. Equal inputs give the same text. */
     private record Inputs(Lang lang, TurretType type, String owner, int level, boolean needsAmmo,
                           boolean infinite, long ammo, long capacity, long roundsPerShot, boolean healthOn,
-                          double health, double maxHealth, boolean enabled) {
+                          double health, double maxHealth, boolean enabled, int noPower) {
     }
 
     public TurretDisplays(Platform platform, TurretRegistry turrets, TypeRegistry types, TurretService service,
@@ -214,7 +214,7 @@ public final class TurretDisplays implements Runnable {
                 counted ? t.ammo() : 0, counted ? ammo.capacity(t, type) : 0,
                 counted ? ammo.rules(type).roundsPerShot() : 0, healthOn,
                 healthOn ? health.current(t, type) : 0, healthOn ? health.max(t, type) : 0,
-                t.settings().enabled());
+                t.settings().enabled(), service.secondsWithoutPower.applyAsInt(t));
     }
 
     boolean canSee(Player p, Turret t, BlockPos lookingAt) {
@@ -286,6 +286,10 @@ public final class TurretDisplays implements Runnable {
             }
             out = out.append(c);
             first = false;
+        }
+        int noPower = service.secondsWithoutPower.applyAsInt(t);
+        if (noPower > 0) {
+            out = out.append(Component.newline()).append(l.get("display.no-power", "seconds", noPower));
         }
         return out;
     }

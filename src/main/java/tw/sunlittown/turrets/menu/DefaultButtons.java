@@ -93,7 +93,7 @@ public final class DefaultButtons {
                 "cooldown", number(st.cooldownTicks() / 20.0),
                 "targets", st.maxTargets(),
                 "accuracy", Math.round(st.accuracy() * 100),
-                "state", LocalText.key(t.settings().enabled() ? "state.on" : "state.off")));
+                "state", state(t)));
     }
 
     private Button remove(MenuSession s, ButtonSpec spec) {
@@ -136,7 +136,7 @@ public final class DefaultButtons {
     }
 
     private void doRemove(MenuSession s, Player p) {
-        if (!mayRemove(s, p)) {
+        if (!mayRemove(s, p) || !service.isAdmin(p) && noPower(s.turret(), p)) {
             return;
         }
         menus.platformClose(p);
@@ -148,8 +148,27 @@ public final class DefaultButtons {
     private Button status(MenuSession s, ButtonSpec spec) {
         Turret t = s.turret();
         boolean on = t.settings().enabled();
-        ItemStack icon = s.icon(spec, on ? "on" : "off", "state", LocalText.key(on ? "state.on" : "state.off"));
-        return toggle(s, icon, "enabled", () -> t.settings().setEnabled(!t.settings().enabled()));
+        ItemStack icon = s.icon(spec, on && !t.jammed() ? "on" : "off", "state", state(t));
+        return toggle(s, icon, "enabled", () -> {
+            if (!noPower(t, s.viewer())) {
+                t.settings().setEnabled(!t.settings().enabled());
+            }
+        });
+    }
+
+    private LocalText state(Turret t) {
+        int seconds = service.secondsWithoutPower.applyAsInt(t);
+        return seconds > 0 ? LocalText.key("state.no-power", "seconds", seconds)
+                : LocalText.key(t.settings().enabled() ? "state.on" : "state.off");
+    }
+
+    /** True (and tells the player) while a pulse keeps the turret shut down: nobody can turn it on or take it away then. */
+    private boolean noPower(Turret t, Player p) {
+        int seconds = service.secondsWithoutPower.applyAsInt(t);
+        if (seconds > 0) {
+            menus.lang().send(p, "outage.turret", "seconds", seconds);
+        }
+        return seconds > 0;
     }
 
     private Button target(MenuSession s, ButtonSpec spec, TargetCategory c) {

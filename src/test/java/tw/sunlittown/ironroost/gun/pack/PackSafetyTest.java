@@ -113,6 +113,7 @@ class PackSafetyTest {
         Map<String, byte[]> files = PackBuilder.builtIn(PackSafetyTest.class.getClassLoader()::getResourceAsStream);
         int models = 0;
         int stateModels = 0;
+        int withoutPower = 0;
         for (var e : files.entrySet()) {
             if (!e.getKey().startsWith("assets/ironroost/models/")) {
                 continue;
@@ -121,6 +122,17 @@ class PackSafetyTest {
             String name = e.getKey();
             JsonObject m = JsonParser.parseString(new String(e.getValue(), StandardCharsets.UTF_8)).getAsJsonObject();
             assertTrue(m.get("credit").getAsString().contains("Ironroost-Arsenal"), name + " says where it comes from");
+            if (name.startsWith("assets/ironroost/models/item/drone/") && name.endsWith("_off.json")) {
+                withoutPower++; // the drone's own model with other pictures
+                String whole = name.replace("_off.json", ".json");
+                assertTrue(files.containsKey(whole), whole);
+                assertEquals("ironroost:" + whole.substring("assets/ironroost/models/".length(), whole.length() - 5), m.get("parent").getAsString());
+                assertFalse(m.has("elements") || m.has("display"), name + " changes nothing but the pictures");
+                for (var t : m.getAsJsonObject("textures").entrySet()) {
+                    assertTrue(files.containsKey("assets/ironroost/textures/" + t.getValue().getAsString().substring("ironroost:".length()) + ".png"), name);
+                }
+                continue;
+            }
             if (m.has("parent")) {
                 stateModels++;
                 checkStateModel(files, name, m); // the gun's own model held another way
@@ -153,8 +165,9 @@ class PackSafetyTest {
                 }
             }
         }
-        assertEquals(3 + 15 + 7 * 3 + 9 + 6 + 3 + 6 + 7 + 7 + 2, models - stateModels,
-                "fifteen handheld models, seven turrets of three parts each, their nine moving parts, six projectiles, three empty cases, six flashes, three barriers, seven drone bodies, whole and broken, and the two parts of the machine-gun drone");
+        assertEquals(3 + 3 + 16 + 7 * 3 + 9 + 6 + 3 + 6 + 7 + 7 + 2, models - stateModels - withoutPower,
+                "sixteen handheld models, seven turrets of three parts each, their nine moving parts, six projectiles, three empty cases, six flashes, three barriers, three waves, seven drone bodies, whole and broken, and the two parts of the machine-gun drone");
+        assertEquals(7, withoutPower, "every drone without power");
         assertEquals(50, stateModels, "five states for each of the ten guns that stay in the hand");
     }
 

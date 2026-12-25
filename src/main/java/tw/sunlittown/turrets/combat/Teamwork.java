@@ -142,7 +142,7 @@ public final class Teamwork {
 
     private void add(Turret t) {
         UnitRuntime rt = runtimes.find(t.id());
-        if (rt == null || rt.lock().isEmpty() || !t.settings().enabled()) {
+        if (rt == null || rt.lock().isEmpty() || !t.running()) {
             return;
         }
         TurretType type = types.get(t.typeId());

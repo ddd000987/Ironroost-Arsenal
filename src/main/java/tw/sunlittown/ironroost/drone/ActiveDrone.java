@@ -35,6 +35,10 @@ public final class ActiveDrone {
     private long lastHitTick = Long.MIN_VALUE;
     private boolean dying;
     private long dazedUntil = Long.MIN_VALUE;
+    /** When it has power again; {@link #UNTIL_TURNED_ON}, or in the past for one that has. */
+    private long downUntil = Long.MIN_VALUE;
+    private Location ground;
+    private double falls;
     private LivingEntity facing;
     private boolean aimed;
     private int healthWarned = 101;
@@ -92,6 +96,19 @@ public final class ActiveDrone {
     /** Until this tick it aims at nothing. */
     long dazedUntil() { return dazedUntil; }
     void setDazedUntil(long t) { dazedUntil = t; }
+    /** Without power until its owner turns it on. */
+    static final long UNTIL_TURNED_ON = Long.MAX_VALUE;
+    /** True while it has no power: it lies on the ground and does nothing ({@link DroneOutages}). */
+    public boolean down() { return downUntil != Long.MIN_VALUE; }
+    long downUntil() { return downUntil; }
+    void setDownUntil(long t) { downUntil = t; ground = null; falls = 0; }
+    void setPower() { downUntil = Long.MIN_VALUE; }
+    /** Where it lands, or null if there is nothing below it. */
+    Location ground() { return ground; }
+    void setGround(Location at) { ground = at; }
+    /** How fast it falls (blocks a tick). */
+    double falls() { return falls; }
+    void setFalls(double speed) { falls = speed; }
     boolean dying() { return dying; }
     /** The lowest health and ammo warning (percent) told since it was last above it (101 = none yet). */
     int healthWarned() { return healthWarned; }

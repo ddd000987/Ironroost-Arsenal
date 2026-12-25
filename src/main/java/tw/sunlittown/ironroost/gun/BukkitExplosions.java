@@ -135,6 +135,30 @@ final class BukkitExplosions implements ExplosionWorld {
         return out;
     }
 
+    /** A shrieker is a block with data, so its chunk knows it: no block has to be searched for. */
+    static List<Location> silenceShriekers(Location around, double radius, java.util.function.Predicate<Location> allowed) {
+        List<Location> changed = new ArrayList<>();
+        World w = around.getWorld();
+        for (int cx = (int) Math.floor(around.getX() - radius) >> 4; cx <= (int) Math.floor(around.getX() + radius) >> 4; cx++) {
+            for (int cz = (int) Math.floor(around.getZ() - radius) >> 4; cz <= (int) Math.floor(around.getZ() + radius) >> 4; cz++) {
+                if (!w.isChunkLoaded(cx, cz)) {
+                    continue;
+                }
+                for (BlockState s : w.getChunkAt(cx, cz).getTileEntities(b -> b.getType() == Material.SCULK_SHRIEKER, false)) {
+                    Block b = s.getBlock();
+                    if (b.getLocation().add(0.5, 0.5, 0.5).distanceSquared(around) <= radius * radius
+                            && b.getBlockData() instanceof org.bukkit.block.data.type.SculkShrieker data && data.isCanSummon()
+                            && allowed.test(b.getLocation())) {
+                        data.setCanSummon(false);
+                        b.setBlockData(data, false);
+                        changed.add(b.getLocation());
+                    }
+                }
+            }
+        }
+        return changed;
+    }
+
     static Object breakBlock(World world, BlockSpot at, boolean regenerate, boolean drop) {
         if (!world.isChunkLoaded(at.x() >> 4, at.z() >> 4)) {
             return null;

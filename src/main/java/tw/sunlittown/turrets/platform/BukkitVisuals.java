@@ -71,6 +71,8 @@ final class BukkitVisuals implements EntityActions, Visuals {
     private final ShotDisplays shots;
     private final MuzzleLights lights = new MuzzleLights(Bukkit::getCurrentTick, BukkitVisuals::lightBlock);
     private BukkitTask shotTask;
+    /** What the ring of a pulse is made of without the resource pack. */
+    private static final Particle.DustOptions WAVE_DOT = new Particle.DustOptions(org.bukkit.Color.fromRGB(0xA8DDFF), 1.1f);
 
     void unitSoundRouter(tw.sunlittown.ironroost.gun.pack.PackSoundRouter router) {
         this.unitSoundRouter = router;
@@ -92,6 +94,13 @@ final class BukkitVisuals implements EntityActions, Visuals {
             return stack;
         }, p -> unitSoundRouter != null && unitSoundRouter.hasPack(p), (p, d) -> p.showEntity(plugin, d),
                 this::flames, Bukkit::getCurrentTick, new java.util.SplittableRandom());
+        shots.dots((viewers, at) -> {
+            for (Player v : viewers) {
+                if (sees(v, at)) {
+                    v.spawnParticle(Particle.DUST, at, 1, 0, 0, 0, 0, WAVE_DOT, true);
+                }
+            }
+        });
     }
 
     // ------------------------------------------------------------------ what is seen of a shot
@@ -116,6 +125,12 @@ final class BukkitVisuals implements EntityActions, Visuals {
     @Override
     public void barrier(Location at, double size, UUID wearer) {
         shots.barrier(at, size, wearer);
+        moveShots();
+    }
+
+    @Override
+    public void wave(Location at, double radius) {
+        shots.wave(at, radius);
         moveShots();
     }
 
@@ -231,6 +246,14 @@ final class BukkitVisuals implements EntityActions, Visuals {
         }
         e.addPotionEffect(new PotionEffect(type, Math.max(1, ticks), Math.max(0, amplifier), false, particles, icon));
         return true;
+    }
+
+    @Override
+    public void endPotion(LivingEntity e, String effect) {
+        PotionEffectType type = effect(effect);
+        if (type != null) {
+            e.removePotionEffect(type);
+        }
     }
 
     @Override

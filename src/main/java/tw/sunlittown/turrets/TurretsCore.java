@@ -99,6 +99,7 @@ public final class TurretsCore {
     private final boolean ownsClock;
     /** Every turret's timers and lock, kept across reloads. */
     private final RuntimeTable runtimes = new RuntimeTable();
+    private final tw.sunlittown.turrets.combat.Outages outages;
     /** The installed protection plugins with the settings in use (made again on every reload). */
     private volatile tw.sunlittown.ironroost.hooks.ProtectionHooks protection;
     private final CombatHooks hooks = new CombatHooks();
@@ -279,11 +280,13 @@ public final class TurretsCore {
         hitEffects.register(hooks);
         this.numbers = new DamageNumbers(platform, this::lang);
         numbers.register(hooks, health);
+        this.outages = new tw.sunlittown.turrets.combat.Outages(platform, turrets, runtimes, clock);
+        service.secondsWithoutPower = outages::secondsLeft;
         this.heads = new TurretHeads(platform, turrets, types, service);
         this.handOvers = new HeldHandOvers(platform);
         heads.register(hooks);
         heads.follow((t, preferred) -> {
-            var rt = t.settings().enabled() ? runtimes.find(t.id()) : null;
+            var rt = t.running() ? runtimes.find(t.id()) : null;
             return rt == null ? null : preferred != null && rt.lock().holds(preferred) ? preferred : rt.lock().first();
         });
         heads.tubes(antiAir::loaded);
@@ -343,6 +346,8 @@ public final class TurretsCore {
     /** What anti-air guns can shoot down; other parts of the plugin add theirs. */
     public AirThreats threats() { return threats; }
     public HealingAttack healing() { return healing; }
+    /** Turrets that have no power. */
+    public tw.sunlittown.turrets.combat.Outages outages() { return outages; }
     public HealBeams healBeams() { return healBeams; }
     public Settings settings() { return settings; }
     /** The default language (for texts that have no particular reader); {@link Lang#send} picks each reader's own. */
@@ -522,6 +527,7 @@ public final class TurretsCore {
         stopStorage = () -> { };
         displays.clear();
         heads.clear();
+        outages.clear();
         if (storage != null) {
             storage.close();
             storage = null;
@@ -536,6 +542,7 @@ public final class TurretsCore {
         stopStorage = () -> { };
         displays.clear();
         heads.clear();
+        outages.clear();
         if (storage != null) {
             store.capture(turrets.all());
             turrets.clearDirty();
@@ -552,7 +559,10 @@ public final class TurretsCore {
         ticker = new TurretTicker(platform, turrets, types, weapons, selector, hooks, random,
                 settings.scanIntervalTicks(), settings.idleScanIntervalTicks(), settings.removeWhenBlockMissing(),
                 this::blockMissing, clock, ownsClock, runtimes);
-        stopHeads = platform.repeat(heads::tick, 1); // before the ticker: a shot's kick counts from the next tick
+        stopHeads = platform.repeat(() -> {
+            outages.tick();
+            heads.tick();
+        }, 1); // before the ticker: a shot's kick counts from the next tick
         stopTicker = platform.repeat(ticker, 1);
         stopBeams = platform.repeat(healBeams::tick, 1);
         stopAir = platform.repeat(() -> {

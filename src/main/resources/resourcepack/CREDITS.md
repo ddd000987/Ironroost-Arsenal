@@ -54,22 +54,30 @@ None added.
 | `assets/ironroost/lang/zh_tw.json` | hand-written names and lore (not generated; this script only lists it) |
 | `assets/ironroost/models/item/drone/faf_missile.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/drone/faf_missile_broken.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/drone/faf_missile_off.json` | no_power.py / original pixel art |
 | `assets/ironroost/models/item/drone/healing.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/drone/healing_broken.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/drone/healing_off.json` | no_power.py / original pixel art |
 | `assets/ironroost/models/item/drone/laser.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/drone/laser_broken.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/drone/laser_off.json` | no_power.py / original pixel art |
 | `assets/ironroost/models/item/drone/machine_gun.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/drone/machine_gun_body.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/drone/machine_gun_body_off.json` | no_power.py / original pixel art |
 | `assets/ironroost/models/item/drone/machine_gun_broken.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/drone/machine_gun_rotor.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/drone/mortar.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/drone/mortar_broken.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/drone/mortar_off.json` | no_power.py / original pixel art |
 | `assets/ironroost/models/item/drone/rivet.json` | rivet.py / original pneumatic tools |
 | `assets/ironroost/models/item/drone/rivet_broken.json` | rivet.py / original pneumatic tools |
+| `assets/ironroost/models/item/drone/rivet_off.json` | rivet.py / original pneumatic tools |
 | `assets/ironroost/models/item/drone/shield_generator.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/drone/shield_generator_broken.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/drone/shield_generator_off.json` | no_power.py / original pixel art |
 | `assets/ironroost/models/item/gun/airstrike.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/gun/cluster-grenade.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/emp-grenade.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/gun/flashbang.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/gun/grenade.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/gun/lmg.json` | editions.py / original geometry and pixel art |
@@ -151,6 +159,9 @@ None added.
 | `assets/ironroost/models/item/projectile/rapid.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/projectile/rocket.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/projectile/siege.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/projectile/wave_1.json` | wave.py / original pixel art |
+| `assets/ironroost/models/item/projectile/wave_2.json` | wave.py / original pixel art |
+| `assets/ironroost/models/item/projectile/wave_3.json` | wave.py / original pixel art |
 | `assets/ironroost/models/item/turret/anti_air.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/turret/anti_air_base.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/turret/anti_air_missile_1.json` | editions.py / original geometry and pixel art |
@@ -198,6 +209,14 @@ None added.
 | `assets/ironroost/sounds/cluster-grenade-throw-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/cluster-grenade-throw-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/cluster-grenade-throw-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/emp-grenade-explode-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/emp-grenade-explode-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/emp-grenade-explode-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/emp-grenade-explode-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/emp-grenade-throw-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/emp-grenade-throw-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/emp-grenade-throw-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/emp-grenade-throw-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/flashbang-explode-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/flashbang-explode-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/flashbang-explode-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
@@ -433,6 +452,9 @@ None added.
 | `assets/ironroost/sounds/unit-rapid-shoot-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/unit-rapid-shoot-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/unit-rapid-shoot-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-restart-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-restart-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-restart-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/unit-rivet-shoot-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/unit-rivet-shoot-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/unit-rivet-shoot-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
@@ -441,6 +463,9 @@ None added.
 | `assets/ironroost/sounds/unit-shield_generator-shoot-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/unit-shield_generator-shoot-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/unit-shield_generator-shoot-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-shutdown-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-shutdown-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/unit-shutdown-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/unit-siege-hit-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/unit-siege-hit-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/unit-siege-hit-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
@@ -458,6 +483,7 @@ None added.
 | `assets/ironroost/textures/item/drone/healing_broken.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/drone/laser.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/drone/laser_broken.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/drone/light_off.png` | no_power.py / original pixel art |
 | `assets/ironroost/textures/item/drone/machine_gun.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/drone/machine_gun_broken.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/drone/mortar.png` | editions.py / original geometry and pixel art |
@@ -466,10 +492,12 @@ None added.
 | `assets/ironroost/textures/item/drone/rivet_broken.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/drone/rotor.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/drone/rotor.png.mcmeta` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/drone/rotor_off.png` | no_power.py / original pixel art |
 | `assets/ironroost/textures/item/drone/shield_generator.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/drone/shield_generator_broken.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/gun/airstrike.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/gun/cluster-grenade.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/gun/emp-grenade.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/gun/flashbang.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/gun/grenade.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/gun/lmg.png` | editions.py / original geometry and pixel art |
@@ -598,10 +626,18 @@ None added.
 | `assets/ironroost/textures/item/projectile/rapid.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/projectile/rocket.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/projectile/siege.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/projectile/wave_1.png` | wave.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/wave_1_wall.png` | wave.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/wave_2.png` | wave.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/wave_2_wall.png` | wave.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/wave_3.png` | wave.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/wave_3_wall.png` | wave.py / original pixel art |
 | `assets/ironroost/textures/item/pulse/airstrike.png` | pulse.py / animated instrument light |
 | `assets/ironroost/textures/item/pulse/airstrike.png.mcmeta` | pulse.py / animated instrument light |
 | `assets/ironroost/textures/item/pulse/controller.png` | pulse.py / animated instrument light |
 | `assets/ironroost/textures/item/pulse/controller.png.mcmeta` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/emp-grenade.png` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/emp-grenade.png.mcmeta` | pulse.py / animated instrument light |
 | `assets/ironroost/textures/item/pulse/energy-cell.png` | pulse.py / animated instrument light |
 | `assets/ironroost/textures/item/pulse/energy-cell.png.mcmeta` | pulse.py / animated instrument light |
 | `assets/ironroost/textures/item/pulse/faf_missile.png` | pulse.py / animated instrument light |

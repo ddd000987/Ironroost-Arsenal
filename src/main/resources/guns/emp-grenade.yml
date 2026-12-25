@@ -1,0 +1,80 @@
+# EMP grenade (Ironroost-Arsenal, bundled). Thrown like a grenade; when it goes off a pulse shuts down enemy turrets and
+# drones, walls or not. It hurts no players. Anti-air turrets can shoot it down before that. The name and the line of
+# description come from the language file (gun-types.emp-grenade); set display-name and item.lore here to use your own.
+config-version: 3
+item:
+  material: heart_of_the_sea   # what players without the resource pack see (each weapon its own, so they can be told apart)
+  model: emp-grenade
+  stack-size: 16
+shoot:
+  trigger: right-click
+  deny-when: [swimming]
+  mode: semi
+  modes: [semi]
+  delay-between-shots: 20
+  consume-item: true
+  projectile-speed: 36
+  projectile:
+    gravity: 10
+    drag: 0.99
+    range: 128
+    max-ticks: 600
+    trail: ""
+    look: gun                 # the grenade itself flies (with its model for players with the pack)
+    entity-collisions: false
+    bounce:
+      max-bounces: -1
+      speed-multiplier: 0.5
+      roll-speed-multiplier: 0.85
+      roll-start-speed: 6
+reload:
+  trigger: none
+  magazine: 1
+  ammo: none
+explosion:
+  shape: sphere
+  radius: 10
+  exposure: none              # everything within the radius counts in full, also behind walls
+  damage: 0                   # with damage.base 0 it hurts nobody but the mobs listed below
+  knockback: 0
+  pulse:
+    # Turrets of others: not those of friends, and only where PvP is allowed. The gun hangs down and the turret does nothing
+    turrets:
+      shut-down: true
+      # It comes back on by itself after this many seconds, on or off as its owner had set it. Until then nobody can turn
+      # it on or take it away. 0 = never: it is turned off, and its owner has to turn it on in its menu
+      restart-seconds: 15
+    # Drones of others, by the same rules: they drop to the ground, whole, and can't be put away or sent anywhere
+    drones:
+      shut-down: true
+      # Then it rises and returns to its owner. 0 = never: its owner has to go there and right-click it
+      restart-seconds: 15
+    # true = your own turrets and drones are shut down too (good for trying it out alone)
+    own-units: false
+    # Mobs it kills, unless they have a name tag; animals on claimed land are safe. [] = none
+    kills: [vex, allay]
+    # Sculk shriekers never summon a warden again. This lasts, and only works where the thrower may build
+    shriekers:
+      disable: true
+      spark-seconds: 5        # how long they spark after that
+  detonation:
+    on-spawn: true
+    delay-ticks: 40           # 2 seconds after the throw
+damage:
+  base: 0
+  type: minecraft:player_explosion
+effects:
+  shoot:
+    sounds: ["entity.witch.throw 0.8 0.9"]
+    pack-sounds: ["ironroost:gun.emp-grenade.throw 1.0 1.0"]
+  explode:
+    sounds: ["entity.warden.sonic_boom 2.0 1.7", "block.beacon.deactivate 2.5 1.9"]
+    pack-sounds: ["ironroost:gun.emp-grenade.explode 3.0 1.0"]
+    particles: ["electric_spark 60 1.2"]
+    light: 12   # lights up what is around for a moment, 0 to 15 (config.yml muzzle-light)
+durability: 0
+shop:
+  enabled: true
+  amount: 2
+  cost:
+    money: 100

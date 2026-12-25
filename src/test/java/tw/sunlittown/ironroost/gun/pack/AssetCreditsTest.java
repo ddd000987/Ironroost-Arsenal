@@ -113,7 +113,8 @@ class AssetCreditsTest {
                 continue;
             }
             boolean turret = f.contains("/turret/"); // one painted sheet for the three models of a large turret
-            assertTrue((turret ? w == 256 : w == 16 || w == 32) && w == h, f + " is " + w + "x" + h);
+            boolean wave = f.matches(".*/wave_\\d\\.png"); // shown twenty blocks wide
+            assertTrue((turret ? w == 256 : wave ? w == 128 : w == 16 || w == 32) && w == h, f + " is " + w + "x" + h);
         }
     }
 
@@ -173,7 +174,7 @@ class AssetCreditsTest {
             onAir.put("ironroost:turret/" + part, "ironroost:item/turret/" + part);
         }
         for (String flying : List.of("casing_rifle", "casing_light", "casing_heavy", "flash_1", "flash_2",
-                "flash_3", "flash_4", "flash_5", "flash_6", "barrier_1", "barrier_2", "barrier_3")) {
+                "flash_3", "flash_4", "flash_5", "flash_6", "barrier_1", "barrier_2", "barrier_3", "wave_1", "wave_2", "wave_3")) {
             onAir.put("ironroost:projectile/" + flying, "ironroost:item/projectile/" + flying);
         }
         onAir.put("ironroost:drone/machine_gun_rotor", "ironroost:item/drone/machine_gun_rotor");
@@ -199,6 +200,10 @@ class AssetCreditsTest {
             expectedDrones.put("ironroost:drone/" + id + "_broken", "ironroost:item/drone/" + id + "_broken");
         }
         expectedDrones.put("ironroost:drone/machine_gun_body", "ironroost:item/drone/machine_gun_body");
+        for (String id : DRONE_IDS) { // without power, as they are shown in the world
+            String off = "drone/" + (id.equals("machine_gun") ? "machine_gun_body" : id) + "_off";
+            expectedDrones.put("ironroost:" + off, "ironroost:item/" + off);
+        }
         expectedByItem.put("player_head", expectedDrones);
 
         Map<String, String> allMapped = new LinkedHashMap<>();
@@ -252,7 +257,7 @@ class AssetCreditsTest {
             allMapped.putAll(actualCases);
         }
 
-        assertEquals(64, allMapped.size(), "expected 7 turret, 7 turret base, 7 turret shell, 3 barrel, 6 other anti-air part, 6 projectile, 3 empty case, 6 flash, 3 barrier, 7 drone, 7 broken drone and 2 machine-gun drone part custom_model_data keys");
+        assertEquals(74, allMapped.size(), "expected 7 turret, 7 turret base, 7 turret shell, 3 barrel, 6 other anti-air part, 6 projectile, 3 empty case, 6 flash, 3 barrier, 3 wave, 7 drone without power, 7 drone, 7 broken drone and 2 machine-gun drone part custom_model_data keys");
         for (String id : TURRET_IDS) {
             assertUnitModelAndTexture("turret", id);
         }

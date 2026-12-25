@@ -108,6 +108,55 @@
           "type": "minecraft:model",
           "model": "ironroost:item/drone/rivet_broken"
         }
+      },
+      {
+        "when": "ironroost:drone/machine_gun_body_off",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/drone/machine_gun_body_off"
+        }
+      },
+      {
+        "when": "ironroost:drone/faf_missile_off",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/drone/faf_missile_off"
+        }
+      },
+      {
+        "when": "ironroost:drone/mortar_off",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/drone/mortar_off"
+        }
+      },
+      {
+        "when": "ironroost:drone/laser_off",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/drone/laser_off"
+        }
+      },
+      {
+        "when": "ironroost:drone/healing_off",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/drone/healing_off"
+        }
+      },
+      {
+        "when": "ironroost:drone/shield_generator_off",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/drone/shield_generator_off"
+        }
+      },
+      {
+        "when": "ironroost:drone/rivet_off",
+        "model": {
+          "type": "minecraft:model",
+          "model": "ironroost:item/drone/rivet_off"
+        }
       }
     ],
     "fallback": {

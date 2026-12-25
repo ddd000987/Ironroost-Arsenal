@@ -710,6 +710,7 @@ guns use the same ammo list (`ammo.yml`), protection rules, shop menu and money 
 | Hand Grenade (`grenade`) | Thrown; bounces and goes off after a fuse | one per item | none | — |
 | Cluster Grenade (`cluster-grenade`) | Thrown; throws out small bombs that go off a second later | one per item | none | — |
 | Flashbang (`flashbang`) | Thrown; blinds the players who see it go off within 24 blocks (turn away and you keep your sight; `explosion.sight`) and makes everyone within 8 blocks dizzy and slow, except behind a wall. Mobs there stand still for up to 5 seconds and forget their target (`explosion.daze-mobs`; not the ender dragon, the wither and the warden), and enemy drones lose theirs (`explosion.daze-drones`). No damage | one per item | none | — |
+| EMP grenade (`emp-grenade`) | Thrown; a pulse that passes through walls shuts down enemy turrets and drones within 10 blocks for 15 seconds (`explosion.pulse`; 0 seconds = until their owner turns them on). Drones drop to the ground unharmed. Vexes and allays without a name tag die, and sculk shriekers never summon a warden again. Anti-air turrets can shoot it down first (`intercept.hits.emp`). No damage to players | one per item | none | — |
 | Airstrike Marker (`airstrike`) | Thrown; calls in two waves of bombs around where it lands | one per item | none | — |
 | Stim Injection (`stim`) | Heals you at once and gives a short regeneration and speed; nothing happens at full health | one per item | none | — |
 

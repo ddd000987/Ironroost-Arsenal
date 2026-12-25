@@ -6,6 +6,7 @@ unknown-type: "<red>Unknown type (<type>)"
 state:
   "on": "<green>On"
   "off": "<red>Off"
+  no-power: "<aqua>No power (<seconds> s)"
 priority:
   closest: "Closest"
   farthest: "Farthest"
@@ -1550,6 +1551,17 @@ display:
   health-full: "<white>Health: <green><health></green>/<yellow><max_health>"
   health-low: "<red>Health: <health>/<max_health>"
   health-none: ""
+  # One more line while a pulse has shut the turret down
+  no-power: "<aqua>No power: <yellow><seconds></yellow> s"
+
+# A pulse has shut something down
+outage:
+  turrets: "<aqua>A pulse shut down <yellow><count></yellow> of your turrets! <white>They restart in <yellow><seconds></yellow> s."
+  turrets-manual: "<aqua>A pulse shut down <yellow><count></yellow> of your turrets! <white>Turn them on again in their menus."
+  turret: "<aqua>This turret has no power. <white>It restarts in <yellow><seconds></yellow> s."
+  drone: "<aqua>A pulse shut down your drone! <white>It restarts in <yellow><seconds></yellow> s."
+  drone-manual: "<aqua>A pulse shut down your drone! <white>Go there and right-click it to start it."
+  drone-back: "<green>Your drone has power again."
 
 command:
   unknown: "<red>Unknown command. Try <yellow>/<label> help</yellow>."
@@ -1975,6 +1987,8 @@ drone:
   left-world: "<white>Drones can't be used in this world, so your drone is put away."
   owner-died: "<white>Your drone was put away when you died."
   type-gone: "<white>Your drone's type no longer exists, so it was put away."
+  no-power: "<aqua>Your drone has no power. <white>It restarts in <yellow><seconds></yellow> s."
+  no-power-manual: "<aqua>Your drone has no power. <white>Go there and right-click it to start it."
   hit: "<red>Your drone was hit! <white>Health: <yellow><health>/<max></yellow>"
   box-loaded: "<green>Put in the infinite ammo box: this drone now has infinite ammo."
   box-already: "<red>There is already an infinite ammo box in it."
@@ -2450,6 +2464,12 @@ gun-types:
       - "<white>Thrown orb that bounces, then flashes."
       - "<white>Blinds, slows and disorients exposed foes."
       - "<white>Good for: <yellow>breaching rooms safely"
+  emp-grenade:
+    name: "<aqua>Surge Orb"
+    lore:
+      - "<white>Thrown orb that bounces, then sends out a surge."
+      - "<white>Shuts down enemy turrets and grounds drones."
+      - "<white>Good for: <yellow>silencing a guarded base"
   cluster-grenade:
     name: "<aqua>Split Blast Orb"
     lore:

@@ -80,6 +80,10 @@ public interface Visuals {
     default void barrier(Location at, double size, UUID wearer) {
     }
 
+    /** A pale blue ring spreads over the ground from a place, {@code radius} blocks in half a second. */
+    default void wave(Location at, double radius) {
+    }
+
     default void lightStyle(LightStyle style) {
     }
 

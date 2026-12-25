@@ -51,6 +51,7 @@ public final class GunsCore {
             "rocket-launcher.yml",
             "stim.yml",
             "flashbang.yml",
+            "emp-grenade.yml",
             "cluster-grenade.yml",
             "airstrike.yml",
             "revolver.yml",
@@ -88,6 +89,7 @@ public final class GunsCore {
     private final GunScoping scoping;
     private final GunExplosions explosions;
     private final MobDaze daze = new MobDaze(this);
+    private final Pulses pulses = new Pulses(this);
     private final tw.sunlittown.ironroost.gun.pack.GunPackService pack;
     private final tw.sunlittown.ironroost.gun.pack.PackSoundRouter soundRouter;
     private final GunShop shop = new GunShop(this);
@@ -187,6 +189,10 @@ public final class GunsCore {
         /** A flashbang reached this drone: it loses its target and finds none for this long. */
         default void daze(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, int ticks) {
         }
+
+        /** A pulse shuts this drone down for this long (0 = until its owner turns it on). */
+        default void shutDown(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, Player by, int ticks) {
+        }
     }
 
     private DroneHits droneHits = (body, shooter, damage) -> false;
@@ -235,6 +241,8 @@ public final class GunsCore {
     public GunExplosions explosions() { return explosions; }
     /** Mobs a flashbang has dazed. */
     public MobDaze daze() { return daze; }
+    /** What electromagnetic pulses do. */
+    public Pulses pulses() { return pulses; }
     /** Scopes and zoom. */
     public GunScoping scoping() { return scoping; }
     /** Ironroost-Arsenal's resource pack for the guns. */
@@ -445,6 +453,7 @@ public final class GunsCore {
         stopTick = () -> { };
         firing.stopAll();
         daze.stopAll();
+        pulses.clear();
         explosions.stopAll(); // blocks waiting to regenerate come back now
         for (Player p : platform.onlinePlayers()) {
             states.clearStates(p);
@@ -503,6 +512,7 @@ public final class GunsCore {
         pack.tick();
         keys.tick();
         daze.tick();
+        pulses.tick(clock.now());
         if (!settings.enabled()) {
             return;
         }

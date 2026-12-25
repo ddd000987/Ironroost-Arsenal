@@ -35,13 +35,14 @@ import java.util.Set;
  * @param daze          what it does to the minds of mobs ({@code explosion.daze-mobs})
  * @param sight         effects for the players who see it go off ({@code explosion.sight})
  * @param fade          true = {@code effects} last a share of their time as large as the exposure; false = all of it
+ * @param pulse         what it does to machines and a few creatures besides ({@code explosion.pulse})
  * @param light         how brightly it lights up what is around for a moment ({@code effects.explode.light}, 0 to 15)
  */
 public record ExplosionSpec(boolean enabled, ExplosionShape shape, Exposure exposure, double damage, String damageType,
                             double knockback, int fireTicks, boolean ownerImmune, Detonation detonation,
                             BlockDamage blocks, List<ShotEffects.Sound> explodeSounds,
                             List<ShotEffects.Particle> particles, List<tw.sunlittown.ironroost.gun.EffectSpec> effects,
-                            Cluster cluster, Airstrike airstrike, Daze daze, Sight sight, boolean fade, int light) {
+                            Cluster cluster, Airstrike airstrike, Daze daze, Sight sight, PulseSpec pulse, boolean fade, int light) {
 
     /**
      * Mobs the blast reaches stand still and forget their target.
@@ -134,7 +135,7 @@ public record ExplosionSpec(boolean enabled, ExplosionShape shape, Exposure expo
                          double knockback, int fireTicks, boolean ownerImmune, Detonation detonation,
                          BlockDamage blocks, List<ShotEffects.Sound> explodeSounds, List<ShotEffects.Particle> particles) {
         this(enabled, shape, exposure, damage, damageType, knockback, fireTicks, ownerImmune, detonation, blocks,
-                explodeSounds, particles, List.of(), Cluster.NONE, Airstrike.NONE, Daze.NONE, Sight.NONE, true, 0);
+                explodeSounds, particles, List.of(), Cluster.NONE, Airstrike.NONE, Daze.NONE, Sight.NONE, PulseSpec.NONE, true, 0);
     }
 
     /**
@@ -189,14 +190,14 @@ public record ExplosionSpec(boolean enabled, ExplosionShape shape, Exposure expo
         return new ExplosionSpec(true, new ExplosionShape.Sphere(cluster.radius()), exposure,
                 cluster.damage() > 0 ? cluster.damage() : damage, damageType, knockback, fireTicks, ownerImmune,
                 new Detonation(Set.of(Trigger.SPAWN), Math.max(1, cluster.delayTicks())), blocks, explodeSounds,
-                particles, effects, Cluster.NONE, Airstrike.NONE, daze, sight, fade, light);
+                particles, effects, Cluster.NONE, Airstrike.NONE, daze, sight, pulse, fade, light);
     }
 
     /** The explosion each airstrike bomb makes where it lands: this one, going off on impact, without the airstrike. */
     public ExplosionSpec bomb() {
         return new ExplosionSpec(true, shape, exposure, damage, damageType, knockback, fireTicks, ownerImmune,
                 new Detonation(Set.of(Trigger.BLOCK, Trigger.ENTITY), 1), blocks, explodeSounds, particles, effects,
-                cluster, Airstrike.NONE, daze, sight, fade, light);
+                cluster, Airstrike.NONE, daze, sight, pulse, fade, light);
     }
 
     public static final String DEFAULT_DAMAGE_TYPE = "minecraft:player_explosion";
@@ -237,6 +238,7 @@ public record ExplosionSpec(boolean enabled, ExplosionShape shape, Exposure expo
         java.util.Objects.requireNonNull(airstrike, "airstrike");
         java.util.Objects.requireNonNull(daze, "daze");
         java.util.Objects.requireNonNull(sight, "sight");
+        java.util.Objects.requireNonNull(pulse, "pulse");
     }
 
     public static final GunPart<ExplosionSpec> PART = new GunPart<>() {
@@ -316,7 +318,7 @@ public record ExplosionSpec(boolean enabled, ExplosionShape shape, Exposure expo
         return new ExplosionSpec(true, shape, exposure, damage, type, knockback, fire, ownerImmune,
                 new Detonation(triggers, delay), blocks, sounds(in, "effects.explode.sounds"),
                 ShotEffects.particles(in, "effects.explode.particles"), effects, cluster, airstrike,
-                Daze.read(in, p + "daze-mobs", p + "daze-drones"), Sight.read(in, p + "sight"),
+                Daze.read(in, p + "daze-mobs", p + "daze-drones"), Sight.read(in, p + "sight"), PulseSpec.read(in, p + "pulse"),
                 in.bool(p + "effects-fade", true), in.integer("effects.explode.light", 0, 0, 15));
     }
 

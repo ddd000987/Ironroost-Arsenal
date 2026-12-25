@@ -77,7 +77,7 @@ class UpdateFromOneZeroTest {
         Set<String> problems = new TreeSet<>(updated.core.turrets().problems());
         assertEquals(new TreeSet<>(fresh.core.turrets().problems()), problems,
                 "the update brings no problem a new install doesn't have");
-        assertEquals(15, updated.guns().registry().all().size());
+        assertEquals(16, updated.guns().registry().all().size());
         assertEquals(fresh.guns().registry().all().size(), updated.guns().registry().all().size());
         for (String kind : AmmoUpgradeTest.GUN_KINDS) {
             assertTrue(onDisk(old, "ammo.yml").isConfigurationSection("items." + kind + ".shop"), kind + " with its shop price");

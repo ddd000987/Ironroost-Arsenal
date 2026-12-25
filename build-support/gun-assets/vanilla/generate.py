@@ -22,6 +22,8 @@ import menus
 from pulse import pulse_sheet, rotor_sheet
 import barrier
 import flash
+import wave
+import no_power
 
 SOURCE = menus.RES / 'resourcepack'
 ROOT = menus.RES / 'resourcepack-vanilla'
@@ -120,7 +122,7 @@ def models():
                     first['translation'][1] = round(.52*16-height*first['scale'][1], 4)
             emit(child, dict(parent='ironroost:item/gun/'+name, display=pose),
                  'vanilla/generate.py / Vanilla parent and sights, shared hand poses')
-    for name in ('grenade','cluster-grenade','flashbang','stim','airstrike'):
+    for name in ('grenade','cluster-grenade','flashbang','stim','airstrike','emp-grenade'):
         model(MODELS+'gun/'+name+'.json', utility(name), [18,150,0], 'weapons')
     for name in AMMO+['controller']:
         key = name if name=='controller' else 'ammo/'+name
@@ -134,6 +136,11 @@ def models():
     for name in GOLEMS:
         model(MODELS+'drone/'+name+'.json', golem(name), [16,156,0], 'units')
     model(MODELS+'drone/machine_gun_body.json', golem('machine_gun', gun=False), [16,156,0], 'units')
+    for name in no_power.drones(GOLEMS):
+        whole = json.loads((ROOT/(MODELS+'drone/'+name+'.json')).read_bytes())
+        emit(MODELS+'drone/'+name+no_power.SUFFIX+'.json', dict(credit=whole['credit'], **no_power.model(name, whole, 'block')), 'no_power.py / the drone without power')
+    emit(ART+'textures/block/rotor_off.png', no_power.rotor('#c29d62', '#7e6237', '#c26b4c'), 'no_power.py / original pixel art')
+    emit(ART+'textures/block/light_off.png', no_power.light(), 'no_power.py / original pixel art')
     worn = set()
     for name in GOLEMS:
         ruin = wreck(name)
@@ -149,7 +156,7 @@ def models():
     model(MODELS+'drone/machine_gun_rotor.json', rotor, [16,156,0], 'units')
     for name in ('rapid','siege','mortar','rocket','missile','airstrike'):
         model(MODELS+'projectile/'+name+'.json', projectile(name), [18,150,0], 'units')
-    for source in (flash, barrier):
+    for source in (flash, barrier, wave):
         origin = source.__name__+'.py / original '
         for name, data in source.models().items():
             emit(MODELS+'projectile/'+name+'.json', data, origin+'block model')

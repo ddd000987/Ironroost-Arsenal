@@ -112,6 +112,8 @@ public final class BukkitDroneBodies implements DroneBodies {
     /** In the world that drone is shown in two parts, the body and the barrels that turn; as an item it is one model. */
     static final String GUN_BODY = MACHINE_GUN + "_body";
     static final String GUN_ROTOR = MACHINE_GUN + "_rotor";
+    /** Ends the name of the model of a drone without power: its rotors stand still (build-support/gun-assets/no_power.py). */
+    static final String NO_POWER = "_off";
     /** How fast the barrels turn while it fires, how fast they get there, and how they run down (degrees a tick). */
     static final double SPIN_SPEED = 48;
     static final double SPIN_UP = 6;
@@ -149,11 +151,20 @@ public final class BukkitDroneBodies implements DroneBodies {
             return null;
         }
         ItemStack head = head(look);
-        if (!usesItemDisplay(look, head) || !MACHINE_GUN.equals(look.customModelData().trim())) {
+        if (!usesItemDisplay(look, head)) {
             return spawnWithHead(tag, at, look, head);
         }
-        return spawnWithHead(tag, at, look, head,
-                head(new Look(look.headTexture(), look.material(), look.name(), GUN_BODY)), rotor());
+        boolean gun = MACHINE_GUN.equals(look.customModelData().trim());
+        ItemStack shown = gun ? model(look, GUN_BODY) : head;
+        Body body = spawnWithHead(tag, at, look, head, shown, gun ? rotor() : null);
+        if (body instanceof StandBody made) {
+            made.withoutPower(shown, model(look, (gun ? GUN_BODY : look.customModelData().trim()) + NO_POWER));
+        }
+        return body;
+    }
+
+    private ItemStack model(Look look, String customModelData) {
+        return head(new Look(look.headTexture(), look.material(), look.name(), customModelData));
     }
 
     /** The turning barrels: an item that looks like nothing without the resource pack. */
@@ -541,6 +552,9 @@ public final class BukkitDroneBodies implements DroneBodies {
         private final ItemDisplay rotor;
         /** What mobs go for ({@link #spawnPrey}), or null. */
         private ArmorStand prey;
+        /** What its display shows with and without power, or null. */
+        private ItemStack running;
+        private ItemStack off;
         private int firing;
         private double spin;
         private double turned;
@@ -577,6 +591,35 @@ public final class BukkitDroneBodies implements DroneBodies {
         StandBody withPrey(ArmorStand prey) {
             this.prey = prey;
             return this;
+        }
+
+        void withoutPower(ItemStack running, ItemStack off) {
+            this.running = running;
+            this.off = off;
+        }
+
+        @Override
+        public void power(boolean on) {
+            if (display != null && display.isValid() && off != null) {
+                display.setItemStack(on ? running : off);
+            }
+        }
+
+        /** It levels out, without the sway of one that flies. */
+        @Override
+        public void still() {
+            tracking = false;
+            idleStep = 0;
+            firing = 0;
+            spin();
+            aimPitch *= 1 - AIM_BLEND;
+            bankRoll *= TURN_BANK_DECAY;
+            if (Math.abs(aimPitch) > 1e-3 || Math.abs(bankRoll) > 1e-3 || spin > 0 || shownPitch != 0 || shownRoll != 0) {
+                if (Math.abs(aimPitch) <= 1e-3 && Math.abs(bankRoll) <= 1e-3) {
+                    aimPitch = bankRoll = 0;
+                }
+                applyPose();
+            }
         }
 
         public Location location() { return stand.getLocation(); }

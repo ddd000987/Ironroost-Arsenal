@@ -1,6 +1,6 @@
 """The five bows share a lock and sight line. The remaining arms use powder or fireworks."""
 from mesh import (Mesh, OAK, WOOD, BARK, IRON, STEEL, DARK, VOID, COPPER, PATINA, GOLD,
-                  RED, FIRE, LIGHT, GEM, ROPE, TNT, LEATHER, SIDES, EMBER, ARCANE, SUN, HEART)
+                  RED, FIRE, LIGHT, GEM, ROPE, TNT, LEATHER, SIDES, EMBER, ARCANE, SUN, HEART, FROST)
 
 # Height relative to the item pivot. The larger spyglass needs a higher mount.
 SIGHT = 5.18
@@ -194,6 +194,21 @@ def utility(name):
         for s in SIDES:
             b(GOLD, s*3,1,0, 1,5,1)
             b(GOLD, 0,1,s*3, 1,5,1)
+    elif name == 'emp-grenade':
+        # Copper shoulders and corner ribs leave four windows onto the crystal.
+        b(COPPER,0,-1,0,4.52,8.72,4.52)
+        b('lapis_block',0,-1,0,6.24,5.45,6.24)
+        b(FROST,0,-1,0,4.18,4.18,7.4,'z',45)
+        b(FROST,0,-1,0,7.4,4.18,4.18,'x',45)
+        for s in SIDES:
+            b(COPPER,0,-1+s*3.24,0,6.12,1.18,6.12)
+            b(COPPER,0,-1+s*2.46,0,7.26,.94,7.26)
+            b(PATINA,0,-1+s*2.42,0,5.49,.69,5.49,'y',45)
+            for k in SIDES:
+                b(COPPER,s*3.04,-1,k*3.04,1.48,4.47,1.48,'y',45)
+        b(PATINA,0,3.36,0,3.22,.74,3.22)
+        b(COPPER,0,4.36,0,1.04,1.94,1.04)
+        b(COPPER,0,5.48,0,1.89,1.06,1.89)
     elif name == 'flashbang':
         b(SUN,0,0,0,6.28,1.33,6.28,'y',45)
         b(COPPER,0,-3.66,0,4.2,.76,4.2)

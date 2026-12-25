@@ -65,6 +65,10 @@ public final class DroneControl {
         if (a == null) {
             return DronesCore.Answer.no("controller.no-drone");
         }
+        DronesCore.Answer noPower = core.outages().refusal(a);
+        if (noPower != null) {
+            return noPower;
+        }
         DroneType type = core.type(a.drone().typeId());
         ResolvedStats stats = core.stats(s, a.drone());
         DroneWeapon weapon = core.weapon(stats);
@@ -95,6 +99,10 @@ public final class DroneControl {
         if (a == null) {
             return DronesCore.Answer.no("controller.no-drone");
         }
+        DronesCore.Answer noPower = core.outages().refusal(a);
+        if (noPower != null) {
+            return noPower;
+        }
         DroneType type = core.type(a.drone().typeId());
         if (type == null || type.stationary()) {
             return DronesCore.Answer.no("controller.stationary");
@@ -123,6 +131,10 @@ public final class DroneControl {
         ActiveDrone a = core.activeOf(p);
         if (a == null) {
             return DronesCore.Answer.no("controller.no-drone");
+        }
+        DronesCore.Answer noPower = core.outages().refusal(a);
+        if (noPower != null) {
+            return noPower;
         }
         DroneType type = core.type(a.drone().typeId());
         boolean away = a.mode() != ActiveDrone.Mode.FOLLOW;

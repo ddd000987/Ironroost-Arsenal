@@ -8,7 +8,7 @@ import java.util.UUID;
 /** Something in the air besides creatures that an anti-air gun can shoot down: a rocket, a shell, TNT, a drone. */
 public interface AirThreat {
 
-    enum Kind { ROCKET, MISSILE, SHELL, TNT, FIREBALL, DRONE }
+    enum Kind { ROCKET, EMP, MISSILE, SHELL, TNT, FIREBALL, DRONE }
 
     Kind kind();
 
