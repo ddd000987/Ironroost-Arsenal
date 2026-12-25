@@ -57,14 +57,8 @@ class AmmoConservationSequenceTest {
         new Run(dir.resolve("s" + seed), seed).go(100);
     }
 
-    @ParameterizedTest
-    @MethodSource("seeds")
-    void theAmmoBaysNeverCreateOrLoseAmmo(long seed) {
-        new Run(dir.resolve("bay" + seed), seed).bays(150);
-    }
-
-    /** One random sequence. */
-    private static final class Run {
+    /** One random sequence. {@link AmmoBayConservationTest} runs the ones in the menus, so both can run at once. */
+    static final class Run {
         final SplittableRandom random;
         final long seed;
         final List<String> steps = new ArrayList<>();

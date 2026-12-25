@@ -307,10 +307,8 @@ final class DataFiles implements TurretsCore.FileAccess {
     }
 
     private YamlConfiguration read(Path file, List<String> found) {
-        YamlConfiguration y = new YamlConfiguration();
-        y.options().parseComments(true);
         try {
-            y.loadFromString(Files.readString(file, StandardCharsets.UTF_8));
+            return platform.yaml(Files.readString(file, StandardCharsets.UTF_8));
         } catch (IOException | InvalidConfigurationException e) {
             ConfigProblems.error(found, platform.dataFolder().relativize(file).toString().replace('\\', '/')
                     + " has a format error; using the defaults for this file: " + firstLine(e.getMessage())
@@ -318,7 +316,6 @@ final class DataFiles implements TurretsCore.FileAccess {
             YamlConfiguration b = bundled(platform.dataFolder().relativize(file).toString().replace('\\', '/'));
             return b != null ? b : new YamlConfiguration();
         }
-        return y;
     }
 
     private static String firstLine(String s) {
@@ -335,10 +332,7 @@ final class DataFiles implements TurretsCore.FileAccess {
             if (in == null) {
                 return null;
             }
-            YamlConfiguration y = new YamlConfiguration();
-            y.options().parseComments(true);
-            y.loadFromString(new String(in.readAllBytes(), StandardCharsets.UTF_8));
-            return y;
+            return platform.yaml(new String(in.readAllBytes(), StandardCharsets.UTF_8));
         } catch (IOException | InvalidConfigurationException e) {
             throw new IllegalStateException("bundled " + path + " is broken", e);
         }

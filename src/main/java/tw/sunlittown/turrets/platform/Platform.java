@@ -1,5 +1,7 @@
 package tw.sunlittown.turrets.platform;
 
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import tw.sunlittown.turrets.menu.MenuView;
 
@@ -21,6 +23,14 @@ public interface Platform {
 
     /** A file packed in the plugin jar, or null. */
     InputStream resource(String path);
+
+    /** A new, separate copy of the settings in this YAML text, with its comments (tests keep what they have read before). */
+    default YamlConfiguration yaml(String text) throws InvalidConfigurationException {
+        YamlConfiguration y = new YamlConfiguration();
+        y.options().parseComments(true);
+        y.loadFromString(text);
+        return y;
+    }
 
     /** Runs the task every {@code periodTicks}; returns something that stops it. */
     Runnable repeat(Runnable task, long periodTicks);

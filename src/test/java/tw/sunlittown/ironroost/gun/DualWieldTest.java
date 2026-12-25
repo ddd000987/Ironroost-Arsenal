@@ -70,7 +70,7 @@ class DualWieldTest {
         ReloadWorld r = world(dir);
         dual(r, "pistol", "pistol");
         assertTrue(r.w.guns().hands().dualWielding(r.ann.player));
-        assertTrue(r.lastBar().contains("left click"), "the player is told how the two guns fire: " + r.lastBar());
+        assertTrue(r.lastBar().contains("left-click"), "the player is told how the two guns fire: " + r.lastBar());
         assertTrue(r.pull().handled());
         assertEquals(6, r.memory().magazine(), "the right click fired the main hand's pistol");
         assertEquals(7, offMemory(r).magazine(), "the off hand's pistol didn't fire");

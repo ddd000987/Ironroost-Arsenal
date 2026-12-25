@@ -2,6 +2,8 @@ package tw.sunlittown.turrets.testkit;
 
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -27,6 +29,7 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Logger;
@@ -229,7 +232,18 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     // Platform
     public Logger logger() { return logger; }
     public Path dataFolder() { return dataFolder; }
-    public InputStream resource(String path) { return FakePlatform.class.getClassLoader().getResourceAsStream(path); }
+    public YamlConfiguration yaml(String text) throws InvalidConfigurationException { return YamlCopies.of(text); }
+    /** The bundled files read so far (an empty one = there is no such file): each test starts with the same ones. */
+    private static final Map<String, Optional<byte[]>> RESOURCES = new java.util.concurrent.ConcurrentHashMap<>();
+    public InputStream resource(String path) {
+        return RESOURCES.computeIfAbsent(path, p -> {
+            try (InputStream in = FakePlatform.class.getClassLoader().getResourceAsStream(p)) {
+                return in == null ? Optional.empty() : Optional.of(in.readAllBytes());
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        }).map(java.io.ByteArrayInputStream::new).orElse(null);
+    }
 
     public Runnable repeat(Runnable task, long periodTicks) {
         if (periodTicks == refusedRepeatPeriod) {

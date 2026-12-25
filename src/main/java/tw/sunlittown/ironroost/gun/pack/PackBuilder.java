@@ -4,6 +4,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.lang.ref.SoftReference;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -14,6 +16,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -45,6 +48,13 @@ public final class PackBuilder {
     /** The time on every zip entry: any fixed value works, this one is easy to recognise. */
     static final LocalDateTime ENTRY_TIME = LocalDateTime.of(2026, 1, 1, 0, 0);
     private static final Pattern MODEL_ID = Pattern.compile("[a-z0-9_./-]{1,64}");
+    /** The last zips made, by what is in them; given up when the server needs the memory. */
+    private static final Map<String, SoftReference<byte[]>> MADE = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, SoftReference<byte[]>> eldest) {
+            return size() > 8;
+        }
+    };
     private static final Pattern PACK_PATH = Pattern.compile("[A-Za-z0-9_.\\-/]+");
 
     private PackBuilder() {
@@ -232,7 +242,7 @@ public final class PackBuilder {
             }
         });
         files.putIfAbsent("pack.mcmeta", mcmeta(settings.packFormat(), style.title()).getBytes(StandardCharsets.UTF_8));
-        byte[] zip = zip(files);
+        byte[] zip = zipped(files);
         return new Result(zip, sha1(zip), List.copyOf(used), List.copyOf(warnings), files);
     }
 
@@ -243,6 +253,39 @@ public final class PackBuilder {
     static String mcmeta(int format, String title) {
         return "{\n  \"pack\": {\n    \"description\": " + new com.google.gson.JsonPrimitive(title) + ",\n    \"pack_format\": " + format
                 + ",\n    \"min_format\": " + format + ",\n    \"max_format\": " + format + "\n  }\n}\n";
+    }
+
+    /** The zip of these files; one made a short while ago is used again, as compressing is most of the work of a reload. */
+    private static byte[] zipped(Map<String, byte[]> files) {
+        String key = contents(files);
+        synchronized (MADE) {
+            SoftReference<byte[]> made = MADE.get(key);
+            byte[] zip = made == null ? null : made.get();
+            if (zip != null) {
+                return zip;
+            }
+        }
+        byte[] zip = zip(files);
+        synchronized (MADE) {
+            MADE.put(key, new SoftReference<>(zip));
+        }
+        return zip;
+    }
+
+    /** The same for the same names with the same bytes, and only for those. */
+    private static String contents(Map<String, byte[]> files) {
+        try {
+            MessageDigest d = MessageDigest.getInstance("SHA-256");
+            for (Map.Entry<String, byte[]> e : new TreeMap<>(files).entrySet()) {
+                byte[] name = e.getKey().getBytes(StandardCharsets.UTF_8);
+                d.update(ByteBuffer.allocate(8).putInt(name.length).putInt(e.getValue().length).array());
+                d.update(name);
+                d.update(e.getValue());
+            }
+            return HexFormat.of().formatHex(d.digest());
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Writes the entries sorted by name, each with the same fixed time and compression. */

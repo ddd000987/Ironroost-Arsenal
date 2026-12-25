@@ -169,7 +169,7 @@ class FirstPlayableTest {
         }
         assertEquals(0, r.memory().magazine());
         r.pull();
-        assertTrue(r.ann.bars.stream().anyMatch(b -> b.contains("needs reloading")), r.ann.bars.toString());
+        assertTrue(r.ann.bars.stream().anyMatch(b -> b.contains("Out of ammo")), r.ann.bars.toString());
         r.tick();
         r.reloadKey();
         assertFalse(r.holder().reloading(), "no pistol rounds, no reload");

@@ -52,10 +52,20 @@ class PackBuilderTest {
     }
 
     @Test
+    void anyOtherContentGivesAnotherZip() {
+        String path = "assets/ironroost/textures/item/gun/rifle.png";
+        PackBuilder.Result a = build(Map.of(path, new byte[] {1, 2, 3}), PackModel.BUILT_IN);
+        PackBuilder.Result b = build(Map.of(path, new byte[] {1, 2, 4}), PackModel.BUILT_IN);
+        assertNotEquals(a.sha1Hex(), b.sha1Hex(), "same names and lengths, another byte");
+        assertArrayEquals(b.bytes(), PackBuilder.zip(b.entries()));
+    }
+
+    @Test
     void theSameFilesGiveTheSameZipAndSha1() throws Exception {
         PackBuilder.Result a = build(Map.of(), PackModel.BUILT_IN);
         PackBuilder.Result b = build(Map.of(), new ArrayList<>(PackModel.BUILT_IN).reversed());
         assertArrayEquals(a.bytes(), b.bytes(), "the order the guns come in changes nothing");
+        assertArrayEquals(a.bytes(), PackBuilder.zip(a.entries()), "zipped again, not the one made before");
         assertEquals(a.sha1Hex(), b.sha1Hex());
         assertEquals(40, a.sha1Hex().length());
         Path zip = dir.resolve("resourcepack").resolve(PackBuilder.zipName("modern"));
