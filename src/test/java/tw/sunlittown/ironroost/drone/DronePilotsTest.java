@@ -1,0 +1,304 @@
+package tw.sunlittown.ironroost.drone;
+
+import org.bukkit.Location;
+import org.bukkit.damage.DamageSource;
+import org.bukkit.entity.EntityType;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mannequin;
+import org.bukkit.entity.Player;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import tw.sunlittown.ironroost.gun.pack.PackSoundRouter;
+import tw.sunlittown.turrets.testkit.FakePlatform;
+import tw.sunlittown.turrets.testkit.Mocks;
+
+import java.nio.file.Path;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/** Flying a drone by hand: getting on and off, how it flies, and that its pilot always gets back into their body. */
+class DronePilotsTest {
+
+    @TempDir
+    Path dir;
+
+    DroneWorld w;
+    Mocks.TestPlayer ann;
+    ActiveDrone a;
+    FakePlatform.FakeSeats seats;
+    PilotListener events;
+
+    @BeforeEach
+    void setUp() {
+        w = new DroneWorld(dir);
+        seats = w.platform.seats;
+        ann = w.join("Ann");
+        when(ann.player.isOnGround()).thenReturn(true);
+        w.unlock(ann);
+        a = w.summon(ann);
+        w.platform.giveController(ann.player, false);
+        events = new PilotListener(w.drones());
+    }
+
+    private String start() {
+        return w.drones().pilots().start(ann.player).key();
+    }
+
+    private boolean flies() {
+        return w.drones().pilots().flies(ann.player);
+    }
+
+    private static DroneSeats.Keys keys(boolean forward, boolean up, boolean down) {
+        return new DroneSeats.Keys(forward, false, false, false, up, down);
+    }
+
+    @Test
+    void itFliesWhereThePlayerLooksAtItsSpeedAndStopsInHalfASecond() {
+        assertEquals("pilot.started", start());
+        Location from = a.body().location();
+        seats.keys = keys(true, false, false);
+        w.ticks(40);
+        Location mid = a.body().location();
+        w.ticks(20);
+        Location to = a.body().location();
+        assertEquals(8, to.getZ() - mid.getZ(), 0.05, "eight blocks a second, to the south, where Ann looks");
+        assertEquals(from.getX(), to.getX(), 1e-9);
+        assertEquals(from.getY(), to.getY(), 1e-9);
+        assertEquals(to.getZ(), seats.eyes.getZ(), 1e-9, "Ann's eyes are at the drone");
+        seats.keys = DroneSeats.Keys.NONE;
+        w.ticks(10);
+        double z = a.body().location().getZ();
+        w.ticks(20);
+        assertEquals(z, a.body().location().getZ(), 0.2);
+        assertTrue(ann.bars.getLast().contains("Distance"), ann.bars.getLast());
+    }
+
+    @Test
+    void keysHeldWhileGettingOnDoNothingUntilTheyAreLetGo() {
+        seats.keys = keys(false, false, true);
+        start();
+        double y = a.body().location().getY();
+        w.ticks(20);
+        assertEquals(y, a.body().location().getY(), 1e-9);
+        seats.keys = DroneSeats.Keys.NONE;
+        w.ticks(1);
+        seats.keys = keys(false, false, true);
+        w.ticks(5);
+        assertTrue(a.body().location().getY() < y);
+        seats.keys = keys(false, true, false);
+        w.ticks(20);
+        assertTrue(a.body().location().getY() > y);
+    }
+
+    @Test
+    void itNeedsTheControllerADroneAndFirmGround() {
+        w.platform.handItems.clear();
+        assertEquals("pilot.no-controller", start());
+        w.platform.giveController(ann.player, true);
+        assertEquals("pilot.no-controller", start(), "not in the off hand");
+        w.platform.giveController(ann.player, false);
+        when(ann.player.isOnGround()).thenReturn(false);
+        assertEquals("pilot.stand", start());
+        when(ann.player.isOnGround()).thenReturn(true);
+        w.drones().pilots().hurt(ann.player);
+        assertEquals("pilot.hurt", start());
+        w.ticks(101);
+        w.drones().outages().shutDown(((FakePlatform.FakeBody) a.body()).tag, null, 20);
+        assertEquals("no-power", start());
+        w.ticks(30);
+        seats.refuses = true;
+        assertEquals("pilot.cant", start());
+        assertNotEquals(ActiveDrone.Mode.MANUAL, a.mode());
+        seats.refuses = false;
+        w.drones().deactivate(ann.player);
+        assertEquals("controller.no-drone", start());
+        w.edit("config.yml", "  pilot:\n    enabled: true", "  pilot:\n    enabled: false");
+        assertEquals("pilot.off", start());
+    }
+
+    @Test
+    void whateverEndsTheFlightBringsThePlayerBack() {
+        start();
+        PlayerSwapHandItemsEvent f = mock(PlayerSwapHandItemsEvent.class);
+        when(f.getPlayer()).thenReturn(ann.player);
+        events.onSwapHands(f);
+        verify(f).setCancelled(true);
+        assertBack("F");
+
+        start();
+        w.platform.handItems.clear();
+        w.ticks(1);
+        assertBack("the controller is gone");
+        w.platform.giveController(ann.player, false);
+
+        start();
+        seats.taken = false;
+        w.ticks(1);
+        assertBack("something took her off");
+        seats.taken = true;
+
+        start();
+        PlayerTeleportEvent t = mock(PlayerTeleportEvent.class);
+        when(t.getPlayer()).thenReturn(ann.player);
+        events.onTeleport(t);
+        assertBack("teleported");
+
+        start();
+        w.drones().outages().shutDown(((FakePlatform.FakeBody) a.body()).tag, null, 20);
+        w.ticks(1);
+        assertBack("no power");
+        w.ticks(30);
+
+        start();
+        w.drones().retract(w.drones().player(ann.id), null);
+        w.ticks(1);
+        assertFalse(flies());
+        assertEquals(seats.boarded, seats.left);
+
+        a = w.summon(ann);
+        start();
+        w.core.stop();
+        assertFalse(flies());
+        assertEquals(seats.boarded, seats.left, "the plugin stops");
+    }
+
+    private void assertBack(String why) {
+        assertFalse(flies(), why);
+        assertEquals(seats.boarded, seats.left, why);
+        assertNotEquals(ActiveDrone.Mode.MANUAL, a.mode(), why);
+    }
+
+    @Test
+    void beyondItsReachThePlayerIsBackAndWarnedBefore() {
+        start();
+        seats.keys = keys(true, false, false);
+        w.ticks(150);
+        assertTrue(flies());
+        assertTrue(ann.bars.stream().anyMatch(s -> s.contains("Distance 5")));
+        w.ticks(30);
+        assertFalse(flies());
+        assertEquals(1, seats.left);
+    }
+
+    @Test
+    void aWallStopsItAndARegionKeepsItOut() {
+        start();
+        double z = a.body().location().getZ();
+        w.platform.bodies.blocked = (from, to) -> to.getZ() > z + 2;
+        seats.keys = keys(true, false, false);
+        w.ticks(40);
+        assertEquals(z + 2, a.body().location().getZ(), 0.41);
+        w.platform.bodies.blocked = (from, to) -> false;
+        w.platform.eventListeners.add(e -> {
+            if (e instanceof PlayerMoveEvent m && m.getTo().getZ() > z + 5) {
+                m.setCancelled(true);
+            }
+        });
+        w.ticks(60);
+        assertTrue(a.body().location().getZ() <= z + 6, "asked at every new block");
+        assertTrue(flies());
+    }
+
+    @Test
+    void whatHitsTheBodyBringsThePlayerBackAndHurtsThem() {
+        start();
+        Mannequin figure = mock(Mannequin.class);
+        when(figure.getLocation()).thenReturn(DroneWorld.at(0, 64, 0));
+        seats.figure = figure;
+        EntityDamageEvent e = hurt(figure, EntityDamageEvent.DamageCause.ENTITY_EXPLOSION, 6);
+        events.onDamage(e);
+        verify(e).setCancelled(true);
+        assertFalse(flies());
+        verify(ann.player).damage(org.mockito.ArgumentMatchers.eq(6.0), any(DamageSource.class));
+    }
+
+    @Test
+    void whatHitsThePlayerAtTheDroneDoesntHurtThemButHungerDoes() {
+        start();
+        EntityDamageEvent wall = hurt(ann.player, EntityDamageEvent.DamageCause.SUFFOCATION, 1);
+        events.onDamage(wall);
+        verify(wall).setCancelled(true);
+        assertTrue(flies());
+        EntityDamageEvent hunger = hurt(ann.player, EntityDamageEvent.DamageCause.STARVATION, 1);
+        events.onDamage(hunger);
+        verify(hunger, org.mockito.Mockito.never()).setCancelled(true);
+        assertFalse(flies());
+        verify(ann.player, org.mockito.Mockito.never()).damage(anyDouble(), any(DamageSource.class));
+    }
+
+    private static EntityDamageEvent hurt(LivingEntity who, EntityDamageEvent.DamageCause cause, double damage) {
+        EntityDamageEvent e = mock(EntityDamageEvent.class);
+        when(e.getEntity()).thenReturn(who);
+        when(e.getCause()).thenReturn(cause);
+        when(e.getDamage()).thenReturn(damage);
+        when(e.getDamageSource()).thenReturn(mock(DamageSource.class));
+        return e;
+    }
+
+    @Test
+    void nobodysUnitsTargetThePlayerAtTheirDrone() {
+        Mocks.TestPlayer bob = w.join("Bob");
+        bob.at(0, 64, 0);
+        when(bob.player.getType()).thenReturn(EntityType.PLAYER);
+        w.unlock(bob);
+        ActiveDrone b = w.summon(bob);
+        assertTrue(may(b, bob, ann.player));
+        start();
+        assertFalse(may(b, bob, ann.player));
+    }
+
+    private boolean may(ActiveDrone b, Mocks.TestPlayer owner, Player target) {
+        PlayerDrones s = w.drones().player(owner.id);
+        var stats = w.drones().stats(s, b.drone());
+        return w.drones().ticker().mayLock(s, b, w.drones().type("machine_gun"), stats, target, w.drones().weapon(stats)).allowed();
+    }
+
+    @Test
+    void theMenuOffersItOnlyWithAControllerInHand() {
+        assertTrue(w.drones().pilots().offered(ann.player, a));
+        w.platform.handItems.clear();
+        assertFalse(w.drones().pilots().offered(ann.player, a));
+    }
+
+    @Test
+    void aPilotWithThePackLooksThroughALensThatTurnsRedInDanger() {
+        PackSoundRouter pack = mock(PackSoundRouter.class);
+        w.drones().pilots().sounds(pack);
+        start();
+        assertEquals(java.util.List.of(), w.platform.frames, "not without the pack");
+        w.drones().pilots().stop(ann.player, "ended");
+        when(pack.hasPack(ann.player)).thenReturn(true);
+        start();
+        w.ticks(3);
+        assertEquals(java.util.List.of(DroneItems.Frame.CALM), w.platform.frames);
+        a.drone().setDamageTaken(w.drones().maxHealth(w.drones().player(ann.id), a.drone()) * 0.8);
+        w.ticks(25);
+        w.drones().pilots().stop(ann.player, "ended");
+        assertEquals(java.util.List.of(DroneItems.Frame.CALM, DroneItems.Frame.ALERT, DroneItems.Frame.NONE), w.platform.frames);
+        w.edit("config.yml", "    lens-frame: true", "    lens-frame: false");
+        w.platform.frames.clear();
+        start();
+        assertEquals(java.util.List.of(), w.platform.frames);
+    }
+
+    @Test
+    void itTakesThePermissionAndATypeThatAllowsIt() {
+        ann.permissions.remove(DronesCore.PERM_PILOT);
+        assertEquals("pilot.no-permission", start());
+        assertFalse(w.drones().pilots().offered(ann.player, a));
+        ann.with(DronesCore.PERM_PILOT);
+        w.edit("drones/machine_gun.yml", "id: machine_gun", "id: machine_gun\npilot: {enabled: false}");
+        assertEquals("pilot.not-this", start());
+        assertFalse(w.drones().pilots().offered(ann.player, a));
+    }
+}

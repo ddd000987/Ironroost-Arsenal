@@ -145,6 +145,11 @@ public final class GuardDuty implements Listener {
         return guards(d) && (!memory.remembers(owner, e.getUniqueId(), since()) || forbidden(d, owner, e));
     }
 
+    /** True if this player and {@code e} fought a short while ago. */
+    boolean fights(UUID player, LivingEntity e) {
+        return memory.remembers(player, e.getUniqueId(), since());
+    }
+
     /** The owner's foes now, most recent first, and how much each matters ({@link GuardMemory}). */
     Map<UUID, Integer> foes(UUID owner) {
         return memory.ranks(owner, since());

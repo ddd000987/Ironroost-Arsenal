@@ -20,6 +20,16 @@ public interface DroneItems {
     /** True if the item is a drone controller. */
     boolean isController(ItemStack item);
 
+    /** How the controller looks to somebody who flies their drone by hand: the frame of its lens around their whole screen. */
+    enum Frame { NONE, CALM, ALERT }
+
+    /**
+     * Puts this frame around the screen of whoever holds the controller, and hides it from their hands; {@code NONE}: it is
+     * an ordinary controller again. Only for players with the resource pack. Any other item stays as it is.
+     */
+    default void frame(ItemStack controller, Frame frame) {
+    }
+
     /** The item in a player's main hand or off hand. */
     ItemStack held(Player player, boolean offHand);
 

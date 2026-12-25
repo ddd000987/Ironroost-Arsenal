@@ -45,6 +45,11 @@ OTHER = {
     'mechanism.equip': ('item.armor.equip_iron', 1.05),
     'mechanism.open': ('block.iron_trapdoor.open', 1.21),
     'mechanism.close': ('block.iron_trapdoor.close', 1.13),
+    'pilot.start': ('block.beacon.power_select', 1.4),
+    'pilot.stop': ('block.beacon.deactivate', 1.7),
+    'pilot.lock': ('block.note_block.bell', 1.5),
+    'pilot.unlock': ('block.note_block.bell', .8),
+    'pilot.alert': ('block.note_block.pling', .75),
 }
 
 
@@ -88,6 +93,8 @@ def sounds(keys):
             volume = .38
         if key.startswith('unit.anti_air.shoot.'):
             volume = .21                        # the server plays these pieces louder (UnitSounds.GROWL_VOLUME)
+        if key.startswith('pilot.'):
+            volume = .3                         # for one pair of ears, and the alert comes again and again
         result[key] = dict(sounds=[dict(type='event', name='minecraft:'+event,
                                         pitch=pitch, volume=volume)])
     return result

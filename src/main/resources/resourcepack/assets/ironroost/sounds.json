@@ -2216,5 +2216,125 @@
         "pitch": 1.011
       }
     ]
+  },
+  "pilot.start": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:pilot-start-1",
+        "volume": 0.46,
+        "pitch": 0.989
+      },
+      {
+        "type": "file",
+        "name": "ironroost:pilot-start-2",
+        "volume": 0.46,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:pilot-start-3",
+        "volume": 0.46,
+        "pitch": 1.011
+      }
+    ]
+  },
+  "pilot.stop": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:pilot-stop-1",
+        "volume": 0.45,
+        "pitch": 0.989
+      },
+      {
+        "type": "file",
+        "name": "ironroost:pilot-stop-2",
+        "volume": 0.45,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:pilot-stop-3",
+        "volume": 0.45,
+        "pitch": 1.011
+      }
+    ]
+  },
+  "pilot.lock": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:pilot-lock-1",
+        "volume": 0.36,
+        "pitch": 0.989
+      },
+      {
+        "type": "file",
+        "name": "ironroost:pilot-lock-2",
+        "volume": 0.36,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:pilot-lock-3",
+        "volume": 0.36,
+        "pitch": 1.011
+      }
+    ]
+  },
+  "pilot.unlock": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:pilot-unlock-1",
+        "volume": 0.36,
+        "pitch": 0.992
+      },
+      {
+        "type": "file",
+        "name": "ironroost:pilot-unlock-2",
+        "volume": 0.36,
+        "pitch": 1.008
+      }
+    ]
+  },
+  "pilot.alert": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:pilot-alert-1",
+        "volume": 0.3,
+        "pitch": 0.992
+      },
+      {
+        "type": "file",
+        "name": "ironroost:pilot-alert-2",
+        "volume": 0.3,
+        "pitch": 1.008
+      }
+    ]
+  },
+  "pilot.empty": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:pilot-empty-1",
+        "volume": 0.46,
+        "pitch": 0.989
+      },
+      {
+        "type": "file",
+        "name": "ironroost:pilot-empty-2",
+        "volume": 0.46,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:pilot-empty-3",
+        "volume": 0.46,
+        "pitch": 1.011
+      }
+    ]
   }
 }

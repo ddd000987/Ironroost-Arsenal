@@ -117,13 +117,13 @@ public final class ShieldDuty {
             return;
         }
         boolean pet = victim instanceof Tameable t && t.getOwnerUniqueId() != null;
-        if (attacker == null || attacker.getUniqueId().equals(victim.getUniqueId()) || !(victim instanceof Player) && !pet
-                || ShieldWeapon.needsNone(victim)) {
+        if (attacker == null || attacker.getUniqueId().equals(victim.getUniqueId()) || ShieldWeapon.needsNone(victim)) {
             return;
         }
+        boolean cared = victim instanceof Player || pet; // of anybody else only a drone locked onto them takes notice
         for (PlayerDrones s : core.players()) {
             ActiveDrone a = s.active();
-            if (a != null && !a.dying() && a.body().valid() && Worlds.same(a.body().location(), victim.getLocation())) {
+            if (a != null && (cared || victim.equals(a.chosen())) && !a.dying() && a.body().valid() && Worlds.same(a.body().location(), victim.getLocation())) {
                 call(s, a, victim, attacker, damage);
             }
         }
@@ -135,7 +135,8 @@ public final class ShieldDuty {
         DroneType type = core.type(d.typeId());
         ResolvedStats stats = core.stats(s, d);
         Player owner = core.platform().player(s.player());
-        if (type == null || stats == null || owner == null || !(core.weapon(stats) instanceof ShieldWeapon)) {
+        if (type == null || stats == null || owner == null || a.mode() == ActiveDrone.Mode.MANUAL
+                || !(core.weapon(stats) instanceof ShieldWeapon)) {
             return;
         }
         if (a.chosen() != null) { // locked: it is there for that one only
@@ -306,10 +307,53 @@ public final class ShieldDuty {
 
     private void give(PlayerDrones s, ActiveDrone a, DroneType type, ResolvedStats stats, Player owner, ShieldWeapon weapon,
                       Trip trip, long now) {
-        List<LivingEntity> targets = weapon.choose(context(s, a, type, stats, List.of(), null), Integer.MAX_VALUE);
+        ShotContext shot = context(s, a, type, stats, List.of(), null);
+        Location middle = shot.muzzle();
+        middle.setY(trip.to().getLocation().getY() + 0.15);
+        give(s, a, type, stats, owner, weapon, trip, weapon.choose(shot, Integer.MAX_VALUE), middle, ShieldWeapon.radius(shot), now);
+    }
+
+    /** How many more ticks this drone's shield rests. */
+    long rests(ActiveDrone a, long now) {
+        return Math.max(0, ready.getOrDefault(a.drone().id(), now) - now);
+    }
+
+    /** Whom a shield given by hand reaches now: everyone around the drone but monsters and those its pilot is fighting. */
+    List<LivingEntity> around(PilotShot shot) {
+        Location middle = shot.muzzle();
+        double radius = ShieldWeapon.radius(shot);
+        java.util.Set<LivingEntity> out = new java.util.LinkedHashSet<>();
+        for (LivingEntity e : core.platform().worlds().nearby(middle, radius)) {
+            Location at = Aim.point(e);
+            LivingEntity who = Worlds.same(at, middle) && at.distanceSquared(middle) <= radius * radius ? shot.patient(e, false) : null;
+            if (who != null && !ShieldWeapon.needsNone(who)) {
+                out.add(who);
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    /** The owner, who flies the drone by hand, gives everyone around it a shield. False if it has no ammo for that. */
+    boolean giveByHand(PlayerDrones s, ActiveDrone a, DroneType type, ResolvedStats stats, Player owner, ShieldWeapon weapon,
+                       PilotShot shot, long now) {
+        List<LivingEntity> targets = around(shot);
+        if (rests(a, now) > 0 || targets.stream().allMatch(this::shielded)) {
+            return true; // nothing to do now
+        }
+        double radius = ShieldWeapon.radius(shot);
+        Location middle = shot.muzzle(), floor = shot.floor(middle);
+        if (middle.getY() - floor.getY() <= radius) {
+            middle.setY(floor.getY() + 0.15);
+        }
+        return give(s, a, type, stats, owner, weapon, new Trip(targets.getFirst(), now, false), targets, middle, radius, now);
+    }
+
+    /** {@code middle}, {@code radius}: the ring that shows it. */
+    private boolean give(PlayerDrones s, ActiveDrone a, DroneType type, ResolvedStats stats, Player owner, ShieldWeapon weapon,
+                         Trip trip, List<LivingEntity> targets, Location middle, double radius, long now) {
         DroneSpend spend = targets.contains(trip.to()) ? DroneSpend.begin(core, s, a, stats, owner, 1) : null;
         if (spend == null) {
-            return;
+            return false;
         }
         UUID id = a.drone().id();
         ShotContext shot = context(s, a, type, stats, targets, spend);
@@ -334,9 +378,8 @@ public final class ShieldDuty {
         for (LivingEntity e : targets) {
             shields.put(e.getUniqueId(), new Shield(e, now, now + ShieldWeapon.ticks(shot), resists, id, rules.look()));
         }
-        Location middle = shot.muzzle();
-        middle.setY(trip.to().getLocation().getY() + 0.15);
-        rings.add(new Ring(middle, ShieldWeapon.radius(shot), now, rules.look().ring()));
+        rings.add(new Ring(middle, radius, now, rules.look().ring()));
+        return true;
     }
 
     // ------------------------------------------------------------------ what is seen

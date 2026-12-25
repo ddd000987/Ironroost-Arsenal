@@ -55,6 +55,10 @@ public interface Effects {
     default void beam(TurretType.Effects effects, String where, Location from, LivingEntity target, boolean hit) {
     }
 
+    /** The line of such a shot at something that isn't a creature. */
+    default void beam(TurretType.Effects effects, String where, Location from, Location to, boolean hit) {
+    }
+
     /** A sound at a block (an empty name plays nothing). */
     void sound(tw.sunlittown.turrets.model.BlockPos pos, String sound, float volume, float pitch);
 }

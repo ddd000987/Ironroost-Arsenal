@@ -175,6 +175,11 @@ public interface Platform {
         return tw.sunlittown.ironroost.drone.DroneBodies.NONE;
     }
 
+    /** Players at the controls of their drone; {@link tw.sunlittown.ironroost.drone.DroneSeats#NONE} where that can't be done. */
+    default tw.sunlittown.ironroost.drone.DroneSeats droneSeats() {
+        return tw.sunlittown.ironroost.drone.DroneSeats.NONE;
+    }
+
     /** The drone controller item. */
     default tw.sunlittown.ironroost.drone.DroneItems droneItems() {
         return tw.sunlittown.ironroost.drone.DroneItems.NONE;

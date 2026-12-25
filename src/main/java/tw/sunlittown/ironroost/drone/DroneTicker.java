@@ -71,6 +71,7 @@ public final class DroneTicker implements Runnable {
         long now = core.clock().now();
         core.projectiles().tick(core::alive, core.platform().logger());
         core.shields().tick(now);
+        core.pilots().tick();
         snapshot.clear();
         snapshot.addAll(core.players());
         try {
@@ -118,6 +119,10 @@ public final class DroneTicker implements Runnable {
         }
         if (core.outages().step(s, a, now)) {
             return; // it has no power
+        }
+        if (a.mode() == ActiveDrone.Mode.MANUAL) {
+            core.pilots().step(s, a, type, stats, owner, now);
+            return;
         }
         if (a.mode() == ActiveDrone.Mode.RETURN) {
             comeHome(a, type, stats, owner);
@@ -260,8 +265,8 @@ public final class DroneTicker implements Runnable {
 
     /**
      * Why the owner can't lock the drone onto {@code e}. For hurting, every rule counts but the switches of the target
-     * groups; how far away it is and what stands in between don't matter yet. Anybody and any pet may be healed or
-     * given a shield.
+     * groups; how far away it is and what stands in between don't matter yet. Any creature may be healed or given
+     * a shield.
      */
     TargetPolicy.Verdict mayLock(PlayerDrones s, ActiveDrone a, DroneType type, ResolvedStats stats, LivingEntity e,
                                  DroneWeapon weapon) {
@@ -269,8 +274,9 @@ public final class DroneTicker implements Runnable {
             return TargetPolicy.Verdict.refuse("dead");
         }
         if (weapon.purpose() != Purpose.DAMAGE) {
-            boolean pet = e instanceof org.bukkit.entity.Tameable t && t.getOwnerUniqueId() != null;
-            return !(e instanceof Player) && !pet ? TargetPolicy.Verdict.refuse("not-friend")
+            boolean thing = e instanceof org.bukkit.entity.ArmorStand || core.platform().droneBodies().tagOf(e) != null
+                    || core.platform().droneSeats().standsFor(e) != null;
+            return thing ? TargetPolicy.Verdict.refuse("not-friend")
                     : ShieldWeapon.needsNone(e) ? TargetPolicy.Verdict.refuse("game-mode") : TargetPolicy.Verdict.ALLOW;
         }
         if (playersForbidden(s, e)) {

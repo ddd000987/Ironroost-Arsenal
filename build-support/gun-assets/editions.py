@@ -12,6 +12,7 @@ from pulse import pulse_sheet, rotor_sheet
 import barrier
 import flash
 import wave
+import pilot
 import no_power
 import anti_air
 import rivet
@@ -1163,6 +1164,9 @@ def models():
         png(root/("assets/ironroost/textures/item/projectile/"+name+".png"),image)
     for name,data in (flash.models()|barrier.models()|wave.models()).items():
         write(root/("assets/ironroost/models/item/projectile/"+name+".json"),dict(credit=CREDIT,**data))
+    for name,image in pilot.sheets("modern").items():
+        png(root/("assets/ironroost/textures/misc/"+name+".png"),image)
+    write(root/"assets/ironroost/items/gear/controller_view.json",pilot.controller(model_ref("ironroost_gear:item/controller")))
     for n,name in enumerate(DRONES):
         m=Mesh()
         drone(m,n)
@@ -1227,6 +1231,8 @@ None added.
             origin="barrier.py / original pixel art"
         elif "projectile/wave" in path:
             origin="wave.py / original pixel art"
+        elif "misc/drone_view" in path or path.endswith("/controller_view.json"):
+            origin="pilot.py / drone camera overlay and controller binding"
         elif "_off." in path and "/drone/" in path:
             origin="no_power.py / original pixel art"
         elif "/pulse/" in path:

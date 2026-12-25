@@ -32,6 +32,7 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost/items/gear/ammo/rocket.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/gear/ammo/shotgun-shell.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/gear/controller.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
+| `assets/ironroost/items/gear/controller_view.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/gear/turret/anti_air.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/gear/turret/freeze.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/gear/turret/healing.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
@@ -276,6 +277,7 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost/textures/item/menu/peace_on.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/pets.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/pets_on.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/pilot.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/players.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/players_on.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/power.png` | menus.py / original pixel art |
@@ -334,6 +336,8 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost/textures/item/projectile/wave_2_wall.png` | wave.py / original pixel art |
 | `assets/ironroost/textures/item/projectile/wave_3.png` | wave.py / original pixel art |
 | `assets/ironroost/textures/item/projectile/wave_3_wall.png` | wave.py / original pixel art |
+| `assets/ironroost/textures/misc/drone_view.png` | pilot.py / original copper lens frame |
+| `assets/ironroost/textures/misc/drone_view_alert.png` | pilot.py / original copper lens frame |
 | `assets/ironroost_gear/models/item/ammo/ammo-bag.json` | vanilla/gear.py / original block model, shared poses |
 | `assets/ironroost_gear/models/item/ammo/ammo-crate.json` | vanilla/gear.py / original block model, shared poses |
 | `assets/ironroost_gear/models/item/ammo/energy-cell.json` | vanilla/gear.py / original block model, shared poses |

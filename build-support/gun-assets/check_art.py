@@ -34,8 +34,31 @@ def intersects(element, height):
     return near<=far
 
 
+def check_pilot(assets, modern):
+    gear = assets/'items/gear'
+    controller = json.loads((gear/'controller.json').read_bytes())['model']
+    view = json.loads((gear/'controller_view.json').read_bytes())['model']
+    assert view['type'] == 'minecraft:select' and view['property'] == 'minecraft:display_context'
+    assert view['cases'] == [dict(when=['gui', 'ground', 'fixed'], model=controller)]
+    assert view['fallback'] == {'type': 'minecraft:empty'}
+    with Image.open(assets/'textures/item/menu/pilot.png') as icon:
+        assert icon.size == (16, 16)
+    masks = []
+    for name in ('drone_view.png', 'drone_view_alert.png'):
+        path = assets/'textures/misc'/name
+        assert path.stat().st_size < 150_000, path
+        with Image.open(path) as image:
+            w, h = image.size
+            alpha = np.array(image.getchannel('A'))
+            assert alpha[h//4:3*h//4, w//4:3*w//4].max() <= (12 if modern else 0), path
+            assert not alpha[7*h//8:, w//4:3*w//4].any(), path
+            masks.append(alpha)
+    assert np.array_equal(*masks), assets
+
+
 def check(root):
     assets = root/'assets/ironroost'
+    check_pilot(assets, root.name == 'resourcepack')
     poses = list((assets/'models/item/gun').glob('*_aim.json'))
     assert len(poses)==10, poses
     for file in poses:

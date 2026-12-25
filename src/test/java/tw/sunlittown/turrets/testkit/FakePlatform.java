@@ -517,6 +517,38 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
         public UUID entityId() { return id; }
     }
 
+    /** Players at the controls of their drone: a test presses the keys. */
+    public static final class FakeSeats implements tw.sunlittown.ironroost.drone.DroneSeats {
+        public Keys keys = Keys.NONE;
+        public Location eyes;
+        public boolean refuses, taken = true;
+        public int boarded, left;
+        public org.bukkit.entity.Entity figure;
+        private UUID pilot;
+
+        public Seat board(Player p, Location at, tw.sunlittown.ironroost.drone.DroneBodies.Body drone) {
+            if (refuses) return null;
+            boarded++;
+            eyes = at;
+            pilot = p.getUniqueId();
+            Location home = p.getLocation();
+            return new Seat() {
+                public boolean taken() { return taken; }
+                public void move(Location to) { eyes = to; }
+                public Keys keys() { return keys; }
+                public Location home() { return home.clone(); }
+                public void leave() { left++; }
+            };
+        }
+        public boolean moving(UUID player) { return false; }
+        public UUID standsFor(org.bukkit.entity.Entity e) { return e != null && e == figure ? pilot : null; }
+        public void bringHome(Player p) { }
+        public void forgetHome(Player p) { }
+    }
+
+    public final FakeSeats seats = new FakeSeats();
+    public tw.sunlittown.ironroost.drone.DroneSeats droneSeats() { return seats; }
+
     public final FakeBodies bodies = new FakeBodies();
     { bodies.failStart = () -> failDroneStart; }
     /** Gun items and players' hands for the guns. */
@@ -534,6 +566,9 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
         controllers.add(item);
         return item;
     }
+    /** The frames a controller put around its holder's screen, in order. */
+    public final List<Frame> frames = new ArrayList<>();
+    public void frame(ItemStack controller, Frame frame) { if (isController(controller)) frames.add(frame); }
     public boolean isController(ItemStack item) { return item != null && controllers.contains(item); }
     public ItemStack held(Player player, boolean offHand) { return handItems.get(player.getUniqueId() + (offHand ? ":off" : ":main")); }
     /** Drone items and what is marked on them. */

@@ -101,6 +101,7 @@ public final class DroneMenus {
         m.register(DRONE, "ammo", this::ammoLink);
         m.register(DRONE, "park", this::park);
         m.register(DRONE, "move", this::move);
+        m.register(DRONE, "pilot", this::pilot);
         m.register(DRONE, "load", (s, spec) -> action(s, spec, p -> core.ammo().load(p, s.context()), true));
         m.register(DRONE, "unload", (s, spec) -> action(s, spec, p -> core.ammo().unload(p, s.context()), true));
         for (TargetCategory c : TargetCategory.values()) {
@@ -191,7 +192,7 @@ public final class DroneMenus {
         return d != null && d.unlocked() && core.type(d.typeId()) != null;
     }
 
-    /** One drone's page (shift + right click on the drone, or a click on the list). */
+    /** One drone's page (a right click on the drone or in the list). */
     public void openDrone(Player p, String typeId) {
         register();
         menus().open(p, null, DRONE, 0, typeId);
@@ -317,7 +318,11 @@ public final class DroneMenus {
                     boolean stillOut = now != null && now.active() != null && now.active().drone().typeId().equals(typeId);
                     DronesCore.Answer a = stillOut ? core.deactivate(c.player()) : core.summon(c.player(), typeId);
                     core.tell(c.player(), a);
-                    s.open(LIST, s.pageIndex());
+                    if (a.ok()) {
+                        core.platform().closeMenu(c.player());
+                    } else {
+                        s.redraw();
+                    }
                 }
             });
         }
@@ -411,8 +416,13 @@ public final class DroneMenus {
             public void click(MenuClick c) {
                 PlayerDrones now = core.player(c.player().getUniqueId());
                 boolean stillOut = now != null && now.active() != null && now.active().drone().typeId().equals(d.typeId());
-                core.tell(c.player(), stillOut ? core.deactivate(c.player()) : core.summon(c.player(), d.typeId()));
-                s.open(DRONE, s.context());
+                DronesCore.Answer a = stillOut ? core.deactivate(c.player()) : core.summon(c.player(), d.typeId());
+                core.tell(c.player(), a);
+                if (stillOut && a.ok()) {
+                    s.backTo(LIST);
+                } else {
+                    s.redraw();
+                }
             }
         };
     }
@@ -447,6 +457,19 @@ public final class DroneMenus {
         return Button.of(s.icon(spec, null), c -> {
             core.tell(c.player(), core.move(c.player()));
             s.redraw();
+        });
+    }
+
+    /** Flies the drone that is out by hand; only for a player with a controller in hand. */
+    private Button pilot(MenuSession s, ButtonSpec spec) {
+        PlayerDrones p = session(s);
+        Drone d = drone(s);
+        if (p == null || d == null || p.active() == null || p.active().drone() != d || !core.pilots().offered(s.viewer(), p.active())) {
+            return null;
+        }
+        return Button.of(s.icon(spec, null), c -> {
+            s.menus().platformClose(c.player());
+            core.platform().sync(() -> core.control().fly(c.player())); // once the page is closed
         });
     }
 

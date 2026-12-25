@@ -168,11 +168,11 @@ class ScopeAndPackEdgeCasesTest {
                 }
             }
         }
-        assertEquals(12, definitions, "seven spears for the nine guns, and one item for each of the other five");
+        assertEquals(13, definitions, "seven spears for the nine guns, and one item for each of the other six");
         assertEquals(new TreeSet<>(List.of("ironroost:lmg", "ironroost:pistol", "ironroost:rifle", "ironroost:shotgun",
                 "ironroost:sniper", "ironroost:smg", "ironroost:grenade", "ironroost:rocket-launcher",
 
-                "ironroost:stim", "ironroost:flashbang", "ironroost:cluster-grenade",
+                "ironroost:stim", "ironroost:emp-grenade", "ironroost:flashbang", "ironroost:cluster-grenade",
                 "ironroost:airstrike", "ironroost:revolver", "ironroost:marksman-rifle", "ironroost:rivet-gun")), guns,
                 "every bundled gun, sniper, lmg, grenade and rocket launcher included, and the other weapons");
         for (String t : textures) {

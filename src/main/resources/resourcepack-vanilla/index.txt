@@ -25,6 +25,7 @@ assets/ironroost/items/gear/ammo/rifle-round.json
 assets/ironroost/items/gear/ammo/rocket.json
 assets/ironroost/items/gear/ammo/shotgun-shell.json
 assets/ironroost/items/gear/controller.json
+assets/ironroost/items/gear/controller_view.json
 assets/ironroost/items/gear/turret/anti_air.json
 assets/ironroost/items/gear/turret/freeze.json
 assets/ironroost/items/gear/turret/healing.json
@@ -269,6 +270,7 @@ assets/ironroost/textures/item/menu/peace.png
 assets/ironroost/textures/item/menu/peace_on.png
 assets/ironroost/textures/item/menu/pets.png
 assets/ironroost/textures/item/menu/pets_on.png
+assets/ironroost/textures/item/menu/pilot.png
 assets/ironroost/textures/item/menu/players.png
 assets/ironroost/textures/item/menu/players_on.png
 assets/ironroost/textures/item/menu/power.png
@@ -327,6 +329,8 @@ assets/ironroost/textures/item/projectile/wave_2.png
 assets/ironroost/textures/item/projectile/wave_2_wall.png
 assets/ironroost/textures/item/projectile/wave_3.png
 assets/ironroost/textures/item/projectile/wave_3_wall.png
+assets/ironroost/textures/misc/drone_view.png
+assets/ironroost/textures/misc/drone_view_alert.png
 assets/ironroost_gear/models/item/ammo/ammo-bag.json
 assets/ironroost_gear/models/item/ammo/ammo-crate.json
 assets/ironroost_gear/models/item/ammo/energy-cell.json

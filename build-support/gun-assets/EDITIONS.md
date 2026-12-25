@@ -69,6 +69,12 @@ bombs) are plain items marked `ironroost:projectile/<name>`. A pack gives them m
 (`lightning_rod`, `tnt`); without one the plain item is seen. Empty cases
 (`casing_rifle`, `casing_light`, `casing_heavy`) the fires at a muzzle (`flash_1` to `flash_6`) and the shield where it is hit (`barrier_1` to `barrier_3`) are marked the same way in `air`; without a model nothing is seen.
 
+A player who flies a drone by hand looks through `textures/misc/drone_view.png`, or `drone_view_alert.png` when the drone is in
+danger (`pilot.py`): half-transparent pictures that the game stretches over the whole screen, whatever its shape. Keep the
+middle and the bottom middle clear, and don't draw a crosshair: the game has its own. `items/gear/controller_view.json` is the
+controller meanwhile: in the inventory as always, unseen in the hands. The sounds are `pilot.start`, `.stop`, `.lock`, `.unlock`,
+`.alert` (once a second) and `.empty`. The ring of the EMP grenade is `wave.py`, and units without power are `no_power.py`.
+
 ## Menus
 
 Each style has a picture for every icon of `menus.yml`'s `icons:` list, `assets/ironroost/textures/item/menu/<icon>.png`

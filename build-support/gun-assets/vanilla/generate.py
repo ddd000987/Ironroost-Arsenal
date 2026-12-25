@@ -23,6 +23,7 @@ from pulse import pulse_sheet, rotor_sheet
 import barrier
 import flash
 import wave
+import pilot
 import no_power
 
 SOURCE = menus.RES / 'resourcepack'
@@ -162,6 +163,8 @@ def models():
             emit(MODELS+'projectile/'+name+'.json', data, origin+'block model')
         for name, image in source.sheets('vanilla').items():
             emit(ART+'textures/item/projectile/'+name+'.png', image, origin+'pixel art')
+    for name, image in pilot.sheets('vanilla').items():
+        emit(ART+'textures/misc/'+name+'.png', image, 'pilot.py / original copper lens frame')
 
 
 def main():

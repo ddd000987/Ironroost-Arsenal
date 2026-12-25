@@ -43,6 +43,7 @@ None added.
 | `assets/ironroost/items/gear/ammo/rocket.json` | editions.py / model bindings |
 | `assets/ironroost/items/gear/ammo/shotgun-shell.json` | editions.py / model bindings |
 | `assets/ironroost/items/gear/controller.json` | editions.py / model bindings |
+| `assets/ironroost/items/gear/controller_view.json` | pilot.py / drone camera overlay and controller binding |
 | `assets/ironroost/items/gear/turret/anti_air.json` | editions.py / model bindings |
 | `assets/ironroost/items/gear/turret/freeze.json` | editions.py / model bindings |
 | `assets/ironroost/items/gear/turret/healing.json` | editions.py / model bindings |
@@ -241,6 +242,22 @@ None added.
 | `assets/ironroost/sounds/marksman-rifle-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/marksman-rifle-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/marksman-rifle-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/pilot-alert-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/pilot-alert-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/pilot-empty-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/pilot-empty-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/pilot-empty-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/pilot-lock-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/pilot-lock-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/pilot-lock-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/pilot-start-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/pilot-start-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/pilot-start-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/pilot-stop-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/pilot-stop-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/pilot-stop-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/pilot-unlock-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/pilot-unlock-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/pistol-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/pistol-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/pistol-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
@@ -567,6 +584,7 @@ None added.
 | `assets/ironroost/textures/item/menu/peace_on.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/pets.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/pets_on.png` | menus.py / original pixel art |
+| `assets/ironroost/textures/item/menu/pilot.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/players.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/players_on.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/power.png` | menus.py / original pixel art |
@@ -673,6 +691,8 @@ None added.
 | `assets/ironroost/textures/item/turret/rapid.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/turret/rivet.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/turret/siege.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/misc/drone_view.png` | pilot.py / drone camera overlay and controller binding |
+| `assets/ironroost/textures/misc/drone_view_alert.png` | pilot.py / drone camera overlay and controller binding |
 | `assets/ironroost_gear/models/item/ammo/ammo-bag.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/ammo/ammo-crate.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/ammo/energy-cell.json` | editions.py / original geometry and pixel art |

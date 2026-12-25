@@ -112,6 +112,11 @@ public final class HealBeams {
         Beam beam;
         List<LivingEntity> patients = List.of();
         final Map<LivingEntity, Tally> tallies = new LinkedHashMap<>();
+        /** Where the pilot points it, or null for one that stays on its patients; and whom it meets there. */
+        Location end;
+        LivingEntity met;
+        /** Ticks until a beam nobody points any more goes out. */
+        int pointed;
         /** Ticks it is still on (0 or less: off for that long). */
         int left = -PAUSE;
         int age;
@@ -183,6 +188,55 @@ public final class HealBeams {
         if (healed == 0) {
             return new Pulse(0, false);
         }
+        s.end = null;
+        s.met = null;
+        shine(s, source, beam, lit, ticks);
+        return new Pulse(healed, paid(s, beam, ticks));
+    }
+
+    /**
+     * The same for a beam that is fired by hand: it shines, and is paid for, whomever it meets or nobody. {@code met}: what it
+     * ends at, or null; {@code patient}: who gets its health, or null. Everyone hurt around {@code met} gets a share even
+     * if {@code patient} is well. Call {@link #point} every tick, too, or it goes out.
+     */
+    public Pulse ahead(Source source, Location end, LivingEntity met, LivingEntity patient, Beam beam) {
+        int ticks = pulse(beam.cooldown());
+        double portion = beam.perCooldown() * ticks / Math.max(1, beam.cooldown());
+        State s = states.computeIfAbsent(source.unit(), k -> new State());
+        int healed = patient != null && !outOfPlay(patient, beam.healCreative()) && give(source, s, patient, portion) ? 1 : 0;
+        List<LivingEntity> lit = healed > 0 ? List.of(patient) : List.of();
+        if (met != null) {
+            for (LivingEntity e : around(source, met, beam)) {
+                if (e != patient && give(source, s, e, portion * beam.share())) {
+                    healed++;
+                }
+            }
+        }
+        shine(s, source, beam, lit, ticks);
+        point(source.unit(), end, met);
+        return new Pulse(healed, paid(s, beam, ticks));
+    }
+
+    /** Where a beam fired by hand ends now, and at whom (or null). */
+    public void point(UUID unit, Location end, LivingEntity met) {
+        State s = states.get(unit);
+        if (s != null && s.left > 0) {
+            s.end = end;
+            s.met = met;
+            s.pointed = LINGER;
+        }
+    }
+
+    private static boolean paid(State s, Beam beam, int ticks) {
+        s.owed += ticks;
+        if (s.owed < beam.cooldown()) {
+            return false;
+        }
+        s.owed -= beam.cooldown();
+        return true;
+    }
+
+    private static void shine(State s, Source source, Beam beam, List<LivingEntity> lit, int ticks) {
         boolean fresh = s.left <= -PAUSE;
         s.source = source;
         s.beam = beam;
@@ -192,12 +246,6 @@ public final class HealBeams {
             s.chime = CHIME_TICKS;
             source.startSound();
         }
-        s.owed += ticks;
-        if (s.owed < beam.cooldown()) {
-            return new Pulse(healed, false);
-        }
-        s.owed -= beam.cooldown();
-        return new Pulse(healed, true);
     }
 
     private static boolean give(Source source, State s, LivingEntity e, double amount) {
@@ -234,7 +282,7 @@ public final class HealBeams {
         for (Map.Entry<UUID, State> entry : List.copyOf(states.entrySet())) { // what a heal sets off may remove a unit
             State s = entry.getValue();
             s.left--;
-            if (s.left > 0 && !s.source.there()) {
+            if (s.left > 0 && (!s.source.there() || s.end != null && s.pointed-- <= 0)) {
                 s.left = 0;
             }
             if (s.left > 0) {
@@ -256,6 +304,8 @@ public final class HealBeams {
             if (s.left <= -PAUSE) {
                 s.source = null; // keep nobody in memory for a beam that is off
                 s.patients = List.of();
+                s.end = null;
+                s.met = null;
             }
             if (s.left <= -FORGET_TICKS) {
                 states.remove(entry.getKey());
@@ -290,25 +340,36 @@ public final class HealBeams {
             if (chime) {
                 s.source.chime(e);
             }
-            Location to = Aim.point(e);
-            Vector way = to.toVector().subtract(from.toVector());
-            double length = way.length();
-            if (length < 1e-6 || from.getWorld() == null) {
-                continue;
+            if (s.end == null) {
+                beam(s, from, Aim.point(e), e);
             }
-            List<Player> viewers = Tracer.near(from.getWorld().getPlayers(), from, way.clone().multiply(1 / length), length);
-            if (viewers.isEmpty()) {
-                continue;
+        }
+        if (s.end != null && Worlds.same(s.end, from)) {
+            beam(s, from, s.end, s.met);
+        }
+    }
+
+    /** The beam to a point, and the circle around whoever ({@code on}, or null) stands there. */
+    private void beam(State s, Location from, Location to, LivingEntity on) {
+        Vector way = to.toVector().subtract(from.toVector());
+        double length = way.length();
+        if (length < 1e-6 || from.getWorld() == null) {
+            return;
+        }
+        List<Player> viewers = Tracer.near(from.getWorld().getPlayers(), from, way.clone().multiply(1 / length), length);
+        if (viewers.isEmpty()) {
+            return;
+        }
+        int color = Tracer.color(s.beam.particle());
+        if (color >= 0) {
+            flow(viewers, from, to, way, length, Color.fromRGB(color));
+        } else if (s.age % LINE_TICKS == 0) {
+            for (double d = 0; d < length; d += LINE_GAP) {
+                visuals.particle(viewers, from.clone().add(way.clone().multiply(d / length)), s.beam.particle(), 1, 0);
             }
-            int color = Tracer.color(s.beam.particle());
-            if (color >= 0) {
-                flow(viewers, from, to, way, length, Color.fromRGB(color));
-            } else if (s.age % LINE_TICKS == 0) {
-                for (double d = 0; d < length; d += LINE_GAP) {
-                    visuals.particle(viewers, from.clone().add(way.clone().multiply(d / length)), s.beam.particle(), 1, 0);
-                }
-            }
-            ring(viewers, e.getLocation(), s, color);
+        }
+        if (on != null) {
+            ring(viewers, on.getLocation(), s, color);
         }
     }
 

@@ -152,7 +152,8 @@ class ShieldDutyTest {
 
     @Test
     void lockedOntoSomebodyItStaysWithThemAndShieldsThemAgainWhenTheyAreHit() {
-        assertEquals("controller.refused", w.drones().control().lock(owner.player, foe).key(), "not a monster");
+        assertEquals("controller.shielding", w.drones().control().lock(owner.player, foe).key(), "even a monster");
+        assertEquals("controller.recalled", w.drones().control().recall(owner.player).key());
         assertEquals("controller.shielding", w.drones().control().lock(owner.player, other.player).key(), "even a stranger");
         w.ticks(40);
         assertTrue(shielded(other), "one at once");

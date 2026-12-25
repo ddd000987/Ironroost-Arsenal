@@ -32,17 +32,17 @@ import java.util.random.RandomGenerator;
  * drone which started the action is still the one out (same unit, same generation), so a projectile from a drone
  * that was put away, destroyed or moved to a new body lands without effect. Main thread only.
  */
-final class ShotContext implements DroneShot {
+class ShotContext implements DroneShot {
 
     /** Steps a projectile takes from where it is seen to start to its real path. */
     private static final int SEEN_JOIN_STEPS = 5;
 
-    private final DronesCore core;
-    private final PlayerDrones pilot;
-    private final ActiveDrone drone;
-    private final DroneType type;
-    private final ResolvedStats stats;
-    private final Location muzzle;
+    final DronesCore core;
+    final PlayerDrones pilot;
+    final ActiveDrone drone;
+    final DroneType type;
+    final ResolvedStats stats;
+    final Location muzzle;
     private final List<LivingEntity> targets;
     private final DroneSpend spend;
     private final long generation;
@@ -65,6 +65,11 @@ final class ShotContext implements DroneShot {
     }
 
     DroneShooter shooter() {
+        return shooter(drone.chosen());
+    }
+
+    /** The drone as the rules see it when it asks about this one. */
+    DroneShooter shooter(LivingEntity target) {
         return new DroneShooter(drone.drone(), type, pilot, stats.range(), drone.chosen());
     }
 
@@ -174,7 +179,7 @@ final class ShotContext implements DroneShot {
             return false;
         }
         TargetPolicy policy = core.turrets().selector().policy();
-        DroneShooter shooter = shooter();
+        DroneShooter shooter = shooter(e);
         var ctx = TargetPolicy.context(shooter, e, at, muzzle, Purpose.DAMAGE, Phase.IMPACT);
         return switch (mode) {
             case TARGET_ONLY -> e == aimedAt && policy.evaluate(ctx).allowed();

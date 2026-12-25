@@ -6,6 +6,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import tw.sunlittown.ironroost.drone.Worlds;
+import tw.sunlittown.ironroost.gun.projectile.BulletHit;
 import tw.sunlittown.ironroost.target.Aim;
 import tw.sunlittown.ironroost.target.Friends;
 import tw.sunlittown.ironroost.target.HealTargets;
@@ -26,6 +27,8 @@ import java.util.UUID;
 public final class HealingWeapon implements DroneWeapon {
 
     public static final String ID = "healing";
+    /** How wide a beam fired by hand is (blocks). */
+    private static final double WIDTH = 0.6;
 
     /** A hurt friend, the share of its health it has left, and whether the beam is on it already. */
     private record Hurt(LivingEntity friend, double share, boolean held) {
@@ -112,27 +115,66 @@ public final class HealingWeapon implements DroneWeapon {
     }
 
     @Override
-    public int fire(DroneShot shot) {
+    public boolean firesAhead() {
+        return true;
+    }
+
+    /** What a beam fired by hand meets first, or null within its range. */
+    private static BulletHit met(DroneShot shot) {
+        return shot.ahead(shot.way(), shot.values().range(), WIDTH);
+    }
+
+    private static Location end(DroneShot shot, BulletHit hit) {
+        return hit == null ? shot.muzzle().add(shot.way().multiply(shot.values().range())) : hit.point().toLocation(shot.muzzle().getWorld());
+    }
+
+    @Override
+    public void held(DroneShot shot) {
+        BulletHit hit = met(shot);
+        beams.point(shot.unitId(), end(shot, hit), hit == null ? null : hit.entity());
+    }
+
+    /** One portion of the beam the pilot points: anybody it meets is healed, foes too, but none of those around them. */
+    private int fireAhead(DroneShot shot) {
+        BulletHit hit = met(shot);
+        LivingEntity met = hit == null ? null : hit.entity();
+        HealBeams.Pulse pulse = beams.ahead(new Emitter(shot, null), end(shot, hit), met,
+                met == null ? null : shot.patient(met, true), beam(shot));
+        if (pulse.due()) {
+            shot.fired();
+        }
+        return pulse.healed();
+    }
+
+    private static HealBeams.Beam beam(DroneShot shot) {
         ConfigurationSection s = shot.section(ID);
         Double heal = shot.values().extra().get("heal");
-        HealBeams.Pulse pulse = beams.pulse(new Emitter(shot, HealTargets.read(s).who(shot.choices())), shot.targets(),
-                new HealBeams.Beam(heal != null ? heal : shot.values().rollDamage(shot.random()), shot.values().cooldownTicks(),
+        return new HealBeams.Beam(heal != null ? heal : shot.values().rollDamage(shot.random()), shot.values().cooldownTicks(),
                         Math.clamp(shot.number(ID, "heal-radius", 2), 0, 16), Math.clamp(shot.number(ID, "circle-share", 0.5), 0, 1),
                         s.getBoolean("line-of-sight", true), s.getBoolean("heal-creative", false), shot.particle(),
-                        s.getBoolean("hearts", true)));
+                        s.getBoolean("hearts", true));
+    }
+
+    @Override
+    public int fire(DroneShot shot) {
+        if (shot.way() != null) {
+            return fireAhead(shot);
+        }
+        HealBeams.Pulse pulse = beams.pulse(new Emitter(shot, HealTargets.read(shot.section(ID)).who(shot.choices())),
+                shot.targets(), beam(shot));
         if (pulse.due()) {
             shot.targets().forEach(e -> shot.fired());
         }
         return pulse.healed();
     }
 
-    /** The drone as the source of its beam. */
+    /** The drone as the source of its beam. {@code who}: whom it heals, or null for one fired by hand. */
     private record Emitter(DroneShot shot, Friends.Who who) implements HealBeams.Source {
         public UUID unit() { return shot.unitId(); }
         public boolean there() { return shot.current(); }
         public Location front() { return shot.front(); }
         public Collection<LivingEntity> nearby(Location at, double radius) { return shot.nearby(at, radius); }
-        public boolean friend(LivingEntity e) { return shot.friend(e, who); }
+        public boolean friend(LivingEntity e) { return who == null ? e.equals(shot.patient(e, false)) : shot.friend(e, who); }
         public boolean clear(LivingEntity from, LivingEntity to) { return shot.clear(Aim.point(from), Aim.point(to)); }
         public double heal(LivingEntity friend, double amount) { return shot.heal(friend, amount); }
         public void startSound() { shot.shootEffect(); }

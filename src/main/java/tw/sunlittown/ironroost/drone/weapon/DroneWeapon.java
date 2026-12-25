@@ -58,6 +58,18 @@ public interface DroneWeapon {
     }
 
     /**
+     * True for a weapon that fires where the pilot of a drone flown by hand looks ({@link DroneShot#way}), at nobody in
+     * particular. Any other then gets the one they look at as its target, if it may act on them.
+     */
+    default boolean firesAhead() {
+        return false;
+    }
+
+    /** Every tick while the pilot of a drone flown by hand uses it, even while it rests: a beam goes where they look now. */
+    default void held(DroneShot shot) {
+    }
+
+    /**
      * Acts once on {@link DroneShot#targets()}. Calls {@link DroneShot#fired()} once for each action that really
      * happened (a shot fired, a projectile launched, a friend really healed …). Returns how many were effective.
      */

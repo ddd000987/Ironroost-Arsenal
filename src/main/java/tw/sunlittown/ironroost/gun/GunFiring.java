@@ -298,7 +298,8 @@ public final class GunFiring {
         h.setBurst(0, 0);
     }
 
-    private static int holdTicks(Player p) {
+    /** How long after the last right click of this player the key still counts as held. */
+    public static int holdTicks(Player p) {
         int ping;
         try {
             ping = p.getPing();

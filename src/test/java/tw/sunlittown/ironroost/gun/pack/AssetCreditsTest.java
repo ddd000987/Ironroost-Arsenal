@@ -112,6 +112,10 @@ class AssetCreditsTest {
                 assertTrue(w == 176 && (h == 222 || h == 168), f + " is " + w + "x" + h);
                 continue;
             }
+            if (f.contains("/textures/misc/")) { // stretched over the whole screen
+                assertTrue(w * 9 == h * 16 && w <= 1024, f + " is " + w + "x" + h);
+                continue;
+            }
             boolean turret = f.contains("/turret/"); // one painted sheet for the three models of a large turret
             boolean wave = f.matches(".*/wave_\\d\\.png"); // shown twenty blocks wide
             assertTrue((turret ? w == 256 : wave ? w == 128 : w == 16 || w == 32) && w == h, f + " is " + w + "x" + h);

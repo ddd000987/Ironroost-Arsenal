@@ -176,14 +176,16 @@ class DroneWeaponsTest {
     }
 
     @Test
-    void aHealingDroneAimedByHandRefusesAnEnemy() {
+    void aHealingDroneAimedByHandHealsEvenAMonster() {
         DroneWorld w = new DroneWorld(dir);
         Mocks.TestPlayer p = w.join("Pilot").with("ironroost.arsenal.drone.ammo.infinite.healing");
         w.unlock(p, "healing");
         w.summon(p, "healing");
         Zombie z = w.zombie(4, 64, 0);
-        DronesCore.Answer refused = w.drones().control().lock(p.player, z);
-        assertEquals("controller.refused", refused.key());
+        when(z.getHealth()).thenReturn(5.0);
+        assertEquals("controller.healing", w.drones().control().lock(p.player, z).key());
+        w.ticks(100);
+        assertTrue(w.platform.actions.healed.get(z) > 0);
     }
 
     @Test

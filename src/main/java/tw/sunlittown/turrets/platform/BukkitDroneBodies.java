@@ -125,6 +125,8 @@ public final class BukkitDroneBodies implements DroneBodies {
     static final float BREECH_AHEAD = 0.105f;
     /** How far below the drone's stand the taller one for mobs is, so that arrows arrive about where the drone is seen. */
     static final double PREY_DOWN = 0.5;
+    /** From the feet of the drone's small stand up to the middle of what players see of it (blocks). */
+    private static final double MIDDLE = 0.56;
     static final int DISPLAY_TELEPORT_DURATION = 1;
     static final int DISPLAY_INTERPOLATION_DURATION = 1;
 
@@ -390,6 +392,48 @@ public final class BukkitDroneBodies implements DroneBodies {
     @Override
     public boolean room(Location from, Location to) {
         return clear(from, to, true);
+    }
+
+    /** Half as wide and high as a drone is for walls, and the most it goes between two looks (blocks). */
+    private static final double HALF = 0.3, LOOK = 0.25;
+
+    @Override
+    public Location glide(Location from, Vector step) {
+        World w = from.getWorld();
+        Location at = from.clone();
+        int parts = (int) Math.ceil(step.length() / LOOK);
+        boolean stuck = w != null && !fits(w, at); // one that already touches something only mustn't fly through blocks
+        double x = step.getX() / Math.max(1, parts), y = step.getY() / Math.max(1, parts), z = step.getZ() / Math.max(1, parts);
+        for (int i = 0; w != null && i < parts; i++) {
+            x = go(w, at, x, 0, 0, stuck) ? x : 0;
+            y = go(w, at, 0, y, 0, stuck) ? y : 0;
+            z = go(w, at, 0, 0, z, stuck) ? z : 0;
+        }
+        return at;
+    }
+
+    private boolean go(World w, Location at, double x, double y, double z, boolean stuck) {
+        if (x == 0 && y == 0 && z == 0) {
+            return false;
+        }
+        Location to = at.clone().add(x, y, z);
+        if (!w.isChunkLoaded(to.getBlockX() >> 4, to.getBlockZ() >> 4) || !w.getWorldBorder().isInside(to)
+                || to.getY() < w.getMinHeight() || !(fits(w, to) || stuck && room(middle(at), middle(to)))) {
+            return false;
+        }
+        at.add(x, y, z);
+        return true;
+    }
+
+    /** Where players see the drone whose stand is here. */
+    private static Location middle(Location stand) {
+        return stand.clone().add(0, MIDDLE, 0);
+    }
+
+    private static boolean fits(World w, Location stand) {
+        Location m = middle(stand);
+        return !w.hasCollisionsIn(new org.bukkit.util.BoundingBox(m.getX() - HALF, m.getY() - HALF, m.getZ() - HALF,
+                m.getX() + HALF, m.getY() + HALF, m.getZ() + HALF));
     }
 
     private static boolean clear(Location from, Location to, boolean ignorePassable) {
@@ -661,6 +705,11 @@ public final class BukkitDroneBodies implements DroneBodies {
             Vector3f d = turn.transform(new Vector3f(0f, -down, ahead));
             Vector3f way = turn.transform(new Vector3f(0f, 0f, 1f));
             return at.add(d.x(), d.y() + DISPLAY_OFFSET_Y, d.z()).setDirection(new Vector(way.x(), way.y(), way.z()));
+        }
+
+        @Override
+        public java.util.Collection<Entity> parts() {
+            return java.util.stream.Stream.of(stand, display, rotor).filter(java.util.Objects::nonNull).map(Entity.class::cast).toList();
         }
 
         public UUID entityId() { return stand.getUniqueId(); }

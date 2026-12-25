@@ -25,7 +25,7 @@ import java.util.Set;
 public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeOnJoin, Flight.Leash leash, int hitCooldownTicks,
                             Controller controller,
                             PlayerRules players, Feedback feedback, int guardForgetSeconds,
-                            Set<String> spareCalm, Mobs mobs, Loose loose) {
+                            Set<String> spareCalm, Mobs mobs, Loose loose, Pilot pilot) {
 
     /**
      * What mobs do about drones: nothing at all, strike back at one that shot them, or go for them like for players.
@@ -180,10 +180,39 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
         }
     }
 
+    /**
+     * Flying a drone by hand (config.yml {@code drones.pilot}).
+     *
+     * @param frame       players with the resource pack see the frame of the drone's lens
+     * @param maxDistance how far from its pilot's body the drone can go (blocks)
+     * @param warnWithin  they are warned this many blocks before that
+     * @param hurtTicks   how long after being hurt a player can't take the controls (ticks)
+     */
+    public record Pilot(boolean enabled, boolean frame, double maxDistance, double warnWithin, int hurtTicks) {
+        public static final Pilot DEFAULTS = new Pilot(true, true, 64, 10, 100);
+
+        static Pilot read(ConfigurationSection d, List<String> problems) {
+            return new Pilot(d.getBoolean("pilot.enabled", true), d.getBoolean("pilot.lens-frame", true),
+                    number(d, "pilot.max-distance", DEFAULTS.maxDistance, 8, 128, problems),
+                    number(d, "pilot.warn-distance", DEFAULTS.warnWithin, 0, 128, problems),
+                    (int) Math.round(20 * number(d, "pilot.hurt-seconds", DEFAULTS.hurtTicks / 20.0, 0, 600, problems)));
+        }
+
+        private static double number(ConfigurationSection d, String key, double fallback, double least, double most, List<String> problems) {
+            double v = d.getDouble(key, fallback);
+            if (v >= least && v <= most) {
+                return v;
+            }
+            problems.add(ConfigProblems.format("config.yml", "drones." + key, v, "must be from " + (long) least + " to " + (long) most
+                    + "; using " + DronesCore.fmt(fallback)));
+            return fallback;
+        }
+    }
+
     private static final int MAX_FOLLOW_DISTANCE = 16;
     public static final DroneSettings DEFAULTS = new DroneSettings(true, Set.of(), true, new Flight.Leash(3, 9), 10,
             Controller.DEFAULTS, PlayerRules.DEFAULTS, Feedback.DEFAULTS, 15, Set.of("ENDERMAN", "ZOMBIFIED_PIGLIN", "PIGLIN"),
-            Mobs.NEUTRAL, Loose.DEFAULTS);
+            Mobs.NEUTRAL, Loose.DEFAULTS, Pilot.DEFAULTS);
 
     public DroneSettings {
         worlds = Set.copyOf(worlds);
@@ -257,7 +286,7 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
                 d.getString("on-destroy.sound", defaults.destroySound()));
         return new DroneSettings(d.getBoolean("enabled", true), worlds, d.getBoolean("resume-on-join", true), leash, cooldown,
                 Controller.read(d.getConfigurationSection("controller"), problems), players, feedback, forget, calm,
-                choice(Mobs.class, d, "mobs", DEFAULTS.mobs, problems), Loose.read(d, problems));
+                choice(Mobs.class, d, "mobs", DEFAULTS.mobs, problems), Loose.read(d, problems), Pilot.read(d, problems));
     }
 
     private static double distance(ConfigurationSection d, String key, double fallback, List<String> problems) {

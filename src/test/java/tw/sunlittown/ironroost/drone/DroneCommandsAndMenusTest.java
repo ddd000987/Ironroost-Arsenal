@@ -87,8 +87,10 @@ class DroneCommandsAndMenusTest {
         assertEquals("drones", open(w, p).page());
         click(w, p, 10, false);
         assertNotNull(w.drones().activeOf(p.player));
+        run(cmd, command, p, "drone menu");
         click(w, p, 10, false);
         assertNull(w.drones().activeOf(p.player), "a second click puts it away");
+        run(cmd, command, p, "drone menu");
         click(w, p, 10, true);
         assertEquals("drone", open(w, p).page());
         assertEquals("machine_gun", open(w, p).context());
@@ -179,5 +181,35 @@ class DroneCommandsAndMenusTest {
         assertEquals(Map.of("st", "turret", "turrets", "turret", "bd", "drone"), plan);
         assertEquals(2, warnings.size(), warnings.toString());
         assertArrayEquals(new String[] {"drone", "park"}, CommandAliases.expand("drone", new String[] {"park"}));
+    }
+
+    @Test
+    void bringingADroneOutOrPuttingItAwayFromTheListClosesTheMenu() {
+        DroneWorld w = new DroneWorld(dir);
+        Mocks.TestPlayer p = w.join("Pilot");
+        w.unlock(p);
+        w.drones().menus().openMain(p.player);
+        int slot = 10, button = 10; // the first drone of the list; on its page, out or away
+        click(w, p, slot, false);
+        assertNotNull(w.drones().activeOf(p.player));
+        assertNull(open(w, p));
+        w.ticks(40);
+        w.drones().menus().openMain(p.player);
+        click(w, p, slot, false);
+        assertNull(w.drones().activeOf(p.player));
+        assertNull(open(w, p));
+
+        // on the drone's own page it stays open, and putting the drone away leads back to the list
+        w.ticks(200);
+        w.drones().menus().openMain(p.player);
+        click(w, p, slot, true);
+        click(w, p, button, false);
+        assertNotNull(w.drones().activeOf(p.player));
+        assertEquals("drone", open(w, p).page());
+        w.ticks(40);
+        click(w, p, button, false);
+        assertNull(w.drones().activeOf(p.player));
+        assertEquals("drones", open(w, p).page());
+        w.core.stop();
     }
 }

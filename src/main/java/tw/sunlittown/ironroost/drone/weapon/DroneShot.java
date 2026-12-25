@@ -4,7 +4,9 @@ import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.util.Vector;
 import tw.sunlittown.ironroost.combat.DamageResult;
+import tw.sunlittown.ironroost.gun.projectile.BulletHit;
 import tw.sunlittown.ironroost.weapon.StatValues;
 import tw.sunlittown.turrets.combat.SiegeAttack;
 import tw.sunlittown.turrets.platform.EntityActions;
@@ -14,6 +16,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.DoubleSupplier;
 import java.util.random.RandomGenerator;
 
 /**
@@ -69,6 +72,49 @@ public interface DroneShot {
     /** The one target the owner locked the drone onto, or null while it chooses for itself. */
     default LivingEntity chosen() {
         return null;
+    }
+
+    /**
+     * Where the owner looks who flies the drone by hand (one block long), or null for a drone that aims for itself. With
+     * one, {@link #targets} may be empty: the shot goes that way then, and only then do the methods below do anything.
+     */
+    default Vector way() {
+        return null;
+    }
+
+    /** The first creature or block on the way from {@link #muzzle}, or null within {@code reach} blocks. */
+    default BulletHit ahead(Vector along, double reach, double width) {
+        return null;
+    }
+
+    /** True for the body of a drone this shot may meet. */
+    default boolean drone(LivingEntity e) {
+        return false;
+    }
+
+    /** The ground straight below a point, or the point itself if there is none. */
+    default Location floor(Location from) {
+        return from;
+    }
+
+    /**
+     * Who gets the help (health, a shield) given to {@code e} by hand: {@code e}, or the player whose empty body it is.
+     * Null for what can't be helped and, unless {@code foes}, for monsters and those the pilot is fighting.
+     */
+    default LivingEntity patient(LivingEntity e, boolean foes) {
+        return e;
+    }
+
+    /** The line from the drone to a point. */
+    default void beam(Location to) {
+    }
+
+    /** A shot along {@code along} hit a block: a turret there takes the damage. */
+    default void strikeBlock(BulletHit hit, Vector along, double damage) {
+    }
+
+    /** A blast reaches the turrets around it. */
+    default void blastTurrets(Location at, double radius, DoubleSupplier damage) {
     }
 
     RandomGenerator random();

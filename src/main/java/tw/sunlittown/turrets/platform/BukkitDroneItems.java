@@ -1,5 +1,8 @@
 package tw.sunlittown.turrets.platform;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.Equippable;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -21,8 +24,10 @@ import tw.sunlittown.ironroost.gun.ModelMode;
 import tw.sunlittown.ironroost.gun.pack.InventoryArt;
 import java.util.function.Supplier;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -40,6 +45,9 @@ public final class BukkitDroneItems implements DroneItems {
     static final String UNIT_KEY = "loose_drone", TYPE_KEY = "loose_drone_type", BROKEN_KEY = "loose_drone_broken",
             LEVELS_KEY = "loose_drone_levels";
 
+    private static final Key VIEW = Key.key("ironroost", "gear/controller_view");
+    private static final String LENS = "ironroost:misc/drone_view", LENS_ALERT = "ironroost:misc/drone_view_alert";
+
     private final NamespacedKey key;
     private final NamespacedKey unit;
     private final NamespacedKey type;
@@ -47,6 +55,7 @@ public final class BukkitDroneItems implements DroneItems {
     private final NamespacedKey levels;
 
     private final Supplier<ModelMode> artMode;
+    private final Map<Frame, Equippable> frames = new EnumMap<>(Frame.class);
 
     public BukkitDroneItems(JavaPlugin plugin) {
         this(plugin, () -> ModelMode.CUSTOM_MODEL_DATA);
@@ -89,6 +98,31 @@ public final class BukkitDroneItems implements DroneItems {
     @Override
     public boolean isController(ItemStack item) {
         return item != null && !item.isEmpty() && item.getPersistentDataContainer().has(key, PersistentDataType.BYTE);
+    }
+
+    /** Written as the game writes it: this is the only way to name the sound that is no sound. */
+    private static Equippable lens(Frame frame) {
+        return Bukkit.getItemFactory().createItemStack("minecraft:stick[minecraft:equippable={slot:mainhand,camera_overlay:'"
+                + (frame == Frame.ALERT ? LENS_ALERT : LENS) + "',equip_sound:{sound_id:'minecraft:intentionally_empty'},"
+                + "swappable:false,dispensable:false,damage_on_hurt:false}]").getData(DataComponentTypes.EQUIPPABLE);
+    }
+
+    @Override
+    public void frame(ItemStack item, Frame frame) {
+        if (!isController(item)) {
+            return;
+        }
+        if (frame == Frame.NONE) {
+            if (!VIEW.equals(item.getData(DataComponentTypes.ITEM_MODEL))) {
+                return;
+            }
+            item.resetData(DataComponentTypes.EQUIPPABLE);
+            item.resetData(DataComponentTypes.ITEM_MODEL);
+            item.editMeta(meta -> InventoryArt.apply(meta, artMode.get(), "controller", item.getType()));
+            return;
+        }
+        item.setData(DataComponentTypes.ITEM_MODEL, VIEW);
+        item.setData(DataComponentTypes.EQUIPPABLE, frames.computeIfAbsent(frame, BukkitDroneItems::lens));
     }
 
     @Override

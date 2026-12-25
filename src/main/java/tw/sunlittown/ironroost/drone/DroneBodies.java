@@ -96,6 +96,11 @@ public interface DroneBodies {
             return null;
         }
 
+        /** What players see of it. */
+        default java.util.Collection<Entity> parts() {
+            return java.util.List.of();
+        }
+
         /** The body's entity id (to recognise it in events). */
         UUID entityId();
     }
@@ -122,6 +127,15 @@ public interface DroneBodies {
     /** True if no block a drone would bump into is on the straight line (plants, water and open air are no hindrance). */
     default boolean room(Location from, Location to) {
         return clearPath(from, to);
+    }
+
+    /**
+     * As far as a drone gets from {@code from} by {@code step}: it slides along what is in its way. Doesn't leave what is
+     * loaded or the world's border.
+     */
+    default Location glide(Location from, org.bukkit.util.Vector step) {
+        Location to = from.clone().add(step);
+        return room(from, to) ? to : from.clone();
     }
 
     /** The mark of a drone body, or null if the entity isn't one. */

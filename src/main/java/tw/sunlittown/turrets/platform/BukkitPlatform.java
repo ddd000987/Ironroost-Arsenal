@@ -530,6 +530,7 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
 
     private BukkitDroneBodies droneBodies;
     private BukkitDroneItems droneItems;
+    private BukkitDroneSeats droneSeats;
     private java.util.function.Supplier<ModelMode> artMode = () -> ModelMode.CUSTOM_MODEL_DATA;
 
     public InventoryArtListener inventoryArtListener() {
@@ -544,6 +545,14 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
     @Override
     public tw.sunlittown.ironroost.gun.GunPort guns() {
         return guns;
+    }
+
+    @Override
+    public tw.sunlittown.ironroost.drone.DroneSeats droneSeats() {
+        if (droneSeats == null) {
+            droneSeats = new BukkitDroneSeats(plugin);
+        }
+        return droneSeats;
     }
 
     @Override
@@ -715,6 +724,13 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
     @Override
     public void shoot(String weaponId, TurretType.Effects effects, Location muzzle) {
         playUnitShoot(weaponId, effects, muzzle, -1);
+    }
+
+    @Override
+    public void beam(TurretType.Effects e, String where, Location from, Location to, boolean hit) {
+        if (from.getWorld() != null) {
+            line(e, where, from, to, hit);
+        }
     }
 
     /** What is seen of a shot between its two ends. */

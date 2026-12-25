@@ -86,7 +86,7 @@ or changed.
 | --- | --- | --- | --- |
 | `TurretPlaceEvent` | A turret was placed (registered and saved) | no (protection plugins cancel the block placing) | `player()`, `turret()` |
 | `TurretRemoveEvent` | A turret was removed: picked up, broken, destroyed or removed by an admin | no | `player()` (null when nobody did it), `turret()` |
-| `UnitFireEvent` | A turret or drone fired; its rounds are paid for | no | `unit()`, `targets()` |
+| `UnitFireEvent` | A turret or drone fired; its rounds are paid for | no | `unit()`, `targets()` (empty when somebody who flies a drone by hand fires at nobody in particular) |
 | `UnitHitEvent` | Damage from a turret or drone really reached a target, after every plugin had its say | no | `unit()`, `target()`, `damage()` |
 | `UnitKillEvent` | A turret or drone killed something, decided once at the hit that killed it | no | `unit()`, `victim()` |
 | `DroneBuyEvent` | A player is about to buy (unlock) a drone type | **yes** | `player()`, `type()` |

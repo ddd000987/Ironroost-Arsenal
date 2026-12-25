@@ -503,6 +503,11 @@ menu:
       full:
         name: "<white>沒有受損"
         lore: []
+    pilot:
+      name: "<yellow>手動駕駛"
+      lore:
+        - "<white>從無人機的視角自己操控。"
+        - "<white>你的身體會留在原地。"
     take-out:
       name: "<yellow>取出成物品"
       lore:
@@ -843,7 +848,8 @@ menu:
       name: "<light_purple>無人機控制器"
       lore:
         - "<white>指揮出動中的無人機"
-        - "<yellow>右鍵</yellow> <white>打開無人機面板"
+        - "<yellow>右鍵</yellow> <white>手動駕駛"
+        - "<yellow>蹲下＋右鍵</yellow> <white>打開無人機的選單"
         - "<yellow>左鍵生物或玩家</yellow> <white>鎖定目標"
         - "<yellow>左鍵方塊</yellow> <white>飛到那裡停留"
         - "<yellow>左鍵空中</yellow> <white>叫回身邊"
@@ -2144,7 +2150,7 @@ drone:
       dead: "目標已經不在了"
       far: "離你太遠了"
       outrun: "追不上目標"
-      not-friend: "只能選玩家或有主人的寵物"
+      not-friend: "只能選生物或玩家"
       game-mode: "對方不是生存模式"
       no-permission: "你不能用無人機攻擊玩家"
       valid: "這種目標不能攻擊"
@@ -2161,6 +2167,30 @@ drone:
       regions: "目標在保護區裡"
       world: "這個世界不能攻擊"
       other: "目標不能選"
+  pilot:
+    view: "<white>血量 <green><health>/<max></green>  彈藥 <yellow><ammo>/<capacity></yellow>  距離 <yellow><distance>/<most></yellow><weapon><lock>"
+    view-far: "<white>血量 <green><health>/<max></green>  彈藥 <yellow><ammo>/<capacity></yellow>  <red>距離 <distance>/<most></red><weapon><lock>"
+    range: "  <white>射程 <yellow><range></yellow> 格"
+    aim: "  <white>瞄準 <green><aim></green>／射程 <yellow><range></yellow> 格"
+    aim-far: "  <red>瞄準 <aim>／射程 <range> 格"
+    shield-ready: "  <green>護盾就緒</green> <white>範圍內 <yellow><count></yellow> 個"
+    shield-rests: "  <white>護盾冷卻 <yellow><seconds></yellow> 秒"
+    lock: "  <white>已鎖定 <red><target></red>"
+    started: "<green>開始手動駕駛，<white>按住 <yellow><key:key.use></yellow> 使用武器，按 <yellow><key:key.swapOffhand></yellow> 返回。"
+    started-missile: "<green>開始手動駕駛，<white><yellow><key:key.attack></yellow> 鎖定目標，按住 <yellow><key:key.use></yellow> 發射，<yellow><key:key.swapOffhand></yellow> 返回。"
+    ended: "<white>你回到了身體。"
+    hurt-back: "<red>你的身體受傷了，<white>已回到身體。"
+    far: "<red>無人機飛太遠了，<white>已回到身體。"
+    no-power: "<red>無人機斷電了，<white>已回到身體。"
+    drone-gone: "<red>無人機不在了，<white>已回到身體。"
+    no-controller: "<red>主手要拿著無人機控制器才能手動駕駛。"
+    off: "<red>這台伺服器關閉了手動駕駛。"
+    too-far: "<red>無人機離你太遠了。"
+    stand: "<red>要站在地上才能手動駕駛。"
+    hurt: "<red>你剛受過傷，<white><yellow><seconds></yellow> 秒後再試。"
+    no-permission: "<red>你沒有手動駕駛的權限。"
+    not-this: "<red>這種無人機不能手動駕駛。"
+    cant: "<red>那裡不能手動駕駛。"
   loose:
     broke-down: "<red>你的<type><red>損壞了，<white>掉在 <yellow><world> <x> <y> <z></yellow>。"
     name-broken: "<red><type><red>（損壞）"
@@ -2204,7 +2234,8 @@ drone:
   controller-item:
     name: "<light_purple>無人機控制器"
     lore:
-      - "<yellow>右鍵</yellow> <white>打開無人機面板"
+      - "<yellow>右鍵</yellow> <white>手動駕駛"
+      - "<yellow>蹲下＋右鍵</yellow> <white>打開無人機的選單"
       - "<yellow>左鍵生物或玩家</yellow> <white>鎖定目標"
       - "<yellow>左鍵方塊</yellow> <white>飛到那裡停留"
       - "<yellow>左鍵空中</yellow> <white>叫回身邊"

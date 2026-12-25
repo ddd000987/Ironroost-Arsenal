@@ -198,6 +198,13 @@ public final class GunsCore {
     private DroneHits droneHits = (body, shooter, damage) -> false;
 
     /** Who counts gun hits on drone bodies. */
+    /** Players who fly a drone by hand: they sit unseen where it is. */
+    private java.util.function.Predicate<org.bukkit.entity.Entity> atTheirDrone = e -> false;
+
+    public void pilots(java.util.function.Predicate<org.bukkit.entity.Entity> atTheirDrone) {
+        this.atTheirDrone = atTheirDrone;
+    }
+
     public void droneHits(DroneHits hits) {
         this.droneHits = hits == null ? (body, shooter, damage) -> false : hits;
     }
@@ -435,7 +442,7 @@ public final class GunsCore {
         port().alsoHit(e -> droneTag(e) != null); // bullets and blasts reach drone bodies
         port().passThrough((e, shooter) -> { // but a shooter's bullets fly through their own drone
             tw.sunlittown.ironroost.drone.DroneBodies.Tag t = shooter == null ? null : droneTag(e);
-            return t != null && shooter.equals(t.owner());
+            return t != null && shooter.equals(t.owner()) || atTheirDrone.test(e); // nor do they hit its pilot instead of it
         });
         menus.register();
         for (Player p : platform.onlinePlayers()) {

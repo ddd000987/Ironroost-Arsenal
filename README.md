@@ -470,7 +470,7 @@ so `EVERY_SHOT` costs weak ones the most; `view-distance` and `max-at-once` keep
 Whether drones can be summoned here (`enabled`; players keep their drones on other servers either way), which worlds
 they may be out in, whether a drone that was out comes back when its owner joins (`resume-on-join`), how far
 you may go before a resting drone follows (`follow`), how often hits on a
-drone count (`hit-cooldown-ticks`), the drone controller item (material, reach, how far a drone may be away, sounds, price).
+drone count (`hit-cooldown-ticks`), the drone controller item (material, reach, how far a drone may be away, sounds, price), flying by hand (`pilot`).
 A `stationary` drone can't be sent away; nothing is charged then. Also: how many drones may be out at once (`max-out`), groups given by
 permission (`permission-groups`), the swap-hands key (`hotkey`), health and ammo warnings (`warnings`), the kill
 message, whether drones set to attack players spare those who attacked nobody (`peacekeeping-default`), mobs left alone until
@@ -588,8 +588,8 @@ upgrades. A player is in the group an admin set with
 `ironroost.arsenal.drone.group.<group>` permission they have; a type without that group uses its `default` group.
 
 **Menus.** Your drones are on [the main menu](#menus-and-the-shop) (`/ars`). On their page a left
-click brings a drone out or puts it away, and a right click opens its page (ammo bay, upgrade, repair, targets,
-attack mode). Right-clicking your own drone opens its page too (with a gun or
+click brings a drone out or puts it away and closes the menu, and a right click opens its page (ammo bay, upgrade, repair, targets,
+attack mode). Right-clicking your own drone opens its page too, and sneaking and right-clicking puts it away (with a gun or
 a drone controller in hand they do what they always do). `/drone` (or `/ars drone`) goes
 straight to the page of the drone you are using: the one out, else the one you used last, else your first one, else
 the drones tab of the shop. `/drone <subcommand>` is the same as `/ars drone <subcommand>`.
@@ -632,9 +632,10 @@ The "attack players" switch has three positions: off, only players who attacked 
 
 **Drone controller** (in the drone shop, or `/ars drone controller [player]` for admins). In your main hand it reaches 48
 blocks:
-- Right-click opens the page of the drone you have out, or the list of your drones when none is out.
+- Right-click to fly the drone you have out by hand, or open the list of your drones when none is out.
+- Sneak and right-click to open the drone's page. A right click does so too if you can't fly this one by hand.
 - Left-click a mob or player to lock on: the drone flies to half its range from them and attacks nobody else. A healing
-  drone heals that player or pet, and a shield drone stays beside them, gives them a shield, and another whenever they
+  drone heals that one, whatever creature it is, and a shield drone stays beside them, gives them a shield, and another whenever they
   are hit again. The switches for target groups and for whom the drone protects don't matter then; friends, protected
   land and PvP rules still do.
 - Left-click a block: the drone lets go of its target, flies there and stays, as high over the ground as it flies beside you.
@@ -648,6 +649,29 @@ is put beside you.
 The target has a ring only you can see. The drone comes back by itself when the target is gone, or when it or its target
 is more than 64 blocks from you. It flies around and over small obstacles but doesn't find its way through buildings; if
 it can't get there it stays as near as it can. The settings are under `drones.controller` in `config.yml`.
+
+**Flying it by hand.** With a controller in your main hand, press **Fly by hand** on the page of the drone you have out, or
+right-click. You look out from the drone and steer it yourself; a figure with your skin and gear stands where you were.
+- Move with your movement keys, jump to rise, sneak to sink. Let go, then hold right-click to fire where you look: no target is needed, and
+  every shot uses ammo. Left-click locks the missile drone
+  onto whom you look at; without a lock its missiles fly straight. Swap hands (`F`) brings you back, and the drone flies home.
+- The line above your hotbar shows how far away what you look at is, and how far your weapon reaches; it turns red when that is
+  too far. Bullets end there with a small spark, missiles and mortar shells explode there.
+- The healing drone fires its beam wherever you look, for as long as you hold right-click. It heals whomever it meets, monsters
+  too, and gives everyone hurt around them half as much, but not monsters or those you are fighting. Point it at the
+  figure of yourself to heal yourself.
+- The shield drone gives a shield to every player and animal within reach of it (4 blocks when new), but not to monsters or those
+  you are fighting. Fly in among them first. With nobody there, nothing happens and nothing is used.
+- Its speed, damage, fire rate, range and ammo are the same as ever. Friends, protected land and PvP rules still count, the target
+  switches don't. By hand it also hurts other players' turrets and drones.
+- You are back in your body at once when it is hurt, when the drone breaks, loses its power or gets more than 64 blocks away, or
+  when you are teleported. What hits you at the drone hits the drone.
+- You need to stand on the ground, and it takes 5 seconds after you were hurt before you can start.
+- With the resource pack you look through the frame of the drone's lens. It turns red when the drone is almost too far away or
+  has a quarter of its health or less left.
+
+The settings are under `drones.pilot` in `config.yml`; `pilot:` in a file in `drones/` switches it off for one type, and sets
+the damage and spread of its shots by hand. The permission is `ironroost.arsenal.drone.pilot`.
 
 **What can hurt it.**
 - Other players can hit a drone where PvP is allowed (by hand, with arrows and other projectiles, and with guns), and so can
@@ -1076,6 +1100,7 @@ its plugin.yml even if that plugin starts after Ironroost-Arsenal) stays that pl
 | `ironroost.arsenal.turret.bypass.towny` | Ignore Towny placement rules | OP |
 | `ironroost.arsenal.turret.bypass.area` | Build next to other players' turrets | OP |
 | `ironroost.arsenal.drone.use` | Summon, park and put away your drones, load ammo, keep a drone friends list | everyone |
+| `ironroost.arsenal.drone.pilot` | Fly your drone by hand | everyone |
 | `ironroost.arsenal.drone.type.all` | Use every drone type you unlocked | everyone |
 | `ironroost.arsenal.drone.type.<type>` | Use one drone type (set it to false to forbid one type) | follows `type.all` |
 | `ironroost.arsenal.drone.target.players` | Let your drones shoot players where PvP is allowed | everyone |

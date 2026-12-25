@@ -44,8 +44,20 @@ public final class DroneControl {
 
     // ------------------------------------------------------------------ clicks
 
-    /** A right click. */
-    public void open(Player p) {
+    /**
+     * A right click: the player flies the drone they have out. Sneaking, or if nobody may fly this one by hand, it opens
+     * the drone's page, and without a drone out the list of theirs.
+     */
+    public void use(Player p) {
+        ActiveDrone a = core.activeOf(p);
+        if (a != null && !p.isSneaking() && core.pilots().offered(p, a)) {
+            fly(p);
+        } else {
+            open(p);
+        }
+    }
+
+    private void open(Player p) {
         if (!p.hasPermission(DronesCore.PERM_USE)) {
             tell(p, DronesCore.Answer.no("no-permission", "type", ""));
             return;
@@ -56,6 +68,11 @@ public final class DroneControl {
         } else {
             core.menus().openMain(p);
         }
+    }
+
+    /** The player takes the controls of their drone, or is told why they can't. */
+    public void fly(Player p) {
+        tell(p, core.pilots().start(p));
     }
 
     /** Locks the player's drone onto somebody: it flies there and works for (or against) that one alone. */
@@ -151,13 +168,25 @@ public final class DroneControl {
 
     /** Tells the player above their hotbar, with the sound for it. */
     void tell(Player p, DronesCore.Answer a) {
+        if ("none".equals(a.key())) {
+            return;
+        }
         p.sendActionBar(core.lang().get("drone." + a.key(), a.placeholders()));
-        DroneSettings.Sound sound = settings().sound(switch (a.key()) {
+        if (a.ok() && a.key().startsWith("pilot.")) {
+            core.pilots().sound(p, a.key().startsWith("pilot.started") ? "start" : "stop");
+            return;
+        }
+        sound(p, switch (a.key()) {
             case "controller.locked", "controller.healing", "controller.shielding" -> "lock";
             case "controller.sent" -> "send";
             case "controller.recalled", "controller.came-back", "controller.lost" -> "recall";
-            default -> "refused";
+            default -> a.ok() ? "recall" : "refused";
         });
+    }
+
+    /** Plays the user one of the controller's sounds. */
+    void sound(Player p, String event) {
+        DroneSettings.Sound sound = settings().sound(event);
         if (sound != null) {
             p.playSound(p.getLocation(), sound.name(), sound.volume(), sound.pitch());
         }

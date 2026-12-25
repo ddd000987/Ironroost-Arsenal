@@ -34,6 +34,8 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
+import tw.sunlittown.ironroost.gun.GunFiring;
+
 /**
  * Server events for drones: the controller's clicks, hits on drone bodies (players only; the body itself never takes
  * vanilla damage), and the owner teleporting, changing world or dying. Each handler only reads the event and hands it
@@ -53,6 +55,8 @@ public final class DroneListener implements Listener {
     private final java.util.function.Predicate<Player> holdsGun;
     /** When each player last did something the game may follow with a swing, which is no click of its own. */
     private final java.util.Map<java.util.UUID, Long> acted = new java.util.HashMap<>();
+    /** When the use key was last heard of from each player with a controller: the game sends it again while it is held. */
+    private final java.util.Map<java.util.UUID, Long> used = new java.util.HashMap<>();
 
     public DroneListener(DronesCore drones, Plugin plugin) {
         this(drones, plugin, p -> false);
@@ -91,7 +95,7 @@ public final class DroneListener implements Listener {
             return;
         }
         switch (e.getAction()) {
-            case RIGHT_CLICK_AIR, RIGHT_CLICK_BLOCK -> open(p);
+            case RIGHT_CLICK_AIR, RIGHT_CLICK_BLOCK -> use(p);
             case LEFT_CLICK_BLOCK -> {
                 act(p);
                 command(p, e.getClickedBlock(), e.getBlockFace());
@@ -114,12 +118,20 @@ public final class DroneListener implements Listener {
         return at != null && drones.clock().now() - at <= SWING_TICKS;
     }
 
-    /** A right click with the controller; one click can reach the server as more than one event. */
-    private void open(Player p) {
-        boolean again = justActed(p);
+    /**
+     * A right click with the controller. One click can reach the server as more than one event, and a key that is held
+     * counts once: whoever comes back from their drone still firing must let go before the controller does anything.
+     */
+    private void use(Player p) {
+        long now = drones.clock().now();
+        Long before = used.put(p.getUniqueId(), now);
+        if (drones.pilots().flies(p)) {
+            drones.pilots().use(p);
+            return;
+        }
         act(p);
-        if (!again) {
-            drones.control().open(p);
+        if (before == null || now - before > GunFiring.holdTicks(p)) {
+            drones.control().use(p);
         }
     }
 
@@ -128,6 +140,10 @@ public final class DroneListener implements Listener {
      * {@code block}: the block the game says was clicked, for one that is no obstacle (grass, a vine …).
      */
     private void command(Player p, Block block, BlockFace side) {
+        if (drones.pilots().flies(p)) {
+            drones.pilots().attack(p);
+            return;
+        }
         double reach = drones.settings().controller().reach();
         Location eye = p.getEyeLocation();
         Vector way = eye.getDirection();
@@ -175,6 +191,10 @@ public final class DroneListener implements Listener {
         }
         e.setCancelled(true);
         act(p);
+        if (drones.pilots().flies(p)) {
+            drones.pilots().attack(p);
+            return;
+        }
         LivingEntity target = living(e.getAttacked());
         if (target != null) {
             lock(p, target);
@@ -194,6 +214,7 @@ public final class DroneListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent e) {
         acted.remove(e.getPlayer().getUniqueId());
+        used.remove(e.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -205,7 +226,7 @@ public final class DroneListener implements Listener {
         if (controls(e.getPlayer(), e.getHand())) {
             e.setCancelled(true);
             if (e.getHand() != EquipmentSlot.OFF_HAND) {
-                open(e.getPlayer());
+                use(e.getPlayer());
             }
         }
     }
@@ -213,7 +234,8 @@ public final class DroneListener implements Listener {
     /**
      * A right click on a drone body. The server sends this event first for every click on an entity, and the other one
      * ({@link #onClickEntity}) only if nobody cancels it, so a body is dealt with here: the controller works as anywhere
-     * else, a gun shoots, and with anything else in hand the owner opens their drone's menu.
+     * else (but starts a drone that waits for that), a gun shoots, and with anything else in hand the owner opens their
+     * drone's menu, or puts it away if they sneak.
      */
     @EventHandler(priority = EventPriority.HIGH)
     public void onClickAtEntity(PlayerInteractAtEntityEvent e) {
@@ -225,8 +247,8 @@ public final class DroneListener implements Listener {
         Player p = e.getPlayer();
         boolean offHand = e.getHand() == EquipmentSlot.OFF_HAND;
         if (controls(p, e.getHand())) {
-            if (!offHand) {
-                open(p);
+            if (!offHand && (drones.pilots().flies(p) || !drones.wakes(tag, p))) {
+                use(p);
             }
         } else if (!offHand && !holdsGun.test(p)) {
             drones.bodyClicked(tag, p);
@@ -337,6 +359,9 @@ public final class DroneListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onTeleport(PlayerTeleportEvent e) {
         Player p = e.getPlayer();
+        if (drones.platform().droneSeats().moving(p.getUniqueId())) {
+            return; // into their drone, or back out of it
+        }
         // after the teleport has really happened (a cancelled teleport leaves the drone where it is)
         plugin.getServer().getScheduler().runTask(plugin, () -> {
             if (p.isOnline()) {

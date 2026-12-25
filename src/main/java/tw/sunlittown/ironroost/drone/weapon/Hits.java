@@ -102,6 +102,9 @@ final class Hits {
                 }
             }
         }
+        if (hurts) {
+            shot.blastTurrets(at, radius, () -> shot.values().rollDamage(shot.random()));
+        }
         ConfigurationSection s = shot.section(behavior);
         boolean breakBlocks = s.getBoolean("break-blocks", false);
         boolean fire = s.getBoolean("set-fire", false);

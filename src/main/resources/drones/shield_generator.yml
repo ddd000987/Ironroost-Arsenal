@@ -36,6 +36,11 @@ flight:
 # true = it stays where it was called to (it still works from there)
 stationary: false
 
+# When its owner flies it by hand (config.yml drones.pilot)
+pilot:
+  # false = nobody flies this type by hand
+  enabled: true
+
 # Health it gets back while it is out and has nothing to do; faster in its bay (config.yml drones.stored-regen)
 regen:
   amount: 1

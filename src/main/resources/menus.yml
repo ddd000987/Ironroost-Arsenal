@@ -50,6 +50,7 @@ icons:
   repairs: ANVIL
   repair_bench: ANVIL
   take_out: CHEST
+  pilot: SPYGLASS
   park: LEAD
   move: ENDER_PEARL
   remove: BARRIER
@@ -502,7 +503,7 @@ trust-all-add:
 
 # ---------------------------------------------------------------- Drones (a drone's icon is its own head, appearance: in drones/)
 
-# /ars drone menu: the player's drones (left click: bring out or put away; right click: the drone's page)
+# /ars drone menu: the player's drones (left click: bring out or put away, and close; right click: the drone's page)
 drones:
   rows: 6
   background: list
@@ -562,6 +563,10 @@ drone:
       slot: 16
       icon: park
       switch: true
+    # Only for a player with a drone controller in hand while the drone is out: flies it by hand
+    pilot:
+      slot: 15
+      icon: pilot
     # Only while the drone is in its bay: takes it out as an item
     take-out:
       slot: 53

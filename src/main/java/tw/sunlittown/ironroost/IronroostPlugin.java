@@ -49,6 +49,7 @@ public final class IronroostPlugin extends JavaPlugin {
         pm.registerEvents(new CombatListener(core.turrets()), this);
         pm.registerEvents(new tw.sunlittown.ironroost.drone.DroneListener(core.drones(), this,
                 p -> core.guns().hands().typeInHand(p) != null), this);
+        pm.registerEvents(new tw.sunlittown.ironroost.drone.PilotListener(core.drones()), this);
         pm.registerEvents(core.drones().guard(), this);
         pm.registerEvents(core.drones().grudges(), this);
         pm.registerEvents(new tw.sunlittown.ironroost.drone.LooseDroneListener(core.drones().loose()), this);

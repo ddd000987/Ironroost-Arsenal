@@ -57,6 +57,8 @@ public final class DronesCore {
     public static final String PERM_TYPE = "ironroost.arsenal.drone.type.";
     public static final String PERM_TYPE_ALL = "ironroost.arsenal.drone.type.all";
     public static final String PERM_INFINITE = "ironroost.arsenal.drone.ammo.infinite.";
+    /** Fly one's drone by hand. */
+    public static final String PERM_PILOT = "ironroost.arsenal.drone.pilot";
     public static final String PERM_TARGET_PLAYERS = "ironroost.arsenal.drone.target.players";
     public static final String PERM_GROUP = "ironroost.arsenal.drone.group.";
     public static final String PERM_BYPASS_LIMIT = "ironroost.arsenal.drone.bypass.limit";
@@ -86,6 +88,7 @@ public final class DronesCore {
     /** What the shield drones do, and who has a shield. */
     private final ShieldDuty shields = new ShieldDuty(this);
     private final DroneOutages outages = new DroneOutages(this);
+    private final DronePilots pilots;
     private volatile DroneSettings settings = DroneSettings.DEFAULTS;
     private volatile Map<String, DroneType> types = Map.of();
     private volatile Map<String, DronePrices> prices = Map.of();
@@ -115,6 +118,7 @@ public final class DronesCore {
         this.clock = clock;
         this.random = random;
         this.ticker = new DroneTicker(this);
+        this.pilots = new DronePilots(this, turrets.filters());
         turrets.loadListeners.add(this::configLoaded);
         turrets.rules().droneKeepers = orders::keeper;
     }
@@ -132,6 +136,8 @@ public final class DronesCore {
     public ShieldDuty shields() { return shields; }
     /** Drones that have no power. */
     public DroneOutages outages() { return outages; }
+    /** Players who fly their drone by hand. */
+    public DronePilots pilots() { return pilots; }
     public MobGrudges grudges() { return grudges; }
     /** The drones that are items or lie on the ground. */
     public LooseDrones loose() { return loose; }
@@ -348,6 +354,7 @@ public final class DronesCore {
         stopUpkeep.run();
         stopAutosave.run();
         stopTick = stopUpkeep = stopAutosave = () -> { };
+        pilots.stopAll(); // before their drones go
         for (PlayerDrones s : new ArrayList<>(sessions.all())) {
             if (s.ready()) {
                 boolean out = s.active() != null;
@@ -1069,7 +1076,7 @@ public final class DronesCore {
                 d.typeId(), d.level(), d.health(max), max, d.ammo().total(), capacity(s, d), out, server);
     }
 
-    /** A player right-clicks a drone body: if it is their own, its menu opens. Returns true if it did. */
+    /** A player right-clicks a drone body: their own opens its menu, or is put away if they sneak. True if it was theirs. */
     public boolean bodyClicked(DroneBodies.Tag tag, Player p) {
         PlayerDrones s = activeByUnit.get(tag.unitId());
         ActiveDrone a = s == null ? null : s.active();
@@ -1083,8 +1090,19 @@ public final class DronesCore {
         if (outages.clicked(s, a, p)) {
             return true;
         }
-        menus.openDrone(p, a.drone().typeId());
+        if (p.isSneaking()) {
+            tell(p, deactivate(p));
+        } else {
+            menus.openDrone(p, a.drone().typeId());
+        }
         return true;
+    }
+
+    /** A click with a controller on the player's own drone starts one that has no power, as any click does. True if it had none. */
+    boolean wakes(DroneBodies.Tag tag, Player p) {
+        PlayerDrones s = activeByUnit.get(tag.unitId());
+        ActiveDrone a = s == null ? null : s.active();
+        return a != null && a.generation() == tag.generation() && s.player().equals(p.getUniqueId()) && outages.clicked(s, a, p);
     }
 
     /** Removes drone bodies left in loaded worlds that belong to no drone out now. Returns how many. */

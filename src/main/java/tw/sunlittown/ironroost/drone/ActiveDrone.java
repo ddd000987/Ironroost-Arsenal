@@ -13,9 +13,10 @@ public final class ActiveDrone {
 
     /**
      * {@code PURSUE}: locked onto {@link #chosen()}, near whom it stays and for whom alone it works. {@code RETURN}: on
-     * its way back to its owner, whom it follows again once it is there.
+     * its way back to its owner, whom it follows again once it is there. {@code MANUAL}: its owner flies it by hand
+     * ({@link DronePilots}).
      */
-    public enum Mode { FOLLOW, PARK, PURSUE, RETURN }
+    public enum Mode { FOLLOW, PARK, PURSUE, RETURN, MANUAL }
 
     /** It got nearer when the distance shrank by this much; a jump this big in one tick is a teleport (blocks). */
     private static final double NEARER = 0.5, JUMP = 4;
@@ -60,6 +61,8 @@ public final class ActiveDrone {
     /** A new order; whom or where to, if any, is forgotten. */
     void setMode(Mode m) { this.mode = m; chosen = null; post = null; course = new Flight.Course(); caughtUp(); }
     void pursue(LivingEntity target) { setMode(Mode.PURSUE); chosen = target; }
+    /** Its pilot, who flies it by hand, locks its missiles onto somebody, or onto nobody (null). */
+    void choose(LivingEntity target) { chosen = target; }
     /** Parks it at a place it flies to first, or where it is (null). */
     void park(Location at) { setMode(Mode.PARK); post = at; }
     /** The target its owner locked it onto, or null while it isn't. */

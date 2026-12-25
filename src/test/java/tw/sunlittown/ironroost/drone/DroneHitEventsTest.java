@@ -149,4 +149,79 @@ class DroneHitEventsTest {
         assertEquals(victim, a.chosen());
         w.core.stop();
     }
+
+    private static void use(DroneListener listener, Mocks.TestPlayer p) {
+        listener.onClick(new org.bukkit.event.player.PlayerInteractEvent(p.player, org.bukkit.event.block.Action.RIGHT_CLICK_AIR, null,
+                null, org.bukkit.block.BlockFace.SELF, org.bukkit.inventory.EquipmentSlot.HAND));
+    }
+
+    @Test
+    void sneakingAndRightClickingOnesOwnDronePutsItAway() {
+        DroneWorld w = new DroneWorld(dir);
+        Mocks.TestPlayer owner = w.join("Owner");
+        Mocks.TestPlayer other = w.join("Other");
+        w.unlock(owner);
+        ActiveDrone a = w.summon(owner);
+        ArmorStand body = standOf((FakePlatform.FakeBody) a.body());
+        DroneListener listener = new DroneListener(w.drones(), null);
+        var main = org.bukkit.inventory.EquipmentSlot.HAND;
+        when(owner.player.isSneaking()).thenReturn(true);
+        when(other.player.isSneaking()).thenReturn(true);
+        listener.onClickAtEntity(rightClick(other, body, main));
+        assertEquals(a, w.drones().activeOf(owner.player));
+        w.drones().outages().shutDown(((FakePlatform.FakeBody) a.body()).tag, null, 20);
+        listener.onClickAtEntity(rightClick(owner, body, main));
+        assertEquals(a, w.drones().activeOf(owner.player), "not without power");
+        w.ticks(30);
+        listener.onClickAtEntity(rightClick(owner, body, main));
+        assertNull(w.drones().activeOf(owner.player));
+        assertNull(w.platform.openMenus.get(owner.player));
+        w.core.stop();
+    }
+
+    @Test
+    void theControllerFliesTheDroneAndOpensItsPageWhileSneaking() {
+        DroneWorld w = new DroneWorld(dir);
+        Mocks.TestPlayer p = w.join("Pilot");
+        when(p.player.isOnGround()).thenReturn(true);
+        w.unlock(p);
+        w.platform.giveController(p.player, false);
+        DroneListener listener = new DroneListener(w.drones(), null);
+        use(listener, p);
+        assertEquals("drones", w.platform.openMenus.remove(p.player).page(), "none is out");
+        w.summon(p);
+        w.ticks(20);
+        when(p.player.isSneaking()).thenReturn(true);
+        use(listener, p);
+        assertEquals("drone", w.platform.openMenus.remove(p.player).page());
+        assertFalse(w.drones().pilots().flies(p.player));
+        when(p.player.isSneaking()).thenReturn(false);
+        w.ticks(20);
+        use(listener, p);
+        assertTrue(w.drones().pilots().flies(p.player));
+        assertNull(w.platform.openMenus.get(p.player));
+
+        // back in their body with the key still down: nothing until it is let go
+        for (int i = 0; i < 10; i++) {
+            w.ticks(4);
+            use(listener, p);
+        }
+        w.drones().pilots().stop(p.player, null);
+        for (int i = 0; i < 10; i++) {
+            w.ticks(4);
+            use(listener, p);
+            assertFalse(w.drones().pilots().flies(p.player));
+        }
+        w.ticks(20);
+        use(listener, p);
+        assertTrue(w.drones().pilots().flies(p.player));
+        w.drones().pilots().stop(p.player, null);
+
+        // where nobody flies by hand the same click opens the page
+        w.edit("config.yml", "  pilot:\n    enabled: true", "  pilot:\n    enabled: false");
+        w.ticks(20);
+        use(listener, p);
+        assertEquals("drone", w.platform.openMenus.get(p.player).page());
+        w.core.stop();
+    }
 }

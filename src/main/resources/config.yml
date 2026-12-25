@@ -137,7 +137,8 @@ drones:
   # Drones get their health back this many times faster in their bay than out (0 = not at all in the bay)
   stored-regen: 2
   # The drone controller (an item marked by the plugin; the drone shop sells it, /ars drone controller [player] gives one):
-  #   right click: open the page of the drone that is out, or the list of your drones
+  #   right click: fly the drone that is out by hand (see pilot below); with none out: open the list of your drones
+  #   sneak + right click: open the page of the drone that is out
   #   left click on a mob or player: the drone flies to half its range from them and works on them alone (it attacks,
   #   heals or shields them, whatever it is for)
   #   left click on a block: the drone flies there and stays    left click into the air: it comes back
@@ -175,6 +176,19 @@ drones:
       enabled: true
       cost:
         money: 50
+  # Flying a drone by hand: with a controller in hand, from the drone's page or with a right click. The player
+  # looks out from the drone while a figure of them stands where they were. Whoever hurts it hurts them, and brings them back
+  pilot:
+    enabled: true
+    # Players with the resource pack look through the frame of the drone's lens; it turns red when the drone is almost too
+    # far away or has little health left
+    lens-frame: true
+    # How far the drone can go from its pilot's body (blocks, 8 to 128); beyond that they are back in their body
+    max-distance: 64
+    # They are warned this many blocks before that
+    warn-distance: 10
+    # A player who was hurt can't take the controls for this long (seconds, 0 = at once)
+    hurt-seconds: 5
   # How many drones may be out at once on this server, everyone together (0 = no limit). Each player has one out at a time
   max-out: 0
   # Groups for ranks, checked in this order: a player with ironroost.arsenal.drone.group.<name> uses the first group listed here

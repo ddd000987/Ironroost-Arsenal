@@ -133,6 +133,9 @@ permissions:
   ironroost.arsenal.drone.use:
     description: Summon, park and put away your own drones, load their ammo, and keep your friends list
     default: true
+  ironroost.arsenal.drone.pilot:
+    description: Fly your drone by hand
+    default: true
   ironroost.arsenal.drone.type.all:
     description: Use every drone type you unlocked (ironroost.arsenal.drone.type.<type> sets one type on its own)
     default: true
@@ -252,6 +255,7 @@ permissions:
       ironroost.arsenal.turret.bypass.towny: true
       ironroost.arsenal.turret.bypass.area: true
       ironroost.arsenal.drone.use: true
+      ironroost.arsenal.drone.pilot: true
       ironroost.arsenal.drone.type.all: true
       ironroost.arsenal.drone.target.players: true
       ironroost.arsenal.drone.shop.all: true

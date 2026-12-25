@@ -504,6 +504,11 @@ menu:
       full:
         name: "<white>Not damaged"
         lore: []
+    pilot:
+      name: "<yellow>Fly by hand"
+      lore:
+        - "<white>Look out from your drone and steer it"
+        - "<white>yourself. Your body stays here."
     take-out:
       name: "<yellow>Take out as an item"
       lore:
@@ -844,7 +849,8 @@ menu:
       name: "<light_purple>Drone Controller"
       lore:
         - "<white>Commands the drone you have out"
-        - "<yellow>Right click</yellow> <white>to open your drone's page"
+        - "<yellow>Right click</yellow> <white>to fly it by hand"
+        - "<yellow>Sneak + right click</yellow> <white>to open its page"
         - "<yellow>Left click a mob or player</yellow> <white>to lock on"
         - "<yellow>Left click a block</yellow> <white>to send it there"
         - "<yellow>Left click the air</yellow> <white>to call it back"
@@ -2148,7 +2154,7 @@ drone:
       dead: "the target is gone"
       far: "too far from you"
       outrun: "it is too fast for your drone"
-      not-friend: "only players and pets with an owner"
+      not-friend: "only creatures and players"
       game-mode: "they aren't in survival mode"
       no-permission: "you may not attack players with drones"
       valid: "it can't be attacked"
@@ -2165,6 +2171,30 @@ drone:
       regions: "they are in a protected region"
       world: "no attacks in this world"
       other: "not a possible target"
+  pilot:
+    view: "<white>Health <green><health>/<max></green>  Ammo <yellow><ammo>/<capacity></yellow>  Distance <yellow><distance>/<most></yellow><weapon><lock>"
+    view-far: "<white>Health <green><health>/<max></green>  Ammo <yellow><ammo>/<capacity></yellow>  <red>Distance <distance>/<most></red><weapon><lock>"
+    range: "  <white>Range <yellow><range></yellow>"
+    aim: "  <white>Aim <green><aim></green> / range <yellow><range></yellow>"
+    aim-far: "  <red>Aim <aim> / range <range>"
+    shield-ready: "  <green>Shield ready</green> <white>for <yellow><count></yellow>"
+    shield-rests: "  <white>Shield rests <yellow><seconds></yellow> s"
+    lock: "  <white>Locked <red><target></red>"
+    started: "<green>You fly your drone. <white>Hold <yellow><key:key.use></yellow> to use its weapon, press <yellow><key:key.swapOffhand></yellow> to go back."
+    started-missile: "<green>You fly your drone. <white><yellow><key:key.attack></yellow> locks onto a target, hold <yellow><key:key.use></yellow> to fire, <yellow><key:key.swapOffhand></yellow> goes back."
+    ended: "<white>You are back in your body."
+    hurt-back: "<red>Your body was hurt. <white>You are back in it."
+    far: "<red>The drone went too far. <white>You are back in your body."
+    no-power: "<red>Your drone has no power. <white>You are back in your body."
+    drone-gone: "<red>Your drone is gone. <white>You are back in your body."
+    no-controller: "<red>Hold a drone controller in your main hand to fly by hand."
+    off: "<red>Flying by hand is off on this server."
+    too-far: "<red>Your drone is too far away."
+    stand: "<red>Stand on the ground to fly your drone by hand."
+    hurt: "<red>You were just hurt. <white>Try again in <yellow><seconds></yellow> seconds."
+    no-permission: "<red>You may not fly drones by hand."
+    not-this: "<red>This kind of drone can't be flown by hand."
+    cant: "<red>You can't fly your drone by hand there."
   loose:
     broke-down: "<red>Your <type><red> broke down. <white>It lies at <yellow><world> <x> <y> <z></yellow>."
     name-broken: "<red><type> <red>(broken)"
@@ -2208,7 +2238,8 @@ drone:
   controller-item:
     name: "<light_purple>Drone Controller"
     lore:
-      - "<yellow>Right click</yellow> <white>to open your drone's page"
+      - "<yellow>Right click</yellow> <white>to fly your drone by hand"
+      - "<yellow>Sneak + right click</yellow> <white>to open its page"
       - "<yellow>Left click a mob or player</yellow> <white>to lock on"
       - "<yellow>Left click a block</yellow> <white>to send it there"
       - "<yellow>Left click the air</yellow> <white>to call it back"

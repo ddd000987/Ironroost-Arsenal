@@ -39,8 +39,13 @@ abstract class BlastProjectile implements DroneShot.Projectile {
     /** What players see flying; null until its first tick. */
     private Visuals.Shown shown;
     private int age;
+    /** Who set it off, or null. */
+    private LivingEntity met;
 
-    /** {@code look}: what it looks like unless the weapon's {@code shell} section says otherwise, {@code scale} its size. */
+    /**
+     * {@code target}: null for one fired by hand at nobody. {@code look}: what it looks like unless the weapon's {@code shell} section says otherwise,
+     * {@code scale} its size.
+     */
     protected BlastProjectile(DroneShot shot, String behavior, LivingEntity target, boolean hurts, ProjectileLook look, double scale) {
         this.shot = shot;
         this.behavior = behavior;
@@ -111,7 +116,7 @@ abstract class BlastProjectile implements DroneShot.Projectile {
 
     @Override
     public Location goal() {
-        return target.getLocation();
+        return target == null ? null : target.getLocation();
     }
 
     @Override
@@ -126,7 +131,7 @@ abstract class BlastProjectile implements DroneShot.Projectile {
     protected final boolean explode(Location where) {
         at = where;
         if (impact.land() && shot.current()) {
-            Hits.blast(shot, behavior, where.clone(), target, impact, hurts);
+            Hits.blast(shot, behavior, where.clone(), target == null ? met : target, impact, hurts);
         }
         return true;
     }
@@ -163,14 +168,14 @@ abstract class BlastProjectile implements DroneShot.Projectile {
 
     /**
      * The point on the way to {@code to} where it first passes within {@code trigger-distance} of a creature that sets
-     * it off, or null. The owner, armour stands, spectators and drones never do.
+     * it off, or null. The owner, armour stands, spectators and drones never do, but another player's drone does for one fired by hand.
      */
     private Location closestCreature(Location to) {
         Vector way = to.toVector().subtract(at.toVector());
         double length2 = way.lengthSquared();
         double first = Double.POSITIVE_INFINITY;
         for (LivingEntity e : shot.nearby(along(way, 0.5), triggerDistance + Math.sqrt(length2) / 2)) {
-            if (e instanceof ArmorStand || e.getUniqueId().equals(owner)
+            if (e instanceof ArmorStand && !shot.drone(e) || e.getUniqueId().equals(owner)
                     || e instanceof Player p && p.getGameMode() == GameMode.SPECTATOR) {
                 continue;
             }
@@ -188,6 +193,7 @@ abstract class BlastProjectile implements DroneShot.Projectile {
             double beside = Math.max(0, Math.hypot(x - way.getX() * share, z - way.getZ() * share) - e.getWidth() / 2);
             if (above * above + beside * beside <= triggerDistance * triggerDistance) {
                 first = share;
+                met = e;
             }
         }
         return first <= 1 ? along(way, first) : null;
