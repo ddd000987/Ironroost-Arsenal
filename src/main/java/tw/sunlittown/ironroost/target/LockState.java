@@ -9,6 +9,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 
 /**
  * What one unit is aiming at between scans. Kept in memory only, main thread only.
@@ -54,14 +55,54 @@ public final class LockState {
     }
 
     /**
+     * The locked targets looked at again: {@code kept} may be acted on now, {@code waiting} are only behind a wall for a
+     * moment, so they stay locked but must not be acted on.
+     */
+    public record Held(List<LivingEntity> kept, List<LivingEntity> waiting) {
+    }
+
+    /** Checks every locked target again at this tick and drops those that are lost. */
+    public Held review(Function<LivingEntity, TargetCheck> check, long tick) {
+        List<LivingEntity> kept = new ArrayList<>();
+        List<LivingEntity> waiting = new ArrayList<>();
+        for (LivingEntity e : targets()) {
+            TargetCheck c = check.apply(e);
+            if (c.verdict().allowed()) {
+                seen(e);
+                kept.add(e);
+            } else if (c.hidden() && hidden(e, tick)) {
+                waiting.add(e);
+            } else {
+                drop(e);
+            }
+        }
+        return new Held(kept, waiting);
+    }
+
+    /** True while something is locked and the scan that found it is less than {@code interval} ticks old. */
+    public boolean fresh(long tick, int interval) {
+        return !targets.isEmpty() && lockedAt != Long.MIN_VALUE && tick < lockedAt + interval;
+    }
+
+    /**
+     * Locks what an automatic scan leaves (see {@link #relock}) and returns those that may be acted on now, best
+     * first.
+     */
+    public List<LivingEntity> scanned(Held held, List<LivingEntity> found, boolean keepTarget, int max, long tick) {
+        List<LivingEntity> locked = relock(targets(), held.waiting(), found, keepTarget, max);
+        lock(locked, tick);
+        return locked.stream().filter(e -> !held.waiting().contains(e)).toList();
+    }
+
+    /**
      * What an automatic scan leaves locked. {@code held} are the targets still locked (best first), {@code waiting}
      * those of them that are only hidden for a moment ({@link #hidden}), {@code found} what the scan picked. A unit
      * that keeps its target keeps them all and fills the free places; any other takes what the scan picked, with the
      * hidden ones behind it while there is room (the held ones when the scan found nothing). The caller must not act on
      * the waiting ones.
      */
-    public static List<LivingEntity> relock(List<LivingEntity> held, Collection<LivingEntity> waiting,
-                                            List<LivingEntity> found, boolean keepTarget, int max) {
+    private static List<LivingEntity> relock(List<LivingEntity> held, Collection<LivingEntity> waiting,
+                                             List<LivingEntity> found, boolean keepTarget, int max) {
         boolean keep = found.isEmpty() || keepTarget && !held.isEmpty();
         if (!keep && waiting.isEmpty()) {
             return List.copyOf(found);
@@ -80,11 +121,6 @@ public final class LockState {
         if (manual == null) {
             lockedAt = Long.MIN_VALUE;
         }
-    }
-
-    /** The tick of the last scan that set this lock, or {@link Long#MIN_VALUE} if never. */
-    public long lockedAt() {
-        return lockedAt;
     }
 
     /** Drops one target (it died, left, became a friend…). */

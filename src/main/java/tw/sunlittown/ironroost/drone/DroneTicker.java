@@ -13,6 +13,7 @@ import tw.sunlittown.ironroost.target.Gunsight;
 import tw.sunlittown.ironroost.target.LockState;
 import tw.sunlittown.ironroost.target.Phase;
 import tw.sunlittown.ironroost.target.Purpose;
+import tw.sunlittown.ironroost.target.TargetCheck;
 import tw.sunlittown.ironroost.target.TargetContext;
 import tw.sunlittown.ironroost.target.TargetPolicy;
 import tw.sunlittown.ironroost.weapon.ResolvedStats;
@@ -255,16 +256,6 @@ public final class DroneTicker implements Runnable {
     }
 
     /**
-     * A check of one candidate at one phase: allowed, hidden only by a wall, or refused. {@code passing}: what keeps
-     * it from being acted on is only where it and the drone are, and passes when they move.
-     */
-    record Check(TargetPolicy.Verdict verdict, boolean hidden, boolean passing) {
-        Check(TargetPolicy.Verdict verdict, boolean hidden) {
-            this(verdict, hidden, hidden);
-        }
-    }
-
-    /**
      * Why the owner can't lock the drone onto {@code e}. For hurting, every rule counts but the switches of the target
      * groups; how far away it is and what stands in between don't matter yet. Anybody and any pet may be healed or
      * given a shield.
@@ -301,16 +292,16 @@ public final class DroneTicker implements Runnable {
      * shared rules (for hurting, every rule; for healing or a shield, only those meant for that purpose)
      * and by the weapon's own rules. A wall in between only makes it wait.
      */
-    Check check(PlayerDrones s, ActiveDrone a, DroneType type, ResolvedStats stats, Location muzzle, LivingEntity e, Phase phase,
-                DroneWeapon weapon) {
+    TargetCheck check(PlayerDrones s, ActiveDrone a, DroneType type, ResolvedStats stats, Location muzzle, LivingEntity e, Phase phase,
+                      DroneWeapon weapon) {
         if (e == null || e.isDead() || !e.isValid()) {
-            return new Check(TargetPolicy.Verdict.refuse("dead"), false);
+            return TargetCheck.refuse("dead");
         }
         DroneShooter shooter = new DroneShooter(a.drone(), type, s, stats.range(), a.chosen());
         Purpose purpose = weapon == null ? Purpose.DAMAGE : weapon.purpose();
         TargetContext ctx = TargetPolicy.context(shooter, e, muzzle, muzzle, purpose, phase);
         if (ctx.distanceSquared() > stats.range() * stats.range()) {
-            return new Check(TargetPolicy.Verdict.refuse("range"), false, true);
+            return new TargetCheck(TargetPolicy.Verdict.refuse("range"), false, true);
         }
         TargetPolicy.Verdict v = core.turrets().selector().policy().evaluate(ctx);
         if (v.allowed() && (core.guard().forbidden(a.drone(), s.player(), e)
@@ -320,10 +311,10 @@ public final class DroneTicker implements Runnable {
         if (v.allowed() && weapon != null) {
             String own = weapon.refusal(new ShotContext(core, s, a, type, stats, muzzle, List.of(), null), e);
             if (own != null) {
-                return new Check(TargetPolicy.Verdict.refuse(own), "line-of-sight".equals(own), true);
+                return new TargetCheck(TargetPolicy.Verdict.refuse(own), "line-of-sight".equals(own), true);
             }
         }
-        return new Check(v, !v.allowed() && "line-of-sight".equals(v.reason()));
+        return TargetCheck.of(v);
     }
 
     private void shoot(PlayerDrones s, ActiveDrone a, DroneType type, ResolvedStats stats, Player owner, UnitRuntime rt, long now,
@@ -395,7 +386,7 @@ public final class DroneTicker implements Runnable {
     private List<LivingEntity> handTarget(PlayerDrones s, ActiveDrone a, DroneType type, ResolvedStats stats, Location muzzle,
                                           DroneWeapon weapon) {
         LivingEntity target = a.chosen();
-        Check c = check(s, a, type, stats, muzzle, target, Phase.FIRE, weapon);
+        TargetCheck c = check(s, a, type, stats, muzzle, target, Phase.FIRE, weapon);
         if (c.verdict().allowed()) {
             return List.of(target);
         }
@@ -416,40 +407,21 @@ public final class DroneTicker implements Runnable {
 
     private List<LivingEntity> autoTargets(PlayerDrones s, ActiveDrone a, DroneType type, ResolvedStats stats, Location muzzle,
                                            LockState lock, long now, int scan, DroneWeapon weapon) {
-        List<LivingEntity> kept = new ArrayList<>();
-        List<LivingEntity> waiting = new ArrayList<>(); // behind a wall for a moment: still locked, not acted on
         Map<UUID, Integer> foes = core.guard().foes(s.player());
-        for (LivingEntity e : lock.targets()) {
-            if (core.guard().holdsBack(a.drone(), s.player(), e) || core.guard().calm(e, foes)) {
-                lock.drop(e);
-                continue;
-            }
-            Check c = check(s, a, type, stats, muzzle, e, Phase.FIRE, weapon);
-            if (c.verdict().allowed()) {
-                lock.seen(e);
-                kept.add(e);
-            } else if (c.hidden() && lock.hidden(e, now)) {
-                waiting.add(e);
-            } else {
-                lock.drop(e);
-            }
-        }
-        boolean fresh = !lock.isEmpty() && lock.lockedAt() != Long.MIN_VALUE && now < lock.lockedAt() + scan;
-        if (fresh) {
-            return kept;
+        LockState.Held held = lock.review(e -> core.guard().holdsBack(a.drone(), s.player(), e) || core.guard().calm(e, foes)
+                ? TargetCheck.refuse("guard") : check(s, a, type, stats, muzzle, e, Phase.FIRE, weapon), now);
+        if (lock.fresh(now, scan)) {
+            return held.kept();
         }
         int max = Math.max(1, stats.values().maxTargets());
         boolean guard = GuardDuty.guards(a.drone());
-        Comparator<LivingEntity> order = GuardDuty.order(foes, kept);
+        Comparator<LivingEntity> order = GuardDuty.order(foes, held.kept());
         List<LivingEntity> found = guard
                 ? core.guard().targets(s.player(), muzzle, max, foes, order,
                         e -> check(s, a, type, stats, muzzle, e, Phase.SELECT, weapon).verdict().allowed())
                 : core.turrets().selector().finder().select(new DroneShooter(a.drone(), type, s, stats.range()), muzzle, max, lock,
                         e -> !core.guard().calm(e, foes), order);
-        List<LivingEntity> locked = LockState.relock(lock.targets(), waiting, found,
-                !guard && type.targeting().keepTarget(), max);
-        lock.lock(locked, now);
-        return locked.stream().filter(e -> !waiting.contains(e)).toList();
+        return lock.scanned(held, found, !guard && type.targeting().keepTarget(), max, now);
     }
 
     /**

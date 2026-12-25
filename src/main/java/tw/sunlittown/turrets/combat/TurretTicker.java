@@ -11,6 +11,7 @@ import tw.sunlittown.ironroost.target.AirThreat;
 import tw.sunlittown.ironroost.target.LockState;
 import tw.sunlittown.ironroost.target.Phase;
 import tw.sunlittown.ironroost.target.Purpose;
+import tw.sunlittown.ironroost.target.TargetCheck;
 import tw.sunlittown.ironroost.target.TargetContext;
 import tw.sunlittown.ironroost.target.TargetPolicy;
 import tw.sunlittown.ironroost.weapon.WeaponRegistry;
@@ -190,7 +191,7 @@ public final class TurretTicker implements Runnable {
         }
         LevelStats stats = type.stats(t.level());
         Location muzzle = platform.worlds().muzzle(t.pos(), type.muzzleHeight());
-        Check c = check(t, type, stats, muzzle, target, Phase.SELECT);
+        TargetCheck c = check(t, type, stats, muzzle, target, Phase.SELECT);
         if (c.verdict().allowed() || c.hidden()) {
             runtime(t).lock().setManual(target, clock.now());
             return TargetPolicy.Verdict.ALLOW;
@@ -217,18 +218,13 @@ public final class TurretTicker implements Runnable {
         runtimes.forget(t.id());
     }
 
-    /** A check of one candidate at one phase: allowed, hidden only by a wall, or refused. */
-    private record Check(TargetPolicy.Verdict verdict, boolean hidden) {
-    }
-
-    private Check check(Turret t, TurretType type, LevelStats stats, Location muzzle, LivingEntity e, Phase phase) {
+    private TargetCheck check(Turret t, TurretType type, LevelStats stats, Location muzzle, LivingEntity e, Phase phase) {
         TurretShooter shooter = new TurretShooter(t, type, stats);
         TargetContext ctx = TargetPolicy.context(shooter, e, muzzle, muzzle, Purpose.DAMAGE, phase);
         if (ctx.distanceSquared() > stats.range() * stats.range()) {
-            return new Check(TargetPolicy.Verdict.refuse("range"), false);
+            return TargetCheck.refuse("range");
         }
-        TargetPolicy.Verdict v = selector.policy().evaluate(ctx);
-        return new Check(v, !v.allowed() && "line-of-sight".equals(v.reason()));
+        return TargetCheck.of(selector.policy().evaluate(ctx));
     }
 
     /** One turret's turn. Returns false if its block is gone. */
@@ -262,15 +258,7 @@ public final class TurretTicker implements Runnable {
             return false;
         }
         if (TurretService.blockWasGone(t) || !blockThere) {
-            // kept without its block (remove-when-block-missing: false): it never fires again, even when a block of
-            // the same kind is put back, and is looked at only now and then instead of on every tick
-            lock.lock(List.of(), now);
-            rt.setNextScan(now + idleScanInterval);
-            if (!TurretService.blockWasGone(t)) {
-                t.data().put(TurretService.BLOCK_GONE_KEY, Long.toString(System.currentTimeMillis()));
-                return false; // told and saved after the loop
-            }
-            return true;
+            return standWithoutBlock(t, rt, now);
         }
         AttackBehavior attack = weapons.behavior(type.attack(), AttackBehavior.class);
         if (attack == null || !hooks.mayFire(t, type) || hooks.maxShots(t, type) <= 0) {
@@ -299,9 +287,29 @@ public final class TurretTicker implements Runnable {
         if (targets.size() > maxShots) {
             targets = List.copyOf(targets.subList(0, maxShots));
         }
+        shoot(t, type, stats, muzzle, attack, targets, rt, now);
+        return true;
+    }
+
+    /** Keeps a turret whose block is gone from firing. Returns false the first time, so it is told and saved. */
+    private boolean standWithoutBlock(Turret t, UnitRuntime rt, long now) {
+        // kept without its block (remove-when-block-missing: false): it never fires again, even when a block of
+        // the same kind is put back, and is looked at only now and then instead of on every tick
+        rt.lock().lock(List.of(), now);
+        rt.setNextScan(now + idleScanInterval);
+        if (!TurretService.blockWasGone(t)) {
+            t.data().put(TurretService.BLOCK_GONE_KEY, Long.toString(System.currentTimeMillis()));
+            return false; // told and saved after the loop
+        }
+        return true;
+    }
+
+    /** Fires at the targets once the gun points at the first one, and sets when the turret acts again. */
+    private void shoot(Turret t, TurretType type, LevelStats stats, Location muzzle, AttackBehavior attack,
+                       List<LivingEntity> targets, UnitRuntime rt, long now) {
         if (!hooks.pointed.at(t, type, muzzle, targets.getFirst())) {
             rt.aiming();
-            return true; // the gun is still turning: nothing is paid, and it looks again on the next tick
+            return; // the gun is still turning: nothing is paid, and it looks again on the next tick
         }
         rt.aimed(now, STEADY_TICKS);
         int fired;
@@ -317,7 +325,6 @@ public final class TurretTicker implements Runnable {
         int wait = attack.actionTicks(stats.cooldownTicks());
         boolean acted = fired > 0 || wait < stats.cooldownTicks();
         rt.setNextAction(now + (acted ? wait : Math.min(wait, scanInterval)));
-        return true;
     }
 
     /** Shoots at something in the air that threatens the turret, if its weapon can and there is such a thing. */
@@ -353,7 +360,7 @@ public final class TurretTicker implements Runnable {
         if (target == null) {
             return List.of();
         }
-        Check c = check(t, type, stats, muzzle, target, Phase.FIRE);
+        TargetCheck c = check(t, type, stats, muzzle, target, Phase.FIRE);
         if (c.verdict().allowed()) {
             lock.seen(target);
             return List.of(target);
@@ -385,21 +392,9 @@ public final class TurretTicker implements Runnable {
             lock.lock(friends, now);
             return friends;
         }
-        List<LivingEntity> kept = new ArrayList<>();
-        List<LivingEntity> waiting = new ArrayList<>(); // behind a wall for a moment: still locked, not shot at
-        for (LivingEntity e : lock.targets()) {
-            Check c = check(t, type, stats, muzzle, e, Phase.FIRE);
-            if (c.verdict().allowed()) {
-                lock.seen(e);
-                kept.add(e);
-            } else if (c.hidden() && lock.hidden(e, now)) {
-                waiting.add(e);
-            } else {
-                lock.drop(e);
-            }
-        }
-        boolean fresh = !lock.isEmpty() && lock.lockedAt() != Long.MIN_VALUE && now < lock.lockedAt() + scanInterval;
-        if (fresh) {
+        LockState.Held held = lock.review(e -> check(t, type, stats, muzzle, e, Phase.FIRE), now);
+        List<LivingEntity> kept = held.kept();
+        if (lock.fresh(now, scanInterval)) {
             return kept;
         }
         int max = stats.maxTargets();
@@ -412,10 +407,9 @@ public final class TurretTicker implements Runnable {
         // an empty scan can mean it ran out of its budget before reaching the held ones, which are still allowed
         boolean keep = (type.targeting().keepTarget() || !kept.isEmpty() && rt.steady(now))
                 && (kept.isEmpty() || attack.staysOn(kept.getFirst(), stats, muzzle, found));
-        List<LivingEntity> locked = LockState.relock(lock.targets(), waiting, found, keep, max);
-        lock.lock(locked, now);
+        List<LivingEntity> targets = lock.scanned(held, found, keep, max, now);
         teamwork.chose(t, now);
-        return locked.stream().filter(e -> !waiting.contains(e)).toList();
+        return targets;
     }
 
     private int fire(Turret t, TurretType type, LevelStats stats, Location muzzle, AttackBehavior attack,
