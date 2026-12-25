@@ -14,7 +14,10 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import tw.sunlittown.turrets.type.TurretType;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
@@ -216,8 +219,35 @@ public final class Lang {
         return out;
     }
 
+    /** Texts read before, the ones used last at the end: numbers over targets show the same few again and again. */
+    private static final int KNOWN_TEXTS = 1024;
+    private static final Map<List<String>, Component> KNOWN = Collections.synchronizedMap(new LinkedHashMap<>(256, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<List<String>, Component> eldest) {
+            return size() > KNOWN_TEXTS;
+        }
+    });
+
     /** MiniMessage text with plain placeholders. {@link LocalText} values must be resolved first. */
     public static Component parse(String text, Object... placeholders) {
+        String[] key = new String[placeholders.length + 1];
+        key[0] = text;
+        for (int i = 0; i < placeholders.length; i++) {
+            if (placeholders[i] instanceof Component) {
+                return read(text, placeholders);
+            }
+            key[i + 1] = String.valueOf(placeholders[i]);
+        }
+        List<String> known = List.of(key);
+        Component c = KNOWN.get(known);
+        if (c == null) {
+            c = read(text, placeholders);
+            KNOWN.put(known, c);
+        }
+        return c;
+    }
+
+    private static Component read(String text, Object... placeholders) {
         if (placeholders.length == 0) {
             return MM.deserialize(text);
         }

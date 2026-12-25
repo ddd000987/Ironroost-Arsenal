@@ -32,17 +32,24 @@ public interface AirThreat {
 
     /** True if something that flies on from {@code at} comes within {@code radius} of the place. */
     static boolean passes(Location at, Vector motion, double gravity, double drag, Location place, double radius) {
+        // plain numbers instead of vectors: every anti-air turret asks this about everything in the air on every tick
         double r2 = radius * radius;
-        Vector p = at.toVector(), v = motion.clone(), goal = place.toVector();
+        double x = place.getX() - at.getX(), y = place.getY() - at.getY(), z = place.getZ() - at.getZ(); // still to go
+        double vx = motion.getX(), vy = motion.getY(), vz = motion.getZ();
         for (int i = 0; i < AHEAD_TICKS; i++) {
             // the nearest point of this tick's way
-            double length2 = v.lengthSquared();
-            double share = length2 < 1e-9 ? 0 : Math.clamp(goal.clone().subtract(p).dot(v) / length2, 0, 1);
-            if (p.clone().add(v.clone().multiply(share)).distanceSquared(goal) <= r2) {
+            double length2 = vx * vx + vy * vy + vz * vz;
+            double share = length2 < 1e-9 ? 0 : Math.clamp((x * vx + y * vy + z * vz) / length2, 0, 1);
+            double dx = x - vx * share, dy = y - vy * share, dz = z - vz * share;
+            if (dx * dx + dy * dy + dz * dz <= r2) {
                 return true;
             }
-            p.add(v);
-            v.setY(v.getY() - gravity).multiply(drag);
+            x -= vx;
+            y -= vy;
+            z -= vz;
+            vx *= drag;
+            vy = (vy - gravity) * drag;
+            vz *= drag;
         }
         return false;
     }

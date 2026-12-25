@@ -67,6 +67,8 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
     public static final String HOLOGRAM_KEY = "turret_hologram";
 
     private final JavaPlugin plugin;
+    private final NearbyCreatures creatures = new NearbyCreatures(
+            (world, x, y, z, radius) -> world.getNearbyLivingEntities(new Location(world, x, y, z), radius));
     private final NamespacedKey typeKey;
     private final NamespacedKey ammoKey;
     private final NamespacedKey bagKey;
@@ -402,7 +404,15 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
 
     @Override
     public Collection<LivingEntity> nearby(Location centre, double radius) {
-        return centre.getWorld() == null ? List.of() : centre.getWorld().getNearbyLivingEntities(centre, radius);
+        if (centre.getWorld() == null) {
+            return List.of();
+        }
+        boolean first = creatures.isEmpty();
+        Collection<LivingEntity> found = creatures.around(centre, radius, Bukkit.getCurrentTick());
+        if (first && !creatures.isEmpty()) {
+            Bukkit.getScheduler().runTaskLater(plugin, creatures::clear, 100);
+        }
+        return found;
     }
 
     @Override
