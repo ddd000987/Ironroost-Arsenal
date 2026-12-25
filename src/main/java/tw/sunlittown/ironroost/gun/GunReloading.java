@@ -546,7 +546,7 @@ public final class GunReloading {
     }
 
     private void bar(Player p, String key, Object... placeholders) {
-        p.sendActionBar(core.lang().get(key, placeholders));
+        p.sendActionBar(core.lang().message(key, placeholders));
     }
 
     private Component ammoName(AmmoItem kind) {

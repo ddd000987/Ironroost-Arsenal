@@ -22,7 +22,7 @@ public final class DroneRecords {
             ammo.add(new UnitRecord.AmmoBalance(e.source(), e.rounds(), e.withdrawable()));
         }
         return new UnitRecord(d.id(), UnitKind.DRONE, d.typeId(), d.owner(), d.ownerName(), d.level(), d.unlocked(),
-                d.damageTaken(), 0, d.settings(), List.of(), ammo, d.extras(), null, revision);
+                d.damageTaken(), 0, d.settings(), ammo, d.extras(), null, revision);
     }
 
     public static Drone fromRecord(UnitRecord r) {

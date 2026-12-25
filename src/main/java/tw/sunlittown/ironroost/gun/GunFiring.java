@@ -437,7 +437,7 @@ public final class GunFiring {
                 new org.bukkit.event.entity.EntityRegainHealthEvent(p, healBy,
                         org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.CUSTOM));
         if (regain.isCancelled()) {
-            p.sendActionBar(core.lang().get("gun.heal-blocked", "gun", core.name(type)));
+            p.sendActionBar(core.lang().message("gun.heal-blocked", "gun", core.name(type)));
             return OptionalDouble.empty();
         }
         double left = regain.getAmount();
@@ -460,7 +460,7 @@ public final class GunFiring {
             h.remember(after, true); // memory only; written back later
         }
         if (kind.wears() && after.durability() <= 0) {
-            p.sendActionBar(core.lang().get("gun.broke", "gun", core.name(type)));
+            p.sendActionBar(core.lang().message("gun.broke", "gun", core.name(type)));
         }
         return true;
     }
@@ -636,7 +636,7 @@ public final class GunFiring {
         }
         h.setLastShotTick(now);
         core.sounds().sound(type, "empty", p.getLocation(), effects(type).empty());
-        p.sendActionBar(core.lang().get("gun.broken", "gun", core.name(type)));
+        p.sendActionBar(core.lang().message("gun.broken", "gun", core.name(type)));
     }
 
     private void empty(Player p, GunHolder h, GunType type, long now) {
@@ -647,7 +647,7 @@ public final class GunFiring {
         h.setLastShotTick(now);
         Location at = p.getLocation();
         core.sounds().sound(type, "empty", at, effects(type).empty());
-        p.sendActionBar(core.lang().get("gun.empty", "gun", core.name(type)));
+        p.sendActionBar(core.lang().message("gun.empty", "gun", core.name(type)));
     }
 
     // ------------------------------------------------------------------ hits
@@ -838,7 +838,7 @@ public final class GunFiring {
         if (no != null || settings.friendlyFire()) {
             return no;
         }
-        if (friends.test(me, owner) || friends.test(owner, me) || tw.sunlittown.turrets.rule.TrustedList.contains(t, me)) {
+        if (friends.test(me, owner) || friends.test(owner, me)) {
             return "friend";
         }
         return protection == null ? null : protection.relationRefusal(me, owner);

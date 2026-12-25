@@ -3,6 +3,7 @@ package tw.sunlittown.ironroost.drone;
 import tw.sunlittown.ironroost.store.PackChoice;
 import tw.sunlittown.ironroost.store.ProfileRecord;
 import tw.sunlittown.ironroost.store.UnitRecord;
+import tw.sunlittown.turrets.rule.TrustBook;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -33,15 +34,16 @@ public final class PlayerDrones {
     private String lastType;
     private boolean resumeRequested;
     private PackChoice packChoice = PackChoice.UNASKED;
-    /** The player's friends: id → last known name. */
-    private final Map<UUID, String> friends = new LinkedHashMap<>();
+    /** Holds this player's trusted list (it stays there when they leave). */
+    private final TrustBook trust;
     private final Map<String, Drone> drones = new LinkedHashMap<>();
     private ActiveDrone active;
     private boolean loading;
     private long nextLoad;
     private int loadSeq;
 
-    PlayerDrones(UUID player, String name, long token) {
+    PlayerDrones(UUID player, String name, long token, TrustBook trust) {
+        this.trust = trust;
         this.player = player;
         this.name = name == null ? "?" : name;
         this.token = token;
@@ -93,27 +95,20 @@ public final class PlayerDrones {
         drones.remove(d.typeId().toLowerCase(Locale.ROOT), d);
     }
 
-    public Map<UUID, String> friends() {
-        return friends;
-    }
-
-    public boolean isFriend(UUID other) {
-        return friends.containsKey(other);
-    }
-
     /** Puts what was read from the database in (the profile may be null for a player seen for the first time). */
     void loaded(ProfileRecord profile, List<UnitRecord> records, String currentName) {
         drones.clear();
-        friends.clear();
+        Map<UUID, String> trusted = new LinkedHashMap<>();
         if (profile != null) {
             group = profile.groupId() == null || profile.groupId().isBlank() ? "default" : profile.groupId();
             lastType = profile.lastDroneType();
             resumeRequested = profile.resumeRequested();
             packChoice = profile.packChoice();
-            for (UnitRecord.TrustEntry t : profile.friends()) {
-                friends.put(t.member(), t.name());
+            for (ProfileRecord.TrustEntry t : profile.trusted()) {
+                trusted.put(t.member(), t.name());
             }
         }
+        trust.loaded(player, trusted);
         for (UnitRecord r : records) {
             put(DroneRecords.fromRecord(r));
         }
@@ -126,11 +121,10 @@ public final class PlayerDrones {
         state = State.READY;
     }
 
-    /** The lease was lost or the data is read again: back to LOADING, with nothing kept. */
+    /** The lease was lost or the data is read again: back to LOADING, with nothing kept but the trusted list. */
     void unload() {
         state = State.LOADING;
         drones.clear();
-        friends.clear();
         active = null;
     }
 
@@ -141,9 +135,9 @@ public final class PlayerDrones {
 
     /** The profile as it is now, to save. */
     ProfileRecord profile() {
-        List<UnitRecord.TrustEntry> list = new ArrayList<>();
-        for (Map.Entry<UUID, String> e : friends.entrySet()) {
-            list.add(new UnitRecord.TrustEntry(e.getKey(), e.getValue(), ""));
+        List<ProfileRecord.TrustEntry> list = new ArrayList<>();
+        for (Map.Entry<UUID, String> e : trust.of(player).entrySet()) {
+            list.add(new ProfileRecord.TrustEntry(e.getKey(), e.getValue(), ""));
         }
         return new ProfileRecord(player, group, lastType, resumeRequested, list, packChoice, 0);
     }

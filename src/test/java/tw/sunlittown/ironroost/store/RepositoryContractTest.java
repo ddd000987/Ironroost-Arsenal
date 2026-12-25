@@ -87,7 +87,7 @@ abstract class RepositoryContractTest {
         db.read(c -> {
             try (java.sql.Statement st = c.createStatement()) {
                 st.execute("UPDATE " + db.table("profiles") + " SET pack_choice = NULL");
-                return st.executeUpdate("DELETE FROM " + db.table("schema_history") + " WHERE version = 3");
+                return st.executeUpdate("DELETE FROM " + db.table("schema_history") + " WHERE version >= 3");
             }
         });
         assertEquals(2, Schema.upgrade(db, "test"));
@@ -201,7 +201,6 @@ abstract class RepositoryContractTest {
         assertTrue(r.sameContent(back));
         assertEquals(List.of("_free", "arrow", "shell"), back.ammo().stream().map(UnitRecord.AmmoBalance::sourceId).toList(),
                 "the use order of ammo kinds is kept");
-        assertEquals("Alice", back.trust().getFirst().name(), "trusted players keep the order they were added in");
         UnitRecord drone = Fixtures.drone(UUID.randomUUID(), 1);
         assertEquals(WriteResult.DONE, units.save(drone, 0, "survival"));
         assertEquals(drone, units.load(drone.unitId()).orElseThrow());
@@ -272,7 +271,7 @@ abstract class RepositoryContractTest {
         UnitRecord r = Fixtures.turret("a", 1, 1);
         units.save(r, 0, "a");
         UnitRecord broken = new UnitRecord(r.unitId(), r.kind(), r.typeId(), r.owner(), r.ownerName(), 9, r.enabled(), 0, 0,
-                r.targetSettings(), r.trust(), List.of(new UnitRecord.AmmoBalance("arrow", 1, true), new UnitRecord.AmmoBalance("arrow", 2, true)),
+                r.targetSettings(), List.of(new UnitRecord.AmmoBalance("arrow", 1, true), new UnitRecord.AmmoBalance("arrow", 2, true)),
                 r.extras(), r.location(), 2);
         assertThrows(SQLException.class, () -> units.save(broken, 1, "a"));
         assertEquals(r, units.load(r.unitId()).orElseThrow(), "the level change before the failure was rolled back");
@@ -298,7 +297,7 @@ abstract class RepositoryContractTest {
         assertEquals(Optional.of(true), units.droneUnlocked(d.unitId()));
         assertEquals(List.of(d), units.loadOwned(owner, UnitKind.DRONE));
         UnitRecord locked = new UnitRecord(d.unitId(), d.kind(), d.typeId(), owner, d.ownerName(), 1, false, 3, 7, d.targetSettings(),
-                List.of(), d.ammo(), d.extras(), null, 2);
+                d.ammo(), d.extras(), null, 2);
         assertEquals(WriteResult.DONE, units.save(locked, 1, "a"));
         assertEquals(Optional.of(false), units.droneUnlocked(d.unitId()), "locking it again is written to drone_ownership");
         UnitRecord twin = Fixtures.drone(owner, 1);
@@ -309,22 +308,37 @@ abstract class RepositoryContractTest {
     }
 
     @Test
-    void aProfileKeepsItsFriendsListInTheSameWrite() throws Exception {
+    void theTrustedListsOfTurretOwnersAreReadForTheirServer() throws Exception {
+        UnitRecord here = Fixtures.turret("a", 1, 1);
+        UnitRecord there = Fixtures.turret("b", 2, 1);
+        UnitRecord gone = Fixtures.turret("a", 3, 1);
+        UUID ann = UUID.randomUUID();
+        for (UnitRecord r : List.of(here, there, gone)) {
+            assertEquals(WriteResult.DONE, units.save(r, 0, "a"));
+            assertEquals(WriteResult.DONE, units.saveProfile(new ProfileRecord(r.owner(), "default", null, false,
+                    List.of(new ProfileRecord.TrustEntry(ann, "Ann", "")), 1), 0));
+        }
+        units.delete(gone.unitId(), 1, 2, "a");
+        assertEquals(java.util.Map.of(here.owner(), java.util.Map.of(ann, "Ann")), units.loadTrusted("a"));
+    }
+
+    @Test
+    void aProfileKeepsItsTrustedListInTheSameWrite() throws Exception {
         UUID p = UUID.randomUUID();
         UUID ann = UUID.randomUUID();
         UUID bob = UUID.randomUUID();
         ProfileRecord first = new ProfileRecord(p, "default", "machine_gun", true,
-                List.of(new UnitRecord.TrustEntry(bob, "bob", ""), new UnitRecord.TrustEntry(ann, "Ann", "")), 1);
+                List.of(new ProfileRecord.TrustEntry(bob, "bob", ""), new ProfileRecord.TrustEntry(ann, "Ann", "")), 1);
         assertEquals(WriteResult.DONE, units.saveProfile(first, 0));
         ProfileRecord read = units.loadProfile(p).orElseThrow();
         assertEquals(first, read);
-        assertEquals(List.of("Ann", "bob"), read.friends().stream().map(UnitRecord.TrustEntry::name).toList(), "the same order on every database");
-        ProfileRecord fewer = new ProfileRecord(p, "default", "machine_gun", false, List.of(new UnitRecord.TrustEntry(ann, "Ann", "")), 2);
+        assertEquals(List.of("Ann", "bob"), read.trusted().stream().map(ProfileRecord.TrustEntry::name).toList(), "the same order on every database");
+        ProfileRecord fewer = new ProfileRecord(p, "default", "machine_gun", false, List.of(new ProfileRecord.TrustEntry(ann, "Ann", "")), 2);
         assertEquals(WriteResult.DONE, units.saveProfile(fewer, 1));
         assertEquals(fewer, units.loadProfile(p).orElseThrow());
         ProfileRecord late = new ProfileRecord(p, "x", null, false, List.of(), 2);
         assertEquals(WriteResult.STALE, units.saveProfile(late, 1));
-        assertEquals(fewer, units.loadProfile(p).orElseThrow(), "a refused profile write doesn't touch the friends list");
+        assertEquals(fewer, units.loadProfile(p).orElseThrow(), "a refused profile write doesn't touch the trusted list");
     }
 
     @Test

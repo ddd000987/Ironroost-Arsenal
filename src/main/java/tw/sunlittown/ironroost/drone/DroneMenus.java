@@ -20,7 +20,7 @@ import tw.sunlittown.turrets.menu.MenuClick;
 import tw.sunlittown.turrets.menu.MenuSession;
 import tw.sunlittown.turrets.menu.Menus;
 import tw.sunlittown.turrets.menu.Nav;
-import tw.sunlittown.turrets.menu.PlayerPicker;
+import tw.sunlittown.turrets.menu.TrustButtons;
 import tw.sunlittown.turrets.money.RepairService;
 import tw.sunlittown.turrets.platform.PlayerItems;
 
@@ -29,12 +29,11 @@ import java.util.List;
 import java.util.Objects;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.UUID;
 
 /**
  * The drone menus, built by the same menu system as the turret menus and laid out in menus.yml:
  * {@value #LIST} (a player's drones), {@value #DRONE} (one drone: status, ammo, targets, attack mode, upgrade,
- * repair), {@value #AMMO} (its ammo, which works like the turrets' page), {@value #SHOP} (the types for sale) and {@value #FRIENDS} (the player's friends list).
+ * repair), {@value #AMMO} (its ammo, which works like the turrets' page), {@value #SHOP} (the types for sale).
  * Every type gets the same pages. Every click goes through {@link DronesCore},
  * which checks everything again, so a button can never do what the command wouldn't, and the page is drawn again
  * after it.
@@ -50,11 +49,8 @@ public final class DroneMenus {
     public static final String SHOP = "drone-shop";
     /** The broken drones a player carries, to repair. */
     public static final String REPAIRS = "drone-repair";
-    public static final String FRIENDS = "drone-friends";
     /** The first page of /ars with no subcommand: turrets, drones and the shop. */
     public static final String HOME = Menus.HOME;
-    /** Online players to add as friends. */
-    public static final String FRIENDS_ADD = "drone-friends-add";
 
     private final DronesCore core;
     private boolean registered;
@@ -87,13 +83,11 @@ public final class DroneMenus {
         Nav.register(m, LIST, HOME);
         Nav.register(m, DRONE, LIST);
         Nav.register(m, SHOP, HOME); // every shop tab goes back to where the shop was opened from
-        Nav.register(m, FRIENDS, LIST);
-        Nav.register(m, FRIENDS_ADD, FRIENDS);
         Nav.register(m, AMMO, LIST);
 
         m.registerList(LIST, "entries", this::droneEntries);
         m.register(LIST, "shop", (s, spec) -> link(s, spec, SHOP));
-        m.register(LIST, "friends", (s, spec) -> link(s, spec, FRIENDS));
+        m.register(LIST, "trusted", (s, spec) -> TrustButtons.link(s, spec, core.turrets().trustEdits()));
         m.register(LIST, "close", Nav::close);
 
         m.register(DRONE, "info", this::info);
@@ -136,16 +130,6 @@ public final class DroneMenus {
         m.register(REPAIRS, "info", (s, spec) -> Button.display(s.icon(spec, null)));
         m.registerList(REPAIRS, "entries", this::broken);
 
-        m.registerList(FRIENDS, "entries", this::friendEntries);
-        m.register(FRIENDS, "add", (s, spec) -> link(s, spec, FRIENDS_ADD));
-        PlayerPicker.register(m, core.platform(), FRIENDS_ADD, (s, other) -> {
-            PlayerDrones p = session(s);
-            return p != null && !other.getUniqueId().equals(s.viewer().getUniqueId()) && !p.isFriend(other.getUniqueId());
-        }, (s, name) -> {
-            core.tell(s.viewer(), core.orders().trust(s.viewer(), name));
-            s.redraw();
-        });
-        m.register(FRIENDS, "info", (s, spec) -> Button.display(s.icon(spec, null)));
     }
 
     // ------------------------------------------------------------------ opening
@@ -873,27 +857,5 @@ public final class DroneMenus {
                 s.open(SHOP, s.pageIndex());
             }
         };
-    }
-
-    // ------------------------------------------------------------------ friends
-
-    private List<Button> friendEntries(MenuSession s, ButtonSpec spec) {
-        PlayerDrones p = session(s);
-        List<Button> out = new ArrayList<>();
-        if (p == null) {
-            return out;
-        }
-        for (Map.Entry<UUID, String> f : p.friends().entrySet()) {
-            String name = f.getValue();
-            ItemStack icon = s.headIcon(spec, f.getKey(), name, null, "player", name);
-            out.add(new Button() {
-                public ItemStack icon() { return icon; }
-                public void click(MenuClick c) {
-                    core.tell(c.player(), core.orders().untrust(c.player(), name));
-                    s.open(FRIENDS, s.pageIndex());
-                }
-            });
-        }
-        return out;
     }
 }

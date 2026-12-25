@@ -147,7 +147,7 @@ class PilotGunTest {
         ann.with(DronesCore.PERM_TARGET_PLAYERS);
         hold(4);
         assertEquals(1, w.droneShotsAt(bob.player));
-        w.drones().player(ann.id).friends().put(bob.id, "Bob");
+        w.core.turrets().trust().add(ann.id, bob.id, "Bob");
         hold(8);
         assertEquals(1, w.droneShotsAt(bob.player));
         assertEquals(4, shots());
@@ -212,7 +212,7 @@ class PilotGunTest {
         hold(1);
         w.ticks(40);
         assertEquals(1, w.droneShotsAt(target[0]));
-        assertTrue(ann.bars.getLast().contains("Locked Zombie"), ann.bars.getLast());
+        assertTrue(ann.bars.getLast().contains("Target Zombie"), ann.bars.getLast());
         at[0] = at[0].clone().add(0, 0, 100);
         w.ticks(6);
         assertNull(a.chosen(), "too far away");
@@ -351,14 +351,14 @@ class PilotGunTest {
         Zombie z = ahead(2, 0);
         hurt(z);
         w.ticks(6);
-        assertTrue(ann.bars.getLast().contains("Shield ready for 1"), ann.bars.getLast());
+        assertTrue(ann.bars.getLast().contains("Shield ready targets 1"), ann.bars.getLast());
         hold(10);
         assertEquals(1, shots());
         assertTrue(w.drones().shields().shielded(near.player), "behind it, and a stranger");
         assertFalse(w.drones().shields().shielded(z));
         hold(20);
         assertEquals(1, shots(), "it rests");
-        assertTrue(ann.bars.getLast().contains("Shield rests"), ann.bars.getLast());
+        assertTrue(ann.bars.getLast().contains("Shield cooldown"), ann.bars.getLast());
     }
 
     @Test

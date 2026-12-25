@@ -63,10 +63,8 @@ public final class IronroostCore {
                 return drones.setPackChoice(player, choice);
             }
         });
-        guns.friends((owner, other) -> {
-            tw.sunlittown.ironroost.drone.PlayerDrones pd = drones.player(owner);
-            return pd != null && pd.isFriend(other);
-        });
+        guns.friends(turrets.trust()::trusts);
+        turrets.trust().keeper(drones.sessions());
         guns.daze().onDaze(mob -> drones.grudges().forget(mob.getUniqueId()));
         guns.pilots(drones.pilots()::flies);
         drones.pilots().sounds(guns.soundRouter());

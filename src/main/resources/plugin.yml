@@ -61,15 +61,6 @@ permissions:
   ironroost.arsenal.turret.command.reload:
     description: Reload the settings
     default: op
-  ironroost.arsenal.turret.command.trust:
-    description: Add a player to your turrets' trusted list
-    default: true
-  ironroost.arsenal.turret.command.untrust:
-    description: Remove a player from your turrets' trusted list
-    default: true
-  ironroost.arsenal.turret.command.trusted:
-    description: See your turrets' trusted list
-    default: true
   ironroost.arsenal.turret.command.pardon:
     description: Pardon a player, so peacekeeping turrets stop attacking them for an earlier attack
     default: op
@@ -85,6 +76,9 @@ permissions:
   ironroost.arsenal.turret.command.sethealth:
     description: Set a turret's health by command
     default: op
+  ironroost.arsenal.command.trust:
+    description: Change and see your trusted list with /ars trust, untrust and trusted
+    default: true
   ironroost.arsenal.command.status:
     description: See /ars status (version, storage, other servers, optional plugins)
     default: op
@@ -131,7 +125,7 @@ permissions:
     description: Turret limit from limits.tiers.unlimited in config.yml (no limit by default)
     default: false
   ironroost.arsenal.drone.use:
-    description: Summon, park and put away your own drones, load their ammo, and keep your friends list
+    description: Summon, park and put away your own drones, and load their ammo
     default: true
   ironroost.arsenal.drone.pilot:
     description: Fly your drone by hand
@@ -238,9 +232,7 @@ permissions:
       ironroost.arsenal.turret.command.remove: true
       ironroost.arsenal.turret.command.reload: true
       ironroost.arsenal.command.status: true
-      ironroost.arsenal.turret.command.trust: true
-      ironroost.arsenal.turret.command.untrust: true
-      ironroost.arsenal.turret.command.trusted: true
+      ironroost.arsenal.command.trust: true
       ironroost.arsenal.turret.command.pardon: true
       ironroost.arsenal.turret.command.giveammo: true
       ironroost.arsenal.turret.command.setlevel: true

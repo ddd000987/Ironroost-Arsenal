@@ -146,7 +146,7 @@ class ProtectionGunTest {
         assertFalse(shootBobThenZombie()[0], "allies");
 
         s.w.platform.towns.townOf.remove(bob.id);
-        s.w.core.drones().player(s.ann.id).friends().put(bob.id, "Bob");
+        s.w.core.turrets().trust().add(s.ann.id, bob.id, "Bob");
         s.w.port().entities.clear();
         s.w.port().entities.add(bob.player);
         s.tick();
@@ -221,7 +221,7 @@ class ProtectionGunTest {
         s.pull();
         assertEquals(1, s.hits().size(), "a stranger's wolf is hit, as in vanilla");
 
-        s.w.core.drones().player(s.ann.id).friends().put(bob.id, "Bob");
+        s.w.core.turrets().trust().add(s.ann.id, bob.id, "Bob");
         s.w.platform.droneHits.clear();
         s.tick();
         s.pull();

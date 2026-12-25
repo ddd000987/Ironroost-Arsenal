@@ -9,7 +9,6 @@ import tw.sunlittown.ironroost.target.Priority;
 import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.turrets.model.TargetSettings;
 import tw.sunlittown.turrets.model.Turret;
-import tw.sunlittown.turrets.rule.TrustedList;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -33,8 +32,6 @@ class TurretRecordsTest {
         t.data().put("peacekeeping", "off");
         t.data().put("ammo-infinite", "true");
         t.data().put("some-later-feature", "x:y;z");
-        TrustedList.add(t, UUID.randomUUID(), "Ann");
-        TrustedList.add(t, UUID.randomUUID(), "Cid");
         return t;
     }
 
@@ -66,7 +63,6 @@ class TurretRecordsTest {
             assertEquals(t.settings().targets(c), back.settings().targets(c), c.key());
         }
         assertEquals(Priority.LOWEST_HEALTH, back.settings().priority());
-        assertEquals(TrustedList.of(t), TrustedList.of(back));
         assertEquals(t.ammoAccount().entries(), back.ammoAccount().entries());
         assertEquals("12.50", back.data().get("damage"));
         assertEquals("7", back.data().get("wear"));

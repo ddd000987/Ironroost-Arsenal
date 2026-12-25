@@ -67,7 +67,6 @@ icons:
   self: ARMOR_STAND
   town: BRICKS
   pets: BONE
-  friends: CAKE
   add: WRITABLE_BOOK
   by_name: OAK_SIGN
   infinite: NETHER_STAR
@@ -121,6 +120,7 @@ main:
       slot: 14
       icon: repair
       icon-denied: repair_denied
+    # Only for the owner
     trusted:
       slot: 16
       icon: trust
@@ -206,62 +206,6 @@ confirm-remove:
     cancel:
       slot: 15
       icon: cancel
-
-# Players the turret trusts
-trusted:
-  rows: 6
-  background: list
-  header: LIGHT_BLUE_STAINED_GLASS_PANE
-  footer: BLACK_STAINED_GLASS_PANE
-  buttons:
-    entries:
-      slots: "10-16,19-25,28-34,37-43"
-      material: "<head>"
-    back:
-      slot: 45
-      icon: back
-    home:
-      slot: 46
-      icon: home
-    prev:
-      slot: 48
-      icon: prev
-    info:
-      slot: 49
-      icon: info
-    next:
-      slot: 50
-      icon: next
-    add:
-      slot: 52
-      icon: add
-
-# Pick online players to add to the trusted list
-trusted-add:
-  rows: 6
-  background: list
-  header: LIGHT_BLUE_STAINED_GLASS_PANE
-  footer: BLACK_STAINED_GLASS_PANE
-  buttons:
-    entries:
-      slots: "10-16,19-25,28-34,37-43"
-      material: "<head>"
-    back:
-      slot: 45
-      icon: back
-    home:
-      slot: 46
-      icon: home
-    prev:
-      slot: 48
-      icon: prev
-    next:
-      slot: 50
-      icon: next
-    # Someone who isn't online: asks for the name
-    by-name:
-      slot: 52
-      icon: by_name
 
 # A turret's ammo, as a number and a bar. gauge is the bar: it fills from left to right, and each slot shows one of five
 # icons, from empty (icon) over a quarter (icon-1) to full (icon-4). Ammo goes in by clicking or dragging it onto the bar,
@@ -407,12 +351,9 @@ settings:
       icon-off: inactive
       icon-mixed: partly
       icon-none: inactive
-    trust:
-      slot: 14
-      icon: trust
-    friends:
+    trusted:
       slot: 15
-      icon: friends
+      icon: trust
     # Hidden while guns.resource-pack is switched off in config.yml
     pack:
       slot: 16
@@ -445,8 +386,8 @@ settings:
       slot: 46
       icon: home
 
-# Players trusted by any of the player's turrets (a click takes them off every list)
-trust-all:
+# The player's trusted list, for all their turrets and drones (a click takes someone off)
+trusted:
   rows: 6
   background: list
   header: YELLOW_STAINED_GLASS_PANE
@@ -475,8 +416,8 @@ trust-all:
       slot: 52
       icon: add
 
-# Pick a player for every turret to trust
-trust-all-add:
+# Pick online players to add to the trusted list
+trusted-add:
   rows: 6
   background: list
   header: YELLOW_STAINED_GLASS_PANE
@@ -497,6 +438,7 @@ trust-all-add:
     next:
       slot: 50
       icon: next
+    # Someone who isn't online: asks for the name
     by-name:
       slot: 52
       icon: by_name
@@ -529,9 +471,9 @@ drones:
     shop:
       slot: 52
       icon: shop
-    friends:
+    trusted:
       slot: 53
-      icon: friends
+      icon: trust
 
 # One drone
 drone:
@@ -744,61 +686,6 @@ drone-ammo:
     deposit-all:
       slot: 26
       icon: deposit
-
-# The player's friends list for drones (a click removes)
-drone-friends:
-  rows: 6
-  background: list
-  header: ORANGE_STAINED_GLASS_PANE
-  footer: BLACK_STAINED_GLASS_PANE
-  buttons:
-    entries:
-      slots: "10-16,19-25,28-34,37-43"
-      material: "<head>"
-    back:
-      slot: 45
-      icon: back
-    home:
-      slot: 46
-      icon: home
-    prev:
-      slot: 48
-      icon: prev
-    info:
-      slot: 49
-      icon: info
-    next:
-      slot: 50
-      icon: next
-    add:
-      slot: 52
-      icon: add
-
-# Pick online players as friends (by-name asks for the name of someone who isn't online)
-drone-friends-add:
-  rows: 6
-  background: list
-  header: ORANGE_STAINED_GLASS_PANE
-  footer: BLACK_STAINED_GLASS_PANE
-  buttons:
-    entries:
-      slots: "10-16,19-25,28-34,37-43"
-      material: "<head>"
-    back:
-      slot: 45
-      icon: back
-    home:
-      slot: 46
-      icon: home
-    prev:
-      slot: 48
-      icon: prev
-    next:
-      slot: 50
-      icon: next
-    by-name:
-      slot: 52
-      icon: by_name
 
 # ---------------------------------------------------------------- The shop (/ars shop)
 # Four pages, one per tab. tab-guns, tab-turrets, tab-drones and tab-ammo open them (the open one has a green line); a tab

@@ -75,7 +75,7 @@ class PackChoiceTest {
     }
 
     private static long asked(Mocks.TestPlayer p) {
-        return p.messages.stream().filter(m -> m.contains("Did you install")).count();
+        return p.messages.stream().filter(m -> m.contains("Do you have the weapon resource pack")).count();
     }
 
     @Test
@@ -85,7 +85,7 @@ class PackChoiceTest {
         assertFalse(w.guns().pack().usesPackSounds(ann.id));
 
         w.guns().pack().answered(ann.player, true);
-        assertTrue(ann.lastMessage().contains("you have the resource pack"), ann.lastMessage());
+        assertTrue(ann.lastMessage().contains("resource pack installed"), ann.lastMessage());
         assertTrue(w.guns().pack().usesPackSounds(ann.id));
         rejoin(w, ann);
         assertTrue(w.guns().pack().usesPackSounds(ann.id));
@@ -106,7 +106,7 @@ class PackChoiceTest {
         w.hold(ann, "rifle", 0);
         w.ticks(20);
         assertEquals(1, asked(ann), ann.messages.toString());
-        assertTrue(ann.messages.stream().anyMatch(m -> m.contains("[I have it]") && m.contains("[I don't]")), ann.messages.toString());
+        assertTrue(ann.messages.stream().anyMatch(m -> m.contains("[Installed]") && m.contains("[Not installed]")), ann.messages.toString());
         rejoin(w, ann);
         w.hold(ann, "rifle", 0);
         w.ticks(20);

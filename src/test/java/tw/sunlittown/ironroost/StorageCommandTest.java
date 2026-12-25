@@ -70,7 +70,7 @@ class StorageCommandTest {
         java.nio.file.Files.writeString(c, java.nio.file.Files.readString(c).replace("  required-plugins: []", "  required-plugins: [WorldGuard]"));
         core.turrets().reload();
         String out = consoleRun("status");
-        assertTrue(out.contains("Required protection plugins missing: worldguard"), out);
+        assertTrue(out.contains("Required protection plugins are missing: worldguard"), out);
     }
 
     @Test

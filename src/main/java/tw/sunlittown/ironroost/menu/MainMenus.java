@@ -2,8 +2,6 @@ package tw.sunlittown.ironroost.menu;
 
 import org.bukkit.entity.Player;
 import tw.sunlittown.ironroost.IronroostCore;
-import tw.sunlittown.ironroost.drone.DroneMenus;
-import tw.sunlittown.ironroost.drone.DronesCore;
 import tw.sunlittown.ironroost.gun.GunsCore;
 import tw.sunlittown.ironroost.store.UnitRepository.TurretSummary;
 import tw.sunlittown.ironroost.target.TargetCategory;
@@ -16,32 +14,24 @@ import tw.sunlittown.turrets.menu.ButtonSpec;
 import tw.sunlittown.turrets.menu.MenuSession;
 import tw.sunlittown.turrets.menu.Menus;
 import tw.sunlittown.turrets.menu.Nav;
-import tw.sunlittown.turrets.menu.PlayerPicker;
+import tw.sunlittown.turrets.menu.TrustButtons;
 import tw.sunlittown.turrets.model.Turret;
-import tw.sunlittown.turrets.platform.Platform;
-import tw.sunlittown.turrets.rule.TrustedList;
 import tw.sunlittown.turrets.type.TurretType;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 
 /**
  * The pages about everything a player has at once: {@value #TURRETS} (their turrets and where they stand) and
- * {@value #SETTINGS} (settings of all their turrets together, trusted players and friends, the resource pack), and the
+ * {@value #SETTINGS} (settings of all their turrets together, the trusted list, the resource pack), and the
  * first page's buttons for them. One turret's own menu stays at its block.
  */
 public final class MainMenus {
 
     public static final String TURRETS = "turrets";
     public static final String SETTINGS = "settings";
-    /** Players trusted by the player's turrets. */
-    public static final String TRUST = "trust-all";
-    public static final String TRUST_ADD = "trust-all-add";
     static final String PERM_LIST = "ironroost.arsenal.turret.command.list";
 
     private final IronroostCore core;
@@ -82,18 +72,9 @@ public final class MainMenus {
         m.register(SETTINGS, "all-peacekeeping", (s, spec) -> all(s, spec,
                 (t, type, isAdmin) -> rules.rules(type.id()).peacekeeping().enabled()
                         && (isAdmin || rules.rules(type.id()).peacekeeping().playerCanToggle()), rules::isPeacekeeping, rules::setPeacekeeping));
-        m.register(SETTINGS, "trust", (s, spec) -> trusting() ? Nav.link(s, spec, TRUST) : null);
-        m.register(SETTINGS, "friends", (s, spec) -> s.viewer().hasPermission(DronesCore.PERM_USE)
-                ? Nav.link(s, spec, DroneMenus.FRIENDS) : null);
+        m.register(SETTINGS, "trusted", (s, spec) -> TrustButtons.link(s, spec, turrets.trustEdits()));
         m.register(SETTINGS, "pack", this::pack);
 
-        Nav.register(m, TRUST, SETTINGS);
-        m.registerList(TRUST, "entries", this::trustedEntries);
-        m.register(TRUST, "info", (s, spec) -> Button.display(s.icon(spec, null)));
-        m.register(TRUST, "add", (s, spec) -> trusting() ? Nav.link(s, spec, TRUST_ADD) : null);
-        Nav.register(m, TRUST_ADD, TRUST);
-        PlayerPicker.register(m, core.platform(), TRUST_ADD, (s, p) -> trusting() && !p.equals(s.viewer())
-                && mine(s.viewer()).stream().anyMatch(t -> !TrustedList.contains(t, p.getUniqueId())), this::trustEverywhere);
         admin.register();
     }
 
@@ -172,81 +153,6 @@ public final class MainMenus {
             TurretType type = turrets.types().get(t.typeId());
             return type != null && allowed.may(t, type, isAdmin);
         }).toList();
-    }
-
-    // ------------------------------------------------------------------ trusted by every turret
-
-    private boolean trusting() {
-        return turrets.rules().config().trusted().enabled();
-    }
-
-    private List<Button> trustedEntries(MenuSession s, ButtonSpec spec) {
-        List<Button> out = new ArrayList<>();
-        if (!trusting()) {
-            return out;
-        }
-        List<Turret> mine = mine(s.viewer());
-        Map<UUID, String> names = new LinkedHashMap<>();
-        Map<UUID, Integer> counts = new LinkedHashMap<>();
-        for (Turret t : mine) {
-            TrustedList.of(t).forEach((id, name) -> {
-                names.put(id, name);
-                counts.merge(id, 1, Integer::sum);
-            });
-        }
-        names.forEach((id, name) -> out.add(Button.of(s.headIcon(spec, id, name, null, "player", name,
-                "on", counts.get(id), "count", mine.size()), c -> {
-            long removed = mine(c.player()).stream().filter(t -> TrustedList.remove(t, id)).count();
-            if (removed > 0) {
-                turrets.turrets().markDirty();
-                lang().send(c.player(), "settings.untrusted", "player", name, "count", removed);
-            }
-            s.redraw();
-        })));
-        if (out.isEmpty()) {
-            out.add(Button.display(s.icon(spec, "none")));
-        }
-        return out;
-    }
-
-    private void trustEverywhere(MenuSession s, String typed) {
-        Player p = s.viewer();
-        Platform.KnownPlayer who = core.platform().knownPlayer(typed);
-        List<Turret> mine = mine(p);
-        if (!trusting()) {
-            lang().send(p, "trusted.disabled");
-        } else if (who == null) {
-            lang().send(p, "command.player-unknown", "player", typed);
-        } else if (who.id().equals(p.getUniqueId())) {
-            lang().send(p, "trusted.is-owner");
-        } else if (mine.isEmpty()) {
-            lang().send(p, "settings.no-turrets");
-        } else {
-            int max = turrets.rules().config().trusted().maxEntries();
-            int added = 0;
-            int full = 0;
-            for (Turret t : mine) {
-                if (TrustedList.contains(t, who.id())) {
-                    continue;
-                }
-                if (TrustedList.size(t) >= max) {
-                    full++;
-                } else {
-                    TrustedList.add(t, who.id(), who.name());
-                    added++;
-                }
-            }
-            if (added > 0) {
-                turrets.turrets().markDirty();
-                lang().send(p, "settings.trusted", "player", who.name(), "count", added);
-            } else if (full == 0) {
-                lang().send(p, "trusted.already", "player", who.name());
-            }
-            if (full > 0) {
-                lang().send(p, "settings.trusted-full", "count", full, "max", max);
-            }
-        }
-        s.redraw();
     }
 
     // ------------------------------------------------------------------ the resource pack

@@ -370,7 +370,7 @@ class AntiAirTest {
         aside.near = false;
         own.owner = owner.id;
         trusted.owner = UUID.randomUUID();
-        tw.sunlittown.turrets.rule.TrustedList.add(turret, trusted.owner, "Friend");
+        t.core.trust().add(turret.owner(), trusted.owner, "Friend");
         long before = ammo();
         ticks(40);
         assertEquals(before, ammo());

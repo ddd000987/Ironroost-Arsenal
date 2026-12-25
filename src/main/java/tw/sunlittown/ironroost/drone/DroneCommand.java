@@ -14,18 +14,18 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * {@code /ars drone ...}: summoning and putting away, parking, ammo, friends and target groups for players; unlocking,
+ * {@code /ars drone ...}: summoning and putting away, parking, ammo and target groups for players; unlocking,
  * locking and controllers for admins. Every action goes through {@link DronesCore}, which checks everything again,
  * so a command can't do what the service wouldn't.
  */
 public final class DroneCommand implements TabExecutor {
 
     public static final List<String> SUBCOMMANDS = List.of("help", "menu", "activate", "deactivate", "park", "move", "load",
-            "unload", "info", "trust", "untrust", "trusted", "target", "mode", "shop", "buy", "upgrade", "repair",
+            "unload", "info", "target", "mode", "shop", "buy", "upgrade", "repair",
             "unlock", "lock", "setlevel", "group", "list", "prune", "controller", "item");
     /** Subcommands for players' own drones (each needs ironroost.arsenal.drone.use). */
     static final List<String> PLAYER_SUBS = List.of("menu", "activate", "deactivate", "park", "move", "load", "unload", "info",
-            "trust", "untrust", "trusted", "target", "mode", "shop", "buy", "upgrade", "repair");
+            "target", "mode", "shop", "buy", "upgrade", "repair");
     /** The subcommands help and tab completion offer (to those who may use them); menus do the rest for players. */
     static final List<String> SHOWN = List.of("lock", "setlevel", "group", "list", "prune", "controller", "item");
     public static final String PERM_UNLOCK = "ironroost.arsenal.drone.command.unlock";
@@ -83,11 +83,11 @@ public final class DroneCommand implements TabExecutor {
     private void help(CommandSender s, String label) {
         lang().send(s, "drone.help.header");
         if (s instanceof Player && s.hasPermission(DronesCore.PERM_USE)) {
-            s.sendMessage(lang().get("drone.help.page", "label", label));
+            s.sendMessage(lang().message("drone.help.page", "label", label));
         }
         for (String sub : SHOWN) {
             if (allowed(s, sub)) {
-                s.sendMessage(lang().get("drone.help." + sub, "label", label));
+                s.sendMessage(lang().message("drone.help." + sub, "label", label));
             }
         }
     }
@@ -117,13 +117,7 @@ public final class DroneCommand implements TabExecutor {
             }
             case "load" -> drones.ammo().load(p, type);
             case "unload" -> drones.ammo().unload(p, type);
-            case "trust" -> type == null ? null : drones.orders().trust(p, type);
-            case "untrust" -> type == null ? null : drones.orders().untrust(p, type);
             case "target" -> target(p, rest);
-            case "trusted" -> {
-                trusted(p);
-                yield DronesCore.Answer.ok("none", new Object[0]);
-            }
             case "info" -> {
                 info(p);
                 yield DronesCore.Answer.ok("none", new Object[0]);
@@ -162,19 +156,6 @@ public final class DroneCommand implements TabExecutor {
         }
         AttackMode mode = AttackMode.parse(rest[rest.length - 1]);
         return mode == null ? null : drones.orders().setMode(p, rest.length == 2 ? rest[0] : null, mode);
-    }
-
-    private void trusted(Player p) {
-        PlayerDrones s = drones.player(p.getUniqueId());
-        if (s == null || !s.ready()) {
-            lang().send(p, "drone.syncing");
-            return;
-        }
-        if (s.friends().isEmpty()) {
-            lang().send(p, "drone.trusted-none");
-            return;
-        }
-        lang().send(p, "drone.trusted-list", "players", String.join(", ", s.friends().values()));
     }
 
     private void info(Player p) {
@@ -425,7 +406,7 @@ public final class DroneCommand implements TabExecutor {
                     out.addAll(drones.types().keySet());
                 }
             }
-            case "trust", "untrust", "controller", "list" -> {
+            case "controller", "list" -> {
                 if (args.length == 2) {
                     drones.platform().onlinePlayers().forEach(p -> out.add(p.getName()));
                 }

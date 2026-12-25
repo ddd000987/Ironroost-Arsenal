@@ -158,10 +158,10 @@ class TriggerTest {
         w.tick();
         w.guns().keys().input(ann.player, GunTrigger.Key.RIGHT_CLICK);
         assertTrue(actions().isEmpty());
-        assertEquals(1, ann.messages.stream().filter(m -> m.contains("You may not use Assault Rifle")).count(), ann.messages.toString());
+        assertEquals(1, ann.messages.stream().filter(m -> m.contains("have permission to use Assault Rifle")).count(), ann.messages.toString());
         w.ticks(20);
         w.guns().keys().input(ann.player, GunTrigger.Key.RIGHT_CLICK);
-        assertEquals(2, ann.messages.stream().filter(m -> m.contains("You may not use")).count());
+        assertEquals(2, ann.messages.stream().filter(m -> m.contains("have permission to use")).count());
         ann.denied.clear();
         ann.permissions.remove("ironroost.arsenal.gun.use");
         w.tick();

@@ -299,8 +299,22 @@ class IronroostCommandTest {
     }
 
     @Test
-    void untrustSuggestsPlayerNames() {
-        assertTrue(cmd.onTabComplete(bob.player, command, "ars", new String[] {"turret", "untrust", ""}).contains("Admin"));
+    void oneCommandKeepsTheTrustedListForTurretsDronesAndGuns() {
+        core.turrets().trust().keeper(tw.sunlittown.turrets.rule.TrustBook.Keeper.NONE);
+        var trust = core.turrets().trust();
+        run(bob, "trust");
+        assertTrue(bob.lastMessage().contains("/ars trust"), bob.lastMessage());
+        run(bob, "trust Admin");
+        java.util.UUID boss = trust.of(bob.id).keySet().iterator().next();
+        assertEquals("Admin", trust.of(bob.id).get(boss));
+        run(bob, "trusted");
+        assertTrue(bob.lastMessage().contains("Admin"), bob.lastMessage());
+        assertEquals(List.of("Admin"), cmd.onTabComplete(bob.player, command, "ars", new String[] {"untrust", ""}));
+        run(bob, "untrust admin");
+        assertTrue(trust.of(bob.id).isEmpty());
+        bob.denied.add("ironroost.arsenal.command.trust");
+        run(bob, "trust Admin");
+        assertTrue(trust.of(bob.id).isEmpty());
     }
 
     @Test

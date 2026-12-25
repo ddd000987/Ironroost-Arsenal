@@ -55,7 +55,7 @@ class StaleWriteTest {
         java.util.Map<String, String> s = new java.util.LinkedHashMap<>(theirs.targetSettings());
         s.put("priority", "FARTHEST");
         theirs = new UnitRecord(theirs.unitId(), theirs.kind(), theirs.typeId(), theirs.owner(), theirs.ownerName(), 3, theirs.enabled(),
-                theirs.damageTaken(), theirs.wear(), s, theirs.trust(), theirs.ammo(), theirs.extras(), theirs.location(), theirs.revision());
+                theirs.damageTaken(), theirs.wear(), s, theirs.ammo(), theirs.extras(), theirs.location(), theirs.revision());
         assertEquals(WriteResult.DONE, units.save(theirs, stored.revision(), "admin-tool"));
 
         // this server changes the turret too, from the revision it knew

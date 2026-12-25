@@ -37,10 +37,13 @@ public final class Friends {
         Relations NONE = (a, b) -> Relation.NONE;
     }
 
+    private final BiPredicate<UUID, UUID> trusts;
     private final Relations relations;
     private final BiPredicate<LivingEntity, UUID> tamedBy;
 
-    public Friends(Relations relations, BiPredicate<LivingEntity, UUID> tamedBy) {
+    /** @param trusts whether the first player has the second on their trusted list */
+    public Friends(BiPredicate<UUID, UUID> trusts, Relations relations, BiPredicate<LivingEntity, UUID> tamedBy) {
+        this.trusts = trusts;
         this.relations = relations;
         this.tamedBy = tamedBy;
     }
@@ -60,7 +63,7 @@ public final class Friends {
         if (id.equals(s.owner())) {
             return who.owner;
         }
-        if (who.trusted && s.trusts(id)) {
+        if (who.trusted && trusts.test(s.owner(), id)) {
             return true;
         }
         if (who.sameTown || who.sameNation || who.allies) {

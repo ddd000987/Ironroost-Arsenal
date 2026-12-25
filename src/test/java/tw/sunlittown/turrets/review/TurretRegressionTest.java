@@ -20,7 +20,6 @@ import tw.sunlittown.turrets.menu.MenuView;
 import tw.sunlittown.turrets.menu.Menus;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Turret;
-import tw.sunlittown.turrets.rule.TrustedList;
 import tw.sunlittown.turrets.testkit.FakePlatform;
 import tw.sunlittown.turrets.testkit.Mocks;
 import tw.sunlittown.turrets.testkit.TestCore;
@@ -156,7 +155,7 @@ class TurretRegressionTest {
         t.edit("config.yml", "  can-open-menu: false", "  can-open-menu: true");
         Turret turret = t.place(bob, at);
         Mocks.TestPlayer alice = Mocks.player(t.platform, "Alice");
-        TrustedList.add(turret, alice.id, "Alice");
+        t.core.trust().add(turret.owner(), alice.id, "Alice");
         assertTrue(t.core.service().mayManage(alice.player, turret), "Alice can open the menu");
 
         open(alice, turret, Menus.MAIN);
@@ -178,7 +177,7 @@ class TurretRegressionTest {
         t.edit("config.yml", "trusted-can-remove: false", "trusted-can-remove: true");
         Turret turret = t.place(bob, at);
         Mocks.TestPlayer alice = Mocks.player(t.platform, "Alice");
-        TrustedList.add(turret, alice.id, "Alice");
+        t.core.trust().add(turret.owner(), alice.id, "Alice");
         open(alice, turret, Menus.CONFIRM_REMOVE);
         click(alice, CONFIRM);
         assertNull(t.core.turrets().byId(turret.id()));

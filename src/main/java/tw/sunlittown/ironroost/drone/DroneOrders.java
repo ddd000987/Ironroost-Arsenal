@@ -6,16 +6,15 @@ import tw.sunlittown.ironroost.drone.weapon.ShieldRules;
 import tw.sunlittown.ironroost.drone.weapon.DroneWeapon;
 import tw.sunlittown.ironroost.target.HealTargets;
 import tw.sunlittown.ironroost.target.TargetCategory;
-import tw.sunlittown.turrets.platform.Platform;
+import tw.sunlittown.turrets.config.LocalText;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
- * What an owner decides about their drones: friends, whom each drone attacks, heals or protects, and its attack mode.
+ * What an owner decides about their drones: whom each drone attacks, heals or protects, and its attack mode.
  */
 public final class DroneOrders {
 
@@ -23,49 +22,6 @@ public final class DroneOrders {
 
     DroneOrders(DronesCore core) {
         this.core = core;
-    }
-
-    public DronesCore.Answer trust(Player p, String name) {
-        PlayerDrones s = core.player(p.getUniqueId());
-        if (s == null || !s.ready()) {
-            return DronesCore.Answer.no("syncing");
-        }
-        Platform.KnownPlayer k = core.platform().knownPlayer(name);
-        if (k == null) {
-            return DronesCore.Answer.no("unknown-player", "player", name);
-        }
-        if (k.id().equals(p.getUniqueId())) {
-            return DronesCore.Answer.no("trust-self");
-        }
-        if (s.friends().size() >= 100 && !s.isFriend(k.id())) {
-            return DronesCore.Answer.no("trust-full");
-        }
-        s.friends().put(k.id(), k.name());
-        core.capture(s);
-        return DronesCore.Answer.ok("trusted", "player", k.name());
-    }
-
-    public DronesCore.Answer untrust(Player p, String name) {
-        PlayerDrones s = core.player(p.getUniqueId());
-        if (s == null || !s.ready()) {
-            return DronesCore.Answer.no("syncing");
-        }
-        UUID found = null;
-        for (Map.Entry<UUID, String> e : s.friends().entrySet()) {
-            if (e.getValue().equalsIgnoreCase(name)) {
-                found = e.getKey();
-            }
-        }
-        if (found == null) {
-            Platform.KnownPlayer k = core.platform().knownPlayer(name);
-            found = k == null || !s.isFriend(k.id()) ? null : k.id();
-        }
-        if (found == null) {
-            return DronesCore.Answer.no("not-trusted", "player", name);
-        }
-        s.friends().remove(found);
-        core.capture(s);
-        return DronesCore.Answer.ok("untrusted", "player", name);
     }
 
     /** Switches one target group of the chosen drone on or off. */
@@ -88,7 +44,7 @@ public final class DroneOrders {
             rt.lock().markStale();
         }
         core.capture(s);
-        return DronesCore.Answer.ok(on ? "target-on" : "target-off", "group", category.key());
+        return DronesCore.Answer.ok(on ? "target-on" : "target-off", "group", LocalText.key("drone.target-group." + category.key()));
     }
 
     public AttackMode mode(Drone d) {

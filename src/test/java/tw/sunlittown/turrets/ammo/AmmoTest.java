@@ -95,7 +95,7 @@ class AmmoTest {
         }
         assertEquals(32, shots(), "one round per target hit, 32 rounds");
         assertEquals(0, turret.ammo());
-        long notices = bob.messages.stream().filter(m -> m.contains("out of ammo")).count();
+        long notices = bob.messages.stream().filter(m -> m.contains("Out of ammo")).count();
         assertEquals(1, notices, "the owner hears once, not every tick");
     }
 
@@ -295,7 +295,7 @@ class AmmoTest {
         t.core.menus().inventoryClick(new MenuClick(bob.player, v, 57, false, true), 3);
         assertEquals(52, turret.ammo(), "shift-click puts in the stack");
         t.core.menus().inventoryClick(new MenuClick(bob.player, v, 58, false, true), 4);
-        assertTrue(bob.lastMessage().contains("doesn't take"), bob.lastMessage());
+        assertTrue(bob.lastMessage().contains("doesn't use"), bob.lastMessage());
         assertEquals(20, t.platform.carried(bob.player, "DIRT", null));
     }
 
@@ -317,7 +317,7 @@ class AmmoTest {
         t.edit("config.yml", "can-open-menu: false", "can-open-menu: true");
         Turret turret = t.place(bob, at);
         Mocks.TestPlayer eve = Mocks.player(t.platform, "Eve");
-        tw.sunlittown.turrets.rule.TrustedList.add(turret, eve.id, "Eve");
+        t.core.trust().add(turret.owner(), eve.id, "Eve");
         t.platform.putItem(eve.player, 0, "ARROW", null, 3);
         ammo().setByCommand(turret, 10);
         assertEquals(3, ammo().depositAll(eve.player, turret), "trusted players may put ammo in");
@@ -524,7 +524,7 @@ class AmmoTest {
             t.platform.putItem(bob.player, slot, "DIRT", null, 64);
         }
         assertEquals(0, ammo().withdraw(bob.player, turret, kind("arrow"), 100));
-        assertTrue(bob.lastMessage().contains("no room"), bob.lastMessage());
+        assertTrue(bob.lastMessage().contains("inventory space"), bob.lastMessage());
         assertEquals(132, turret.ammo(), "nothing left the turret");
         assertTrue(t.platform.drops.isEmpty(), "and nothing was dropped");
 
@@ -664,7 +664,7 @@ class AmmoTest {
         t.core.storage().queue().drain(true);
         assertTrue(t.core.storage().queue().failing());
         assertEquals(0, ammo().withdraw(bob.player, turret, kind("arrow"), 4));
-        assertTrue(bob.lastMessage().contains("can't be saved"), bob.lastMessage());
+        assertTrue(bob.lastMessage().contains("server is busy"), bob.lastMessage());
         assertEquals(38, turret.ammo(), "nothing left the turret");
         assertEquals(Map.of("ARROW", 4), t.platform.receivedTotals(bob));
         t.core.storage().queue().cancel("broken");
@@ -837,7 +837,7 @@ class AmmoTest {
     }
 
     private long emptyNotices() {
-        return bob.messages.stream().filter(m -> m.contains("out of ammo")).count();
+        return bob.messages.stream().filter(m -> m.contains("Out of ammo")).count();
     }
 
     private void runUpkeep() {

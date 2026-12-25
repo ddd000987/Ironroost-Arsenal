@@ -146,8 +146,8 @@ class DroneWeaponsTest {
         Mocks.TestPlayer b = w.join("Ben").at(3, 64, -3); // not in the circle around Ann
         Mocks.TestPlayer enemy = w.join("Eve").at(2, 64, 2);
         Drone d = w.unlock(p, "healing");
-        assertTrue(w.drones().orders().trust(p.player, "Ann").ok());
-        assertTrue(w.drones().orders().trust(p.player, "Ben").ok());
+        assertTrue(w.core.turrets().trustEdits().add(p.player, "Ann"));
+        assertTrue(w.core.turrets().trustEdits().add(p.player, "Ben"));
         a.health = 7;          // 7 of 40
         b.health = 6;          // 6 of 40: the most hurt by share
         w.platform.actions.maxHealth.put(a.player, 40.0);
@@ -215,7 +215,7 @@ class DroneWeaponsTest {
         Mocks.TestPlayer p = w.join("Pilot");
         Mocks.TestPlayer q = w.join("Quinn").at(6, 64, 1.5);
         Drone d = w.unlock(p, "faf_missile");
-        assertTrue(w.drones().orders().trust(p.player, "Quinn").ok());
+        assertTrue(w.core.turrets().trustEdits().add(p.player, "Quinn"));
         assertTrue(w.drones().orders().setTarget(p.player, "faf_missile", TargetCategory.PLAYERS, true).ok());
         w.platform.entities.add(q.player);
         w.platform.entities.add(p.player);

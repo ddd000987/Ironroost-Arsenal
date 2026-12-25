@@ -189,14 +189,14 @@ class GunDroneHitTest {
     void aFlashbangSparesAFriendsDrone() {
         LivingEntity zombie = prey();
         s.ticks(60);
-        s.w.core.drones().player(bob.id).friends().put(s.ann.id, "Ann");
+        s.w.core.turrets().trust().add(bob.id, s.ann.id, "Ann");
         flash(s.ann);
         assertTrue(lock().holds(zombie));
     }
 
     @Test
     void aFriendsBulletsDontCountWithFriendlyFireOff() {
-        s.w.core.drones().player(bob.id).friends().put(s.ann.id, "Ann");
+        s.w.core.turrets().trust().add(bob.id, s.ann.id, "Ann");
         shootAtDrone();
         assertEquals("friend", lastHitOnDrone().refusal(), "Bob trusts Ann");
         assertEquals(0, drone.damageTaken());
@@ -204,7 +204,7 @@ class GunDroneHitTest {
 
     @Test
     void aDroneOfSomeoneTheShooterTrustsIsSparedToo() {
-        s.w.core.drones().player(s.ann.id).friends().put(bob.id, "Bob");
+        s.w.core.turrets().trust().add(s.ann.id, bob.id, "Bob");
         shootAtDrone();
         assertEquals("friend", lastHitOnDrone().refusal(), "Ann trusts Bob");
         assertEquals(0, drone.damageTaken());

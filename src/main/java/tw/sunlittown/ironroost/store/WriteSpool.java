@@ -277,7 +277,7 @@ public final class WriteSpool {
 
     private static void writeOne(DataOutputStream out, PendingWrite w) throws IOException {
         if (w instanceof PendingWrite.SaveUnit s) {
-            out.writeByte(1);
+            out.writeByte(5);
             out.writeLong(s.expected());
             UnitRecord r = s.record();
             uuid(out, r.unitId());
@@ -290,12 +290,6 @@ public final class WriteSpool {
             out.writeDouble(r.damageTaken());
             out.writeLong(r.wear());
             map(out, r.targetSettings());
-            out.writeInt(r.trust().size());
-            for (UnitRecord.TrustEntry t : r.trust()) {
-                uuid(out, t.member());
-                out.writeUTF(t.name());
-                out.writeUTF(t.permissions());
-            }
             out.writeInt(r.ammo().size());
             for (UnitRecord.AmmoBalance a : r.ammo()) {
                 out.writeUTF(a.sourceId());
@@ -322,8 +316,8 @@ public final class WriteSpool {
             nullable(out, r.groupId());
             nullable(out, r.lastDroneType());
             out.writeBoolean(r.resumeRequested());
-            out.writeInt(r.friends().size());
-            for (UnitRecord.TrustEntry t : r.friends()) {
+            out.writeInt(r.trusted().size());
+            for (ProfileRecord.TrustEntry t : r.trusted()) {
                 uuid(out, t.member());
                 out.writeUTF(t.name());
                 out.writeUTF(t.permissions());
@@ -341,7 +335,7 @@ public final class WriteSpool {
 
     private static PendingWrite readOne(DataInputStream in) throws IOException {
         int kind = in.readByte();
-        if (kind == 1) {
+        if (kind == 1 || kind == 5) { // 1: written while each turret had a trusted list of its own
             long expected = in.readLong();
             UUID id = uuid(in);
             UnitKind k = UnitKind.valueOf(in.readUTF());
@@ -353,10 +347,12 @@ public final class WriteSpool {
             double damage = in.readDouble();
             long wear = in.readLong();
             Map<String, String> settings = map(in);
-            int nt = count(in);
-            List<UnitRecord.TrustEntry> trust = new ArrayList<>();
-            for (int i = 0; i < nt; i++) {
-                trust.add(new UnitRecord.TrustEntry(uuid(in), in.readUTF(), in.readUTF()));
+            if (kind == 1) {
+                for (int n = count(in); n > 0; n--) {
+                    uuid(in);
+                    in.readUTF();
+                    in.readUTF();
+                }
             }
             int na = count(in);
             List<UnitRecord.AmmoBalance> ammo = new ArrayList<>();
@@ -370,7 +366,7 @@ public final class WriteSpool {
             }
             long revision = in.readLong();
             return new PendingWrite.SaveUnit(new UnitRecord(id, k, type, owner, ownerName, level, enabled, damage, wear, settings,
-                    trust, ammo, extras, loc, revision), expected);
+                    ammo, extras, loc, revision), expected);
         }
         if (kind == 2) {
             return new PendingWrite.DeleteUnit(uuid(in), in.readLong(), in.readLong());
@@ -382,13 +378,13 @@ public final class WriteSpool {
             String last = nullable(in);
             boolean resume = in.readBoolean();
             int nf = count(in);
-            List<UnitRecord.TrustEntry> friends = new ArrayList<>();
+            List<ProfileRecord.TrustEntry> trusted = new ArrayList<>();
             for (int i = 0; i < nf; i++) {
-                friends.add(new UnitRecord.TrustEntry(uuid(in), in.readUTF(), in.readUTF()));
+                trusted.add(new ProfileRecord.TrustEntry(uuid(in), in.readUTF(), in.readUTF()));
             }
             PackChoice pack = kind == 4 ? PackChoice.of(in.readUTF()) : PackChoice.UNASKED;
             long revision = in.readLong();
-            return new PendingWrite.SaveProfile(new ProfileRecord(owner, group, last, resume, friends, pack, revision), expected);
+            return new PendingWrite.SaveProfile(new ProfileRecord(owner, group, last, resume, trusted, pack, revision), expected);
         }
         throw new IOException("unknown entry " + kind);
     }

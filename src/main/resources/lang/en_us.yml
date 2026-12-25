@@ -14,41 +14,41 @@ priority:
   highest_health: "Highest health"
 
 place:
-  placed: "<green>Placed <type><green> (id <yellow><id></yellow>). Right-click it to open its menu."
-  unknown-type: "<red>This turret's type (<type>) no longer exists, so it can't be placed."
-  outdated-item: "<red>This <type><red> item is outdated (its block was changed). Ask an admin for a new one."
-  no-permission: "<red>You may not place <type><red>."
-  occupied: "<red>There is already a turret here."
-  no-room: "<red>This turret is two blocks tall. Leave the block above it open."
-  storage-busy: "<red>The server can't save new turrets right now (the database is behind). Try again in a moment."
-  blocked-world: "<red>Turrets can't be placed in this world (<yellow><world></yellow>)."
-  towny-own-town: "<red>Turrets can only be placed in your own town."
-  towny-other-town: "<red>Turrets can't be placed in someone else's town."
-  towny-any-town: "<red>Turrets can only be placed inside a town, not in the wilderness."
-  towny-plot: "<red>This plot has an owner; only they can place turrets here."
-  towny-unavailable: "<red>Town rules can't be checked right now. Try again in a minute."
-  limit: "<red>You already have <yellow><limit></yellow> turrets, which is your limit."
-  limit-type: "<red>You already have <yellow><limit></yellow> <type><red>, which is the limit."
-  limit-chunk: "<red>This chunk already has <yellow><limit></yellow> turrets, which is the limit."
-  too-close: "<red>Too close to another turret; keep at least <yellow><distance></yellow> blocks apart."
+  placed: "<white><green>Placed</green> <yellow><type></yellow>. Right-click it to open its menu."
+  unknown-type: "<white><red>Can't place this</red>: turret type <type> no longer exists"
+  outdated-item: "<white><red>Can't place this</red>: the <yellow><type></yellow> item is outdated. Ask an admin for a new one."
+  no-permission: "<white><red>You don't have permission</red> to place <yellow><type></yellow>"
+  occupied: "<white><red>Can't place this</red>: there is already a turret here"
+  no-room: "<white><red>Not enough room</red>: the turret is two blocks tall, so leave the block above empty"
+  storage-busy: "<white><red>Can't place turrets right now</red>: the server is busy. Try again in a moment."
+  blocked-world: "<white><red>Can't place this</red>: turrets aren't allowed in <yellow><world></yellow>"
+  towny-own-town: "<white><red>Can't place this</red>: turrets only go in your own town"
+  towny-other-town: "<white><red>Can't place this</red>: this is someone else's town"
+  towny-any-town: "<white><red>Can't place this</red>: turrets only go inside a town"
+  towny-plot: "<white><red>Can't place this</red>: only the owner of this plot can place turrets here"
+  towny-unavailable: "<white><red>Can't place turrets right now</red>: town rules can't be checked. Try again in a minute."
+  limit: "<white><red>Limit reached</red>: you can have <yellow><limit></yellow> turrets"
+  limit-type: "<white><red>Limit reached</red>: you can have <yellow><limit></yellow> of <yellow><type></yellow>"
+  limit-chunk: "<white><red>Limit reached</red>: a chunk can hold <yellow><limit></yellow> turrets"
+  too-close: "<white><red>Too close</red> to another turret. Keep <yellow><distance></yellow> blocks between them."
 
 break:
-  not-yours: "<red>This turret belongs to <yellow><owner></yellow>; you can't break it."
-  use-menu: "<red>Right-click the turret and use the Remove button in its menu."
-  removed: "<white>Turret <yellow><id></yellow> removed."
+  not-yours: "<white><red>Can't remove this</red>: the turret belongs to <yellow><owner></yellow>"
+  use-menu: "<white><red>Can't break this</red>: right-click the turret and use Remove in its menu"
+  removed: "<white>Turret <green>removed</green>"
 
 remove:
-  picked-up: "<green>Turret picked up (id <yellow><id></yellow>)."
-  removed: "<white>Removed <yellow><owner></yellow>'s turret (id <yellow><id></yellow>)."
-  owner-notice: "<white>An admin removed your turret at <yellow><x> <y> <z></yellow> (id <yellow><id></yellow>)."
-  owner-only: "<red>Only the owner, <yellow><owner></yellow>, can remove this turret."
+  picked-up: "<white>Turret <green>returned</green> to your inventory"
+  removed: "<white><green>Removed</green> <yellow><owner></yellow>'s turret (ID <yellow><id></yellow>)"
+  owner-notice: "<white>An admin <red>removed</red> your turret at <yellow><x> <y> <z></yellow>"
+  owner-only: "<white><red>Can't remove this</red>: only its owner, <yellow><owner></yellow>, can"
 
 menu:
-  not-yours: "<red>This turret belongs to <yellow><owner></yellow>. Only its owner can change it."
-  turret-gone: "<red>This turret is gone."
-  heal-nobody: "<red>Everything is off: it heals nobody."
-  protect-nobody: "<red>Everything is off: it protects nobody."
-  locked: "<red>The server doesn't allow changing this option."
+  not-yours: "<white><red>Can't change this</red>: the turret belongs to <yellow><owner></yellow>"
+  turret-gone: "<white><red>Turret not found</red>: it has been removed"
+  heal-nobody: "<white><red>Every healing option is off</red>, so nobody gets healed"
+  protect-nobody: "<white><red>Every protection option is off</red>, so nobody gets protected"
+  locked: "<white><red>Can't change this</red>: the server has locked this option"
 
   main:
     title: "<dark_gray>Turret: <type>"
@@ -60,167 +60,167 @@ menu:
         - "<white>Level: <yellow><level>/<max_level>"
         - "<white>Range: <yellow><range></yellow> blocks"
         - "<white>Damage: <yellow><damage>"
-        - "<white>Fires every <yellow><cooldown></yellow> s"
+        - "<white>Attack interval: <yellow><cooldown></yellow> s"
         - "<white>Targets at once: <yellow><targets>"
         - "<white>Accuracy: <yellow><accuracy>%"
         - "<gray><world> <x> <y> <z>"
-        - "<gray>Id: <id>"
+        - "<gray>ID: <id>"
       healing:
         lore:
           - "<white>Owner: <yellow><owner>"
           - "<white>Status: <state>"
           - "<white>Level: <yellow><level>/<max_level>"
           - "<white>Range: <yellow><range></yellow> blocks"
-          - "<white>Heals: <yellow><heal></yellow> a second"
-          - "<white>Healing circle: <yellow><radius></yellow> blocks"
+          - "<white>Healing: <yellow><heal></yellow> per second"
+          - "<white>Healing radius: <yellow><radius></yellow> blocks"
           - "<gray><world> <x> <y> <z>"
-          - "<gray>Id: <id>"
+          - "<gray>ID: <id>"
       unknown:
         name: "<red>Unknown type (<type>)"
         lore:
           - "<white>Owner: <yellow><owner>"
-          - "<white>This type was removed from the config, so it doesn't fire."
-          - "<gray>Id: <id>"
+          - "<white>This type was removed from the config, so it doesn't fire"
+          - "<gray>ID: <id>"
     status:
       name: "<white>Turret: <state>"
       lore:
-        - "<white>Click to switch."
-        - "<white>When off, it attacks nothing."
+        - "<white>Click to toggle"
+        - "<white>When off, it attacks nothing"
     target-players:
       name: "<white>Attack players: <state>"
       lore:
-        - "<white>Click to switch."
+        - "<white>Click to toggle"
     target-monsters:
       name: "<white>Attack monsters: <state>"
       lore:
-        - "<white>Click to switch."
+        - "<white>Click to toggle"
     target-animals:
       name: "<white>Attack animals: <state>"
       lore:
-        - "<white>Click to switch."
+        - "<white>Click to toggle"
     target-others:
       name: "<white>Attack other mobs: <state>"
       lore:
-        - "<white>Villagers, iron golems…"
-        - "<white>Click to switch."
+        - "<white>Villagers, iron golems, etc."
+        - "<white>Click to toggle"
     priority:
       name: "<white>Attack first: <yellow><priority>"
       lore:
         - "<white>Left-click: next. Right-click: previous."
     split-targets:
-      name: "<white>Split up targets: <state>"
+      name: "<white>Split targets: <state>"
       lore:
         - "<white>Turrets of the same owner that are near each other"
-        - "<white>shoot different targets while there are enough."
-        - "<white>Click to switch."
+        - "<white>attack different targets when there are enough"
+        - "<white>Click to toggle"
     heal-owner:
       "on":
         name: "<green>Heals its owner"
         lore:
-          - "<white>Click to switch."
+          - "<white>Click to toggle"
       "off":
         name: "<white>Doesn't heal its owner"
         lore:
-          - "<white>Click to switch."
+          - "<white>Click to toggle"
     heal-trusted:
       "on":
         name: "<green>Heals trusted players"
         lore:
-          - "<white>Those on this turret's trusted list."
-          - "<white>Click to switch."
+          - "<white>Players on the owner's trusted list"
+          - "<white>Click to toggle"
       "off":
         name: "<white>Doesn't heal trusted players"
         lore:
-          - "<white>Those on this turret's trusted list."
-          - "<white>Click to switch."
+          - "<white>Players on the owner's trusted list"
+          - "<white>Click to toggle"
     heal-town:
       "on":
         name: "<green>Heals town members and allies"
         lore:
-          - "<white>Same town, same nation and allies."
-          - "<white>Click to switch."
+          - "<white>Same town, same nation and allies"
+          - "<white>Click to toggle"
       "off":
         name: "<white>Doesn't heal town members and allies"
         lore:
-          - "<white>Same town, same nation and allies."
-          - "<white>Click to switch."
+          - "<white>Same town, same nation and allies"
+          - "<white>Click to toggle"
     heal-pets:
       "on":
         name: "<green>Heals pets"
         lore:
-          - "<white>Animals its owner tamed."
-          - "<white>Click to switch."
+          - "<white>Animals its owner tamed"
+          - "<white>Click to toggle"
       "off":
         name: "<white>Doesn't heal pets"
         lore:
-          - "<white>Animals its owner tamed."
-          - "<white>Click to switch."
+          - "<white>Animals its owner tamed"
+          - "<white>Click to toggle"
     heal-everyone:
       "on":
         name: "<green>Heals every player"
         lore:
-          - "<white>Anyone in range, whatever the switches beside this one say."
-          - "<white>Click to switch."
+          - "<white>Everyone in range, regardless of the other options"
+          - "<white>Click to toggle"
       "off":
         name: "<white>Doesn't heal every player"
         lore:
-          - "<white>Anyone in range, whatever the switches beside this one say."
-          - "<white>Click to switch."
+          - "<white>Everyone in range, regardless of the other options"
+          - "<white>Click to toggle"
     heal-owner-first:
       "on":
         name: "<white>Heals first: <yellow>the owner"
         lore:
-          - "<white>A hurt owner goes first, then the most hurt."
-          - "<white>Click to switch."
+          - "<white>The owner first when injured, then the most injured"
+          - "<white>Click to toggle"
       "off":
-        name: "<white>Heals first: <yellow>the most hurt"
+        name: "<white>Heals first: <yellow>the most injured"
         lore:
-          - "<white>Whoever has the least of their health left."
-          - "<white>Click to switch."
+          - "<white>Whoever has the lowest share of health left"
+          - "<white>Click to toggle"
     peacekeeping:
       "on":
         name: "<white>Peacekeeping: <state>"
         lore:
-          - "<white>Mobs are still shot; players only if they"
+          - "<white>Attacks monsters as usual, but only players who"
           - "<white>attacked someone in the last <yellow><seconds></yellow> seconds"
-          - "<white>or hold a dangerous item."
-          - "<white>Click to switch."
+          - "<white>or hold a dangerous item"
+          - "<white>Click to toggle"
       "off":
         name: "<white>Peacekeeping: <state>"
         lore:
-          - "<white>When on, the turret only shoots players who"
-          - "<white>start fights or hold dangerous items (mobs as usual)."
-          - "<white>Click to switch."
+          - "<white>When on, the turret only attacks players who"
+          - "<white>start fights or hold dangerous items. Monsters aren't affected."
+          - "<white>Click to toggle"
     trusted:
-      name: "<white>Trusted players"
+      name: "<white>Trusted list"
       lore:
-        - "<white>Players on this list are never shot by this turret."
-        - "<white>Now <yellow><count>/<max></yellow>."
-        - "<white>Click to view, add or remove."
+        - "<white>Your turrets, drones and weapons don't hurt players on it"
+        - "<white><yellow><count>/<max></yellow> players"
+        - "<white>Click to see, add or remove players"
     ammo:
       name: "<white>Ammo: <yellow><ammo></yellow>"
       lore:
         - "<bar> <yellow><percent>%"
-        - "<white>Open the ammo bay."
+        - "<white>Open the ammo slots"
     upgrade:
       name: "<aqua>Upgrade"
       lore:
-        - "<white>Level <yellow><level>/<max_level></yellow>."
-        - "<white>Click to see the next level and its price."
+        - "<white>Level <yellow><level>/<max_level></yellow>"
+        - "<white>Click to see the next level and its price"
       max:
-        name: "<aqua>Top level reached"
+        name: "<aqua>Highest level reached"
         lore:
-          - "<white>Level <yellow><level>/<max_level></yellow>."
+          - "<white>Level <yellow><level>/<max_level></yellow>"
     remove:
       name: "<red>Remove"
       lore:
-        - "<white>Put the turret back in your inventory."
+        - "<white>Put the turret back in your inventory"
     # The repair button (only when config.yml repair.enabled is true). <health> now, <max_health> the most
     repair:
       name: "<green>Repair"
       lore:
         - "<white>Health: <yellow><health>/<max_health>"
-        - "<white>Click to pay and get its health back."
+        - "<white>Click to pay and restore its health"
       denied:
         name: "<red>Repair"
         lore:
@@ -229,27 +229,31 @@ menu:
         name: "<white>Repair"
         lore:
           - "<white>Health: <green><health></green>/<yellow><max_health>"
-          - "<white>It has full health, nothing to repair."
+          - "<white>Health is full, no repair needed"
     close:
-      name: "<white>Close"
+      name: "<red>Close"
       lore: []
 
   trusted:
-    title: "<dark_gray>Trusted players"
+    title: "<dark_gray>Trusted list"
     entries:
       name: "<white><yellow><player></yellow>"
       lore:
         - "<white><online>"
         - "<red>Click to remove"
+      none:
+        name: "<white>The trusted list is empty"
+        lore: []
     add:
       name: "<green>Add a player"
       lore:
-        - "<white>Pick from the players online."
-        - "<white>Or type the name of someone who isn't online."
+        - "<white>Pick from the players online"
+        - "<white>Or type the name of someone who isn't online"
     info:
-      name: "<white>Trusted <yellow><count>/<max></yellow>"
+      name: "<white>Trusted list <yellow><count>/<max></yellow>"
       lore:
-        - "<white>Players on this list are never shot by this turret."
+        - "<white>Your turrets, drones and weapons don't hurt players on it"
+        - "<white>It counts while you are offline and for new turrets too"
 
   trusted-add:
     title: "<dark_gray>Add a trusted player"
@@ -261,47 +265,47 @@ menu:
       name: "<green>Type a name"
       lore:
         - "<white>For a player who isn't online:"
-        - "<white>click and type their name."
+        - "<white>click and type their name"
   ammo:
     title: "<dark_gray>Turret ammo <black><ammo>"
     info:
       name: "<white>Ammo: <yellow><ammo></yellow>"
       lore:
         - "<bar> <yellow><percent>%"
-        - "<white>Uses <yellow><per_shot></yellow> per target it fires at."
-        - "<white>Takes:"
-      kind: "<white>- <yellow><ammo></yellow> (<yellow><rounds></yellow> shots each)"
+        - "<white>Uses <yellow><per_shot></yellow> per target"
+        - "<white>Accepts:"
+      kind: "<white>- <yellow><ammo></yellow> (<yellow><rounds></yellow> rounds each)"
       infinite:
         name: "<light_purple>Ammo: infinite"
         lore:
-          - "<white>This turret needs no ammo."
+          - "<white>This turret needs no ammo"
     infinite:
       "on":
         name: "<light_purple>Infinite ammo: <state>"
         lore:
-          - "<white>Admins: click to switch."
+          - "<white>Admins: click to toggle"
       "off":
         name: "<light_purple>Infinite ammo: <state>"
         lore:
-          - "<white>Admins: click to switch."
+          - "<white>Admins: click to toggle"
     gauge:
       name: "<white>Ammo: <yellow><ammo></yellow> <gray>(<percent>%)"
       lore:
         - "<white>Click here with ammo on the cursor, or shift-click"
-        - "<white>it in your inventory, to add it to the number."
+        - "<white>it in your inventory, to load it"
     deposit-all:
-      name: "<green>Put all in"
+      name: "<green>Load all"
       lore:
-        - "<white>Puts in all the ammo you carry that it can use."
+        - "<white>Loads all the usable ammo you carry"
     withdraw-all:
-      name: "<yellow>Take all out"
+      name: "<yellow>Unload all"
       lore:
-        - "<white>Gives back all the ammo that was put in."
-        - "<white>Ammo it came with can't come out."
+        - "<white>Returns all the loaded ammo"
+        - "<white>The ammo it came with can't be taken out"
       box:
         name: "<yellow>Take the infinite ammo box out"
         lore:
-          - "<white>The rounds put in stay."
+          - "<white>Loaded ammo stays inside"
 
   upgrade:
     title: "<dark_gray>Turret upgrade"
@@ -310,7 +314,7 @@ menu:
       lore:
         - "<white>Range: <yellow><range></yellow> blocks"
         - "<white>Damage: <yellow><damage>"
-        - "<white>Fires every <yellow><cooldown></yellow> s"
+        - "<white>Attack interval: <yellow><cooldown></yellow> s"
         - "<white>Targets at once: <yellow><targets>"
         - "<white>Accuracy: <yellow><accuracy>%"
         - "<white>Max ammo: <yellow><max_ammo>"
@@ -318,15 +322,15 @@ menu:
       healing:
         lore:
           - "<white>Range: <yellow><range></yellow> blocks"
-          - "<white>Heals: <yellow><heal></yellow> a second"
-          - "<white>Healing circle: <yellow><radius></yellow> blocks"
+          - "<white>Healing: <yellow><heal></yellow> per second"
+          - "<white>Healing radius: <yellow><radius></yellow> blocks"
           - "<white>Health: <yellow><health>"
     next:
       name: "<aqua>Next: level <next_level>"
       lore:
         - "<white>Range: <yellow><range></yellow> → <aqua><next_range></aqua> blocks"
         - "<white>Damage: <yellow><damage></yellow> → <aqua><next_damage>"
-        - "<white>Fires every <yellow><cooldown></yellow> → <aqua><next_cooldown></aqua> s"
+        - "<white>Attack interval: <yellow><cooldown></yellow> → <aqua><next_cooldown></aqua> s"
         - "<white>Targets at once: <yellow><targets></yellow> → <aqua><next_targets>"
         - "<white>Accuracy: <yellow><accuracy>%</yellow> → <aqua><next_accuracy>%"
         - "<white>Max ammo: <yellow><max_ammo></yellow> → <aqua><next_max_ammo>"
@@ -334,29 +338,29 @@ menu:
       healing:
         lore:
           - "<white>Range: <yellow><range></yellow> → <aqua><next_range></aqua> blocks"
-          - "<white>Heals: <yellow><heal></yellow> → <aqua><next_heal></aqua> a second"
-          - "<white>Healing circle: <yellow><radius></yellow> → <aqua><next_radius></aqua> blocks"
+          - "<white>Healing: <yellow><heal></yellow> → <aqua><next_heal></aqua> per second"
+          - "<white>Healing radius: <yellow><radius></yellow> → <aqua><next_radius></aqua> blocks"
           - "<white>Health: <yellow><health></yellow> → <aqua><next_health>"
       max:
-        name: "<aqua>Top level reached"
+        name: "<aqua>Highest level reached"
         lore:
-          - "<white>This turret is level <yellow><level></yellow> and can't go higher."
+          - "<white>This turret is level <yellow><level></yellow> and can't go higher"
     buy:
       name: "<green>Upgrade to level <yellow><next_level></yellow>"
       lore:
-        - "<white>Click to upgrade."
+        - "<white>Click to upgrade"
       denied:
         name: "<red>Upgrade to level <next_level>"
         lore: []
       max:
-        name: "<aqua>Top level reached"
+        name: "<aqua>Highest level reached"
         lore:
-          - "<white>Level <yellow><level>/<max_level></yellow>."
+          - "<white>Level <yellow><level>/<max_level></yellow>"
 
   upgrade-confirm:
     title: "<dark_green>Upgrade this turret?"
     confirm:
-      name: "<green>Yes, to level <yellow><next_level></yellow>"
+      name: "<green>Confirm upgrade to level <yellow><next_level></yellow>"
       lore: []
     cancel:
       name: "<red>Cancel"
@@ -367,7 +371,7 @@ menu:
     confirm:
       name: "<green>Remove"
       lore:
-        - "<white>The turret goes back to your inventory."
+        - "<white>The turret goes back to your inventory"
     cancel:
       name: "<red>Cancel"
       lore: []
@@ -377,32 +381,32 @@ menu:
     turrets:
       name: "<aqua>Your turrets"
       lore:
-        - "<white>All your turrets and where they stand."
+        - "<white>All your turrets and where they stand"
     drones:
       name: "<aqua>Your drones"
       lore:
-        - "<white>Summon, upgrade and look after your drones."
+        - "<white>Deploy, upgrade and manage your drones"
     shop:
       all:
         name: "<green>Shop"
         lore:
-          - "<white>Weapons, turrets, drones and ammo."
+          - "<white>Weapons, turrets, drones and ammo"
     guns:
       name: "<aqua>Weapon shop"
       lore:
-        - "<white>Buy weapons and ammo, repair your weapon."
+        - "<white>Buy weapons and ammo, repair your weapon"
     close:
       name: "<red>Close"
     settings:
       name: "<yellow>Settings"
       lore:
-        - "<white>All your turrets at once, trusted players,"
-        - "<white>friends and the resource pack."
+        - "<white>Settings for all your turrets, your trusted list"
+        - "<white>and the resource pack"
     admin:
       name: "<light_purple>Admin"
       lore:
-        - "<white>Give things, manage everyone's turrets and"
-        - "<white>drones, reload."
+        - "<white>Give items, manage turrets and"
+        - "<white>drones, reload"
   drones:
     title: "<dark_gray>Your drones"
     entries:
@@ -412,27 +416,29 @@ menu:
         - "<white>Ammo: <yellow><ammo>/<capacity></yellow>"
         - "<white>State: <state>"
         - ""
-        - "<yellow>Left click: <white>bring out / put away"
-        - "<yellow>Right click: <white>this drone's page"
+        - "<yellow>Left click: <white>deploy / put away"
+        - "<yellow>Right click: <white>open its menu"
       broken:
         name: "<red><type> <red>(broken)"
         lore:
           - "<white>Lies at <yellow><world> <x> <y> <z>"
-          - "<white>Pick it up and have it repaired in the shop."
+          - "<white>Pick it up and repair it in the shop"
       syncing:
-        name: "<yellow>Your drone data is being synced…"
+        name: "<yellow>Your drone data is loading…"
         lore: []
       none:
         name: "<white>You have no drones yet"
         lore:
-          - "<white>Buy one in the shop."
+          - "<white>Buy one in the shop"
     shop:
       name: "<green>Drone shop"
       lore: []
-    friends:
-      name: "<aqua>Friends list"
+    trusted:
+      name: "<aqua>Trusted list"
       lore:
-        - "<white>Your drones never shoot your friends."
+        - "<white>Your turrets, drones and weapons don't hurt players on it"
+        - "<white><yellow><count>/<max></yellow> players"
+        - "<white>Click to see, add or remove players"
     close:
       name: "<red>Close"
   drone:
@@ -450,7 +456,7 @@ menu:
         lore:
           - "<white>Health: <yellow><health>/<max></yellow>"
           - "<white>Ammo: <yellow><ammo>/<capacity></yellow>"
-          - "<white>Protects within: <yellow><range></yellow> blocks"
+          - "<white>Protection range: <yellow><range></yellow> blocks"
           - "<white>Shield: <yellow><radius></yellow> blocks around it, <yellow><seconds></yellow> seconds"
           - "<white>Flight speed: <yellow><speed></yellow> blocks/s"
           - "<white>Group: <yellow><group>"
@@ -460,10 +466,10 @@ menu:
         lore: []
     activate:
       "on":
-        name: "<green>Out <white>(click: put away)"
+        name: "<green>Deployed <white>(click: put away)"
         lore: []
       "off":
-        name: "<white>Put away <white>(click: bring out)"
+        name: "<white>Put away <white>(click: deploy)"
         lore: []
     park:
       "on":
@@ -477,19 +483,19 @@ menu:
       name: "<white>Ammo: <yellow><ammo></yellow>"
       lore:
         - "<bar> <yellow><percent>%"
-        - "<white>Open the ammo bay."
+        - "<white>Open the ammo slots"
     load:
       name: "<green>Load ammo"
       lore:
-        - "<white>Puts the ammo you carry in."
+        - "<white>Loads the ammo you carry"
     unload:
-      name: "<yellow>Take ammo out"
+      name: "<yellow>Unload ammo"
       lore:
-        - "<white>Takes the ammo you put in back out."
+        - "<white>Returns the loaded ammo"
     upgrade:
       name: "<aqua>Upgrades <white>(<yellow><upgrades>/<max_upgrades></yellow>)"
       lore:
-        - "<white>Power, fire rate, speed… each on its own."
+        - "<white>Upgrade power, fire rate, speed and more separately"
       max:
         name: "<aqua>Fully upgraded"
         lore:
@@ -497,7 +503,7 @@ menu:
     repair:
       name: "<green>Repair <white>(+<yellow><health></yellow> health)"
       lore:
-        - "<white>Missing: <yellow><missing>"
+        - "<white>Missing health: <yellow><missing>"
         - "<white>Price: <yellow><price></yellow>"
       denied:
         name: "<red>Repair"
@@ -505,261 +511,261 @@ menu:
         name: "<white>Not damaged"
         lore: []
     pilot:
-      name: "<yellow>Fly by hand"
+      name: "<yellow>Pilot"
       lore:
-        - "<white>Look out from your drone and steer it"
+        - "<white>See through your drone and control it"
         - "<white>yourself. Your body stays here."
     take-out:
       name: "<yellow>Take out as an item"
       lore:
-        - "<white>Its upgrades and ammo stay in it."
+        - "<white>Its upgrades and ammo are kept"
     target-players:
       "on":
-        name: "<green>Shoots players"
+        name: "<green>Attacks players"
         lore:
-          - "<white>Left click: next, right click: previous."
+          - "<white>Left click: next, right click: previous"
       mixed:
-        name: "<yellow>Shoots players who attack first"
+        name: "<yellow>Attacks only players who attack first"
         lore:
-          - "<white>Left click: next, right click: previous."
+          - "<white>Left click: next, right click: previous"
       "off":
-        name: "<white>Leaves players alone"
+        name: "<white>Doesn't attack players"
         lore:
-          - "<white>Left click: next, right click: previous."
+          - "<white>Left click: next, right click: previous"
     target-monsters:
       "on":
-        name: "<green>Shoots monsters"
+        name: "<green>Attacks monsters"
         lore: []
       "off":
-        name: "<white>Leaves monsters alone"
+        name: "<white>Doesn't attack monsters"
         lore: []
     target-animals:
       "on":
-        name: "<green>Shoots animals"
+        name: "<green>Attacks animals"
         lore: []
       "off":
-        name: "<white>Leaves animals alone"
+        name: "<white>Doesn't attack animals"
         lore: []
     target-others:
       "on":
-        name: "<green>Shoots other creatures"
+        name: "<green>Attacks other creatures"
         lore: []
       "off":
-        name: "<white>Leaves other creatures alone"
+        name: "<white>Doesn't attack other creatures"
         lore: []
     heal-owner:
       "on":
         name: "<green>Heals you"
         lore:
-          - "<white>Click to switch."
+          - "<white>Click to toggle"
       "off":
         name: "<white>Doesn't heal you"
         lore:
-          - "<white>Click to switch."
+          - "<white>Click to toggle"
     heal-trusted:
       "on":
-        name: "<green>Heals your drone friends"
+        name: "<green>Heals trusted players"
         lore:
-          - "<white>Those on your drone friends list."
-          - "<white>Click to switch."
+          - "<white>Players on your trusted list"
+          - "<white>Click to toggle"
       "off":
-        name: "<white>Doesn't heal your drone friends"
+        name: "<white>Doesn't heal trusted players"
         lore:
-          - "<white>Those on your drone friends list."
-          - "<white>Click to switch."
+          - "<white>Players on your trusted list"
+          - "<white>Click to toggle"
     heal-town:
       "on":
         name: "<green>Heals town members and allies"
         lore:
-          - "<white>Same town, same nation and allies."
-          - "<white>Click to switch."
+          - "<white>Same town, same nation and allies"
+          - "<white>Click to toggle"
       "off":
         name: "<white>Doesn't heal town members and allies"
         lore:
-          - "<white>Same town, same nation and allies."
-          - "<white>Click to switch."
+          - "<white>Same town, same nation and allies"
+          - "<white>Click to toggle"
     heal-pets:
       "on":
         name: "<green>Heals pets"
         lore:
-          - "<white>Animals you tamed."
-          - "<white>Click to switch."
+          - "<white>Animals you tamed"
+          - "<white>Click to toggle"
       "off":
         name: "<white>Doesn't heal pets"
         lore:
-          - "<white>Animals you tamed."
-          - "<white>Click to switch."
+          - "<white>Animals you tamed"
+          - "<white>Click to toggle"
     heal-everyone:
       "on":
         name: "<green>Heals every player"
         lore:
-          - "<white>Anyone in range, whatever the switches beside this one say."
-          - "<white>Click to switch."
+          - "<white>Everyone in range, regardless of the other options"
+          - "<white>Click to toggle"
       "off":
         name: "<white>Doesn't heal every player"
         lore:
-          - "<white>Anyone in range, whatever the switches beside this one say."
-          - "<white>Click to switch."
+          - "<white>Everyone in range, regardless of the other options"
+          - "<white>Click to toggle"
     heal-owner-first:
       "on":
         name: "<white>Heals first: <yellow>the owner"
         lore:
-          - "<white>A hurt owner goes first, then the most hurt."
-          - "<white>Click to switch."
+          - "<white>The owner first when injured, then the most injured"
+          - "<white>Click to toggle"
       "off":
-        name: "<white>Heals first: <yellow>the most hurt"
+        name: "<white>Heals first: <yellow>the most injured"
         lore:
-          - "<white>Whoever has the least of their health left."
-          - "<white>Click to switch."
+          - "<white>Whoever has the lowest share of health left"
+          - "<white>Click to toggle"
     protect-owner:
       "on":
         name: "<green>Protects you"
         lore:
-          - "<white>Click to switch."
+          - "<white>Click to toggle"
       "off":
         name: "<white>Doesn't protect you"
         lore:
-          - "<white>Click to switch."
+          - "<white>Click to toggle"
     protect-trusted:
       "on":
-        name: "<green>Protects your drone friends"
+        name: "<green>Protects trusted players"
         lore:
-          - "<white>Those on your drone friends list."
-          - "<white>Click to switch."
+          - "<white>Players on your trusted list"
+          - "<white>Click to toggle"
       "off":
-        name: "<white>Doesn't protect your drone friends"
+        name: "<white>Doesn't protect trusted players"
         lore:
-          - "<white>Those on your drone friends list."
-          - "<white>Click to switch."
+          - "<white>Players on your trusted list"
+          - "<white>Click to toggle"
     protect-town:
       "on":
         name: "<green>Protects town members and allies"
         lore:
-          - "<white>Same town, same nation and allies."
-          - "<white>Click to switch."
+          - "<white>Same town, same nation and allies"
+          - "<white>Click to toggle"
       "off":
         name: "<white>Doesn't protect town members and allies"
         lore:
-          - "<white>Same town, same nation and allies."
-          - "<white>Click to switch."
+          - "<white>Same town, same nation and allies"
+          - "<white>Click to toggle"
     protect-pets:
       "on":
         name: "<green>Protects pets"
         lore:
-          - "<white>Animals you tamed."
-          - "<white>Click to switch."
+          - "<white>Animals you tamed"
+          - "<white>Click to toggle"
       "off":
         name: "<white>Doesn't protect pets"
         lore:
-          - "<white>Animals you tamed."
-          - "<white>Click to switch."
+          - "<white>Animals you tamed"
+          - "<white>Click to toggle"
     protect-everyone:
       "on":
         name: "<green>Protects every player"
         lore:
-          - "<white>Anyone in range, whatever the switches beside this one say."
-          - "<white>Click to switch."
+          - "<white>Everyone in range, regardless of the other options"
+          - "<white>Click to toggle"
       "off":
         name: "<white>Doesn't protect every player"
         lore:
-          - "<white>Anyone in range, whatever the switches beside this one say."
-          - "<white>Click to switch."
+          - "<white>Everyone in range, regardless of the other options"
+          - "<white>Click to toggle"
     protect-first:
       owner:
         name: "<white>Protects first: <yellow>the owner"
         lore:
-          - "<white>When you are hit it comes to you, even on its way to others."
-          - "<white>If its last shield missed you, it needn't recharge first."
-          - "<white>Left click: next, right click: the one before."
+          - "<white>Comes to you when you are hit, even on its way to someone else"
+          - "<white>Skips the cooldown if its last shield missed you"
+          - "<white>Left click: next, right click: previous"
       hurt:
-        name: "<white>Protects first: <yellow>the most hurt"
+        name: "<white>Protects first: <yellow>the most injured"
         lore:
-          - "<white>Whoever has the least of their health left."
-          - "<white>Left click: next, right click: the one before."
+          - "<white>Whoever has the lowest share of health left"
+          - "<white>Left click: next, right click: previous"
       first:
-        name: "<white>Protects first: <yellow>the first one hit"
+        name: "<white>Protects first: <yellow>whoever was hit first"
         lore:
-          - "<white>Whoever was hit first; it never turns back."
-          - "<white>Left click: next, right click: the one before."
+          - "<white>Goes to whoever was hit first and doesn't change course"
+          - "<white>Left click: next, right click: previous"
     attack-mode:
       alert:
         name: "<white>Attack mode: <yellow>Alert"
         lore:
-          - "<green>▶ Alert<white>: picks its targets by the switches."
-          - "<white>Guard: only whom you attack or who attacks you."
-          - "<white>Hold fire: attacks nobody, but stays with you."
-          - "<white>Alert and guard: whoever attacks you comes first."
-          - "<white>Left click: next, right click: previous."
+          - "<green>▶ Alert<white>: attacks the targets you turned on"
+          - "<white>Guard: attacks only what you fight"
+          - "<white>Hold fire: doesn't attack, but keeps following you"
+          - "<white>Alert and guard hit your attackers first"
+          - "<white>Left click: next, right click: previous"
       guard:
         name: "<white>Attack mode: <yellow>Guard"
         lore:
-          - "<white>Alert: picks its targets by the switches."
-          - "<green>▶ Guard<white>: only whom you attack or who attacks you."
-          - "<white>Hold fire: attacks nobody, but stays with you."
-          - "<white>Alert and guard: whoever attacks you comes first."
-          - "<white>Left click: next, right click: previous."
+          - "<white>Alert: attacks the targets you turned on"
+          - "<green>▶ Guard<white>: attacks only what you fight"
+          - "<white>Hold fire: doesn't attack, but keeps following you"
+          - "<white>Alert and guard hit your attackers first"
+          - "<white>Left click: next, right click: previous"
       hold:
         name: "<white>Attack mode: <yellow>Hold fire"
         lore:
-          - "<white>Alert: picks its targets by the switches."
-          - "<white>Guard: only whom you attack or who attacks you."
-          - "<green>▶ Hold fire<white>: attacks nobody, but stays with you."
-          - "<white>Alert and guard: whoever attacks you comes first."
-          - "<white>Left click: next, right click: previous."
+          - "<white>Alert: attacks the targets you turned on"
+          - "<white>Guard: attacks only what you fight"
+          - "<green>▶ Hold fire<white>: doesn't attack, but keeps following you"
+          - "<white>Alert and guard hit your attackers first"
+          - "<white>Left click: next, right click: previous"
     move:
       name: "<yellow>Move it here"
       lore:
-        - "<white>Brings the parked drone to where you stand."
+        - "<white>Brings the parked drone to where you stand"
   drone-upgrade:
     title: "<dark_gray>Upgrades: <drone>"
     info:
       name: "<type> <white>(<yellow><upgrades>/<max_upgrades></yellow> upgrades)"
       lore:
-        - "<white>Click one of these to raise it a level."
+        - "<white>Click an upgrade to raise it one level"
       unknown:
         name: "<red>You don't have this drone"
         lore: []
     power:
       name: "<aqua>Power <yellow><level>/<max_level>"
       lore:
-        - "<white>Every shot does more."
+        - "<white>Stronger attacks"
     fire-rate:
       name: "<aqua>Fire rate <yellow><level>/<max_level>"
       lore:
-        - "<white>Less time between two shots."
+        - "<white>Shorter attack interval"
     range:
       name: "<aqua>Range <yellow><level>/<max_level>"
       lore:
-        - "<white>Reaches farther."
+        - "<white>Attacks from farther away"
     level:
       name: "<aqua>Level <yellow><level>/<max_level>"
       lore:
-        - "<white>Everything about it at once."
+        - "<white>Improves everything at once"
     speed:
       name: "<aqua>Flight speed <yellow><level>/<max_level>"
       lore:
-        - "<white>Faster after a target, to a place and back."
+        - "<white>Chases, travels and returns faster"
     durability:
-      name: "<aqua>Durability <yellow><level>/<max_level>"
+      name: "<aqua>Health <yellow><level>/<max_level>"
       lore:
-        - "<white>Takes more and recovers faster."
+        - "<white>More health and faster recovery"
     ammo:
       name: "<aqua>Ammo capacity <yellow><level>/<max_level>"
       lore:
-        - "<white>Holds more ammo."
+        - "<white>Holds more ammo"
   drone-ammo:
     title: "<dark_gray><drone><dark_gray> ammo <black><ammo>"
     info:
       name: "<white>Ammo: <yellow><ammo></yellow>"
       lore:
         - "<bar> <yellow><percent>%"
-        - "<white>Uses <yellow><per_shot></yellow> per action."
-        - "<white>Takes:"
-      kind: "<white>- <yellow><ammo></yellow> (<yellow><rounds></yellow> shots each)"
+        - "<white>Uses <yellow><per_shot></yellow> per action"
+        - "<white>Accepts:"
+      kind: "<white>- <yellow><ammo></yellow> (<yellow><rounds></yellow> rounds each)"
       infinite:
         name: "<light_purple>Ammo: infinite"
         lore:
-          - "<white>This drone needs no ammo."
+          - "<white>This drone needs no ammo"
       unknown:
         name: "<red>You don't have this drone"
         lore: []
@@ -767,33 +773,33 @@ menu:
       name: "<white>Ammo: <yellow><ammo></yellow> <gray>(<percent>%)"
       lore:
         - "<white>Click here with ammo on the cursor, or shift-click"
-        - "<white>it in your inventory, to add it to the number."
+        - "<white>it in your inventory, to load it"
     deposit-all:
-      name: "<green>Put all in"
+      name: "<green>Load all"
       lore:
-        - "<white>Puts in all the ammo you carry that it can use."
+        - "<white>Loads all the usable ammo you carry"
     withdraw-all:
-      name: "<yellow>Take all out"
+      name: "<yellow>Unload all"
       lore:
-        - "<white>Gives back all the ammo that was put in."
+        - "<white>Returns all the loaded ammo"
       box:
         name: "<yellow>Take the infinite ammo box out"
         lore:
-          - "<white>The rounds put in stay."
+          - "<white>Loaded ammo stays inside"
 
   drone-repair:
     title: "<dark_gray>Repair drones"
     info:
       name: "<aqua>Repairs"
       lore:
-        - "<white>Carry a broken drone with you to see it here."
-        - "<white>It gets full health and is yours, as an item."
+        - "<white>Broken drones in your inventory are listed here"
+        - "<white>It gets full health, becomes yours and goes to your inventory"
     entries:
       name: "<red><type> <red>(broken)"
       lore:
         - "<white>Upgrades: <yellow><upgrades></yellow>"
         - "<white>Price: <yellow><price></yellow>"
-        - "<yellow>Click to repair."
+        - "<yellow>Click to repair"
       none:
         name: "<white>You carry no broken drone"
         lore: []
@@ -818,7 +824,7 @@ menu:
         name: "<type> <green>(you have one)"
         lore:
           - "<white>Upgrades: <yellow><upgrades></yellow>, each up to level <yellow><max_level>"
-          - "<white>Your bay has one: this one would be an item."
+          - "<white>Your bay already has one, so another goes to your inventory"
           - "<yellow>Click to buy. <white>Price:"
       denied:
         name: "<type>"
@@ -826,7 +832,7 @@ menu:
           - "<white>Upgrades: <yellow><upgrades></yellow>, each up to level <yellow><max_level>"
           - "<white>Price:"
       syncing:
-        name: "<yellow>Your drone data is being synced…"
+        name: "<yellow>Your drone data is loading…"
         lore: []
       none:
         name: "<white>Nothing for sale"
@@ -844,13 +850,13 @@ menu:
     repairs:
       name: "<green>Repair broken drones"
       lore:
-        - "<white>Those you carry with you."
+        - "<white>Lists the broken drones you carry"
     controller:
       name: "<light_purple>Drone Controller"
       lore:
-        - "<white>Commands the drone you have out"
-        - "<yellow>Right click</yellow> <white>to fly it by hand"
-        - "<yellow>Sneak + right click</yellow> <white>to open its page"
+        - "<white>Controls your deployed drone"
+        - "<yellow>Right click</yellow> <white>to pilot it"
+        - "<yellow>Sneak + right click</yellow> <white>to open its menu"
         - "<yellow>Left click a mob or player</yellow> <white>to lock on"
         - "<yellow>Left click a block</yellow> <white>to send it there"
         - "<yellow>Left click the air</yellow> <white>to call it back"
@@ -874,25 +880,25 @@ menu:
     ammo:
       name: "<aqua>Ammo"
       lore:
-        - "<white>Buy ammo for weapons (turrets and drones take some too)."
+        - "<white>Buy ammo for weapons (turrets and drones take some too)"
     repair:
-      name: "<yellow>Repair <gun>"
+      name: "<green>Repair <gun>"
       lore:
-        - "<white>Wear left: <yellow><durability>/<max></yellow>"
+        - "<white>Durability: <yellow><durability>/<max></yellow>"
         - "<yellow>Click to repair. <white>Price: <yellow><price>"
       full:
-        name: "<green><gun> is not worn"
+        name: "<green><gun> has full durability"
         lore:
-          - "<white>Wear left: <yellow><durability>/<max></yellow>"
+          - "<white>Durability: <yellow><durability>/<max></yellow>"
       denied:
         name: "<white>Repair <gun>"
         lore:
-          - "<white>Wear left: <yellow><durability>/<max></yellow>"
+          - "<white>Durability: <yellow><durability>/<max></yellow>"
           - "<white>Price: <yellow><price>"
       none:
         name: "<white>Repair"
         lore:
-          - "<white>Hold a weapon that wears out to repair it here."
+          - "<white>Hold a weapon in your hand to repair it here"
     back:
       name: "<yellow>Back"
     prev:
@@ -908,26 +914,26 @@ menu:
     entries:
       name: "<amount> × <ammo>"
       lore:
-        - "<white>Shots: <yellow><rounds>"
+        - "<white>Rounds: <yellow><rounds>"
         - "<white>Weapons: <yellow><guns>"
         - "<yellow>Click to buy. <white>Price:"
       denied:
         name: "<amount> × <ammo>"
         lore:
-          - "<white>Shots: <yellow><rounds>"
+          - "<white>Rounds: <yellow><rounds>"
           - "<white>Weapons: <yellow><guns>"
           - "<white>Price:"
       bag:
         name: "<amount> × <ammo>"
         lore:
           - "<white>Capacity: <yellow><capacity>"
-          - "<white>Carry it and your weapons reload from it."
+          - "<white>Weapons reload straight from it in your inventory"
           - "<yellow>Click to buy. <white>Price:"
       bag-denied:
         name: "<amount> × <ammo>"
         lore:
           - "<white>Capacity: <yellow><capacity>"
-          - "<white>Carry it and your weapons reload from it."
+          - "<white>Weapons reload straight from it in your inventory"
           - "<white>Price:"
       none:
         name: "<white>No ammo for sale"
@@ -940,47 +946,23 @@ menu:
       name: "<yellow>Next page"
       lore:
         - "<white>Page <yellow><page>/<pages></yellow>"
-  drone-friends:
-    title: "<dark_gray>Your drone friends"
-    entries:
-      name: "<white><yellow><player></yellow>"
-      lore:
-        - "<red>Click to take them off the list."
-    info:
-      name: "<aqua>Friends list"
-      lore:
-        - "<white>Your drones never shoot your friends."
-    back:
-      name: "<yellow>Back"
-    prev:
-      name: "<yellow>Previous page"
-      lore:
-        - "<white>Page <yellow><page>/<pages></yellow>"
-    next:
-      name: "<yellow>Next page"
-      lore:
-        - "<white>Page <yellow><page>/<pages></yellow>"
-    add:
-      name: "<green>Add a friend"
-      lore:
-        - "<white>Pick from the players online, or type a name."
   shop-tabs:
     guns:
       name: "<aqua>Weapons"
       lore:
-        - "<white>Buy weapons and repair yours."
+        - "<white>Buy weapons and repair yours"
     turrets:
       name: "<aqua>Turrets"
       lore:
-        - "<white>Buy turrets."
+        - "<white>Buy turrets"
     drones:
       name: "<aqua>Drones"
       lore:
-        - "<white>Buy drones."
+        - "<white>Buy drones"
     ammo:
       name: "<aqua>Ammo"
       lore:
-        - "<white>Ammo for weapons, turrets and drones."
+        - "<white>Ammo for weapons, turrets and drones"
   turret-shop:
     title: "<dark_gray>Turret shop"
     entries:
@@ -1011,11 +993,11 @@ menu:
     back:
       name: "<yellow>Back"
       lore:
-        - "<white>To the page you came from."
+        - "<white>Return to the previous page"
     home:
       name: "<aqua>Main menu"
       lore:
-        - "<white>To the first page."
+        - "<white>Return to the main menu"
     prev:
       name: "<yellow>Previous page"
       lore:
@@ -1037,7 +1019,7 @@ menu:
         - "<white>Coordinates: <yellow><x> <y> <z>"
         - "<white>Distance: <yellow><distance></yellow> blocks (<direction>)"
         - ""
-        - "<yellow>Click</yellow> <white>to write the place in the chat"
+        - "<yellow>Click</yellow> <white>to send the coordinates to the chat"
       far:
         name: "<type>"
         lore:
@@ -1048,7 +1030,7 @@ menu:
           - "<white>World: <yellow><world>"
           - "<white>Coordinates: <yellow><x> <y> <z>"
           - ""
-          - "<yellow>Click</yellow> <white>to write the place in the chat"
+          - "<yellow>Click</yellow> <white>to send the coordinates to the chat"
       elsewhere:
         name: "<type>"
         lore:
@@ -1058,11 +1040,11 @@ menu:
           - "<white>World: <yellow><world>"
           - "<white>Coordinates: <yellow><x> <y> <z>"
           - ""
-          - "<yellow>Click</yellow> <white>to write the place in the chat"
+          - "<yellow>Click</yellow> <white>to send the coordinates to the chat"
       none:
         name: "<white>You have no turrets"
         lore:
-          - "<white>Buy one in the shop."
+          - "<white>Buy one in the shop"
     shop:
       name: "<green>Turret shop"
       lore: []
@@ -1071,131 +1053,86 @@ menu:
     all-status:
       name: "<white>All turrets: <state>"
       lore:
-        - "<white>On for <yellow><on></yellow> of your <yellow><count></yellow> turrets."
-        - "<white>A turret that is off attacks nothing."
-        - "<yellow>Click</yellow> <white>to switch them all"
+        - "<white><yellow><on></yellow> of your <yellow><count></yellow> turrets have this on"
+        - "<white>Turrets that are off don't attack"
+        - "<yellow>Click</yellow> <white>to toggle them all"
     all-target-players:
-      name: "<white>All turrets shoot players: <state>"
+      name: "<white>All turrets attack players: <state>"
       lore:
-        - "<white>On for <yellow><on></yellow> of your <yellow><count></yellow> turrets."
-        - "<yellow>Click</yellow> <white>to switch them all"
+        - "<white><yellow><on></yellow> of your <yellow><count></yellow> turrets have this on"
+        - "<yellow>Click</yellow> <white>to toggle them all"
     all-target-monsters:
-      name: "<white>All turrets shoot monsters: <state>"
+      name: "<white>All turrets attack monsters: <state>"
       lore:
-        - "<white>On for <yellow><on></yellow> of your <yellow><count></yellow> turrets."
-        - "<yellow>Click</yellow> <white>to switch them all"
+        - "<white><yellow><on></yellow> of your <yellow><count></yellow> turrets have this on"
+        - "<yellow>Click</yellow> <white>to toggle them all"
     all-target-animals:
-      name: "<white>All turrets shoot animals: <state>"
+      name: "<white>All turrets attack animals: <state>"
       lore:
-        - "<white>On for <yellow><on></yellow> of your <yellow><count></yellow> turrets."
-        - "<yellow>Click</yellow> <white>to switch them all"
+        - "<white><yellow><on></yellow> of your <yellow><count></yellow> turrets have this on"
+        - "<yellow>Click</yellow> <white>to toggle them all"
     all-target-others:
-      name: "<white>All turrets shoot other mobs: <state>"
+      name: "<white>All turrets attack other mobs: <state>"
       lore:
-        - "<white>On for <yellow><on></yellow> of your <yellow><count></yellow> turrets."
-        - "<white>Villagers, iron golems and so on."
-        - "<yellow>Click</yellow> <white>to switch them all"
+        - "<white><yellow><on></yellow> of your <yellow><count></yellow> turrets have this on"
+        - "<white>Villagers, iron golems, etc."
+        - "<yellow>Click</yellow> <white>to toggle them all"
     all-peacekeeping:
       name: "<white>All turrets peacekeeping: <state>"
       lore:
-        - "<white>On for <yellow><on></yellow> of your <yellow><count></yellow> turrets."
+        - "<white><yellow><on></yellow> of your <yellow><count></yellow> turrets have this on"
         - "<white>When on, only players who attack first or hold"
-        - "<white>something dangerous are shot."
-        - "<yellow>Click</yellow> <white>to switch them all"
-    trust:
-      name: "<aqua>Players your turrets trust"
+        - "<white>something dangerous are attacked"
+        - "<yellow>Click</yellow> <white>to toggle them all"
+    trusted:
+      name: "<aqua>Trusted list"
       lore:
-        - "<white>Your turrets never shoot them."
-        - "<white>Adds them to all your turrets at once."
-    friends:
-      name: "<aqua>Drone friends"
-      lore:
-        - "<white>Your drones never shoot your friends."
+        - "<white>Your turrets, drones and weapons don't hurt players on it"
+        - "<white><yellow><count>/<max></yellow> players"
+        - "<white>Click to see, add or remove players"
     pack:
       name: "<white>Weapon resource pack: <state>"
       lore: []
       "on":
         name: "<white>Weapon resource pack: <green>installed"
         lore:
-          - "<white>Weapons play the pack's sounds."
-          - "<white>If weapons are silent, you don't have it."
+          - "<white>Weapons play the pack's sounds"
+          - "<white>If you can't hear weapons, set this to not installed"
           - "<yellow>Click</yellow> <white>if you don't have it"
       "off":
         name: "<white>Weapon resource pack: <red>not installed"
         lore:
-          - "<white>Weapons play vanilla sounds."
+          - "<white>Weapons play vanilla sounds"
           - "<yellow>Click</yellow> <white>if you have it"
       sent:
         name: "<white>Weapon resource pack: <state>"
         lore:
-          - "<white>The server sends it when you join."
-  trust-all:
-    title: "<dark_gray>Players your turrets trust"
-    entries:
-      name: "<yellow><player>"
-      lore:
-        - "<white>Trusted by <yellow><on>/<count></yellow> turrets"
-        - "<red>Click to take them off every list"
-      none:
-        name: "<white>Nobody yet"
-        lore: []
-    info:
-      name: "<aqua>Trusted players"
-      lore:
-        - "<white>Your turrets never shoot them."
-        - "<white>To change one turret only, right click it."
-        - "<white>Turrets placed later need them added again."
-    add:
-      name: "<green>Add a player"
-      lore:
-        - "<white>To all your turrets at once."
-  trust-all-add:
-    title: "<dark_gray>Who should every turret trust?"
-    entries:
-      name: "<yellow><player>"
-      lore:
-        - "<green>Click to add to all your turrets"
-    by-name:
-      name: "<green>Type a name"
-      lore:
-        - "<white>For a player who isn't online:"
-        - "<white>click and type their name."
-  drone-friends-add:
-    title: "<dark_gray>Add a drone friend"
-    entries:
-      name: "<yellow><player>"
-      lore:
-        - "<green>Click to add as a friend"
-    by-name:
-      name: "<green>Type a name"
-      lore:
-        - "<white>For a player who isn't online:"
-        - "<white>click and type their name."
+          - "<white>The server sends it when you join"
   admin:
     title: "<dark_gray>Admin"
-    more-lines: "<gray><count> more lines; click to see all in the chat."
+    more-lines: "<gray><count> more lines, click to see all in the chat"
     give:
-      name: "<green>Give things"
+      name: "<green>Give items"
       lore:
-        - "<white>Weapons, turrets, drones and ammo."
+        - "<white>Weapons, turrets, drones and ammo"
     turrets:
       name: "<aqua>All turrets"
       lore:
-        - "<white>Teleport, remove, set level, ammo and health."
+        - "<white>Teleport, remove, set level, ammo and health"
     drones:
       name: "<aqua>Players' drones"
       lore:
-        - "<white>Unlock, lock, set level and group."
+        - "<white>Unlock, lock, set level and group"
     pardon:
       name: "<yellow>Pardon a player"
       lore:
-        - "<white>Peacekeeping turrets and drones forget"
-        - "<white>that they attacked someone."
+        - "<white>Peacekeeping units ignore"
+        - "<white>their earlier attacks"
     prune:
       name: "<yellow>Remove leftover drones"
       lore:
-        - "<white>Removes drone bodies without an owner."
-        - "<yellow>Click</yellow> <white>to do it now"
+        - "<white>Removes drones without an owner"
+        - "<yellow>Click</yellow> <white>to run it now"
     status:
       name: "<aqua>Plugin status"
       lore: []
@@ -1205,22 +1142,22 @@ menu:
       "off":
         name: "<white>Weapon resource pack"
         lore:
-          - "<white>Switched off in config.yml."
+          - "<white>Turned off in config.yml"
     rebuild:
       name: "<yellow>Rebuild the resource pack"
       lore:
-        - "<white>After changing files in resourcepack."
+        - "<white>Use after changing the resourcepack folder"
     reload:
       name: "<yellow>Reload"
       lore:
-        - "<white>Reads the settings, menus and languages again."
-        - "<yellow>Click</yellow> <white>to do it now"
+        - "<white>Reloads settings, menus and language files"
+        - "<yellow>Click</yellow> <white>to run it now"
   admin-give-player:
-    title: "<dark_gray>Give to whom?"
+    title: "<dark_gray>Choose a player"
     entries:
       name: "<yellow><player>"
       lore:
-        - "<green>Click to pick"
+        - "<green>Click to choose"
   admin-give:
     title: "<dark_gray>Give to <player>"
     kind-gun:
@@ -1255,7 +1192,7 @@ menu:
     level:
       name: "<white>Turret level: <yellow><level>"
       lore:
-        - "<white>A type with fewer levels is given at its highest."
+        - "<white>Turrets with fewer levels are given at their highest"
         - "<yellow>Left click</yellow> <white>+1  <yellow>right click</yellow> <white>-1"
     controller:
       name: "<yellow>Drone controller"
@@ -1301,10 +1238,10 @@ menu:
         name: "<white>No turrets"
         lore: []
     owners:
-      name: "<aqua>One player's turrets"
+      name: "<aqua>Filter by player"
       lore: []
   admin-owners:
-    title: "<dark_gray>Whose turrets?"
+    title: "<dark_gray>Choose a turret owner"
     entries:
       name: "<yellow><player>"
       lore:
@@ -1335,9 +1272,9 @@ menu:
     open:
       name: "<yellow>Open the turret's menu"
       lore:
-        - "<white>Settings, trusted players, ammo bay and upgrades."
+        - "<white>Settings, ammo slots and upgrades"
     tp:
-      name: "<aqua>Teleport to it"
+      name: "<aqua>Teleport to the turret"
       lore: []
     level:
       name: "<white>Level: <yellow><level>/<max_level>"
@@ -1357,36 +1294,36 @@ menu:
     remove:
       name: "<red>Remove the turret"
       lore:
-        - "<white>Asks you first."
+        - "<white>Asks for confirmation first"
   admin-confirm:
     title: "<dark_red>Are you sure?"
     confirm:
-      name: "<green>Yes"
+      name: "<green>Confirm"
       lore: []
       remove:
         name: "<green>Remove <type>"
         lore:
           - "<white>Owner: <yellow><owner>"
           - "<gray>At: <white><world> <yellow><x> <y> <z>"
-          - "<red>The owner doesn't get it back."
+          - "<red>The turret isn't returned to its owner"
       rebuild:
         name: "<green>Rebuild the resource pack"
         lore:
-          - "<white>If it changed, it is sent to the players online again."
+          - "<white>If it changed, online players receive it again"
     cancel:
       name: "<red>Cancel"
       lore: []
   admin-drone-player:
-    title: "<dark_gray>Whose drones?"
+    title: "<dark_gray>Choose a drone owner"
     entries:
       name: "<yellow><player>"
       lore:
-        - "<green>Click to pick"
+        - "<green>Click to choose"
     by-name:
       name: "<green>Type a name"
       lore:
         - "<white>For a player who isn't online:"
-        - "<white>click and type their name."
+        - "<white>click and type their name"
   admin-drones:
     title: "<dark_gray><player>'s drones"
     entries:
@@ -1405,11 +1342,11 @@ menu:
       unknown:
         name: "<white>Drone"
         lore:
-          - "<white>The player isn't here, so its state isn't"
-          - "<white>known, but it can still be changed."
+          - "<white>The player isn't on this server, so the state"
+          - "<white>is unknown, but you can still change it"
           - "<yellow>Click</yellow> <white>to manage it"
       gone:
-        name: "<red>This drone type is gone"
+        name: "<red>This drone type no longer exists"
         lore: []
     group:
       name: "<white>Group: <yellow><group>"
@@ -1435,19 +1372,19 @@ menu:
       unknown:
         name: "<white>Drone"
         lore:
-          - "<white>The player isn't here, so its state isn't"
-          - "<white>known, but it can still be changed."
+          - "<white>The player isn't on this server, so the state"
+          - "<white>is unknown, but you can still change it"
       gone:
-        name: "<red>This drone type is gone"
+        name: "<red>This drone type no longer exists"
         lore: []
     unlock:
       name: "<green>Unlock"
       lore:
-        - "<white>Gives it to the player for free."
+        - "<white>Unlocks it for this player for free"
     lock:
       name: "<red>Lock"
       lore:
-        - "<white>The player can't use it; its level and ammo are kept."
+        - "<white>The player can't use it. Its level and ammo are kept."
     level:
       name: "<white>All upgrades: <yellow>level <level>/<max_level>"
       lore:
@@ -1466,13 +1403,13 @@ menu:
       "on":
         name: "<yellow><group>"
         lore:
-          - "<white>The group now"
+          - "<white>Current group"
     by-name:
       name: "<green>Type a group"
       lore:
-        - "<white>One that isn't in the list."
+        - "<white>Enter a group that isn't listed"
   admin-pardon:
-    title: "<dark_gray>Pardon whom?"
+    title: "<dark_gray>Pardon a player"
     entries:
       name: "<yellow><player>"
       lore:
@@ -1481,7 +1418,7 @@ menu:
       name: "<green>Type a name"
       lore:
         - "<white>For a player who isn't online:"
-        - "<white>click and type their name."
+        - "<white>click and type their name"
 
 item:
   # An extra line on upgraded turret items, showing their level
@@ -1489,38 +1426,38 @@ item:
 
 ammo:
   infinite: "<light_purple>infinite"
-  box-deposited: "<green>Put in the <ammo><green>: this turret now has infinite ammo."
-  box-already: "<red>There is already an infinite ammo box in it."
-  not-accepted: "<red>This turret doesn't take that as ammo."
-  no-deposit: "<red>You can't put ammo in this turret."
-  no-withdraw: "<red>You can't take ammo out of this turret."
-  none-carried: "<red>You don't carry any <ammo><red>."
-  none-carried-any: "<red>You don't carry any ammo this turret can use."
-  full: "<white>The turret is full (<yellow><max></yellow> shots)."
-  deposited: "<green>Put in <yellow><amount></yellow> × <ammo><green> (<yellow><rounds></yellow> shots); now <yellow><total>/<max></yellow>."
-  deposited-all: "<green>Put in <yellow><amount></yellow> ammo items; now <yellow><total>/<max></yellow>."
-  stays-in: "<white>Ammo that was put in stays in. (An infinite ammo box can come out.)"
-  nothing-to-withdraw: "<white>There is no <ammo><white> in the turret that can come out."
-  nothing-to-withdraw-any: "<white>There is no ammo in the turret that can come out."
-  withdrawn: "<green>Took out <yellow><amount></yellow> × <ammo><green>; <yellow><total></yellow> shots left."
-  withdrawn-all: "<green>Took out <yellow><amount></yellow> ammo items; <yellow><total></yellow> shots left."
-  empty-notice: "<white>Your turret at <yellow><world> <x> <y> <z></yellow> (id <yellow><id></yellow>) is out of ammo."
-  busy: "<white>The turret is busy right now; try again in a moment."
-  waiting-save: "<white>The database isn't saving right now. You get the ammo once that is saved."
-  changed-elsewhere: "<white>This turret was changed elsewhere just now, so nothing was taken out. Try again."
-  storage-busy: "<white>The turret's data can't be saved right now, so ammo can't come out yet. Try again later."
-  inventory-full: "<white>Your inventory has no room for that ammo; it stays in the turret."
+  box-deposited: "<white><green>Loaded</green> <yellow><ammo></yellow>. This turret now has infinite ammo."
+  box-already: "<white><red>Can't load this</red>: there is already an infinite ammo box inside"
+  not-accepted: "<white><red>Can't load this</red>: the turret doesn't use this ammo"
+  no-deposit: "<white><red>You don't have permission</red> to load this turret"
+  no-withdraw: "<white><red>You don't have permission</red> to unload this turret"
+  none-carried: "<white><red>Nothing to load</red>: you have no <yellow><ammo></yellow>"
+  none-carried-any: "<white><red>Nothing to load</red>: you have no ammo this turret uses"
+  full: "<white>The turret is fully loaded (<yellow><max></yellow> rounds)"
+  deposited: "<white><green>Loaded</green> <yellow><amount></yellow> × <yellow><ammo></yellow> (<yellow><rounds></yellow> rounds). Ammo: <yellow><total>/<max></yellow>"
+  deposited-all: "<white><green>Loaded</green> <yellow><amount></yellow> ammo. Ammo: <yellow><total>/<max></yellow>"
+  stays-in: "<white>Loaded ammo can't be taken out, only an infinite ammo box can"
+  nothing-to-withdraw: "<white>The turret has no <yellow><ammo></yellow> to take out"
+  nothing-to-withdraw-any: "<white>The turret has no ammo to take out"
+  withdrawn: "<white><green>Took out</green> <yellow><amount></yellow> × <yellow><ammo></yellow>. Rounds left: <yellow><total></yellow>"
+  withdrawn-all: "<white><green>Took out</green> <yellow><amount></yellow> ammo. Rounds left: <yellow><total></yellow>"
+  empty-notice: "<white><red>Out of ammo</red>: your turret at <yellow><world> <x> <y> <z></yellow>"
+  busy: "<white>The turret is busy. Try again in a moment."
+  waiting-save: "<white>Saving. You will get the ammo when it is done."
+  changed-elsewhere: "<white><red>Nothing was taken out</red>: the turret was just changed. Try again."
+  storage-busy: "<white><red>Can't take ammo out right now</red>: the server is busy. Try again later."
+  inventory-full: "<white><red>Not enough inventory space</red>. The ammo stays in the turret."
 
 upgrade:
   none: "-"
-  disabled: "<red>Upgrades are switched off on this server."
-  max-level: "<white>It is already at the top level (<yellow><max_level></yellow>)."
-  no-permission: "<red>You don't have permission to upgrade turrets."
-  not-owner: "<red>Only the owner can upgrade this turret."
-  level-permission: "<red>You don't have permission for the next level."
-  cant-afford: "<red>You don't have everything the upgrade needs."
-  unknown-type: "<red>This turret type no longer exists, so it can't be upgraded."
-  cancelled: "<red>The upgrade was stopped."
+  disabled: "<white><red>Can't upgrade</red>: upgrades are turned off on this server"
+  max-level: "<white>Already at the highest level (<yellow><max_level></yellow>)"
+  no-permission: "<white><red>You don't have permission</red> to upgrade turrets"
+  not-owner: "<white><red>Can't upgrade</red>: only the owner can upgrade this turret"
+  level-permission: "<white><red>You don't have permission</red> for the next level"
+  cant-afford: "<white><red>You can't afford</red> this upgrade"
+  unknown-type: "<white><red>Can't upgrade</red>: this turret type no longer exists"
+  cancelled: "<white><red>Upgrade canceled</red>"
   cost-header: "<white>Needs:"
   cost-free: "<green>Free"
   cost-free-admin: "<light_purple>Free for admins"
@@ -1529,12 +1466,12 @@ upgrade:
   # Money (<amount> the price, <have> what the player has, both written the economy plugin's way)
   cost-money-ok: "<green> ✔ <yellow><amount></yellow> <gray>(have <have>)"
   cost-money-missing: "<red> ✘ <yellow><amount></yellow> <gray>(have <have>)"
-  cost-money-unavailable: "<red> ✘ <yellow><amount></yellow> <gray>(no economy plugin, money can't be paid right now)"
-  cost-money-off: "<red> ✘ <yellow><amount></yellow> <gray>(paying with money is switched off on this server)"
-  cost-unreadable: "<red> ✘ <gray>(this price has a mistake in its file and can't be paid; please tell an admin)"
-  payment-unavailable: "<red>This level costs money, but money can't be paid right now (no economy plugin, or switched off). Please tell an admin."
-  done: "<green>The turret is now level <yellow><level>/<max_level></yellow>!"
-  owner-notice: "<aqua><player></aqua> <green>upgraded your turret (id <yellow><id></yellow>) to level <yellow><level></yellow>."
+  cost-money-unavailable: "<red> ✘ <yellow><amount></yellow> <gray>(payments are unavailable)"
+  cost-money-off: "<red> ✘ <yellow><amount></yellow> <gray>(money payments are turned off)"
+  cost-unreadable: "<red> ✘ <gray>(this price is set up wrong, please tell an admin)"
+  payment-unavailable: "<white><red>Payments are unavailable</red>, so you can't upgrade right now. Please tell an admin."
+  done: "<white><green>Upgraded</green> the turret to level <yellow><level>/<max_level></yellow>"
+  owner-notice: "<white><yellow><player></yellow> <green>upgraded</green> your turret to level <yellow><level></yellow>"
 
 # The floating text above turrets. lines is for turrets that use ammo, lines-no-ammo for the rest. One line each.
 # You can use: <type>, <owner>, <level>, <max_level>, <ammo> (formatted as below), <state>, <id>
@@ -1562,110 +1499,109 @@ display:
 
 # A pulse has shut something down
 outage:
-  turrets: "<aqua>A pulse shut down <yellow><count></yellow> of your turrets! <white>They restart in <yellow><seconds></yellow> s."
-  turrets-manual: "<aqua>A pulse shut down <yellow><count></yellow> of your turrets! <white>Turn them on again in their menus."
-  turret: "<aqua>This turret has no power. <white>It restarts in <yellow><seconds></yellow> s."
-  drone: "<aqua>A pulse shut down your drone! <white>It restarts in <yellow><seconds></yellow> s."
-  drone-manual: "<aqua>A pulse shut down your drone! <white>Go there and right-click it to start it."
-  drone-back: "<green>Your drone has power again."
+  turrets: "<white><red>Power lost</red>: a pulse shut down <yellow><count></yellow> of your turrets. They restart in <yellow><seconds></yellow>s."
+  turrets-manual: "<white><red>Power lost</red>: a pulse shut down <yellow><count></yellow> of your turrets. Turn them back on in their menus."
+  turret: "<white><red>This turret has no power</red>. It restarts in <yellow><seconds></yellow>s."
+  drone: "<white><red>Power lost</red>: a pulse shut down your drone. It restarts in <yellow><seconds></yellow>s."
+  drone-manual: "<white><red>Power lost</red>: a pulse shut down your drone. Right-click it to restart it."
+  drone-back: "<white>Your drone <green>has power again</green>"
 
 command:
-  unknown: "<red>Unknown command. Try <yellow>/<label> help</yellow>."
-  no-permission: "<red>You don't have permission."
-  players-only: "<red>Only players can use this."
-  player-not-found: "<red>No online player called <yellow><player></yellow>."
-  unknown-type: "<red>No turret type <yellow><type></yellow>. Types: <yellow><types>"
-  bad-amount: "<red>The amount must be a whole number from 1 to <yellow><max></yellow>."
-  turret-not-found: "<red>No turret id starts with <yellow><id></yellow>."
-  turret-ambiguous: "<red>More than one turret id starts with <yellow><id></yellow>; type more of it."
-  look-at-turret: "<red>Look at a turret (within 6 blocks) or add its id."
-  player-unknown: "<red>No player named <yellow><player></yellow> has played here."
-  unknown-ammo: "<red>No ammo called <yellow><ammo></yellow>. Ammo: <yellow><list>"
-  bad-level: "<red>The level must be a whole number from 1 to <yellow><max></yellow>."
-  bad-rounds: "<red>The ammo count must be a whole number from 0 to <yellow><max></yellow>."
-  bad-health: "<red>The health must be a number above 0 and at most <yellow><max></yellow>, or full."
+  unknown: "<white><red>Unknown command</red>. Try <yellow>/<label> help</yellow>."
+  no-permission: "<white><red>You don't have permission</red> to use this command"
+  players-only: "<white><red>Only players</red> can use this command"
+  player-not-found: "<white><red>Player not found</red>: <yellow><player></yellow> isn't online"
+  unknown-type: "<white><red>Unknown turret type</red>: <yellow><type></yellow>. Available: <yellow><types></yellow>"
+  bad-amount: "<white><red>Invalid amount</red>. Enter a whole number from 1 to <yellow><max></yellow>."
+  turret-not-found: "<white><red>Turret not found</red>: no ID starts with <yellow><id></yellow>"
+  turret-ambiguous: "<white><red>Several turrets match</red> <yellow><id></yellow>. Type more of the ID."
+  look-at-turret: "<white><red>Which turret?</red> Look at one within 6 blocks, or add its ID."
+  player-unknown: "<white><red>Player not found</red>: <yellow><player></yellow> has never joined this server"
+  unknown-ammo: "<white><red>Unknown ammo</red>: <yellow><ammo></yellow>. Available: <yellow><list></yellow>"
+  bad-level: "<white><red>Invalid level</red>. Enter a whole number from 1 to <yellow><max></yellow>."
+  bad-rounds: "<white><red>Invalid ammo count</red>. Enter a whole number from 0 to <yellow><max></yellow>."
+  bad-health: "<white><red>Invalid health</red>. Enter a number above 0, up to <yellow><max></yellow>, or <yellow>full</yellow>."
 
 usage:
-  give: "<red>Usage: /<label> give <yellow><player></yellow> <type> [amount] [level]"
-  giveammo: "<red>Usage: /<label> giveammo <yellow><player></yellow> <ammo> [amount]"
-  setlevel-looked: "<red>Usage: /<label> setlevel [id] <yellow><level></yellow>"
-  setammo-looked: "<red>Usage: /<label> setammo [id] <yellow><rounds></yellow>"
-  sethealth-looked: "<red>Usage: /<label> sethealth [id] <health|full>"
-  list: "<red>Usage: /<label> list <player|all|network> [page]"
-  info: "<red>Usage: /<label> info <yellow><id></yellow>"
-  tp: "<red>Usage: /<label> tp <yellow><id></yellow>"
-  remove: "<red>Usage: /<label> remove <yellow><id></yellow>"
-  trust: "<red>Usage: /<label> trust <yellow><player></yellow> [id|all]"
-  untrust: "<red>Usage: /<label> untrust <yellow><player></yellow> [id|all]"
-  trusted: "<red>Usage: /<label> trusted <yellow><id></yellow>"
-  pardon: "<red>Usage: /<label> pardon <yellow><player></yellow>"
+  give: "<white>Usage: <yellow>/<label> give <player> <type> [amount] [level]</yellow>"
+  giveammo: "<white>Usage: <yellow>/<label> giveammo <player> <ammo> [amount]</yellow>"
+  setlevel-looked: "<white>Usage: <yellow>/<label> setlevel [id] <level></yellow>"
+  setammo-looked: "<white>Usage: <yellow>/<label> setammo [id] <rounds></yellow>"
+  sethealth-looked: "<white>Usage: <yellow>/<label> sethealth [id] <health|full></yellow>"
+  list: "<white>Usage: <yellow>/<label> list <player|all|network> [page]</yellow>"
+  info: "<white>Usage: <yellow>/<label> info <id></yellow>"
+  tp: "<white>Usage: <yellow>/<label> tp <id></yellow>"
+  remove: "<white>Usage: <yellow>/<label> remove <id></yellow>"
+  trust: "<white>Usage: <yellow>/<label> trust <player></yellow>"
+  untrust: "<white>Usage: <yellow>/<label> untrust <player></yellow>"
+  pardon: "<white>Usage: <yellow>/<label> pardon <player></yellow>"
 
 root-ammo:
   header: "<aqua>Ammo kinds (ammo.yml):"
-  line: "<yellow><id></yellow> <white>– <item> <white>(<material>), <yellow><rounds></yellow> shot(s) each"
-  give: "<white>Give ammo with <yellow>/<label> turret giveammo <player> <ammo> [amount]</yellow>."
+  line: "<yellow><id></yellow> <white>– <item> (<material>), <yellow><rounds></yellow> rounds each"
+  give: "<white>To give ammo: <yellow>/<label> turret giveammo <player> <ammo> [amount]</yellow>"
 root-help:
   header: "<aqua>Ironroost-Arsenal commands:"
-  menu: "<yellow>/<label></yellow> <white>the menu (turrets, drones, shop)"
-  shop-tabs: "<yellow>/<label> shop</yellow> <white>the shop (weapons, turrets, drones, ammo)"
-  turret-mine: "<yellow>/<label> turret</yellow> <white>your turrets"
-  drone-mine: "<yellow>/drone</yellow> <white>your drone"
-  help: "<yellow>/<label> help</yellow> <white>this list"
-  turret: "<yellow>/<label> turret help</yellow> <white>turret commands"
-  give: "<yellow>/<label> give <player> <gun|turret|drone|ammo> <name> [amount]</yellow> <white>give something to a player"
-  gun-pack: "<yellow>/<label> gun pack</yellow> <white>the weapons' resource pack"
-  drone: "<yellow>/<label> drone help</yellow> <white>drone commands"
-  reload: "<yellow>/<label> reload</yellow> <white>reload the settings and language files"
-  status: "<yellow>/<label> status</yellow> <white>version, storage, other servers and optional plugins"
-  migrate: "<yellow>/<label> migrate-storage sqlite mysql <server-id></yellow> <white>copy all data from SQLite to MySQL (console)"
+  menu: "<yellow>/<label></yellow> <white>open the main menu"
+  shop-tabs: "<yellow>/<label> shop</yellow> <white>open the shop"
+  turret-mine: "<yellow>/<label> turret</yellow> <white>view your turrets"
+  drone-mine: "<yellow>/drone</yellow> <white>open the drone menu"
+  help: "<yellow>/<label> help</yellow> <white>show this help"
+  turret: "<yellow>/<label> turret help</yellow> <white>show turret commands"
+  give: "<yellow>/<label> give <player> <gun|turret|drone|ammo> <name> [amount]</yellow> <white>give a player an item"
+  gun-pack: "<yellow>/<label> gun pack</yellow> <white>show the resource pack status"
+  drone: "<yellow>/<label> drone help</yellow> <white>show drone commands"
+  reload: "<yellow>/<label> reload</yellow> <white>reload settings and language files"
+  status: "<yellow>/<label> status</yellow> <white>show the plugin status"
+  migrate: "<yellow>/<label> migrate-storage sqlite mysql <server-id></yellow> <white>copy all data from SQLite to MySQL (console only)"
 root-give:
-  usage: "<red>Usage: /<label> give <yellow><player></yellow> <gun|turret|drone|ammo> <name> [amount] (a drone takes no amount)"
+  usage: "<white>Usage: <yellow>/<label> give <player> <gun|turret|drone|ammo> <name> [amount]</yellow> (drones take no amount)"
 help:
   header: "<aqua>Ironroost-Arsenal turret commands:"
-  mine: "<yellow>/<label></yellow> <white>your turrets"
-  setlevel-looked: "<yellow>/<label> setlevel [id] <level></yellow> <white>set a turret's level (no price; no id = the one you look at)"
+  mine: "<yellow>/<label></yellow> <white>view your turrets"
+  setlevel-looked: "<yellow>/<label> setlevel [id] <level></yellow> <white>set a turret's level for free"
   setammo-looked: "<yellow>/<label> setammo [id] <rounds></yellow> <white>set a turret's ammo (it can't be taken out)"
   sethealth-looked: "<yellow>/<label> sethealth [id] <health|full></yellow> <white>set a turret's health"
   types: "<yellow>/<label> types</yellow> <white>list turret types"
   list: "<yellow>/<label> list [player|all|network] [page]</yellow> <white>list turrets"
-  info: "<yellow>/<label> info [id]</yellow> <white>turret details (or the one you look at)"
+  info: "<yellow>/<label> info [id]</yellow> <white>show a turret's details (no ID = the one you look at)"
   tp: "<yellow>/<label> tp <id></yellow> <white>teleport to a turret"
-  remove: "<yellow>/<label> remove [id]</yellow> <white>remove a turret (or the one you look at)"
-  pardon: "<yellow>/<label> pardon <player></yellow> <white>forgive a player, so peacekeeping turrets stop shooting them for earlier fights"
+  remove: "<yellow>/<label> remove [id]</yellow> <white>remove a turret (no ID = the one you look at)"
+  pardon: "<yellow>/<label> pardon <player></yellow> <white>pardon a player, so peacekeeping units ignore their earlier attacks"
 
 give:
-  given: "<green>Gave <yellow><player> <amount></yellow> × <type><green>."
-  received: "<green>You received <yellow><amount></yellow> × <type><green>."
+  given: "<white><green>Gave</green> <yellow><amount></yellow> × <yellow><type></yellow> to <yellow><player></yellow>"
+  received: "<white><green>Received</green> <yellow><amount></yellow> × <yellow><type></yellow>"
 
 giveammo:
-  given: "<green>Gave <yellow><player> <amount></yellow> × <ammo><green>."
-  received: "<green>You received <yellow><amount></yellow> × <ammo><green>."
+  given: "<white><green>Gave</green> <yellow><amount></yellow> × <yellow><ammo></yellow> to <yellow><player></yellow>"
+  received: "<white><green>Received</green> <yellow><amount></yellow> × <yellow><ammo></yellow>"
 
 setlevel:
-  done: "<green>Turret <yellow><id></yellow> is now level <yellow><level></yellow>."
+  done: "<white><green>Set</green> turret <yellow><id></yellow> to level <yellow><level></yellow>"
 
 setammo:
-  done: "<green>Turret <yellow><id></yellow> now has <yellow><ammo>/<max></yellow> ammo."
-  no-ammo: "<red>This turret type doesn't use ammo."
+  done: "<white><green>Set</green> the ammo of turret <yellow><id></yellow> to <yellow><ammo>/<max></yellow>"
+  no-ammo: "<white><red>Can't set this</red>: this turret type needs no ammo"
 
 types:
   header: "<aqua>Turret types (<count>):"
-  line: "<yellow><id></yellow> <white>-</gray> <type> <white>(block <block>, weapon <weapon>, <levels> levels)"
+  line: "<yellow><id></yellow> <white>– <type> (block <block>, weapon <weapon>, <levels> levels)"
 
 list:
   everyone: "Everyone"
   header: "<aqua><owner>'s turrets: <count> (page <page>/<pages>)"
-  empty: "<white>No turrets."
+  empty: "<white>No turrets"
   line: "<yellow><id></yellow> <type> <white><yellow><owner></yellow> · <yellow><world> <x> <y> <z></yellow> · <state>"
-  next-page: "<white>Next page: /<label> list <who><next>"
+  next-page: "<white>Next page: <yellow>/<label> list <who><next></yellow>"
   network: "Every server"
   network-line: "<yellow><id></yellow> <type> <white>Lv <yellow><level></yellow> · <yellow><owner></yellow> · <yellow><server> <world> <x> <y> <z></yellow>"
-  network-unavailable: "<red>The database isn't open right now; try again in a moment."
-  network-failed: "<red>Couldn't read the turret list from the database: <error>"
+  network-unavailable: "<white><red>The database isn't connected</red>. Try again in a moment."
+  network-failed: "<white><red>Couldn't load the turret list</red> from the database: <error>"
 
 info:
   header: "<aqua>Turret <yellow><id>"
-  block-gone: "<red>This turret's block disappeared once, so it no longer fires and gives nothing back when taken down. An admin can remove it with /ars turret remove <yellow><id></yellow>."
+  block-gone: "<white><red>Its block is missing</red>, so this turret no longer works and returns nothing when removed. An admin can delete it with <yellow>/ars turret remove <id></yellow>."
   lines:
     - "<white>Type: <type>"
     - "<white>Owner: <yellow><owner>"
@@ -1675,17 +1611,17 @@ info:
     - "<white>Location: <yellow><world> <x> <y> <z>"
     - "<white>Players <players>  <white>Monsters <monsters>  <white>Animals <animals>  <white>Others <others>"
     - "<white>Attack first: <yellow><priority>"
-  ammo: "<yellow><ammo>/<max></yellow> shots"
+  ammo: "<yellow><ammo>/<max></yellow> rounds"
   ammo-none: "<white>no ammo needed"
   health: "<yellow><health>/<max></yellow>"
   health-none: "<white>can't be destroyed"
 
 tp:
-  done: "<green>Teleported to turret <yellow><id></yellow>."
+  done: "<white><green>Teleported</green> to turret <yellow><id></yellow>"
 
 storage:
-  syncing: "<white>Your Ironroost-Arsenal data is still being saved by the server you came from; your drones and settings are ready in a moment."
-  lease-lost: "<red>Your Ironroost-Arsenal data can't be saved right now (the database isn't answering). Your drone was put away; it works again as soon as the database is back."
+  syncing: "<white>Your data is still being saved by your last server. Drones and settings will be ready in a moment."
+  lease-lost: "<white><red>Your data can't be saved right now</red>. Your drone was put away and will work again once the database is back."
 status:
   header: "<aqua>Ironroost-Arsenal <yellow><version></yellow>"
   storage: "<white>Storage: <yellow><where></yellow>"
@@ -1699,99 +1635,99 @@ status:
   servers: "<white>Other servers using the database: <yellow><count>"
   config-same: "<white>Weapon and unit files: <green>the same on every server"
   config-different: "<white>Weapon and unit files: <red>different on <yellow><servers></yellow>"
-  turrets: "<white>Turrets: <yellow><here></yellow><white> on this server"
-  drones: "<white>Drones: <yellow><out></yellow><white> out on this server (<state><white>)"
+  turrets: "<white>Turrets: <yellow><here></yellow>"
+  drones: "<white>Drones: <yellow><out></yellow> deployed (<state><white>)"
   drones-on: "<green>on"
   drones-off: "<red>off"
   guns: "<white>Weapons: <yellow><count></yellow><white> types (<state><white>)"
   guns-on: "<green>on"
   guns-off: "<red>off"
-  guns-money: "<red>Money can't be paid (no economy plugin, or money.enabled is false): these weapons load with money and can't be reloaded: <yellow><guns>"
+  guns-money: "<white><red>Money payments are unavailable</red> (no economy plugin, or <yellow>money.enabled</yellow> is off). These weapons can't reload: <yellow><guns></yellow>"
   guns-zoom: "<white>Aim zoom: <method>"
-  guns-zoom-capped: "<white>These weapons zoom less than set with this zoom method (level→what it gives): <yellow><guns>"
+  guns-zoom-capped: "<white>These weapons zoom less than configured with this method (set → actual): <yellow><guns></yellow>"
   zoom-method:
     attribute: "<yellow>by slowing the player down</yellow><white> (at most about 1.8x; install PacketEvents for up to 10x without slowdown)"
     walkspeed: "<yellow>with the walk speed</yellow><white> (no slowdown)"
     packetevents: "<yellow>through PacketEvents</yellow><white> (no slowdown, up to 10x)"
     auto: "<white>auto"
-  gun-plugin-clash: "<red><name> is installed too: it and Ironroost-Arsenal's weapons both use the same keys. Use one of them."
+  gun-plugin-clash: "<white><red>Key conflict</red>: <yellow><name></yellow> and Ironroost-Arsenal use the same keys. Keep only one of them."
   plugins: "<white>Optional plugins: <yellow><plugins>"
   plugin-found: "<green><name>"
   plugin-missing: "<white><name> (not found)"
-  protection-required: "<red>Required protection plugins missing: <yellow><plugins></yellow><red>; units leave players alone until they are there"
+  protection-required: "<white><red>Required protection plugins are missing</red>: <yellow><plugins></yellow>. Until then turrets and drones won't attack players."
 migrate:
-  usage: "<red>Usage: /<label> migrate-storage sqlite mysql <server-id>"
-  console-only: "<red>Run this from the server console."
-  players-online: "<red>Players are online. Moving the data copies what is saved now; run it when nobody is playing."
-  not-sqlite: "<red>This server doesn't use SQLite now (storage.type is <yellow><type></yellow>), so there is nothing to move from it."
-  bad-server-id: "<yellow><server></yellow> can't be a server id: use 1 to 64 letters, digits, dots, dashes or underscores, not standalone."
-  started: "<white>Copying all Ironroost-Arsenal data from <yellow><from></yellow> to <yellow><to></yellow>..."
-  done: "<green>Copied <yellow><rows></yellow> rows. Now set storage.type to mysql and storage.server-id to <yellow><server></yellow> in config.yml and restart. The SQLite file is kept."
-  failed: "<red>Moving the data failed: <yellow><error></yellow>"
-  running: "<red>The data is already being moved; wait for its result."
-  unsaved: "<red>Nothing was copied: <yellow><count></yellow> changes are not saved in the current database yet. The console says why; try again after that is fixed."
-  restart-now: "<white>Do that before anyone joins. Until the restart this server still uses the SQLite file, and what changes there is not in the copy: ammo taken out would exist twice, and purchases and upgrades would be lost."
-  players-joined: "<yellow><count></yellow> players are online now, so the copy may already be out of date. Have everyone leave, empty the MySQL database and run this again."
-  joined-during: "<red>A player joined while the data was being copied, so the copy may already be out of date. Have everyone leave, empty the MySQL database and run this again."
+  usage: "<white>Usage: <yellow>/<label> migrate-storage sqlite mysql <server-id></yellow>"
+  console-only: "<white><red>This only works</red> from the server console"
+  players-online: "<white><red>Can't move the data</red>: Players are online. Run this when nobody is playing."
+  not-sqlite: "<white><red>Nothing to move</red>: this server doesn't use SQLite (<yellow>storage.type</yellow> is <yellow><type></yellow>)"
+  bad-server-id: "<white><red>Invalid server ID</red>: <yellow><server></yellow> can't be a server id. Use 1 to 64 letters, digits, dots, dashes or underscores, but not <yellow>standalone</yellow>."
+  started: "<white>Copying data from <yellow><from></yellow> to <yellow><to></yellow>…"
+  done: "<white><green>Copied</green> <yellow><rows></yellow> rows. In config.yml, set <yellow>storage.type</yellow> to <yellow>mysql</yellow> and <yellow>storage.server-id</yellow> to <yellow><server></yellow>, then restart. The SQLite file is kept."
+  failed: "<white><red>Moving the data failed</red>: <error>"
+  running: "<white><red>The data is already being moved</red>. Wait for it to finish."
+  unsaved: "<white><red>Nothing was copied</red>: <yellow><count></yellow> changes aren't saved yet. Check the console, fix the problem and try again."
+  restart-now: "<white>Restart before anyone joins. Changes made until then aren't in the copy: ammo could be duplicated, and purchases and upgrades would be lost."
+  players-joined: "<white><red>The copy may be out of date</red>: <yellow><count></yellow> players are online. Have everyone leave, empty the MySQL database and run this again."
+  joined-during: "<white><red>The copy may be out of date</red>: a player joined while it ran. Have everyone leave, empty the MySQL database and run this again."
 
 reload:
-  done: "<green>Reloaded: <yellow><types></yellow> turret types, <yellow><problems></yellow> problems."
-  refused: "<red>Reload refused: <yellow><problems></yellow> problems must be fixed first. Nothing changed; the settings in use stay."
-  more-problems: "<white><yellow><count></yellow> more problems; see the server console."
+  done: "<white><green>Reloaded</green>: <yellow><types></yellow> turret types, <yellow><problems></yellow> problems"
+  refused: "<white><red>Reload failed</red>: fix <yellow><problems></yellow> problems first. The current settings stay in use."
+  more-problems: "<white><yellow><count></yellow> more problems. See the server console."
 
 trusted:
   "online": "<green>Online"
-  "offline": "<white>Offline"
-  added: "<green>Added <yellow><player></yellow> to the trusted list."
-  removed: "<white>Removed <yellow><player></yellow> from the trusted list."
-  already: "<white><yellow><player></yellow> is already trusted."
-  not-on-list: "<white><yellow><player></yellow> isn't on this turret's trusted list."
-  full: "<red>The trusted list is full (at most <yellow><max></yellow>)."
-  is-owner: "<white>Owners are never shot by their own turrets anyway."
-  no-edit: "<red>Only the turret's owner can change its trusted list."
-  disabled: "<red>Trusted lists are switched off on this server."
-  list-header: "<aqua>Trusted list of turret <id> (<count>/<max>):"
-  list-empty: "<white>The list is empty."
+  "offline": "<white><gray>Offline"
+  added: "<white><green>Added</green> <yellow><player></yellow> to the trusted list"
+  removed: "<white><green>Removed</green> <yellow><player></yellow> from the trusted list"
+  already: "<white><yellow><player></yellow> is already on the trusted list"
+  not-on-list: "<white><yellow><player></yellow> isn't on your trusted list"
+  full: "<white><red>Your trusted list is full</red> (<yellow><max></yellow> players)"
+  is-self: "<white><red>You can't add yourself</red>"
+  disabled: "<white><red>Trusted lists are turned off</red> on this server"
+  syncing: "<white>Your data is still loading, try again in a moment"
+  list-empty: "<white>The trusted list is empty"
+  list: "<white>Trusted list (<yellow><count>/<max></yellow>): <yellow><players></yellow>"
 
 near-turret:
-  no-place: "<red>Too close to <yellow><owner></yellow>'s turret to place blocks here."
-  no-break: "<red>Too close to <yellow><owner></yellow>'s turret to change the ground here."
+  no-place: "<white><red>Can't place blocks here</red>: too close to <yellow><owner></yellow>'s turret"
+  no-break: "<white><red>Can't change the ground here</red>: too close to <yellow><owner></yellow>'s turret"
 
 pardon:
-  done: "<green>Forgave <yellow><player></yellow>; peacekeeping turrets won't shoot them for earlier fights."
+  done: "<white><green>Pardoned</green> <yellow><player></yellow>. Peacekeeping units ignore their earlier attacks."
 
 sethealth:
-  done: "<green>Turret <yellow><id></yellow> now has <yellow><health>/<max_health></yellow> health."
-  no-health: "<red>This kind of turret has no health (health.enabled is off in config.yml or its type file)."
+  done: "<white><green>Set</green> the health of turret <yellow><id></yellow> to <yellow><health>/<max_health></yellow>"
+  no-health: "<white><red>Can't set this</red>: this turret type has no health (<yellow>health.enabled</yellow> is off)"
 
 # Turret health messages (<id> turret id, <x> <y> <z> where, <attacker> who attacked)
 # Repairs (<amount> money, <health> health after, <max_health> the most, <seconds> wait, <repair> health repaired)
 repair:
-  disabled: "<red>This turret can't be repaired."
-  full: "<white>It has full health, nothing to repair."
-  no-permission: "<red>You don't have permission to repair turrets."
-  not-owner: "<red>Only the owner can repair this turret."
-  recently-hit: "<red>The turret was just attacked. You can repair it in <yellow><seconds></yellow> s."
-  payment-unavailable: "<red>Repairs cost money, but money can't be paid right now (no economy plugin, or switched off). Please tell an admin."
-  cant-afford: "<red>Not enough money. The repair costs <yellow><amount></yellow>."
-  unknown-type: "<red>This turret type no longer exists, so it can't be repaired."
-  price: "<white>Full repair: <yellow><amount>"
-  price-partial: "<white>You can pay for <yellow><repair></yellow> health: <yellow><amount>"
-  price-free: "<white>Repair <yellow><repair></yellow> health: <green>free"
+  disabled: "<white><red>This turret can't be repaired</red>"
+  full: "<white>Health is full, no repair needed"
+  no-permission: "<white><red>You don't have permission</red> to repair turrets"
+  not-owner: "<white><red>Can't repair this</red>: only the owner can"
+  recently-hit: "<white><red>Can't repair yet</red>: the turret was just hit. Wait <yellow><seconds></yellow>s."
+  payment-unavailable: "<white><red>Payments are unavailable</red>, so you can't repair right now. Please tell an admin."
+  cant-afford: "<white><red>You can't afford</red> the repair: it costs <yellow><amount></yellow>"
+  unknown-type: "<white><red>Can't repair this</red>: this turret type no longer exists"
+  price: "<white>Full repair: <yellow><amount></yellow>"
+  price-partial: "<white>You can afford <yellow><repair></yellow> health: <yellow><amount></yellow>"
+  price-free: "<white>Repair <yellow><repair></yellow> health: <green>free</green>"
   free-word: "free"
-  done: "<green>Turret repaired (<yellow><amount></yellow>). Health <yellow><health>/<max_health></yellow>."
-  done-partial: "<white>Not enough money for a full repair, repaired part of it (<yellow><amount></yellow>). Health <yellow><health>/<max_health></yellow>."
-  owner-notice: "<aqua><player></aqua> <green>repaired your turret (id <yellow><id></yellow>). Health <yellow><health>/<max_health></yellow>."
+  done: "<white><green>Repaired</green> the turret for <yellow><amount></yellow>. Health: <yellow><health>/<max_health></yellow>"
+  done-partial: "<white><green>Partly repaired</green> for <yellow><amount></yellow>: you couldn't afford all of it. Health: <yellow><health>/<max_health></yellow>"
+  owner-notice: "<white><yellow><player></yellow> <green>repaired</green> your turret. Health: <yellow><health>/<max_health></yellow>"
 
 # Money
 money:
-  refund-failed: "<red>Something went wrong giving back <yellow><amount></yellow>; it was not refunded. Please show this message to an admin."
+  refund-failed: "<white><red>Refund failed</red>: <yellow><amount></yellow> was not returned. Please show this message to an admin."
 
 health:
-  attacked: "<red>Your turret <yellow><id></yellow> (<yellow><x> <y> <z></yellow>) is under attack by <yellow><attacker></yellow>! <yellow><health>/<max_health></yellow> health left."
-  destroyed: "<red>Your turret <yellow><id></yellow> (<yellow><x> <y> <z></yellow>) was destroyed by <yellow><attacker></yellow>."
-  you-destroyed: "<white>You destroyed <yellow><owner></yellow>'s turret."
-  unknown-attacker: "an unknown attack"
+  attacked: "<white><red>Turret under attack</red> at <yellow><x> <y> <z></yellow> by <yellow><attacker></yellow>. Health: <yellow><health>/<max_health></yellow>"
+  destroyed: "<white><red>Turret destroyed</red> at <yellow><x> <y> <z></yellow> by <yellow><attacker></yellow>"
+  you-destroyed: "<white><green>Destroyed</green> <yellow><owner></yellow>'s turret"
+  unknown-attacker: "an unknown attacker"
 
 # Damage numbers (<amount> the number). "" hides that kind
 numbers:
@@ -1928,7 +1864,7 @@ ammo-bag:
     - "<white>Empty"
   holds:
     - ""
-    - "<white>Holds:"
+    - "<white>Contents:"
   kind: "<white>- <ammo><white>: <yellow><amount>"
 
 drone-types:
@@ -1975,103 +1911,102 @@ drone-types:
       - "<white>Shields give absorption hearts and resistance."
       - "<white>Good for: <yellow>holding out as a team"
 drone:
-  disabled: "<red>Drones can't be used on this server."
-  syncing: "<white>Your drone data is still being synced, try again in a moment."
-  unknown-type: "<red>There is no drone type '<type>'."
-  no-permission: "<red>You may not use that."
-  locked: "<red>You haven't unlocked that drone."
-  world-not-allowed: "<red>Drones can't be used in this world."
-  broken: "<red>That drone is broken."
-  storage-busy: "<red>The database is busy; try again in a moment."
-  already-out: "<white>That drone is already out."
-  cant-spawn: "<red>The drone can't be shown here right now."
-  summoned: "<green>Your <type><green> is out."
-  deactivated: "<green>Your drone is put away."
-  none-out: "<white>You have no drone out."
-  parked: "<green>Your drone stays here now."
-  unparked: "<green>Your drone follows you again."
-  left-world: "<white>Drones can't be used in this world, so your drone is put away."
-  owner-died: "<white>Your drone was put away when you died."
-  type-gone: "<white>Your drone's type no longer exists, so it was put away."
-  no-power: "<aqua>Your drone has no power. <white>It restarts in <yellow><seconds></yellow> s."
-  no-power-manual: "<aqua>Your drone has no power. <white>Go there and right-click it to start it."
-  hit: "<red>Your drone was hit! <white>Health: <yellow><health>/<max></yellow>"
-  box-loaded: "<green>Put in the infinite ammo box: this drone now has infinite ammo."
-  box-already: "<red>There is already an infinite ammo box in it."
-  no-ammo-needed: "<white>That drone doesn't use ammo."
-  busy: "<white>The drone is firing; try again in a moment."
-  ammo-full: "<white>The drone can't take any more ammo."
-  no-ammo-carried: "<white>You carry no ammo this drone takes."
-  loaded: "<green>Put <yellow><items></yellow> item(s) in (<yellow><rounds></yellow> shots). <white>Ammo: <yellow><total>/<max></yellow>"
-  loaded-full: "<green>Put <yellow><items></yellow> item(s) in (<yellow><rounds></yellow> shots); <yellow>that is all that fits. <white>Ammo: <yellow><total>/<max></yellow>"
-  not-accepted: "<red>This drone doesn't take that as ammo."
-  inventory-full: "<red>Your inventory is full."
-  ammo-stays-in: "<white>Ammo that was put in stays in. (An infinite ammo box can come out.)"
-  nothing-to-unload: "<white>There is nothing that can be taken out."
-  unloading: "<white>Taking <yellow><items></yellow> item(s) out…"
-  unload-waiting: "<white>The database isn't saving right now. You get the ammo once that is saved."
-  unload-refused: "<red>Your drone was changed elsewhere, so nothing was taken out. Try again."
-  unloaded: "<green>Took <yellow><items></yellow> item(s) out. <white>Ammo left: <yellow><total>"
-  unknown-player: "<red>No player called <yellow><player></yellow> has played here."
-  trust-self: "<red>You can't add yourself."
-  trust-full: "<red>Your friends list is full."
-  trusted: "<green><yellow><player></yellow> is your friend now: your drones never shoot them."
-  not-trusted: "<white><yellow><player></yellow> isn't on your friends list."
-  untrusted: "<green><yellow><player></yellow> was taken off your friends list."
-  trusted-none: "<white>Your friends list is empty."
-  trusted-list: "<white>Your friends: <yellow><players>"
-  no-permission-players: "<red>You may not let your drone shoot players."
-  target-on: "<green>Your drone shoots <yellow><group></yellow> now."
-  target-off: "<green>Your drone leaves <yellow><group></yellow> alone now."
-  players-only: "<red>Only players can do that."
-  target-syncing: "<white><yellow><player></yellow>'s drone data is still being synced (or they are on another server)."
-  target-offline: "<yellow><player></yellow> isn't on this server."
-  already-unlocked: "<white><yellow><player></yellow> already has <type><white>."
-  unlocked: "<green><yellow><player></yellow> has <type><green> unlocked now."
-  not-unlocked: "<white><yellow><player></yellow> doesn't have <type> unlocked."
-  locked-now: "<green><yellow><player></yellow>'s <type> drone is locked."
-  controller-given: "<green>Gave <yellow><player></yellow> a drone controller."
-  info-none: "<white>You have no drones yet."
-  info-line: "<type> <white><yellow><upgrades>/<max_upgrades></yellow> upgrades, health <yellow><health>/<max></yellow>, ammo <yellow><ammo>/<capacity></yellow> <white>(<state><white>, <mode><white>)"
-  state-out: "<green>out"
+  disabled: "<white><red>Drones are turned off</red> on this server"
+  syncing: "<white>Your drone data is still loading. Try again in a moment."
+  unknown-type: "<white><red>Unknown drone type</red>: <type>"
+  no-permission: "<white><red>You don't have permission</red> to do that"
+  locked: "<white><red>You haven't unlocked</red> this drone"
+  world-not-allowed: "<white><red>Can't do that</red>: drones aren't allowed in this world"
+  broken: "<white><red>This drone is broken</red>. Repair it first."
+  storage-busy: "<white><red>The server is busy</red>. Try again in a moment."
+  already-out: "<white>This drone is already deployed"
+  cant-spawn: "<white><red>Can't deploy</red> your drone here"
+  summoned: "<white><yellow><type></yellow> <green>deployed</green>"
+  deactivated: "<white>Drone <green>put away</green>"
+  none-out: "<white>You have no drone deployed"
+  parked: "<white>Drone <green>parked</green> here"
+  unparked: "<white>Drone <green>following you</green> again"
+  left-world: "<white>Your drone was put away: drones aren't allowed in this world"
+  owner-died: "<white>You died, so your drone was put away"
+  type-gone: "<white>Your drone was put away: its type no longer exists"
+  no-power: "<white><red>Your drone has no power</red>. It restarts in <yellow><seconds></yellow>s."
+  no-power-manual: "<white><red>Your drone has no power</red>. Right-click it to restart it."
+  hit: "<white><red>Your drone was hit</red>. Health: <yellow><health>/<max></yellow>"
+  box-loaded: "<white><green>Loaded</green> the infinite ammo box. This drone now has infinite ammo."
+  box-already: "<white><red>Can't load this</red>: there is already an infinite ammo box inside"
+  no-ammo-needed: "<white>This drone needs no ammo"
+  busy: "<white>Your drone is attacking. Try again in a moment."
+  ammo-full: "<white>Your drone is fully loaded"
+  no-ammo-carried: "<white><red>Nothing to load</red>: you have no ammo this drone uses"
+  loaded: "<white><green>Loaded</green> <yellow><items></yellow> ammo (<yellow><rounds></yellow> rounds). Ammo: <yellow><total>/<max></yellow>"
+  loaded-full: "<white><green>Loaded</green> <yellow><items></yellow> ammo (<yellow><rounds></yellow> rounds). Ammo: <yellow><total>/<max></yellow> (full)"
+  not-accepted: "<white><red>Can't load this</red>: the drone doesn't use this ammo"
+  inventory-full: "<white><red>Your inventory is full</red>"
+  ammo-stays-in: "<white>Loaded ammo can't be taken out, only an infinite ammo box can"
+  nothing-to-unload: "<white>There is no ammo to take out"
+  unloading: "<white>Taking out <yellow><items></yellow> ammo…"
+  unload-waiting: "<white>Saving. You will get the ammo when it is done."
+  unload-refused: "<white><red>Nothing was taken out</red>: the drone was just changed. Try again."
+  unloaded: "<white><green>Took out</green> <yellow><items></yellow> ammo. Rounds left: <yellow><total></yellow>"
+  unknown-player: "<white><red>Player not found</red>: <yellow><player></yellow> has never joined this server"
+  no-permission-players: "<white><red>You don't have permission</red> to attack players with drones"
+  target-on: "<white>Drone attacks <yellow><group></yellow>: <green>on</green>"
+  target-off: "<white>Drone attacks <yellow><group></yellow>: <red>off</red>"
+  # What a drone may attack, for target-on and target-off
+  target-group:
+    players: "players"
+    monsters: "monsters"
+    animals: "animals"
+    others: "other creatures"
+  players-only: "<white><red>Only players</red> can do that"
+  target-syncing: "<white><red>Can't read</red> <yellow><player></yellow>'s drone data: it is still loading, or they are on another server"
+  target-offline: "<white><red>Player not found</red>: <yellow><player></yellow> isn't on this server"
+  already-unlocked: "<white><yellow><player></yellow> already has <yellow><type></yellow>"
+  unlocked: "<white><green>Unlocked</green> <yellow><type></yellow> for <yellow><player></yellow>"
+  not-unlocked: "<white><yellow><player></yellow> hasn't unlocked <yellow><type></yellow>"
+  locked-now: "<white><green>Locked</green> <yellow><player></yellow>'s <yellow><type></yellow>"
+  controller-given: "<white><green>Gave</green> <yellow><player></yellow> a drone controller"
+  info-none: "<white>You have no drones yet"
+  info-line: "<white><yellow><type></yellow>: upgrades <yellow><upgrades>/<max_upgrades></yellow>, health <yellow><health>/<max></yellow>, ammo <yellow><ammo>/<capacity></yellow> (<state>, <mode>)"
+  state-out: "<green>deployed"
   state-ready: "<white>ready"
   state-locked: "<red>locked"
   price-free: "<green>free"
-  server-full: "<red>The most drones that may be out on this server (<yellow><max></yellow>) are out; try again later."
+  server-full: "<white><red>Can't deploy</red>: the server's limit of <yellow><max></yellow> drones is reached. Try again later."
   info-group: "<white>Group: <yellow><group>"
-  guard-unused: "<white>Not used in guard mode."
+  guard-unused: "<white>Not used in guard mode"
   players:
-    "off": "<white>Your <type><white> leaves players alone now."
-    first: "<green>Your <type><green> attacks only players who attacked first now."
-    "on": "<green>Your <type><green> attacks all players it may shoot now."
+    "off": "<white><yellow><type></yellow> attacks players: <red>off</red>"
+    first: "<white><yellow><type></yellow> attacks players: <yellow>only those who attack first</yellow>"
+    "on": "<white><yellow><type></yellow> attacks players: <green>on</green>"
   attack-mode:
     alert: "<white>alert"
     guard: "<white>guard"
-    hold: "<white>holding fire"
-    set-alert: "<green>Your <type><green> is alert: it picks its targets by its target switches."
-    set-guard: "<green>Your <type><green> is on guard: it attacks only whom you attack or who attacks you."
-    set-hold: "<green>Your <type><green> holds its fire now."
-    no-attack: "<white>Your <type><white> never attacks on its own."
+    hold: "<white>hold fire"
+    set-alert: "<white><yellow><type></yellow> switched to <green>alert</green>: it attacks the targets you turned on"
+    set-guard: "<white><yellow><type></yellow> switched to <green>guard</green>: it attacks only what you fight"
+    set-hold: "<white><yellow><type></yellow> switched to <yellow>hold fire</yellow>: it won't attack"
+    no-attack: "<white><yellow><type></yellow> never attacks on its own"
   list-header: "<aqua><player>'s drones:"
-  pruned: "<green>Removed <yellow><count></yellow> leftover drone bodies."
-  killed: "<white>Your <type><white> killed <yellow><target></yellow>"
-  low-health: "<red>Your <type><red> is down to <yellow><percent>%</yellow> health."
-  low-ammo: "<white>Your <type><white> has <yellow><percent>%</yellow> of its ammo left."
-  out-of-ammo: "<red>Your <type><red> is out of ammo."
+  pruned: "<white><green>Removed</green> <yellow><count></yellow> leftover drones"
+  killed: "<white><yellow><type></yellow> <green>killed</green> <yellow><target></yellow>"
+  low-health: "<white><red>Low health</red>: <yellow><type></yellow> has <yellow><percent></yellow>% left"
+  low-ammo: "<white><red>Low ammo</red>: <yellow><type></yellow> has <yellow><percent></yellow>% left"
+  out-of-ammo: "<white><red>Out of ammo</red>: <yellow><type></yellow>"
   hotkey:
-    choose: "<white>Pick a drone first: /drone activate <type> or /drone menu."
+    choose: "<white><red>No drone selected</red>. Use <yellow>/drone</yellow> to open the menu."
   move:
-    not-parked: "<white>Only a parked or stationary drone can be moved to you."
-    moved: "<green>Your drone came to you."
+    not-parked: "<white><red>Can't move it</red>: only a parked drone can be moved to you"
+    moved: "<white>Drone <green>moved</green> to you"
   shop:
-    not-sold: "<red><type><red> isn't sold here."
-    no-permission: "<red>You may not buy <type><red>."
-    bought-item: "<green>You bought another <type><green>. It is in your inventory, since your bay has one."
-    payment-unavailable: "<red><type><red> can't be bought right now: its price can't be paid on this server."
-    cant-afford: "<red>You can't pay for <type><red>: <yellow><price></yellow>"
-    cancelled: "<red>Buying <type><red> was stopped."
-    bought: "<green>You bought <type><green>! Summon it with /drone activate."
-    bought-controller: "<green>You bought a <type><green>!"
+    not-sold: "<white><yellow><type></yellow> <red>isn't for sale</red>"
+    no-permission: "<white><red>You don't have permission</red> to buy <yellow><type></yellow>"
+    bought-item: "<white><green>Bought</green> <yellow><type></yellow>. Your bay already has one, so it is in your inventory."
+    payment-unavailable: "<white><red>Can't buy</red> <yellow><type></yellow> right now: payments are unavailable"
+    cant-afford: "<white><red>You can't afford</red> <yellow><type></yellow>. Price: <yellow><price></yellow>"
+    cancelled: "<white><red>Purchase canceled</red>: <yellow><type></yellow>"
+    bought: "<white><green>Bought</green> <yellow><type></yellow>. Use <yellow>/drone</yellow> to deploy it."
+    bought-controller: "<white><green>Bought</green> <yellow><type></yellow>"
   upgrade-names:
     power: "Power"
     fire-rate: "Fire rate"
@@ -2084,139 +2019,139 @@ drone:
     next: "<white> → <aqua><next>"
     price: "<white>Price:"
     damage: "<white>Damage: <yellow><now></yellow>"
-    heal: "<white>Heals a second: <yellow><now></yellow>"
-    heal-radius: "<white>Healing circle: <yellow><now></yellow> blocks"
+    heal: "<white>Healing per second: <yellow><now></yellow>"
+    heal-radius: "<white>Healing radius: <yellow><now></yellow> blocks"
     splash-radius: "<white>Blast radius: <yellow><now></yellow> blocks"
-    push: "<white>Push: <yellow><now></yellow>"
+    push: "<white>Knockback: <yellow><now></yellow>"
     shield-seconds: "<white>Shield: <yellow><now></yellow> s"
     max-targets: "<white>Targets at once: <yellow><now></yellow>"
     shield-radius: "<white>Shield radius: <yellow><now></yellow> blocks"
     hearts: "<white>Absorption hearts: <yellow><now></yellow>"
-    cooldown: "<white>Time between shots: <yellow><now></yellow> s"
+    cooldown: "<white>Attack interval: <yellow><now></yellow>s"
     accuracy: "<white>Accuracy: <yellow><now></yellow>%"
-    guards: "<white>Protects within: <yellow><now></yellow> blocks"
+    guards: "<white>Protection range: <yellow><now></yellow> blocks"
     range: "<white>Range: <yellow><now></yellow> blocks"
     speed: "<white>Speed: <yellow><now></yellow> blocks/s"
     health: "<white>Health: <yellow><now></yellow>"
-    regen: "<white>Health back a minute: <yellow><now></yellow>"
+    regen: "<white>Health regained per minute: <yellow><now></yellow>"
     ammo: "<white>Max ammo: <yellow><now></yellow>"
   upgrade:
-    which: "<white>Say what to upgrade about <type><white>: <yellow><list>"
-    max-level: "<white><what> of your <type><white> is at its top level (<yellow><level></yellow>)."
-    no-permission: "<red>You may not upgrade drones."
-    level-permission: "<red>You may not raise <what> of <type><red> to level <yellow><level></yellow>."
-    payment-unavailable: "<red><what> level <yellow><level></yellow> can't be bought right now: its price can't be paid on this server."
-    cant-afford: "<red>You can't pay for <what> level <yellow><level></yellow>: <yellow><price></yellow>"
-    cancelled: "<red>The upgrade was stopped."
-    done: "<green><what> of your <type><green> is level <yellow><level>/<max></yellow> now!"
+    which: "<white>Choose an upgrade for <yellow><type></yellow>: <yellow><list></yellow>"
+    max-level: "<white><yellow><type></yellow>: <yellow><what></yellow> is already at the highest level (<yellow><level></yellow>)"
+    no-permission: "<white><red>You don't have permission</red> to upgrade drones"
+    level-permission: "<white><red>You don't have permission</red> to upgrade <yellow><type></yellow>: <yellow><what></yellow> to level <yellow><level></yellow>"
+    payment-unavailable: "<white><red>Can't upgrade</red> <yellow><what></yellow> to level <yellow><level></yellow> right now: payments are unavailable"
+    cant-afford: "<white><red>You can't afford</red> <yellow><what></yellow> level <yellow><level></yellow>. Price: <yellow><price></yellow>"
+    cancelled: "<white><red>Upgrade canceled</red>"
+    done: "<white><green>Upgraded</green> <yellow><type></yellow>: <yellow><what></yellow> is now level <yellow><level>/<max></yellow>"
   repair:
-    disabled: "<red>Drones can't be repaired on this server."
-    full: "<white>Your <type><white> isn't damaged."
-    no-permission: "<red>You may not repair drones."
-    recently-hit: "<white>Your drone was just hit; it can be repaired in <yellow><seconds></yellow> s."
-    payment-unavailable: "<red>Repairs can't be paid for right now on this server."
-    cant-afford: "<red>You can't pay for the repair (<yellow><price></yellow>)."
-    done: "<green>Your <type><green> is repaired (<yellow><health>/<max></yellow>) for <yellow><price></yellow>."
-    done-partial: "<green>Your <type><green> is partly repaired (<yellow><health>/<max></yellow>) for <yellow><price></yellow>."
+    disabled: "<white><red>Drone repairs are turned off</red> on this server"
+    full: "<white><yellow><type></yellow> has full health, no repair needed"
+    no-permission: "<white><red>You don't have permission</red> to repair drones"
+    recently-hit: "<white><red>Can't repair yet</red>: your drone was just hit. Wait <yellow><seconds></yellow>s."
+    payment-unavailable: "<white><red>Can't repair</red> right now: payments are unavailable"
+    cant-afford: "<white><red>You can't afford</red> the repair. Price: <yellow><price></yellow>"
+    done: "<white><green>Repaired</green> <yellow><type></yellow> for <yellow><price></yellow>. Health: <yellow><health>/<max></yellow>"
+    done-partial: "<white><green>Partly repaired</green> <yellow><type></yellow> for <yellow><price></yellow>. Health: <yellow><health>/<max></yellow>"
   cost:
-    payment-unavailable: "<red>You can't <action> right now: its price can't be paid on this server."
-    cant-afford: "<red>You can't pay to <action>: <yellow><price></yellow>"
+    payment-unavailable: "<white><red>You can't</red> <action> right now: payments are unavailable"
+    cant-afford: "<white><red>You can't afford</red> to <action>. Price: <yellow><price></yellow>"
     action:
       park: "park your drone"
       pursue: "lock onto a target"
-      swap: "put your drone away with the key"
+      swap: "put your drone away"
   peacekeeping:
-    disabled: "<red>Peacekeeping is off on this server."
-    no-toggle: "<red>Only admins can switch peacekeeping."
+    disabled: "<white><red>Peacekeeping is turned off</red> on this server"
+    no-toggle: "<white><red>Can't change this</red>: only admins can switch peacekeeping"
   admin:
-    failed: "<red>That didn't work: <error>"
-    online-elsewhere: "<white><yellow><player></yellow> is on server <yellow><server></yellow> now; run the command there (or once they are offline)."
-    busy: "<white><yellow><player></yellow>'s data was being changed at the same time; try again."
-    unlocked-offline: "<green><yellow><player></yellow> has <type> unlocked now (saved; they will have it when they join)."
-    locked-offline: "<green><yellow><player></yellow>'s <type> drone is locked (saved)."
-    level-set: "<green><yellow><player></yellow>'s <type> drone is level <yellow><level></yellow> now."
-    upgrade-set: "<green><what> of <yellow><player></yellow>'s <type> drone is level <yellow><level></yellow> now."
-    no-upgrade: "<red><type> has no upgrade called <what>."
-    group-set: "<green><yellow><player></yellow>'s drone group is <yellow><group></yellow> now <white>(in use now: <effective>)."
+    failed: "<white><red>That didn't work</red>: <error>"
+    online-elsewhere: "<white><red>Can't change this</red>: <yellow><player></yellow> is on server <yellow><server></yellow>. Run the command there, or wait until they leave."
+    busy: "<white><red>Can't change this</red>: <yellow><player></yellow>'s data was just updated. Try again."
+    unlocked-offline: "<white><green>Unlocked</green> <yellow><type></yellow> for <yellow><player></yellow>. They get it when they join."
+    locked-offline: "<white><green>Locked</green> <yellow><player></yellow>'s <yellow><type></yellow>"
+    level-set: "<white><green>Set</green> <yellow><player></yellow>'s <yellow><type></yellow> to level <yellow><level></yellow>"
+    upgrade-set: "<white><green>Set</green> <yellow><what></yellow> of <yellow><player></yellow>'s <yellow><type></yellow> to level <yellow><level></yellow>"
+    no-upgrade: "<white><red>Can't set this</red>: <yellow><type></yellow> has no upgrade called '<what>'"
+    group-set: "<white><green>Set</green> <yellow><player></yellow>'s drone group to <yellow><group></yellow> (in use: <effective>)"
   controller:
-    no-drone: "<white>You have no drone out."
-    locked: "<green>Locked on: <yellow><target>"
-    healing: "<green>Healing: <yellow><target>"
-    shielding: "<green>Protecting: <yellow><target>"
-    sent: "<green>Your drone is on its way there."
-    recalled: "<green>Your drone comes back to you."
-    stationary: "<white>This drone stays put."
-    refused: "<red>Can't lock on: <reason>"
-    lost: "<white>Lock ended: <reason>"
-    came-back: "<white>You went too far from your drone. It is coming back."
-    stuck: "<white>Your drone can't get there and stays as near as it can."
+    no-drone: "<white>You have no drone deployed"
+    locked: "<white><green>Attacking</green>: <yellow><target></yellow>"
+    healing: "<white><green>Healing</green>: <yellow><target></yellow>"
+    shielding: "<white><green>Protecting</green>: <yellow><target></yellow>"
+    sent: "<white>Drone <green>on its way</green>"
+    recalled: "<white>Drone <green>coming back</green> to you"
+    stationary: "<white>This drone can't move"
+    refused: "<white><red>Can't lock on</red>: <reason>"
+    lost: "<white><yellow>Lock ended</yellow>: <reason>"
+    came-back: "<white><yellow>Too far away</yellow>. Your drone is coming back."
+    stuck: "<white><yellow>Can't get there</yellow>. Your drone stays as close as it can."
     why:
       dead: "the target is gone"
-      far: "too far from you"
-      outrun: "it is too fast for your drone"
-      not-friend: "only creatures and players"
+      far: "too far away"
+      outrun: "the target is too fast"
+      not-friend: "choose a creature or a player"
       game-mode: "they aren't in survival mode"
-      no-permission: "you may not attack players with drones"
-      valid: "it can't be attacked"
+      no-permission: "you don't have permission to attack players"
+      valid: "this target can't be attacked"
       owner: "that is you or your pet"
-      trusted: "that is your friend"
-      relations: "that is your ally"
-      bypass: "drones don't attack them"
-      invisible: "they can't be seen"
-      named: "creatures with a name aren't attacked"
-      armor: "what they wear protects them from drones"
+      trusted: "they are on your trusted list"
+      relations: "they are your ally"
+      bypass: "drones can't attack them"
+      invisible: "they are invisible"
+      named: "named creatures can't be attacked"
+      armor: "their equipment protects them"
       peacekeeping: "they didn't attack first"
-      no-pvp: "no fighting players here"
+      no-pvp: "PvP is off here"
       claimed-animals: "that animal is on claimed land"
-      regions: "they are in a protected region"
-      world: "no attacks in this world"
-      other: "not a possible target"
+      regions: "the target is in a protected area"
+      world: "attacks aren't allowed in this world"
+      other: "this target can't be chosen"
   pilot:
     view: "<white>Health <green><health>/<max></green>  Ammo <yellow><ammo>/<capacity></yellow>  Distance <yellow><distance>/<most></yellow><weapon><lock>"
     view-far: "<white>Health <green><health>/<max></green>  Ammo <yellow><ammo>/<capacity></yellow>  <red>Distance <distance>/<most></red><weapon><lock>"
     range: "  <white>Range <yellow><range></yellow>"
     aim: "  <white>Aim <green><aim></green> / range <yellow><range></yellow>"
     aim-far: "  <red>Aim <aim> / range <range>"
-    shield-ready: "  <green>Shield ready</green> <white>for <yellow><count></yellow>"
-    shield-rests: "  <white>Shield rests <yellow><seconds></yellow> s"
-    lock: "  <white>Locked <red><target></red>"
-    started: "<green>You fly your drone. <white>Hold <yellow><key:key.use></yellow> to use its weapon, press <yellow><key:key.swapOffhand></yellow> to go back."
-    started-missile: "<green>You fly your drone. <white><yellow><key:key.attack></yellow> locks onto a target, hold <yellow><key:key.use></yellow> to fire, <yellow><key:key.swapOffhand></yellow> goes back."
-    ended: "<white>You are back in your body."
-    hurt-back: "<red>Your body was hurt. <white>You are back in it."
-    far: "<red>The drone went too far. <white>You are back in your body."
-    no-power: "<red>Your drone has no power. <white>You are back in your body."
-    drone-gone: "<red>Your drone is gone. <white>You are back in your body."
-    no-controller: "<red>Hold a drone controller in your main hand to fly by hand."
-    off: "<red>Flying by hand is off on this server."
-    too-far: "<red>Your drone is too far away."
-    stand: "<red>Stand on the ground to fly your drone by hand."
-    hurt: "<red>You were just hurt. <white>Try again in <yellow><seconds></yellow> seconds."
-    no-permission: "<red>You may not fly drones by hand."
-    not-this: "<red>This kind of drone can't be flown by hand."
-    cant: "<red>You can't fly your drone by hand there."
+    shield-ready: "  <green>Shield ready</green> <white>targets <yellow><count></yellow>"
+    shield-rests: "  <white>Shield cooldown <yellow><seconds></yellow>s"
+    lock: "  <white>Target <red><target></red>"
+    started: "<white><green>Piloting</green>. Hold <yellow><key:key.use></yellow> to use the weapon, press <yellow><key:key.swapOffhand></yellow> to stop."
+    started-missile: "<white><green>Piloting</green>. Press <yellow><key:key.attack></yellow> to lock on, hold <yellow><key:key.use></yellow> to fire, press <yellow><key:key.swapOffhand></yellow> to stop."
+    ended: "<white>Stopped piloting"
+    hurt-back: "<white><red>Piloting interrupted</red>: you were hurt"
+    far: "<white><red>Piloting interrupted</red>: the drone is out of range"
+    no-power: "<white><red>Piloting interrupted</red>: the drone lost power"
+    drone-gone: "<white><red>Piloting interrupted</red>: the drone is gone"
+    no-controller: "<white><red>Can't pilot</red>: hold a drone controller in your main hand"
+    off: "<white><red>Can't pilot</red>: piloting is turned off on this server"
+    too-far: "<white><red>Can't pilot</red>: the drone is too far away"
+    stand: "<white><red>Can't pilot</red>: stand on the ground first"
+    hurt: "<white><red>Can't pilot</red>: you were just hurt. Wait <yellow><seconds></yellow>s."
+    no-permission: "<white><red>You don't have permission</red> to pilot drones"
+    not-this: "<white><red>This drone type can't be piloted</red>"
+    cant: "<white><red>Can't pilot</red> from here"
   loose:
-    broke-down: "<red>Your <type><red> broke down. <white>It lies at <yellow><world> <x> <y> <z></yellow>."
+    broke-down: "<white><red>Your drone broke down</red>: <yellow><type></yellow> fell at <yellow><world> <x> <y> <z></yellow>"
     name-broken: "<red><type> <red>(broken)"
     name-whole: "<type>"
-    picked-up: "<green>You picked up <type><green>."
-    picked-up-broken: "<green>You picked up the broken <type><green>. <white>The drone shop repairs it."
-    taken: "<white><yellow><player></yellow> picked up your <type><white>."
-    not-yours: "<red>Only <yellow><player></yellow> and those they allow can pick this up."
-    void: "<red>There is no such drone any more: this was a copy, or it was used elsewhere."
-    put-in: "<green>Your <type><green> is in your bay."
-    bay-taken: "<red>Your bay already has a <type><red>. Take that one out first."
-    repair-first: "<red>It is broken. The drone shop repairs it."
-    taken-out: "<green>You took <type><green> out of your bay."
-    take-out-waiting: "<white>The database isn't saving right now. You get the drone once that is saved."
-    put-away-first: "<red>Put the drone away first."
-    just-hit: "<red>Your drone was just hit; you can take it out in <yellow><seconds></yellow> s."
-    wait: "<white>One moment, the last one isn't done yet."
-    cant-place-here: "<red>You can't stand a drone here."
-    placed-most: "<red>You already have <yellow><max></yellow> drones standing on the ground."
-    no-broken: "<red>That broken drone isn't there any more."
-    mended: "<green>Your <type><green> is repaired for <yellow><price></yellow>."
-    item-given: "<green>Gave <yellow><player></yellow> a <type><green>."
+    picked-up: "<white><green>Picked up</green> <yellow><type></yellow>"
+    picked-up-broken: "<white><green>Picked up</green> a broken <yellow><type></yellow>. You can repair it in the drone shop."
+    taken: "<white><yellow><player></yellow> <red>picked up</red> your <yellow><type></yellow>"
+    not-yours: "<white><red>Can't pick this up</red>: only <yellow><player></yellow> and players they allow can"
+    void: "<white><red>This drone is invalid</red>: it is a copy, or it was already used elsewhere"
+    put-in: "<white><yellow><type></yellow> <green>stored</green> in your bay"
+    bay-taken: "<white><red>No room</red>: your bay already has a <yellow><type></yellow>. Take it out first."
+    repair-first: "<white><red>This drone is broken</red>. Repair it in the drone shop first."
+    taken-out: "<white><green>Took out</green> <yellow><type></yellow>"
+    take-out-waiting: "<white>Saving. You will get the drone when it is done."
+    put-away-first: "<white><red>Can't take it out</red>: put the drone away first"
+    just-hit: "<white><red>Can't take it out yet</red>: your drone was just hit. Wait <yellow><seconds></yellow>s."
+    wait: "<white>Please wait, the last action isn't finished yet"
+    cant-place-here: "<white><red>Can't place</red> a drone here"
+    placed-most: "<white><red>Limit reached</red>: you can place <yellow><max></yellow> drones"
+    no-broken: "<white><red>That broken drone</red> is no longer there"
+    mended: "<white><green>Repaired</green> <yellow><type></yellow> for <yellow><price></yellow>"
+    item-given: "<white><green>Gave</green> <yellow><player></yellow> a <yellow><type></yellow>"
   item:
     whole:
       name: "<type>"
@@ -2226,7 +2161,7 @@ drone:
         - "<white>Ammo: <yellow><ammo></yellow>"
         - ""
         - "<yellow>Right click the air</yellow> <white>to put it in your bay"
-        - "<yellow>Right click a block</yellow> <white>to stand it there"
+        - "<yellow>Right click a block</yellow> <white>to place it there"
     broken:
       name: "<red><type> <red>(broken)"
       lore:
@@ -2234,183 +2169,180 @@ drone:
         - "<white>Ammo: <yellow><ammo></yellow>"
         - "<white>Repair: <yellow><price></yellow>"
         - ""
-        - "<white>The drone shop repairs it."
+        - "<white>You can repair it in the drone shop"
   controller-item:
     name: "<light_purple>Drone Controller"
     lore:
-      - "<yellow>Right click</yellow> <white>to fly your drone by hand"
-      - "<yellow>Sneak + right click</yellow> <white>to open its page"
+      - "<yellow>Right click</yellow> <white>to pilot your drone"
+      - "<yellow>Sneak + right click</yellow> <white>to open its menu"
       - "<yellow>Left click a mob or player</yellow> <white>to lock on"
       - "<yellow>Left click a block</yellow> <white>to send it there"
       - "<yellow>Left click the air</yellow> <white>to call it back"
   help:
     header: "<aqua>Ironroost-Arsenal drone commands:"
-    page: "<yellow>/<label></yellow> <white>the page of the drone you are using"
-    lock: "<yellow>/<label> lock <player> <type></yellow> <white>lock a player's drone type"
-    setlevel: "<yellow>/<label> setlevel <player> <type> <level> [item]</yellow> <white>set a player's drone level (no item = all upgrades)"
+    page: "<yellow>/<label></yellow> <white>open the drone menu"
+    lock: "<yellow>/<label> lock <player> <type></yellow> <white>lock a player's drone"
+    setlevel: "<yellow>/<label> setlevel <player> <type> <level> [upgrade]</yellow> <white>set upgrade levels (no upgrade = all of them)"
     group: "<yellow>/<label> group <player> <group></yellow> <white>set a player's drone group"
-    list: "<yellow>/<label> list [player]</yellow> <white>a player's drones"
-    prune: "<yellow>/<label> prune</yellow> <white>remove leftover drone bodies"
+    list: "<yellow>/<label> list [player]</yellow> <white>view a player's drones"
+    prune: "<yellow>/<label> prune</yellow> <white>remove leftover drones"
     controller: "<yellow>/<label> controller [player]</yellow> <white>give a drone controller"
     item: "<yellow>/<label> item <player> <type> [level]</yellow> <white>give a drone as an item"
   usage:
-    menu: "<white>Use <yellow>/<label> menu</yellow>."
-    move: "<white>Use <yellow>/<label> move</yellow>."
-    mode: "<white>Use <yellow>/<label> mode [type] <alert|guard|hold></yellow>."
-    shop: "<white>Use <yellow>/<label> shop</yellow>."
-    buy: "<white>Use <yellow>/<label> buy <type></yellow>."
-    upgrade: "<white>Use <yellow>/<label> upgrade [type] [item]</yellow>."
-    repair: "<white>Use <yellow>/<label> repair [type]</yellow>."
-    setlevel: "<white>Use <yellow>/<label> setlevel <player> <type> <level> [item]</yellow>."
-    group: "<white>Use <yellow>/<label> group <player> <group></yellow> (lowercase letters, digits, _ and -)."
-    list: "<white>Use <yellow>/<label> list <player></yellow>."
-    prune: "<white>Use <yellow>/<label> prune</yellow>."
-    help: "<white>Use <yellow>/<label> help</yellow>."
-    activate: "<white>Use <yellow>/<label> activate <type></yellow>."
-    deactivate: "<white>Use <yellow>/<label> deactivate</yellow>."
-    park: "<white>Use <yellow>/<label> park</yellow>."
-    load: "<white>Use <yellow>/<label> load [type]</yellow>."
-    unload: "<white>Use <yellow>/<label> unload [type]</yellow>."
-    info: "<white>Use <yellow>/<label> info</yellow>."
-    trust: "<white>Use <yellow>/<label> trust <player></yellow>."
-    untrust: "<white>Use <yellow>/<label> untrust <player></yellow>."
-    trusted: "<white>Use <yellow>/<label> trusted</yellow>."
-    target: "<white>Use <yellow>/<label> target <players|monsters|animals|others> <on|off> [type]</yellow>, or <yellow>target players first [type]</yellow> for only those who attacked first."
-    unlock: "<white>Use <yellow>/<label> unlock <player> <type></yellow>."
-    lock: "<white>Use <yellow>/<label> lock <player> <type></yellow>."
-    controller: "<white>Use <yellow>/<label> controller [player]</yellow>."
-    item: "<white>Use <yellow>/<label> item <player> <type> [level]</yellow>."
+    menu: "<white>Usage: <yellow>/<label> menu</yellow>"
+    move: "<white>Usage: <yellow>/<label> move</yellow>"
+    mode: "<white>Usage: <yellow>/<label> mode [type] <alert|guard|hold></yellow>"
+    shop: "<white>Usage: <yellow>/<label> shop</yellow>"
+    buy: "<white>Usage: <yellow>/<label> buy <type></yellow>"
+    upgrade: "<white>Usage: <yellow>/<label> upgrade [type] [upgrade]</yellow>"
+    repair: "<white>Usage: <yellow>/<label> repair [type]</yellow>"
+    setlevel: "<white>Usage: <yellow>/<label> setlevel <player> <type> <level> [upgrade]</yellow>"
+    group: "<white>Usage: <yellow>/<label> group <player> <group></yellow> (lowercase letters, digits, _ and -)"
+    list: "<white>Usage: <yellow>/<label> list <player></yellow>"
+    prune: "<white>Usage: <yellow>/<label> prune</yellow>"
+    help: "<white>Usage: <yellow>/<label> help</yellow>"
+    activate: "<white>Usage: <yellow>/<label> activate <type></yellow>"
+    deactivate: "<white>Usage: <yellow>/<label> deactivate</yellow>"
+    park: "<white>Usage: <yellow>/<label> park</yellow>"
+    load: "<white>Usage: <yellow>/<label> load [type]</yellow>"
+    unload: "<white>Usage: <yellow>/<label> unload [type]</yellow>"
+    info: "<white>Usage: <yellow>/<label> info</yellow>"
+    target: "<white>Usage: <yellow>/<label> target <players|monsters|animals|others> <on|off> [type]</yellow>, or <yellow>/<label> target players first [type]</yellow> to hit back only"
+    unlock: "<white>Usage: <yellow>/<label> unlock <player> <type></yellow>"
+    lock: "<white>Usage: <yellow>/<label> lock <player> <type></yellow>"
+    controller: "<white>Usage: <yellow>/<label> controller [player]</yellow>"
+    item: "<white>Usage: <yellow>/<label> item <player> <type> [level]</yellow>"
 
 # Hand-held weapons (/ars gun). Each weapon's name and description are in its guns/ file; gun-types.<id>.name is used for a
 # weapon whose file sets no display-name.
 gun:
-  disabled: "<red>Weapons are switched off on this server."
-  no-permission: "<red>You may not use <gun><red>."
-  player-offline: "<yellow><player></yellow> is not online."
-  unknown: "<red>There is no weapon '<gun>'. Weapons: <guns>"
+  disabled: "<white><red>Weapons are turned off</red> on this server"
+  no-permission: "<white><red>You don't have permission</red> to use <yellow><gun></yellow>"
+  player-offline: "<white><red>Player not found</red>: <yellow><player></yellow> isn't online"
+  unknown: "<white><red>Unknown weapon</red>: <gun>. Available: <guns>"
   help:
     header: "<aqua>Ironroost-Arsenal weapon commands:"
-    ammo: "<yellow>/<label> ammo <player> <ammo> [amount]</yellow> <white>give ammo items"
-    pack: "<yellow>/<label> pack [status|rebuild]</yellow> <white>the weapons' resource pack: who has it, or build it again"
+    ammo: "<yellow>/<label> ammo <player> <ammo> [amount]</yellow> <white>give ammo"
+    pack: "<yellow>/<label> pack [status|rebuild]</yellow> <white>check or rebuild the resource pack"
   list:
-    none: "<white>No weapons are set up yet (add files to guns/)."
+    none: "<white>No weapons are set up yet. Add files to guns/."
     header: "<aqua>Weapons (<count>):"
-    line: "<white>- <yellow><id></yellow>: <name> <white>(capacity <yellow><magazine></yellow>, ammo <ammo>) <state>"
+    line: "<white>- <yellow><id></yellow>: <name> (capacity <yellow><magazine></yellow>, ammo <ammo>) <state>"
     open: ""
-    locked: "<red>(not for you)"
+    locked: "<red>(no permission)"
   give:
-    usage: "<red>Use: /<label> give <yellow><player></yellow> <gun> [amount]"
-    bad-amount: "<red>'<yellow><amount></yellow>' is not an amount from 1 to <yellow><max></yellow>."
-    failed: "<red>The weapon item could not be made on this server."
-    given: "<green>Gave <yellow><amount></yellow> × <gun><green> to <yellow><player></yellow>."
-    received: "<green>You got <yellow><amount></yellow> × <gun><green>."
+    usage: "<white>Usage: <yellow>/<label> give <player> <gun> [amount]</yellow>"
+    bad-amount: "<white><red>Invalid amount</red>: <amount>. Enter a whole number from 1 to <yellow><max></yellow>."
+    failed: "<white><red>Couldn't give it</red>: the weapon item couldn't be made"
+    given: "<white><green>Gave</green> <yellow><amount></yellow> × <yellow><gun></yellow> to <yellow><player></yellow>"
+    received: "<white><green>Received</green> <yellow><amount></yellow> × <yellow><gun></yellow>"
   dual:
-    started: "<white>Two weapons: <yellow>right click</yellow> fires <main><white>, <yellow>left click</yellow> fires <off><white>; no aiming."
-  empty: "<red>Empty: <yellow><gun></yellow> needs reloading."
-  heal-blocked: "<red>You can't heal right now: <yellow><gun></yellow> wasn't used."
+    started: "<white>Dual wield: right-click fires <yellow><main></yellow>, left-click fires <yellow><off></yellow>, no aiming"
+  empty: "<white><red>Out of ammo</red>: reload <yellow><gun></yellow>"
+  heal-blocked: "<white><red>Can't heal right now</red>. <yellow><gun></yellow> wasn't used up."
   mode:
     switched: "<white>Fire mode: <yellow><mode>"
     semi: "single"
     burst: "burst"
     auto: "auto"
   reload:
-    full: "<white>It is already fully loaded."
-    no-ammo: "<red>You have no <ammo><red> for this weapon."
-    not-enough: "<red>A shot of this weapon takes <yellow><amount></yellow> × <ammo><red>; you don't have that many."
-    no-ammo-any: "<red>You have no ammo this weapon takes."
-    no-room: "<white>One <ammo><white> is worth more shots than fit in the weapon now."
-    no-money: "<red>A shot costs <yellow><price></yellow>, and you can't afford one."
-    no-economy: "<red>This weapon loads with money, but money can't be paid on this server right now."
-    switched: "<white>Ammo: <yellow><ammo>"
-    switched-back: "<white>Ammo: <yellow><ammo></yellow> <white>(<yellow><amount></yellow> × <old><white> back in your inventory)"
-  broken: "<red><gun><red> is worn out: repair it with <yellow>/ars gun repair</yellow>."
-  broke: "<red><gun><red> just wore out. Repair it to fire again."
+    full: "<white>Already fully loaded"
+    no-ammo: "<white><red>Can't reload</red>: you have no <yellow><ammo></yellow>"
+    not-enough: "<white><red>Not enough ammo</red>: each round takes <yellow><amount></yellow> × <yellow><ammo></yellow>"
+    no-ammo-any: "<white><red>Can't reload</red>: you have no ammo this weapon uses"
+    no-room: "<white>Not enough space left for one <yellow><ammo></yellow>"
+    no-money: "<white><red>You can't afford</red> to reload: each round costs <yellow><price></yellow>"
+    no-economy: "<white><red>Can't reload</red> right now: payments are unavailable"
+    switched: "<white>Ammo: <yellow><ammo></yellow>"
+    switched-back: "<white>Ammo: <yellow><ammo></yellow> (<yellow><amount></yellow> × <yellow><old></yellow> returned to your inventory)"
+  broken: "<white><red>Weapon broken</red>: repair <yellow><gun></yellow> first"
+  broke: "<white><red>Your weapon broke</red>: repair <yellow><gun></yellow> to use it again"
   ammo:
-    usage: "<red>Use: /<label> ammo <yellow><player></yellow> <ammo> [amount]"
-    unknown: "<red>There is no ammo kind '<ammo>'. Kinds: <kinds>"
-    given: "<green>Gave <yellow><amount></yellow> × <ammo><green> to <yellow><player></yellow>."
-    received: "<green>You got <yellow><amount></yellow> × <ammo><green>."
+    usage: "<white>Usage: <yellow>/<label> ammo <player> <ammo> [amount]</yellow>"
+    unknown: "<white><red>Unknown ammo</red>: <ammo>. Available: <kinds>"
+    given: "<white><green>Gave</green> <yellow><amount></yellow> × <yellow><ammo></yellow> to <yellow><player></yellow>"
+    received: "<white><green>Received</green> <yellow><amount></yellow> × <yellow><ammo></yellow>"
   shop:
     free: "<green>free"
-    disabled: "<red>Weapons are switched off on this server."
-    unknown: "<red>There is nothing called '<item>' in the shop."
-    not-sold: "<red><item><red> is not for sale."
-    no-permission: "<red>You may not buy <item><red>."
-    payment-unavailable: "<red><item><red> can't be bought now: its price needs money and this server can't take money (no economy plugin)."
-    cant-afford: "<red>You can't afford <item><red>. Price: <yellow><price></yellow>"
-    failed: "<red><item><red> could not be made on this server; nothing was paid."
-    bought: "<green>Bought <yellow><amount></yellow> × <item><green>."
+    disabled: "<white><red>Weapons are turned off</red> on this server"
+    unknown: "<white><red>The shop doesn't sell</red> '<item>'"
+    not-sold: "<white><yellow><item></yellow> <red>isn't for sale</red>"
+    no-permission: "<white><red>You don't have permission</red> to buy <yellow><item></yellow>"
+    payment-unavailable: "<white><red>Can't buy</red> <yellow><item></yellow> right now: payments are unavailable"
+    cant-afford: "<white><red>You can't afford</red> <yellow><item></yellow>. Price: <yellow><price></yellow>"
+    failed: "<white><red>Purchase failed</red>: <yellow><item></yellow> couldn't be made. You weren't charged."
+    bought: "<white><green>Bought</green> <yellow><amount></yellow> × <yellow><item></yellow>"
   repair:
-    disabled: "<red>Weapons are switched off on this server."
-    wear-disabled: "<white>Weapon wear is switched off on this server; no repair is needed."
-    no-gun: "<red>Hold the weapon to repair in your main hand."
-    never-wears: "<white><gun><white> never wears out."
-    switched-off: "<red>Repairing <gun><red> is switched off on this server."
-    full: "<white><gun><white> is not worn."
-    no-permission: "<red>You may not repair weapons."
-    payment-unavailable: "<red>Repairs cost money and this server can't take money now (no economy plugin)."
-    cant-afford: "<red>You can't afford to repair <gun><red> (<yellow><price></yellow>)."
-    done: "<green>Repaired <gun><green>: <yellow><durability>/<max></yellow> <white>(<yellow><price></yellow>)"
-    done-partial: "<white>Repaired <gun><white> as far as your money went: <yellow><durability>/<max></yellow> <white>(<yellow><price></yellow>)"
+    disabled: "<white><red>Weapons are turned off</red> on this server"
+    wear-disabled: "<white>Weapons don't wear out on this server, no repair needed"
+    no-gun: "<white><red>Nothing to repair</red>: hold the weapon in your main hand"
+    never-wears: "<white><yellow><gun></yellow> never wears out"
+    switched-off: "<white><red>Can't repair</red> <yellow><gun></yellow> on this server"
+    full: "<white><yellow><gun></yellow> has full durability, no repair needed"
+    no-permission: "<white><red>You don't have permission</red> to repair weapons"
+    payment-unavailable: "<white><red>Can't repair</red> right now: payments are unavailable"
+    cant-afford: "<white><red>You can't afford</red> to repair <yellow><gun></yellow>: it costs <yellow><price></yellow>"
+    done: "<white><green>Repaired</green> <yellow><gun></yellow> for <yellow><price></yellow>. Durability: <yellow><durability>/<max></yellow>"
+    done-partial: "<white><green>Partly repaired</green> <yellow><gun></yellow> for <yellow><price></yellow>: you couldn't afford all of it. Durability: <yellow><durability>/<max></yellow>"
   pack:
-    prompt: "<aqua>This server's weapons have their own models and sounds.</aqua> <white>Without the pack they look like plain items and work the same."
-    fallback: "<white>You're playing without the weapons' resource pack: weapons look like plain items and use vanilla sounds. Everything else works the same."
-    switched-off: "<white>The weapons' resource pack is switched off (config.yml guns.resource-pack.enabled)."
-    usage: "<red>Use: /<label> pack [status|rebuild]"
+    prompt: "<white>This server's weapons have <aqua>their own models and sounds</aqua>. Without the pack they look like plain items, but work the same."
+    fallback: "<white>The resource pack isn't loaded. Weapons look like plain items and use vanilla sounds, but work the same."
+    switched-off: "<white>The resource pack is turned off (<yellow>guns.resource-pack.enabled</yellow> in config.yml)"
+    usage: "<white>Usage: <yellow>/<label> pack [status|rebuild]</yellow>"
     ask:
-      question: "<white>Did you install the weapons' resource pack? <yes> <no> <white>You can change this later in the settings menu."
-      "yes": "<green>[I have it]"
-      "no": "<red>[I don't]"
+      question: "<white>Do you have the weapon resource pack installed? <yes> <no> You can change this later in the settings menu."
+      "yes": "<green>[Installed]"
+      "no": "<red>[Not installed]"
     choice:
-      syncing: "<white>Your data is still loading, try again in a moment."
-      "on": "<green>Saved: you have the resource pack, so weapons play its sounds."
-      "off": "<white>Saved: you don't have the resource pack, so weapons play vanilla sounds."
-    rebuilt: "<green>Resource pack rebuilt (SHA-1 <sha1>). Sent again to <yellow><count></yellow> player(s)."
-    unchanged: "<white>The resource pack is unchanged; nothing was sent again."
+      syncing: "<white>Your data is still loading. Try again in a moment."
+      "on": "<white><green>Saved</green>: resource pack installed. Weapons play its sounds."
+      "off": "<white><green>Saved</green>: resource pack not installed. Weapons play vanilla sounds."
+    rebuilt: "<white><green>Resource pack rebuilt</green> and sent again to <yellow><count></yellow> players (SHA-1 <sha1>)"
+    unchanged: "<white>The resource pack hasn't changed, so nothing was sent"
     delivery:
-      none: "none (merge the zip into your own server pack)"
+      none: "none (merge it into your server pack, or let players install it)"
       url: "url (players download it from your address)"
       self-host: "self-host (Ironroost-Arsenal serves it)"
     status:
-      header: "<aqua>Weapons' resource pack:"
-      file: "<white>File: <yellow><file></yellow> (<size> KB, <models> weapon model(s))"
+      header: "<aqua>Weapon resource pack:"
+      file: "<white>File: <yellow><file></yellow> (<size> KB, <models> weapon models)"
       sha1: "<white>SHA-1: <yellow><sha1>"
-      delivery: "<white>Sent by: <yellow><delivery>"
-      none-hint: "<white>Ironroost-Arsenal sends nothing. Give players the zip, or put its files into your server pack; set assume-loaded: true if every player has them."
-      url: "<white>Address: <yellow><url></yellow> <white>(upload the file again after every change: the SHA-1 must match)"
-      url-mismatch: "<white>Some players failed to load the pack. Check that the file at the address is the current one (same SHA-1)."
-      serving: "<white>Serving on port <yellow><port></yellow> at <yellow><address>"
+      delivery: "<white>Delivery: <yellow><delivery></yellow>"
+      none-hint: "<white>The plugin doesn't send the pack. Give players the zip, or merge it into your server pack. If every player has it, set <yellow>assume-loaded: true</yellow>."
+      url: "<white>Address: <yellow><url></yellow> (upload the file again after every change, the SHA-1 must match)"
+      url-mismatch: "<white><red>Some players couldn't load the pack</red>. Check that the file at the address is the current one (same SHA-1)."
+      serving: "<white>Serving on port <yellow><port></yellow> at <yellow><address></yellow>"
       joined-address: "the address each player joined with"
-      not-serving: "<red>Not serving: <problem>. Players see the weapons as plain items."
-      no-players: "<white>No players online."
+      not-serving: "<white><red>Not serving</red>: <problem>. Weapons look like plain items."
+      no-players: "<white>No players online"
       player: "<white>- <yellow><player></yellow>: <state>"
     state:
       not-sent: "<white>not sent yet"
-      sent: "<white>sent, waiting for the client"
+      sent: "<white>sent, waiting for a reply"
       loaded: "<green>loaded"
-      declined: "<red>declined (plain items, vanilla sounds)"
-      failed: "<red>failed to load (plain items, vanilla sounds)"
-      discarded: "<white>dropped by the client"
+      declined: "<red>declined"
+      failed: "<red>failed to load"
+      discarded: "<white>removed by the player"
 turret-shop:
   free: "<green>free"
-  unknown: "<red>There is nothing called '<item>' in the shop."
-  not-sold: "<red><item><red> is not for sale."
-  no-permission: "<red>You may not buy <item><red>."
-  payment-unavailable: "<red><item><red> can't be bought now: its price needs money and this server can't take money, or the price is set up wrong."
-  cant-afford: "<red>You can't afford <item><red>. Price: <yellow><price></yellow>"
-  failed: "<red><item><red> could not be made on this server; nothing was paid."
-  bought: "<green>Bought <item><green>."
+  unknown: "<white><red>The shop doesn't sell</red> '<item>'"
+  not-sold: "<white><yellow><item></yellow> <red>isn't for sale</red>"
+  no-permission: "<white><red>You don't have permission</red> to buy <yellow><item></yellow>"
+  payment-unavailable: "<white><red>Can't buy</red> <yellow><item></yellow> right now: payments are unavailable"
+  cant-afford: "<white><red>You can't afford</red> <yellow><item></yellow>. Price: <yellow><price></yellow>"
+  failed: "<white><red>Purchase failed</red>: <yellow><item></yellow> couldn't be made. You weren't charged."
+  bought: "<white><green>Bought</green> <yellow><item></yellow>"
 # Live stat lines appended under weapon, turret and drone descriptions (numbers come from the loaded config)
 unit-stats:
   damage: "<white>Damage: <yellow><damage></yellow>"
   damage-head: "<white>Damage: <yellow><damage></yellow> <white>(head hit <yellow>x<head></yellow><white>)"
   heal: "<white>Heal: <yellow><amount></yellow>"
-  heal-rate: "<white>Heals: <yellow><amount></yellow> <white>a second"
-  heal-radius: "<white>Healing circle: <yellow><radius></yellow> <white>blocks"
+  heal-rate: "<white>Healing: <yellow><amount></yellow> <white>per second"
+  heal-radius: "<white>Healing radius: <yellow><radius></yellow> <white>blocks"
   shield: "<white>Shield: <yellow><hearts></yellow> <white>absorption hearts for <yellow><seconds></yellow> <white>seconds"
   shield-radius: "<white>Shield radius: <yellow><radius></yellow> <white>blocks"
   shield-cooldown: "<white>Shield cooldown: <yellow><seconds></yellow> <white>seconds"
-  shield-range: "<white>Protects within: <yellow><range></yellow> <white>blocks of its owner"
+  shield-range: "<white>Protection range: <yellow><range></yellow> <white>blocks of its owner"
   flight-speed: "<white>Flight speed: <yellow><speed></yellow> <white>blocks/s"
   slowness: "<white>Slowness: <yellow>Lv.<level></yellow> <white>(<yellow><seconds>s</yellow><white>)"
   freeze-radius: "<white>Freeze radius: <yellow><radius></yellow> <white>blocks"
@@ -2538,20 +2470,17 @@ direction:
   nw: "northwest"
   here: "right here"
 turret-list:
-  where-near: "<type><white> is at <yellow><world> <x> <y> <z></yellow>, <yellow><distance></yellow> blocks away (<direction>)."
-  where: "<type><white> is at <yellow><world> <x> <y> <z></yellow>."
-  where-elsewhere: "<type><white> is on the server <yellow><server></yellow> at <yellow><world> <x> <y> <z></yellow>."
+  where-near: "<white><yellow><type></yellow>: <yellow><world> <x> <y> <z></yellow>, <yellow><distance></yellow> blocks away (<direction>)"
+  where: "<white><yellow><type></yellow>: <yellow><world> <x> <y> <z></yellow>"
+  where-elsewhere: "<white><yellow><type></yellow>: server <yellow><server></yellow>, <yellow><world> <x> <y> <z></yellow>"
 settings:
   state:
     "on": "<green>on"
     "off": "<red>off"
     mixed: "<yellow>some on"
-    none: "<gray>no turrets to change"
-  no-turrets: "<red>You have no turrets to change on this server."
-  all-done: "<green>Set <yellow><count></yellow> turrets to <state><green>."
-  trusted: "<green>Added <yellow><player></yellow> to the trusted list of <yellow><count></yellow> turrets."
-  untrusted: "<green>Took <yellow><player></yellow> off the trusted list of <yellow><count></yellow> turrets."
-  trusted-full: "<red>The trusted list of <yellow><count></yellow> turrets is full (<yellow><max></yellow> players), so they weren't added there."
+    none: "<gray>no turrets"
+  no-turrets: "<white><red>You have no turrets to change</red> on this server"
+  all-done: "<white><green>Updated</green> <yellow><count></yellow> turrets: <state>"
 prompt:
   ok: "OK"
   cancel: "Cancel"

@@ -241,7 +241,7 @@ class NewAttacksTest {
         owner.health = 15;
         friend.health = 6;
         stranger.health = 2;
-        tw.sunlittown.turrets.rule.TrustedList.add(turret, friend.id, "Friend");
+        t.core.trust().add(turret.owner(), friend.id, "Friend");
         t.platform.entities.add(owner.player);
         t.platform.entities.add(friend.player);
         t.platform.entities.add(stranger.player);
@@ -269,7 +269,7 @@ class NewAttacksTest {
         owner.at(1, 64, 1);
         owner.health = 15;
         friend.health = 6;
-        tw.sunlittown.turrets.rule.TrustedList.add(turret, friend.id, "Friend");
+        t.core.trust().add(turret.owner(), friend.id, "Friend");
         t.platform.entities.add(owner.player);
         t.platform.entities.add(friend.player);
         turret.data().put("heal-owner-first", "true");

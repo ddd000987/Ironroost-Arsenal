@@ -17,7 +17,6 @@ import tw.sunlittown.turrets.menu.MenuClick;
 import tw.sunlittown.turrets.menu.MenuView;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Turret;
-import tw.sunlittown.turrets.rule.TrustedList;
 import tw.sunlittown.turrets.testkit.Mocks;
 import tw.sunlittown.turrets.testkit.TestCore;
 
@@ -139,7 +138,7 @@ class UpgradeTest {
         open(bob, "upgrade");
         var icon = t.platform.iconOf(view(bob).at(BUY).icon());
         assertEquals("GLASS_BOTTLE", icon.material());
-        assertTrue(icon.lore().stream().anyMatch(l -> l.contains("don't have")), icon.lore().toString());
+        assertTrue(icon.lore().stream().anyMatch(l -> l.contains("can't afford")), icon.lore().toString());
     }
 
     @Test
@@ -176,7 +175,7 @@ class UpgradeTest {
     void whoMayUpgradeIsASetting() {
         t.edit("config.yml", "can-open-menu: false", "can-open-menu: true");
         Mocks.TestPlayer eve = Mocks.player(t.platform, "Eve");
-        TrustedList.add(turret, eve.id, "Eve");
+        t.core.trust().add(turret.owner(), eve.id, "Eve");
         giveLevel2Price(eve);
         assertEquals(UpgradeService.Denial.NOT_OWNER, upgrades().check(eve.player, turret));
         t.edit("config.yml", "who-can-upgrade: OWNER", "who-can-upgrade: MANAGERS");

@@ -179,7 +179,7 @@ public final class LooseDrones {
             x.put(SINCE, Long.toString(spot.since()));
         }
         return new UnitRecord(r.unitId(), UnitKind.LOOSE_DRONE, r.typeId(), r.owner(), r.ownerName(), r.level(), true,
-                r.damageTaken(), 0, r.targetSettings(), List.of(), r.ammo(), x, null, r.revision());
+                r.damageTaken(), 0, r.targetSettings(), r.ammo(), x, null, r.revision());
     }
 
     private static Map<String, String> plain(Map<String, String> extras) {
@@ -191,7 +191,7 @@ public final class LooseDrones {
     /** The drone as {@code to}'s own; whom it attacks or protects starts over when it was somebody else's. */
     private UnitRecord owned(UnitRecord r, UnitKind kind, UUID to, String name, double damage) {
         Map<String, String> choices = r.owner().equals(to) ? r.targetSettings() : core.fresh(to, name, r.typeId()).settings();
-        return new UnitRecord(r.unitId(), kind, r.typeId(), to, name, r.level(), true, damage, 0, choices, List.of(), r.ammo(),
+        return new UnitRecord(r.unitId(), kind, r.typeId(), to, name, r.level(), true, damage, 0, choices, r.ammo(),
                 plain(r.extras()), null, r.revision());
     }
 
@@ -640,7 +640,8 @@ public final class LooseDrones {
         PlayerDrones by = core.player(l.spot.by());
         boolean known = by != null && by.ready();
         boolean admin = p.hasPermission(DroneCommand.PERM_ADMIN);
-        DronesCore.Answer no = admin ? null : mayTake(p, l.spot, !known || by.isFriend(who));
+        DronesCore.Answer no = admin ? null : mayTake(p, l.spot, core.turrets().rules().config().trusted().enabled()
+                && (!known || core.turrets().trust().trusts(l.spot.by(), who)));
         if (no == null && !room(p)) {
             no = DronesCore.Answer.no("inventory-full");
         }
@@ -657,7 +658,7 @@ public final class LooseDrones {
             if (spot(now) == null) {
                 return null;
             }
-            if (ask && storage.units().loadProfile(l.spot.by()).stream().flatMap(f -> f.friends().stream())
+            if (ask && storage.units().loadProfile(l.spot.by()).stream().flatMap(f -> f.trusted().stream())
                     .noneMatch(f -> f.member().equals(who))) {
                 throw new No(no("not-yours", "player", l.spot.byName()));
             }

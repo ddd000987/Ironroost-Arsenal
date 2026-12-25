@@ -83,17 +83,6 @@ class CommandTest {
     }
 
     @Test
-    void theOldSubcommandsStillWorkWithoutBeingListed() {
-        Turret mine = t.place(bob, TestCore.pos(1, 64, 1));
-        run(bob, "trust Admin " + mine.shortId());
-        assertTrue(tw.sunlittown.turrets.rule.TrustedList.of(mine).containsKey(admin.id), bob.lastMessage());
-        run(bob, "trusted " + mine.shortId());
-        assertTrue(bob.lastMessage().contains("Admin"), bob.lastMessage());
-        run(bob, "untrust Admin " + mine.shortId());
-        assertFalse(tw.sunlittown.turrets.rule.TrustedList.of(mine).containsKey(admin.id));
-    }
-
-    @Test
     void theTurretLookedAtStandsInForALeftOutId() {
         Turret turret = t.place(bob, TestCore.pos(0, 64, 0));
         Turret other = t.place(bob, TestCore.pos(5, 64, 0));

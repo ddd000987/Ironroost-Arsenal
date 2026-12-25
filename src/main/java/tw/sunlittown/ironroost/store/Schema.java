@@ -23,7 +23,7 @@ import java.util.List;
 public final class Schema {
 
     /** The newest version this plugin knows. */
-    public static final int CURRENT = 3;
+    public static final int CURRENT = 4;
 
     private Schema() {
     }
@@ -76,12 +76,16 @@ public final class Schema {
             // whether a player installed the resource pack themselves (PackChoice)
             return List.of("ALTER TABLE {p}profiles ADD COLUMN pack_choice VARCHAR(16)");
         }
+        if (version == 4) {
+            // turrets have no trusted list of their own any more: a player's one list (player_trust) counts for all of them
+            return List.of("DROP TABLE IF EXISTS {p}trust");
+        }
         throw new IllegalArgumentException("no schema step " + version);
     }
 
     /** The tables of the current version, in an order that can be copied (used by /ars migrate-storage). */
     public static final List<String> TABLES = List.of("profiles", "player_trust", "units", "turret_locations",
-            "drone_ownership", "target_settings", "trust", "ammo_balances", "unit_extras", "ammo_rates");
+            "drone_ownership", "target_settings", "ammo_balances", "unit_extras", "ammo_rates");
 
     /** The version of the database, or 0 when it has no tables yet. */
     public static int version(Database db) throws SQLException {

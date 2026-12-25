@@ -359,7 +359,7 @@ public final class DronePilots {
                       Supplier<Component> weapon) {
         if (now % SHOW_TICKS == 0) {
             Drone d = a.drone();
-            p.sendActionBar(core.lang().get(far ? "drone.pilot.view-far" : "drone.pilot.view",
+            p.sendActionBar(core.lang().message(far ? "drone.pilot.view-far" : "drone.pilot.view",
                     "health", DronesCore.fmt(d.health(max)), "max", DronesCore.fmt(max), "ammo", core.ammo().ammoShown(d),
                     "capacity", capacity, "distance", Math.round(gone), "most", Math.round(settings().maxDistance()), "weapon", weapon.get(),
                     "lock", a.chosen() == null ? Component.empty() : core.lang().get("drone.pilot.lock", "target", nameOf(a.chosen()))));

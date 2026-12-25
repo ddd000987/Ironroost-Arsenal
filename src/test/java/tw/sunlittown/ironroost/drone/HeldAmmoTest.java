@@ -80,7 +80,7 @@ class HeldAmmoTest {
         assertEquals("unloading", w.drones().ammo().unload(p.player, null).key());
         later(w);
         assertEquals(0, light(w, p), "not saved yet, so nothing is handed over");
-        assertTrue(p.messages.stream().anyMatch(m -> m.contains("once that is saved")), p.messages.toString());
+        assertTrue(p.messages.stream().anyMatch(m -> m.contains("when it is done")), p.messages.toString());
         mendWrites(w);
         later(w);
         later(w);
@@ -294,7 +294,7 @@ class HeldAmmoTest {
         long max = w.drones().capacity(w.drones().player(p.id), d);
         assertEquals(max / 32 * 32, d.ammo().total(), "only what fits");
         assertEquals(9 - (max / 32 - 3), w.platform.carried(p.player, "IRON_NUGGET", "light"));
-        assertTrue(p.messages.stream().anyMatch(m -> m.contains("that is all that fits")), p.messages.toString());
+        assertTrue(p.messages.stream().anyMatch(m -> m.contains("(full)")), p.messages.toString());
 
         menu.click(25, ClickType.LEFT);
         later(w);

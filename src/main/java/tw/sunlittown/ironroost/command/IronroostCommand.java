@@ -28,11 +28,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public final class IronroostCommand implements TabExecutor {
 
-    public static final List<String> SUBCOMMANDS = List.of("help", "menu", "shop", "turret", "drone", "ammo", "give", "gun", "reload",
-            "status", "migrate-storage");
+    public static final List<String> SUBCOMMANDS = List.of("help", "menu", "shop", "turret", "drone", "ammo", "give", "gun", "trust",
+            "untrust", "trusted", "reload", "status", "migrate-storage");
     /** What /ars give can give. */
     public static final List<String> GIVE_KINDS = List.of("gun", "turret", "drone", "ammo");
     public static final String RELOAD_PERMISSION = "ironroost.arsenal.turret.command.reload";
+    public static final String TRUST_PERMISSION = "ironroost.arsenal.command.trust";
     public static final String STATUS_PERMISSION = "ironroost.arsenal.command.status";
     /** The optional plugins /ars status reports. */
     public static final List<String> OPTIONAL_PLUGINS = List.of("Vault", "WorldGuard", "Towny", "Lands", "GriefPrevention", "PlaceholderAPI");
@@ -91,6 +92,7 @@ public final class IronroostCommand implements TabExecutor {
             case "drone", "drones" -> drone.onCommand(sender, command, label + " drone", rest(args));
             case "gun", "guns" -> gun.onCommand(sender, command, label + " gun", rest(args));
             case "reload" -> turret.onCommand(sender, command, label + " turret", new String[] {"reload"});
+            case "trust", "untrust", "trusted" -> trust(sender, sub, label, rest(args));
             case "status" -> status(sender);
             case "migrate-storage" -> migrate(sender, label, rest(args));
             default -> lang().send(sender, "command.unknown", "label", label);
@@ -192,14 +194,14 @@ public final class IronroostCommand implements TabExecutor {
         var catalog = core.turrets().ammo().catalog();
         l.send(s, "root-ammo.header");
         for (var a : catalog.items().values()) {
-            s.sendMessage(l.get("root-ammo.line", "id", a.id(), "item", core.turrets().ammo().name(a, l), "material", a.material(),
+            s.sendMessage(l.message("root-ammo.line", "id", a.id(), "item", core.turrets().ammo().name(a, l), "material", a.material(),
                     "rounds", a.rounds()));
         }
         if (s.hasPermission("ironroost.arsenal.turret.command.giveammo")) {
-            s.sendMessage(l.get("root-ammo.give", "label", label));
+            s.sendMessage(l.message("root-ammo.give", "label", label));
         }
         if (s.hasPermission(tw.sunlittown.ironroost.gun.GunCommand.PERM_GIVE_AMMO)) {
-            s.sendMessage(l.get("gun.help.ammo", "label", label + " gun"));
+            s.sendMessage(l.message("gun.help.ammo", "label", label + " gun"));
         }
     }
 
@@ -218,35 +220,53 @@ public final class IronroostCommand implements TabExecutor {
         boolean player = s instanceof org.bukkit.entity.Player;
         boolean console = s instanceof ConsoleCommandSender;
         boolean drones = droneVisible(s);
-        s.sendMessage(lang.get("root-help.help", "label", label));
+        s.sendMessage(lang.message("root-help.help", "label", label));
         if (player) {
-            s.sendMessage(lang.get("root-help.menu", "label", label));
-            s.sendMessage(lang.get("root-help.shop-tabs", "label", label));
-            s.sendMessage(lang.get("root-help.turret-mine", "label", label));
+            s.sendMessage(lang.message("root-help.menu", "label", label));
+            s.sendMessage(lang.message("root-help.shop-tabs", "label", label));
+            s.sendMessage(lang.message("root-help.turret-mine", "label", label));
             if (drones) {
-                s.sendMessage(lang.get("root-help.drone-mine", "label", label));
+                s.sendMessage(lang.message("root-help.drone-mine", "label", label));
             }
         }
         if (console || TurretCommand.anyAdmin(s)) {
-            s.sendMessage(lang.get("root-help.turret", "label", label));
+            s.sendMessage(lang.message("root-help.turret", "label", label));
         }
         if (drones && (console || tw.sunlittown.ironroost.drone.DroneCommand.anyAdmin(s))) {
-            s.sendMessage(lang.get("root-help.drone", "label", label));
+            s.sendMessage(lang.message("root-help.drone", "label", label));
         }
         if (mayGiveSomething(s)) {
-            s.sendMessage(lang.get("root-help.give", "label", label));
+            s.sendMessage(lang.message("root-help.give", "label", label));
         }
         if (s.hasPermission(tw.sunlittown.ironroost.gun.GunCommand.PERM_PACK)) {
-            s.sendMessage(lang.get("root-help.gun-pack", "label", label));
+            s.sendMessage(lang.message("root-help.gun-pack", "label", label));
         }
         if (s.hasPermission(RELOAD_PERMISSION)) {
-            s.sendMessage(lang.get("root-help.reload", "label", label));
+            s.sendMessage(lang.message("root-help.reload", "label", label));
         }
         if (s.hasPermission(STATUS_PERMISSION)) {
-            s.sendMessage(lang.get("root-help.status", "label", label));
+            s.sendMessage(lang.message("root-help.status", "label", label));
         }
         if (console) {
-            s.sendMessage(lang.get("root-help.migrate", "label", label));
+            s.sendMessage(lang.message("root-help.migrate", "label", label));
+        }
+    }
+
+    /** /ars trust|untrust &lt;player&gt; and /ars trusted: the player's own trusted list, for their turrets, drones and guns. */
+    private void trust(CommandSender s, String sub, String label, String[] args) {
+        var edits = core.turrets().trustEdits();
+        if (!(s instanceof org.bukkit.entity.Player p)) {
+            lang().send(s, "command.players-only");
+        } else if (!p.hasPermission(TRUST_PERMISSION)) {
+            lang().send(p, "command.no-permission");
+        } else if (sub.equals("trusted")) {
+            edits.show(p);
+        } else if (args.length != 1) {
+            lang().send(p, "usage." + sub, "label", label);
+        } else if (sub.equals("trust")) {
+            edits.add(p, args[0]);
+        } else {
+            edits.remove(p, args[0]);
         }
     }
 
@@ -404,7 +424,7 @@ public final class IronroostCommand implements TabExecutor {
             List<String> out = new ArrayList<>();
             for (String sub : SUBCOMMANDS) {
                 boolean offered = switch (sub) {
-                    case "menu", "ammo" -> false; // /ars itself and the shop do these; both still work
+                    case "menu", "ammo", "trust", "untrust", "trusted" -> false; // the menus do these; all still work
                     case "shop" -> s instanceof org.bukkit.entity.Player;
                     case "drone" -> droneVisible(s);
                     case "give" -> mayGiveSomething(s);
@@ -424,6 +444,16 @@ public final class IronroostCommand implements TabExecutor {
             return java.util.Arrays.stream(tw.sunlittown.ironroost.shop.ShopMenus.Tab.values())
                     .filter(core.shopMenus()::visible).map(tw.sunlittown.ironroost.shop.ShopMenus.Tab::key)
                     .filter(k -> k.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
+        }
+        if (args.length == 2 && s instanceof org.bukkit.entity.Player p && s.hasPermission(TRUST_PERMISSION)) {
+            java.util.Collection<String> names = switch (args[0].toLowerCase(Locale.ROOT)) {
+                case "trust" -> core.platform().onlinePlayers().stream().map(org.bukkit.entity.Player::getName).toList();
+                case "untrust" -> core.turrets().trust().of(p.getUniqueId()).values();
+                default -> List.of();
+            };
+            if (!names.isEmpty()) {
+                return names.stream().filter(n -> n.toLowerCase(Locale.ROOT).startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
+            }
         }
         if (args[0].equalsIgnoreCase("give")) {
             return completeGive(s, rest(args));

@@ -115,11 +115,11 @@ class MoneyUpgradeTest {
         giveItems();
         assertEquals(UpgradeService.Denial.PAYMENT_UNAVAILABLE, upgrades().check(bob.player, turret));
         List<String> lore = buyLore();
-        assertTrue(lore.stream().anyMatch(l -> l.contains("economy plugin")), lore.toString());
+        assertTrue(lore.stream().anyMatch(l -> l.contains("ayments are unavailable")), lore.toString());
         assertFalse(upgrades().upgrade(bob.player, turret));
         assertEquals(1, turret.level());
         assertEquals(16, t.platform.carried(bob.player, "IRON_INGOT", null), "items stay");
-        assertTrue(bob.lastMessage().contains("economy plugin"), bob.lastMessage());
+        assertTrue(bob.lastMessage().contains("ayments are unavailable"), bob.lastMessage());
         assertTrue(t.core.problems().stream().anyMatch(p -> p.contains("economy plugin")), "the server owner is warned: " + t.core.problems());
     }
 
@@ -131,7 +131,7 @@ class MoneyUpgradeTest {
         giveItems();
         t.platform.wallet.set(bob.player, 5000);
         assertEquals(UpgradeService.Denial.PAYMENT_UNAVAILABLE, upgrades().check(bob.player, turret));
-        assertTrue(buyLore().stream().anyMatch(l -> l.contains("switched off")), buyLore().toString());
+        assertTrue(buyLore().stream().anyMatch(l -> l.contains("turned off")), buyLore().toString());
         assertTrue(t.core.problems().stream().anyMatch(p -> p.contains("money.enabled")), t.core.problems().toString());
     }
 

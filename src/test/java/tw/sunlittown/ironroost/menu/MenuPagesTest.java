@@ -19,7 +19,6 @@ import tw.sunlittown.turrets.menu.Menus;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.platform.Platform;
-import tw.sunlittown.turrets.rule.TrustedList;
 import tw.sunlittown.turrets.testkit.FakePlatform;
 import tw.sunlittown.turrets.testkit.Mocks;
 
@@ -221,17 +220,17 @@ class MenuPagesTest {
         click(ann, "tab-guns");
         click(ann, "back");
         assertEquals("drones", page(ann), "the tabs are one place");
-        click(ann, "friends");
+        click(ann, "trusted");
         click(ann, "add");
         click(ann, "back");
         click(ann, "back");
         click(ann, "back");
         assertEquals("home", page(ann));
         click(ann, "settings");
-        click(ann, "friends");
+        click(ann, "trusted");
         click(ann, "back");
-        assertEquals("settings", page(ann), "the friends list was opened from the settings this time");
-        click(ann, "friends");
+        assertEquals("settings", page(ann), "the trusted list was opened from the settings this time");
+        click(ann, "trusted");
         click(ann, "add");
         click(ann, "home");
         assertEquals("home", page(ann));
@@ -383,7 +382,7 @@ class MenuPagesTest {
         click(ann, "settings");
         assertTrue(icon(button(ann, "pack")).name().contains("not installed"), icon(button(ann, "pack")).name());
         click(ann, "pack");
-        assertTrue(last(ann).contains("you have the resource pack"), last(ann));
+        assertTrue(last(ann).contains("resource pack installed"), last(ann));
         assertFalse(icon(button(ann, "pack")).name().contains("not installed"), icon(button(ann, "pack")).name());
         assertTrue(core.guns().pack().usesPackSounds(ann.id));
         click(ann, "pack");
@@ -401,49 +400,39 @@ class MenuPagesTest {
     }
 
     @Test
-    void aPlayerIsTrustedByEveryTurretAtOnceAndByNameWhenOffline() {
+    void theTrustedListIsOneAndTheSameFromEverywhere() {
         Turret a = burst(ann, 1, 64, 1);
-        Turret b = burst(ann, 9, 64, 9);
+        var trust = core.turrets().trust();
         UUID away = UUID.randomUUID();
         platform.known.put("gone", new Platform.KnownPlayer(away, "Gone"));
         run(ann, "");
         click(ann, "settings");
-        click(ann, "trust");
+        click(ann, "trusted");
         click(ann, "add");
         pick(ann, "Boss");
-        assertTrue(TrustedList.contains(a, admin.id) && TrustedList.contains(b, admin.id));
+        assertTrue(trust.trusts(ann.id, admin.id));
         assertTrue(entries(ann).isEmpty(), "nobody else is online");
 
         click(ann, "by-name");
         platform.answer.accept(" gone ");
-        assertTrue(TrustedList.contains(a, away) && TrustedList.contains(b, away));
-        assertEquals("trust-all-add", page(ann), "the page is back after typing");
+        assertTrue(trust.trusts(ann.id, away));
+        assertEquals("trusted-add", page(ann), "the page is back after typing");
         click(ann, "by-name");
         platform.answer.accept("nobody");
         assertTrue(last(ann).contains("nobody"), last(ann));
         click(ann, "by-name");
         platform.answer.accept(null);
-        assertEquals("trust-all-add", page(ann), "and after cancelling");
+        assertEquals("trusted-add", page(ann), "and after cancelling");
 
-        click(ann, "back");
-        TrustedList.remove(b, away);
-        click(ann, "back");
-        click(ann, "trust");
-        pick(ann, "Gone");
-        assertFalse(TrustedList.contains(a, away));
-        assertTrue(TrustedList.contains(b, admin.id));
-    }
-
-    @Test
-    void droneFriendsAreAddedFromTheMenu() {
         run(ann, "drone menu");
-        click(ann, "friends");
-        click(ann, "add");
-        pick(ann, "Boss");
-        assertTrue(core.drones().player(ann.id).isFriend(admin.id));
-        assertTrue(entries(ann).isEmpty());
-        click(ann, "back");
-        assertEquals("drone-friends", page(ann));
+        click(ann, "trusted");
+        assertEquals("trusted", page(ann));
+        assertEquals(2, entries(ann).size());
+        core.turrets().menus().open(ann.player, a, Menus.MAIN);
+        click(ann, "trusted");
+        pick(ann, "Gone");
+        assertFalse(trust.trusts(ann.id, away));
+        assertTrue(trust.trusts(ann.id, admin.id));
         assertEquals(1, entries(ann).size());
     }
 
@@ -612,7 +601,7 @@ class MenuPagesTest {
         cmd.onCommand(admin.player, command, "ars", new String[] {"turret", "remove", t.id().toString()});
         click(admin, "level");
         assertEquals("admin-turrets", page(admin));
-        assertTrue(last(admin).contains("gone"), last(admin));
+        assertTrue(last(admin).contains("has been removed"), last(admin));
     }
 
     @Test

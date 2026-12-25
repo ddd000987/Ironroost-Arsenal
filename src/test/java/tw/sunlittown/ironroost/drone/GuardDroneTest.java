@@ -240,7 +240,7 @@ class GuardDroneTest {
         Mocks.TestPlayer friend = other("Friend", 5);
         Mocks.TestPlayer mate = other("Mate", 6);
         Mocks.TestPlayer stranger = other("Stranger", 7);
-        w.drones().orders().trust(owner.player, "Friend");
+        w.core.turrets().trustEdits().add(owner.player, "Friend");
         w.platform.townyInstalled = true;
         w.platform.towns.townOf.put(owner.id, "home");
         w.platform.towns.townOf.put(mate.id, "home");

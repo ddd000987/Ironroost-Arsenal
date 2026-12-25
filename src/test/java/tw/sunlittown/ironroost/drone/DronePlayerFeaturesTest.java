@@ -404,8 +404,8 @@ class DronePlayerFeaturesTest {
         d.ammo().load(List.of());
         int beforeAmmo = p.messages.size();
         w.ticks(21);
-        String ammoMsg = tw.sunlittown.turrets.config.Lang.plain(w.core.turrets().lang().get("drone.out-of-ammo", "type", "x"));
-        assertTrue(p.messages.stream().skip(beforeAmmo).anyMatch(m -> m.contains(ammoMsg.substring(ammoMsg.indexOf("out")))),
+        String ammoMsg = tw.sunlittown.turrets.config.Lang.plain(w.core.turrets().lang().get("drone.out-of-ammo", "type", ""));
+        assertTrue(p.messages.stream().skip(beforeAmmo).anyMatch(m -> m.contains(ammoMsg)),
                 p.messages.toString());
     }
 

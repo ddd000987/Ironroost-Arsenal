@@ -2,7 +2,6 @@ package tw.sunlittown.ironroost.store;
 
 import tw.sunlittown.ironroost.core.UnitKind;
 import tw.sunlittown.ironroost.store.UnitRecord.AmmoBalance;
-import tw.sunlittown.ironroost.store.UnitRecord.TrustEntry;
 import tw.sunlittown.ironroost.store.UnitRecord.TurretLocation;
 
 import java.nio.file.Path;
@@ -71,20 +70,20 @@ final class Fixtures {
         extras.put("ammo-infinite", "true");
         extras.put("odd-feature", "long text ".repeat(200) + "中文 ✓");
         return new UnitRecord(UUID.randomUUID(), UnitKind.TURRET, "burst", UUID.randomUUID(), "測試玩家", 3, true, 12.5, 7,
-                settings, List.of(new TrustEntry(UUID.randomUUID(), "Alice", ""), new TrustEntry(UUID.randomUUID(), "Bob", "repair")),
+                settings,
                 List.of(new AmmoBalance("_free", 32, false), new AmmoBalance("arrow", 4, true), new AmmoBalance("shell", 64, true)),
                 extras, new TurretLocation(serverId, "world", x, 64, -5, 123_456L), revision);
     }
 
     static UnitRecord drone(UUID owner, long revision) {
         return new UnitRecord(UUID.randomUUID(), UnitKind.DRONE, "machine_gun", owner, "Pilot", 1, true, 0, 0, Map.of(),
-                List.of(), List.of(new AmmoBalance("light", 10, true)), Map.of(), null, revision);
+                List.of(new AmmoBalance("light", 10, true)), Map.of(), null, revision);
     }
 
     /** The same record with other values (as a later save would have). */
     static UnitRecord changed(UnitRecord r, long revision) {
         return new UnitRecord(r.unitId(), r.kind(), r.typeId(), r.owner(), r.ownerName(), r.level() + 1, !r.enabled(),
-                r.damageTaken() + 1, r.wear() + 1, Map.of("priority", "CLOSEST"), List.of(), List.of(new AmmoBalance("arrow", 1, true)),
+                r.damageTaken() + 1, r.wear() + 1, Map.of("priority", "CLOSEST"), List.of(new AmmoBalance("arrow", 1, true)),
                 Map.of("note", "changed"), r.location(), revision);
     }
 }

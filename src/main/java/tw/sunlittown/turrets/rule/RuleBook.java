@@ -51,6 +51,7 @@ public final class RuleBook {
     private final TurretRegistry turrets;
     private final TypeRegistry types;
     private final TurretService service;
+    private final TrustBook trust = new TrustBook(() -> config().trusted().enabled());
     private final AggressionTracker tracker = new AggressionTracker();
     private final Map<UUID, Long> ownerLeftAt = new HashMap<>();
     private RulesConfig config;
@@ -65,6 +66,8 @@ public final class RuleBook {
     }
 
     public RulesConfig config() { return config; }
+    /** Whom each player trusts. */
+    public TrustBook trust() { return trust; }
     public AggressionTracker tracker() { return tracker; }
     public TownBridge towns() { return platform.towns(); }
 
@@ -124,7 +127,7 @@ public final class RuleBook {
         service.accessRules.add(new AccessRule() {
             public String id() { return "trusted"; }
             public boolean mayManage(Player p, Turret t) {
-                return config.trusted().enabled() && config.trusted().canOpenMenu() && TrustedList.contains(t, p.getUniqueId());
+                return config.trusted().canOpenMenu() && trust.trusts(t.owner(), p.getUniqueId());
             }
         });
     }
@@ -152,14 +155,11 @@ public final class RuleBook {
     // ------------------------------------------------------------------ targeting
 
     boolean allowsTrusted(TargetContext c) {
-        if (!config.trusted().enabled()) {
-            return true;
-        }
         if (c.candidate() instanceof Player p) {
-            return !c.shooter().trusts(p.getUniqueId());
+            return !trust.trusts(c.shooter().owner(), p.getUniqueId());
         }
         if (config.trusted().spareTrustedPets() && c.candidate() instanceof Tameable pet && pet.getOwnerUniqueId() != null) {
-            return !c.shooter().trusts(pet.getOwnerUniqueId());
+            return !trust.trusts(c.shooter().owner(), pet.getOwnerUniqueId());
         }
         return true;
     }
@@ -263,7 +263,7 @@ public final class RuleBook {
      */
     public void recordTurretAttack(Player attacker, Turret t) {
         UUID id = attacker.getUniqueId();
-        if (id.equals(t.owner()) || TrustedList.contains(t, id) || townFriend(t.owner(), id)) {
+        if (id.equals(t.owner()) || trust.trusts(t.owner(), id) || townFriend(t.owner(), id)) {
             return;
         }
         BlockPos p = t.pos();
@@ -448,7 +448,7 @@ public final class RuleBook {
             if (n.ownerExempt() && t.owner().equals(p.getUniqueId())) {
                 continue;
             }
-            if (n.trustedExempt() && config.trusted().enabled() && TrustedList.contains(t, p.getUniqueId())) {
+            if (n.trustedExempt() && trust.trusts(t.owner(), p.getUniqueId())) {
                 continue;
             }
             return t;

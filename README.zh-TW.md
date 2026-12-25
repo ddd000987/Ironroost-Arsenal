@@ -243,7 +243,8 @@ health……）照這個順序找，後面的蓋過前面的：內建預設 → 
 見下面[維和模式怎麼用](#維和模式怎麼用)。
 
 ### `trusted`：信任名單
-名單最多幾人、名單上的人能不能開選單、能不能改名單、要不要也不打他們的寵物。
+每位玩家只有一份信任名單，自己的砲塔、無人機和槍都看這一份，離線時也有效。這裡可以設定：要不要開放信任名單、名單最多幾人
+（預設 100）、名單上的人能不能開主人的砲塔選單（預設不行，開放後對主人的全部砲塔都有效）、要不要也不打他們的寵物。
 
 ### `owner-offline`：主人離線（每種可另設）
 主人下線時砲塔要不要停火（預設不停），可以設下線後等幾秒才停。
@@ -305,7 +306,7 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
 
 **無限彈藥盒**（`ammo.yml` 的 `infinite-box`，發光的終界箱，不能放置、使用或拿來合成）：
 用 `/ars give <玩家> ammo infinite-box`（或 `/ars turret giveammo <玩家> infinite-box`）發給玩家。放進砲塔或無人機的彈倉
-（每台一個）就不會耗盡彈藥；帶在玩家的主物品欄或副手時，槍械換彈不消耗彈藥物品（「全部放入」按鈕會把盒子留在身上）。
+（每台一個）就不會耗盡彈藥；帶在玩家的主物品欄或副手時，槍械換彈不消耗彈藥物品（「全部裝填」按鈕會把盒子留在身上）。
 預設不在商店販售——在 `ammo.yml` 的 `infinite-box:` 底下加上 `shop:` 區塊就會出現在彈藥分頁。退回與掉落照一般彈藥規則
 （`return-on-pick-up`、`return-on-break`、`drop-on-destroy`），但無人機損壞時永遠會保留它。
 
@@ -439,7 +440,7 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
   方塊打開。
 - **你的無人機**：放出、收回，或打開某一台的頁面。
 - **商店**。
-- **設定**：一次開關你的全部砲塔、改它們的攻擊對象、讓它們都信任某個玩家；無人機好友名單；以及你有沒有裝槍械材質包。
+- **設定**：一次開關你的全部砲塔、改它們的攻擊對象；信任名單；以及你有沒有裝槍械材質包。
 - **管理**（有權限的人才看得到）：給槍械、砲塔、無人機和彈藥；所有人的砲塔（傳送、移除、等級、彈藥、血量）；玩家的
   無人機（解鎖、上鎖、等級、群組）；赦免玩家；插件狀態、材質包和重新載入。每個按鈕需要的權限和對應的指令相同。
 
@@ -481,22 +482,22 @@ Vault 和經濟插件時，就是付不了：不會因為寫錯而變成免費�
 | `rivet` | 新手無人機：對一個目標慢慢單發射擊，威力小，用鐵錠和銅錠買 | `iron-nugget` 或 `copper-nugget`（1） |
 | `machine_gun` | 對一個目標快速瞬間射擊 | `rifle-round`（1） |
 | `laser` | 大約每秒一道瞬間雷射 | `energy-cell`（1） |
-| `healing` | 治療你、無人機好友、同城鎮的人和你的寵物（最缺血的先）；補誰、要不要先補你都在選單裡選；被照到的人身邊有光圈，圈內其他人補一半；不攻擊 | `energy-cell`（1，沒強化時每治療 4 秒用 1 發） |
+| `healing` | 治療你、信任名單上的人、同城鎮的人和你的寵物（最缺血的先）；補誰、要不要先補你都在選單裡選；被照到的人身邊有光圈，圈內其他人補一半；不攻擊 | `energy-cell`（1，沒升級時每治療 4 秒用 1 發） |
 | `mortar` | 高拋砲彈落到目標原本站的地方；可能讓玩家震盪 | `heavy-shell`（1） |
 | `faf_missile` | 會追著目標飛、打到才爆炸的飛彈 | `rocket`（1） |
 | `shield_generator` | 你或你周圍 10 格內的隊友被打時飛過去，讓身邊 4 格內的保護對象得到 2 顆吸收愛心和抗性 I，持續 5 秒，之後休息 15 秒（3 級是周圍 12 格、身邊 6 格、4 顆心、8 秒、休息 11 秒）；保護誰、先保護誰都在選單裡選 | `energy-cell`（5） |
 
 七種特製彈藥都是有標記的物品（用 `/ars give <玩家> ammo <種類>` 或 `/ars turret giveammo <玩家> <種類>` 給）；同材質的普通物品不算。無人機只為真的發生的事付
-彈藥：射出的一發、發射出去的飛彈、真的補到血的好友、真的放出去的護盾。
+彈藥：射出的一發、發射出去的飛彈、真的補到血的對象、真的放出去的護盾。
 
 **怎麼取得。** 玩家在商店的無人機分頁買（`/ars shop drones`），價格寫在種類檔的 `shop:`（預設 100，透過
 Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也可以用 `/ars give <玩家> drone <種類>` 直接給，離線玩家也可以：
 會直接寫進資料庫。玩家如果正在另一台伺服器上，要在那一台改。
 
-**強化和群組。** 無人機有六項可以分開升級，各 1 到 3 級：威力、射速、射程、飛行速度、耐久、彈藥容量。無人機選單頁的「強化」
+**升級和群組。** 無人機有六項可以分開升級，各 1 到 3 級：威力、射速、射程、飛行速度、耐久、彈藥容量。無人機選單頁的「升級」
 按鈕（或 `/ars drone upgrade [種類] [項目]`，項目是 `power`、`fire-rate`、`range`、`speed`、`durability`、`ammo`）會列出每一級
 改變的數值和價格，預設全部升滿共 3500 元。數值、價格和需要的權限寫在種類檔的 `upgrades:`；沒寫的項目就不能升級，改寫成 `levels:`
-則是整台一起升級。`groups:` 能讓某個群組有自己的強化內容。玩家屬於管理員用 `/ars drone group <玩家> <群組>` 設的
+則是整台一起升級。`groups:` 能讓某個群組有自己的升級內容。玩家屬於管理員用 `/ars drone group <玩家> <群組>` 設的
 群組，或 config.yml `drones.permission-groups` 列出、而且有 `ironroost.arsenal.drone.group.<群組>` 權限的群組；種類檔沒有那個
 群組時用 `default`。
 
@@ -538,11 +539,11 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 - 右鍵：手動駕駛出動中的無人機；沒有出動就打開「我的無人機」。
 - 蹲下＋右鍵：打開出動中無人機的頁面。這台不能手動駕駛時，直接右鍵也會打開。
 - 左鍵點生物或玩家：鎖定目標。無人機飛到離對方半個射程的地方，只攻擊他。治療無人機改為治療那個對象，任何生物都可以；護盾無人機會待在他
-  身邊，先給一次護盾，之後他再被打時再給。這時目標開關和「保護誰」都不影響，但好友、保護區和 PvP 規則仍然有效。
+  身邊，先給一次護盾，之後他再被打時再給。這時目標開關和「保護誰」都不影響，但信任名單、保護區和 PvP 規則仍然有效。
 - 左鍵點方塊：放開目標，飛到那裡，停在和平時跟著你一樣的高度。
 - 左鍵點空中：回到你身邊。
 
-跟著你的時候，你多快它就多快。被派出去和回程時照自己的速度飛：沒強化時護盾每秒 9 格、機槍 8、雷射和治療 7、追蹤飛彈 6、
+跟著你的時候，你多快它就多快。被派出去和回程時照自己的速度飛：沒升級時護盾每秒 9 格、機槍 8、雷射和治療 7、追蹤飛彈 6、
 迫擊砲 4.5（玩家衝刺是 5.6）。連續 5 秒（`lose-seconds`）沒有拉近距離就算追丟，它會自己回來；如果連你也追不上，就直接傳送到
 你身邊。
 
@@ -558,7 +559,7 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
   照自己的替身可以治療自己。
 - 護盾無人機會給周圍（一開始是 4 格）所有玩家和動物護盾，不包含怪物和正在和你交戰的對象。先飛到大家中間再放；範圍內沒人時不會放，
   也不耗彈。
-- 速度、傷害、射速、射程和彈藥都和平常一樣。好友、保護區和 PvP 規則仍然有效，但不看目標開關。手動時也能打別人的砲塔和無人機。
+- 速度、傷害、射速、射程和彈藥都和平常一樣。信任名單、保護區和 PvP 規則仍然有效，但不看目標開關。手動時也能打別人的砲塔和無人機。
 - 身體受傷、無人機壞掉或斷電、距離超過 64 格、被傳送時，會立刻回到身體。在無人機上被打到時，扣的是無人機的血量。
 - 要站在地上才能開始，剛受過傷要等 5 秒。
 - 裝了材質包會看到鏡頭外框；快要超出距離，或血量剩四分之一以下時，外框會變紅。
@@ -577,7 +578,7 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 
 **損壞的無人機。** 血量歸零時無人機會損壞：出現看得到、聽得到的爆炸特效（只是特效，不會傷到任何東西），然後掉到地上冒煙。你會
 收到通知說它掉在哪裡，無人機列表裡也看得到。升級和彈藥都會保留，機艙的位置則空出來。對它按右鍵可以撿起來，變成物品
-（`drones.ground.who-can-pick-up`：只有主人、主人和他的無人機好友（預設），或所有人）。沒人撿就一直在那裡，重開服也還在，除非用
+（`drones.ground.who-can-pick-up`：只有主人、主人和他信任名單上的人（預設），或所有人）。沒人撿就一直在那裡，重開服也還在，除非用
 `wreck-hours` 設定保留時間。帶著它打開無人機商店的「修理損壞的無人機」，費用是這台無人機到目前為止花費（購買價加升級）的一半
 （`drones.broken-repair-share`），修好會拿到一台正常無人機的物品。誰付錢修好就歸誰。
 
@@ -593,7 +594,7 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 - 主人離線、死掉或進到不允許無人機的世界時，無人機會收起來。開著 `resume-on-join` 的話，主人再上線（包括
   共用資料庫的另一台伺服器）時會自動叫回來。
 - 無人機造成的傷害算是主人打的：保護插件會當成主人在打目標，擊殺算主人的，被打的生物會去追主人。
-- `/ars drone trust <玩家>` 把人加進無人機好友名單：你的無人機永遠不會打他和他的寵物，治療無人機也會幫他補血。
+- `/ars trust <玩家>` 把人加進信任名單：你的無人機永遠不會打他和他的寵物，治療無人機也會幫他補血。砲塔和槍也看同一份名單。
 - 迫擊砲彈和飛彈在爆炸的地方由插件自己算傷害，只打無人機在那裡可以打的對象（爆炸時重新檢查）。只有在武器檔
   開了 `break-blocks` 或 `set-fire` 時才會用伺服器自己的爆炸，而且那個爆炸不會傷人。
 
@@ -772,8 +773,8 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
   可能讓伺服器變慢。`max-projectiles-in-air`（200）在這裡幫不上忙，因為它只算飛得夠慢、看得到的東西：火箭、手榴彈和
   `projectile-speed` 低於 60 的槍。空中達到這個數量時，火箭和手榴彈不會發射；慢速子彈則會排隊等，排隊的也和在飛的一樣多
   時那一槍才不會發射。沒發射的那一槍什麼都不扣。
-- **友軍傷害**預設關：槍不會傷到開槍者的城鎮、國家、盟友（Towny）和領地成員（Lands）、無人機好友名單上的玩家，以及開槍者
-  和這些好友的寵物（`guns.friendly-fire`）。哪些城鎮和領地關係算數，由 `towny.protect-*` 和 `lands.protect-*` 決定，
+- **友軍傷害**預設關：槍不會傷到開槍者的城鎮、國家、盟友（Towny）和領地成員（Lands）、信任名單上的玩家，以及開槍者
+  和這些人的寵物（`guns.friendly-fire`）。哪些城鎮和領地關係算數，由 `towny.protect-*` 和 `lands.protect-*` 決定，
   和砲塔、無人機用同一組開關。Ironroost-Arsenal 不看計分板隊伍。在關掉 PvP 的地方，槍也不會打到玩家，用的是和砲塔相同的保護插件
   掛鉤；從不能 PvP 的地方丟出的手榴彈或火箭，不管落在哪裡都不會傷到玩家。
 - **槍打砲塔**：子彈打到砲塔方塊算投射物（`health.from-projectiles`，`arrows-use-own-damage` 開著時用槍本身的傷害），
@@ -804,7 +805,7 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 共用的規則：
 
 - 砲塔屬於放置它的那台伺服器。只有那台會載入和修改它，其他伺服器只能在資料庫裡看到它。
-- 玩家自己的資料（無人機、裡面的彈藥、無人機好友名單）只能由玩家所在的伺服器修改。玩家換伺服器時，新伺服器會等舊伺服器存完（通常一下子就好）。等超過 `storage.lease.wait-seconds` 秒時，會告訴玩家資料還在同步。
+- 玩家自己的資料（無人機、裡面的彈藥、信任名單）只能由玩家所在的伺服器修改。玩家換伺服器時，新伺服器會等舊伺服器存完（通常一下子就好）。等超過 `storage.lease.wait-seconds` 秒時，會告訴玩家資料還在同步。
 - 伺服器當機時，它的玩家在 `storage.lease.seconds` 秒（預設 30）後就能在別台伺服器繼續。當機前最多 `autosave-seconds` 秒（預設 5）內的變更可能遺失，例如剛用掉的彈藥。
 - 兩台同時運作的伺服器不能用同一個 `server-id`。伺服器啟動時，如果它的 `server-id` 幾秒前還有人在用（常見的情況是
   主機面板在伺服器當機後馬上重開），會等最多 `storage.lease.seconds` 秒，看另一台是不是還在運作：那筆紀錄沒有更新，
@@ -861,6 +862,7 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 | `/ars drone item <玩家> <種類> [等級]` | 給無人機物品 | `ironroost.arsenal.drone.command.item`（OP） |
 | `/ars gun pack [status\|rebuild]` | 查看槍械資源包和誰載入了，或重新產生 | `ironroost.arsenal.gun.command.pack`（OP） |
 | `/ars reload` | 重新讀取所有設定（包含槍的檔案） | `ironroost.arsenal.turret.command.reload`（OP） |
+| `/ars trust <玩家>` / `untrust <玩家>` / `trusted` | 你的信任名單，砲塔、無人機和槍共用（對方不用在線上，但要來過伺服器） | `ironroost.arsenal.command.trust`（所有人） |
 | `/ars status` | 版本、儲存方式、資料庫連線、共用資料庫的其他伺服器、偵測到哪些選配插件 | `ironroost.arsenal.command.status`（OP） |
 | `/ars migrate-storage sqlite mysql <伺服器名稱>` | 把所有資料從 SQLite 複製到 MySQL／MariaDB（只能在後台、沒有人上線時） | 後台 |
 
@@ -870,21 +872,17 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 | --- | --- | --- |
 | `/ars turret help` | 列出你能用的指令 | `ironroost.arsenal.turret.command.help`（所有人） |
 | `/ars ammo` | 列出彈藥種類和每件值幾發 | 所有人 |
-| `/ars turret trust <玩家> [編號\|all]` | 把人加進信任名單（`all` = 你所有的砲塔；對方不用在線上，但要來過伺服器） | `ironroost.arsenal.turret.command.trust`（所有人） |
-| `/ars turret untrust <玩家> [編號\|all]` | 從信任名單移除 | `ironroost.arsenal.turret.command.untrust`（所有人） |
-| `/ars turret trusted [編號]` | 看信任名單 | `ironroost.arsenal.turret.command.trusted`（所有人） |
 | `/ars turret give <玩家> <種類> [數量] [等級]` | 給砲塔物品（可以直接給高等級的） | `ironroost.arsenal.turret.command.give`（OP） |
 | `/ars turret giveammo <玩家> <彈藥> [數量]` | 給彈藥（彈藥代號是 `ammo.yml` 裡的種類） | `ironroost.arsenal.turret.command.giveammo`（OP） |
 | `/ars drone activate <種類>` | 叫出無人機 | `ironroost.arsenal.drone.use`（所有人） |
 | `/ars drone deactivate` | 收起無人機 | `ironroost.arsenal.drone.use`（所有人） |
 | `/ars drone park` | 讓無人機停在原地，或再跟著你 | `ironroost.arsenal.drone.use`（所有人） |
 | `/ars drone load [種類]` / `unload [種類]` | 把身上的彈藥放進去，或拿回無限彈藥盒（打開 `ammo.take-out` 時也拿回彈藥） | `ironroost.arsenal.drone.use`（所有人） |
-| `/ars drone info` | 看你的無人機：強化、血量、彈藥、有沒有放出來 | `ironroost.arsenal.drone.use`（所有人） |
-| `/ars drone trust <玩家>` / `untrust <玩家>` / `trusted` | 無人機好友名單（最多 100 人） | `ironroost.arsenal.drone.use`（所有人） |
+| `/ars drone info` | 看你的無人機：升級、血量、彈藥、有沒有放出來 | `ironroost.arsenal.drone.use`（所有人） |
 | `/ars drone target <players\|monsters\|animals\|others> <on\|off> [種類]` | 選無人機要打什麼 | `ironroost.arsenal.drone.use`；打玩家還要 `ironroost.arsenal.drone.target.players`（所有人） |
 | `/ars drone menu` | 自己的無人機選單頁 | `ironroost.arsenal.drone.use`（所有人） |
 | `/ars drone buy <種類>` | 買一種無人機 | `ironroost.arsenal.drone.use`，加上 `ironroost.arsenal.drone.shop.<種類>` 或 `ironroost.arsenal.drone.shop.all`（所有人） |
-| `/ars drone upgrade [種類] [項目]` | 付錢把一項升一級；沒寫項目就打開強化頁 | `ironroost.arsenal.drone.upgrade`（所有人） |
+| `/ars drone upgrade [種類] [項目]` | 付錢把一項升一級；沒寫項目就打開升級頁 | `ironroost.arsenal.drone.upgrade`（所有人） |
 | `/ars drone repair [種類]` | 付錢修理（要打開修理） | `ironroost.arsenal.drone.repair`（所有人） |
 | `/ars drone move` | 把停著的無人機叫到身邊 | `ironroost.arsenal.drone.use`（所有人） |
 | `/ars drone mode [種類] <alert\|guard\|hold>` | 設定無人機的攻擊模式（`alert` 警戒、`guard` 護主、`hold` 停火） | `ironroost.arsenal.drone.use`（所有人） |
@@ -927,7 +925,7 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 | `ironroost.arsenal.turret.bypass.spacing` | 不受砲塔間距 | OP |
 | `ironroost.arsenal.turret.bypass.towny` | 不受 Towny 放置規則 | OP |
 | `ironroost.arsenal.turret.bypass.area` | 可以在別人砲塔旁邊放方塊、改地形 | OP |
-| `ironroost.arsenal.drone.use` | 叫出、停放、收起自己的無人機，放彈藥，管理無人機好友名單 | 所有人 |
+| `ironroost.arsenal.drone.use` | 叫出、停放、收起自己的無人機，放彈藥 | 所有人 |
 | `ironroost.arsenal.drone.pilot` | 手動駕駛自己的無人機 | 所有人 |
 | `ironroost.arsenal.drone.type.all` | 使用所有已解鎖的無人機種類 | 所有人 |
 | `ironroost.arsenal.drone.type.<種類>` | 使用某一種無人機（設成 false 就禁止那一種） | 照 `type.all` |
@@ -1028,7 +1026,7 @@ language: zh_tw   # en_us = 英文（預設），zh_tw = 繁體中文
 開服時後台也會提醒你「有設定用錢，但找不到經濟插件」。
 
 ### 升級的價格
-內建的砲塔升到 2 級是 1000 元，升到 3 級是 2500 元；無人機的六項強化，每項升 2 級 100～250 元、升 3 級 250～600 元。價格寫在 `turrets/*.yml` 或 `drones/*.yml` 那一級的 `cost:`，
+內建的砲塔升到 2 級是 1000 元，升到 3 級是 2500 元；無人機的六項升級，每項升 2 級 100～250 元、升 3 級 250～600 元。價格寫在 `turrets/*.yml` 或 `drones/*.yml` 那一級的 `cost:`，
 可以是物品、錢或兩者都要，例如：
 
 ```yaml
@@ -1123,7 +1121,7 @@ levels:
 | `%ironroostarsenal_turrets_total%` | 玩家在共用同一個資料庫的所有伺服器上共有幾座砲塔 |
 | `%ironroostarsenal_drone%` / `%ironroostarsenal_drone_name%` | 叫出來的無人機的種類代碼／名稱 |
 | `%ironroostarsenal_drone_level%` / `%ironroostarsenal_drone_max_level%` | 所有項目都達到的等級／最高等級 |
-| `%ironroostarsenal_drone_upgrades%` / `%ironroostarsenal_drone_max_upgrades%` | 已強化次數／最多次數 |
+| `%ironroostarsenal_drone_upgrades%` / `%ironroostarsenal_drone_max_upgrades%` | 已升級次數／最多次數 |
 | `%ironroostarsenal_drone_health%` / `_health_max` / `_health_percent` | 它的血量 |
 | `%ironroostarsenal_drone_ammo%` / `_ammo_max` / `_ammo_percent` | 它的彈藥 |
 | `%ironroostarsenal_drone_mode%` | `follow`（跟隨）、`park`（停住）、`pursue`（鎖定目標）或 `return`（飛回來） |

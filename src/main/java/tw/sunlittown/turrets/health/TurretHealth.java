@@ -14,7 +14,6 @@ import tw.sunlittown.turrets.platform.Platform;
 import tw.sunlittown.turrets.platform.TownBridge;
 import tw.sunlittown.turrets.platform.Visuals;
 import tw.sunlittown.turrets.rule.RuleBook;
-import tw.sunlittown.turrets.rule.TrustedList;
 import tw.sunlittown.turrets.store.TurretRegistry;
 import tw.sunlittown.turrets.type.TurretType;
 import tw.sunlittown.turrets.type.TypeRegistry;
@@ -156,7 +155,7 @@ public final class TurretHealth {
         if (id.equals(t.owner())) {
             return r.ownerCanDamage();
         }
-        if (!r.trustedCanDamage() && TrustedList.contains(t, id)) {
+        if (!r.trustedCanDamage() && rules.trust().trusts(t.owner(), id)) {
             return false;
         }
         if (!r.friendsCanDamage() && platform.towns().relation(t.owner(), id) != TownBridge.Relation.NONE) {

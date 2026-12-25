@@ -648,7 +648,7 @@ class DroneTest {
         DronesCore.Answer a = w.drones().ammo().unload(p.player, null);
         assertEquals("unloading", a.key());
         assertEquals(0, w.platform.receivedTotals(p).getOrDefault("ammo:light", 0), "nothing handed over");
-        assertTrue(p.messages.stream().anyMatch(m -> m.contains("changed elsewhere")), p.messages.toString());
+        assertTrue(p.messages.stream().anyMatch(m -> m.contains("was just changed")), p.messages.toString());
         PlayerDrones s = w.drones().player(p.id);
         assertTrue(s.ready());
         assertEquals(64, s.drone("machine_gun").ammo().total(), "the stored rounds are back: nothing was lost or doubled");
@@ -660,20 +660,20 @@ class DroneTest {
         Mocks.TestPlayer p = w.join("Pilot");
         Mocks.TestPlayer q = w.join("Quinn");
         w.unlock(p);
-        assertEquals("trust-self", w.drones().orders().trust(p.player, "Pilot").key());
-        assertTrue(w.drones().orders().trust(p.player, "Quinn").ok());
+        assertFalse(w.core.turrets().trustEdits().add(p.player, "Pilot"), "not themselves");
+        assertTrue(w.core.turrets().trustEdits().add(p.player, "Quinn"));
         assertTrue(w.drones().orders().setTarget(p.player, null, TargetCategory.ANIMALS, true).ok());
         p.denied.add("ironroost.arsenal.drone.target.players");
         assertEquals("no-permission-players", w.drones().orders().setTarget(p.player, null, TargetCategory.PLAYERS, true).key());
         w.leave(p);
         w.rejoin(p);
         PlayerDrones s = w.drones().player(p.id);
-        assertTrue(s.isFriend(q.id));
+        assertTrue(w.core.turrets().trust().trusts(p.id, q.id));
         assertTrue(s.drone("machine_gun").targets(TargetCategory.ANIMALS));
         assertTrue(s.drone("machine_gun").targets(TargetCategory.MONSTERS), "monsters stay on");
         assertFalse(s.drone("machine_gun").targets(TargetCategory.PLAYERS));
-        assertTrue(w.drones().orders().untrust(p.player, "Quinn").ok());
-        assertFalse(s.isFriend(q.id));
+        assertTrue(w.core.turrets().trustEdits().remove(p.player, "Quinn"));
+        assertFalse(w.core.turrets().trust().trusts(p.id, q.id));
     }
 
     @Test

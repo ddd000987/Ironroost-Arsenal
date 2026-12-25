@@ -25,8 +25,7 @@ public record RulesConfig(
         Lands lands,
         GriefPrevention griefPrevention) {
 
-    public record Trusted(boolean enabled, int maxEntries, boolean canOpenMenu, boolean canEditList,
-                          boolean spareTrustedPets) {
+    public record Trusted(boolean enabled, int maxEntries, boolean canOpenMenu, boolean spareTrustedPets) {
     }
 
     public record OwnerOffline(boolean stopFiring, int graceSeconds) {
@@ -144,13 +143,13 @@ public record RulesConfig(
 
     private static Trusted readTrusted(YamlConfiguration c, List<String> problems) {
         ConfigurationSection t = sec(c, "trusted");
-        int max = t.getInt("max-entries", 27);
+        int max = t.getInt("max-entries", 100);
         if (max < 0) {
-            problems.add("config.yml trusted.max-entries: " + max + " can't be below 0, using 27");
-            max = 27;
+            problems.add("config.yml trusted.max-entries: " + max + " can't be below 0, using 100");
+            max = 100;
         }
         return new Trusted(t.getBoolean("enabled", true), max, t.getBoolean("can-open-menu", false),
-                t.getBoolean("can-edit-list", false), t.getBoolean("spare-trusted-pets", true));
+                t.getBoolean("spare-trusted-pets", true));
     }
 
     private static Towny readTowny(YamlConfiguration c, List<String> problems) {

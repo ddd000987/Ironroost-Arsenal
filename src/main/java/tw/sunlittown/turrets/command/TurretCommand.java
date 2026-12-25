@@ -20,13 +20,13 @@ import java.util.UUID;
 
 /**
  * /ars turret (under /arsenal, alias /ars): help, give, giveammo, types, list, info, tp, remove, setlevel, setammo,
- * sethealth, trust… reload. Without arguments a player gets the list of their turrets, the console the help. Help and
+ * sethealth, pardon, reload. Without arguments a player gets the list of their turrets, the console the help. Help and
  * tab completion offer only {@link #SHOWN}; the others still work.
  */
 public final class TurretCommand implements TabExecutor {
 
     public static final List<String> SUBCOMMANDS = List.of("help", "give", "giveammo", "types", "list", "info", "tp", "remove",
-            "setlevel", "setammo", "sethealth", "trust", "untrust", "trusted", "pardon", "reload");
+            "setlevel", "setammo", "sethealth", "pardon", "reload");
     /** The subcommands help and tab completion offer (to those who may use them); menus do the rest for players. */
     public static final List<String> SHOWN = List.of("types", "list", "info", "tp", "remove", "setlevel", "setammo",
             "sethealth", "pardon");
@@ -76,9 +76,6 @@ public final class TurretCommand implements TabExecutor {
             case "info" -> info(sender, label, args);
             case "tp" -> tp(sender, label, args);
             case "remove" -> remove(sender, label, args);
-            case "trust" -> trust(sender, label, args, true);
-            case "untrust" -> trust(sender, label, args, false);
-            case "trusted" -> trusted(sender, label, args);
             case "pardon" -> pardon(sender, label, args);
             case "reload" -> reload(sender);
             default -> { }
@@ -89,11 +86,11 @@ public final class TurretCommand implements TabExecutor {
     private void help(CommandSender s, String label) {
         lang(s).send(s, "help.header");
         if (s instanceof Player && s.hasPermission(P + "list")) {
-            s.sendMessage(lang(s).get("help.mine", "label", label));
+            s.sendMessage(lang(s).message("help.mine", "label", label));
         }
         for (String sub : SHOWN) {
             if (s.hasPermission(P + sub)) {
-                s.sendMessage(lang(s).get(helpKey(sub), "label", label));
+                s.sendMessage(lang(s).message(helpKey(sub), "label", label));
             }
         }
     }
@@ -302,7 +299,7 @@ public final class TurretCommand implements TabExecutor {
     private void types(CommandSender s) {
         lang(s).send(s, "types.header", "count", core.types().all().size());
         for (TurretType t : core.types().all()) {
-            s.sendMessage(lang(s).get("types.line", "id", t.id(), "type", Lang.typeLabel(t),
+            s.sendMessage(lang(s).message("types.line", "id", t.id(), "type", Lang.typeLabel(t),
                     "block", t.block(), "weapon", t.weapon().id(), "attack", t.attack(), "levels", t.maxLevel()));
         }
     }
@@ -361,7 +358,7 @@ public final class TurretCommand implements TabExecutor {
         }
         for (Turret t : shown.subList((page - 1) * size, Math.min(shown.size(), page * size))) {
             TurretType type = core.types().get(t.typeId());
-            s.sendMessage(lang(s).get("list.line", "id", t.shortId(),
+            s.sendMessage(lang(s).message("list.line", "id", t.shortId(),
                     "type", type == null ? lang(s).get("unknown-type", "type", t.typeId()) : Lang.typeLabel(type),
                     "owner", t.ownerName(), "world", t.pos().world(), "x", t.pos().x(), "y", t.pos().y(), "z", t.pos().z(),
                     "state", lang(s).get(t.settings().enabled() ? "state.on" : "state.off")));
@@ -406,7 +403,7 @@ public final class TurretCommand implements TabExecutor {
         }
         for (var t : found.subList((page - 1) * size, Math.min(found.size(), page * size))) {
             TurretType type = core.types().get(t.typeId());
-            s.sendMessage(lang(s).get("list.network-line", "id", t.unitId().toString().substring(0, 8),
+            s.sendMessage(lang(s).message("list.network-line", "id", t.unitId().toString().substring(0, 8),
                     "type", type == null ? lang(s).get("unknown-type", "type", t.typeId()) : Lang.typeLabel(type),
                     "owner", t.ownerName() == null ? "?" : t.ownerName(), "server", t.serverId(), "world", t.world(),
                     "x", t.x(), "y", t.y(), "z", t.z(), "level", t.level()));
@@ -526,89 +523,6 @@ public final class TurretCommand implements TabExecutor {
         }
     }
 
-    /** /ars turret trust|untrust <player> [id|all]: the looked-at turret, one by id, or all of your own. */
-    private void trust(CommandSender s, String label, String[] args, boolean add) {
-        String sub = add ? "trust" : "untrust";
-        if (!(s instanceof Player p)) {
-            lang(s).send(s, "command.players-only");
-            return;
-        }
-        if (!core.rules().config().trusted().enabled()) {
-            lang(s).send(s, "trusted.disabled");
-            return;
-        }
-        if (args.length < 2) {
-            lang(s).send(s, "usage." + sub, "label", label);
-            return;
-        }
-        List<Turret> targets = new ArrayList<>();
-        if (args.length >= 3 && args[2].equalsIgnoreCase("all")) {
-            targets.addAll(core.turrets().ownedBy(p.getUniqueId()));
-            if (targets.isEmpty()) {
-                lang(s).send(s, "list.empty");
-                return;
-            }
-        } else {
-            Turret t = find(s, label, args.length >= 3 ? new String[]{sub, args[2]} : new String[]{sub}, sub);
-            if (t == null) {
-                return;
-            }
-            if (!tw.sunlittown.turrets.menu.RuleButtons.mayEditTrusted(core.service(), core.rules(), p, t)) {
-                lang(s).send(s, "trusted.no-edit");
-                return;
-            }
-            targets.add(t);
-        }
-        if (add) {
-            tw.sunlittown.turrets.platform.Platform.KnownPlayer who = core.platform().knownPlayer(args[1]);
-            if (who == null) {
-                lang(s).send(s, "command.player-unknown", "player", args[1]);
-                return;
-            }
-            for (Turret t : targets) {
-                tw.sunlittown.turrets.menu.RuleButtons.addTrusted(core.menus(), core.service(), core.rules(), p, t,
-                        who.id(), who.name());
-            }
-        } else {
-            for (Turret t : targets) {
-                UUID found = null;
-                String name = args[1];
-                for (var e : tw.sunlittown.turrets.rule.TrustedList.of(t).entrySet()) {
-                    if (e.getValue().equalsIgnoreCase(args[1]) || e.getKey().toString().equalsIgnoreCase(args[1])) {
-                        found = e.getKey();
-                        name = e.getValue();
-                    }
-                }
-                if (found != null && tw.sunlittown.turrets.rule.TrustedList.remove(t, found)) {
-                    core.turrets().markDirty();
-                    lang(s).send(s, "trusted.removed", "player", name);
-                } else {
-                    lang(s).send(s, "trusted.not-on-list", "player", args[1]);
-                }
-            }
-        }
-    }
-
-    /** /ars turret trusted [id]: who is on a turret's trusted list. */
-    private void trusted(CommandSender s, String label, String[] args) {
-        Turret t = find(s, label, args, "trusted");
-        if (t == null) {
-            return;
-        }
-        if (s instanceof Player p && !core.service().mayManage(p, t) && !s.hasPermission(P + "list.others")) {
-            lang(s).send(s, "menu.not-yours", "owner", t.ownerName());
-            return;
-        }
-        var list = tw.sunlittown.turrets.rule.TrustedList.of(t);
-        lang(s).send(s, "trusted.list-header", "id", t.shortId(), "count", list.size(),
-                "max", core.rules().config().trusted().maxEntries());
-        if (list.isEmpty()) {
-            lang(s).send(s, "trusted.list-empty");
-        } else {
-            s.sendMessage(Lang.parse("<white><names>", "names", String.join(", ", list.values())));
-        }
-    }
-
     /** /ars turret pardon <player>: forgets that a player started fights, so peacekeeping turrets stop shooting them. */
     private void pardon(CommandSender s, String label, String[] args) {
         if (args.length < 2) {
@@ -672,7 +586,7 @@ public final class TurretCommand implements TabExecutor {
             for (int i = 1; i <= (type == null ? 1 : type.maxLevel()); i++) {
                 out.add(String.valueOf(i));
             }
-        } else if (args.length == 2 && List.of("trust", "untrust", "pardon").contains(args[0].toLowerCase(Locale.ROOT))
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("pardon")
                 && s.hasPermission(P + args[0].toLowerCase(Locale.ROOT))) {
             for (Player p : core.platform().onlinePlayers()) {
                 out.add(p.getName());
@@ -680,7 +594,7 @@ public final class TurretCommand implements TabExecutor {
         } else if (args.length == 3 && List.of("trust", "untrust").contains(args[0].toLowerCase(Locale.ROOT))
                 && s.hasPermission(P + args[0].toLowerCase(Locale.ROOT))) {
             out.add("all");
-        } else if (args.length == 2 && List.of("info", "tp", "remove", "trusted", "setlevel", "setammo", "sethealth").contains(args[0].toLowerCase(Locale.ROOT))
+        } else if (args.length == 2 && List.of("info", "tp", "remove", "setlevel", "setammo", "sethealth").contains(args[0].toLowerCase(Locale.ROOT))
                 && s.hasPermission(P + args[0].toLowerCase(Locale.ROOT))) {
             UUID self = s instanceof Player p ? p.getUniqueId() : null;
             boolean all = s.hasPermission(P + "list.others") || s.hasPermission(P + "remove")

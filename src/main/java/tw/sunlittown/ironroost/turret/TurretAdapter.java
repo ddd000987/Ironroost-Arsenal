@@ -18,7 +18,6 @@ import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.turrets.model.TargetSettings;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.rule.RuleBook;
-import tw.sunlittown.turrets.rule.TrustedList;
 import tw.sunlittown.turrets.type.TurretType;
 
 import java.util.ArrayList;
@@ -55,7 +54,7 @@ public final class TurretAdapter implements UnitPort {
     /** Saved data that belongs to one feature each; it is never shown or written as a trait. */
     public static final Set<String> OWNED_KEYS = Set.of(
             TurretHealth.KEY, WEAR_KEY, AmmoService.INFINITE_KEY, AmmoService.OWNER_INFINITE_KEY,
-            TrustedList.KEY, RuleBook.PEACE_KEY, tw.sunlittown.turrets.TurretService.BLOCK_GONE_KEY,
+            RuleBook.PEACE_KEY, tw.sunlittown.turrets.TurretService.BLOCK_GONE_KEY,
             tw.sunlittown.turrets.model.Facing.KEY);
 
     /** Turrets have no permission groups (yet); every turret is in this one. */

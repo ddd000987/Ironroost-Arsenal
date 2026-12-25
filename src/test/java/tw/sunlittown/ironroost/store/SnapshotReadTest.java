@@ -37,7 +37,7 @@ class SnapshotReadTest {
             UnitRecord changed = Fixtures.turret("lobby", 1, 2);
             UnitRecord second = new UnitRecord(first.unitId(), first.kind(), first.typeId(), first.owner(), first.ownerName(),
                     first.level(), first.enabled(), first.damageTaken(), first.wear(), java.util.Map.of(),
-                    List.of(), List.of(), java.util.Map.of(), changed.location(), 2);
+                    List.of(), java.util.Map.of(), changed.location(), 2);
             units.betweenReadsForTests(() -> ServerIdentityTest.sql(() -> new UnitRepository(other).save(second, 1, "other")));
 
             UnitRecord read = units.load(first.unitId()).orElseThrow();
@@ -59,7 +59,7 @@ class SnapshotReadTest {
             Schema.upgrade(db, "test");
             UnitRepository units = new UnitRepository(db);
             UUID owner = UUID.randomUUID();
-            List<UnitRecord.TrustEntry> friends = List.of(new UnitRecord.TrustEntry(UUID.randomUUID(), "Ann", ""));
+            List<ProfileRecord.TrustEntry> friends = List.of(new ProfileRecord.TrustEntry(UUID.randomUUID(), "Ann", ""));
             assertEquals(WriteResult.DONE, units.saveProfile(new ProfileRecord(owner, "default", "laser", false, friends, 1), 0));
             units.betweenReadsForTests(() -> ServerIdentityTest.sql(() -> new UnitRepository(other)
                     .saveProfile(new ProfileRecord(owner, "vip", "laser", false, List.of(), 2), 1)));
@@ -67,7 +67,7 @@ class SnapshotReadTest {
             ProfileRecord read = units.loadProfile(owner).orElseThrow();
 
             assertEquals(1, read.revision());
-            assertEquals(friends, read.friends());
+            assertEquals(friends, read.trusted());
         } finally {
             cleanUp(s);
         }

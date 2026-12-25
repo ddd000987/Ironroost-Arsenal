@@ -15,7 +15,6 @@ import java.util.UUID;
  *
  * @param targetSettings target switches and choices by key (for example {@code category.players → true},
  *                       {@code priority → CLOSEST}, {@code attack-mode → guard})
- * @param trust          the unit's own trusted players, in the order they were added
  * @param ammo           rounds per ammo source, in use order
  * @param extras         other saved values by key, kept as text
  * @param location       where a turret stands and which server it belongs to; null for drones
@@ -23,17 +22,8 @@ import java.util.UUID;
  */
 public record UnitRecord(UUID unitId, UnitKind kind, String typeId, UUID owner, String ownerName, int level,
                          boolean enabled, double damageTaken, long wear, Map<String, String> targetSettings,
-                         List<TrustEntry> trust, List<AmmoBalance> ammo, Map<String, String> extras,
+                         List<AmmoBalance> ammo, Map<String, String> extras,
                          TurretLocation location, long revision) {
-
-    /** One trusted player of a unit. {@code permissions} is empty for "everything a trusted player may do". */
-    public record TrustEntry(UUID member, String name, String permissions) {
-        public TrustEntry {
-            Objects.requireNonNull(member);
-            name = name == null ? "?" : name;
-            permissions = permissions == null ? "" : permissions;
-        }
-    }
 
     /** Rounds of one ammo source. Free rounds (starting ammo, admin top-ups) can't be taken out. */
     public record AmmoBalance(String sourceId, long rounds, boolean withdrawable) {
@@ -60,7 +50,6 @@ public record UnitRecord(UUID unitId, UnitKind kind, String typeId, UUID owner, 
         Objects.requireNonNull(owner);
         ownerName = ownerName == null ? "?" : ownerName;
         targetSettings = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(targetSettings));
-        trust = List.copyOf(trust);
         ammo = List.copyOf(ammo);
         extras = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(extras));
         if (kind == UnitKind.TURRET && location == null) {
@@ -73,7 +62,7 @@ public record UnitRecord(UUID unitId, UnitKind kind, String typeId, UUID owner, 
 
     public UnitRecord withRevision(long r) {
         return new UnitRecord(unitId, kind, typeId, owner, ownerName, level, enabled, damageTaken, wear, targetSettings,
-                trust, ammo, extras, location, r);
+                ammo, extras, location, r);
     }
 
     /** True when everything but the revision is the same (the order of map keys doesn't matter; list order does). */

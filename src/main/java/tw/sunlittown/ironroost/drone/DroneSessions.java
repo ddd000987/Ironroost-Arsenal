@@ -5,6 +5,7 @@ import tw.sunlittown.ironroost.core.UnitKind;
 import tw.sunlittown.ironroost.store.ProfileRecord;
 import tw.sunlittown.ironroost.store.StorageService;
 import tw.sunlittown.ironroost.store.UnitRecord;
+import tw.sunlittown.turrets.rule.TrustBook;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -15,9 +16,10 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The players who are here and their drone data: read when a player arrives, put away and saved when they leave.
+ * The players who are here and their drone data: read when a player arrives, put away and saved when they leave. Their
+ * trusted list is part of that data.
  */
-public final class DroneSessions {
+public final class DroneSessions implements TrustBook.Keeper {
 
     private final DronesCore core;
     private final Map<UUID, PlayerDrones> sessions = new LinkedHashMap<>();
@@ -33,6 +35,25 @@ public final class DroneSessions {
 
     Collection<PlayerDrones> all() {
         return sessions.values();
+    }
+
+    @Override
+    public boolean ready(UUID player) {
+        PlayerDrones s = sessions.get(player);
+        return s != null && s.ready() && core.leases().ready(player);
+    }
+
+    @Override
+    public boolean holds(UUID player) {
+        return sessions.containsKey(player) || core.store() != null && core.store().unsaved(player);
+    }
+
+    @Override
+    public void changed(UUID player) {
+        PlayerDrones s = sessions.get(player);
+        if (s != null) {
+            core.capture(s);
+        }
     }
 
     void clear() {
@@ -58,7 +79,7 @@ public final class DroneSessions {
                 core.store().forget(p.getUniqueId(), old.drones().stream().map(Drone::id).toList());
             }
         }
-        sessions.put(p.getUniqueId(), new PlayerDrones(p.getUniqueId(), p.getName(), ++tokens));
+        sessions.put(p.getUniqueId(), new PlayerDrones(p.getUniqueId(), p.getName(), ++tokens, core.turrets().trust()));
     }
 
     /** The player's data lease is held (at once with SQLite): read their data. */
@@ -69,7 +90,7 @@ public final class DroneSessions {
             if (p == null) {
                 return;
             }
-            s = new PlayerDrones(player, p.getName(), ++tokens);
+            s = new PlayerDrones(player, p.getName(), ++tokens, core.turrets().trust());
             sessions.put(player, s);
         }
         if (!s.ready()) {

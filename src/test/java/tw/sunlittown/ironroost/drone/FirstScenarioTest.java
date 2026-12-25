@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.turrets.model.Turret;
-import tw.sunlittown.turrets.rule.TrustedList;
 import tw.sunlittown.turrets.testkit.Mocks;
 import tw.sunlittown.turrets.testkit.TestCore;
 
@@ -65,8 +64,7 @@ class FirstScenarioTest {
         Zombie hidden = w.zombie(4, 64, 0);
         w.platform.behindWalls.add(hidden);
         Zombie seen = w.zombie(7, 64, 0);
-        TrustedList.add(turret, q.id, "Friend");
-        assertTrue(w.drones().orders().trust(p.player, "Friend").ok());
+        assertTrue(w.core.turrets().trustEdits().add(p.player, "Friend"));
         w.platform.entities.add(q.player);
 
         w.ticks(40);
@@ -107,23 +105,31 @@ class FirstScenarioTest {
         assertEquals(0, w.drones().runtimes().size(), "its lock and timers are gone");
         assertNotNull(w.core.turrets().turrets().byId(turret.id()), "the turret stays where it is");
 
+        // the turret still knows whom its owner trusts, however long they are away
+        w.platform.entities.add(q.player);
+        long atFriend = w.turretShotsAt(q.player);
+        w.ticks(1300);
+        assertTrue(w.core.turrets().trust().trusts(p.id, q.id));
+        assertEquals(atFriend, w.turretShotsAt(q.player));
+
         // back again: the same drone with the same ammo comes out again where they arrive
         w.rejoin(p);
         PlayerDrones back = w.drones().player(p.id);
         assertTrue(back.ready());
         assertNotNull(back.active(), "it was out when they left, so it comes back");
         assertEquals(droneLeft, back.drone("machine_gun").ammo().total());
-        assertTrue(back.isFriend(q.id));
+        assertTrue(w.core.turrets().trust().trusts(p.id, q.id));
 
         // a full restart keeps everything
         w.core.stop();
         assertEquals(0, w.platform.bodies.alive().size());
         DroneWorld again = new DroneWorld(w.platform.dataFolder);
+        assertTrue(again.core.turrets().trust().trusts(p.id, q.id), "read at the start, before the owner is back");
         again.rejoin(p);
         PlayerDrones restarted = again.drones().player(p.id);
         assertEquals(droneLeft, restarted.drone("machine_gun").ammo().total());
         assertNotNull(restarted.active());
-        assertTrue(restarted.isFriend(q.id));
+        assertTrue(again.core.turrets().trust().trusts(p.id, q.id));
         assertEquals(turretLeft, again.core.turrets().turrets().byId(turret.id()).ammo());
         again.core.stop();
     }

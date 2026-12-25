@@ -145,7 +145,7 @@ class LooseDronesTest {
         take(other, l);
         assertTrue(other.received.isEmpty());
         assertTrue(other.lastMessage().contains("Pilot"), other.lastMessage());
-        bay(pilot).friends().put(other.id, "Other");
+        w.core.turrets().trust().add(pilot.id, other.id, "Other");
         take(other, l);
         assertEquals(1, other.received.size());
         assertTrue(w.platform.drone(last(other)).broken());
@@ -157,7 +157,7 @@ class LooseDronesTest {
     @Test
     void ownerAndEveryoneAreTheOtherTwoRules() {
         LooseDrones.Lying l = wreck();
-        bay(pilot).friends().put(other.id, "Other");
+        w.core.turrets().trust().add(pilot.id, other.id, "Other");
         w.edit("config.yml", "who-can-pick-up: trusted", "who-can-pick-up: owner");
         take(other, l);
         assertTrue(other.received.isEmpty());
@@ -169,7 +169,7 @@ class LooseDronesTest {
     @Test
     void anOwnersFriendsAreKnownWhileTheOwnerIsAway() {
         LooseDrones.Lying l = wreck();
-        bay(pilot).friends().put(other.id, "Other");
+        w.core.turrets().trust().add(pilot.id, other.id, "Other");
         w.leave(pilot);
         w.ticks(40);
         Mocks.TestPlayer stranger = w.join("Stranger");
@@ -195,7 +195,7 @@ class LooseDronesTest {
     @Test
     void aRepairCostsHalfOfWhatTheDroneCostAndItBelongsToWhoeverPaid() {
         LooseDrones.Lying l = wreck();
-        bay(pilot).friends().put(other.id, "Other");
+        w.core.turrets().trust().add(pilot.id, other.id, "Other");
         take(other, l);
         w.platform.setItem(other.player, 3, last(other));
         DroneItems.Mark mark = loose().carried(other.player).get(3);

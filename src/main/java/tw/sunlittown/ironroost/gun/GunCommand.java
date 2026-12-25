@@ -55,7 +55,7 @@ public final class GunCommand {
     private void help(CommandSender s, String label) {
         lang().send(s, "gun.help.header");
         if (s.hasPermission(PERM_PACK)) {
-            s.sendMessage(lang().get("gun.help.pack", "label", label));
+            s.sendMessage(lang().message("gun.help.pack", "label", label));
         }
     }
 
@@ -218,7 +218,7 @@ public final class GunCommand {
         lang().send(s, "gun.list.header", "count", types.size());
         for (GunType t : types) {
             String state = s instanceof Player p && !guns.hands().mayUse(p, t) ? "gun.list.locked" : "gun.list.open";
-            s.sendMessage(lang().get("gun.list.line", "id", t.id(), "name", guns.name(t), "magazine", t.reload().magazine(),
+            s.sendMessage(lang().message("gun.list.line", "id", t.id(), "name", guns.name(t), "magazine", t.reload().magazine(),
                     "ammo", !t.reload().needsAmmo() ? "-" : String.join(", ", t.reload().ammo())
                             + (t.reload().ammoPerShot() > 1 ? " ×" + t.reload().ammoPerShot() : ""), "state", lang().get(state)));
         }

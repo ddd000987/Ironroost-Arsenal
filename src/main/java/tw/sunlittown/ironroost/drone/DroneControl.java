@@ -171,7 +171,7 @@ public final class DroneControl {
         if ("none".equals(a.key())) {
             return;
         }
-        p.sendActionBar(core.lang().get("drone." + a.key(), a.placeholders()));
+        p.sendActionBar(core.lang().message("drone." + a.key(), a.placeholders()));
         if (a.ok() && a.key().startsWith("pilot.")) {
             core.pilots().sound(p, a.key().startsWith("pilot.started") ? "start" : "stop");
             return;

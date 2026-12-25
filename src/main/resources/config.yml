@@ -64,7 +64,7 @@ storage:
     #     allowPublicKeyRetrieval: true
     properties: {}
   # Shared database only: while a player is on a server, only that server may change their own data (drones,
-  # profile, friends). Moving to another server waits until the old one has saved.
+  # profile, trusted list). Moving to another server waits until the old one has saved.
   lease:
     # How long a server holds a player's data without renewing it. If a server crashes, its players can carry on
     # elsewhere after this many seconds.
@@ -144,7 +144,7 @@ drones:
     sound: "minecraft:entity.generic.explode"
   # Drones on the ground: broken ones where they fell, and those that players stood there as items (right click on a block)
   ground:
-    # Who can pick them up (right click): owner, trusted (the owner and their drone friends) or everyone. One that was
+    # Who can pick them up (right click): owner, trusted (the owner and those on their trusted list) or everyone. One that was
     # thrown away or dropped at a death is anyone's
     who-can-pick-up: trusted
     # How many each player can stand on the ground of this server (broken and dropped ones don't count)
@@ -259,8 +259,8 @@ drones:
 guns:
   # false = guns can't be used or given on this server (gun items stay as they are and work again when switched back on)
   enabled: true
-  # false = guns don't hurt players of the shooter's own town, nation, allies, land or drone friends list, nor the
-  # shooter's own pets and their friends' pets (scoreboard teams aren't checked). Which town and land relations count
+  # false = guns don't hurt players of the shooter's own town, nation, allies, land or trusted list, nor the
+  # shooter's own pets and those players' pets (scoreboard teams aren't checked). Which town and land relations count
   # is set by towny.protect-* and lands.protect-* below, as for turrets and drones
   friendly-fire: false
   # Explosions from guns (grenades, rockets) break blocks. Off by default. When on, a block only breaks where every
@@ -561,15 +561,15 @@ peacekeeping:
   spare-others: false
 
 # ---------------------------------------------------------------- Trusted list
-# Each turret has its own trusted list (add and remove players on its settings page). Players on it are never shot by that turret.
+# Each player has one trusted list, changed in the menus or with /ars trust. Their turrets, drones and guns don't hurt the
+# players on it, also while the owner is offline.
 trusted:
+  # false = nobody is trusted, and the lists can't be seen or changed (they stay saved)
   enabled: true
-  # Most players on one turret's trusted list
-  max-entries: 27
-  # Players on the list can also open this turret's menu and change its settings
+  # Most players on one player's trusted list
+  max-entries: 100
+  # Players on the list can also open the menus of all the owner's turrets and change their settings
   can-open-menu: false
-  # Players on the list can also change the list (needs the setting above too)
-  can-edit-list: false
   # Don't shoot the pets of players on the list either
   spare-trusted-pets: true
 

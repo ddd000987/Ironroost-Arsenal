@@ -105,11 +105,11 @@ class RepairTest {
         fire(3);
         assertEquals(0, memory().durability());
         assertEquals(47, memory().magazine());
-        assertTrue(ann.bars.stream().anyMatch(b -> b.contains("just wore out")), ann.bars.toString());
+        assertTrue(ann.bars.stream().anyMatch(b -> b.contains("weapon broke")), ann.bars.toString());
         w.ticks(10); // a new press, not the held key
         fire(2);
         assertEquals(47, memory().magazine(), "a worn-out gun fires nothing and uses no round");
-        assertTrue(ann.bars.stream().anyMatch(b -> b.contains("worn out: repair")), ann.bars.toString());
+        assertTrue(ann.bars.stream().anyMatch(b -> b.contains("Weapon broken")), ann.bars.toString());
         assertEquals(3, w.platform.events(GunShootEvent.class).size(), "nothing about to fire after it wore out");
         w.ticks(40);
         assertEquals(0, item().durability(), "the wear is written onto the item like the rounds");

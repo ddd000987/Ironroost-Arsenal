@@ -37,7 +37,7 @@ class ShieldDutyTest {
         owner = player("Owner", 0);
         friend = player("Friend", 10);
         other = player("Other", 11);
-        w.drones().orders().trust(owner.player, "Friend");
+        w.core.turrets().trustEdits().add(owner.player, "Friend");
         d = w.unlock(owner, "shield_generator");
         w.give(d, "shield_cell", 10);
         out = w.summon(owner, "shield_generator");

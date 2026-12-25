@@ -110,4 +110,15 @@ class PackTextTest {
         assertEquals("You hold Auto Weapon.", Lang.plain(message));
         assertEquals("You hold Auto Weapon.", Lang.plain(l.get("msg", "gun", (LocalText) in -> in.get("gun-types.x.name"))));
     }
+
+    @Test
+    void aNameInAMessageTakesTheMessagesColour() throws Exception {
+        org.bukkit.configuration.file.YamlConfiguration y = new org.bukkit.configuration.file.YamlConfiguration();
+        y.set("said", "<white><yellow><type></yellow> <price>");
+        Component out = new Lang(y, y).message("said", "type", Component.text("Auto", net.kyori.adventure.text.format.NamedTextColor.AQUA),
+                "price", Component.text("5", net.kyori.adventure.text.format.NamedTextColor.RED));
+        String json = net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(out);
+        assertFalse(json.contains("aqua"), json);
+        assertTrue(json.contains("yellow") && json.contains("red"), json);
+    }
 }

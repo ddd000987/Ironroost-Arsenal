@@ -202,7 +202,7 @@ change them.
 
 An addon can add a drone weapon **behavior**. A weapon file in `weapons/` that says `behavior: <your id>` then uses it,
 and any drone type that names that weapon fires with it. Ironroost-Arsenal keeps everything around the weapon: it picks the
-targets (enemies, by the same rules as its own weapons, including protection plugins and the friends list), checks
+targets (enemies, by the same rules as its own weapons, including protection plugins and the trusted list), checks
 range, cooldown and line of sight, pays for every action the weapon reports and handles its
 death. The weapon only acts.
 

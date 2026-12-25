@@ -139,8 +139,8 @@ public final class Mocks {
     public static final String[] DEFAULT_PERMS = {
             "ironroost.arsenal.turret.use", "ironroost.arsenal.turret.place", "ironroost.arsenal.turret.place.all",
             "ironroost.arsenal.turret.command.help", "ironroost.arsenal.turret.command.types", "ironroost.arsenal.turret.command.list",
-            "ironroost.arsenal.turret.command.info", "ironroost.arsenal.turret.command.trust", "ironroost.arsenal.turret.command.untrust",
-            "ironroost.arsenal.turret.command.trusted", "ironroost.arsenal.turret.shop.all", "ironroost.arsenal.turret.upgrade", "ironroost.arsenal.turret.repair",
+            "ironroost.arsenal.turret.command.info", "ironroost.arsenal.command.trust",
+            "ironroost.arsenal.turret.shop.all", "ironroost.arsenal.turret.upgrade", "ironroost.arsenal.turret.repair",
             "ironroost.arsenal.drone.use", "ironroost.arsenal.drone.pilot", "ironroost.arsenal.drone.type.all", "ironroost.arsenal.drone.target.players", "ironroost.arsenal.drone.shop.all",
             "ironroost.arsenal.drone.upgrade", "ironroost.arsenal.drone.repair",
             "ironroost.arsenal.gun.use", "ironroost.arsenal.gun.type.all", "ironroost.arsenal.gun.command.list",

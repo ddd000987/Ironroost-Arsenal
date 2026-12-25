@@ -33,7 +33,7 @@ public final class Menus {
     public static final String MAIN = "main";
     public static final String CONFIRM_REMOVE = "confirm-remove";
     /** The pages about one turret that its other pages go back to. */
-    static final java.util.Set<String> TURRET_PAGES = java.util.Set.of(MAIN, UpgradeButtons.UPGRADE, RuleButtons.TRUSTED);
+    static final java.util.Set<String> TURRET_PAGES = java.util.Set.of(MAIN, UpgradeButtons.UPGRADE);
     /** The font of the resource pack's menu backgrounds, and what a background's translation key starts with. */
     public static final Key FONT = Key.key("ironroost", "menu");
     public static final String BACKGROUND_KEY = "ironroost.menu.background.";

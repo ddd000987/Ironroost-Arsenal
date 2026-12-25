@@ -191,7 +191,7 @@ class TargetingTest {
         t.platform.behindWalls.add(hidden);
         Mocks.TestPlayer friend = Mocks.player(t.platform, "Friend").at(2, 64, 0);
         t.platform.entities.add(friend.player);
-        tw.sunlittown.turrets.rule.TrustedList.add(turret, friend.id, "Friend");
+        t.core.trust().add(turret.owner(), friend.id, "Friend");
         assertEquals(List.of(seen), select());
         t.core.ticker().run();
         assertEquals(1, t.platform.hits.size());

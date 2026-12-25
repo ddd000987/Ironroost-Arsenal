@@ -170,16 +170,16 @@ Source: `src/main/java/`.
   the random numbers are drawn in the same order for both, so the same seed gives the same volley.
 - `tw/sunlittown/ironroost/drone/` (M07): drones. `DronesCore` wires them (types from the shared `UnitCatalog`,
   summon/retract, admin unlock); `DroneSessions` reads and saves each player's drones as they come and go, `DroneUpkeep`
-  heals and warns once a second, `DroneAmmo` loads and unloads, `DroneOrders` holds the owner's choices (friends, targets,
+  heals and warns once a second, `DroneAmmo` loads and unloads, `DroneOrders` holds the owner's choices (targets,
   modes), `DroneHits` counts hits and breaks drones, `DroneLooks` picks the model; `DroneTicker` runs every tick
   on the shared `GameClock`: owner checks, flight (`Flight`: a spot beside the owner, half a range from a chosen target or a place it was sent to, with a path check
   before each step), and firing through the shared `TargetPolicy`/`TargetFinder` with `AmmoLedger`
   reserve/commit, like `TurretTicker`. Drones keep their own `RuntimeTable` (the turret upkeep forgets every id that
   isn't a turret); a new `ActiveDrone` generation starts on every summon or relocation, and a shot whose generation
-  ended hits nothing. `DroneShooter` is a drone as a `Shooter`; its trusted list is the player's drone friends list.
+  ended hits nothing. `DroneShooter` is a drone as a `Shooter`.
   Data: `Drone` (per type and player; `DroneRecords` maps it to a `UnitRecord` of kind `DRONE`, `enabled` = unlocked,
   one row per owner and type enforced by `drone_ownership`) and the player's `ProfileRecord` (group, last type,
-  `resumeRequested`, friends list in `player_trust`). `DroneStore` queues both through the shared `WriteQueue` under
+  `resumeRequested`, trusted list in `player_trust`). `DroneStore` queues both through the shared `WriteQueue` under
   the key prefixes `drone:` and `profile:`; `PlayerDrones` is a player's session and only loads once their lease is
   `READY`, and anything read after a rejoin or lost lease is thrown away (`loadSeq`). A player's writes are drained
   before their lease is released (`IronroostCore.playerLeft`). Ammo leaves a drone only after the drone was saved
@@ -217,7 +217,7 @@ Source: `src/main/java/`.
   `DroneBuyEvent`/`UnitUpgradeEvent` are fired last so a cancelled event takes nothing. `DroneAdmin` makes admin edits
   (unlock, lock, level, group) for online players in memory and for offline players in the database (with the
   revision check, retried once on `STALE`; refused while another server holds the player's lease). `DroneMenus` adds
-  the pages `home`, `drones`, `drone`, `drone-shop`, `drone-friends`, `drone-friends-add` to `menus.yml` through the shared `Menus` (a page
+  the pages `home`, `drones`, `drone`, `drone-shop` to `menus.yml` through the shared `Menus` (a page
   can carry a context: the drone type). `PlayerDrones.group()` is the saved group, else the first
   `drones.permission-groups` entry the player has permission for. What can be upgraded lives in `drones/*.yml` under
   `groups.<group>.upgrades.<item>.N` (`weapon/UpgradeTrack`, `weapon/Upgrades`; `levels.N` = one item, `level`), and `UnitCatalog.stats` works
@@ -287,6 +287,9 @@ Source: `src/main/java/`.
 - Rules: all in `rule/`. `RuleBook` reads the rule sections of `config.yml` and per-type overrides
   (`TypeRules`) and hooks them in: target rules `trusted`(70), `towny`(75), `peacekeeping`(80); fire gates
   `owner-offline`, `world`; placement rules `world`, `towny`, `limit`, `spacing`; access rule `trusted`.
+  `TrustBook` holds each player's one trusted list for turrets, drones and guns. `DroneSessions` reads and saves it with the
+  player's profile; the lists of turret owners are also read at the start and, in a shared database, every 30 seconds while
+  they are away. `TrustEdits` changes a list for the menu (`menu/TrustButtons`) and `/ars trust`.
   Who struck first is tracked in `AggressionTracker`. Menu buttons are in `menu/RuleButtons`, events in
   `listener/RuleListener`.
 - Towny: the `platform/TownBridge` interface; `TownyBridge` calls Towny's public API by reflection (no
@@ -318,7 +321,7 @@ Source: `src/main/java/`.
   Nothing in `store/` uses turret or server classes (`CoreIndependenceTest`).
 - Saving turrets: `turret/TurretStore` compares every turret with what it last sent and queues only the changed ones
   (and removals), each with the next revision; `turret/TurretRecords` turns a `Turret` into a `UnitRecord` and back
-  (level, health, wear, target settings, trusted list and ammo by kind get their own columns and tables; any other
+  (level, health, wear, target settings and ammo by kind get their own columns and tables; any other
   key of `Turret.data()` goes to `unit_extras` unchanged, so data put there by new features is saved with it).
   Features keep calling `markDirty()`/`requestSave()` and never touch the database. A save the database refuses
   (someone else changed the turret) reads it again and puts the database's values in the placed turret.
@@ -339,7 +342,7 @@ Source: `src/main/java/`.
   Buttons are in `menu/AmmoButtons`; player inventory handling is in `platform/PlayerItems`.
 - Targeting (M06): the shared rules are `tw/sunlittown/ironroost/target/`, used by turrets and drones alike, with no
   turret classes (`TargetingTest.theSharedRulesKnowNothingOfTurrets`). A unit is seen as a `Shooter` (owner, type,
-  `Targeting`, chosen groups, priority, trusted list, range; turrets give `turrets/combat/TurretShooter`). Every rule
+  `Targeting`, chosen groups, priority, range; turrets give `turrets/combat/TurretShooter`). Every rule
   is a `TargetFilter` in the `FilterChain`; a filter says which `Purpose` it applies to (damage and pursuit by
   default; healing, shields and teleports have their own rules), at which `Phase` (select, fire, impact; line of sight
   doesn't apply at impact), whether it is `expensive()` (run after sorting, within the scan's budget) and whether it

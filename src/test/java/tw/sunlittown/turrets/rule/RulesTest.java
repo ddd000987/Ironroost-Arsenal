@@ -223,9 +223,9 @@ class RulesTest {
     void hittingTheTurretCountsButNotForItsOwnerOrTrusted() {
         rules.setPeacekeeping(turret, true);
         rules.recordTurretAttack(owner.player, turret);
-        TrustedList.add(turret, bob.id, "Bob");
+        t.core.trust().add(turret.owner(), bob.id, "Bob");
         rules.recordTurretAttack(bob.player, turret);
-        TrustedList.remove(turret, bob.id);
+        t.core.trust().remove(turret.owner(), bob.id);
         assertFalse(targets().contains(bob.player));
         rules.recordTurretAttack(alice.player, turret);
         assertTrue(targets().contains(alice.player));
@@ -282,7 +282,7 @@ class RulesTest {
 
     @Test
     void trustedPlayersAndTheirPetsAreNeverShot() {
-        TrustedList.add(turret, alice.id, "Alice");
+        t.core.trust().add(turret.owner(), alice.id, "Alice");
         Wolf pet = Mocks.mob(Wolf.class, EntityType.WOLF, 2, 64, 2, 8);
         when(pet.getOwnerUniqueId()).thenReturn(alice.id);
         t.platform.entities.add(pet);
@@ -291,16 +291,6 @@ class RulesTest {
         assertFalse(now.contains(alice.player));
         assertTrue(now.contains(bob.player));
         assertFalse(now.contains(pet));
-    }
-
-    @Test
-    void trustedListSurvivesARestart() throws Exception {
-        TrustedList.add(turret, alice.id, "Alice");
-        t.core.stop();
-        TestCore again = new TestCore(dir);
-        Turret back = again.core.turrets().at(turret.pos());
-        assertTrue(TrustedList.contains(back, alice.id));
-        assertEquals("Alice", TrustedList.of(back).get(alice.id));
     }
 
     @Test
@@ -313,7 +303,7 @@ class RulesTest {
         // first entry is Alice (names are sorted); the owner is not offered
         assertEquals("Alice", t.platform.iconOf(v.at(10).icon()).name());
         v.at(10).click(new tw.sunlittown.turrets.menu.MenuClick(owner.player, v, 10, false, false));
-        assertTrue(TrustedList.contains(turret, alice.id));
+        assertTrue(t.core.trust().trusts(turret.owner(), alice.id));
         assertTrue(owner.lastMessage().contains("Alice"));
         // Alice is no longer offered
         t.core.menus().open(owner.player, turret, "trusted-add");
@@ -328,39 +318,58 @@ class RulesTest {
         v = t.platform.openMenus.get(owner.player);
         assertTrue(t.platform.iconOf(v.at(10).icon()).material().startsWith("PLAYER_HEAD"));
         v.at(10).click(new tw.sunlittown.turrets.menu.MenuClick(owner.player, v, 10, false, false));
-        assertFalse(TrustedList.contains(turret, alice.id));
+        assertFalse(t.core.trust().trusts(turret.owner(), alice.id));
     }
 
     @Test
-    void trustCommandWorksForOfflinePlayersAndAllTurrets() {
-        Turret second = t.place(owner, TestCore.pos(30, 64, 30));
+    void oneListCountsForEveryTurretOfThePlayerAlsoNewOnes() {
         t.platform.known.put("carol", new tw.sunlittown.turrets.platform.Platform.KnownPlayer(java.util.UUID.randomUUID(), "Carol"));
-        var cmd = new tw.sunlittown.turrets.command.TurretCommand(t.core);
-        org.bukkit.command.Command c = mock(org.bukkit.command.Command.class);
-        cmd.onCommand(owner.player, c, "st", new String[]{"trust", "Carol", "all"});
         UUID carol = t.platform.known.get("carol").id();
-        assertTrue(TrustedList.contains(turret, carol));
-        assertTrue(TrustedList.contains(second, carol));
-        cmd.onCommand(owner.player, c, "st", new String[]{"untrust", "Carol", "all"});
-        assertFalse(TrustedList.contains(turret, carol));
-        cmd.onCommand(owner.player, c, "st", new String[]{"trust", "Nobody", turret.shortId()});
+        assertTrue(t.core.trustEdits().add(owner.player, "Carol"), "offline players too");
+        assertTrue(t.core.trustEdits().add(owner.player, "Alice"));
+        assertTrue(t.core.trust().trusts(owner.id, carol));
+        Turret later = t.place(owner, TestCore.pos(30, 64, 30));
+        assertTrue(t.core.trust().trusts(later.owner(), alice.id));
+        assertFalse(t.core.trust().trusts(alice.id, owner.id), "it doesn't go both ways");
+        assertFalse(t.core.trustEdits().add(owner.player, "Alice"), "already there");
+        assertFalse(t.core.trustEdits().add(owner.player, "Nobody"));
         assertTrue(owner.lastMessage().contains("Nobody"), owner.lastMessage());
-        cmd.onCommand(alice.player, c, "st", new String[]{"trust", "Bob", turret.shortId()});
-        assertFalse(TrustedList.contains(turret, bob.id), "only the owner can change the list");
+        assertTrue(t.core.trustEdits().remove(owner.player, "carol"));
+        assertFalse(t.core.trust().trusts(owner.id, carol));
     }
 
     @Test
     void trustedListHasAMaximum() throws Exception {
-        config("max-entries: 27", "max-entries: 1");
-        assertTrue(rules.config().trusted().maxEntries() == 1);
-        tw.sunlittown.turrets.menu.RuleButtons.addTrusted(t.core.menus(), t.core.service(), rules, owner.player, turret, alice.id, "Alice");
-        tw.sunlittown.turrets.menu.RuleButtons.addTrusted(t.core.menus(), t.core.service(), rules, owner.player, turret, bob.id, "Bob");
-        assertEquals(1, TrustedList.size(turret));
+        config("max-entries: 100", "max-entries: 1");
+        assertTrue(t.core.trustEdits().add(owner.player, "Alice"));
+        assertFalse(t.core.trustEdits().add(owner.player, "Bob"));
+        assertEquals(1, t.core.trust().of(owner.id).size());
+    }
+
+    @Test
+    void switchedOffNobodyIsTrustedAndTheListStays() throws Exception {
+        t.core.trust().add(owner.id, alice.id, "Alice");
+        config("trusted:\n  # false = nobody is trusted, and the lists can't be seen or changed (they stay saved)\n  enabled: true",
+                "trusted:\n  enabled: false");
+        assertFalse(t.core.trust().trusts(owner.id, alice.id));
+        assertTrue(targets().contains(alice.player));
+        assertFalse(t.core.trustEdits().add(owner.player, "Bob"));
+        assertEquals(1, t.core.trust().of(owner.id).size());
+    }
+
+    @Test
+    void onlyTheOwnerSeesTheTrustedButtonOfATurret() throws Exception {
+        t.core.trust().add(owner.id, alice.id, "Alice");
+        config("can-open-menu: false", "can-open-menu: true");
+        t.core.menus().open(alice.player, turret, "main");
+        assertNull(t.platform.openMenus.get(alice.player).at(16));
+        t.core.menus().open(owner.player, turret, "main");
+        assertNotNull(t.platform.openMenus.get(owner.player).at(16));
     }
 
     @Test
     void trustedPlayersCanBeAllowedToOpenTheMenu() throws Exception {
-        TrustedList.add(turret, alice.id, "Alice");
+        t.core.trust().add(turret.owner(), alice.id, "Alice");
         assertFalse(t.core.service().mayManage(alice.player, turret));
         config("can-open-menu: false", "can-open-menu: true");
         assertTrue(t.core.service().mayManage(alice.player, turret));
@@ -530,7 +539,7 @@ class RulesTest {
         assertSame(turret, rules.protectingFrom(alice.player, under, false));
         assertNull(rules.protectingFrom(alice.player, away, true));
         assertNull(rules.protectingFrom(owner.player, beside, true), "the owner may");
-        TrustedList.add(turret, alice.id, "Alice");
+        t.core.trust().add(turret.owner(), alice.id, "Alice");
         assertNull(rules.protectingFrom(alice.player, beside, false), "trusted players may");
         bob.with(RuleBook.PERM_BYPASS_AREA);
         assertNull(rules.protectingFrom(bob.player, beside, true));

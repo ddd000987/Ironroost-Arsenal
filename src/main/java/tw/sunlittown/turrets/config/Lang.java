@@ -18,6 +18,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -177,8 +178,33 @@ public final class Lang {
         if (text.isEmpty()) {
             return;
         }
-        Object[] ph = resolve(placeholders);
+        Object[] ph = plainNames(resolve(placeholders));
         to.sendMessage(parse(raw("prefix"), ph).append(parse(text, ph)));
+    }
+
+    /** A text for the chat or the action bar: names in it take the colour the text gives them, not their own. */
+    public Component message(String key, Object... placeholders) {
+        return parse(raw(key), plainNames(resolve(placeholders)));
+    }
+
+    /** Placeholders holding the name of a unit, weapon or item. Others (a price, a state) keep their colours. */
+    private static final Set<String> NAMES = Set.of("type", "gun", "item", "ammo", "main", "off", "old", "name");
+
+    private static Object[] plainNames(Object[] placeholders) {
+        Object[] out = placeholders;
+        for (int i = 1; i < placeholders.length; i += 2) {
+            if (placeholders[i] instanceof Component c && NAMES.contains(String.valueOf(placeholders[i - 1]))) {
+                if (out == placeholders) {
+                    out = placeholders.clone();
+                }
+                out[i] = uncoloured(c);
+            }
+        }
+        return out;
+    }
+
+    private static Component uncoloured(Component c) {
+        return c.color(null).children(c.children().stream().map(Lang::uncoloured).toList());
     }
 
     /** The name of a turret type: its own display-name if the type file sets one, else this language's. */

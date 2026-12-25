@@ -14,7 +14,6 @@ import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.ironroost.target.TargetPolicy;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.platform.TownBridge;
-import tw.sunlittown.turrets.rule.TrustedList;
 import tw.sunlittown.turrets.testkit.Mocks;
 import tw.sunlittown.turrets.testkit.TestCore;
 
@@ -69,7 +68,7 @@ class LockTest {
     @Test
     void aimingByHandRefusesWhoTheRulesProtect() {
         Mocks.TestPlayer trusted = stranger("Trusted", 3);
-        TrustedList.add(turret, trusted.id, "Trusted");
+        t.core.trust().add(turret.owner(), trusted.id, "Trusted");
         t.platform.townyInstalled = true;
         Mocks.TestPlayer townmate = stranger("Townmate", 4);
         Mocks.TestPlayer ally = stranger("Ally", 5);
@@ -121,7 +120,7 @@ class LockTest {
         World other = mock(World.class);
         when(other.getName()).thenReturn("other");
         List<Case> cases = List.of(
-                new Case("trusted", p -> TrustedList.add(turret, p.id, p.player.getName())),
+                new Case("trusted", p -> t.core.trust().add(turret.owner(), p.id, p.player.getName())),
                 new Case("valid", p -> when(p.player.isDead()).thenReturn(true)),
                 new Case("range", p -> p.location = new Location(other, 4, 64, 0)),
                 new Case("invisible", p -> when(p.player.isInvisible()).thenReturn(true)),
@@ -200,7 +199,7 @@ class LockTest {
         t.platform.entities.add(zombie);
         t.core.ticker().run();
         assertEquals(1, hitsOn(p.player), "the closest first");
-        TrustedList.add(turret, p.id, "Near");
+        t.core.trust().add(turret.owner(), p.id, "Near");
         nextShot();
         assertEquals(1, hitsOn(p.player));
         assertEquals(1, hitsOn(zombie), "the next shot goes to the other target, without waiting for a scan");

@@ -1,8 +1,8 @@
 package tw.sunlittown.ironroost.store;
 
 import tw.sunlittown.ironroost.core.UnitKind;
+import tw.sunlittown.ironroost.store.ProfileRecord.TrustEntry;
 import tw.sunlittown.ironroost.store.UnitRecord.AmmoBalance;
-import tw.sunlittown.ironroost.store.UnitRecord.TrustEntry;
 import tw.sunlittown.ironroost.store.UnitRecord.TurretLocation;
 
 import java.sql.Connection;
@@ -68,6 +68,32 @@ public final class UnitRepository {
     public List<UnitRecord> loadTurrets(String serverId) throws SQLException {
         return db.snapshot(c -> loadWhere(c, " u.unit_uuid IN (SELECT unit_uuid FROM " + db.table("turret_locations")
                 + " WHERE server_id = ?)", List.of(serverId)));
+    }
+
+    /** The trusted list of everyone who owns a turret on the server: owner → (id → name). Owners without one are left out. */
+    public Map<UUID, Map<UUID, String>> loadTrusted(String serverId) throws SQLException {
+        return db.read(c -> {
+            Map<UUID, List<TrustEntry>> found = new LinkedHashMap<>();
+            try (PreparedStatement ps = c.prepareStatement("SELECT owner_uuid, member_uuid, member_name, permissions FROM "
+                    + db.table("player_trust") + " WHERE owner_uuid IN (SELECT u.owner_uuid FROM " + db.table("units") + " u JOIN "
+                    + db.table("turret_locations") + " l ON l.unit_uuid = u.unit_uuid WHERE u.deleted = 0 AND l.server_id = ?)")) {
+                ps.setString(1, serverId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        found.computeIfAbsent(UUID.fromString(rs.getString(1)), k -> new ArrayList<>())
+                                .add(new TrustEntry(UUID.fromString(rs.getString(2)), rs.getString(3), rs.getString(4)));
+                    }
+                }
+            }
+            Map<UUID, Map<UUID, String>> out = new LinkedHashMap<>();
+            found.forEach((owner, list) -> {
+                list.sort(ProfileRecord.TRUSTED_ORDER);
+                Map<UUID, String> names = new LinkedHashMap<>();
+                list.forEach(t -> names.put(t.member(), t.name()));
+                out.put(owner, names);
+            });
+            return out;
+        });
     }
 
     /** A player's units of one kind (not removed). */
@@ -161,7 +187,6 @@ public final class UnitRepository {
         final long revision;
         TurretLocation location;
         final Map<String, String> settings = new LinkedHashMap<>();
-        final List<TrustEntry> trust = new ArrayList<>();
         final List<AmmoBalance> ammo = new ArrayList<>();
         final Map<String, String> extras = new LinkedHashMap<>();
 
@@ -179,7 +204,7 @@ public final class UnitRepository {
         }
 
         UnitRecord build() {
-            return new UnitRecord(id, kind, type, owner, ownerName, level, enabled, damage, wear, settings, trust, ammo,
+            return new UnitRecord(id, kind, type, owner, ownerName, level, enabled, damage, wear, settings, ammo,
                     extras, location, revision);
         }
     }
@@ -222,18 +247,6 @@ public final class UnitRepository {
                     Builder b = units.get(rs.getString(1));
                     if (b != null) {
                         b.settings.put(rs.getString(2), rs.getString(3));
-                    }
-                }
-            }
-        }
-        try (PreparedStatement ps = c.prepareStatement("SELECT unit_uuid, member_uuid, member_name, permissions FROM "
-                + db.table("trust") + sub + " ORDER BY unit_uuid, position")) {
-            bind(ps, params);
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    Builder b = units.get(rs.getString(1));
-                    if (b != null) {
-                        b.trust.add(new TrustEntry(UUID.fromString(rs.getString(2)), rs.getString(3), rs.getString(4)));
                     }
                 }
             }
@@ -383,7 +396,7 @@ public final class UnitRepository {
                 State s = state(c, r.unitId());
                 return !s.exists() || s.deleted() ? WriteResult.GONE : WriteResult.STALE;
             }
-            for (String t : List.of("target_settings", "trust", "ammo_balances", "unit_extras")) {
+            for (String t : List.of("target_settings", "ammo_balances", "unit_extras")) {
                 deleteRows(c, t, id);
             }
             if (r.kind() == UnitKind.DRONE) {
@@ -463,25 +476,6 @@ public final class UnitRepository {
                 ps.executeBatch();
             }
         }
-        if (!r.trust().isEmpty()) {
-            try (PreparedStatement ps = c.prepareStatement("INSERT INTO " + db.table("trust")
-                    + " (unit_uuid, member_uuid, member_name, position, permissions) VALUES (?, ?, ?, ?, ?)")) {
-                int pos = 0;
-                java.util.Set<UUID> seen = new java.util.HashSet<>();
-                for (TrustEntry t : r.trust()) {
-                    if (!seen.add(t.member())) {
-                        continue;
-                    }
-                    ps.setString(1, id);
-                    ps.setString(2, t.member().toString());
-                    ps.setString(3, cut(t.name(), 64));
-                    ps.setInt(4, pos++);
-                    ps.setString(5, cut(t.permissions(), 255));
-                    ps.addBatch();
-                }
-                ps.executeBatch();
-            }
-        }
         if (!r.ammo().isEmpty()) {
             try (PreparedStatement ps = c.prepareStatement("INSERT INTO " + db.table("ammo_balances")
                     + " (unit_uuid, source_id, position, rounds, withdrawable) VALUES (?, ?, ?, ?, ?)")) {
@@ -547,7 +541,7 @@ public final class UnitRepository {
             State s = state(c, id);
             return !s.exists() || s.deleted() ? WriteResult.GONE : WriteResult.STALE;
         }
-        for (String t : List.of("turret_locations", "drone_ownership", "target_settings", "trust", "ammo_balances", "unit_extras")) {
+        for (String t : List.of("turret_locations", "drone_ownership", "target_settings", "ammo_balances", "unit_extras")) {
             deleteRows(c, t, id.toString());
         }
         return WriteResult.DONE;
@@ -577,24 +571,24 @@ public final class UnitRepository {
                 }
             }
             afterFirstQuery();
-            List<TrustEntry> friends = new ArrayList<>();
+            List<TrustEntry> trusted = new ArrayList<>();
             try (PreparedStatement ps = c.prepareStatement("SELECT member_uuid, member_name, permissions FROM "
                     + db.table("player_trust") + " WHERE owner_uuid = ?")) {
                 ps.setString(1, owner.toString());
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
-                        friends.add(new TrustEntry(UUID.fromString(rs.getString(1)), rs.getString(2), rs.getString(3)));
+                        trusted.add(new TrustEntry(UUID.fromString(rs.getString(1)), rs.getString(2), rs.getString(3)));
                     }
                 }
             }
-            friends.sort(ProfileRecord.FRIEND_ORDER); // the same order on every database
-            return Optional.of(new ProfileRecord(owner, group, last, resume, friends, pack, revision));
+            trusted.sort(ProfileRecord.TRUSTED_ORDER); // the same order on every database
+            return Optional.of(new ProfileRecord(owner, group, last, resume, trusted, pack, revision));
         });
     }
 
     /**
-     * Stores a player's profile and friends list if the stored revision is {@code expected} (0: not stored yet), in
-     * one transaction: the friends list is replaced only together with the profile row it belongs to.
+     * Stores a player's profile and trusted list if the stored revision is {@code expected} (0: not stored yet), in
+     * one transaction: the trusted list is replaced only together with the profile row it belongs to.
      */
     public WriteResult saveProfile(ProfileRecord p, long expected) throws SQLException {
         if (p.revision() <= expected) {
@@ -633,11 +627,11 @@ public final class UnitRepository {
                 ps.setString(1, p.owner().toString());
                 ps.executeUpdate();
             }
-            if (!p.friends().isEmpty()) {
+            if (!p.trusted().isEmpty()) {
                 try (PreparedStatement ps = c.prepareStatement("INSERT INTO " + db.table("player_trust")
                         + " (owner_uuid, member_uuid, member_name, permissions) VALUES (?, ?, ?, ?)")) {
                     java.util.Set<UUID> seen = new java.util.HashSet<>();
-                    for (TrustEntry t : p.friends()) {
+                    for (TrustEntry t : p.trusted()) {
                         if (!seen.add(t.member())) {
                             continue;
                         }

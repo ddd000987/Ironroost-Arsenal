@@ -10,7 +10,6 @@ import tw.sunlittown.ironroost.target.Shooter;
 import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.ironroost.target.Targeting;
 import tw.sunlittown.turrets.model.Turret;
-import tw.sunlittown.turrets.rule.TrustedList;
 import tw.sunlittown.turrets.type.LevelStats;
 import tw.sunlittown.turrets.type.TurretType;
 
@@ -47,11 +46,6 @@ public record TurretShooter(Turret turret, TurretType type, LevelStats stats) im
     @Override
     public Priority priority() {
         return turret.settings().priority();
-    }
-
-    @Override
-    public boolean trusts(UUID player) {
-        return TrustedList.contains(turret, player);
     }
 
     /** True if the gun can tilt far enough to point from the muzzle at the middle of this entity. */

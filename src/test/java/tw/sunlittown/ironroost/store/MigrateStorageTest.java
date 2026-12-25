@@ -32,9 +32,8 @@ class MigrateStorageTest {
     List<UnitRecord> fillSource(Path folder) throws Exception {
         TestCore t = new TestCore(folder);
         Mocks.TestPlayer bob = Mocks.player(t.platform, "Bob");
-        Turret a = t.place(bob, TestCore.pos(1, 64, 1));
+        t.place(bob, TestCore.pos(1, 64, 1));
         Turret b = t.place(bob, TestCore.pos(30, 64, 1));
-        tw.sunlittown.turrets.rule.TrustedList.add(a, UUID.randomUUID(), "Ann");
         t.core.ammo().setByCommand(b, 40);
         Turret gone = t.place(bob, TestCore.pos(60, 64, 1));
         t.core.service().forget(gone);
@@ -63,7 +62,7 @@ class MigrateStorageTest {
                 UnitRecord now = moved.stream().filter(m -> m.unitId().equals(old.unitId())).findFirst().orElseThrow();
                 assertEquals("survival", now.location().serverId(), "the turret now belongs to the server named in the command");
                 assertTrue(old.withRevision(0).equals(new UnitRecord(now.unitId(), now.kind(), now.typeId(), now.owner(), now.ownerName(),
-                        now.level(), now.enabled(), now.damageTaken(), now.wear(), now.targetSettings(), now.trust(), now.ammo(), now.extras(),
+                        now.level(), now.enabled(), now.damageTaken(), now.wear(), now.targetSettings(), now.ammo(), now.extras(),
                         old.location(), 0)), "every value is the same");
                 assertEquals(old.revision(), now.revision());
             }

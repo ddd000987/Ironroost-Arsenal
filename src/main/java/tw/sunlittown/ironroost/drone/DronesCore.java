@@ -1072,7 +1072,7 @@ public final class DronesCore {
         DroneType type = type(a.drone().typeId());
         Player owner = platform.player(s.player());
         if (owner != null && settings.players().killMessage()) {
-            owner.sendActionBar(lang().get("drone.killed", "type", type == null ? Component.text(a.drone().typeId()) : typeName(type),
+            owner.sendActionBar(lang().message("drone.killed", "type", type == null ? Component.text(a.drone().typeId()) : typeName(type),
                     "target", target instanceof Player tp ? tp.getName() : target.getName() == null ? "?" : target.getName()));
         }
         if (type != null) {

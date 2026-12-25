@@ -3,7 +3,6 @@ package tw.sunlittown.ironroost.turret;
 import tw.sunlittown.ironroost.core.UnitKind;
 import tw.sunlittown.ironroost.store.UnitRecord;
 import tw.sunlittown.ironroost.store.UnitRecord.AmmoBalance;
-import tw.sunlittown.ironroost.store.UnitRecord.TrustEntry;
 import tw.sunlittown.ironroost.store.UnitRecord.TurretLocation;
 import tw.sunlittown.ironroost.ammo.AmmoAccount;
 import tw.sunlittown.turrets.health.TurretHealth;
@@ -13,7 +12,6 @@ import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.turrets.model.TargetSettings;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.rule.RuleBook;
-import tw.sunlittown.turrets.rule.TrustedList;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -21,11 +19,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.UUID;
 
 /**
  * Turns a turret into a stored record and back. The turret's well-known values get their own columns and tables
- * (level, health, wear, target switches, trusted players, ammo by kind); every other saved value of a feature
+ * (level, health, wear, target switches, ammo by kind); every other saved value of a feature
  * goes to the extras as text, unchanged. A value that can't be read the expected way (for example a health
  * value that isn't a number) also stays in the extras as it is, so nothing is lost.
  */
@@ -72,18 +69,13 @@ public final class TurretRecords {
         if (peace != null) {
             settings.put(PEACEKEEPING, peace);
         }
-        List<TrustEntry> trust = new ArrayList<>();
-        for (Map.Entry<UUID, String> e : TrustedList.of(t).entrySet()) {
-            trust.add(new TrustEntry(e.getKey(), e.getValue(), ""));
-        }
-        extras.remove(TrustedList.KEY);
         List<AmmoBalance> ammo = new ArrayList<>();
         for (AmmoAccount.Entry e : t.ammoAccount().entries()) {
             ammo.add(new AmmoBalance(e.source(), e.rounds(), e.withdrawable()));
         }
         BlockPos p = t.pos();
         return new UnitRecord(t.id(), UnitKind.TURRET, t.typeId(), t.owner(), t.ownerName(), t.level(), t.settings().enabled(),
-                damage, wear, settings, trust, ammo, extras, new TurretLocation(serverId, p.world(), p.x(), p.y(), p.z(), t.placedAt()),
+                damage, wear, settings, ammo, extras, new TurretLocation(serverId, p.world(), p.x(), p.y(), p.z(), t.placedAt()),
                 revision);
     }
 
@@ -112,16 +104,6 @@ public final class TurretRecords {
         String peace = r.targetSettings().get(PEACEKEEPING);
         if (peace != null) {
             data.put(RuleBook.PEACE_KEY, peace);
-        }
-        if (!r.trust().isEmpty()) {
-            StringBuilder b = new StringBuilder();
-            for (TrustEntry e : r.trust()) {
-                if (!b.isEmpty()) {
-                    b.append(';');
-                }
-                b.append(e.member()).append(':').append(e.name().replace(";", "").replace(":", ""));
-            }
-            data.put(TrustedList.KEY, b.toString());
         }
         return t;
     }

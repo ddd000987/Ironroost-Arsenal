@@ -121,7 +121,7 @@ class CombatRulesDroneTest {
         p.denied.add(DronesCore.PERM_TARGET_PLAYERS);
         assertEquals("controller.refused", w.drones().control().lock(p.player, q.player).key());
         p.denied.clear();
-        assertTrue(w.drones().orders().trust(p.player, "Quinn").ok());
+        assertTrue(w.core.turrets().trustEdits().add(p.player, "Quinn"));
         assertEquals("controller.refused", w.drones().control().lock(p.player, q.player).key());
     }
 }

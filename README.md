@@ -279,8 +279,9 @@ it lands, also for the target it was aimed at, and does nothing if its turret wa
 See [Peacekeeping](#peacekeeping).
 
 ### `trusted`: trusted list
-The most players on a list, whether they can open the menu or change the list, and whether their pets
-are spared too.
+Each player has one trusted list, which counts for all their turrets, drones and guns, also while they are offline. Set
+here: whether there are trusted lists at all, the most players on one (100), whether they can open the owner's turret
+menus (off by default; it then goes for all of the owner's turrets), and whether their pets are spared too.
 
 ### `owner-offline` (per type)
 Whether turrets hold fire while the owner is offline (off by default), optionally after a delay.
@@ -351,7 +352,7 @@ items from other plugins are left alone). You can add kinds.
 **Infinite ammo box** (`infinite-box` in `ammo.yml`, a glowing ender chest that can't be placed or crafted with):
 give it with `/ars give <player> ammo infinite-box` (or `/ars turret giveammo <player> infinite-box`). Placed in a
 turret's or drone's ammo bay (one per unit), that unit never runs out; carried in a player's main inventory or off
-hand, their guns reload without using ammo items ("put all in" buttons leave it behind). It isn't sold by default —
+hand, their guns reload without using ammo items ("Load all" buttons leave it behind). It isn't sold by default —
 add a `shop:` section under `infinite-box:` in `ammo.yml` to sell it on the ammo tab. It returns or drops by the
 same ammo rules (`return-on-pick-up`, `return-on-break`, `drop-on-destroy`), except a broken drone always keeps it.
 
@@ -514,8 +515,8 @@ Every page has a **back** button, which goes to the page you came from, and a **
   its block.
 - **Your drones**: bring one out, or open its page.
 - **The shop**.
-- **Settings**: switch all your turrets on or off, change what they all shoot, or have them all trust a player, at
-  once; your drone friends; and whether you have the guns' resource pack.
+- **Settings**: switch all your turrets on or off, or change what they all shoot, at
+  once; your trusted list; and whether you have the guns' resource pack.
 - **Admin**, for those who may use something on it: give guns, turrets, drones and ammo; every player's turrets
   (teleport, remove, level, ammo, health); players' drones (unlock, lock, level, group); pardon a player; the
   plugin's status, the resource pack and reload. Each button needs the permission of the command that does the same.
@@ -563,7 +564,7 @@ there until you stop (`drones.follow` in `config.yml`). It flies around blocks, 
 | `rivet` | A starter drone: slow, weak single shots; bought with iron and copper ingots | `iron-nugget` or `copper-nugget` (1) |
 | `machine_gun` | Fast instant shots at one target | `rifle-round` (1) |
 | `laser` | An instant laser beam every second or so | `energy-cell` (1) |
-| `healing` | Heals you, your drone friends, your town and your pets (the most hurt first); whom, and whether you go first, is chosen in its menu. Others in the circle around whoever its beam is on get half; never attacks | `energy-cell` (1, every 4 seconds of healing at first) |
+| `healing` | Heals you, players on your trusted list, your town and your pets (the most hurt first); whom, and whether you go first, is chosen in its menu. Others in the circle around whoever its beam is on get half; never attacks | `energy-cell` (1, every 4 seconds of healing at first) |
 | `mortar` | A shell in a high arc to where the target stood; may shell-shock players | `heavy-shell` (1) |
 | `faf_missile` | A missile that follows its target and explodes on it | `rocket` (1) |
 | `shield_generator` | When you or a friend within 10 blocks of you is hit, it flies there and gives everyone it protects within 4 blocks 2 absorption hearts and Resistance I for 5 seconds, then rests 15 seconds (level 3: 12 blocks, 6 blocks, 4 hearts, 8 seconds, 11 seconds); whom it protects, and who goes first, is chosen in its menu | `energy-cell` (5) |
@@ -636,7 +637,7 @@ blocks:
 - Sneak and right-click to open the drone's page. A right click does so too if you can't fly this one by hand.
 - Left-click a mob or player to lock on: the drone flies to half its range from them and attacks nobody else. A healing
   drone heals that one, whatever creature it is, and a shield drone stays beside them, gives them a shield, and another whenever they
-  are hit again. The switches for target groups and for whom the drone protects don't matter then; friends, protected
+  are hit again. The switches for target groups and for whom the drone protects don't matter then; the trusted list, protected
   land and PvP rules still do.
 - Left-click a block: the drone lets go of its target, flies there and stays, as high over the ground as it flies beside you.
 - Left-click the air: the drone comes back to you.
@@ -650,7 +651,7 @@ The target has a ring only you can see. The drone comes back by itself when the 
 is more than 64 blocks from you. It flies around and over small obstacles but doesn't find its way through buildings; if
 it can't get there it stays as near as it can. The settings are under `drones.controller` in `config.yml`.
 
-**Flying it by hand.** With a controller in your main hand, press **Fly by hand** on the page of the drone you have out, or
+**Flying it by hand.** With a controller in your main hand, press **Pilot** on the page of the drone you have out, or
 right-click. You look out from the drone and steer it yourself; a figure with your skin and gear stands where you were.
 - Move with your movement keys, jump to rise, sneak to sink. Let go, then hold right-click to fire where you look: no target is needed, and
   every shot uses ammo. Left-click locks the missile drone
@@ -662,7 +663,7 @@ right-click. You look out from the drone and steer it yourself; a figure with yo
   figure of yourself to heal yourself.
 - The shield drone gives a shield to every player and animal within reach of it (4 blocks when new), but not to monsters or those
   you are fighting. Fly in among them first. With nobody there, nothing happens and nothing is used.
-- Its speed, damage, fire rate, range and ammo are the same as ever. Friends, protected land and PvP rules still count, the target
+- Its speed, damage, fire rate, range and ammo are the same as ever. The trusted list, protected land and PvP rules still count, the target
   switches don't. By hand it also hurts other players' turrets and drones.
 - You are back in your body at once when it is hurt, when the drone breaks, loses its power or gets more than 64 blocks away, or
   when you are teleported. What hits you at the drone hits the drone.
@@ -689,7 +690,7 @@ in `config.yml`.
 **Broken drones.** At zero health a drone breaks down: it bursts with an explosion you can see and hear (looks only: nothing
 is damaged) and falls to the ground, where it lies and smokes. You are told where, and your list of drones shows it, too. It
 keeps its upgrades and its ammo, and its place in your bay is free. Right-click it to pick it up as an item
-(`drones.ground.who-can-pick-up`: its owner, also their drone friends (the default), or everyone); it stays there until
+(`drones.ground.who-can-pick-up`: its owner, also players on their trusted list (the default), or everyone); it stays there until
 somebody does, also after a restart, unless `wreck-hours` says otherwise. With it in your inventory, open **Repair broken
 drones** in the drone shop. That costs half of what the drone cost so far, its price and its upgrades
 (`drones.broken-repair-share`), and gives you a whole drone as an item. Whoever pays owns it.
@@ -709,8 +710,8 @@ drones** in the drone shop. That costs half of what the drone cost so far, its p
   comes back when the owner joins again, also on another server that shares the database.
 - Damage a drone deals counts as the owner's attack: protection plugins treat it like the owner hitting the target,
   kills are credited to the owner, and mobs it hits turn on the owner.
-- `/ars drone trust <player>` puts someone on your drone friends list: your drones never shoot them or their pets,
-  the healing drone heals them and the shield drone protects them.
+- `/ars trust <player>` puts someone on your trusted list: your drones never shoot them or their pets,
+  the healing drone heals them and the shield drone protects them. The same list counts for your turrets and guns.
 - Mortar shells and missiles deal the plugin's own damage where they explode, to everyone the drone may hurt
   there (checked again at the blast). The server's own explosion is only used when `break-blocks` or `set-fire` is
   turned on in the weapon file, and then it hurts nobody.
@@ -923,7 +924,7 @@ slows the player down a little to zoom (at most about 1.8x, so the sniper rifle'
   isn't fired; slow bullets wait their turn instead, and only once as many wait as fly is a shot not fired. A shot that
   isn't fired uses nothing.
 - **Friendly fire** is off: guns don't hurt the shooter's town, nation or allies (Towny) or land members (Lands),
-  players on the shooter's drone friends list, or the pets of the shooter and those friends (`guns.friendly-fire`).
+  players on the shooter's trusted list, or the pets of the shooter and those friends (`guns.friendly-fire`).
   Which town and land relations count is set by `towny.protect-*` and `lands.protect-*`, the same switches turrets
   and drones use. Scoreboard teams aren't checked by Ironroost-Arsenal. Guns never hurt players where PvP is off, through the
   same protection hooks as turrets; a grenade or rocket fired from a no-PvP area hurts no player wherever it lands.
@@ -964,7 +965,7 @@ How sharing works:
 
 - A turret belongs to the server it was placed on. Only that server loads and changes it; the others can see it
   in the database.
-- A player's own data (drones, their ammo and the drone friends list) can only be changed by the server the player is on. When a
+- A player's own data (drones, their ammo and the trusted list) can only be changed by the server the player is on. When a
   player moves, the new server waits until the old one has saved (usually a moment). If that takes longer than
   `storage.lease.wait-seconds`, the player is told their data is still being synced.
 - If a server crashes, its players can carry on on another server after `storage.lease.seconds` (30 by default).
@@ -1035,6 +1036,7 @@ the third table still work as before; menus do the same things.
 | `/ars drone item <player> <type> [level]` | Give a drone as an item | `ironroost.arsenal.drone.command.item` (OP) |
 | `/ars gun pack [status\|rebuild]` | See the gun resource pack and who loaded it, or build it again | `ironroost.arsenal.gun.command.pack` (OP) |
 | `/ars reload` | Reload all settings (gun files too) | `ironroost.arsenal.turret.command.reload` (OP) |
+| `/ars trust <player>` / `untrust <player>` / `trusted` | Your trusted list, for all your turrets, drones and guns (they needn't be online but must have joined before) | `ironroost.arsenal.command.trust` (everyone) |
 | `/ars status` | Version, storage, database connection, other servers sharing it, and which optional plugins were found | `ironroost.arsenal.command.status` (OP) |
 | `/ars migrate-storage sqlite mysql <server-id>` | Copy all data from SQLite to MySQL/MariaDB (console only, nobody online) | console |
 
@@ -1044,9 +1046,6 @@ the third table still work as before; menus do the same things.
 | --- | --- | --- |
 | `/ars turret help` | List the commands you can use | `ironroost.arsenal.turret.command.help` (everyone) |
 | `/ars ammo` | List the ammo kinds and what each item is worth | everyone |
-| `/ars turret trust <player> [id\|all]` | Add someone to the trusted list (`all` = all your turrets; they needn't be online but must have joined before) | `ironroost.arsenal.turret.command.trust` (everyone) |
-| `/ars turret untrust <player> [id\|all]` | Remove someone from the trusted list | `ironroost.arsenal.turret.command.untrust` (everyone) |
-| `/ars turret trusted [id]` | Show the trusted list | `ironroost.arsenal.turret.command.trusted` (everyone) |
 | `/ars turret give <player> <type> [amount] [level]` | Give turret items (any level) | `ironroost.arsenal.turret.command.give` (OP) |
 | `/ars turret giveammo <player> <ammo> [amount]` | Give ammo (codes are the kinds in `ammo.yml`) | `ironroost.arsenal.turret.command.giveammo` (OP) |
 | `/ars drone activate <type>` | Summon your drone | `ironroost.arsenal.drone.use` (everyone) |
@@ -1054,7 +1053,6 @@ the third table still work as before; menus do the same things.
 | `/ars drone park` | Leave the drone where it is, or have it follow you again | `ironroost.arsenal.drone.use` (everyone) |
 | `/ars drone load [type]` / `unload [type]` | Put the ammo you carry in, or take out the infinite ammo box (and the ammo, with `ammo.take-out`) | `ironroost.arsenal.drone.use` (everyone) |
 | `/ars drone info` | Your drones: upgrades, health, ammo, whether one is out | `ironroost.arsenal.drone.use` (everyone) |
-| `/ars drone trust <player>` / `untrust <player>` / `trusted` | Your drone friends list (up to 100 players) | `ironroost.arsenal.drone.use` (everyone) |
 | `/ars drone target <players\|monsters\|animals\|others> <on\|off> [type]` | Choose what your drone shoots | `ironroost.arsenal.drone.use`; players also need `ironroost.arsenal.drone.target.players` (everyone) |
 | `/ars drone menu` | Your drones' menu page | `ironroost.arsenal.drone.use` (everyone) |
 | `/ars drone buy <type>` | Buy a drone type | `ironroost.arsenal.drone.use` and `ironroost.arsenal.drone.shop.<type>` or `ironroost.arsenal.drone.shop.all` (everyone) |
@@ -1103,7 +1101,7 @@ its plugin.yml even if that plugin starts after Ironroost-Arsenal) stays that pl
 | `ironroost.arsenal.turret.bypass.spacing` | Ignore turret spacing | OP |
 | `ironroost.arsenal.turret.bypass.towny` | Ignore Towny placement rules | OP |
 | `ironroost.arsenal.turret.bypass.area` | Build next to other players' turrets | OP |
-| `ironroost.arsenal.drone.use` | Summon, park and put away your drones, load ammo, keep a drone friends list | everyone |
+| `ironroost.arsenal.drone.use` | Summon, park and put away your drones, load ammo | everyone |
 | `ironroost.arsenal.drone.pilot` | Fly your drone by hand | everyone |
 | `ironroost.arsenal.drone.type.all` | Use every drone type you unlocked | everyone |
 | `ironroost.arsenal.drone.type.<type>` | Use one drone type (set it to false to forbid one type) | follows `type.all` |

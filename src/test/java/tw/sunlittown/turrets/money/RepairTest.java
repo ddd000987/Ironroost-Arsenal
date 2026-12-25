@@ -8,7 +8,6 @@ import tw.sunlittown.turrets.menu.MenuClick;
 import tw.sunlittown.turrets.menu.MenuView;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Turret;
-import tw.sunlittown.turrets.rule.TrustedList;
 import tw.sunlittown.turrets.testkit.Mocks;
 import tw.sunlittown.turrets.testkit.TestCore;
 
@@ -89,7 +88,7 @@ class RepairTest {
     void fullHealthNeedsNoRepair() {
         enable();
         MenuView v = openMain(bob);
-        assertTrue(t.platform.iconOf(v.at(REPAIR).icon()).lore().stream().anyMatch(l -> l.contains("nothing to repair")));
+        assertTrue(t.platform.iconOf(v.at(REPAIR).icon()).lore().stream().anyMatch(l -> l.contains("no repair needed")));
         assertEquals(RepairService.Denial.FULL, repair().check(bob.player, turret, 100));
         assertFalse(repair().repair(bob.player, turret, 100));
         assertTrue(t.platform.wallet.log.isEmpty());
@@ -142,7 +141,7 @@ class RepairTest {
         hurt(10);
         assertEquals(RepairService.Denial.PAYMENT_UNAVAILABLE, repair().check(bob.player, turret, 100));
         MenuView v = openMain(bob);
-        assertTrue(t.platform.iconOf(v.at(REPAIR).icon()).lore().stream().anyMatch(l -> l.contains("economy plugin")));
+        assertTrue(t.platform.iconOf(v.at(REPAIR).icon()).lore().stream().anyMatch(l -> l.contains("Payments are unavailable")));
         v.at(REPAIR).click(new MenuClick(bob.player, v, REPAIR, false, false));
         assertEquals(30, health(), 1e-9);
     }
@@ -186,7 +185,7 @@ class RepairTest {
         enable();
         t.edit("config.yml", "can-open-menu: false", "can-open-menu: true");
         Mocks.TestPlayer eve = Mocks.player(t.platform, "Eve");
-        TrustedList.add(turret, eve.id, "Eve");
+        t.core.trust().add(turret.owner(), eve.id, "Eve");
         t.platform.wallet.set(eve.player, 500);
         hurt(10);
         assertTrue(repair().repair(eve.player, turret, 100), "MANAGERS by default");

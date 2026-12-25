@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Turret;
-import tw.sunlittown.turrets.rule.TrustedList;
 import tw.sunlittown.turrets.testkit.FakePlatform;
 import tw.sunlittown.turrets.testkit.Mocks;
 import tw.sunlittown.turrets.testkit.TestCore;
@@ -150,7 +149,7 @@ class DisplayTest {
         t.edit("config.yml", "who-can-see: EVERYONE", "who-can-see: MANAGERS");
         Mocks.TestPlayer eve = Mocks.player(t.platform, "Eve");
         Mocks.TestPlayer sam = Mocks.player(t.platform, "Sam");
-        TrustedList.add(turret, eve.id, "Eve");
+        t.core.trust().add(turret.owner(), eve.id, "Eve");
         tick();
         assertTrue(text().shownTo.contains(eve.id));
         assertFalse(text().shownTo.contains(sam.id));

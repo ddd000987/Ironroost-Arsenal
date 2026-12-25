@@ -17,7 +17,6 @@ import tw.sunlittown.ironroost.core.UnitSnapshot;
 import tw.sunlittown.turrets.menu.Menus;
 import tw.sunlittown.ironroost.target.Priority;
 import tw.sunlittown.turrets.model.Turret;
-import tw.sunlittown.turrets.rule.TrustedList;
 import tw.sunlittown.turrets.testkit.FakePlatform;
 import tw.sunlittown.turrets.testkit.Mocks;
 import tw.sunlittown.turrets.testkit.TestCore;
@@ -102,8 +101,6 @@ class TurretAdapterTest {
 
     @Test
     void valuesOtherFeaturesKeepAreNotTraitsAndCanNotBeWrittenAsTraits() {
-        Mocks.TestPlayer bob = Mocks.player(t.platform, "Bob");
-        TrustedList.add(turret, bob.id, "Bob");
         t.core.ammo().setInfinite(turret, true);
         t.core.rules().setPeacekeeping(turret, true);
         turret.data().put("level", "99");
@@ -118,7 +115,6 @@ class TurretAdapterTest {
             r = adapter.applyChange(turret.id(), s.revision(), UnitChange.builder().removeTrait(owned).build());
             assertEquals(ChangeResult.Status.REJECTED, r.status(), owned);
         }
-        assertTrue(TrustedList.contains(turret, bob.id), "the trusted list is untouched");
     }
 
     @Test

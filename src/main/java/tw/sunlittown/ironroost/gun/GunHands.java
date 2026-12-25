@@ -70,7 +70,7 @@ public final class GunHands {
         boolean was = mainHand.offHandIfAny() != null && mainHand.offHandIfAny().holding();
         GunsCore.Held off = take(p, Hand.OFF, GunPort.OFF_HAND_SLOT);
         if (off != null && !was) {
-            p.sendActionBar(core.lang().get("gun.dual.started", "main", core.name(main.type()), "off", core.name(off.type())));
+            p.sendActionBar(core.lang().message("gun.dual.started", "main", core.name(main.type()), "off", core.name(off.type())));
         }
         return off;
     }

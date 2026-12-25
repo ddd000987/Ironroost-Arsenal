@@ -223,7 +223,7 @@ class UnitDescriptionsTest {
         // Healing turret: heal, no damage, no ammo
         TurretType healing = core.turrets().types().get("healing");
         List<String> hTurret = plain(core.turrets().turretDescription(healing, 1));
-        assertTrue(hTurret.stream().anyMatch(s -> s.equals("Heals: 1 a second")), hTurret.toString());
+        assertTrue(hTurret.stream().anyMatch(s -> s.equals("Healing: 1 per second")), hTurret.toString());
         assertFalse(hTurret.stream().anyMatch(s -> s.startsWith("Damage:")), hTurret.toString());
         assertFalse(hTurret.stream().anyMatch(s -> s.startsWith("Ammo:")), hTurret.toString());
 

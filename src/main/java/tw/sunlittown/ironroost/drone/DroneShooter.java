@@ -49,9 +49,4 @@ public record DroneShooter(Drone drone, DroneType type, PlayerDrones pilot, doub
     public Priority priority() {
         return drone.priority();
     }
-
-    @Override
-    public boolean trusts(UUID player) {
-        return pilot.isFriend(player);
-    }
 }

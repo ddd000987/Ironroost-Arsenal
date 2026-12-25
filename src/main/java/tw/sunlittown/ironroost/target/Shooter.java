@@ -35,9 +35,6 @@ public interface Shooter {
 
     Priority priority();
 
-    /** True if this player is on the unit's own trusted list (not the owner's town or friends). */
-    boolean trusts(UUID player);
-
     /** How far the unit's weapon reaches, in blocks. */
     double range();
 }

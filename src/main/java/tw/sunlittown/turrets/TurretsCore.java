@@ -59,6 +59,9 @@ import tw.sunlittown.turrets.platform.Platform;
 import tw.sunlittown.turrets.rule.PlacementRule;
 import tw.sunlittown.turrets.rule.RuleBook;
 import tw.sunlittown.turrets.menu.RuleButtons;
+import tw.sunlittown.turrets.menu.TrustButtons;
+import tw.sunlittown.turrets.rule.TrustBook;
+import tw.sunlittown.turrets.rule.TrustEdits;
 import tw.sunlittown.turrets.store.TurretRegistry;
 import tw.sunlittown.turrets.type.TurretType;
 import tw.sunlittown.turrets.type.TypeRegistry;
@@ -87,6 +90,9 @@ public final class TurretsCore {
             "mortar.yml", "faf_missile.yml", "shield_generator.yml", "rivet.yml");
     public static final List<String> BUNDLED_LANGS = List.of("en_us", "zh_tw");
 
+    /** How often the lists of owners who are away are read again in a shared database. */
+    private static final int TRUST_REFRESH_TICKS = 30 * 20;
+
     private final Platform platform;
     private final RandomGenerator random;
     private final TurretRegistry turrets = new TurretRegistry();
@@ -109,6 +115,7 @@ public final class TurretsCore {
     private final TurretService service;
     private final Menus menus;
     private final RuleBook rules;
+    private final TrustEdits trustEdits;
     private final AmmoService ammo;
     private Map<String, AmmoRules> droneAmmo = Map.of();
     private final UpgradeService upgrades;
@@ -226,7 +233,7 @@ public final class TurretsCore {
                 || !(c.shooter() instanceof tw.sunlittown.turrets.combat.TurretShooter s) || s.reaches(c.origin(), c.candidate())));
         tw.sunlittown.ironroost.hooks.ProtectionFilters.register(filters, () -> protection);
         this.selector = new TargetSelector(view, new tw.sunlittown.ironroost.target.TargetPolicy(filters));
-        Friends friends = new Friends((owner, other) -> protection.relation(owner, other), platform.actions()::isTamedBy);
+        Friends friends = new Friends((owner, other) -> trust().trusts(owner, other), (owner, other) -> protection.relation(owner, other), platform.actions()::isTamedBy);
         this.friends = friends;
         weapons.registerBehavior(new BurstAttack());
         this.siege = new SiegeAttack(platform.worlds(), platform.visuals(), selector, friends, clock::now);
@@ -246,7 +253,9 @@ public final class TurretsCore {
         DefaultButtons.registerAll(menus, service, healing, () -> protection.hasTowns());
         this.rules = new RuleBook(platform, turrets, types, service);
         rules.register(filters, hooks);
-        RuleButtons.registerAll(menus, service, rules, platform);
+        RuleButtons.registerAll(menus, service, rules);
+        this.trustEdits = new TrustEdits(rules.trust(), platform, this::lang, () -> rules.config().trusted());
+        TrustButtons.registerAll(menus, trustEdits, platform, Menus.HOME);
         this.ammo = new AmmoService(platform, types, service, this::lang);
         ammo.register(hooks);
         antiAir.ammo((t, type) -> ammo.usesAmmo(t, type)
@@ -325,6 +334,10 @@ public final class TurretsCore {
     public TurretService service() { return service; }
     public Menus menus() { return menus; }
     public RuleBook rules() { return rules; }
+    /** Whom each player trusts: their one list, for turrets, drones and guns. */
+    public TrustBook trust() { return rules.trust(); }
+    /** Players changing their own trusted list. */
+    public TrustEdits trustEdits() { return trustEdits; }
     public AmmoService ammo() { return ammo; }
 
     /** Each drone type's ammo rules (read from drones/ against ammo.yml). */
@@ -425,8 +438,13 @@ public final class TurretsCore {
         try {
             reconcileAmmoRates();
             loaded = store.load(loadProblems);
+            // before the first shot: turrets go by their owner's list while the owner is away too
+            storage.units().loadTrusted(storage.serverId()).forEach(trust()::loaded);
         } catch (StorageException e) {
             throw new IllegalStateException(e.getMessage(), e);
+        } catch (java.sql.SQLException e) {
+            throw new IllegalStateException("Reading the trusted lists from " + storage.database().description() + " failed: "
+                    + e.getMessage(), e);
         }
         for (Turret t : loaded) {
             turrets.add(t);
@@ -446,10 +464,55 @@ public final class TurretsCore {
         reportProblems();
         startTasks();
         ticker.staggerFirstScans();
-        stopStorage = platform.repeat(storage::tick, 5);
+        Runnable stopTick = platform.repeat(storage::tick, 5);
+        Runnable stopTrust = storage.shared() ? platform.repeat(this::refreshTrust, TRUST_REFRESH_TICKS) : () -> { };
+        stopStorage = () -> {
+            stopTick.run();
+            stopTrust.run();
+        };
         platform.logger().info("Ironroost-Arsenal started: " + types.ids().size() + " turret types, " + turrets.size()
                 + " turrets placed; data in " + storage.database().description()
                 + (storage.shared() ? " shared as server '" + storage.serverId() + "'" : "") + ".");
+    }
+
+    /**
+     * In a shared database, players who aren't on this server may change their trusted list on another one: reads the lists
+     * of the turret owners who are away again.
+     */
+    void refreshTrust() {
+        StorageService from = storage;
+        if (from == null) {
+            return;
+        }
+        java.util.Set<java.util.UUID> away = new java.util.HashSet<>();
+        for (Turret t : turrets.all()) {
+            if (!trust().keeper().holds(t.owner())) {
+                away.add(t.owner());
+            }
+        }
+        if (away.isEmpty()) {
+            return;
+        }
+        platform.async(() -> {
+            Map<java.util.UUID, Map<java.util.UUID, String>> read;
+            try {
+                read = from.units().loadTrusted(from.serverId());
+            } catch (java.sql.SQLException | RuntimeException e) {
+                platform.logger().warning("Reading the trusted lists of players who are away failed (" + e.getMessage()
+                        + "); the lists read before stay in use.");
+                return;
+            }
+            platform.sync(() -> {
+                if (storage != from) {
+                    return;
+                }
+                for (java.util.UUID owner : away) {
+                    if (!trust().keeper().holds(owner)) { // they may have come here meanwhile
+                        trust().loaded(owner, read.getOrDefault(owner, Map.of()));
+                    }
+                }
+            });
+        });
     }
 
     /** A turret was read again after the database refused a save: take the database's version. */
@@ -571,6 +634,7 @@ public final class TurretsCore {
         }, 1);
         stopAutosave = platform.repeat(() -> {
             rules.tidy();
+            trust().retain(id -> trust().keeper().holds(id) || !turrets.ownedBy(id).isEmpty());
             if (turrets.isDirty()) {
                 requestSave();
             }

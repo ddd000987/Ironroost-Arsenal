@@ -21,7 +21,6 @@ import tw.sunlittown.turrets.command.TurretCommand;
 import tw.sunlittown.turrets.listener.CombatListener;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Turret;
-import tw.sunlittown.turrets.rule.TrustedList;
 import tw.sunlittown.turrets.testkit.Mocks;
 import tw.sunlittown.turrets.testkit.TestCore;
 
@@ -95,7 +94,7 @@ class HealthTest {
         punch(owner);
         Mocks.TestPlayer friend = Mocks.player(t.platform, "Friend");
         t.platform.actions.melee.put(friend.id, 5.0);
-        TrustedList.add(turret, friend.id, "Friend");
+        t.core.trust().add(turret.owner(), friend.id, "Friend");
         punch(friend);
         raider.gameMode = GameMode.CREATIVE;
         punch(raider);

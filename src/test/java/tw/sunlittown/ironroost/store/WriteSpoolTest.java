@@ -119,7 +119,7 @@ abstract class WriteSpoolTest {
         UUID owner = UUID.randomUUID();
         UnitRecord drone = Fixtures.drone(owner, 1);
         ProfileRecord profile = new ProfileRecord(owner, "default", "machine_gun", true,
-                List.of(new UnitRecord.TrustEntry(UUID.randomUUID(), "Friend", "")), PackChoice.ON, 1);
+                List.of(new ProfileRecord.TrustEntry(UUID.randomUUID(), "Friend", "")), PackChoice.ON, 1);
         s.close();
         WriteSpool.write(dir, server(), here(), 1, List.of(new PendingWrite.SaveUnit(drone, 0), new PendingWrite.SaveProfile(profile, 0)));
         StorageService again = open();
@@ -162,7 +162,7 @@ abstract class WriteSpoolTest {
         s.units().save(byAdmin, 1, server());
         s.close();
         UnitRecord late = new UnitRecord(r.unitId(), r.kind(), r.typeId(), r.owner(), r.ownerName(), 9, r.enabled(), 0, 0,
-                Map.of(), List.of(), List.of(new AmmoBalance("arrow", 99, true)), Map.of(), r.location(), 2);
+                Map.of(), List.of(new AmmoBalance("arrow", 99, true)), Map.of(), r.location(), 2);
         WriteSpool.write(dir, server(), here(), 1, List.of(new PendingWrite.SaveUnit(late, 1)));
         StorageService again = open();
         assertEquals(new WriteSpool.Replayed(0, 0, 1), again.replayed());
@@ -219,7 +219,7 @@ abstract class WriteSpoolTest {
         UnitRecord turret = Fixtures.turret(server(), 1, 4);
         UnitRecord drone = Fixtures.drone(UUID.randomUUID(), 2);
         UnitRecord longText = new UnitRecord(UUID.randomUUID(), turret.kind(), "burst", UUID.randomUUID(), "x", 1, true, 0, 0,
-                Map.of(), List.of(), List.of(), Map.of("big", "長".repeat(40_000)), turret.location(), 1);
+                Map.of(), List.of(), Map.of("big", "長".repeat(40_000)), turret.location(), 1);
         WriteSpool.write(dir, server(), here(), 1, List.of(new PendingWrite.SaveUnit(turret, 3), new PendingWrite.SaveUnit(drone, 1)));
         WriteSpool.write(dir, server(), here(), 2, List.of(new PendingWrite.DeleteUnit(turret.unitId(), 4, 5),
                 new PendingWrite.SaveUnit(longText, 0)));
