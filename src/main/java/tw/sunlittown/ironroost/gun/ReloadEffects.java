@@ -3,7 +3,7 @@ package tw.sunlittown.ironroost.gun;
 import java.util.List;
 
 /**
- * The sounds of a gun's {@code effects:} section that G03 plays: a reload starting and finishing
+ * The sounds of a gun's {@code effects:} section for reloading: a reload starting and finishing
  * ({@code effects.reload-start}, {@code effects.reload-finish}), the action opening and closing
  * ({@code effects.action-open}, {@code effects.action-close}) and switching ammo ({@code effects.ammo-switch}). Written
  * like the shot sounds ({@link ShotEffects}): {@code "<sound> [volume] [pitch]"}. A section left out gets a quiet

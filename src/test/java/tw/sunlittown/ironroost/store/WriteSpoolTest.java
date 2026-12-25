@@ -188,7 +188,7 @@ abstract class WriteSpoolTest {
     }
 
     /**
-     * A file that can't be read stops the start (review of M05): loading the turrets without its changes would bring
+     * A file that can't be read stops the start: loading the turrets without its changes would bring
      * back rounds already handed out as items. Moving the file away lets the server start without them.
      */
     @Test
@@ -244,7 +244,7 @@ abstract class WriteSpoolTest {
     /**
      * A file kept for another database (the storage settings or the table prefix changed after a stop that couldn't
      * reach the database) is set aside, not written here: a new turret kept there (expected revision 0) would
-     * otherwise appear in this database. Review of M05, done in M10.
+     * otherwise appear in this database.
      */
     @Test
     void aFileKeptForAnotherDatabaseIsSetAsideNotWrittenHere() throws Exception {

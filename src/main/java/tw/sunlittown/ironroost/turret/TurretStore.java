@@ -93,41 +93,6 @@ public final class TurretStore {
         return out;
     }
 
-    /** How an import went: turrets added, and turrets the database refused (they are listed in the problems). */
-    public record Imported(int added, int refused) {
-    }
-
-    /**
-     * Adds turrets read from somewhere else (the old data/turrets.yml) that the database doesn't have yet, writing
-     * them at once. Running it again adds nothing twice. A turret the database refuses (for example because another
-     * stored turret already stands on its block) is reported in {@code problems} and skipped; the others go on.
-     * Fails only when the database can't be reached.
-     */
-    public Imported importTurrets(Collection<Turret> turrets, List<String> problems) throws StorageException {
-        int added = 0;
-        int refused = 0;
-        for (Turret t : turrets) {
-            try {
-                if (storage.units().state(t.id()).exists()) {
-                    continue;
-                }
-                UnitRecord r = TurretRecords.toRecord(t, serverId, 1);
-                if (storage.units().save(r, 0, serverId) == WriteResult.DONE) {
-                    added++;
-                }
-            } catch (SQLException | RuntimeException e) {
-                if (!WriteQueue.rejectedForContent(e)) {
-                    throw new StorageException("Writing the old turrets to " + storage.database().description() + " failed: "
-                            + e.getMessage(), e);
-                }
-                refused++;
-                problems.add("Turret " + t.shortId() + " at " + t.pos() + " from data/turrets.yml could not be stored ("
-                        + e.getMessage() + ")");
-            }
-        }
-        return new Imported(added, refused);
-    }
-
     /** Queues every turret that changed since the last save, and every removal. Main thread. Returns the number queued. */
     public int capture(Collection<Turret> turrets) {
         int queued = 0;

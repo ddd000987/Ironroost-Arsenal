@@ -9,7 +9,7 @@ import java.util.NavigableMap;
 import java.util.TreeMap;
 
 /**
- * A gun's {@code damage:} section (G02; WeaponMechanics' {@code Damage}, MIT, see NOTICE).
+ * A gun's {@code damage:} section (WeaponMechanics' {@code Damage}, MIT, see NOTICE).
  *
  * @param base      damage of one bullet before anything else
  * @param zones     per hit zone, a multiplier that replaces config.yml's {@code guns.damage.zones} for this gun

@@ -13,11 +13,11 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * G08a: the open items carried into G08 (plan section 14). An injection asks other plugins before it heals, a main-hand
+ * An injection asks other plugins before it heals, a main-hand
  * gun with nothing on the drop key isn't thrown away while the off hand's gun reloads with it, and a misspelt effect is
  * warned about when the files are read.
  */
-class G08aTest {
+class InjectionAndDropKeyTest {
 
     @TempDir
     Path dir;

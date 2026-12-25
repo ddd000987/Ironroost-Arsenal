@@ -36,7 +36,7 @@ public final class IronroostCommand implements TabExecutor {
     public static final String STATUS_PERMISSION = "ironroost.arsenal.command.status";
     /** The optional plugins /ars status reports. */
     public static final List<String> OPTIONAL_PLUGINS = List.of("Vault", "WorldGuard", "Towny", "Lands", "GriefPrevention", "PlaceholderAPI");
-    /** Plugins that fight Ironroost-Arsenal's guns for the same keys (plan 7.4): /ars status warns when one is installed. */
+    /** Plugins that fight Ironroost-Arsenal's guns for the same keys: /ars status warns when one is installed. */
     public static final List<String> CLASHING_GUN_PLUGINS = List.of("WeaponMechanics");
 
     private final IronroostCore core;

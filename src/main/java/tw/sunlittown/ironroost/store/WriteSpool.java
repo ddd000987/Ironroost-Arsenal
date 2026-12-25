@@ -23,7 +23,7 @@ import java.util.zip.CRC32;
 
 /**
  * Keeps writes that couldn't reach the database at shutdown in a file ({@code data/pending-writes.dat}), and writes
- * them at the next start before anything is loaded. From M05 on, turrets hold items players really put in; without
+ * them at the next start before anything is loaded. Turrets hold items players really put in; without
  * this, a database that is down while the server stops would lose those changes.
  *
  * <p>Writing them again is safe to repeat: every write still carries the revision the database had when it was made.

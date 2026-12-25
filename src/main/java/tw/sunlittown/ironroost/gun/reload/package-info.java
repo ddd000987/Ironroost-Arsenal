@@ -1,5 +1,5 @@
 /**
- * Reloading (plan section 4, phase G03), rewritten from WeaponMechanics 4.3.1 ({@code weapon/reload},
+ * Reloading, rewritten from WeaponMechanics 4.3.1 ({@code weapon/reload},
  * {@code weapon/firearm}; MIT, see NOTICE) onto Ironroost-Arsenal's shared ammo kinds ({@code ammo.yml}). The reload itself runs
  * in {@link tw.sunlittown.ironroost.gun.GunReloading}; this package holds the parts that need no server: the gun's action
  * ({@link tw.sunlittown.ironroost.gun.reload.ActionSpec}), the order of a reload's steps

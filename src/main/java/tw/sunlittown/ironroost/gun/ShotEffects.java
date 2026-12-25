@@ -5,10 +5,10 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The sounds and particles of a gun's {@code effects:} section that G02 plays: a shot leaving the muzzle
+ * The sounds and particles of a gun's {@code effects:} section for shooting: a shot leaving the muzzle
  * ({@code effects.shoot}) and the click of an empty magazine ({@code effects.empty}). A sound is written
  * {@code "<sound> [volume] [pitch]"}, a particle {@code "<particle> [count] [spread]"}. Later phases add the reload
- * sounds (G03) and the resource pack's sounds (G04R).
+ * sounds and the resource pack's sounds.
  *
  * @param muzzle {@code effects.shoot.muzzle}: blocks from the shooter to the gun's muzzle, where its shots are seen to
  *               start ({@link Muzzle})

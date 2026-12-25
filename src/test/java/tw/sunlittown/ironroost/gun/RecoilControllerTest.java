@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * G04 recoil (plan 9.2): the 20 ms step on the 50 ms server tick, and the view turns a shot and a held automatic gun
+ * Recoil: the 20 ms step on the 50 ms server tick, and the view turns a shot and a held automatic gun
  * send (the aim climbs while firing and never sinks back by itself).
  */
 class RecoilControllerTest {

@@ -11,7 +11,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Keeps {@code guns/*.yml} up to date with the plugin (plan 1.2, "設定檔升級"): each file has its own
+ * Keeps {@code guns/*.yml} up to date with the plugin: each file has its own
  * {@code config-version}, and a file named like a bundled gun gets the settings a newer Ironroost-Arsenal added to that gun,
  * without changing any value the server owner set. A gun file the owner made themselves only gets its version written:
  * missing values there use the defaults in code.
@@ -22,8 +22,8 @@ public final class GunFiles {
     /**
      * The layout of gun files this version reads.
      * <ul>
-     *   <li>1: the first 1.1 test builds (G01 to G04)</li>
-     *   <li>2: G05: each bundled gun has its own vanilla base item, and its vanilla sounds are other ones;
+     *   <li>1: the first 1.1 test builds</li>
+     *   <li>2: each bundled gun has its own vanilla base item, and its vanilla sounds are other ones;
      *       see {@link #V1_DEFAULTS}</li>
      *   <li>3: the bundled guns may be fired while sprinting (less accurately, {@code shoot.spread.sprinting}); see
      *       {@link #V2_DEFAULTS}</li>
@@ -106,7 +106,7 @@ public final class GunFiles {
                     continue;
                 }
                 if (ownSection(y, key)) {
-                    continue; // a price the owner wrote: adding the bundled money to it would make it dearer (G06)
+                    continue; // a price the owner wrote: adding the bundled money to it would make it dearer
                 }
                 if (parentReplaced(y, key)) {
                     continue; // the owner wrote a plain value where the bundled file has a section: leave theirs
@@ -121,7 +121,7 @@ public final class GunFiles {
 
     /**
      * Sections the owner fills in themselves: once a gun file has one, the bundled file's keys under it are never added
-     * (a price written as items only must not get the bundled money added to it; G06).
+     * (a price written as items only must not get the bundled money added to it).
      */
     static final List<String> OWN_SECTIONS = List.of("shop.cost", "repair");
 

@@ -8,7 +8,7 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * config.yml {@code guns.resource-pack} (plan 6.6): whether Ironroost-Arsenal builds its resource pack and how players get
+ * config.yml {@code guns.resource-pack}: whether Ironroost-Arsenal builds its resource pack and how players get
  * it ({@code model-mode} is read by {@link tw.sunlittown.ironroost.gun.GunSettings}). Wrong values are reported and replaced by the default.
  */
 public record PackSettings(boolean enabled, Delivery delivery, String url, String bind, int port, String publicAddress,
@@ -24,7 +24,7 @@ public record PackSettings(boolean enabled, Delivery delivery, String url, Strin
     public static final String PATH = "guns.resource-pack";
     /**
      * The resource pack format written to pack.mcmeta when none is set: 104, the resource pack version of 26.4 and
-     * 26.4.1 (checked in the G04R review, plan R10). A wrong number only makes the client show the pack as "made for
+     * 26.4.1. A wrong number only makes the client show the pack as "made for
      * another version"; it still loads.
      */
     public static final int DEFAULT_PACK_FORMAT = 104;
@@ -34,7 +34,7 @@ public record PackSettings(boolean enabled, Delivery delivery, String url, Strin
 
     /**
      * The shipped defaults. {@code delivery} is {@code none}: Ironroost-Arsenal is a public plugin, and a stranger's server
-     * shouldn't open a web server on a new port just because the plugin was installed (plan 6.6, section 14). Self-hosting
+     * shouldn't open a web server on a new port just because the plugin was installed (section 14). Self-hosting
      * is one line in config.yml.
      */
     public static PackSettings defaults() {

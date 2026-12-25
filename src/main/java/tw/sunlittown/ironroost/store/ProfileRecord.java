@@ -5,10 +5,10 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * A player's own saved values (drones use them from M07). {@code revision} 0 means not stored yet.
+ * A player's own saved values (used by drones). {@code revision} 0 means not stored yet.
  *
  * @param resumeRequested the player's drone was out when they left, so it comes back where they arrive
- * @param friends         the player's own friends list (plan 1.2: friends are per player and follow them to every
+ * @param friends         the player's own friends list (friends are per player and follow them to every
  *                        server): players their drones never shoot, kept in {@link #FRIEND_ORDER}
  * @param packChoice      whether they installed the resource pack themselves, as far as they said
  */

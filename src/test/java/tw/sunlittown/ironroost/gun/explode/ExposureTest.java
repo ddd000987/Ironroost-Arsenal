@@ -13,7 +13,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** G05: how much of an explosion reaches each entity (plan 5.3: behind a wall takes less), with WeaponMechanics' math. */
+/** How much of an explosion reaches each entity (behind a wall takes less), with WeaponMechanics' math. */
 class ExposureTest {
 
     final FakeGunPort port = new FakeGunPort();

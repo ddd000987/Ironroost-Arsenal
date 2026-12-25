@@ -15,7 +15,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** G03 (plan 3.1, V04): guns use the ammo kinds of ammo.yml, the same items drones and turrets take. */
+/** Guns use the ammo kinds of ammo.yml, the same items drones and turrets take. */
 class AmmoSharedCatalogTest {
 
     @TempDir

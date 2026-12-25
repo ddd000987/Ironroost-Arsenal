@@ -226,7 +226,7 @@ Source: `src/main/java/`.
   (`CustomDroneWeapon`, `WeaponShot`; `AddonWeapon` wraps one as an internal `DroneWeapon`). Nothing outside the
   `api` packages is meant for other plugins, and the `api` sources import nothing else of Ironroost-Arsenal.
   `com.example.irtest` in the tests is a stand-in addon that may only import those (`ExternalApiTest` and
-  `drone/M09ReviewTest` check the imports; events reach its `@EventHandler` methods the way Bukkit delivers them).
+  `drone/DroneFeatureEdgeCasesTest` check the imports; events reach its `@EventHandler` methods the way Bukkit delivers them).
   Weapons registered by addons are read on the first tick after every plugin is enabled. The reference for addon
   authors is [docs/API.md](docs/API.md); keep it in step with the `api` packages.
 - PlaceholderAPI (M09), `tw/sunlittown/ironroost/papi/`: `PlaceholderValues` (no PlaceholderAPI classes, memory only;
@@ -317,7 +317,6 @@ Source: `src/main/java/`.
   key of `Turret.data()` goes to `unit_extras` unchanged, so data put there by new features is saved with it).
   Features keep calling `markDirty()`/`requestSave()` and never touch the database. A save the database refuses
   (someone else changed the turret) reads it again and puts the database's values in the placed turret.
-  `data/turrets.yml` from Ironroost-Arsenal 0.1 to 0.3 is moved into the database once (`TurretStorage` reads it).
 - Ammo (M05): the shared part is `tw/sunlittown/ironroost/ammo/`, used by turrets and drones alike, with no turret
   or server classes (`CoreIndependenceTest`). `AmmoCatalog` reads the kinds in `ammo.yml` and checks a unit's
   `ammo:` section (`AmmoRules`; anything that would widen what it takes is an error, and the kept reading is the
@@ -410,8 +409,8 @@ Source: `src/main/java/`.
   ones once and ones the server owner deleted don't come back.
 - Gun tests live in `src/test/java/tw/sunlittown/ironroost/gun/` (and `gun/pack/`), one class per feature
   (`ShootModeTest`, `ReloadTest`, `ScopeTest`, `ExplosionShapeTest`, `GunShopTest`, `StateModelTest`...) plus one
-  class per review (`G05ReviewTest`, `G08aReviewTest`...) for the defects each review found. `WeaponMatrixGunTest`
-  runs every bundled weapon through the same checks. `G08bAcceptanceTest` and the older tests together cover the 1.1
+  class per topic (`GunFileUpdateTest`, `InjectionAndDropKeyEdgeCasesTest`...) for the defects the reviews found. `WeaponMatrixGunTest`
+  runs every bundled weapon through the same checks. `GunAcceptanceTest` and the older tests together cover the 1.1
   acceptance matrix; `docs/acceptance-1.1.md` maps each case (V01 to V16) to its tests and says which can only be
   checked on a real server (`docs/real-server-test-g04.md` to `-g08.md`). `GunInventoryDocTest` keeps
   `docs/gun-inventory.md` adding up.

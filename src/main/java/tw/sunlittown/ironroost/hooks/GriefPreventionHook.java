@@ -83,7 +83,7 @@ public final class GriefPreventionHook implements ProtectionHook {
             h.container = c;
             for (Object constant : permission.getEnumConstants()) {
                 if (((Enum<?>) constant).name().equals("Build")) {
-                    h.build = constant; // gun explosions (G05); without it they break nothing in claims
+                    h.build = constant; // gun explosions; without it they break nothing in claims
                 }
             }
             logger.info("Found GriefPrevention; PvP-safe claims and claimed animals are respected.");
@@ -173,7 +173,7 @@ public final class GriefPreventionHook implements ProtectionHook {
         });
     }
 
-    /** A gun explosion of this player may break a block in a claim only where they have build trust (G05). */
+    /** A gun explosion of this player may break a block in a claim only where they have build trust. */
     @Override
     public Answer build(UUID player, Location at) {
         if (at == null || at.getWorld() == null) {

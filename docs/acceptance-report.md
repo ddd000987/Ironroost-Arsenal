@@ -41,7 +41,7 @@ other 841 run in every build.
 | D02 | Both hands, quick switches, two summons in one tick | `drone/DroneTest.summoningChecksEverything...`, `drone/DronePlayerFeaturesTest` (hotkey) | **to do**: real input timing |
 | D03 | Shield cooldown 159/160 ticks; teleport costs | `drone/DroneWeaponsTest` | |
 | P01 | Placing or breaking cancelled by another plugin; chunk unloaded; block gone | `ListenerTest`, `TickerTest`, `turret/TurretAdapterTest`, `combat/BlockGoneTest` | |
-| P02 | Shortcuts, items, placeholders, menu access, dragging, stale menus after a permission change | `command/*`, `DroneCommandsAndMenusTest`, `PlaceholderTest`, `ListenerTest`, `drone/M09ReviewTest` | **to do**: real menus, PlaceholderAPI, command registration |
+| P02 | Shortcuts, items, placeholders, menu access, dragging, stale menus after a permission change | `command/*`, `DroneCommandsAndMenusTest`, `PlaceholderTest`, `ListenerTest`, `drone/DroneFeatureEdgeCasesTest` | **to do**: real menus, PlaceholderAPI, command registration |
 | P03 | Paying with items and money: missing money, refused payment, failure after paying, failed refund, no Vault | `MoneyUpgradeTest`, `UpgradeTest`, `drone/DronePlayerFeaturesTest` | **to do** with a real economy plugin |
 | S01 | Older revisions never overwrite newer ones, deleted units stay deleted, fast rejoin | `RepositoryContractTest`, `StaleWriteTest`, `drone/DroneTest.aReadThatFinishesAfterARejoinIsThrownAway` | |
 | S02 | SQLite and MySQL: failing writes, stop, restart, broken files, failing queries | `RepositoryContractTest`, `StaleWriteTest`, `WriteSpoolTest` (SQLite and MySQL) | |

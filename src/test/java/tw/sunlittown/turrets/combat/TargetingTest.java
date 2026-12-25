@@ -180,7 +180,7 @@ class TargetingTest {
         assertEquals(0, select().size());
     }
 
-    // ------------------------------------------------------------------ M06: T01 and the shared rules
+    // ------------------------------------------------------------------ the shared rules
 
     @Test
     void picksTheVisibleAllowedTargetOverACloserHiddenOneAndAFriend() {
@@ -233,7 +233,7 @@ class TargetingTest {
 
     @Test
     void theSharedRulesKnowNothingOfTurrets() throws Exception {
-        // drones (M07) use the same rules: the target and hooks packages never touch turret classes
+        // drones use the same rules: the target and hooks packages never touch turret classes
         java.util.List<String> found = new java.util.ArrayList<>();
         for (String dir : new String[] {"target", "hooks", "combat"}) {
             try (var files = java.nio.file.Files.walk(java.nio.file.Path.of("src/main/java/tw/sunlittown/ironroost", dir))) {

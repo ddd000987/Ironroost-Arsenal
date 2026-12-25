@@ -6,7 +6,7 @@ import org.bukkit.inventory.ItemStack;
 import java.util.Optional;
 
 /**
- * Everything the guns need from the server (plan 3.2). {@link BukkitGunPort} is the real one; the tests use a stand-in,
+ * Everything the guns need from the server. {@link BukkitGunPort} is the real one; the tests use a stand-in,
  * so the whole gun flow runs without a Minecraft server. Every method is called on the main thread.
  * <p>
  * Slots are the player's inventory slots as the server numbers them: 0-8 the hotbar, 9-35 the rest, 40 the off hand.
@@ -29,19 +29,19 @@ public interface GunPort {
     boolean write(Player p, int slot, GunStack stack);
 
     /**
-     * Writes the magazine kept in memory back onto the item (plan 6.5): finds the item with {@code stack.gunId()} in the
+     * Writes the magazine kept in memory back onto the item: finds the item with {@code stack.gunId()} in the
      * player's inventory, hands first. False if the player no longer has it.
      */
     boolean writeBack(Player p, GunStack stack);
 
-    /** Turns the view by a relative amount, yaw to the right and pitch upwards, in degrees (R1, {@link ViewRotation}). */
+    /** Turns the view by a relative amount, yaw to the right and pitch upwards, in degrees ({@link ViewRotation}). */
     void rotateView(Player p, float yaw, float pitchUp);
 
-    /** Zooms the view (R2), level 1 to 10; 0 ends the zoom, with the method {@link #selectZoom} chose (G04). */
+    /** Zooms the view, level 1 to 10; 0 ends the zoom, with the method {@link #selectZoom} chose. */
     void setZoom(Player p, double level);
 
     /**
-     * Chooses how scopes zoom from now on (plan 6.4) and returns the method really used: {@code auto} and
+     * Chooses how scopes zoom from now on and returns the method really used: {@code auto} and
      * {@code packetevents} need PacketEvents installed and enabled, otherwise the attribute way is used and
      * {@code notes} gets a line saying why. Every zoom must have ended before this is called.
      */
@@ -57,7 +57,7 @@ public interface GunPort {
     default void packetEventsLeaving(boolean leaving) {
     }
 
-    /** Gives a zoomed player the scope's night vision, or takes it away again (G04). */
+    /** Gives a zoomed player the scope's night vision, or takes it away again. */
     default void nightVision(Player p, boolean on) {
     }
 
@@ -84,7 +84,7 @@ public interface GunPort {
     /** How the player moves this tick. */
     Motion motion(Player p);
 
-    // ------------------------------------------------------------------ shooting (G02); defaults do nothing
+    // ------------------------------------------------------------------ shooting; defaults do nothing
 
     /** Where a player's shots start: their eye position, with their yaw and pitch. */
     default org.bukkit.Location eye(Player p) {
@@ -135,11 +135,11 @@ public interface GunPort {
     default void hideBullet(long id) {
     }
 
-    /** Shows a flying grenade or rocket as this item (the gun's own item, model included; G05). */
+    /** Shows a flying grenade or rocket as this item (the gun's own item, model included). */
     default void showBulletItem(long id, org.bukkit.World world, org.bukkit.util.Vector at, ItemStack item) {
     }
 
-    // ------------------------------------------------------------------ explosions and throwing (G05); defaults do nothing
+    // ------------------------------------------------------------------ explosions and throwing; defaults do nothing
 
     /** What explosions read from the world. */
     default tw.sunlittown.ironroost.gun.explode.ExplosionWorld explosionWorld() {
@@ -173,7 +173,7 @@ public interface GunPort {
 
     /**
      * True if the spot of a block {@link #breakBlock} broke is loaded now, so putting it back doesn't make the server load
-     * its chunk from disk (R5). False defers it until the chunk is loaded again.
+     * its chunk from disk. False defers it until the chunk is loaded again.
      */
     default boolean blockLoaded(Object broken) {
         return true;
@@ -195,7 +195,7 @@ public interface GunPort {
         return false;
     }
 
-    // ------------------------------------------------------------------ ammo bar and shop icons (G06)
+    // ------------------------------------------------------------------ ammo bar and shop icons
 
     /**
      * The magazine size each gun type shows on the item's durability bar (0 = no bar, e.g. throwables, knife, stim,
@@ -231,7 +231,7 @@ public interface GunPort {
         return at(p, slot).isPresent() ? 1 : 0;
     }
 
-    // ------------------------------------------------------------------ the other weapons (G07); defaults do nothing
+    // ------------------------------------------------------------------ the other weapons; defaults do nothing
 
     /**
      * Lets bullets and explosions reach these entities too, although they'd be passed through otherwise: Ironroost-Arsenal's
@@ -242,7 +242,7 @@ public interface GunPort {
 
     /**
      * Lets a shooter's bullets pass through these entities (the shooter's own drone bodies, which fly beside them and
-     * would otherwise take their own bullets; G07 review): {@code passes} gets the entity and the shooter. Set when the
+     * would otherwise take their own bullets): {@code passes} gets the entity and the shooter. Set when the
      * guns start.
      */
     default void passThrough(java.util.function.BiPredicate<org.bukkit.entity.Entity, java.util.UUID> passes) {
@@ -264,7 +264,7 @@ public interface GunPort {
 
     /**
      * True if the server knows an effect key ({@code minecraft:blindness}); used to warn about a misspelt effect when the
-     * files are read (G08a). True when it can't be told.
+     * files are read. True when it can't be told.
      */
     default boolean knownEffect(String effect) {
         return true;
@@ -280,11 +280,11 @@ public interface GunPort {
         return false;
     }
 
-    // ------------------------------------------------------------------ state models (G07b); defaults do nothing
+    // ------------------------------------------------------------------ state models; defaults do nothing
 
     /**
      * Sets the {@code custom_model_data} strings of the gun item in {@code slot} to {@code strings}, if that item is the
-     * gun with this id and its strings differ (plan 6.6: the first string picks the gun's model, the second its state).
+     * gun with this id and its strings differ (the first string picks the gun's model, the second its state).
      * Touches nothing else on the item: not the gun's data, its name or its wear. Returns true if the item changed.
      */
     default boolean modelStrings(Player p, int slot, java.util.UUID gunId, java.util.List<String> strings) {
@@ -298,7 +298,7 @@ public interface GunPort {
 
     /**
      * The {@code custom_model_data} strings of the gun item in {@code slot} if that item is the gun with this id (an empty
-     * list when it has none), else null. Only read, to find a state model left on an item (G07b review).
+     * list when it has none), else null. Only read, to find a state model left on an item.
      */
     default java.util.List<String> modelStrings(Player p, int slot, java.util.UUID gunId) {
         return null;

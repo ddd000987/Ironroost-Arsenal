@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M03 split each bundled turret file into a weapon (weapons/) and a turret type (turrets/). Every
+ * Each bundled turret is split turret file into a weapon (weapons/) and a turret type (turrets/). Every
  * rule a turret ends up with must be what the single file of Ironroost-Arsenal 0.2.0 gave it. The expected text was
  * printed by the same code from 0.2.0's bundled files (golden/bundled-turrets-0.2.0.txt).
  */
@@ -101,7 +101,7 @@ class BundledStatsTest {
 
     /**
      * The targeting rules with their map and set in name order (their own order changes from run to run). The two
-     * settings M06 added (keep-target, excluded-regions) aren't in the 0.2.0 sample; the bundled files leave them at
+     * newer settings (keep-target, excluded-regions) aren't in the 0.2.0 sample; the bundled files leave them at
      * their defaults (off, none), which is checked here instead.
      */
     static String sorted(tw.sunlittown.ironroost.target.Targeting x) {

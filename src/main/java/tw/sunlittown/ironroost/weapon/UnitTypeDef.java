@@ -9,7 +9,7 @@ import java.util.Map;
 /**
  * One unit type as the shared code sees it, whatever kind it is: its weapon and the numbers of each group and
  * level. Turret types also have a richer view ({@code tw.sunlittown.turrets.type.TurretType}); drone types
- * have only this until M07.
+ * have {@code tw.sunlittown.ironroost.drone.DroneType}.
  *
  * @param groups   group id → levels (index 0 is level 1). Always has {@link ResolvedStats#DEFAULT_GROUP}.
  * @param settings the weapon's file with the unit file laid over it ({@link UnitTypes#merged}); features read their

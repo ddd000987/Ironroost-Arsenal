@@ -5,7 +5,7 @@ import java.util.Deque;
 import java.util.UUID;
 
 /**
- * Ties the server's damage events back to the hit that asked for them (plan section 5.3). The plugin pushes a hit
+ * Ties the server's damage events back to the hit that asked for them. The plugin pushes a hit
  * before asking the server to deal damage and pops it afterwards; a listener that only reads (at the last priority)
  * reports each damage event it sees. Only an event for the exact target of the newest open hit counts, so damage the
  * hit causes to someone else (thorns on the attacker, a nested hit) is never mistaken for it. Main thread only.

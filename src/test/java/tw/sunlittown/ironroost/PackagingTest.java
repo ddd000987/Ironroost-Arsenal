@@ -159,7 +159,7 @@ class PackagingTest {
         }
     }
 
-    /** Drone items (M07) must never read as turret items, even with the same type id: turret keys name the kind. */
+    /** Drone items must never read as turret items, even with the same type id: turret keys name the kind. */
     @Test
     void turretItemKeysNameTheirKindAndAmmoIsShared() {
         java.util.List<String> turretKeys = java.util.List.of(tw.sunlittown.turrets.platform.BukkitPlatform.TURRET_TYPE_KEY,

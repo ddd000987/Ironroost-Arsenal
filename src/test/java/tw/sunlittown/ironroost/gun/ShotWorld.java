@@ -11,7 +11,7 @@ import java.util.List;
 
 /**
  * A server with the bundled guns (rifle, pistol, smg) and any extra gun files, a shooter at (0, 64, 0) looking along
- * +z, and shortcuts for the G02 tests.
+ * +z, and shortcuts for the shooting tests.
  */
 final class ShotWorld {
 

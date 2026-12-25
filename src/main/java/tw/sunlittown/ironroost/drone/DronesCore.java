@@ -23,9 +23,7 @@ import tw.sunlittown.ironroost.store.StorageService;
 import tw.sunlittown.ironroost.store.UnitRecord;
 import tw.sunlittown.ironroost.store.WriteQueue;
 import tw.sunlittown.ironroost.target.HealTargets;
-import tw.sunlittown.ironroost.target.Phase;
 import tw.sunlittown.ironroost.target.TargetCategory;
-import tw.sunlittown.ironroost.target.TargetPolicy;
 import tw.sunlittown.ironroost.weapon.ResolvedStats;
 import tw.sunlittown.ironroost.weapon.UnitCatalog;
 import tw.sunlittown.ironroost.weapon.UnitTypeDef;
@@ -53,7 +51,7 @@ import java.util.function.ToIntFunction;
 import java.util.random.RandomGenerator;
 
 /**
- * The drone part of the plugin (M07: the machine-gun drone end to end): players' drone data, summoning, following,
+ * The drone part of the plugin (the machine-gun drone end to end): players' drone data, summoning, following,
  * parking, hits on drones, loading ammo, and moving between servers. Uses the turret
  * part's shared services — the ammo service, the target rules, the protection hooks, the storage and the plugin's one
  * clock — and never a copy of them. Main thread only, except database work, which runs on the platform's async
@@ -1280,7 +1278,7 @@ public final class DronesCore {
         if (storage == null || storage.closed() || storage.queue().failing()
                 || storage.queue().heldBack(DroneStore.DRONE_PREFIX + d.id())) {
             // a write the database may refuse would bring the drone back without the items put in, or with the
-            // items taken out (R2)
+            // items taken out
             return AmmoAccess.no("storage-busy");
         }
         return new AmmoAccess(s, d, null);
@@ -2006,10 +2004,6 @@ public final class DronesCore {
     /** Used by tests and /ars status. */
     public int activeCount() {
         return activeByUnit.size();
-    }
-
-    Optional<PlayerDrones> sessionOf(UUID player) {
-        return Optional.ofNullable(sessions.get(player));
     }
 
     long nextAction() {

@@ -144,14 +144,6 @@ public final class AmmoAccount {
         return changes;
     }
 
-    long reservedTotal() {
-        long sum = 0;
-        for (long n : reserved.values()) {
-            sum += n;
-        }
-        return sum;
-    }
-
     // ------------------------------------------------------------------ changes, for AmmoLedger only
 
     void add(String source, long n) {
@@ -178,13 +170,6 @@ public final class AmmoAccount {
             rounds.remove(source);
         }
         changes++;
-    }
-
-    /** Drops every round but keeps the infinite ammo box: a destroyed drone loses its ammo, never the box. */
-    public void loseRounds() {
-        boolean kept = box;
-        load(List.of());
-        box = kept;
     }
 
     void box(boolean in) {

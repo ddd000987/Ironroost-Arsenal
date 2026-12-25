@@ -10,7 +10,7 @@ import org.bukkit.persistence.PersistentDataType;
 import tw.sunlittown.ironroost.gun.ZoomMath;
 
 /**
- * Zoom with the walk speed ({@link ZoomMethod#WALKSPEED}, plan 6.4; found in the G00 review): Paper API only and no
+ * Zoom with the walk speed ({@link ZoomMethod#WALKSPEED}): Paper API only and no
  * slowdown. {@code Player#setWalkSpeed} sets the abilities walk speed the client divides by (which narrows the view
  * like WeaponMechanics' packet) and the movement speed attribute's base value together; a transient {@code ADD_NUMBER}
  * modifier puts the attribute back where it was, so the player keeps their speed.

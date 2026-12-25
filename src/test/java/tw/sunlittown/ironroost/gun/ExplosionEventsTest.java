@@ -13,7 +13,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * G06 (plan 7.3, the G05 hand-over): an explosion's damage goes through the same API events as a bullet's:
+ * An explosion's damage goes through the same API events as a bullet's:
  * {@link GunHitEvent} (marked as an explosion, its damage changeable, cancellable) before the damage, and
  * {@link GunKillEvent} once for a kill. The protection rules still come first: a hit they refuse never reaches the event.
  */

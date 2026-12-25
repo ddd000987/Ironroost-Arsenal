@@ -8,7 +8,7 @@ import org.bukkit.entity.Player;
 import tw.sunlittown.ironroost.gun.ZoomMath;
 
 /**
- * Zoom with a movement speed modifier ({@link ZoomMethod#ATTRIBUTE}, plan 6.4): Paper API only, so it works on every
+ * Zoom with a movement speed modifier ({@link ZoomMethod#ATTRIBUTE}): Paper API only, so it works on every
  * server; the player slows down while zoomed and the view gets at most about 1.8x narrower ({@link ZoomMath}). The
  * modifier is transient, so it is never saved with the player.
  */

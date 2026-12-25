@@ -18,7 +18,7 @@ import java.util.logging.Logger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Player leases (plan section 8.2): at most one server at a time may change a player's data, a crashed server's lease
+ * Player leases: at most one server at a time may change a player's data, a crashed server's lease
  * runs out by itself, and a player moving between servers waits until the old one has saved. "Now" is a stand-in
  * for the database clock that the test moves by hand, except in {@link #theDatabaseClockIsUsedByDefault}.
  * SQLite here, MySQL/MariaDB in {@link MysqlLeaseTest}.

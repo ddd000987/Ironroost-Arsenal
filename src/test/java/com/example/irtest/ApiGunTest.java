@@ -26,7 +26,7 @@ import java.util.SplittableRandom;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * G06 (plan 7.3): another plugin built only on the public API 1.1 sees the guns. Its listener gets the four gun events
+ * Another plugin built only on the public API 1.1 sees the guns. Its listener gets the four gun events
  * the way Bukkit delivers them (by type, in priority order, skipping cancelled ones when it asks to): a cancelled shot
  * fires and uses nothing, a hit's damage can be changed or the hit cancelled, a kill is told once, a cancelled reload
  * takes nothing. The queries describe a gun item and the gun in a player's hand.

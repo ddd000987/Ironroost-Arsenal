@@ -1,6 +1,5 @@
 package tw.sunlittown.ironroost.gun;
 
-import org.bukkit.Location;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
@@ -18,10 +17,10 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Overall review of 1.1.0, part 3 (cross-feature interactions): gun bullets, knives and blasts against turrets, where a
+ * Guns and turrets together: gun bullets, knives and blasts against turrets, where a
  * gun blast counts as fired from for the no-PvP areas, and money reloads following the {@code money} settings.
  */
-class R3ReviewTest {
+class GunTurretInteractionTest {
 
     @TempDir
     Path dir;

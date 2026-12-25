@@ -104,7 +104,7 @@ public final class WorldGuardBridge implements RegionBridge {
     }
 
     /**
-     * The build check for gun explosions (G05): {@code WorldGuardPlugin.inst().wrapPlayer(Player)} and
+     * The build check for gun explosions: {@code WorldGuardPlugin.inst().wrapPlayer(Player)} and
      * {@code RegionQuery.testBuild(Location, RegionAssociable, StateFlag...)} with the flag {@code Flags.OTHER_EXPLOSION}.
      * Missing in an older WorldGuard: then gun explosions break no blocks (pvp checks still work).
      */

@@ -87,7 +87,7 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
     }
 
     /**
-     * What players get on this server (M09): the permission groups (first one a player holds wins), the swap-hands
+     * What players get on this server: the permission groups (first one a player holds wins), the swap-hands
      * key, low health and ammo warnings (percent, highest first), whether new drones start keeping the peace, the kill
      * message, how many drones may be out at once on this server (0 = no limit), and repair (config.yml
      * {@code drones.repair}, which each type's own {@code repair:} can change).

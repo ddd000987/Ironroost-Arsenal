@@ -20,7 +20,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * G05: throwing (plan 5.3; the bundled grenade from WeaponMechanics' Grenade): a throw uses up one grenade from the
+ * Throwing (the bundled grenade from WeaponMechanics' Grenade): a throw uses up one grenade from the
  * stack in hand, the fuse burns from the throw, the grenade bounces off blocks, rolls and lies still, flies past
  * people; and the rocket launcher (WeaponMechanics' RPG-7): a rocket flies, hurts what it hits and explodes there.
  */

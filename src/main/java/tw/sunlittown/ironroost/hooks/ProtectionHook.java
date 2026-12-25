@@ -9,7 +9,7 @@ import java.util.UUID;
 
 /**
  * One protection or town plugin (WorldGuard, Towny, Lands, GriefPrevention) as the shared target rules see it
- * (plan section 3.2 {@code ProtectionHook}). Each plugin is optional; its hook is only made when the plugin is
+ *. Each plugin is optional; its hook is only made when the plugin is
  * installed, and every call goes through reflection or the plugin's own classes kept inside its hook, so Ironroost-Arsenal
  * runs the same without it. Main thread only.
  *
@@ -41,7 +41,7 @@ public interface ProtectionHook {
     }
 
     /**
-     * May this player build at the spot, so that their gun explosion may break the block there (G05, plan 5.3)? Most
+     * May this player build at the spot, so that their gun explosion may break the block there? Most
      * plugins answer with their own build check for the player.
      */
     default Answer build(UUID player, Location at) {

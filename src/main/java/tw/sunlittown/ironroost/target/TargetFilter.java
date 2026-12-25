@@ -24,7 +24,7 @@ public interface TargetFilter {
 
     /**
      * True for rules that keep someone safe (a no-PvP area, a protection plugin, game mode, peacekeeping…). A wide
-     * splash or a manual target may relax the owner's choices of what to shoot, never one of these (plan 5.2).
+     * splash or a manual target may relax the owner's choices of what to shoot, never one of these.
      */
     default boolean safety() {
         return false;

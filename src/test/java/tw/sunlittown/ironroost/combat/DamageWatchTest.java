@@ -6,7 +6,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Telling a dealt hit from a cancelled or unknown one (plan 3.2 DamageGateway, 5.3). */
+/** Telling a dealt hit from a cancelled or unknown one. */
 class DamageWatchTest {
 
     final UUID zombie = UUID.randomUUID(), owner = UUID.randomUUID();

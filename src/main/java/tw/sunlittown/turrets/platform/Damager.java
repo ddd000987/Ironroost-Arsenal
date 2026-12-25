@@ -20,7 +20,7 @@ public interface Damager {
     }
 
     /**
-     * Deals damage in a player's name (a drone's owner, plan 7.3): the player is the attacker the server, protection
+     * Deals damage in a player's name (a drone's owner): the player is the attacker the server, protection
      * plugins, kills and on-hit enchantments see. Says what became of it like {@link #damage}.
      */
     default tw.sunlittown.ironroost.combat.DamageResult damageBy(LivingEntity target, double amount,

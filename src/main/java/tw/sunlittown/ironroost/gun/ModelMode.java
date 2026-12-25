@@ -3,7 +3,7 @@ package tw.sunlittown.ironroost.gun;
 import java.util.Locale;
 
 /**
- * How a gun item points at its model in Ironroost-Arsenal's resource pack (plan 6.6, config.yml
+ * How a gun item points at its model in Ironroost-Arsenal's resource pack (config.yml
  * {@code guns.resource-pack.model-mode}). Players without the pack see the base item in either case; with
  * {@link #ITEM_MODEL} it is the missing-model cube, so that mode suits servers that require the pack.
  */
@@ -17,7 +17,7 @@ public enum ModelMode {
     public static final String RAISED = "raised";
 
     /**
-     * The states a gun in hand can show with another model (G07b, {@code guns.resource-pack.state-models}), best first:
+     * The states a gun in hand can show with another model ({@code guns.resource-pack.state-models}), best first:
      * the second custom model data string of the item, and the end of the state model's name ({@code rifle_aim}).
      */
     public static final java.util.List<String> STATES = java.util.List.of("reload", "aim", RAISED, "empty", "sprint");

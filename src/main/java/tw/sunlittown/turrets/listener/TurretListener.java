@@ -191,7 +191,7 @@ public final class TurretListener implements Listener {
         }
         if (e.getEntity() instanceof Player shooter) {
             // a gun's explosion (only guns explode with a player as the exploding entity): the gun already took health
-            // off the turrets nearby in the shooter's name, whether or not it breaks blocks (R3); here the turret
+            // off the turrets nearby in the shooter's name, whether or not it breaks blocks; here the turret
             // blocks only stay out of the block list
             explode(e.blockList(), e.getLocation(), shooter, false);
             return;

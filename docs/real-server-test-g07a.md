@@ -1,6 +1,6 @@
 # Real-server test script: the other weapons, piercing and ricochets, guns against drones (G07a)
 
-Everything added in G07a was tested on the simulated server only (`gun/G07WeaponsTest`, `gun/PierceRicochetTest`,
+Everything added in G07a was tested on the simulated server only (`gun/SpecialWeaponsTest`, `gun/PierceRicochetTest`,
 `gun/GunDroneHitTest`, `gun/WeaponMatrixGunTest`). Nobody has yet stabbed, flashed or called an airstrike in a real
 game. This script is what is worth checking by hand on a **test** server. Each step says what to look for; write down
 anything that feels wrong and what happened.

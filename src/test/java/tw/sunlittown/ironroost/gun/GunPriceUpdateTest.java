@@ -17,16 +17,16 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * G06 review.
+ * Gun shop prices and wear when files or settings change.
  * <ul>
- *   <li>A server that already has the gun ammo kinds in ammo.yml (written by a 1.1 test build before G06) gets their
+ *   <li>A server that already has the gun ammo kinds in ammo.yml (written by a 1.1 test build without prices) gets their
  *   bundled {@code shop:} prices once on update, by the same step that adds new ammo kinds once. A price the owner wrote
  *   is never touched, and a price the owner deleted afterwards stays deleted.</li>
  *   <li>A gun made while its type didn't wear out starts full, not worn out, when the owner later gives the type a
  *   durability.</li>
  * </ul>
  */
-class G06ReviewTest {
+class GunPriceUpdateTest {
 
     static final List<String> GUN_KINDS = AmmoUpgradeTest.GUN_KINDS;
 
@@ -35,7 +35,7 @@ class G06ReviewTest {
 
     static YamlConfiguration bundledAmmo() {
         YamlConfiguration y = new YamlConfiguration();
-        try (InputStream in = G06ReviewTest.class.getClassLoader().getResourceAsStream("ammo.yml")) {
+        try (InputStream in = GunPriceUpdateTest.class.getClassLoader().getResourceAsStream("ammo.yml")) {
             y.loadFromString(new String(in.readAllBytes(), StandardCharsets.UTF_8));
         } catch (IOException | org.bukkit.configuration.InvalidConfigurationException e) {
             throw new AssertionError(e);
@@ -43,7 +43,7 @@ class G06ReviewTest {
         return y;
     }
 
-    /** data/bundled-list-entries.txt as a 1.1 test build before G06 left it: every ammo kind, no shop prices. */
+    /** data/bundled-list-entries.txt as a 1.1 test build without prices left it: every ammo kind, no shop prices. */
     void markKindsOffered(List<String> alsoSettings) throws IOException {
         List<String> lines = new ArrayList<>();
         for (String kind : bundledAmmo().getConfigurationSection("items").getKeys(false)) {

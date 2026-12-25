@@ -9,7 +9,7 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Smaller fixes from the independent review of M07: a repeated join, and idle drones. */
+/** A repeated join, and idle drones. */
 class DroneRejoinAndIdleTest {
 
     @TempDir

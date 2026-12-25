@@ -16,7 +16,7 @@ import java.util.SplittableRandom;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** G02: where shots go (WeaponMechanics' Spread and Modify_Spread_When). */
+/** Where shots go (WeaponMechanics' Spread and Modify_Spread_When). */
 class SpreadTest {
 
     @Test

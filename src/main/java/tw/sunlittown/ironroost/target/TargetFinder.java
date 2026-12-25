@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * Finds what a unit should shoot (plan section 5.2 steps 2 to 5): nearby candidates in range that pass the cheap
+ * Finds what a unit should shoot: nearby candidates in range that pass the cheap
  * rules, sorted by the unit's priority, then the expensive rules (line of sight, protection plugins) one by one
  * until enough are found or the scan's budget is spent. When the budget runs out, the next scan carries on where
  * this one stopped, so a crowd of hidden candidates can't hide one that can be shot forever.

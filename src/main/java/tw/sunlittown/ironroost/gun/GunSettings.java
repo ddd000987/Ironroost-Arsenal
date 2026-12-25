@@ -7,17 +7,16 @@ import tw.sunlittown.ironroost.config.ConfigProblems;
 import java.util.List;
 
 /**
- * config.yml {@code guns:} (plan 6.2). G01 reads what the skeleton uses; the whole section stays in {@link #section}
- * for the phases that read the rest (friendly fire, block damage and the projectile limit from G02/G05, zoom from G04,
- * the resource pack from G04R). Every key is in the bundled config.yml from G01 on, so servers get them all at once.
+ * config.yml {@code guns:}. The whole section stays in {@link #section} for the parts that read their
+ * own settings from it (friendly fire, block damage, the projectile limit, zoom, the resource pack).
  *
  * @param enabled false switches every gun off: their keys do their vanilla thing and none can be given
- * @param writeBackIdleTicks ticks after the last shot before the magazine is written to the item (plan 6.5, used from G03)
- * @param modelMode how gun items point at their model (plan 6.6)
- * @param dualWield {@code guns.dual-wield.enabled}: guns whose files allow it may be held in both hands (G07b)
+ * @param writeBackIdleTicks ticks after the last shot before the magazine is written to the item
+ * @param modelMode how gun items point at their model
+ * @param dualWield {@code guns.dual-wield.enabled}: guns whose files allow it may be held in both hands
  * @param hitSounds {@code guns.hit-sounds}: shooters hear a short private sound when they hit, headshot or kill
  * @param stateModels {@code guns.resource-pack.state-models}: the gun in hand shows another model while it is reloaded,
- *                    aimed, empty or carried sprinting (G07b; off by default, as players without the pack see the hand
+ *                    aimed, empty or carried sprinting (off by default, as players without the pack see the hand
  *                    bob at every change)
  * @param durabilityEnabled {@code guns.durability.enabled}: master switch for gun wear; false means no gun wears out
  *                          and worn guns can still fire, while keeping each gun's stored wear

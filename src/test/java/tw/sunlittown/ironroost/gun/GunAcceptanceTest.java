@@ -25,10 +25,10 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * G08b: the acceptance cases of plan section 10 that no earlier test covered from end to end. The map of every case to
+ * The acceptance cases for 1.1 that no other test covers from end to end. The map of every case to
  * its tests is {@code docs/acceptance-1.1.md}.
  */
-class G08bAcceptanceTest {
+class GunAcceptanceTest {
 
     @TempDir
     Path dir;

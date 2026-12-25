@@ -3,7 +3,7 @@ package tw.sunlittown.ironroost.gun.shoot;
 import java.util.random.RandomGenerator;
 
 /**
- * One player's recoil (G04): every shot adds a kick, and the view eases into it and stays there. Nothing turns the view
+ * One player's recoil: every shot adds a kick, and the view eases into it and stays there. Nothing turns the view
  * back afterwards; the player pulls the aim down again.
  * <p>
  * The easing runs in steps of {@link #STEP_MILLIS} ms (WeaponMechanics' recoil clock; MIT, see NOTICE). The view is

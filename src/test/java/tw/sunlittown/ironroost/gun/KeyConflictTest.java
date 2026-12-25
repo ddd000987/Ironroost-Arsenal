@@ -20,7 +20,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * G01: one key per action on each gun, and the swap-hands key shared with the drone hotkey (plan risk R8, V10): with a
+ * One key per action on each gun, and the swap-hands key shared with the drone hotkey: with a
  * gun that uses the key, the gun has it; with a gun that doesn't, or no gun, the drone hotkey has it.
  */
 class KeyConflictTest {
@@ -162,7 +162,7 @@ class KeyConflictTest {
         w.tick();
         PlayerSwapHandItemsEvent e = pressF(w, p);
         assertTrue(e.isCancelled());
-        assertNotNull(w.core.drones().activeOf(p.player), "V10: after putting the gun away, F calls the drone");
+        assertNotNull(w.core.drones().activeOf(p.player), "after putting the gun away, F calls the drone");
 
         // and nothing of the gun's keeps a plain item from swapping
         w.core.drones().hotkey(p.player);

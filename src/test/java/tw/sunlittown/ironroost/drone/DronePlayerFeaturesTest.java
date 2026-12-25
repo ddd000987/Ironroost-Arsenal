@@ -41,7 +41,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 /**
- * M09, the players' side of drones: levels, buying, upgrading, repairing, the prices of
+ * The players' side of drones: levels, buying, upgrading, repairing, the prices of
  * actions, permission groups, the swap-hands key, warnings, kills, peacekeeping, moving a parked drone, the server's
  * limit, admin changes for offline players, and the events other plugins hear. Money goes through the fake Vault
  * economy; "without Vault" is the same economy switched off.

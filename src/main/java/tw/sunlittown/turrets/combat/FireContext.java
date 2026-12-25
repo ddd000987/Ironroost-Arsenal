@@ -116,12 +116,12 @@ public record FireContext(Turret turret, TurretType type, LevelStats stats, Loca
         return volley.fired;
     }
 
-    /** The volley's id (plan 5.3 actionId). */
+    /** The volley's id. */
     public long actionId() {
         return volley.actionId;
     }
 
-    /** A new id for one projectile of this volley (plan 5.3 projectileId). */
+    /** A new id for one projectile of this volley. */
     public long nextProjectile() {
         return volley.actionId * 1000 + ++volley.projectiles;
     }
@@ -149,7 +149,7 @@ public record FireContext(Turret turret, TurretType type, LevelStats stats, Loca
     }
 
     /**
-     * One hit (plan section 5.3): damage modifiers (critical hits, armour…) work out the damage, the server deals it,
+     * One hit: damage modifiers (critical hits, armour…) work out the damage, the server deals it,
      * and the hit listeners (on-hit effects, damage numbers, kill notes…) are told only if it really happened: when
      * another plugin cancels the damage, or the server never reports it, nothing that follows a hit happens. A hit
      * meant to do no damage (or fully blocked by a shield) asks the server for nothing and counts as done.

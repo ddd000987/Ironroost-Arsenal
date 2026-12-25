@@ -23,7 +23,7 @@ import java.util.Optional;
 
 /**
  * The guns' {@link GunPort} on a real server: gun items carry their {@link GunItemData} in the item's persistent data
- * under the {@code ironroost} namespace, and their model as plan 6.6 says. Main thread only.
+ * under the {@code ironroost} namespace, and their model. Main thread only.
  */
 public final class BukkitGunPort implements GunPort {
 
@@ -96,7 +96,7 @@ public final class BukkitGunPort implements GunPort {
         ViewRotation.turn(p, yaw, pitchUp);
     }
 
-    // ------------------------------------------------------------------ zoom (G04, plan 6.4)
+    // ------------------------------------------------------------------ zoom
 
     private final tw.sunlittown.ironroost.gun.scope.ZoomNightVision night = new tw.sunlittown.ironroost.gun.scope.ZoomNightVision();
     private final tw.sunlittown.ironroost.gun.scope.ZoomDriver attributeZoom = new tw.sunlittown.ironroost.gun.scope.AttributeZoom(night);
@@ -235,7 +235,7 @@ public final class BukkitGunPort implements GunPort {
         return m == null || !m.isItem() || m.isAir() ? Material.FEATHER : m;
     }
 
-    // ------------------------------------------------------------------ ammo bar and shop icons (G06)
+    // ------------------------------------------------------------------ ammo bar and shop icons
 
     private java.util.function.ToIntFunction<String> ammoBarSize = id -> 0;
     private java.util.function.Function<GunStack, List<net.kyori.adventure.text.Component>> loreUpdater;
@@ -303,7 +303,7 @@ public final class BukkitGunPort implements GunPort {
         return item == null || item.isEmpty() || read(item).isEmpty() ? 0 : item.getAmount();
     }
 
-    /** Puts a gun's look on an item's meta: name, description, one per stack, and its model (plan 6.6). */
+    /** Puts a gun's look on an item's meta: name, description, one per stack, and its model. */
     static void decorate(ItemMeta meta, GunLook look) {
         meta.displayName(look.name());
         meta.lore(look.lore().isEmpty() ? null : look.lore());
@@ -422,7 +422,7 @@ public final class BukkitGunPort implements GunPort {
         return new Motion(at.getX(), at.getY(), at.getZ(), swimming, airborne);
     }
 
-    // ------------------------------------------------------------------ shooting (G02)
+    // ------------------------------------------------------------------ shooting
 
     private final BulletTracer tracer = new BulletTracer();
     private final java.util.Map<Long, ProjectileDisplay> bullets = new java.util.HashMap<>();
@@ -530,11 +530,11 @@ public final class BukkitGunPort implements GunPort {
         bullets.put(id, ProjectileDisplay.thrown(at.toLocation(world), one));
     }
 
-    // ------------------------------------------------------------------ explosions and throwing (G05)
+    // ------------------------------------------------------------------ explosions and throwing
 
     private final BukkitExplosions explosions = new BukkitExplosions();
 
-    // ------------------------------------------------------------------ the other weapons (G07)
+    // ------------------------------------------------------------------ the other weapons
 
     @Override
     public void alsoHit(java.util.function.Predicate<org.bukkit.entity.Entity> alsoHit) {

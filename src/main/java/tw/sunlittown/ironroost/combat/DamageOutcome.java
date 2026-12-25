@@ -1,7 +1,7 @@
 package tw.sunlittown.ironroost.combat;
 
 /**
- * What became of one attempt to hurt something (plan section 3.2 {@code DamageGateway}). Asking the server to deal
+ * What became of one attempt to hurt something. Asking the server to deal
  * damage doesn't mean it was dealt: another plugin may cancel it, or the server may skip it (invulnerability).
  */
 public enum DamageOutcome {

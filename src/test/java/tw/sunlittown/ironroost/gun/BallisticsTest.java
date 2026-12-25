@@ -18,7 +18,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** G02: bullets that hit at once and bullets that fly (WeaponMechanics' AProjectile), walls and the bullet limit. */
+/** Bullets that hit at once and bullets that fly (WeaponMechanics' AProjectile), walls and the bullet limit. */
 class BallisticsTest {
 
     @TempDir

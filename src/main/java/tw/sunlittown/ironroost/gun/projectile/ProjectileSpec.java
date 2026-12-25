@@ -21,9 +21,9 @@ import java.util.Locale;
  *                    followed by its color ({@code tracer #FFE08A}), or a particle ("" draws nothing)
  * @param look        how a simulated bullet is shown besides its trail
  * @param lookItem    the item shown by {@link Look#ITEM}
- * @param pierce      living entities a bullet goes through before it stops (G07; 0 = it stops at the first)
- * @param pierceDamage share of the damage kept after each entity it went through (G07)
- * @param ricochet    times a bullet glances off a block before it stops (G07; 0 = it stops at the first block)
+ * @param pierce      living entities a bullet goes through before it stops (0 = it stops at the first)
+ * @param pierceDamage share of the damage kept after each entity it went through
+ * @param ricochet    times a bullet glances off a block before it stops (0 = it stops at the first block)
  * @param ricochetSpeed share of the speed (and, for bullets that hit at once, of the range left) kept on each ricochet
  */
 public record ProjectileSpec(double speed, double gravity, double drag, double size, double range, int maxTicks,
@@ -36,7 +36,7 @@ public record ProjectileSpec(double speed, double gravity, double drag, double s
         this(speed, gravity, drag, size, range, maxTicks, trail, look, lookItem, 0, 1, 0, 1);
     }
 
-    /** At this speed (blocks a second) or faster a bullet hits at once (plan 5.1, step 5). */
+    /** At this speed (blocks a second) or faster a bullet hits at once. */
     public static final double HITSCAN_SPEED = 60;
 
     public static final ProjectileSpec DEFAULTS = new ProjectileSpec(80, 9.8, 0.99, 0.1, 128, 600, Tracer.NAME, Look.NONE,
@@ -48,7 +48,7 @@ public record ProjectileSpec(double speed, double gravity, double drag, double s
         NONE,
         /** An item display that follows the bullet. */
         ITEM,
-        /** The gun's own item follows it, with its model from the resource pack (a thrown grenade; G05). */
+        /** The gun's own item follows it, with its model from the resource pack (a thrown grenade). */
         GUN;
 
         static Look parse(String s) {
@@ -70,7 +70,7 @@ public record ProjectileSpec(double speed, double gravity, double drag, double s
         return speed / 20.0;
     }
 
-    /** This projectile with another speed (an airstrike's bombs fall at their own speed; G07). */
+    /** This projectile with another speed (an airstrike's bombs fall at their own speed). */
     public ProjectileSpec withSpeed(double newSpeed) {
         return new ProjectileSpec(newSpeed, gravity, drag, size, range, maxTicks, trail, look, lookItem, pierce,
                 pierceDamage, ricochet, ricochetSpeed);
@@ -102,7 +102,7 @@ public record ProjectileSpec(double speed, double gravity, double drag, double s
             look = Look.NONE;
         }
         String item = in.string(p + "look-item", d.lookItem).trim();
-        // G07: bullets that go through entities and glance off blocks (WeaponMechanics' Through and Bouncy, MIT)
+        // bullets that go through entities and glance off blocks (WeaponMechanics' Through and Bouncy, MIT)
         int pierce = in.integer(p + "pierce.entities", 0, 0, 32);
         double pierceDamage = in.number(p + "pierce.damage-multiplier", 0.75, 0, 1);
         int ricochet = in.integer(p + "ricochet.max-bounces", 0, 0, 16);

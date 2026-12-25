@@ -5,7 +5,7 @@ import java.util.function.Supplier;
 
 /**
  * Tells damage-event listeners that the damage being dealt right now comes from a drone, which one and whose. Drone
- * damage is dealt in its owner's name (plan 7.3: the owner is the damage source while online), so protection plugins,
+ * damage is dealt in its owner's name (the owner is the damage source while online), so protection plugins,
  * kills and peacekeeping see the owner as the attacker; this mark lets the plugin's own listeners know it was the
  * drone. Main thread only.
  */

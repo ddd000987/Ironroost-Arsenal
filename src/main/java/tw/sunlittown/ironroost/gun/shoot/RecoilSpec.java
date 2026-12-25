@@ -4,7 +4,7 @@ import tw.sunlittown.ironroost.gun.GunPart;
 import tw.sunlittown.ironroost.gun.GunReader;
 
 /**
- * The {@code shoot.recoil:} section (G04): how a shot kicks the view. Each shot turns it by {@code mean ± variance}
+ * The {@code shoot.recoil:} section: how a shot kicks the view. Each shot turns it by {@code mean ± variance}
  * degrees (x = yaw to the right, y = pitch upwards) and it stays there: the view never sinks back by itself. A gun
  * without the section has no recoil.
  *

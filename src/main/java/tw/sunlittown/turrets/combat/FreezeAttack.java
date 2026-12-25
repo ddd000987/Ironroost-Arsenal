@@ -171,7 +171,7 @@ public final class FreezeAttack implements AttackBehavior {
 
     /** Hurts one victim and freezes it. False if the hit was refused. */
     private boolean freeze(FireContext ctx, Rules r, LivingEntity e, double share, Location from) {
-        // a hit another plugin cancelled doesn't freeze either (plan R07); a hit meant to do no damage does
+        // a hit another plugin cancelled doesn't freeze either; a hit meant to do no damage does
         if (!ctx.strike(e, ctx.stats().rollDamage(ctx.random()) * share, from).effective()) {
             return false;
         }

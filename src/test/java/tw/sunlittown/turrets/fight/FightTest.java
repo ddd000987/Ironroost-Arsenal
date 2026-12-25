@@ -259,7 +259,7 @@ class FightTest {
         assertNull(t.core.killDrops().onDeath(zombie), "too long after");
     }
 
-    // ------------------------------------------------------------------ M06: a cancelled hit has no effects (R07, H02)
+    // ------------------------------------------------------------------ a cancelled hit has no effects
 
     @Test
     void aHitAnotherPluginCancelsHasNoEffectsButStillCostsItsShot() {
@@ -280,7 +280,7 @@ class FightTest {
             assertTrue(t.platform.actions.commands.isEmpty(), outcome + ": no command");
             assertTrue(t.platform.visuals.numberTexts().isEmpty(), outcome + ": no damage number");
             assertEquals(0, t.core.killDrops().remembered(), outcome + ": not noted as the turret's hit");
-            assertEquals(ammo - 1, turret.ammo(), outcome + ": the shot was fired, so it is paid (plan 4.3)");
+            assertEquals(ammo - 1, turret.ammo(), outcome + ": the shot was fired, so it is paid");
         }
         t.platform.damageOutcome = e -> tw.sunlittown.ironroost.combat.DamageOutcome.DEALT;
         t.fire();

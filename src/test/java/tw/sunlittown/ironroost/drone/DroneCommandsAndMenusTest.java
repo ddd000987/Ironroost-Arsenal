@@ -21,7 +21,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
-/** M09: the drone commands, the menus that do the same with clicks, and the optional command aliases. */
+/** The drone commands, the menus that do the same with clicks, and the optional command aliases. */
 class DroneCommandsAndMenusTest {
 
     @TempDir

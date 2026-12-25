@@ -24,7 +24,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Drones seen as units (plan 3.2, the drone side of {@code UnitPort}, M09). The port holds the drones of players whose
+ * Drones seen as units (the drone side of {@code UnitPort}). The port holds the drones of players whose
  * data is loaded on this server; a player who leaves takes theirs away. Like the turret adapter it numbers a revision
  * by comparing with the last snapshot, so a change made any other way (a command, a menu, firing) also moves it on.
  * {@code enabled} is whether the drone is unlocked; it can act ({@link #isOperational}) while it is out with health

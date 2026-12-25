@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Servers sharing a database (plan sections 8.1 and 8.3): one server-id per running server, and the settings
+ * Servers sharing a database: one server-id per running server, and the settings
  * fingerprint that tells which weapon and unit files differ between servers (X05). SQLite here, MySQL/MariaDB in
  * {@link MysqlServerIdentityTest}.
  */

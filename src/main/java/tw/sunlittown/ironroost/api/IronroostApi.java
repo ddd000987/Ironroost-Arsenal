@@ -10,7 +10,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Ironroost-Arsenal's public API (plan 7.3). Get it with {@link #get()} once Ironroost-Arsenal is enabled (add it to {@code depend} or
+ * Ironroost-Arsenal's public API. Get it with {@link #get()} once Ironroost-Arsenal is enabled (add it to {@code depend} or
  * {@code softdepend} in your plugin.yml). Every method is for the server's main thread.
  *
  * <p>It has its own version, {@link #VERSION}: a new minor version only adds things, so code written for 1.0 keeps

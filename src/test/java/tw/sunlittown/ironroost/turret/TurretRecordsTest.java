@@ -18,7 +18,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** A turret turned into a stored record and back keeps every value (plan section 8.1 columns and tables). */
+/** A turret turned into a stored record and back keeps every value. */
 class TurretRecordsTest {
 
     static Turret turret() {

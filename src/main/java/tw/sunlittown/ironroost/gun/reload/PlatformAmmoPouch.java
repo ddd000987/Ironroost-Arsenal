@@ -22,7 +22,7 @@ public final class PlatformAmmoPouch implements AmmoPouch {
         this(platform, ammo, () -> null);
     }
 
-    /** {@code money}: config.yml's {@code money} section now (switch, whole amounts, income account; R3). */
+    /** {@code money}: config.yml's {@code money} section now (switch, whole amounts, income account). */
     public PlatformAmmoPouch(Platform platform, AmmoService ammo,
                              java.util.function.Supplier<tw.sunlittown.turrets.money.MoneyConfig> money) {
         this.platform = platform;

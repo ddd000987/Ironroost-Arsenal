@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * A reload is read and checked in full before anything changes. With an error in any file nothing changes:
- * turrets keep the settings they had and keep firing (plan M03: "a broken file on reload, old units still fire").
+ * turrets keep the settings they had and keep firing ("a broken file on reload, old units still fire").
  */
 class AtomicReloadTest {
 
@@ -87,7 +87,7 @@ class AtomicReloadTest {
 
     @Test
     void aWeaponWithAnUnknownBehaviorChangesNothing() throws Exception {
-        write("weapons/burst.yml", "behavior: hitscan", "behavior: lazer"); // laser is a drone behavior since M08
+        write("weapons/burst.yml", "behavior: hitscan", "behavior: lazer"); // laser is a drone behavior
         List<String> problems = t.core.reload();
         assertTrue(problems.stream().anyMatch(p -> p.contains("weapons/burst.yml behavior: 'lazer'")), problems.toString());
         assertNothingChanged(problems);

@@ -19,7 +19,7 @@ import java.util.logging.LogRecord;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Old or late writes never overwrite newer data, at the level of placed turrets (plan section 8.1 and S01, S02): a
+ * Old or late writes never overwrite newer data, at the level of placed turrets: a
  * turret changed or removed in the database by someone else is read again instead of overwritten, a turret placed and
  * removed before it was written leaves nothing, failed writes are kept and tried again, shutdown writes everything,
  * and a crash loses at most the changes since the last save.

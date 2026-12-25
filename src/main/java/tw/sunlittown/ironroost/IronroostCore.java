@@ -80,7 +80,7 @@ public final class IronroostCore {
             public void daze(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, int ticks) {
                 drones.daze(body, ticks);
             }
-        }); // guns can shoot drones down, counted as the drones count any hit (G07)
+        }); // guns can shoot drones down, counted as the drones count any hit
         this.turretShop = new tw.sunlittown.ironroost.shop.TurretShop(turrets);
         this.shopMenus = new tw.sunlittown.ironroost.shop.ShopMenus(turrets, drones, guns, turretShop);
         this.mainMenus = new tw.sunlittown.ironroost.menu.MainMenus(this);
@@ -216,7 +216,7 @@ public final class IronroostCore {
     /**
      * A player left (or moved to another server): their drone is put away and their changes queued, the waiting writes
      * are saved, then their lease is given up. If their own writes could not all reach the database, the lease is kept
-     * until it runs out, so the next server waits for them as long as it can (plan 8.2 step 5).
+     * until it runs out, so the next server waits for them as long as it can.
      */
     public void playerLeft(UUID player) {
         gunHitFeedback.playerLeft(player);

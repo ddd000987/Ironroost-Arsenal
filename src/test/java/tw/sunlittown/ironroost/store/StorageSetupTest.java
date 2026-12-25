@@ -13,7 +13,7 @@ import java.util.SplittableRandom;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Choosing the storage (plan section 8.1): SQLite works out of the box as server "standalone"; settings that would put
+ * Choosing the storage: SQLite works out of the box as server "standalone"; settings that would put
  * the data somewhere unexpected stop the plugin from starting instead of running on an empty database; a reload
  * never switches databases.
  */

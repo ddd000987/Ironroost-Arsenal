@@ -29,7 +29,7 @@ import java.util.zip.ZipOutputStream;
 import tw.sunlittown.ironroost.gun.ModelMode;
 
 /**
- * Builds the zip of one {@link PackStyle} (plan 6.6), {@code Ironroost-Arsenal-pack-<style>.zip}: the built-in files packed in
+ * Builds the zip of one {@link PackStyle}, {@code Ironroost-Arsenal-pack-<style>.zip}: the built-in files packed in
  * the plugin jar (for the modern style under {@code resourcepack/}), then the server owner's files (a style folder, the
  * {@code overrides/} folder: a file with the same path replaces the built-in one, others are added), then the generated {@code pack.mcmeta} and item definitions unless an override
  * already has them. Entries are sorted and carry a fixed time, so the same files always give the same zip and the
@@ -212,14 +212,14 @@ public final class PackBuilder {
                         + "plugins/Ironroost-Arsenal/resourcepack/" + style.overrides() + "/); guns using it look like their plain item");
             }
         }
-        // Each gun type has its own base item (G05, so players without the pack can tell them apart); in
+        // Each gun type has its own base item (so players without the pack can tell them apart); in
         // custom-model-data mode the pack replaces the look of each of those items. That is expected, so no warning.
         MenuArt.models(files.keySet()).forEach((path, json) -> files.put(path, json.getBytes(StandardCharsets.UTF_8)));
         ItemDefinitions.files(mode, used, m -> {
             List<String> states = new ArrayList<>();
             for (String state : ModelMode.STATES) {
                 if (files.containsKey(m.stateModelFile(state))) {
-                    states.add(state); // the state models the pack has (G07b); the owner's overrides can add more
+                    states.add(state); // the state models the pack has; the owner's overrides can add more
                 }
             }
             return states;
@@ -238,7 +238,7 @@ public final class PackBuilder {
 
     /**
      * pack.mcmeta. 26.x packs name the range of formats they work with ({@code min_format}/{@code max_format});
-     * {@code pack_format} is kept for older clients. 26.4 and 26.4.1 use 104 (plan R10).
+     * {@code pack_format} is kept for older clients. 26.4 and 26.4.1 use 104.
      */
     static String mcmeta(int format, String title) {
         return "{\n  \"pack\": {\n    \"description\": " + new com.google.gson.JsonPrimitive(title) + ",\n    \"pack_format\": " + format

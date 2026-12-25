@@ -5,7 +5,7 @@ import org.bukkit.inventory.ItemStack;
 import java.util.function.Predicate;
 
 /**
- * Guns are never an ingredient (plan 9.2, G01): a gun's base item is an ordinary item (a feather by default), so without
+ * Guns are never an ingredient: a gun's base item is an ordinary item (a feather by default), so without
  * this a crafting table would turn a gun into arrows, a smithing table or grindstone would take it, a villager would
  * buy it and a furnace would burn it, and the gun would be gone. The listener asks here for every recipe-like screen.
  */

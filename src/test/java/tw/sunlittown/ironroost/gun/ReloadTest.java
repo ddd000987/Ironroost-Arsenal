@@ -13,7 +13,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** G03: the reload key, the ammo it takes, money and free reloads, shell-by-shell loading, and reading reload: files. */
+/** The reload key, the ammo it takes, money and free reloads, shell-by-shell loading, and reading reload: files. */
 class ReloadTest {
 
     @TempDir

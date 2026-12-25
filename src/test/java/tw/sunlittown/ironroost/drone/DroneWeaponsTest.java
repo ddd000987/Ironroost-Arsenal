@@ -231,7 +231,7 @@ class DroneWeaponsTest {
         assertEquals(0, w.platform.droneHits.stream().filter(h -> h.target() == q.player || h.target() == p.player).count(),
                 "friends and the owner are spared");
         assertEquals(1, w.platform.visuals.blasts.size());
-        assertTrue(w.platform.visuals.explosions.isEmpty(), "R05: no server explosion, no extra damage or knockback");
+        assertTrue(w.platform.visuals.explosions.isEmpty(), "no server explosion, no extra damage or knockback");
     }
 
     @Test

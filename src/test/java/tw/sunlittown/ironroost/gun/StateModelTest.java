@@ -12,7 +12,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * G07b: state models (plan 6.6, user decision: a switch, off by default). With
+ * State models (user decision: a switch, off by default). With
  * {@code guns.resource-pack.state-models: true} the gun in hand carries a second custom model data string while it is
  * reloaded, aimed, empty or carried sprinting, and loses it when that ends or the gun leaves the hand. Only those
  * strings change: never the gun's data on the item.

@@ -10,7 +10,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * R06 and A06, the file side: a unit's ammo list can only ever be read narrower than written. An unknown code, a
+ * A unit's ammo list can only ever be read narrower than written. An unknown code, a
  * missing or empty list where ammo is needed, both a list and accept-all, too big a number: errors (so a reload with
  * them is refused), and the rules kept take only the known codes listed.
  */

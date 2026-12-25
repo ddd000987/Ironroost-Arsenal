@@ -1,7 +1,7 @@
 package tw.sunlittown.ironroost.gun;
 
 /**
- * Zoom levels and the field of view they give (plan risk R2).
+ * Zoom levels and the field of view they give.
  * <p>
  * A zoom level {@code L} (1 to 10, as in WeaponMechanics) means the view becomes {@code L} times narrower: the client's
  * field-of-view multiplier should be {@code 1/L}. The client works that multiplier out from the movement speed
@@ -17,14 +17,14 @@ package tw.sunlittown.ironroost.gun;
  *       caps {@code m} at {@link #MIN_ATTRIBUTE_MODIFIER}, which allows at most {@link #maxAttributeZoom()} (about 1.8x).
  *       The 2x limit holds because the attribute can't go below 0, so it only applies while the abilities walk speed
  *       stays at its normal 0.1.</li>
- *   <li><b>Walk speed plus attribute</b> (Paper API only, found in the G00 review, <em>not tested on a client</em>):
+ *   <li><b>Walk speed plus attribute</b> (Paper API only, <em>not tested on a client</em>):
  *       {@code Player#setWalkSpeed} sets the abilities walk speed and the attribute's base value together, and accepts
  *       -1 to 1 (abilities -0.5 to 0.5). Setting it to {@link #walkSpeedForLevel(double)}, which is the packet walk
  *       speed in Bukkit's scale, and adding an {@code ADD_NUMBER} attribute modifier
  *       {@link #walkSpeedAttributeOffset(double)} to put the real speed back to normal gives the same view as the
  *       packet, with no slowdown. Bukkit's range only reaches levels 1 to 5/3 and 2.5 to 10
  *       ({@link #reachableWithWalkSpeed(double)}). The walk speed is saved with the player, so a crash while
- *       zoomed would leave it changed until the plugin resets it; G04 decides whether to offer this.</li>
+ *       zoomed would leave it changed until the plugin resets it.</li>
  * </ul>
  */
 public final class ZoomMath {

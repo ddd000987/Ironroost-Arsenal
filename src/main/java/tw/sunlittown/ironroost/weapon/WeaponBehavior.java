@@ -6,8 +6,8 @@ import java.util.Set;
 
 /**
  * What a weapon does when it fires: hit at once, lob a shell, heal friends… A weapon file picks one with
- * {@code behavior: <id>}. The turret attacks ({@code tw.sunlittown.turrets.combat.AttackBehavior}) are the
- * built-in ones so far; drone behaviors join in M07 and M08.
+ * {@code behavior: <id>}. The turret attacks ({@code tw.sunlittown.turrets.combat.AttackBehavior})
+ * and the drone weapons ({@code tw.sunlittown.ironroost.drone.weapon}) are built on it.
  */
 public interface WeaponBehavior {
 

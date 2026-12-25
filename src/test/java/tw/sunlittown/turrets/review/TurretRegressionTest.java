@@ -33,8 +33,8 @@ import java.util.SplittableRandom;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
-/** One test (or more) for each problem fixed in the independent review (version 1.0.1). */
-class ReviewFixesTest {
+/** One test (or more) for each problem fixed in version 1.0.1. */
+class TurretRegressionTest {
 
     @TempDir
     Path dir;

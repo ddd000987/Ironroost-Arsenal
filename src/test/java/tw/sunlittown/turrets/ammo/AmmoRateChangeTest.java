@@ -17,7 +17,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The M05 review's open point (decided in M09): ammo.yml's rounds per item changed while the server was off. The
+ * The rounds per item changed while the server was off: the
  * rounds already loaded are worth the same number of items afterwards (rounded down), so no change of the file
  * hands out more items than were put in.
  */

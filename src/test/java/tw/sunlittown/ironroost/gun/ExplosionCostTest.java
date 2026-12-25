@@ -25,10 +25,10 @@ import tw.sunlittown.ironroost.gun.explode.ExplosionWorld;
 import tw.sunlittown.turrets.testkit.Mocks;
 
 /**
- * Overall review part 5 (performance): explosions never load chunks from disk, at most a few go off in one tick, one
+ * What explosions cost: they never load chunks from disk, at most a few go off in one tick, one
  * explosion looks at a bounded number of blocks, and the vanilla-style shape reads each block once.
  */
-class R5PerformanceTest {
+class ExplosionCostTest {
 
     @TempDir
     Path dir;

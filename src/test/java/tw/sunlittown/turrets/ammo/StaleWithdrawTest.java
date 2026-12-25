@@ -17,7 +17,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The M05 review's open point (decided in M09): a withdrawal whose save is refused because the database has a newer
+ * A withdrawal whose save is refused because the database has a newer
  * version of the turret (an admin's change from another server, say). The server takes the database's version,
  * which still holds the rounds, so the items must not be handed over as well.
  */

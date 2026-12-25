@@ -29,7 +29,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /** One test (or more) for each problem fixed in the second review (version 1.1.1). */
-class SecondReviewTest {
+class TurretReloadRegressionTest {
 
     @TempDir
     Path dir;

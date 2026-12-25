@@ -12,8 +12,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.UUID;
 
 /**
  * {@code /ars drone ...}: summoning and putting away, parking, ammo, friends and target groups for players; unlocking,
@@ -450,11 +448,5 @@ public final class DroneCommand implements TabExecutor {
             case "list" -> s.hasPermission(PERM_LIST_OTHERS) || s.hasPermission(DronesCore.PERM_USE);
             default -> s.hasPermission(DronesCore.PERM_USE);
         };
-    }
-
-    /** For tests: a player's friends. */
-    static Map<UUID, String> friendsOf(DronesCore drones, UUID p) {
-        PlayerDrones s = drones.player(p);
-        return s == null ? Map.of() : s.friends();
     }
 }

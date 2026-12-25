@@ -235,7 +235,7 @@ public final class SiegeAttack implements AttackBehavior {
     }
 
     /**
-     * The shell lands: blast, splash damage, maybe broken blocks (plan 5.2 step 8). Lands once; hurts each victim at
+     * The shell lands: blast, splash damage, maybe broken blocks. Lands once; hurts each victim at
      * most once; does nothing if the turret that fired it is gone (removed, or a new generation of it). The shell was
      * paid for when it was launched, so nothing here costs or gives back ammo.
      */
@@ -279,7 +279,7 @@ public final class SiegeAttack implements AttackBehavior {
     }
 
     /**
-     * Who the blast may hurt, checked again where it landed (plan R08): even the aimed-at target must still pass the
+     * Who the blast may hurt, checked again where it landed: even the aimed-at target must still pass the
      * rules there, and the widest splash still keeps every safety rule (no-PvP areas, protection plugins, game mode,
      * bypass, peacekeeping).
      */

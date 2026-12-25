@@ -27,10 +27,10 @@ import java.util.function.Consumer;
 import java.util.random.RandomGenerator;
 
 /**
- * The turrets' part of the combat loop (plan section 5.1), run once every server tick on the plugin's one
+ * The turrets' part of the combat loop, run once every server tick on the plugin's one
  * {@link GameClock}. Each turret has its own next-action tick (its weapon's cooldown) and, while it has nothing to
  * shoot, its next-scan tick; a turret only does work when one of them is due. What it aims at stays locked between
- * scans and is checked again just before every shot (plan 5.2 steps 6 and 7), so a fast weapon isn't slowed down by
+ * scans and is checked again just before every shot, so a fast weapon isn't slowed down by
  * the scan interval and never shoots through a wall or at someone who just became safe.
  */
 public final class TurretTicker implements Runnable {
@@ -157,7 +157,7 @@ public final class TurretTicker implements Runnable {
     }
 
     /**
-     * Spreads the first scans of turrets loaded at start over one scan interval (plan 5.1), so a server with many
+     * Spreads the first scans of turrets loaded at start over one scan interval, so a server with many
      * turrets doesn't have them all look for targets in the same tick. Turrets that already have timers keep them.
      */
     public void staggerFirstScans() {
@@ -309,7 +309,7 @@ public final class TurretTicker implements Runnable {
             fired = fire(t, type, stats, muzzle, attack, targets, rt);
         } catch (RuntimeException e) {
             // a weapon that throws waits its cooldown (shots it fired before throwing are paid for) instead of trying
-            // and logging again on every tick (plan 4.3)
+            // and logging again on every tick
             rt.setNextAction(now + Math.max(1, stats.cooldownTicks()));
             throw e;
         }

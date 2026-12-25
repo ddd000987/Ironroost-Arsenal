@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * What one unit is aiming at between scans (plan section 5.2 steps 4 and 7). Kept in memory only, main thread only.
+ * What one unit is aiming at between scans. Kept in memory only, main thread only.
  * The entities are only held while the unit is loaded; a new generation of the unit starts with an empty lock.
  */
 public final class LockState {
@@ -143,7 +143,7 @@ public final class LockState {
         return byHand;
     }
 
-    /** Where the next scan continues when the last one ran out of its budget (plan 5.2 step 5). */
+    /** Where the next scan continues when the last one ran out of its budget. */
     public int cursor() {
         return cursor;
     }

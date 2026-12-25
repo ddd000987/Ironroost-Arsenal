@@ -19,11 +19,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Found in the independent G04R review: the overrides folder must not pull files from outside it into a pack anyone can
+ * Building and handing out the pack safely: the overrides folder must not pull files from outside it into a pack anyone can
  * download, a client's join address is cleaned before it goes into a download address, the built-in models are valid
  * block-element models, and the pack format is the one 26.4 and 26.4.1 use.
  */
-class G04RReviewTest {
+class PackSafetyTest {
 
     @TempDir
     Path dir;
@@ -110,7 +110,7 @@ class G04RReviewTest {
 
     @Test
     void theBuiltInModelsAreValidBlockElementModelsWithTheirTexturesInThePack() {
-        Map<String, byte[]> files = PackBuilder.builtIn(G04RReviewTest.class.getClassLoader()::getResourceAsStream);
+        Map<String, byte[]> files = PackBuilder.builtIn(PackSafetyTest.class.getClassLoader()::getResourceAsStream);
         int models = 0;
         int stateModels = 0;
         for (var e : files.entrySet()) {
@@ -123,7 +123,7 @@ class G04RReviewTest {
             assertTrue(m.get("credit").getAsString().contains("Ironroost-Arsenal"), name + " says where it comes from");
             if (m.has("parent")) {
                 stateModels++;
-                checkStateModel(files, name, m); // G07b: the gun's own model held another way
+                checkStateModel(files, name, m); // the gun's own model held another way
                 continue;
             }
             JsonObject textures = m.getAsJsonObject("textures");
@@ -153,9 +153,9 @@ class G04RReviewTest {
                 }
             }
         }
-        assertEquals(3 + 14 + 6 * 3 + 9 + 6 + 3 + 6 + 6 + 6 + 2, models - stateModels,
-                "fourteen handheld models, six turrets of three parts each, their nine moving parts, six projectiles, three empty cases, six flashes, three barriers, six drone bodies, whole and broken, and the two parts of the machine-gun drone");
-        assertEquals(45, stateModels, "five states for each of the nine guns that stay in the hand");
+        assertEquals(3 + 15 + 7 * 3 + 9 + 6 + 3 + 6 + 7 + 7 + 2, models - stateModels,
+                "fifteen handheld models, seven turrets of three parts each, their nine moving parts, six projectiles, three empty cases, six flashes, three barriers, seven drone bodies, whole and broken, and the two parts of the machine-gun drone");
+        assertEquals(50, stateModels, "five states for each of the ten guns that stay in the hand");
     }
 
     @Test
@@ -170,7 +170,7 @@ class G04RReviewTest {
     }
 
     /**
-     * A state model (G07b) is the gun's own model by {@code parent}, with only hand poses of its own: no elements or
+     * A state model is the gun's own model by {@code parent}, with only hand poses of its own: no elements or
      * textures, the parent in the pack, and every pose within the game's limits (translation -80..80, scale up to 4).
      * The icon, ground and frame poses are the parent's, so a gun looks the same in an inventory whatever its state.
      */

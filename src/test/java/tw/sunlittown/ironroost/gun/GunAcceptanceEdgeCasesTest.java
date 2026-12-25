@@ -14,8 +14,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** G08b review: gaps found while checking the acceptance matrix (V11, V12). */
-class G08bReviewTest {
+/** Gaps found while checking the acceptance matrix. */
+class GunAcceptanceEdgeCasesTest {
 
     @TempDir
     Path dir;

@@ -11,8 +11,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Problems the independent G07b review found (plan section 14, "G07b 審查紀錄"). */
-class G07bReviewTest {
+/** Edge cases of dual wielding. */
+class DualWieldEdgeCasesTest {
 
     @TempDir
     Path dir;

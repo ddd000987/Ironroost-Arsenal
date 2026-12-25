@@ -8,12 +8,12 @@ import tw.sunlittown.ironroost.gun.damage.HitZones;
 import java.util.List;
 
 /**
- * What config.yml {@code guns:} says about shooting (G02): friendly fire, the projectile limit, the damage rules and
+ * What config.yml {@code guns:} says about shooting: friendly fire, the projectile limit, the damage rules and
  * the hit zones (the bundled {@code gun-hitboxes.yml} with config.yml's {@code guns.hitboxes} on top).
  *
  * @param friendlyFire   false = no damage to players of the shooter's own town, nation, allies or land, or on their
- *                       drone friends list, nor to the shooter's or their friends' pets (plan 5.2)
- * @param maxProjectiles bullets in the air on the whole server at once (plan V11)
+ *                       drone friends list, nor to the shooter's or their friends' pets
+ * @param maxProjectiles bullets in the air on the whole server at once
  */
 public record GunCombatSettings(boolean friendlyFire, int maxProjectiles, DamageRules damage, HitZones hitZones) {
 

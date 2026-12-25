@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-/** G01: what a gun item carries, how it looks, that every gun has its own id, and that guns are no ingredient. */
+/** What a gun item carries, how it looks, that every gun has its own id, and that guns are no ingredient. */
 class GunItemsTest {
 
     @TempDir
@@ -84,7 +84,7 @@ class GunItemsTest {
         assertEquals("", r.stack().ammoId());
     }
 
-    // ------------------------------------------------------------------ the look (plan 6.6)
+    // ------------------------------------------------------------------ the look
 
     private static ItemMeta meta(CustomModelDataComponent cmd) {
         ItemMeta meta = mock(ItemMeta.class);
@@ -232,7 +232,7 @@ class GunItemsTest {
         assertFalse(w.guns().creativeItem(ann.player, w.port().plainItem("dirt")));
     }
 
-    // ------------------------------------------------------------------ no ingredient (plan 9.2, G01)
+    // ------------------------------------------------------------------ no ingredient
 
     private GunListener listener(GunWorld w) {
         return new GunListener(w.guns());

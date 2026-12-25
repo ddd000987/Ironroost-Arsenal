@@ -209,7 +209,7 @@ class HealthTest {
 
     @Test
     void aGunsExplodeEventOnlyKeepsTheTurretBlockOutOfTheBlockList() {
-        // R3: a gun's blast takes the turrets' health itself (in the shooter's name, block damage on or off); the explode
+        // a gun's blast takes the turrets' health itself (in the shooter's name, block damage on or off); the explode
         // event it sends to break blocks has the shooter as the exploding entity and must not hurt them a second time
         List<Block> blocks = new ArrayList<>(List.of(Mocks.block(at, Material.LODESTONE)));
         EntityExplodeEvent e = new EntityExplodeEvent(raider.player, new Location(Mocks.WORLD, 3.5, 64.5, 0.5), blocks, 0f,

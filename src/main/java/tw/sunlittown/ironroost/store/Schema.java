@@ -68,7 +68,7 @@ public final class Schema {
                             + " extra_value " + t + " NOT NULL, PRIMARY KEY (unit_uuid, extra_key))" + o);
         }
         if (version == 2) {
-            // M09: what one item of each ammo kind was worth at the last start (AmmoRates)
+            // what one item of each ammo kind was worth at the last start (AmmoRates)
             return List.of("CREATE TABLE {p}ammo_rates (source_id VARCHAR(64) NOT NULL PRIMARY KEY, rounds BIGINT NOT NULL,"
                     + " material VARCHAR(64) NOT NULL, updated_at BIGINT NOT NULL)" + o);
         }

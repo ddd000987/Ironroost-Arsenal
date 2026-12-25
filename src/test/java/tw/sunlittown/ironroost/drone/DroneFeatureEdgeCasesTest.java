@@ -30,9 +30,9 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The independent review of M09: each test here failed before its fix.
+ * Edge cases of the drone shop, menus, commands and API.
  */
-class M09ReviewTest {
+class DroneFeatureEdgeCasesTest {
 
     @TempDir
     Path dir;
@@ -138,7 +138,7 @@ class M09ReviewTest {
         assertEquals(2, warnings.size(), warnings.toString());
     }
 
-    // ------------------------------------------------------------------ placeholders of the plan
+    // ------------------------------------------------------------------ placeholders
 
     @Test
     void thePlansPlaceholderNamesWork() {

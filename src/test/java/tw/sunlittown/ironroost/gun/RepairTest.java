@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
 /**
- * G06 (plan 7.2): guns with a {@code durability:} wear one point a shot, can't fire once worn out (they are never
+ * Guns with a {@code durability:} wear one point a shot, can't fire once worn out (they are never
  * destroyed), and are repaired with the turrets' and drones' repair rules: money through Vault (refused without it,
  * never free), paid into the income account, partial repairs as far as the money goes. A repair writes the item and
  * memory together, so a write-back can never undo it and the magazine never gains rounds by it.
@@ -133,7 +133,7 @@ class RepairTest {
         w.hold(ann, "nowear", 1);
         GunStack nowear = memory();
         assertEquals(0, w.guns().maxDurability(w.type("nowear")));
-        assertEquals(GunStack.UNWORN, nowear.durability(), "no wear counted on a gun that doesn't wear out (G06 review)");
+        assertEquals(GunStack.UNWORN, nowear.durability(), "no wear counted on a gun that doesn't wear out");
         assertEquals("never-wears", w.guns().repair().repairInHand(ann.player).key());
     }
 

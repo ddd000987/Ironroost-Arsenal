@@ -13,7 +13,7 @@ import java.util.UUID;
 
 /**
  * Another plugin's {@link CustomDroneWeapon} as one of Ironroost-Arsenal's own drone weapons: the public API's small view of
- * a shot over the internal one, so an addon never depends on Ironroost-Arsenal's internal classes (plan 7.3).
+ * a shot over the internal one, so an addon never depends on Ironroost-Arsenal's internal classes.
  */
 final class AddonWeapon implements DroneWeapon {
 

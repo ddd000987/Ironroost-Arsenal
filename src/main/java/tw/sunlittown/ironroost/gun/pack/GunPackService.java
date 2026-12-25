@@ -29,7 +29,7 @@ import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 /**
- * Ironroost-Arsenal's gun resource pack at run time (plan 6.6): on start, reload and rebuild it writes every
+ * Ironroost-Arsenal's gun resource pack at run time: on start, reload and rebuild it writes every
  * {@link PackStyle} to {@code plugins/Ironroost-Arsenal/resourcepack/Ironroost-Arsenal-pack-<style>.zip}; the style config.yml's
  * {@code theme} names it serves ({@code self-host}) or points players at ({@code url}) and sends a little after
  * they join, keeps each player's answer, and says per player whether the guns' pack sounds or vanilla sounds play.

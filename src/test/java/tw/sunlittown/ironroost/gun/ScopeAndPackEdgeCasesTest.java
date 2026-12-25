@@ -23,8 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Found in the independent G04 review (plan section 14, "G04 審查紀錄"). */
-class G04ReviewTest {
+/** Edge cases of recoil, scopes and the bundled guns. */
+class ScopeAndPackEdgeCasesTest {
 
     @TempDir
     Path dir;
@@ -95,7 +95,7 @@ class G04ReviewTest {
         assertEquals(104, pack.get("min_format").getAsInt());
         assertEquals(104, pack.get("max_format").getAsInt());
 
-        // G05: the bundled guns have vanilla base items (spears; some are shared); each
+        // the bundled guns have vanilla base items (spears; some are shared); each
         // base item's definition picks the gun model by the custom model data string and falls back to that item
         TreeSet<String> guns = new TreeSet<>();
         List<String> textures = new ArrayList<>();
@@ -149,7 +149,7 @@ class G04ReviewTest {
                 }
                 JsonObject chosen = c.getAsJsonObject().getAsJsonObject("model");
                 if (chosen.get("type").getAsString().equals("minecraft:select")) {
-                    // G07b: a gun with state models picks one by the second string, its own model without one
+                    // a gun with state models picks one by the second string, its own model without one
                     assertEquals(1, chosen.get("index").getAsInt());
                     assertEquals("minecraft:custom_model_data", chosen.get("property").getAsString());
                     for (JsonElement sc : chosen.getAsJsonArray("cases")) {
@@ -171,10 +171,10 @@ class G04ReviewTest {
         assertEquals(12, definitions, "seven spears for the nine guns, and one item for each of the other five");
         assertEquals(new TreeSet<>(List.of("ironroost:lmg", "ironroost:pistol", "ironroost:rifle", "ironroost:shotgun",
                 "ironroost:sniper", "ironroost:smg", "ironroost:grenade", "ironroost:rocket-launcher",
-                // G07
+
                 "ironroost:stim", "ironroost:flashbang", "ironroost:cluster-grenade",
                 "ironroost:airstrike", "ironroost:revolver", "ironroost:marksman-rifle", "ironroost:rivet-gun")), guns,
-                "every bundled gun, sniper, lmg, grenade and rocket launcher included, and G07's weapons");
+                "every bundled gun, sniper, lmg, grenade and rocket launcher included, and the other weapons");
         for (String t : textures) {
             String path = t.contains(":") ? t.replace(":", "/textures/") : "minecraft/textures/" + t;
             assertTrue(files.containsKey("assets/" + path + ".png"), "texture " + t + " is in the pack");
@@ -195,7 +195,7 @@ class G04ReviewTest {
     }
 
     static Plugin plugin(boolean enabled) {
-        return (Plugin) Proxy.newProxyInstance(G04ReviewTest.class.getClassLoader(), new Class<?>[] {Plugin.class},
+        return (Plugin) Proxy.newProxyInstance(ScopeAndPackEdgeCasesTest.class.getClassLoader(), new Class<?>[] {Plugin.class},
                 (proxy, method, args) -> switch (method.getName()) {
                     case "isEnabled" -> enabled;
                     case "getName" -> "packetevents";

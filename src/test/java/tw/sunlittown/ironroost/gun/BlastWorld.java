@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * G05: a server with the bundled guns (grenade and rocket launcher included) and any extra gun files, a flat floor whose
+ * A server with the bundled guns (grenade and rocket launcher included) and any extra gun files, a flat floor whose
  * top is at y = 64, and Ann at (0, 64, 0) looking along +z. {@code guns:} lines go into config.yml before the start.
  */
 final class BlastWorld {

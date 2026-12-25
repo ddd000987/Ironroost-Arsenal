@@ -196,7 +196,7 @@ class TickerTest {
     }
 
 
-    // ------------------------------------------------------------------ M06: one clock, separate scan and shot timers
+    // ------------------------------------------------------------------ one clock, separate scan and shot timers
 
     long hitsOn(Object target) {
         return t.platform.hits.stream().filter(h -> h.target() == target).count();

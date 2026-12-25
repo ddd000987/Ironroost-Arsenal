@@ -22,7 +22,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The machine-gun drone (M07): ammo, the combat loop, wear, hits, the controller, its owner moving, and its data. */
+/** The machine-gun drone: ammo, the combat loop, wear, hits, the controller, its owner moving, and its data. */
 class DroneTest {
 
     @TempDir

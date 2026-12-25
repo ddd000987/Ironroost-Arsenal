@@ -22,7 +22,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 /**
- * P06: subtle private attacker hit, headshot and kill sounds, with pack/vanilla routing, cancellation filtering,
+ * Subtle private attacker hit, headshot and kill sounds, with pack/vanilla routing, cancellation filtering,
  * pellet coalescing and preservation of existing feedback.
  */
 class GunHitFeedbackTest {

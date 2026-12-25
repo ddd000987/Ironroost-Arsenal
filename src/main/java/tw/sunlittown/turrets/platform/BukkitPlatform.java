@@ -57,7 +57,7 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
 
     /**
      * Keys of the data the plugin stores on items, all in the {@code ironroost} namespace. Turret items have keys of
-     * their own, so a drone item (M07) can never be read as a turret item even when the two type ids are the same
+     * their own, so a drone item can never be read as a turret item even when the two type ids are the same
      * ({@code healing}). Ammo is shared by both kinds of unit, so its key has no kind.
      */
     public static final String TURRET_TYPE_KEY = "turret_type";

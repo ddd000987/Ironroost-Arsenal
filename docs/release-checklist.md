@@ -21,7 +21,7 @@ in the history of this file (`git log docs/release-checklist.md`).
   PlaceholderAPI, database drivers, test classes or stand-ins.
 - [x] **Resource pack credits.** Every file of the pack is listed in `resourcepack/CREDITS.md` (`AssetCreditsTest`).
 - [x] **The resource pack.** `Ironroost-Arsenal-pack-1.1.0.zip` is the zip the plugin builds with the default settings
-  (written by `G04ReviewTest` with `-Dironroost.dumpPack`; built again after the audit
+  (written by `ScopeAndPackEdgeCasesTest` with `-Dironroost.dumpPack`; built again after the audit
   fixes, same bytes): 89 files, 37 state models (`*_aim`, `*_empty`,
   `*_reload`, `*_sprint`), SHA-1 `0e595227e4ea68dccd59f05b6869ac68e6ccbb56`, the same bytes as the last pack the gun
   work exported.

@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-/** G02: the fire modes (WeaponMechanics' selective fire and FullAutoTask), the rounds a shot takes and the bundled guns. */
+/** The fire modes (WeaponMechanics' selective fire and FullAutoTask), the rounds a shot takes and the bundled guns. */
 class ShootModeTest {
 
     @TempDir

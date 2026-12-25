@@ -314,7 +314,7 @@ class NewAttacksTest {
         assertNull(t.platform.actions.healed.get(other));
     }
 
-    // ------------------------------------------------------------------ M06: landing checks (R08, H03, plan 5.3)
+    // ------------------------------------------------------------------ landing checks
 
     @Test
     void aShellChecksTheRulesAgainWhereItLands() {
@@ -416,7 +416,7 @@ class NewAttacksTest {
         t.platform.entities.add(z);
         t.platform.damageOutcome = e -> tw.sunlittown.ironroost.combat.DamageOutcome.CANCELLED;
         t.fire();
-        assertTrue(t.platform.actions.potions.isEmpty(), "the hit was cancelled, so no freezing (R07)");
+        assertTrue(t.platform.actions.potions.isEmpty(), "the hit was cancelled, so no freezing");
         t.platform.damageOutcome = e -> tw.sunlittown.ironroost.combat.DamageOutcome.DEALT;
         t.fire();
         assertEquals(2, t.platform.actions.potions.size(), "slowed and frozen");

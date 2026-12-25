@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Scopes (G04, plan 6.4): the scope key, zoom levels, night vision, the shoot delay after zooming in and zooming out
+ * Scopes: the scope key, zoom levels, night vision, the shoot delay after zooming in and zooming out
  * after a shot. Rewritten from WeaponMechanics' {@code ScopeHandler} and {@code ZoomData} (MIT, see NOTICE).
  * <p>
  * What the player's view shows is kept apart from what the gun is doing ({@link GunHolder#zoomStep}):
@@ -55,7 +55,7 @@ public final class GunScoping {
         return log;
     }
 
-    /** PacketEvents was switched on or off while the server runs (plan V15): zooms end and the method is chosen again. */
+    /** PacketEvents was switched on or off while the server runs: zooms end and the method is chosen again. */
     public List<String> backendChanged() {
         return apply(settings);
     }

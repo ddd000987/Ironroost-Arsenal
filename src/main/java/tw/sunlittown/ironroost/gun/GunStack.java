@@ -4,7 +4,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * What one gun item carries (plan 3.2), read from and written to the item's persistent data (plan 8): its type, its own
+ * What one gun item carries, read from and written to the item's persistent data: its type, its own
  * id, the rounds left in its magazine, the ammo kind loaded, its fire mode and its wear.
  * <p>
  * {@code gunId} is written once when the item is made and never changes, except when the same id turns up on two items
@@ -13,7 +13,7 @@ import java.util.UUID;
  * <p>
  * {@code freeRounds} is how many of the magazine's rounds were never paid for as ammo items: the full magazine a new
  * gun comes with (from the shop, a command or a copy). Shots use these first, and the switch-ammo key gives back only
- * the rest as items, so a new gun's magazine can be fired but never cashed out (overall review R2). It is never more
+ * the rest as items, so a new gun's magazine can be fired but never cashed out. It is never more
  * than the magazine.
  * <p>
  * {@code durability} is the wear left. A gun of a type that doesn't wear out ({@code durability: 0}) carries

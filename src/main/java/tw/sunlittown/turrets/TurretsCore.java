@@ -69,7 +69,6 @@ import tw.sunlittown.turrets.rule.PlacementRule;
 import tw.sunlittown.turrets.rule.RuleBook;
 import tw.sunlittown.turrets.menu.RuleButtons;
 import tw.sunlittown.turrets.store.TurretRegistry;
-import tw.sunlittown.turrets.store.TurretStorage;
 import tw.sunlittown.turrets.type.TurretType;
 import tw.sunlittown.turrets.type.TurretFiles;
 import tw.sunlittown.turrets.type.TypeLoader;
@@ -113,13 +112,11 @@ public final class TurretsCore {
     private final FilterChain filters = new FilterChain();
     private final GameClock clock;
     private final boolean ownsClock;
-    /** Every turret's timers and lock, kept across reloads (plan 3.2 UnitRuntime). */
+    /** Every turret's timers and lock, kept across reloads. */
     private final RuntimeTable runtimes = new RuntimeTable();
     /** The installed protection plugins with the settings in use (made again on every reload). */
     private volatile tw.sunlittown.ironroost.hooks.ProtectionHooks protection;
     private final CombatHooks hooks = new CombatHooks();
-    /** The old data/turrets.yml (Ironroost-Arsenal 0.1 to 0.3): read once and moved into the database. */
-    private final TurretStorage oldFile;
     private StorageService storage;
     private TurretStore store;
     private StorageSettings storageSettings;
@@ -226,7 +223,6 @@ public final class TurretsCore {
         this.platform = platform;
         this.random = random;
         this.protection = tw.sunlittown.ironroost.hooks.ProtectionHooks.none(platform.logger());
-        this.oldFile = new TurretStorage(platform.dataFolder().resolve("data").resolve("turrets.yml"), platform.logger());
         this.service = new TurretService(platform, turrets, types, this::requestSave);
         service.placementRules.add(new PlacementRule() {
             public String id() { return "storage"; }
@@ -285,7 +281,7 @@ public final class TurretsCore {
         upgrades.registerCostKind(MoneyCost.kind(platform, this::money, this::lang));
         UpgradeButtons.registerAll(menus, service, upgrades, ammo);
         this.health = new TurretHealth(platform, turrets, types, service, rules, this::lang, random);
-        // a turret with no health left doesn't fire (plan 5.2 step 1); one at 0 that wasn't destroyed only happens
+        // a turret with no health left doesn't fire; one at 0 that wasn't destroyed only happens
         // when an admin sets it there, and it fires again once repaired
         hooks.gates.add(new CombatHooks.FireGate() {
             public String id() { return "health"; }
@@ -447,7 +443,6 @@ public final class TurretsCore {
         List<Turret> loaded;
         try {
             reconcileAmmoRates();
-            importOldFile(loadProblems);
             loaded = store.load(loadProblems);
         } catch (StorageException e) {
             throw new IllegalStateException(e.getMessage(), e);
@@ -474,41 +469,6 @@ public final class TurretsCore {
         platform.logger().info("Ironroost-Arsenal started: " + types.ids().size() + " turret types, " + turrets.size()
                 + " turrets placed; data in " + storage.database().description()
                 + (storage.shared() ? " shared as server '" + storage.serverId() + "'" : "") + ".");
-    }
-
-    /**
-     * Ironroost-Arsenal 0.1 to 0.3 kept turrets in data/turrets.yml. If that file is still there, its turrets go into the
-     * database once and the file is renamed turrets.yml.imported (kept, not deleted). A file that can't be read is
-     * left as it is and reported.
-     */
-    private void importOldFile(List<String> found) throws StorageException {
-        Path file = oldFile.file();
-        if (!Files.exists(file)) {
-            return;
-        }
-        List<String> fileProblems = new ArrayList<>();
-        List<Turret> old = oldFile.load(fileProblems);
-        found.addAll(fileProblems);
-        if (old == null) {
-            found.add("data/turrets.yml (from an older Ironroost-Arsenal) can't be read, so its turrets were not moved into the database."
-                    + " The file is left as it is; fix it and restart to move them.");
-            return;
-        }
-        TurretStore.Imported result = store.importTurrets(old, found);
-        if (result.refused() > 0) {
-            found.add("data/turrets.yml: " + result.refused() + " turret(s) could not be moved into the database (see above); "
-                    + result.added() + " were. The file is left as it is, so the next start tries the rest again (turrets"
-                    + " already moved are not added twice).");
-            return;
-        }
-        try {
-            Files.move(file, file.resolveSibling("turrets.yml.imported"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            found.add("data/turrets.yml could not be renamed after moving its turrets into the database: " + e.getMessage()
-                    + ". Rename or remove it by hand (its turrets are in the database now).");
-        }
-        platform.logger().info("Moved " + result.added() + " turret(s) from data/turrets.yml into the database ("
-                + storage.database().description() + "); the old file is kept as data/turrets.yml.imported.");
     }
 
     /** A turret was read again after the database refused a save: take the database's version. */
@@ -705,7 +665,7 @@ public final class TurretsCore {
     }
 
     /**
-     * The write barrier of plan section 4.4: queues every change now, writes the queue on another thread, then runs
+     * The write barrier: queues every change now, writes the queue on another thread, then runs
      * {@code then} on the main thread once the unit's write has reached the database (see {@link HeldHandOvers}),
      * or {@code refused} when the database refused it. Used before items leave a turret.
      */
@@ -837,7 +797,6 @@ public final class TurretsCore {
                 found.add("turrets/ has no usable turret type");
             }
             readDrones = new DroneTypeLoader(w::get, weapons::behavior).load(readFolder("drones", found), globals, found);
-            noteOldDroneFiles(readDrones, found);
 
             // ammo: the kinds of ammo.yml, then every unit type's rules checked against them (an unknown kind is an
             // error that refuses the reload, never a reason to take every kind)
@@ -1250,30 +1209,6 @@ public final class TurretsCore {
         return i < 0 ? s : s.substring(0, i);
     }
 
-    /**
-     * drones/ files are written once and never merged, so a server that ran Ironroost-Arsenal 0.8 or older keeps drone files
-     * with one level and no shop price. Says so (a warning, nothing changes) for each such file
-     * whose bundled version has upgrades, with how to get the new one.
-     */
-    private void noteOldDroneFiles(Map<String, UnitTypeDef> drones, List<String> found) {
-        for (String f : BUNDLED_DRONES) {
-            YamlConfiguration b = bundled("drones/" + f);
-            if (b == null) {
-                continue;
-            }
-            UnitTypeDef def = drones.get(b.getString("id", ""));
-            if (def == null || !b.isConfigurationSection("groups.default.upgrades") || !def.file().equals("drones/" + f)) {
-                continue;
-            }
-            List<?> mine = def.groups().get(tw.sunlittown.ironroost.weapon.ResolvedStats.DEFAULT_GROUP);
-            if (mine != null && mine.size() == 1 && !def.settings().contains("shop")) {
-                found.add("drones/" + f + " has one level and no shop price: it was written by Ironroost-Arsenal 0.8 or older, before"
-                        + " drones could be upgraded. To get the bundled upgrades and prices, rename the file (for example to "
-                        + f + ".old) and reload; the current one is written. Keep it as it is for a single level.");
-            }
-        }
-    }
-
     YamlConfiguration bundled(String path) {
         try (InputStream in = platform.resource(path)) {
             if (in == null) {
@@ -1301,7 +1236,7 @@ public final class TurretsCore {
         }
     }
 
-    // ------------------------------------------------------------------ hits from other features (R3)
+    // ------------------------------------------------------------------ hits from other features
 
     /**
      * An explosion went off at {@code x, y, z} in {@code world}: turrets with health nearby lose health, more the closer

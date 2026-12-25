@@ -10,7 +10,7 @@ import java.time.Duration;
 import java.util.function.Supplier;
 
 /**
- * The small web server of {@code delivery: self-host} (plan 6.6), on the JDK's built-in {@code com.sun.net.httpserver}.
+ * The small web server of {@code delivery: self-host}, on the JDK's built-in {@code com.sun.net.httpserver}.
  * It listens only on the configured address and port and answers only {@code GET /Ironroost-Arsenal-pack.zip} with the
  * current zip; any other path is 404 and any other method 405. It never connects anywhere itself.
  */

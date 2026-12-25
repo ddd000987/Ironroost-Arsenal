@@ -4,7 +4,7 @@ import io.papermc.paper.math.Angle;
 import org.bukkit.entity.Player;
 
 /**
- * Turns a player's view by a relative amount, for recoil (plan risk R1).
+ * Turns a player's view by a relative amount, for recoil.
  * <p>
  * WeaponMechanics (MIT, see NOTICE) does this with an NMS position packet that carries relative rotation flags
  * ({@code IWeaponCompatibility#modifyCameraRotation}). Paper 26.4 offers the same client-side relative rotation as

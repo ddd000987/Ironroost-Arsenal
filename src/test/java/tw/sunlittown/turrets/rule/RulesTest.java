@@ -4,11 +4,9 @@ import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
-import org.bukkit.entity.Player;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.Wolf;
 import org.bukkit.entity.Zombie;
-import org.bukkit.entity.Cow;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
@@ -612,7 +610,7 @@ class RulesTest {
         assertEquals(1, rules.config().peacekeeping().aggressionSeconds(), "out-of-range numbers are pulled back in");
     }
 
-    // ------------------------------------------------------------------ M06: T06, peacekeeping through every path
+    // ------------------------------------------------------------------ peacekeeping through every path
 
     @Test
     void peacekeepingCantBeGotRoundByAimingByHand() {

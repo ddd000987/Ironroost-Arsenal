@@ -17,7 +17,7 @@ import java.util.SplittableRandom;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The weapon and unit-type files of plan section 6.3: layers, overrides, sharing and every kind of mistake. */
+/** The weapon and unit-type files: layers, overrides, sharing and every kind of mistake. */
 class ConfigParseTest {
 
     record Behavior(String id, Set<UnitKind> kinds) implements WeaponBehavior {

@@ -23,10 +23,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * What the independent review of G07a found (the drone cases are in {@link GunDroneHitTest}): a weapon in the off hand
+ * Two edge cases (the drone cases are in {@link GunDroneHitTest}): a weapon in the off hand
  * whose base item the game would use up, and a sticky grenade on someone who goes through a portal.
  */
-class G07aReviewTest {
+class OffHandWeaponTest {
 
     @TempDir
     Path dir;

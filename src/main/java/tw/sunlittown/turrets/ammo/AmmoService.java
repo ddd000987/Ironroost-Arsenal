@@ -31,7 +31,7 @@ import java.util.function.Supplier;
 /**
  * Ammo on turrets: which turrets need it, putting it in and taking it out from a player's inventory, paying for
  * shots, and giving it back when a turret is taken down. Every change of rounds goes through the shared
- * {@link AmmoLedger}, and items are recognised by the shared rule of {@code AmmoMatcher}, so drones (M07) use the
+ * {@link AmmoLedger}, and items are recognised by the shared rule of {@code AmmoMatcher}, so drones use the
  * same rules through {@link #depositInto} and {@link #withdrawFrom}. Turrets whose type doesn't need ammo (or when
  * ammo is switched off in config.yml) fire as before.
  */
@@ -45,7 +45,7 @@ public final class AmmoService {
     public static final String OWNER_INFINITE_KEY = "owner-infinite";
 
     /**
-     * Writes a unit's state to storage before items leave it (plan section 4.4, write barrier): rounds taken out of a
+     * Writes a unit's state to storage before items leave it (write barrier): rounds taken out of a
      * unit are saved as gone before the items are handed over, so a crash can't leave both.
      */
     public interface SaveBarrier {
@@ -246,7 +246,7 @@ public final class AmmoService {
 
     /**
      * Sets aside what up to {@code planned} shots cost (cut to what the turret can pay), and pays for the shots
-     * really fired when the volley ends (plan section 4.3). Null when this turret doesn't pay for shots.
+     * really fired when the volley ends. Null when this turret doesn't pay for shots.
      */
     CombatHooks.Charge charge(Turret t, TurretType type, int planned) {
         if (planned <= 0 || !usesAmmo(t, type)) {
@@ -350,7 +350,7 @@ public final class AmmoService {
         return t.owner().equals(p.getUniqueId()) || service.isAdmin(p) || config.trustedCanWithdraw();
     }
 
-    // ------------------------------------------------------------------ any unit (turrets now, drones in M07)
+    // ------------------------------------------------------------------ any unit (turret or drone)
 
     /**
      * Puts up to {@code maxItems} items of one kind from the player's inventory into a unit: as many as the player

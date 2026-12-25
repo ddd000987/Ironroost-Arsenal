@@ -19,8 +19,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The first playable acceptance scenario (plan 1.1, G04), on the fake server with no optional plugin, one test per step,
- * with the bundled guns. The steps reuse what G01 to G04 built; each assertion is what a player would see.
+ * The first playable acceptance scenario, on the fake server with no optional plugin, one test per step,
+ * with the bundled guns. The steps reuse the parts tested on their own; each assertion is what a player would see.
  */
 class FirstPlayableTest {
 
@@ -180,7 +180,7 @@ class FirstPlayableTest {
         assertEquals(7, r.memory().magazine());
         assertEquals(0, r.carried("pistol-round"));
         assertTrue(r.catalog().items().containsKey("rifle-round"),
-                "the same ammo.yml rounds that drones can take (shared catalogue, G03)");
+                "the same ammo.yml rounds that drones can take (shared catalogue)");
     }
 
     @Test

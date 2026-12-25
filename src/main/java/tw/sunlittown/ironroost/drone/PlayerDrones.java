@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * One online player's drone data on this server (plan 6.2: LOADING → READY). Their data is LOADING until this server
+ * One online player's drone data on this server (LOADING → READY). Their data is LOADING until this server
  * holds their data lease and has read it; nothing of theirs can be summoned, bought or changed before. A load started
  * for an earlier visit (or before the lease was lost) carries an older {@link #token()} and is thrown away when it
  * finishes. Main thread only.

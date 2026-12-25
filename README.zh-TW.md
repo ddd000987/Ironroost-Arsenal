@@ -798,8 +798,6 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 
 儲存設定只在啟動時讀取：`/ars reload` 不會切換資料庫。設定有錯時（例如用 SQLite 卻填了 `server-id`，或連不上資料庫），Ironroost-Arsenal 不會啟動，後台會說明要改什麼，而不是用空的資料庫啟動。
 
-Ironroost-Arsenal 0.1～0.3 把砲塔存在 `data/turrets.yml`。這一版第一次啟動時會把它們搬進資料庫，舊檔案改名成 `data/turrets.yml.imported` 保留。
-
 ---
 
 ## 指令

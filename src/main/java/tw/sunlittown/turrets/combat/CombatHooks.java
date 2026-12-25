@@ -55,7 +55,7 @@ public final class CombatHooks {
     }
 
     /**
-     * Pays for a volley (plan section 4.3). Before firing, {@link #begin} sets aside what up to {@code planned} shots
+     * Pays for a volley. Before firing, {@link #begin} sets aside what up to {@code planned} shots
      * cost and says how many may fire; after firing, the ticker calls {@link Charge#settle} exactly once with the
      * shots really fired, also when the attack failed half way, so only those are paid for and the rest is given
      * back. Returns null when this turret pays nothing.

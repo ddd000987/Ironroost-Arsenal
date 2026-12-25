@@ -10,7 +10,7 @@ import java.util.UUID;
 /**
  * One placed turret. Everything here is saved (when it next fires lives in the turret loop's runtime table).
  * Later features keep their own per-turret values in {@link #data()} (saved as text) unless they
- * need a real field; add a field here and in TurretStorage when a value is read every tick.
+ * need a real field; add a field here and in TurretRecords when a value is read every tick.
  */
 public final class Turret {
 

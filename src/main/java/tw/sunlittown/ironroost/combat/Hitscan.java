@@ -9,7 +9,7 @@ import java.util.random.RandomGenerator;
  * The {@code hitscan} weapon behavior (an instant hit, no flying projectile), written once for every kind of unit:
  * the burst turret and the machine-gun drone fire through here. Each target gets one shot; a shot can miss by
  * {@code accuracy}; a shot that misses was still fired and is paid for; a hit counts only when the server really
- * dealt it (plan section 5.3).
+ * dealt it.
  */
 public final class Hitscan {
 

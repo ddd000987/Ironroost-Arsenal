@@ -17,7 +17,7 @@ import java.util.zip.ZipInputStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** G04R: the pack is built the same way every time, server owners' files win, and a missing model is reported. */
+/** The pack is built the same way every time, server owners' files win, and a missing model is reported. */
 class PackBuilderTest {
 
     @TempDir
@@ -164,7 +164,7 @@ class PackBuilderTest {
 
     @Test
     void gunsOnSeveralBaseItemsGetADefinitionEachWithoutAWarning() throws Exception {
-        // G05: each gun type has its own base item on purpose (players without the pack can tell them apart), so
+        // each gun type has its own base item on purpose (players without the pack can tell them apart), so
         // several base items are expected and no longer warned about
         PackBuilder.Result r = build(Map.of(), List.of(new PackModel("rifle", "feather"), new PackModel("pistol", "stick")));
         assertTrue(r.warnings().isEmpty(), r.warnings().toString());

@@ -125,7 +125,7 @@ public final class FakeGunPort implements GunPort {
         zoomCalls.add(p.getName() + ":" + level + ":" + zoomMethod.key());
     }
 
-    // ------------------------------------------------------------------ zoom (G04)
+    // ------------------------------------------------------------------ zoom
 
     /** Every setZoom call: "name:level:method". */
     public final List<String> zoomCalls = new ArrayList<>();
@@ -216,7 +216,7 @@ public final class FakeGunPort implements GunPort {
         return s != null && s.gunId().equals(gunId) && stillArms.add(gunId);
     }
 
-    // ------------------------------------------------------------------ state models (G07b)
+    // ------------------------------------------------------------------ state models
 
     /** The custom model data strings each item carries, once something set them (absent = as made). */
     public final Map<ItemStack, List<String>> modelStrings = new IdentityHashMap<>();
@@ -360,7 +360,7 @@ public final class FakeGunPort implements GunPort {
         return motion.getOrDefault(p.getUniqueId(), new Motion(0, 64, 0, false, false));
     }
 
-    // ------------------------------------------------------------------ shooting (G02)
+    // ------------------------------------------------------------------ shooting
 
     /** Solid blocks bullets stop at (boxes in world coordinates). */
     public final List<org.bukkit.util.BoundingBox> walls = new ArrayList<>();
@@ -390,7 +390,7 @@ public final class FakeGunPort implements GunPort {
                 l.getZ() + 0.3);
     }
 
-    /** True to give no eye at all, as for a player whose world is gone (G08a review). */
+    /** True to give no eye at all, as for a player whose world is gone. */
     public boolean noEye;
 
     /** The player's eye: 1.62 above their feet, looking as {@link #eyes} says (or along their location). */
@@ -461,7 +461,7 @@ public final class FakeGunPort implements GunPort {
         };
     }
 
-    // ------------------------------------------------------------------ explosions and throwing (G05)
+    // ------------------------------------------------------------------ explosions and throwing
 
     /** Blocks an explosion can see and break (missing = air). Solid ones also stop bullets and rays. */
     public final Map<tw.sunlittown.ironroost.gun.explode.BlockSpot, tw.sunlittown.ironroost.gun.explode.BlockInfo> blocks =
@@ -561,7 +561,7 @@ public final class FakeGunPort implements GunPort {
         return new Object[] {at, info};
     }
 
-    /** Spots whose chunk counts as not loaded (R5): blocks broken there wait to come back. */
+    /** Spots whose chunk counts as not loaded: blocks broken there wait to come back. */
     public final java.util.Set<tw.sunlittown.ironroost.gun.explode.BlockSpot> unloaded = new java.util.HashSet<>();
 
     @Override
@@ -657,7 +657,7 @@ public final class FakeGunPort implements GunPort {
         bulletEvents.add("hide " + id);
     }
 
-    // ------------------------------------------------------------------ the other weapons (G07)
+    // ------------------------------------------------------------------ the other weapons
 
     /** What bullets and blasts reach besides {@link #entities} (set by the guns: drone bodies). */
     public java.util.function.Predicate<org.bukkit.entity.Entity> alsoHit = e -> false;

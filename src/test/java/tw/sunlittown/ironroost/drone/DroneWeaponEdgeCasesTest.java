@@ -10,12 +10,11 @@ import tw.sunlittown.turrets.testkit.Mocks;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Bugs found in the independent review of M08 (the drone weapons). */
-class DroneWeaponsReviewTest {
+/** Edge cases of the drone weapons. */
+class DroneWeaponEdgeCasesTest {
 
     @TempDir
     Path dir;

@@ -97,7 +97,7 @@ public interface DroneShot {
     double heal(LivingEntity target, double amount);
 
     /**
-     * True if a blast or a projectile at {@code at} may still hurt {@code e} (plan 5.2 step 8): it is alive, in the
+     * True if a blast or a projectile at {@code at} may still hurt {@code e}: it is alive, in the
      * same world, and passes the rules again where the shot landed. {@code mode} says who a blast may hurt; the
      * aimed-at target gets no exception.
      */
@@ -120,7 +120,7 @@ public interface DroneShot {
 
     /**
      * True if the chunk at the point is loaded. A projectile ends quietly before it would step into an unloaded chunk:
-     * looking at a block there would make the server load (or even generate) the chunk on the main thread (plan 5.1).
+     * looking at a block there would make the server load (or even generate) the chunk on the main thread.
      */
     boolean loaded(Location at);
 

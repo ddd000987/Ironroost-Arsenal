@@ -9,7 +9,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Night vision for scopes without PacketEvents (plan 6.4): a real effect, hidden (no particles, no icon). A player who
+ * Night vision for scopes without PacketEvents: a real effect, hidden (no particles, no icon). A player who
  * already sees in the dark gets nothing, and only the effect added here is taken away. It lasts {@link #DURATION}
  * ticks and is topped up while zoomed ({@link #refresh}), so a crash can leave at most that much behind.
  */

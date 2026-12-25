@@ -19,7 +19,7 @@ import static org.mockito.Mockito.*;
 
 /**
  * Hits on drone bodies on a real server: the body is an invulnerable armour stand, which gets no damage event from a
- * survival player or an arrow, so hits come from the attack and projectile events (independent review of M07).
+ * survival player or an arrow, so hits come from the attack and projectile events.
  */
 class DroneHitEventsTest {
 

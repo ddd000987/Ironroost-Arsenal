@@ -7,7 +7,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import tw.sunlittown.ironroost.combat.DamageWatch;
 
 /**
- * Reads, at the very end, whether a unit's damage event was cancelled and how much it finally dealt (plan 5.3). Only
+ * Reads, at the very end, whether a unit's damage event was cancelled and how much it finally dealt. Only
  * reads; never changes the event. Every other plugin has had its say by then.
  */
 public final class DamageMonitor implements Listener {

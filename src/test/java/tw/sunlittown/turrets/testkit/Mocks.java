@@ -53,7 +53,7 @@ public final class Mocks {
         public Location location = new Location(WORLD, 0, 64, 0);
         public GameMode gameMode = GameMode.SURVIVAL;
         public boolean sneaking;
-        /** (G07b) Whether the player is sprinting (state models). */
+        /** Whether the player is sprinting (state models). */
         public boolean sprinting;
         public boolean inventoryFull;
         public Block lookingAt;

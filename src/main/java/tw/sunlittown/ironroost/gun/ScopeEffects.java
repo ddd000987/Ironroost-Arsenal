@@ -3,7 +3,7 @@ package tw.sunlittown.ironroost.gun;
 import java.util.List;
 
 /**
- * The scope sounds of a gun's {@code effects:} section (G04): zooming in ({@code effects.scope-in}, also each further
+ * The scope sounds of a gun's {@code effects:} section: zooming in ({@code effects.scope-in}, also each further
  * zoom level) and out ({@code effects.scope-out}). Only the player who scopes hears them (WeaponMechanics plays its
  * scope sounds to the shooter alone). A section left out gets the spyglass sounds; an empty list plays nothing.
  */

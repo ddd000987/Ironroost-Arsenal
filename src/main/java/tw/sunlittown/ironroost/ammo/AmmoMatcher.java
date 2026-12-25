@@ -1,7 +1,7 @@
 package tw.sunlittown.ironroost.ammo;
 
 /**
- * Which ammo kind an item is, the one rule turrets and drones share (plan section 4.1, point 6). Only what the item
+ * Which ammo kind an item is, the one rule turrets and drones share. Only what the item
  * really is counts: its material and this plugin's stored mark. Its name, lore, translation or glow never do.
  *
  * <ul>

@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The gun and ammo shop (plan 7.2): a gun file's {@code shop:} and an ammo kind's {@code shop:} in ammo.yml say what a
+ * The gun and ammo shop: a gun file's {@code shop:} and an ammo kind's {@code shop:} in ammo.yml say what a
  * purchase gives and costs. Prices are the same parts drones and turret levels use ({@code items}, {@code money}),
  * paid the same way ({@link Payments}): every part is asked first, then taken (money last), and given back if one part
  * fails; money goes to {@code money.income-account} once the items were handed over. Money needs Vault and an economy

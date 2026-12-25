@@ -15,7 +15,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** G04R: the built-in web server serves the zip and nothing else, answers only GET, and steps aside when its port is taken. */
+/** The built-in web server serves the zip and nothing else, answers only GET, and steps aside when its port is taken. */
 class SelfHostTest {
 
     @TempDir

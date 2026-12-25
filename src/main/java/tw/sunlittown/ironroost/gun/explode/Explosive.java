@@ -9,7 +9,7 @@ import tw.sunlittown.ironroost.gun.projectile.ProjectileSpec;
 import java.util.UUID;
 
 /**
- * A grenade or rocket in flight (G05): it flies like a simulated bullet (gravity, then drag, then the move; see
+ * A grenade or rocket in flight: it flies like a simulated bullet (gravity, then drag, then the move; see
  * {@link tw.sunlittown.ironroost.gun.projectile.Bullet}), but it can bounce off blocks, roll along the ground and lie
  * still, and it carries a fuse. Rewritten from WeaponMechanics' {@code WeaponProjectile} and {@code Bouncy} (MIT, see
  * NOTICE); no file was copied whole.
@@ -52,7 +52,7 @@ public final class Explosive<S> {
     private boolean rolling;
     private int bounces;
     private BulletHit lastHit;
-    /** The entity a sticky projectile stuck to, and where on it (G07). */
+    /** The entity a sticky projectile stuck to, and where on it. */
     private org.bukkit.entity.LivingEntity stuckTo;
     private Vector stuckOffset;
 
@@ -83,7 +83,7 @@ public final class Explosive<S> {
     public int fuse() { return fuse; }
     /** What the last {@link Event#ENTITY} or {@link Event#BLOCK} hit. */
     public BulletHit lastHit() { return lastHit; }
-    /** The living entity a sticky projectile is stuck to and moves with, or null (G07). */
+    /** The living entity a sticky projectile is stuck to and moves with, or null. */
     public org.bukkit.entity.LivingEntity stuckTo() { return stuckTo; }
 
     /** What its vertical speed loses each tick (blocks). */
@@ -114,7 +114,7 @@ public final class Explosive<S> {
                 org.bukkit.Location there = stuckTo.isDead() || !stuckTo.isValid() ? null : stuckTo.getLocation();
                 if (there == null || there.getWorld() != null && !there.getWorld().equals(world)) {
                     // what it stuck to is gone, or went to another world (a portal): it stays where it was last, and
-                    // never goes off at their new place in this world (G07 review)
+                    // never goes off at their new place in this world
                     stuckTo = null;
                 } else {
                     position = there.toVector().add(stuckOffset);
@@ -168,14 +168,14 @@ public final class Explosive<S> {
             position = position.clone().add(dir.clone().multiply(along));
             stop();
             if (flight.sticky()) {
-                stuckTo = hit.entity(); // it moves with them from now on (G07)
+                stuckTo = hit.entity(); // it moves with them from now on
                 stuckOffset = position.clone().subtract(stuckTo.getLocation().toVector());
             }
             return Event.ENTITY;
         }
         position = position.clone().add(dir.clone().multiply(Math.max(0, along - BACK_OFF)));
         if (flight.sticky()) {
-            stop(); // stuck to the block it hit (G07)
+            stop(); // stuck to the block it hit
         } else {
             bounce(hit.face());
         }

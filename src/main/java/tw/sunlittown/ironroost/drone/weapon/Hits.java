@@ -16,7 +16,7 @@ import java.util.Locale;
 /**
  * What drone weapons share once a hit lands: the extra effects some weapons give the players they hit (the mortar's
  * shell shock), and blasts. Every one of them follows a hit the server really dealt: a hit another plugin cancelled
- * gives no effect (plan R07).
+ * gives no effect.
  */
 final class Hits {
 
@@ -79,7 +79,7 @@ final class Hits {
     }
 
     /**
-     * A blast at {@code at} (plan 5.3): its look and sound, then, when {@code hurts}, everyone within
+     * A blast at {@code at}: its look and sound, then, when {@code hurts}, everyone within
      * {@code splash-radius} that the rules still allow there is hit once, each with its own damage roll, in the owner's
      * name. The server's own explosion is never used for damage; only {@code break-blocks} or {@code set-fire} make
      * one, and its damage to entities is cancelled by the listeners. Returns how many were really hit.

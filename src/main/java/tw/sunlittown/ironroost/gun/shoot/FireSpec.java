@@ -4,7 +4,7 @@ import tw.sunlittown.ironroost.gun.GunReader;
 import tw.sunlittown.ironroost.gun.projectile.ProjectileSpec;
 
 /**
- * The rate of fire, projectiles and spread of a gun's {@code shoot:} section (G02; WeaponMechanics' {@code Shoot},
+ * The rate of fire, projectiles and spread of a gun's {@code shoot:} section (WeaponMechanics' {@code Shoot},
  * MIT, see NOTICE).
  *
  * @param shotsPerSecond      automatic mode: shots a second while the key is held (1 to 100)

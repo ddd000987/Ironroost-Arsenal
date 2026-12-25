@@ -171,7 +171,7 @@ class ReleaseChecksTest {
         YamlConfiguration c = bundled("config.yml");
         assertFalse(c.getBoolean("repair.enabled"), "repairs are off until the owner turns them on");
         assertTrue(c.getBoolean("money.enabled"));
-        assertFalse(c.getBoolean("money.whole-amounts"), "M09: amounts keep their decimals unless the owner asks for whole ones");
+        assertFalse(c.getBoolean("money.whole-amounts"), "amounts keep their decimals unless the owner asks for whole ones");
         assertEquals("", c.getString("money.income-account"));
         assertFalse(c.getBoolean("on-hit-effects.commands.enabled"), "console commands are off");
         assertFalse(c.getBoolean("peacekeeping.default-on"));

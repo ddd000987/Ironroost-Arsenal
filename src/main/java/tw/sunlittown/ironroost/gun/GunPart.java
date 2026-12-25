@@ -1,8 +1,8 @@
 package tw.sunlittown.ironroost.gun;
 
 /**
- * A section of the gun files read by a later phase without changing {@link GunType} or {@link GunTypeLoader}: the
- * damage (G02), the action of the bolt or pump (G03), explosions (G05), the shop (G06) … Each phase adds its part in
+ * A section of the gun files read without changing {@link GunType} or {@link GunTypeLoader}: the
+ * damage, the action of the bolt or pump, explosions, the shop … Each part is added in
  * {@link GunsCore#registerParts}; every gun then carries the part's result ({@link GunType#part}).
  *
  * @param <T> what the part reads, usually a record

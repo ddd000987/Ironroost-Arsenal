@@ -23,7 +23,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** /ars status and /ars migrate-storage (plan sections 7.1 and 8.1). */
+/** /ars status and /ars migrate-storage. */
 class StorageCommandTest {
 
     @TempDir

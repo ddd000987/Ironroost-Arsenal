@@ -18,7 +18,7 @@ public interface BulletWorld {
 
     /**
      * As {@link #trace(World, Vector, Vector, double, double, UUID)}, also passing through the entities in
-     * {@code passed} (the ones a piercing bullet already went through; G07). The plain trace is used when it is empty;
+     * {@code passed} (the ones a piercing bullet already went through). The plain trace is used when it is empty;
      * a world that can't skip entities stops at them again.
      */
     default BulletHit trace(World world, Vector from, Vector direction, double distance, double size, UUID ignore,

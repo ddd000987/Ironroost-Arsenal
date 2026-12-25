@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** M09: the PlaceholderAPI placeholders, read from memory. */
+/** The PlaceholderAPI placeholders, read from memory. */
 class PlaceholderTest {
 
     @TempDir

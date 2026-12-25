@@ -40,7 +40,7 @@ import java.util.UUID;
  *       however the change was made (menu, command, upgrade, firing…). Changes that cancel out between two
  *       reads (hurt, then healed back to the same health) leave it as it was, which is safe for a change
  *       checked against that revision, since the state really is the one it was decided on. Revisions aren't
- *       saved and start at 1 again after a restart; storage (M04) replaces this numbering;</li>
+ *       saved and start at 1 again after a restart; storage replaces this numbering;</li>
  *   <li>wear, kept in the turret's saved data under {@value #WEAR_KEY} (nothing uses it yet);</li>
  *   <li>traits: the turret's saved data, minus the values that belong to a feature of their own
  *       ({@link #OWNED_KEYS}), which no one may write as a trait.</li>

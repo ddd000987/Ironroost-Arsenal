@@ -180,7 +180,7 @@ public interface Platform {
         return tw.sunlittown.ironroost.drone.DroneItems.NONE;
     }
 
-    /** Gun items and what guns need from players (plan 3.2); {@link tw.sunlittown.ironroost.gun.GunPort#NONE} where guns can't be used. */
+    /** Gun items and what guns need from players; {@link tw.sunlittown.ironroost.gun.GunPort#NONE} where guns can't be used. */
     default tw.sunlittown.ironroost.gun.GunPort guns() {
         return tw.sunlittown.ironroost.gun.GunPort.NONE;
     }

@@ -25,7 +25,7 @@ public final class FakeHook implements ProtectionHook {
     /** "owner|other" → relation. */
     public final Map<String, Relation> relations = new HashMap<>();
     public int pvpCalls;
-    /** Block columns "x,z" where nobody may build (G05: gun explosions break nothing there). */
+    /** Block columns "x,z" where nobody may build (gun explosions break nothing there). */
     public final Set<String> noBuild = new HashSet<>();
     public int buildCalls;
 

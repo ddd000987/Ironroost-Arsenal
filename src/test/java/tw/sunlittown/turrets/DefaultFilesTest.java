@@ -128,7 +128,7 @@ class DefaultFilesTest {
             }
         }
         assertEquals(List.of(), missing);
-        // the places later phases will fill are kept
+        // the pack's own places are kept
         for (String id : List.of("peacekeeping", "trusted")) {
             assertTrue(menus.contains(Menus.MAIN + ".buttons." + id), id);
         }

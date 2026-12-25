@@ -11,7 +11,7 @@ import java.util.List;
 
 /**
  * A server with the bundled guns (rifle, pistol, smg, shotgun) and a few test guns, Ann holding a gun in slot 0, and
- * shortcuts for the G03 tests: ammo in her inventory (slots 9-35), the reload and switch-ammo keys, what came back.
+ * shortcuts for the reload tests: ammo in her inventory (slots 9-35), the reload and switch-ammo keys, what came back.
  */
 final class ReloadWorld {
 
@@ -45,7 +45,7 @@ final class ReloadWorld {
             action: {type: lever, open-ticks: 4, close-ticks: 4}
             """;
 
-    /** A revolver: every reload opens the cylinder. Named {@code wheelgun} so the bundled revolver (G07) is not merged into it. */
+    /** A revolver: every reload opens the cylinder. Named {@code wheelgun} so the bundled revolver is not merged into it. */
     static final String REVOLVER = """
             shoot: {mode: semi, delay-between-shots: 0, projectile-speed: 100, projectile: {range: 10, trail: ""}}
             reload:
@@ -156,7 +156,7 @@ final class ReloadWorld {
     /** Sets the rounds on the gun item in slot 0 (as if fired and written back long ago). */
     void setItemMagazine(int rounds) {
         ItemStack i = w.port().itemAt(ann.player, 0);
-        // rounds that were loaded (paid for), not the free magazine a new gun comes with (R2)
+        // rounds that were loaded (paid for), not the free magazine a new gun comes with
         w.port().data.put(i, w.port().data.get(i).withMagazine(rounds).withFreeRounds(0));
         w.guns().inHand(ann.player);
     }

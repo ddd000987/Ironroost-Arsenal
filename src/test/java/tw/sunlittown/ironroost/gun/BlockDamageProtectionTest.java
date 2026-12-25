@@ -14,7 +14,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * G05: explosions and blocks (plan 5.3, user decision D5): nothing breaks unless config.yml {@code guns.block-damage} is
+ * Explosions and blocks (user decision D5): nothing breaks unless config.yml {@code guns.block-damage} is
  * true; then only blocks every protection plugin lets the shooter build on, and that the server's explode event leaves
  * in, break; containers, unbreakable and {@code cancel}-listed blocks never do; broken blocks come back after the
  * gun's delay (lowest first), and at once when the plugin stops; a block a player put in the crater meanwhile stays.
@@ -189,7 +189,7 @@ class BlockDamageProtectionTest {
         assertTrue(b.untilBlast(40) > 0);
         GunExplosions.Report blast = b.blasts().getLast();
         // Ann stands at x = 0, on the edge between two columns of the wall: the shot must still meet the wall's face,
-        // so the blast really is next to blocks it could break (G06 review: the fake world's ray used to come out at
+        // so the blast really is next to blocks it could break (the fake world's ray used to come out at
         // NaN there, and the test passed without the blast being anywhere near the wall)
         assertTrue(Double.isFinite(blast.at().getX()) && Double.isFinite(blast.at().getY())
                 && Double.isFinite(blast.at().getZ()), "the blast is somewhere: " + blast.at());

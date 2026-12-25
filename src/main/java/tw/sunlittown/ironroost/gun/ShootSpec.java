@@ -4,13 +4,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The {@code shoot:} section of a gun file. G01 reads the fire modes and when shooting is denied; G02 adds the rate of
- * fire, projectiles and spread, G04 the recoil (each in this record and its {@link #read}). The keys
+ * The {@code shoot:} section of a gun file. The keys
  * ({@code shoot.trigger}, {@code shoot.mode-trigger}) are in {@link GunKeys}.
  *
  * @param mode the mode a new gun starts in
  * @param modes the modes the mode key cycles through, in order (always contains {@code mode})
- * @param fire the rate of fire, bullets and spread (G02)
+ * @param fire the rate of fire, bullets and spread
  */
 public record ShootSpec(FireMode mode, List<FireMode> modes, Circumstances circumstances,
                         tw.sunlittown.ironroost.gun.shoot.FireSpec fire) {

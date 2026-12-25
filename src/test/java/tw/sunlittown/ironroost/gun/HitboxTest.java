@@ -16,7 +16,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** G02: hit zones (WeaponMechanics' HitHandler#getDamagePoint and its Entity_Hitboxes table). */
+/** Hit zones (WeaponMechanics' HitHandler#getDamagePoint and its Entity_Hitboxes table). */
 class HitboxTest {
 
     @TempDir

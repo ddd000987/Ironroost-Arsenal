@@ -110,11 +110,6 @@ public final class DroneStore {
         return r == null ? 0 : r.revision();
     }
 
-    public long profileRevision(UUID owner) {
-        ProfileRecord p = sentProfiles.get(owner);
-        return p == null ? 0 : p.revision();
-    }
-
     /** Queues the drone if it changed since the last save. Returns true if something was queued. */
     public boolean capture(Drone d) {
         UnitRecord last = sentDrones.get(d.id());

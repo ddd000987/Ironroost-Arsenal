@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * The {@code pack-sounds:} of a gun's {@code effects:} section (plan 6.6): what players who loaded Ironroost-Arsenal's resource
+ * The {@code pack-sounds:} of a gun's {@code effects:} section: what players who loaded Ironroost-Arsenal's resource
  * pack hear instead of the vanilla {@code sounds:} of the same effect, written the same way
  * ({@code "<sound> [volume] [pitch]"}, usually {@code ironroost:gun.<gun>.<effect>}). An effect without
  * {@code pack-sounds} plays its vanilla sounds to everyone.

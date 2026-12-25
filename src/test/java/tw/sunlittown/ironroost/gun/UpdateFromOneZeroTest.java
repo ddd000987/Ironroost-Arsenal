@@ -20,12 +20,12 @@ import java.util.TreeSet;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Overall review of 1.1.0, part 4 (updating from 1.0.0): a plugin folder exactly as 1.0.0 leaves it (its config.yml,
+ * Updating from 1.0.0: a plugin folder exactly as 1.0.0 leaves it (its config.yml,
  * ammo.yml, menus.yml and language files, src/test/resources/upgrade/1.0.0, and the data/ markers it writes) starts
  * under 1.1.0 like a new install: no extra problems, every gun, every new setting with its explanation, the owner's own
  * texts kept, the home menu's buttons spaced for the gun shop, and the turrets' health settings applying to guns.
  */
-class R4UpgradeTest {
+class UpdateFromOneZeroTest {
 
     static final List<String> FILES = List.of("config.yml", "ammo.yml", "menus.yml", "lang/en_us.yml", "lang/zh_tw.yml");
 
@@ -33,7 +33,7 @@ class R4UpgradeTest {
     Path dir;
 
     static YamlConfiguration resource(String path) throws Exception {
-        try (InputStream in = R4UpgradeTest.class.getClassLoader().getResourceAsStream(path)) {
+        try (InputStream in = UpdateFromOneZeroTest.class.getClassLoader().getResourceAsStream(path)) {
             assertNotNull(in, path);
             YamlConfiguration y = new YamlConfiguration();
             y.loadFromString(new String(in.readAllBytes(), StandardCharsets.UTF_8));
@@ -46,7 +46,7 @@ class R4UpgradeTest {
         for (String f : FILES) {
             Path to = folder.resolve(f);
             Files.createDirectories(to.getParent());
-            try (InputStream in = R4UpgradeTest.class.getClassLoader().getResourceAsStream("upgrade/1.0.0/" + f)) {
+            try (InputStream in = UpdateFromOneZeroTest.class.getClassLoader().getResourceAsStream("upgrade/1.0.0/" + f)) {
                 assertNotNull(in, f);
                 Files.write(to, in.readAllBytes());
             }

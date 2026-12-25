@@ -95,8 +95,8 @@ class UnitPortContractTest {
     }
 
     /**
-     * Drones run twice: the fake port (the contract as first written for M03) and the real drone side of the whole
-     * plugin on a fake server (M09).
+     * Drones run twice: the fake port (the bare contract) and the real drone side of the whole
+     * plugin on a fake server.
      */
     enum Impl {
         TURRET(UnitKind.TURRET), FAKE_DRONE(UnitKind.DRONE), DRONE(UnitKind.DRONE);

@@ -23,9 +23,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * G04 scopes (plan 6.4, 9.2): zoom levels, the shoot delay after zooming in, zooming out after a shot, every way a
+ * Scopes: zoom levels, the shoot delay after zooming in, zooming out after a shot, every way a
  * zoom ends, night vision, and the zoom method: the attribute way without PacketEvents, PacketEvents when it is there,
- * falling back when it goes away (V15), and the walk speed way.
+ * falling back when it goes away, and the walk speed way.
  */
 class ScopeTest {
 
@@ -285,7 +285,7 @@ class ScopeTest {
         });
         s.w.port().packetEvents = false;
         s.w.guns().zoomPluginChanged();
-        assertEquals(0.0, view(s), "no view stays zoomed (V15)");
+        assertEquals(0.0, view(s), "no view stays zoomed");
         assertEquals("Ann:0.0:packetevents", s.w.port().zoomCalls.getLast(), "ended by the method that zoomed it");
         assertFalse(s.holder().zooming());
         assertEquals(ZoomMethod.ATTRIBUTE, s.w.guns().scoping().method());

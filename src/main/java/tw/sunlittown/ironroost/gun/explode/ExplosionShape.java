@@ -13,7 +13,7 @@ import java.util.Set;
 import java.util.random.RandomGenerator;
 
 /**
- * The area an explosion covers (plan 5.3): which blocks it may break and which living entities it reaches. Rewritten
+ * The area an explosion covers: which blocks it may break and which living entities it reaches. Rewritten
  * from WeaponMechanics' {@code SphereExplosion}, {@code CubeExplosion}, {@code ParabolaExplosion} and
  * {@code DefaultExplosion} (MIT, see NOTICE) with their numbers, the edge noise included (a block near the edge is
  * left out by chance, so craters don't look cut by a ruler); no file was copied whole.
@@ -177,7 +177,7 @@ public sealed interface ExplosionShape {
             int bound = rays - 1;
             Set<BlockSpot> set = new LinkedHashSet<>();
             // rays cross the same blocks again and again (and each ray steps about three times through every block it
-            // passes): each block is read from the world once (R5)
+            // passes): each block is read from the world once
             java.util.Map<BlockSpot, BlockInfo> read = new java.util.HashMap<>();
             for (int k = 0; k < rays; k++) {
                 for (int i = 0; i < rays; i++) {

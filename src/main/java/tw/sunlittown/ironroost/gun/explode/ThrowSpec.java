@@ -4,7 +4,7 @@ import tw.sunlittown.ironroost.gun.GunPart;
 import tw.sunlittown.ironroost.gun.GunReader;
 
 /**
- * Throwing and how explosive projectiles fly (G05): {@code shoot.consume-item}, {@code item.stack-size},
+ * Throwing and how explosive projectiles fly: {@code shoot.consume-item}, {@code item.stack-size},
  * {@code shoot.projectile.entity-collisions} and {@code shoot.projectile.bounce} (WeaponMechanics'
  * {@code Consume_Item_On_Shoot}, {@code Disable_Entity_Collisions} and {@code Bouncy}, MIT, see NOTICE).
  *
@@ -14,11 +14,11 @@ import tw.sunlittown.ironroost.gun.GunReader;
  * @param entityCollisions false = the projectile flies through living entities (a grenade doesn't stop on someone)
  * @param bounce           how it bounces off blocks and rolls; {@link Bounce#NONE} = it stops where it hits
  * @param sticky           true = it sticks where it hits: to a block, or to a living entity it then moves with
- *                         (WeaponMechanics' {@code Sticky}, MIT; a sticky grenade; G07)
+ *                         (WeaponMechanics' {@code Sticky}, MIT; a sticky grenade)
  */
 public record ThrowSpec(boolean consumeItem, int stackSize, boolean entityCollisions, Bounce bounce, boolean sticky) {
 
-    /** A throw that doesn't stick (G05's fields). */
+    /** A throw that doesn't stick. */
     public ThrowSpec(boolean consumeItem, int stackSize, boolean entityCollisions, Bounce bounce) {
         this(consumeItem, stackSize, entityCollisions, bounce, false);
     }

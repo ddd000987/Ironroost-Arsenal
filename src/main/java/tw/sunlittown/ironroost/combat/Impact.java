@@ -5,7 +5,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * One shot's impact (plan section 5.3): each victim is hurt at most once by the same projectile, and the projectile
+ * One shot's impact: each victim is hurt at most once by the same projectile, and the projectile
  * lands at most once, however often the server or an effect calls back. Main thread only.
  */
 public final class Impact {

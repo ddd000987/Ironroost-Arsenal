@@ -6,7 +6,7 @@ import tw.sunlittown.ironroost.target.Purpose;
 import java.util.List;
 
 /**
- * The drone side of a weapon behavior (plan sections 3.2 and 6.1): what a drone does with the targets the shared
+ * The drone side of a weapon behavior: what a drone does with the targets the shared
  * combat loop gave it. It is attached to the behavior's id in the {@code WeaponRegistry}, and the loop looks it up
  * there by the weapon's behavior. A drone weapon never pays for anything, wears the drone or destroys it: it calls
  * {@link DroneShot#fired()} for each action that really happened, and the loop pays for exactly those, wears the

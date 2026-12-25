@@ -26,7 +26,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Zoom through PacketEvents ({@link ZoomMethod#PACKETEVENTS}, plan 6.4): the only class of Ironroost-Arsenal that names
+ * Zoom through PacketEvents ({@link ZoomMethod#PACKETEVENTS}): the only class of Ironroost-Arsenal that names
  * PacketEvents, loaded only by {@link #create} after the PacketEvents plugin was found enabled (PacketEvents stays an
  * optional soft dependency and is never packed). Rewritten from WeaponMechanics' {@code ScopeHandler#updateZoom},
  * {@code #useNightVision}, {@code OutAbilitiesListener}, {@code OutEntityEffectListener} and
@@ -40,7 +40,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class PacketEventsZoom implements ZoomDriver {
 
-    /** The oldest PacketEvents this was written for (plan 6.4). */
+    /** The oldest PacketEvents this was written for. */
     static final PEVersion OLDEST = new PEVersion(2, 15, 0);
 
     private final Map<UUID, Float> zoomed = new ConcurrentHashMap<>();

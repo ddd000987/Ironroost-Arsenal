@@ -22,7 +22,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 /**
- * G04R: each player's answer to the pack is kept; players who declined or failed fall back to vanilla sounds (and are
+ * Each player's answer to the pack is kept; players who declined or failed fall back to vanilla sounds (and are
  * told once), players who loaded it hear the pack's sounds, and guns work the same either way.
  */
 class PackStatusTest {

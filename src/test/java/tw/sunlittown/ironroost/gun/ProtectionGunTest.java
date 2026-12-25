@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
 
 /**
- * G02: guns and the protection rules (plan 5.2) with no protection plugin at all and with each one alone (WorldGuard,
+ * Guns and the protection rules with no protection plugin at all and with each one alone (WorldGuard,
  * Towny, Lands, GriefPrevention, the world's own pvp setting): players in a no-PvP area are spared, mobs are still hit;
  * friendly fire; claimed animals.
  */

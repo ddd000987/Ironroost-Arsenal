@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The only code that changes rounds, the same for turrets and drones (plan section 4).
+ * The only code that changes rounds, the same for turrets and drones.
  *
  * <ul>
  *   <li>Rounds are used up in this order: free rounds, then the kinds the unit's rules list, in that order, then

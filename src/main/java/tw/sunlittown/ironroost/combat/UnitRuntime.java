@@ -5,7 +5,7 @@ import tw.sunlittown.ironroost.target.LockState;
 import java.util.UUID;
 
 /**
- * One unit's state in the world that is never saved (plan section 3.2 {@code UnitRuntime}): when it next looks for
+ * One unit's state in the world that is never saved: when it next looks for
  * targets and next acts, on the plugin's one clock, and what it is aiming at. A new generation starts whenever the
  * unit is removed, unloaded or swapped, so anything still in flight from the old one (a shell, a delayed effect)
  * can tell that its source is gone. Main thread only.

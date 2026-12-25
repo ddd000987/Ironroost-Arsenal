@@ -3,7 +3,7 @@ package tw.sunlittown.ironroost.gun;
 import java.util.List;
 
 /**
- * An injection's {@code injection:} section (G07): using it (one item of the stack, like a grenade:
+ * An injection's {@code injection:} section: using it (one item of the stack, like a grenade:
  * {@code shoot.consume-item: true}) heals the player who uses it and gives them effects, instead of firing anything. It
  * goes through the same use path as a gun: the rate of {@code shoot.delay-between-shots}, {@code GunShootEvent} before
  * anything is used up, the item taken before anything is given.

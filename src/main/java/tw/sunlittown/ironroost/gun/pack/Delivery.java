@@ -2,7 +2,7 @@ package tw.sunlittown.ironroost.gun.pack;
 
 import java.util.Locale;
 
-/** How players get Ironroost-Arsenal's resource pack (plan 6.6, "送包"). */
+/** How players get Ironroost-Arsenal's resource pack. */
 public enum Delivery {
     /** The server owner merges the zip into their own server resource pack; Ironroost-Arsenal sends nothing. */
     NONE("none"),

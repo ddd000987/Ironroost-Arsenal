@@ -77,7 +77,7 @@ public record RulesConfig(
     public record GriefPrevention(boolean enabled, boolean protectClaimedAnimals) {
     }
 
-    /** What the shared protection rules (plan 3.2 ProtectionHook) take from these settings. */
+    /** What the shared protection rules take from these settings. */
     public tw.sunlittown.ironroost.hooks.ProtectionHooks.Settings protection() {
         Set<String> pvpFrom = new LinkedHashSet<>();
         if (noPvp.worldGuard()) pvpFrom.add("worldguard");

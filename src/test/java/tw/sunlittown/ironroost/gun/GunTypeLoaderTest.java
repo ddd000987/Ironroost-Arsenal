@@ -16,7 +16,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** G01: reading guns/*.yml, reporting what is wrong, keeping files up to date, and a broken file on reload. */
+/** Reading guns/*.yml, reporting what is wrong, keeping files up to date, and a broken file on reload. */
 class GunTypeLoaderTest {
 
     @TempDir
@@ -72,7 +72,7 @@ class GunTypeLoaderTest {
         GunType t = loader().read("plain.yml", yaml(""), problems);
         assertTrue(problems.isEmpty(), problems.toString());
         assertEquals("FEATHER", t.item().material());
-        assertEquals("plain", t.item().model(), "the model id defaults to the gun id (plan 6.6)");
+        assertEquals("plain", t.item().model(), "the model id defaults to the gun id");
         assertEquals(FireMode.SEMI, t.shoot().mode());
         assertEquals(List.of(FireMode.SEMI), t.shoot().modes());
         assertEquals(30, t.reload().magazine());
@@ -173,7 +173,7 @@ class GunTypeLoaderTest {
         GunStack fine = new GunStack("rifle", id, 12, "energy", FireMode.SEMI, GunStack.UNWORN);
         assertSame(fine, t.fit(fine));
         assertEquals(GunStack.UNWORN, t.fit(fine.withDurability(0)).durability(),
-                "a type that doesn't wear out carries no wear (G06 review)");
+                "a type that doesn't wear out carries no wear");
         assertEquals(30, t.fit(fine.withMagazine(99)).magazine(), "a smaller magazine cuts the rounds, never adds");
         GunStack gone = t.fit(fine.withAmmo("tnt"));
         assertEquals("light", gone.ammoId());
@@ -181,7 +181,7 @@ class GunTypeLoaderTest {
         assertEquals(FireMode.AUTO, t.fit(fine.withMode(FireMode.BURST)).mode());
         GunStack fresh = t.newStack(id);
         assertEquals(new GunStack("rifle", id, 30, "light", FireMode.AUTO, GunStack.UNWORN, 30), fresh,
-                "a new gun's magazine is free: fired, never given back as items (R2)");
+                "a new gun's magazine is free: fired, never given back as items");
     }
 
     // ------------------------------------------------------------------ file versions
@@ -266,7 +266,7 @@ class GunTypeLoaderTest {
         assertEquals(30, w.inSlot(p, 0).magazine());
         GunWorld.write(dir, "rifle.yml", GunWorld.RIFLE.replace("magazine: 30", "magazine: 20"));
         w.core.turrets().reload();
-        assertEquals(20, w.inSlot(p, 0).magazine(), "cut to the new magazine size at once (plan V09)");
+        assertEquals(20, w.inSlot(p, 0).magazine(), "cut to the new magazine size at once");
     }
 
     @Test

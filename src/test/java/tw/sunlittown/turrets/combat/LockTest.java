@@ -15,7 +15,6 @@ import tw.sunlittown.ironroost.target.TargetPolicy;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.platform.TownBridge;
 import tw.sunlittown.turrets.rule.TrustedList;
-import tw.sunlittown.turrets.testkit.FakePlatform;
 import tw.sunlittown.turrets.testkit.Mocks;
 import tw.sunlittown.turrets.testkit.TestCore;
 
@@ -29,8 +28,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * What a turret aims at between scans, and the checks just before every shot (plan 5.2 steps 6 and 7, acceptance
- * T02 and T03). Aiming by hand is the API drones' controllers will use (M07); it follows every rule automatic
+ * What a turret aims at between scans, and the checks just before every shot. Aiming by hand is the API drones' controllers will use; it follows every rule automatic
  * targeting follows.
  */
 class LockTest {

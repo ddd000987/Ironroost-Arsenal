@@ -8,7 +8,7 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** G03 (plan 4.3, V05, V07): no way of moving, copying or stopping a gun makes ammo. */
+/** No way of moving, copying or stopping a gun makes ammo. */
 class DupeTest {
 
     @TempDir

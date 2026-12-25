@@ -11,7 +11,7 @@ import java.util.Random;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * G06 review: the fake worlds' rays. Bukkit's {@link BoundingBox#rayTrace} answers NaN coordinates for a ray running
+ * The fake worlds' rays. Bukkit's {@link BoundingBox#rayTrace} answers NaN coordinates for a ray running
  * exactly along a side plane of the box; {@link Rays} answers like the server's block tracing there and like Bukkit
  * everywhere else.
  */

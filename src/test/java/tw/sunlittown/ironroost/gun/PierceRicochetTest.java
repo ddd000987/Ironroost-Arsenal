@@ -11,7 +11,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * G07: bullets that go through entities ({@code shoot.projectile.pierce}) and glance off blocks
+ * Bullets that go through entities ({@code shoot.projectile.pierce}) and glance off blocks
  * ({@code shoot.projectile.ricochet}), both for bullets that hit at once and for bullets that fly, through the same
  * hit path as any bullet.
  */

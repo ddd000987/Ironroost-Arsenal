@@ -9,8 +9,8 @@ import java.util.TreeMap;
 
 /**
  * Writes the 26.4 item definitions ({@code assets/<namespace>/items/...json}) that point gun items at their models
- * (plan 6.6). Every definition sets {@code hand_animation_on_swap: false} so the hand doesn't bob each time a shot
- * rewrites the item (R3).
+ *. Every definition sets {@code hand_animation_on_swap: false} so the hand doesn't bob each time a shot
+ * rewrites the item.
  */
 public final class ItemDefinitions {
 
@@ -28,7 +28,7 @@ public final class ItemDefinitions {
     }
 
     /**
-     * As {@link #files(ModelMode, List)}, with each gun's state models (G07b): {@code states} gives the states a model
+     * As {@link #files(ModelMode, List)}, with each gun's state models: {@code states} gives the states a model
      * has a file for, in the order of {@link ModelMode#STATES}. A gun with any becomes a second {@code select}, on the
      * second custom model data string, with its plain model as fallback (the item carries no state string then).
      */

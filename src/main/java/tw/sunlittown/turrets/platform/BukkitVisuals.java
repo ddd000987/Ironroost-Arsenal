@@ -293,7 +293,7 @@ final class BukkitVisuals implements EntityActions, Visuals {
 
     // ------------------------------------------------------------------ Visuals
 
-    /** Particle names already looked up (R5): a gun's trail asks for the same name for every point of every shot. */
+    /** Particle names already looked up: a gun's trail asks for the same name for every point of every shot. */
     private final java.util.Map<String, java.util.Optional<Particle>> particles = new java.util.concurrent.ConcurrentHashMap<>();
 
     private Particle particle(String name) {

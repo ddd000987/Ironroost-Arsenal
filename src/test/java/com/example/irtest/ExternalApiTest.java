@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
 
 /**
- * M09 (plan 7.3): another plugin built only on the public API. Its events reach it the way Bukkit would deliver them
+ * Another plugin built only on the public API. Its events reach it the way Bukkit would deliver them
  * (each @EventHandler method by its event type, in priority order, skipping cancelled events when it asks to), its
  * queries see the units, and its own drone weapon fires and is paid for by Ironroost-Arsenal.
  */

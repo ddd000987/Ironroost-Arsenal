@@ -12,7 +12,7 @@ import java.util.UUID;
  * One online player's gun state (WeaponMechanics' {@code PlayerWrapper}, {@code HandData}, {@code ZoomData} and
  * {@code MoveTask}, MIT, see NOTICE, folded into one place): which gun is in hand, whether it is being reloaded or
  * scoped or firing, the recoil built up, how the player moves, and the magazines kept in memory until they are written
- * back to the items (plan 6.5).
+ * back to the items.
  * <p>
  * Owned by {@link GunsCore}, main thread only. Later phases keep their own per-player state here ({@link #recoil},
  * {@link #reloadEndsAt} …) rather than in maps of their own, so everything about a player goes away with them.
@@ -20,9 +20,9 @@ import java.util.UUID;
 public final class GunHolder {
 
     private final UUID player;
-    /** The main hand's holder for the off hand's twin (dual wielding, G07b); null for the main hand itself. */
+    /** The main hand's holder for the off hand's twin (dual wielding); null for the main hand itself. */
     private final GunHolder main;
-    /** The off hand's twin, made when the player first dual wields (G07b). */
+    /** The off hand's twin, made when the player first dual wields. */
     private GunHolder off;
 
     // the gun in hand
@@ -32,31 +32,31 @@ public final class GunHolder {
     private long equippedAt;
 
     // what the gun is doing (set by the phases that do it)
-    private int zoomStep;            // 0 = not scoped, 1 = first zoom level … (G04)
-    private long lastScopeTick = Long.MIN_VALUE; // (G04) when the gun was last zoomed in from not zoomed
-    private double shownZoom;        // (G04) the zoom level the player's view shows now (0 = none)
-    private boolean shownNight;      // (G04) the scope's night vision is shown now
+    private int zoomStep;            // 0 = not scoped, 1 = first zoom level …
+    private long lastScopeTick = Long.MIN_VALUE; // when the gun was last zoomed in from not zoomed
+    private double shownZoom;        // the zoom level the player's view shows now (0 = none)
+    private boolean shownNight;      // the scope's night vision is shown now
     private boolean shownPose;       // the two-handed aiming pose is shown now
-    private boolean reloading;       // (G03)
-    private long reloadEndsAt;       // (G03)
-    private tw.sunlittown.ironroost.gun.reload.ReloadJob job; // (G03) the reload or action work under way
-    private int actionShots;         // (G03) shots since the pump or lever was last worked
-    /** (G03) Guns whose action is open (a slide locked back, a reload stopped half way); memory only. Shared by both hands. */
+    private boolean reloading;
+    private long reloadEndsAt;
+    private tw.sunlittown.ironroost.gun.reload.ReloadJob job; // the reload or action work under way
+    private int actionShots;         // shots since the pump or lever was last worked
+    /** Guns whose action is open (a slide locked back, a reload stopped half way); memory only. Shared by both hands. */
     private final Set<UUID> actionOpen;
-    /** (G07b) The tick from which each gun may fire again, in either hand: shared, so moving a gun can't skip its delay. */
+    /** The tick from which each gun may fire again, in either hand: shared, so moving a gun can't skip its delay. */
     private final Map<UUID, Long> readyOf;
     /** This hand's shots that may still hold up another gun: the gun's delay in ticks → the last tick it was fired. */
     private final Map<Integer, Long> shotsWithDelay = new java.util.HashMap<>();
-    private String shownState;       // (G07b) the state model shown on the gun in hand, "" = none, null = not known
+    private String shownState;       // the state model shown on the gun in hand, "" = none, null = not known
     private int shownBarDamage = -1; // durability bar damage last synced on the gun in hand (-1 = not known)
     private long lastBarUpdateTick = Long.MIN_VALUE;
-    private boolean firing;          // the shoot key is held on an automatic gun (G02)
+    private boolean firing;          // the shoot key is held on an automatic gun
     private long lastShotTick = Long.MIN_VALUE;
-    private long lastShootPress = Long.MIN_VALUE; // (G02) the shoot key's last press, for "held down"
-    private int autoTick;                         // (G02) the tick of the second an automatic gun is at
-    private int burstLeft;                        // (G02) shots of the burst still to come
-    private long nextBurstShot;                   // (G02) the tick of the next shot of the burst
-    /** Recoil still to be turned (G04). */
+    private long lastShootPress = Long.MIN_VALUE; // the shoot key's last press, for "held down"
+    private int autoTick;                         // the tick of the second an automatic gun is at
+    private int burstLeft;                        // shots of the burst still to come
+    private long nextBurstShot;                   // the tick of the next shot of the burst
+    /** Recoil still to be turned. */
     public final tw.sunlittown.ironroost.gun.shoot.RecoilController recoil = new tw.sunlittown.ironroost.gun.shoot.RecoilController();
 
     // movement (MoveTask)
@@ -74,7 +74,7 @@ public final class GunHolder {
     private long lastGunDrop = Long.MIN_VALUE;
     private long lastDeniedMessage = Long.MIN_VALUE;
 
-    // magazines in memory, by gun id, and the ones that differ from their item; one memory for both hands (G07b)
+    // magazines in memory, by gun id, and the ones that differ from their item; one memory for both hands
     private final Map<UUID, GunStack> cache;
     private final Set<UUID> dirty;
 
@@ -88,7 +88,7 @@ public final class GunHolder {
     }
 
     /**
-     * The off hand's twin (G07b): what the gun in that hand is doing is its own, but the magazines in memory, the guns
+     * The off hand's twin: what the gun in that hand is doing is its own, but the magazines in memory, the guns
      * not yet written back and the open actions are the main hand's very same collections. Each gun has one memory
      * whichever hand holds it, so the "memory may only have fewer rounds than the item" rule ({@link GunsCore}'s
      * newest) holds for both hands at once.
@@ -111,7 +111,7 @@ public final class GunHolder {
         return main == null ? Hand.MAIN : Hand.OFF;
     }
 
-    /** The off hand's twin, made on first use (G07b). Only on the main hand's holder. */
+    /** The off hand's twin, made on first use. Only on the main hand's holder. */
     public GunHolder offHand() {
         if (main != null) {
             throw new IllegalStateException("the off hand has no off hand");
@@ -200,7 +200,7 @@ public final class GunHolder {
         recoil.reset();   // another gun starts from zero (WeaponMechanics' hardReset); the view is not turned back
     }
 
-    // ------------------------------------------------------------------ magazines in memory (plan 6.5)
+    // ------------------------------------------------------------------ magazines in memory
 
     /** The gun as kept in memory, or null. */
     public GunStack cached(UUID id) {
@@ -288,7 +288,7 @@ public final class GunHolder {
         this.reloadEndsAt = on ? endsAt : 0;
     }
 
-    /** The reload or the working of the action under way, or null (G03). */
+    /** The reload or the working of the action under way, or null. */
     public tw.sunlittown.ironroost.gun.reload.ReloadJob job() { return job; }
     public void setJob(tw.sunlittown.ironroost.gun.reload.ReloadJob job) { this.job = job; }
     /** Counts a shot towards working a pump or lever every {@code frequency} shots; returns the count so far. */
@@ -354,7 +354,7 @@ public final class GunHolder {
         this.nextBurstShot = nextShot;
     }
 
-    // ------------------------------------------------------------------ state models (G07b) and live ammo bar
+    // ------------------------------------------------------------------ state models and live ammo bar
 
     /** The state model shown on the gun in hand ("" = none), or null when not known yet. */
     String shownState() { return shownState; }

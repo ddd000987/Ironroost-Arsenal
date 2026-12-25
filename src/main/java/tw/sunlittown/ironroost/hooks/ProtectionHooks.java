@@ -18,9 +18,9 @@ import java.util.function.Predicate;
 import java.util.logging.Logger;
 
 /**
- * Every installed protection plugin together (plan section 3.2): with none, the general rules apply; with several,
+ * Every installed protection plugin together: with none, the general rules apply; with several,
  * any one that refuses refuses. A plugin the server owner marked as required but that is missing, or a plugin whose
- * calls fail, stops units from hurting players (mobs are still shot) and warns the console now and then (plan 5.2).
+ * calls fail, stops units from hurting players (mobs are still shot) and warns the console now and then.
  * Built again on each reload. Main thread only.
  */
 public final class ProtectionHooks implements Friends.Relations {
@@ -257,7 +257,7 @@ public final class ProtectionHooks implements Friends.Relations {
 
     /**
      * Why a gun explosion of {@code player} may not break the block at {@code at}, or null if every installed protection
-     * plugin lets them build there (G05, plan 5.3). A plugin whose calls fail, or a required plugin that is missing,
+     * plugin lets them build there. A plugin whose calls fail, or a required plugin that is missing,
      * refuses: nothing is broken until it works.
      */
     public String buildRefusal(UUID player, Location at) {

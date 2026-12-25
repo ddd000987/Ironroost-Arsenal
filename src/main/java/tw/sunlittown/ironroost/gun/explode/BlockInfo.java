@@ -17,7 +17,7 @@ public record BlockInfo(String material, float resistance, boolean empty, boolea
     public static final BlockInfo AIR = new BlockInfo("AIR", 0, true, false, false, false);
 
     /**
-     * A block in a chunk that isn't loaded (R5): reading it would make the server load the chunk from disk on the main
+     * A block in a chunk that isn't loaded: reading it would make the server load the chunk from disk on the main
      * thread, so it is treated as a wall nothing passes and nothing breaks.
      */
     public static final BlockInfo UNLOADED = new BlockInfo("UNLOADED", 3_600_000f, false, false, true, true);

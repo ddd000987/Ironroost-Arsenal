@@ -18,18 +18,18 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
 /**
- * G05 review: a server that ran a 1.1 test build before G05 keeps its gun files, and they still get the new base items
+ * A server that ran a 1.1 test build with the old base items keeps its gun files, and they still get the new base items
  * and rare fallback sounds wherever the owner left the old defaults (gun files' config-version 2); the pack never
  * silences a common vanilla sound; blocks waiting to regenerate come back when their world is unloaded, and one that
  * can't be put back doesn't stop the others.
  */
-class G05ReviewTest {
+class GunFileUpdateTest {
 
     @TempDir
     Path dir;
 
     static String resource(String path) throws Exception {
-        try (InputStream in = Objects.requireNonNull(G05ReviewTest.class.getResourceAsStream(path), path)) {
+        try (InputStream in = Objects.requireNonNull(GunFileUpdateTest.class.getResourceAsStream(path), path)) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
     }
@@ -46,12 +46,12 @@ class G05ReviewTest {
         return y;
     }
 
-    // ------------------------------------------------------------------ gun files from before G05
+    // ------------------------------------------------------------------ gun files from before the new base items
 
     @Test
     void aV1BundledFileGetsTheNewBaseItemAndSoundsWhereItStillHasTheOldDefaults() throws Exception {
         YamlConfiguration old = yaml(resource("/guns-v1/rifle.yml"));
-        assertEquals("feather", old.getString("item.material"), "the test file is the G04 rifle");
+        assertEquals("feather", old.getString("item.material"), "the test file is the old rifle");
         List<String> problems = new ArrayList<>();
         assertTrue(GunFiles.upgrade("rifle.yml", old, bundled("rifle.yml"), problems));
         assertEquals(3, old.getInt("config-version"));

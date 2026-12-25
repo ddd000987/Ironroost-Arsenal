@@ -22,7 +22,7 @@ import java.util.SplittableRandom;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** G04R: the three ways to deliver the pack, its fixed id, the SHA-1, the required flag and resending after a change. */
+/** The three ways to deliver the pack, its fixed id, the SHA-1, the required flag and resending after a change. */
 class PackDeliveryTest {
 
     @TempDir
@@ -81,7 +81,7 @@ class PackDeliveryTest {
         GunPackService pack = w.guns().pack();
         assertEquals(HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-1").digest(Files.readAllBytes(zip))),
                 pack.built().sha1Hex());
-        assertEquals(14, pack.built().models().size(), "the eight guns of G02 to G05 and six weapons of G07 are bundled, each with its model");
+        assertEquals(14, pack.built().models().size(), "eight guns and six other weapons are bundled, each with its model");
         w.core.stop();
         long written = Files.getLastModifiedTime(zip).toMillis();
         IronroostCore again = track(new IronroostCore(w.platform, new SplittableRandom(1)));
@@ -145,7 +145,7 @@ class PackDeliveryTest {
     @Test
     void theShippedDefaultSendsNothingAndOpensNoPort() throws Exception {
         assertEquals(Delivery.NONE, tw.sunlittown.ironroost.gun.pack.PackSettings.defaults().delivery(),
-                "a public plugin must not open a port on a stranger's server by itself (plan 6.6, 14)");
+                "a public plugin must not open a port on a stranger's server by itself");
         assertFalse(tw.sunlittown.ironroost.gun.pack.PackSettings.defaults().assumeLoaded());
         org.bukkit.configuration.file.YamlConfiguration shipped = new org.bukkit.configuration.file.YamlConfiguration();
         try (var in = getClass().getClassLoader().getResourceAsStream("config.yml")) {

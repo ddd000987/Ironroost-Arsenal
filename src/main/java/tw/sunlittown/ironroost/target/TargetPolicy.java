@@ -4,7 +4,7 @@ import org.bukkit.Location;
 import org.bukkit.entity.LivingEntity;
 
 /**
- * The one place that decides whether a unit may act on a candidate (plan section 3.2 {@code TargetPolicy}):
+ * The one place that decides whether a unit may act on a candidate:
  * picking targets, the check just before firing, manual targets and where shells land all ask here, so no weapon
  * keeps its own copy of the rules. Main thread only.
  */

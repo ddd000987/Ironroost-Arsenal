@@ -13,7 +13,7 @@ import java.util.Map;
 
 /**
  * What one item of each ammo kind was worth the last time a server started (table {@code ammo_rates}), so a change
- * of ammo.yml made while the servers were off can't hand out more items than were put in (M05 review, decided in M09).
+ * of ammo.yml made while the servers were off can't hand out more items than were put in.
  * Units hold rounds; an item is worth {@code rounds} of them. When a kind's rounds per item changed, every stored
  * balance of that kind is changed to the same number of items at the new rate (rounded down, so a part item that no
  * longer makes a round is lost rather than turned into a whole one) and the unit's revision moves on, so a server

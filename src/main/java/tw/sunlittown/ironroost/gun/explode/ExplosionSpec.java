@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * A gun's {@code explosion:} section (G05, plan 5.3; WeaponMechanics' {@code Explosion}, MIT, see NOTICE): the shape,
+ * A gun's {@code explosion:} section (WeaponMechanics' {@code Explosion}, MIT, see NOTICE): the shape,
  * how exposure is worked out, the damage and knockback, when it goes off, and what it does to blocks. A gun without the
  * section has no explosion ({@link #NONE}).
  *
@@ -29,9 +29,9 @@ import java.util.Set;
  * @param explodeSounds vanilla sounds of the blast ({@code effects.explode.sounds})
  * @param particles     particles of the blast ({@code effects.explode.particles})
  * @param effects       effects given to whoever the blast reaches, for a share of their time equal to their exposure
- *                      (a flashbang; G07)
- * @param cluster       bomblets thrown out when it goes off (a cluster grenade; G07)
- * @param airstrike     it marks a spot instead of exploding: bombs of this explosion fall there (G07)
+ *                      (a flashbang)
+ * @param cluster       bomblets thrown out when it goes off (a cluster grenade)
+ * @param airstrike     it marks a spot instead of exploding: bombs of this explosion fall there
  * @param daze          what it does to the minds of mobs ({@code explosion.daze-mobs})
  * @param sight         effects for the players who see it go off ({@code explosion.sight})
  * @param fade          true = {@code effects} last a share of their time as large as the exposure; false = all of it
@@ -129,7 +129,7 @@ public record ExplosionSpec(boolean enabled, ExplosionShape shape, Exposure expo
         }
     }
 
-    /** An explosion without effects, bomblets or airstrike (G05's fields). */
+    /** An explosion without effects, bomblets or airstrike. */
     public ExplosionSpec(boolean enabled, ExplosionShape shape, Exposure exposure, double damage, String damageType,
                          double knockback, int fireTicks, boolean ownerImmune, Detonation detonation,
                          BlockDamage blocks, List<ShotEffects.Sound> explodeSounds, List<ShotEffects.Particle> particles) {
@@ -138,7 +138,7 @@ public record ExplosionSpec(boolean enabled, ExplosionShape shape, Exposure expo
     }
 
     /**
-     * Bomblets a cluster grenade throws out when it goes off (G07; WeaponMechanics' {@code Cluster_Bomb}, MIT): each
+     * Bomblets a cluster grenade throws out when it goes off (WeaponMechanics' {@code Cluster_Bomb}, MIT): each
      * flies off in a random direction upwards, bounces like its parent and goes off after its own fuse, as a smaller
      * explosion of the same kind (same exposure, damage type, protection and block rules; no bomblets of its own).
      *
@@ -157,7 +157,7 @@ public record ExplosionSpec(boolean enabled, ExplosionShape shape, Exposure expo
     }
 
     /**
-     * An airstrike (G07; WeaponMechanics' {@code Airstrike}, MIT): when the marker goes off, it doesn't explode; after
+     * An airstrike (WeaponMechanics' {@code Airstrike}, MIT): when the marker goes off, it doesn't explode; after
      * {@code delayTicks}, {@code bombs} bombs drop from {@code height} blocks above it, spread up to {@code radius}
      * blocks around it, in {@code layers} waves {@code ticksBetweenLayers} apart. Each bomb goes off where it lands as
      * this section's explosion (with the shooter's name and protection rules, like any blast).
@@ -256,7 +256,7 @@ public record ExplosionSpec(boolean enabled, ExplosionShape shape, Exposure expo
         String p = "explosion.";
         String shapeName = in.string(p + "shape", "sphere").trim().toLowerCase(Locale.ROOT);
         ExplosionShape shape = switch (shapeName) {
-            // the limits keep one explosion to some 20,000 blocks at most (R5)
+            // the limits keep one explosion to some 20,000 blocks at most
             case "sphere" -> new ExplosionShape.Sphere(in.number(p + "radius", 4, 0.5, 16));
             case "cube" -> new ExplosionShape.Cube(in.number(p + "width", 6, 1, 32), in.number(p + "height", 6, 1, 32));
             case "parabola" -> new ExplosionShape.Parabola(in.number(p + "depth", 5, 0.5, 16),
@@ -328,7 +328,7 @@ public record ExplosionSpec(boolean enabled, ExplosionShape shape, Exposure expo
     /**
      * What an explosion does to blocks ({@code explosion.block-damage}; WeaponMechanics' {@code Block_Damage} and
      * {@code Regeneration}). Nothing at all unless config.yml {@code guns.block-damage} is true (user decision D5),
-     * and every block must still pass the protection plugins' build check (plan 5.3).
+     * and every block must still pass the protection plugins' build check.
      *
      * @param enabled        false = this gun never breaks blocks
      * @param breakByDefault true = blocks break unless listed as {@code cancel}; false = only blocks listed as

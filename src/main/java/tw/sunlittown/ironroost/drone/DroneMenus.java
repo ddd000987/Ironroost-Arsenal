@@ -3,7 +3,6 @@ package tw.sunlittown.ironroost.drone;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import tw.sunlittown.ironroost.ammo.AmmoItem;
 import tw.sunlittown.ironroost.ammo.AmmoRules;
 import tw.sunlittown.ironroost.drone.weapon.ShieldRules;
 import tw.sunlittown.ironroost.target.HealTargets;
@@ -33,7 +32,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The drone menus (plan 7.2 point 1), built by the same menu system as the turret menus and laid out in menus.yml:
+ * The drone menus, built by the same menu system as the turret menus and laid out in menus.yml:
  * {@value #LIST} (a player's drones), {@value #DRONE} (one drone: status, ammo, targets, attack mode, upgrade,
  * repair), {@value #AMMO} (its ammo, which works like the turrets' page), {@value #SHOP} (the types for sale) and {@value #FRIENDS} (the player's friends list).
  * Every type gets the same pages. Every click goes through {@link DronesCore},

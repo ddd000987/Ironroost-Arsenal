@@ -3,7 +3,7 @@ package tw.sunlittown.ironroost.gun;
 import java.util.UUID;
 
 /**
- * How a {@link GunStack} is kept on an item (plan 8): one persistent data value per field, under the
+ * How a {@link GunStack} is kept on an item: one persistent data value per field, under the
  * {@code ironroost} namespace. The keys are fixed; changing one would turn every gun on every server back into its
  * base item. {@link Store} is the item's persistent data container on a real server ({@link BukkitGunPort}) and a map
  * in tests, so this class is the one place that decides what an item says.

@@ -37,9 +37,9 @@ import org.bukkit.inventory.MerchantInventory;
  * NOTICE, rewritten): each handler reads the event, hands it to {@link GunsCore} and cancels it when the gun took it.
  * <p>
  * Priorities: the keys are read at LOW, before Ironroost-Arsenal's drone listener (HIGH): a gun that uses the swap-hands key
- * cancels the event, so the drone hotkey leaves it alone (plan risk R8); a gun that doesn't lets the drone hotkey have
+ * cancels the event, so the drone hotkey leaves it alone; a gun that doesn't lets the drone hotkey have
  * the key, and only then (HIGHEST) keeps the gun from moving to the off hand. A player leaving is handled at LOWEST, so
- * magazines are on the items before inventory sync plugins save them (plan 8).
+ * magazines are on the items before inventory sync plugins save them.
  */
 public final class GunListener implements Listener {
 
@@ -59,9 +59,9 @@ public final class GunListener implements Listener {
         }
         Player p = e.getPlayer();
         if (e.getHand() == EquipmentSlot.OFF_HAND && offHandGun(p)) {
-            // a gun in the off hand only fires through the main hand's left click while dual wielding (G07b): its base
+            // a gun in the off hand only fires through the main hand's left click while dual wielding: its base
             // item must never do its own thing (a fire charge lighting a fire, a dye dyeing a sheep or a sign, each
-            // using the item up; G07 review)
+            // using the item up)
             e.setCancelled(true);
             return;
         }
@@ -77,14 +77,14 @@ public final class GunListener implements Listener {
         boolean right = action == Action.RIGHT_CLICK_AIR || action == Action.RIGHT_CLICK_BLOCK;
         if (!guns.input(p, right ? GunTrigger.Key.RIGHT_CLICK : GunTrigger.Key.LEFT_CLICK).handled()) {
             if (action == Action.RIGHT_CLICK_BLOCK) {
-                guns.writeBack(p); // the block may take the gun (a decorated pot, a shelf): with its magazine as it is (R2)
+                guns.writeBack(p); // the block may take the gun (a decorated pot, a shelf): with its magazine as it is
             }
             return;
         }
         if (action == Action.RIGHT_CLICK_BLOCK && !type.cancel().blockInteractions()) {
             e.setUseItemInHand(Event.Result.DENY); // the block (a door, a button) still works
             if (e.getClickedBlock() != null && takesItems(e.getClickedBlock().getType())) {
-                guns.writeBack(p); // and may take the gun (R2)
+                guns.writeBack(p); // and may take the gun
             }
         } else {
             e.setCancelled(true);
@@ -95,14 +95,14 @@ public final class GunListener implements Listener {
     public void onInteractEntity(PlayerInteractEntityEvent e) {
         if (e.getHand() != EquipmentSlot.HAND) {
             if (guns.typeInHand(e.getPlayer()) != null || offHandGun(e.getPlayer())) {
-                e.setCancelled(true); // nor is a gun in the off hand used on an entity (a dye on a sheep; G07 review)
+                e.setCancelled(true); // nor is a gun in the off hand used on an entity (a dye on a sheep)
             }
             return;
         }
         if (guns.input(e.getPlayer(), GunTrigger.Key.RIGHT_CLICK).handled()) {
             e.setCancelled(true);
         } else {
-            // an item frame, an armour stand or an allay may take the gun: with its magazine as it is (R2)
+            // an item frame, an armour stand or an allay may take the gun: with its magazine as it is
             guns.writeBack(e.getPlayer());
         }
     }
@@ -114,7 +114,7 @@ public final class GunListener implements Listener {
 
     /**
      * A player's command: magazines are written to the items first, as another plugin's command may take the gun in
-     * hand away (an auction or a trade) without any inventory click (R2).
+     * hand away (an auction or a trade) without any inventory click.
      */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onCommand(org.bukkit.event.player.PlayerCommandPreprocessEvent e) {
@@ -165,14 +165,14 @@ public final class GunListener implements Listener {
         }
     }
 
-    /** The hands' items really were swapped: a gun may have come into or left the off hand (dual wielding, G07b). */
+    /** The hands' items really were swapped: a gun may have come into or left the off hand (dual wielding). */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onSwapHandsDone(PlayerSwapHandItemsEvent e) {
         guns.handsSwapped(e.getPlayer());
     }
 
     /**
-     * The game never wears a gun item (G06): its base item may be a tool, which would otherwise lose durability on a
+     * The game never wears a gun item: its base item may be a tool, which would otherwise lose durability on a
      * hit or a mined block and vanish, and the durability bar shows the magazine rounds ({@link AmmoBar}).
      * Not limited to guns that are enabled: a gun item must not break while guns are switched off either.
      */
@@ -255,7 +255,7 @@ public final class GunListener implements Listener {
         guns.playerLeft(e.getPlayer());
     }
 
-    /** PacketEvents switched on while the server runs: scopes may zoom through it now (plan 6.4, V15). */
+    /** PacketEvents switched on while the server runs: scopes may zoom through it now. */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onPluginEnable(org.bukkit.event.server.PluginEnableEvent e) {
         if (isPacketEvents(e.getPlugin())) {
@@ -263,7 +263,7 @@ public final class GunListener implements Listener {
         }
     }
 
-    /** PacketEvents switched off while the server runs: every zoom ends and scopes fall back (plan V15). */
+    /** PacketEvents switched off while the server runs: every zoom ends and scopes fall back. */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onPluginDisable(org.bukkit.event.server.PluginDisableEvent e) {
         if (isPacketEvents(e.getPlugin())) {
@@ -277,7 +277,7 @@ public final class GunListener implements Listener {
         return plugin != null && "packetevents".equalsIgnoreCase(plugin.getName());
     }
 
-    /** A world is unloaded: blocks broken by gun explosions there come back first (G05). */
+    /** A world is unloaded: blocks broken by gun explosions there come back first. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onWorldUnload(org.bukkit.event.world.WorldUnloadEvent e) {
         guns.explosions().worldUnloading(e.getWorld());
@@ -285,7 +285,7 @@ public final class GunListener implements Listener {
     }
 
     /**
-     * Only players pick up guns. Since G05 the guns' base items are tools and a fire charge, so a piglin would take a
+     * Only players pick up guns. The guns' base items are tools and a fire charge, so a piglin would take a
      * dropped golden-hoe gun (it loves gold) and keep it, and other mobs that pick up loot would carry guns off.
      */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

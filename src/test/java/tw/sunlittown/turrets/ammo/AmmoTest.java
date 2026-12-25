@@ -431,7 +431,7 @@ class AmmoTest {
         assertEquals(TurretService.Removal.values().length, 3);
     }
 
-    // ------------------------------------------------------------------ M05 acceptance (plan section 10.1, A01-A06)
+    // ------------------------------------------------------------------ the ledger and its rules
 
     AmmoItem kind(String id) {
         return ammo().catalog().get(id);
@@ -456,7 +456,7 @@ class AmmoTest {
 
         zombieAt(3);
         t.fire();
-        // the drone's firing loop comes in M07; it pays through the same ledger as the turret's volley did
+        // a drone pays through the same ledger as the turret's volley did
         AmmoLedger.commit(drone, AmmoLedger.reserve(drone, "drone-shot", 1, droneRules, ammo().catalog()), 1);
         assertEquals(63, turret.ammo());
         assertEquals(31, drone.total());
@@ -499,7 +499,7 @@ class AmmoTest {
         t.platform.putItem(bob.player, 1, "ARROW", null, 3);
         ammo().depositAll(bob.player, turret);
         assertEquals(99, turret.ammo());
-        // fire 36 rounds: 32 free, the 3 arrows, then 1 round of a shell (plan section 4.1's example)
+        // fire 36 rounds: 32 free, the 3 arrows, then 1 round of a shell
         ammo().setInfinite(turret, false);
         t.edit("weapons/burst.yml", "rounds-per-shot: 1", "rounds-per-shot: 36");
         zombieAt(3);
@@ -670,7 +670,7 @@ class AmmoTest {
         t.core.storage().queue().cancel("broken");
     }
 
-    /** The M04 review's point: from now on turrets hold real items, so a stop with the database down must not lose them. */
+    /** Turrets hold real items, so a stop with the database down must not lose them. */
     @Test
     void ammoPutInWhileTheDatabaseIsDownSurvivesAStop() throws Exception {
         Turret turret = t.placeNew(bob, at);
@@ -722,7 +722,7 @@ class AmmoTest {
         assertEquals(List.of("light"), t.core.droneAmmo().get("mg").order(), "refused: the rules in use stay");
     }
 
-    // ------------------------------------------------------------------ review of M05
+    // ------------------------------------------------------------------ edge cases
 
     /** Taking out every kind at once: an empty slot one kind fills is not counted again for the next kind. */
     @Test

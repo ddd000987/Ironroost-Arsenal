@@ -8,8 +8,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The {@code reload:} section of a gun file, with its {@code action:} (plan 4, 6.2). G01 read the magazine size and the
- * ammo kinds; G03 added the rest. The keys ({@code reload.trigger}, {@code reload.ammo-trigger}) are in {@link GunKeys}.
+ * The {@code reload:} section of a gun file, with its {@code action:}. The keys ({@code reload.trigger}, {@code reload.ammo-trigger}) are in {@link GunKeys}.
  * Rewritten from WeaponMechanics' {@code Reload} and {@code Firearm_Action} settings (MIT, see NOTICE).
  *
  * @param magazine      rounds a full magazine holds
@@ -57,7 +56,7 @@ public record ReloadSpec(int magazine, List<String> ammo, double moneyPerRound, 
         }
     }
 
-    /** A gun as G01 read it: whole-magazine reloads of two seconds, no action. */
+    /** A plain gun: whole-magazine reloads of two seconds, no action. */
     public ReloadSpec(int magazine, List<String> ammo) {
         this(magazine, ammo, 0, 40, 0, ActionSpec.NONE, 1);
     }

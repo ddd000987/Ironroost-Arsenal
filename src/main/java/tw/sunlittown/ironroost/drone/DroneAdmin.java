@@ -17,8 +17,8 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * Admin changes to a player's drone data (unlock, lock, level, group), for players online here and offline alike
- * (plan 8.2, third row). A player online here is changed in memory like any change of theirs. Anyone else is changed
+ * Admin changes to a player's drone data (unlock, lock, level, group), for players online here and offline alike.
+ * A player online here is changed in memory like any change of theirs. Anyone else is changed
  * in the database in one write per row, checked against the revision just read, so a write that raced with another
  * one is refused and tried once more instead of overwriting it. In a shared database a player who is online on
  * another server is not changed from here: their server holds their data, so the admin is told to run the command

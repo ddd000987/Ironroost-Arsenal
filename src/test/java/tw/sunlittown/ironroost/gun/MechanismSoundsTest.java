@@ -19,19 +19,18 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 /**
- * P04 mechanism sounds: subtle one-time private firearm equip sound for confirmed packed listeners only
+ * Mechanism sounds: a subtle one-time private firearm equip sound for confirmed packed listeners only
  * ({@code ironroost:mechanism.equip}), and packed action-open / action-close cues
  * ({@code ironroost:mechanism.open}, {@code ironroost:mechanism.close}) for bundled firearms that configure vanilla
  * action sounds without explicit {@code pack-sounds}.
  */
-class P04MechanismSoundsTest {
+class MechanismSoundsTest {
 
     @TempDir
     Path dir;

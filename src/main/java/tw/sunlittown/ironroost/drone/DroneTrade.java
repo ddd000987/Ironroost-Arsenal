@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Everything players pay for with drones (plan 7.2): buying a type, upgrading, repairing, and the actions a type may
+ * Everything players pay for with drones: buying a type, upgrading, repairing, and the actions a type may
  * charge for (park, pursue, swap). Prices are the turrets' own {@link Cost} parts, paid the same way: every part is
  * asked first, then taken one by one (money last); if one fails, the parts already taken go back. A player with the
  * matching {@code .free} permission pays nothing. Money needs Vault and an economy plugin; without them a price with

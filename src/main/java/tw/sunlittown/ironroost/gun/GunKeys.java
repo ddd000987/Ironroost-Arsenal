@@ -7,17 +7,17 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Which key does what on one gun (plan 6.3). Built from the gun's file by {@link GunTypeLoader}, which refuses two
+ * Which key does what on one gun. Built from the gun's file by {@link GunTypeLoader}, which refuses two
  * actions on the same trigger ({@link #conflicts}).
  * <p>
  * Routing a pressed key ({@link #actionFor}): while sneaking, an action bound to the sneaking trigger of that key
  * ({@code sneak-swap-hands}) wins; otherwise the action bound to the plain trigger ({@code swap-hands}) runs, sneaking
  * or not. A key with no action is left to the server and to the rest of Ironroost-Arsenal: the swap-hands key then works as
- * the drone hotkey (plan risk R8).
+ * the drone hotkey.
  */
 public final class GunKeys {
 
-    /** The bindings when a file names none (plan 6.3). */
+    /** The bindings when a file names none. */
     public static final Map<GunAction, GunTrigger> DEFAULTS;
 
     static {

@@ -4,7 +4,6 @@ import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import tw.sunlittown.ironroost.gun.scope.AttributeZoom;
 import tw.sunlittown.ironroost.gun.scope.WalkSpeedZoom;
@@ -28,7 +27,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * G04: the zoom drivers on a (stand-in) server, plan 6.4. The attribute way's modifier, the walk speed way (walk speed
+ * The zoom drivers on a (stand-in) server. The attribute way's modifier, the walk speed way (walk speed
  * kept before it is changed, the speed put back, another plugin's walk speed kept, a crash undone on joining) and the
  * scope's night vision (only what it added is taken away). ZoomMath for the walk speed way.
  */

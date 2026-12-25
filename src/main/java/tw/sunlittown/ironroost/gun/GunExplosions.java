@@ -20,7 +20,6 @@ import tw.sunlittown.turrets.platform.ProjectileLook;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
@@ -28,7 +27,7 @@ import java.util.UUID;
 import java.util.random.RandomGenerator;
 
 /**
- * Explosions, thrown grenades and rockets (G05, plan 5.3): projectiles that carry an explosion fly here instead of with
+ * Explosions, thrown grenades and rockets: projectiles that carry an explosion fly here instead of with
  * the bullets; an explosion hurts the entities its shape reaches by their exposure, through the same protection rules
  * and damage path as bullets, in the name of the player who fired it; and, only when config.yml
  * {@code guns.block-damage} is true, it breaks the blocks every protection plugin lets that player build on (and that
@@ -46,7 +45,7 @@ public final class GunExplosions {
         }
     }
 
-    /** What one entity got from an explosion (tests, and the API events of G06). */
+    /** What one entity got from an explosion (tests, and the API events). */
     public record Hurt(LivingEntity target, double exposure, double damage, String refusal, DamageResult result) {
     }
 
@@ -57,29 +56,29 @@ public final class GunExplosions {
     private record Broken(long due, long order, World world, Object snapshot) {
     }
 
-    /** An explosive whose fuse ran out, waiting for its turn when more than {@link #BLASTS_PER_TICK} go off at once (R5). */
+    /** An explosive whose fuse ran out, waiting for its turn when more than {@link #BLASTS_PER_TICK} go off at once. */
     private record Blast(Explosive<Throw> explosive, Vector at) {
     }
 
     /**
-     * At most this many explosions in one tick (R5): an airstrike wave or a burst of explosive pellets would otherwise
+     * At most this many explosions in one tick: an airstrike wave or a burst of explosive pellets would otherwise
      * do all their entity searches, exposure rays and block breaking in the same tick; the rest go off in the next ticks.
      */
     static final int BLASTS_PER_TICK = 8;
 
-    /** A broken block whose chunk isn't loaded when it is due is tried again this many ticks later (R5). */
+    /** A broken block whose chunk isn't loaded when it is due is tried again this many ticks later. */
     static final long REGENERATE_RETRY_TICKS = 100;
 
     /** Ticks a blast lights up what is around it, about ({@code muzzle-light} STEADY). */
     private static final int LIGHT_TICKS = 3;
 
     /**
-     * At most this many blocks of one explosion's shape are looked at (R5), the ones nearest its centre; a shape the
+     * At most this many blocks of one explosion's shape are looked at, the ones nearest its centre; a shape the
      * gun file makes bigger than that loses its outer edge.
      */
     static final int MAX_BLOCKS = 20_000;
 
-    /** A wave of airstrike bombs still to drop (G07). */
+    /** A wave of airstrike bombs still to drop. */
     private record Wave(long due, GunFiring.Shot shot, ExplosionSpec marker, World world, Vector center) {
     }
 
@@ -151,7 +150,7 @@ public final class GunExplosions {
         return flying.size();
     }
 
-    /** Explosions whose fuse ran out, waiting for their turn (R5). */
+    /** Explosions whose fuse ran out, waiting for their turn. */
     int blastsWaiting() {
         return blasts.size();
     }
@@ -204,7 +203,7 @@ public final class GunExplosions {
         }
     }
 
-    /** Airstrike waves still to come (G07). */
+    /** Airstrike waves still to come. */
     public int wavesWaiting() {
         return waves.size();
     }
@@ -247,7 +246,7 @@ public final class GunExplosions {
                 case ENTITY -> {
                     BulletHit hit = e.lastHit();
                     // a direct hit hurts as a bullet would (the rocket's damage.base), then the fuse is lit; a gun with
-                    // no direct damage (a sticky grenade sticks to them; G07) hurts only with its blast
+                    // no direct damage (a sticky grenade sticks to them) hurts only with its blast
                     if (e.shot().shot().damage().base() > 0) {
                         core.firing().land(e.shot().shot(), hit, e.travelled(), e.motion().lengthSquared() > 0
                                 ? e.motion() : hit.point().clone().subtract(e.shot().shot().origin()));
@@ -282,7 +281,7 @@ public final class GunExplosions {
         while (!regenerate.isEmpty() && regenerate.peek().due() <= now) {
             Broken b = regenerate.poll();
             if (!loaded(b)) {
-                // its chunk was unloaded meanwhile: putting it back now would load the chunk from disk (R5)
+                // its chunk was unloaded meanwhile: putting it back now would load the chunk from disk
                 regenerate.add(new Broken(now + REGENERATE_RETRY_TICKS, b.order(), b.world(), b.snapshot()));
                 continue;
             }
@@ -298,7 +297,7 @@ public final class GunExplosions {
         }
     }
 
-    // ------------------------------------------------------------------ bomblets and airstrikes (G07)
+    // ------------------------------------------------------------------ bomblets and airstrikes
 
     /**
      * An explosive's fuse ran out: an airstrike marker calls in its bombs instead of exploding; anything else explodes,
@@ -421,7 +420,7 @@ public final class GunExplosions {
             return;
         }
         if (flying.size() + core.firing().flights().flying() >= core.firing().settings().maxProjectiles()) {
-            return; // the server's projectile limit holds for explosive shots that hit at once too (R5)
+            return; // the server's projectile limit holds for explosive shots that hit at once too
         }
         // waits in place like a stopped projectile, so the delay is counted on the same clock
         Explosive<Throw> e = new Explosive<>(core.firing().flights().nextId(), shot.world(), shot.shooter(),
@@ -524,7 +523,7 @@ public final class GunExplosions {
         double base = ex.damage() > 0 ? ex.damage() : shot.damage().base();
         List<Hurt> hurt = new ArrayList<>();
         // where it was fired from counts for the no-PvP areas too, as for a bullet: a grenade thrown out of a safe area
-        // hurts nobody, wherever it lands (R3)
+        // hurts nobody, wherever it lands
         Location from = shot.origin() == null ? where : shot.origin().toLocation(world);
         for (Map.Entry<LivingEntity, Double> en : exposures.entrySet()) {
             hurt.add(hurt(shooter, shot.gunType(), ex, from, where, en.getKey(), en.getValue(), base));
@@ -533,7 +532,7 @@ public final class GunExplosions {
             dazzle(shooter, ex, from, where, in);
         }
         if (base > 0) {
-            core.turretBlast(shooter, where); // turrets nearby lose health as in any explosion, in the shooter's name (R3)
+            core.turretBlast(shooter, where); // turrets nearby lose health as in any explosion, in the shooter's name
         }
         int broken = 0;
         String refusal = null;
@@ -552,7 +551,7 @@ public final class GunExplosions {
         tw.sunlittown.ironroost.gun.GunFiring firing = core.firing();
         tw.sunlittown.ironroost.drone.DroneBodies.Tag drone = core.droneTag(target);
         if (drone != null) {
-            // a drone body in the blast (G07): one hit on the drone if the blast reaches it at all
+            // a drone body in the blast: one hit on the drone if the blast reaches it at all
             if (exposure <= 0) {
                 return new Hurt(target, exposure, 0, "not-exposed", DamageResult.NONE);
             }
@@ -568,13 +567,13 @@ public final class GunExplosions {
             return new Hurt(target, exposure, 0, "owner-immune", DamageResult.NONE);
         }
         // the shooter's own blast may hurt them (unless owner-immune); everyone else goes through the protection rules:
-        // no-PvP areas where the blast is and where they stand, friendly fire, claimed animals (plan 5.2)
+        // no-PvP areas where the blast is and where they stand, friendly fire, claimed animals
         String refusal = self ? null : core.firing().refusal(shooter, target, from, where);
         if (refusal != null) {
             return new Hurt(target, exposure, 0, refusal, DamageResult.NONE);
         }
         if (base <= 0) {
-            // a blast that does no damage at all (a flashbang; G07): only its effects, where the protection rules let
+            // a blast that does no damage at all (a flashbang): only its effects, where the protection rules let
             // this player hurt this target, by how much of the blast reached them
             if (exposure > 0) {
                 giveEffects(ex, target, exposure);
@@ -586,7 +585,7 @@ public final class GunExplosions {
             var event = core.platform().callEvent(new tw.sunlittown.ironroost.api.event.GunHitEvent(shooter, gunType, target,
                     amount, "explosion", true));
             if (event.isCancelled()) {
-                return new Hurt(target, exposure, 0, "cancelled", DamageResult.CANCELLED); // another plugin said no (G06)
+                return new Hurt(target, exposure, 0, "cancelled", DamageResult.CANCELLED); // another plugin said no
             }
             amount = event.damage();
         }
@@ -614,7 +613,7 @@ public final class GunExplosions {
         return new Hurt(target, exposure, amount, null, r);
     }
 
-    /** The blast's effects (G07) and its daze, each for the share of its time that the target's exposure is. */
+    /** The blast's effects and its daze, each for the share of its time that the target's exposure is. */
     private void giveEffects(ExplosionSpec ex, LivingEntity target, double exposure) {
         if (ex.daze().spares(target)) {
             return;
@@ -712,7 +711,7 @@ public final class GunExplosions {
         return true;
     }
 
-    /** The {@code max} blocks nearest {@code at}, or all of them when there are no more than that (R5). */
+    /** The {@code max} blocks nearest {@code at}, or all of them when there are no more than that. */
     static List<BlockSpot> nearest(List<BlockSpot> blocks, Vector at, int max) {
         if (blocks.size() <= max) {
             return blocks;

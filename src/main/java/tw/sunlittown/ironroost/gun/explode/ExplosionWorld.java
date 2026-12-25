@@ -8,7 +8,7 @@ import org.bukkit.util.Vector;
 import java.util.List;
 
 /**
- * What explosions read from the world (G05): blocks, living entities near a point, their boxes, and whether blocks stand
+ * What explosions read from the world: blocks, living entities near a point, their boxes, and whether blocks stand
  * between two points. The server's is in {@code BukkitGunPort}; the tests use a stand-in. Main thread only.
  */
 public interface ExplosionWorld {

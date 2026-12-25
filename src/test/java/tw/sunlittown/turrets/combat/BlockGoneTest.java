@@ -22,7 +22,7 @@ import static org.mockito.Mockito.mock;
 
 /**
  * A turret kept after its block disappeared (remove-when-block-missing: false) never fires again or hands out its
- * item or ammo, even when a block of the same kind is put back (review of M05, done in M10). Its block can vanish
+ * item or ammo, even when a block of the same kind is put back. Its block can vanish
  * after a hard crash that lost the database write of its removal, when its item and ammo were already handed out;
  * putting the block back must not bring that turret back with ammo already given back. An admin removes it.
  */

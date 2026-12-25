@@ -1,7 +1,7 @@
 package tw.sunlittown.ironroost.gun;
 
 /**
- * A melee weapon's {@code melee:} section (G07; WeaponMechanics' {@code Melee}, MIT, see NOTICE): its use key hits what
+ * A melee weapon's {@code melee:} section (WeaponMechanics' {@code Melee}, MIT, see NOTICE): its use key hits what
  * is right in front of the player instead of firing, through the same use path as a gun (the rate of
  * {@code shoot.delay-between-shots}, {@code GunShootEvent}, wear) and the same hit path as a bullet (protection,
  * hit zones, damage in the player's name). It needs no rounds: the magazine is never used.

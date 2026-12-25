@@ -6,7 +6,7 @@ import tw.sunlittown.ironroost.config.ConfigProblems;
 import java.util.List;
 
 /**
- * config.yml {@code guns.zoom} (plan 6.4).
+ * config.yml {@code guns.zoom}.
  *
  * @param method how scopes zoom
  * @param nightVision false switches the night vision of every scope off

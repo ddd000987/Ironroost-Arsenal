@@ -15,7 +15,7 @@ import java.util.stream.LongStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * G03 (plan 6.5): shots change memory only; the magazine is written to the item when the shooter stops, and everything
+ * Shots change memory only; the magazine is written to the item when the shooter stops, and everything
  * that adds rounds is written first. Whatever happens, rounds are never created: the item never claims more than
  * memory plus what was really taken, so losing memory (a crash) can only give back shots, never rounds nobody had.
  */
@@ -62,7 +62,7 @@ class WriteBackTest {
 
     @Test
     void aGunWrittenBackWhileAnotherIsLetGoKeepsItsLowerCount() {
-        // G07b found: a gun whose rounds memory still held (it was off the slots at the last write-back, on the cursor)
+        // a gun whose rounds memory still held (it was off the slots at the last write-back, on the cursor)
         // comes back into the selected slot while another gun is in hand. Letting the other gun go writes this one too;
         // taking it in hand must then read its item again, or the count read before the write wins and rounds appear.
         ReloadWorld r = new ReloadWorld(dir);
@@ -141,7 +141,7 @@ class WriteBackTest {
 
     /**
      * Rounds Ann owns as memory counts them: the paid-for rounds in the magazine, the ammo she carries and what came back
-     * to her. The free magazine the gun came with is left out: shots use it first and switching ammo drops it (R2).
+     * to her. The free magazine the gun came with is left out: shots use it first and switching ammo drops it.
      */
     static long owned(ReloadWorld r) {
         return r.memory().paidRounds() + loose(r);

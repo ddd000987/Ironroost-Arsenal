@@ -34,13 +34,13 @@ import java.util.function.BiPredicate;
 import java.util.random.RandomGenerator;
 
 /**
- * Shooting (G02, plan 5.1): the fire modes, the rounds a shot takes, the spread, bullets that hit at once or fly, hit
+ * Shooting: the fire modes, the rounds a shot takes, the spread, bullets that hit at once or fly, hit
  * zones, damage and the protection rules. Rewritten from WeaponMechanics' {@code ShootHandler}, {@code FullAutoTask},
  * {@code HitHandler} and {@code DamageHandler} (MIT, see NOTICE) onto Ironroost-Arsenal's own clock, damage path and protection
  * hooks; no file was copied whole.
  * <p>
  * A shot only ever takes rounds away, and only in memory ({@link GunHolder#remember} with {@code changed}): the item
- * is written at the write-back points (plan 6.5), so a magazine can lose rounds there, never gain them.
+ * is written at the write-back points, so a magazine can lose rounds there, never gain them.
  */
 public final class GunFiring {
 
@@ -52,7 +52,7 @@ public final class GunFiring {
 
     /**
      * What a fired bullet knows: who fired which gun, from where, and the share of its damage left ({@code scale}: less
-     * after going through entities, more for a stab in the back; G07).
+     * after going through entities, more for a stab in the back).
      */
     public record Shot(UUID shooter, String gunType, DamageSpec damage, World world, Vector origin, double scale) {
 
@@ -66,7 +66,7 @@ public final class GunFiring {
         }
     }
 
-    /** What one hit came to (for tests and the API events of G06). */
+    /** What one hit came to (for tests and the API events). */
     public record HitReport(LivingEntity target, HitZone zone, double damage, double distance, String refusal,
                             DamageResult result) {
     }
@@ -119,7 +119,7 @@ public final class GunFiring {
         }
 
         public void hit(Bullet<Shot> b, BulletHit hit, double distance, double damageScale) {
-            land(b.shot().scaled(damageScale), hit, distance, b.motion()); // after going through others (G07)
+            land(b.shot().scaled(damageScale), hit, distance, b.motion()); // after going through others
         }
 
         public void gone(Bullet<Shot> b) {
@@ -145,7 +145,7 @@ public final class GunFiring {
         return settings;
     }
 
-    /** Who counts as a player's friend besides towns (the drone friends list; plan 5.2). */
+    /** Who counts as a player's friend besides towns (the drone friends list). */
     void friends(BiPredicate<UUID, UUID> friends) {
         this.friends = friends == null ? (a, b) -> false : friends;
     }
@@ -155,7 +155,7 @@ public final class GunFiring {
         return flights;
     }
 
-    /** The hits of the last ticks, newest last (kept for 64 hits; tests and later phases read them). */
+    /** The hits of the last ticks, newest last (kept for 64 hits; for tests). */
     public List<HitReport> recentHits() {
         return List.copyOf(recent);
     }
@@ -168,10 +168,10 @@ public final class GunFiring {
         FireSpec fire = use.type().shoot().fire();
         long now = use.tick();
         if (core.reloading().holdsFire(use.player(), h, use.type(), use.stack(), now)) {
-            return; // reloading, or the action is being worked (G03)
+            return; // reloading, or the action is being worked
         }
         if (core.scoping().holdsFire(h, use.type(), now)) {
-            return; // just zoomed in: scope.shoot-delay-after-ticks (G04)
+            return; // just zoomed in: scope.shoot-delay-after-ticks
         }
         switch (use.stack().mode()) {
             case SEMI -> {
@@ -224,7 +224,7 @@ public final class GunFiring {
             if (mainHand == null) {
                 continue;
             }
-            for (GunHolder h : mainHand.hands()) { // both hands while dual wielding (G07b)
+            for (GunHolder h : mainHand.hands()) { // both hands while dual wielding
             if (h.firing() || h.burstLeft() > 0) {
                 GunType type = h.holding() ? core.registry().get(h.typeId()) : null;
                 if (type == null || h.reloading()) {
@@ -265,7 +265,7 @@ public final class GunFiring {
     }
 
     /**
-     * Turns the views of players whose recoil is still moving (G04): the steps of WeaponMechanics' 20 ms recoil clock
+     * Turns the views of players whose recoil is still moving: the steps of WeaponMechanics' 20 ms recoil clock
      * that fall in this tick, added up into one turn ({@link tw.sunlittown.ironroost.gun.shoot.RecoilController}).
      */
     private void recoil(Iterable<? extends Player> online, long now) {
@@ -277,7 +277,7 @@ public final class GunFiring {
             }
             float yaw = 0;
             float pitch = 0;
-            for (GunHolder h : mainHand.hands()) { // both guns kick while dual wielding (G07b): one turn a tick
+            for (GunHolder h : mainHand.hands()) { // both guns kick while dual wielding: one turn a tick
                 if (h.recoil.settled()) {
                     continue;
                 }
@@ -326,7 +326,7 @@ public final class GunFiring {
     boolean fireShot(Player p, GunHolder h, GunType type, long now) {
         GunStack stack = h.current();
         if (stack == null || h.job() != null) {
-            return false; // no gun, or its action is being worked after the last shot (G03)
+            return false; // no gun, or its action is being worked after the last shot
         }
         boolean infinite = p.hasPermission(GunsCore.PERM_INFINITE);
         tw.sunlittown.ironroost.gun.explode.ThrowSpec thrown = GunExplosions.flight(type);
@@ -334,37 +334,37 @@ public final class GunFiring {
         FireSpec fireSpec = type.shoot().fire();
         boolean explosive = blast.enabled() && !fireSpec.projectile().hitscan();
         if (explosive && core.explosions().flyingCount() + flights.flying() >= settings.maxProjectiles()) {
-            return false; // the server's projectile limit (plan V11): nothing is fired or used up
+            return false; // the server's projectile limit: nothing is fired or used up
         }
         boolean wears = core.maxDurability(type) > 0 && !thrown.consumeItem();
         if (wears && stack.durability() <= 0) {
-            broken(p, h, type, now); // worn out: it can't fire until it is repaired (G06)
+            broken(p, h, type, now); // worn out: it can't fire until it is repaired
             return false;
         }
         MeleeSpec melee = MeleeSpec.of(type);
         InjectionSpec injection = InjectionSpec.of(type);
-        boolean usesRounds = !thrown.consumeItem() && !melee.enabled(); // a knife needs no rounds (G07)
+        boolean usesRounds = !thrown.consumeItem() && !melee.enabled(); // a knife needs no rounds
         if (usesRounds && stack.magazine() <= 0 && !infinite) {
             empty(p, h, type, now);
             return false;
         }
         if (injection.enabled() && injection.onlyWhenHurt() && core.port().fullHealth(p)) {
-            return false; // nothing to heal: nothing is used up (G07)
+            return false; // nothing to heal: nothing is used up
         }
         if (!explosive && !melee.enabled() && !injection.enabled() && !fireSpec.projectile().hitscan()
                 && !flights.hasRoom()) {
-            // G08b (V11): the flying bullets are at the server's limit and as many wait; the shot would send nothing,
-            // so nothing is fired, used up or worn. This covers a thrown item that doesn't explode (G08b review): it
+            // the flying bullets are at the server's limit and as many wait; the shot would send nothing,
+            // so nothing is fired, used up or worn. This covers a thrown item that doesn't explode: it
             // flies as a bullet too, and would otherwise be used up for nothing
             return false;
         }
         if (core.platform().callEvent(new tw.sunlittown.ironroost.api.event.GunShootEvent(p,
                 core.view(type, stack, h.reloading()))).isCancelled()) {
-            return false; // another plugin said no (G06): nothing is fired, used up or worn
+            return false; // another plugin said no: nothing is fired, used up or worn
         }
         double healBy = injection.enabled() ? injection.heal() : 0;
         if (healBy > 0) {
-            // G08a: asked before the item is used up, so a plugin that blocks healing (in combat) can say no and the
+            // asked before the item is used up, so a plugin that blocks healing (in combat) can say no and the
             // player keeps it; the amount it sets is the amount healed
             org.bukkit.event.entity.EntityRegainHealthEvent regain = core.platform().callEvent(
                     new org.bukkit.event.entity.EntityRegainHealthEvent(p, healBy,
@@ -377,19 +377,19 @@ public final class GunFiring {
             healBy = left > 0 && !Double.isNaN(left) ? left : 0; // a NaN from another plugin heals nothing
         }
         if (thrown.consumeItem()) {
-            // a grenade: the item itself is used up, first (G05); the magazine isn't used
+            // a grenade: the item itself is used up, first; the magazine isn't used
             if (!infinite && !core.port().takeOne(p, h.slot(), stack.gunId())) {
                 return false;
             }
         } else {
             GunStack after = infinite || !usesRounds ? stack : stack.withMagazine(stack.magazine() - 1);
             if (wears) {
-                // every shot wears the gun by one point (G06), with infinite ammo too, as drones wear by the rounds they
+                // every shot wears the gun by one point, with infinite ammo too, as drones wear by the rounds they
                 // would have used
                 after = after.withDurability(stack.durability() - 1);
             }
             if (after != stack) {
-                h.remember(after, true); // memory only; written back later (plan 6.5)
+                h.remember(after, true); // memory only; written back later
             }
             if (wears && after.durability() <= 0) {
                 p.sendActionBar(core.lang().get("gun.broke", "gun", core.name(type)));
@@ -399,7 +399,7 @@ public final class GunFiring {
         core.reloading().afterShot(p, h, type, now); // a pump or bolt is worked, a slide locks open on the last round
         tw.sunlittown.ironroost.gun.shoot.RecoilSpec kick = type.part(tw.sunlittown.ironroost.gun.shoot.RecoilSpec.class);
         if (kick != null) {
-            h.recoil.shot(kick, random); // G04: the view is turned over the next ticks
+            h.recoil.shot(kick, random); // the view is turned over the next ticks
         }
         Location eye = core.port().eye(p);
         if (eye == null || eye.getWorld() == null) {
@@ -428,7 +428,7 @@ public final class GunFiring {
             }
         }
         if (injection.enabled()) {
-            inject(p, injection, healBy); // the item was used up above; nothing is fired (G07)
+            inject(p, injection, healBy); // the item was used up above; nothing is fired
             return true;
         }
         FireSpec fire = type.shoot().fire();
@@ -468,14 +468,14 @@ public final class GunFiring {
             activeShotImpactCount = 0;
             activeShotImpactRemaining = 0;
         }
-        core.scoping().afterShot(p, h, type); // scope.unscope-after-shot, after the scoped spread was used (G04)
+        core.scoping().afterShot(p, h, type); // scope.unscope-after-shot, after the scoped spread was used
         return true;
     }
 
     /**
      * A bullet that hits at once: the first thing on its line. A piercing bullet goes on through the entities it may pass
-     * (each further one hurt by less) and a ricochet turns it off a block, while the range lasts (G07); an explosive
-     * shot goes off at the first thing it hits (G05).
+     * (each further one hurt by less) and a ricochet turns it off a block, while the range lasts; an explosive
+     * shot goes off at the first thing it hits.
      */
     private void hitscan(Shot shot, World world, Vector origin, Vector direction, ProjectileSpec spec,
                          tw.sunlittown.ironroost.gun.explode.ExplosionSpec blast, List<Muzzle.View> views,
@@ -506,7 +506,7 @@ public final class GunFiring {
             if (hit.isEntity()) {
                 land(now, hit, flown, dir);
                 if (blast.enabled()) {
-                    core.explosions().impact(now, hit); // a gun whose explosive shots hit at once (G05)
+                    core.explosions().impact(now, hit); // a gun whose explosive shots hit at once
                     return;
                 }
                 if (pierced >= spec.pierce()) {
@@ -522,7 +522,7 @@ public final class GunFiring {
                 core.explosions().impact(now, hit);
                 return;
             }
-            land(now, hit, flown, dir); // a turret block takes the hit (R3)
+            land(now, hit, flown, dir); // a turret block takes the hit
             if (hit.face() == null || ricochets >= spec.ricochet()) {
                 return;
             }
@@ -536,7 +536,7 @@ public final class GunFiring {
     }
 
     /**
-     * A melee weapon's use key (G07): the first living thing within reach in front of the eyes is hit as by a bullet
+     * A melee weapon's use key: the first living thing within reach in front of the eyes is hit as by a bullet
      * (protection, hit zone, damage in the player's name), harder from behind with {@code melee.backstab-multiplier}.
      */
     private void stab(Player p, Shot shot, Location eye, MeleeSpec melee) {
@@ -546,7 +546,7 @@ public final class GunFiring {
             return; // a swing at the air
         }
         if (!hit.isEntity()) {
-            // a wall: a turret block there takes the blow as from the player's own hand (with its cooldown; R3)
+            // a wall: a turret block there takes the blow as from the player's own hand (with its cooldown)
             core.turrets().struckAt(GunsCore.blockHit(eye.getWorld(), hit.point(), hit.face(), dir), p);
             return;
         }
@@ -564,7 +564,7 @@ public final class GunFiring {
     }
 
     /**
-     * An injection (G07): heals the player by {@code healBy} (the amount the {@code EntityRegainHealthEvent} left, G08a)
+     * An injection: heals the player by {@code healBy} (the amount the {@code EntityRegainHealthEvent} left)
      * and gives its effects (the item is already used up).
      */
     private void inject(Player p, InjectionSpec injection, double healBy) {
@@ -576,7 +576,7 @@ public final class GunFiring {
         }
     }
 
-    /** A worn-out gun's shoot key: one click and a line per press, as for an empty magazine (G06). */
+    /** A worn-out gun's shoot key: one click and a line per press, as for an empty magazine. */
     private void broken(Player p, GunHolder h, GunType type, long now) {
         stop(h);
         if (h.lastShotTick() != Long.MIN_VALUE && now - h.lastShotTick() < HOLD_TICKS) {
@@ -617,7 +617,7 @@ public final class GunFiring {
         Location at = hit.point().toLocation(shot.world());
         tw.sunlittown.ironroost.drone.DroneBodies.Tag drone = core.droneTag(target);
         if (drone != null) {
-            // a drone body (G07): it counts as a hit on the drone, as a sword or arrow would, never as damage to the stand
+            // a drone body: it counts as a hit on the drone, as a sword or arrow would, never as damage to the stand
             double amount = shot.damage().base() * shot.scale();
             String no = droneHit(shooter, shot.gunType(), amount, drone, target, from, at, false);
             report(new HitReport(target, HitZone.BODY, no == null ? amount : 0, distance, no, DamageResult.NONE));
@@ -637,7 +637,7 @@ public final class GunFiring {
                 amount, zone.configName(), false));
         if (event.isCancelled()) {
             report(new HitReport(target, zone, 0, distance, "cancelled", DamageResult.CANCELLED));
-            return; // another plugin said no (G06)
+            return; // another plugin said no
         }
         amount = event.damage();
         GunPort port = core.port();
@@ -663,7 +663,7 @@ public final class GunFiring {
     }
 
     /**
-     * Why the shooter's bullet may not hurt this target here, or null (plan 5.2): the protection plugins' no-PvP areas
+     * Why the shooter's bullet may not hurt this target here, or null: the protection plugins' no-PvP areas
      * and the world's pvp setting for players (where the shooter stands, where the bullet lands, where the target
      * stands); with friendly fire off, players of the shooter's own town, nation or allies and their friends list, and
      * pets of the shooter or of their friends; claimed animals, water mobs and bats (as for drones). The damage then still goes through the server's damage event, which other plugins may cancel.
@@ -702,7 +702,7 @@ public final class GunFiring {
     }
 
     /**
-     * A bullet hit a block (R3): a turret there takes it as a projectile hit in the shooter's name (turret health's
+     * A bullet hit a block: a turret there takes it as a projectile hit in the shooter's name (turret health's
      * projectile rules, who-can-damage, the peacekeeping record), as an arrow would. A shooter who left deals nothing.
      */
     private void hitBlock(Shot shot, BulletHit hit, Vector direction) {
@@ -745,7 +745,7 @@ public final class GunFiring {
     }
 
     /**
-     * A gun's bullet or blast reached one of Ironroost-Arsenal's drone bodies (G07, the hit the G02 review left for later):
+     * A gun's bullet or blast reached one of Ironroost-Arsenal's drone bodies:
      * where the shooter may hurt the drone's owner it counts as one hit on the drone, through the drones' own hit
      * counting (its hit cooldown, the world's and protection plugins' PvP rules where the
      * drone is). Not the shooter's own drone; with friendly fire off, not a drone of a friend, a town mate or an ally.
@@ -765,7 +765,7 @@ public final class GunFiring {
             return no;
         }
         if (!core.droneHits().wouldCount(drone, shooter)) {
-            return "not-counted"; // in the drone's hit cooldown, or it is going away: no GunHitEvent for it (R3)
+            return "not-counted"; // in the drone's hit cooldown, or it is going away: no GunHitEvent for it
         }
         if (core.platform().callEvent(new tw.sunlittown.ironroost.api.event.GunHitEvent(shooter, gunType, body,
                 amount, "drone", explosion)).isCancelled()) {
@@ -879,7 +879,7 @@ public final class GunFiring {
     }
 
     /** Removes the bullets a player fired (they left). */
-    /** A world is unloaded: its bullets vanish (R5). */
+    /** A world is unloaded: its bullets vanish. */
     void worldUnloading(org.bukkit.World world) {
         flights.removeWorld(world, events);
         later.removeIf(l -> world.equals(l.world()));

@@ -26,12 +26,12 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Explosions on a real server (G05): reading blocks and entities, the explode event for other plugins, and breaking
+ * Explosions on a real server: reading blocks and entities, the explode event for other plugins, and breaking
  * and putting back blocks. Main thread only.
  */
 final class BukkitExplosions implements ExplosionWorld {
 
-    /** Entities reached although they'd be passed through otherwise: Ironroost-Arsenal's drone bodies (G07). */
+    /** Entities reached although they'd be passed through otherwise: Ironroost-Arsenal's drone bodies. */
     private java.util.function.Predicate<Entity> alsoHit = e -> false;
 
     void alsoHit(java.util.function.Predicate<Entity> alsoHit) {
@@ -53,7 +53,7 @@ final class BukkitExplosions implements ExplosionWorld {
             return BlockInfo.AIR;
         }
         if (!world.isChunkLoaded(x >> 4, z >> 4)) {
-            return BlockInfo.UNLOADED; // never load a chunk from disk for an explosion (R5)
+            return BlockInfo.UNLOADED; // never load a chunk from disk for an explosion
         }
         Block b = world.getBlockAt(x, y, z);
         Material m = b.getType();
@@ -175,7 +175,7 @@ final class BukkitExplosions implements ExplosionWorld {
     }
 
     /**
-     * True if the chunk of a broken block is loaded, so putting it back won't load it from disk on the main thread (R5).
+     * True if the chunk of a broken block is loaded, so putting it back won't load it from disk on the main thread.
      * Anything that isn't a snapshot of ours counts as ready (putting it back does nothing then).
      */
     static boolean loaded(Object broken) {

@@ -11,10 +11,10 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The G08a review: Q is kept from dropping the main gun only when the off hand's gun really reloads with it, a heal
+ * Q is kept from dropping the main gun only when the off hand's gun really reloads with it, a heal
  * amount another plugin sets to NaN heals nothing, and an injection used up without an eye position still heals.
  */
-class G08aReviewTest {
+class InjectionAndDropKeyEdgeCasesTest {
 
     @TempDir
     Path dir;
@@ -32,7 +32,7 @@ class G08aReviewTest {
 
     @Test
     void anOffHandGunWhoseQIsNoReloadDoesntKeepTheMainGunFromBeingDropped() {
-        ReloadWorld r = new ReloadWorld(dir, new String[] {"quiet.yml", G08aTest.QUIET},
+        ReloadWorld r = new ReloadWorld(dir, new String[] {"quiet.yml", InjectionAndDropKeyTest.QUIET},
                 new String[] {"switcher.yml", SWITCHER});
         r.hold("quiet");
         r.w.port().put(r.ann.player, GunPort.OFF_HAND_SLOT, r.w.guns().newItem(r.w.type("switcher")));

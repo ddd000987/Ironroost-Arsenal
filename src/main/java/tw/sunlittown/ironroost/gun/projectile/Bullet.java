@@ -24,7 +24,7 @@ public final class Bullet<S> {
     private Vector motion;
     private double travelled;
     private int ticks;
-    /** Entities this bullet went through (G07: piercing). */
+    /** Entities this bullet went through (piercing). */
     private final java.util.Set<UUID> passed = new java.util.HashSet<>();
     private int pierced;
     private int ricochets;
@@ -55,11 +55,11 @@ public final class Bullet<S> {
     /** Blocks flown so far. */
     public double travelled() { return travelled; }
     public int ticks() { return ticks; }
-    /** Share of the damage left after the entities it went through (G07). */
+    /** Share of the damage left after the entities it went through. */
     public double damageScale() { return damageScale; }
     public int ricochets() { return ricochets; }
 
-    /** An entity the bullet went through on its way (G07), with the blocks flown and the damage share at that point. */
+    /** An entity the bullet went through on its way, with the blocks flown and the damage share at that point. */
     public record Passed(BulletHit hit, double distance, double damageScale) {
     }
 
@@ -93,7 +93,7 @@ public final class Bullet<S> {
         double left = Math.min(length, Math.max(0, spec.range() - travelled));
         java.util.List<Passed> through = new java.util.ArrayList<>();
         // a piercing bullet goes on through the entities it may pass, a ricochet turns it off a block, within this
-        // tick's length (G07); every other hit ends it
+        // tick's length; every other hit ends it
         for (int guard = 0; left > 0 && guard < 64; guard++) {
             Vector dir = motion.clone().normalize();
             BulletHit hit = trace.trace(world, position, dir, left, spec.size(), shooter, passed);

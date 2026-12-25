@@ -20,7 +20,7 @@ import java.util.TreeMap;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** G02: bullet damage (WeaponMechanics' damage modifiers and dropoff), armour wear and who the hit is in the name of. */
+/** Bullet damage (WeaponMechanics' damage modifiers and dropoff), armour wear and who the hit is in the name of. */
 class DamageTest {
 
     @TempDir

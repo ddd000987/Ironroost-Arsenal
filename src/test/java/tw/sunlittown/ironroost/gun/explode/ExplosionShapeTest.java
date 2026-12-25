@@ -16,7 +16,7 @@ import java.util.random.RandomGenerator;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * G05: the explosion shapes (plan 5.3), with WeaponMechanics' numbers: which blocks each covers, the edge noise, and
+ * The explosion shapes, with WeaponMechanics' numbers: which blocks each covers, the edge noise, and
  * which entities it reaches.
  */
 class ExplosionShapeTest {

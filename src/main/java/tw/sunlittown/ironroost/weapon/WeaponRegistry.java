@@ -122,10 +122,6 @@ public final class WeaponRegistry {
         return null;
     }
 
-    public boolean hasBehavior(String id) {
-        return behavior(id) != null;
-    }
-
     /** Behavior ids in alphabetical order, for messages. */
     public Collection<String> behaviorIds() {
         return Collections.unmodifiableCollection(new TreeSet<>(behaviors.keySet()));

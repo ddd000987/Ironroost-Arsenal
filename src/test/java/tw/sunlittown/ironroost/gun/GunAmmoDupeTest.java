@@ -24,11 +24,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
 /**
- * Overall review R2 (item and ammo duplication). A new gun's magazine could be cashed out as ammo items with the
+ * No item or ammo duplication. A new gun's magazine could be cashed out as ammo items with the
  * switch-ammo key, and a gun could leave the player with its magazine as of before the last shots (an item frame, a
  * decorated pot, another plugin's command, a grave plugin reading the inventory at death).
  */
-class R2ReviewTest {
+class GunAmmoDupeTest {
 
     @TempDir
     Path dir;

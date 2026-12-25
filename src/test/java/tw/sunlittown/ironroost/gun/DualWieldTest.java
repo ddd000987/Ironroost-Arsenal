@@ -17,7 +17,7 @@ import java.util.stream.LongStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * G07b: dual wielding (plan section 14, "G07b 設計說明"). Both hands hold guns that allow it: the right click works the
+ * Dual wielding. Both hands hold guns that allow it: the right click works the
  * main hand's gun, the left click fires the off hand's, the drop key reloads both and nothing aims. Each gun keeps one
  * memory whichever hand holds it, so no step ever creates a round.
  */

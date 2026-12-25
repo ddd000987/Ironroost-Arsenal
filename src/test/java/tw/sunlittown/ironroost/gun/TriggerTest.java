@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 /**
- * G01: the keys a gun reads (plan 6.3), the situations that deny an action (WeaponMechanics' circumstances), and the
+ * The keys a gun reads, the situations that deny an action (WeaponMechanics' circumstances), and the
  * events the listener turns into keys.
  */
 class TriggerTest {
@@ -297,7 +297,7 @@ class TriggerTest {
         assertEquals("sidearm", h.typeId());
     }
 
-    // ------------------------------------------------------------------ only lose, never gain (G01 review)
+    // ------------------------------------------------------------------ only lose, never gain
 
     @Test
     void memoryThatTheItemOutlivedAddsNoRounds() {

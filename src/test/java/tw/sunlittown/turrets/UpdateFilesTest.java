@@ -74,24 +74,4 @@ class UpdateFilesTest {
                 "and so does ammo they deleted");
         assertNull(again.core.types().get("siege"));
     }
-
-    /**
-     * drones/ files are never merged, so a server that ran 0.8 or older keeps one-level drones. It is told how to get
-     * the levels (M09 hand-over, done in M10); nothing changes by itself.
-     */
-    @Test
-    void anOldOneLevelDroneFileIsPointedOut(@TempDir Path dir) throws Exception {
-        TestCore fresh = new TestCore(dir.resolve("fresh"));
-        assertTrue(fresh.core.problems().stream().noneMatch(p -> p.contains("0.8 or older")), fresh.core.problems().toString());
-
-        Path old = dir.resolve("old");
-        Files.createDirectories(old.resolve("drones"));
-        Files.writeString(old.resolve("drones/laser.yml"), "id: laser\nweapon: laser\nlevels:\n  1:\n    range: 10\n");
-        TestCore t = new TestCore(old);
-        assertTrue(t.core.problems().stream().anyMatch(p -> p.startsWith("drones/laser.yml has one level") && p.contains("laser.yml.old")),
-                t.core.problems().toString());
-        assertTrue(t.core.problems().stream().noneMatch(p -> p.startsWith("drones/machine_gun.yml")), "only the old file");
-        assertNotNull(t.core.catalog().type(tw.sunlittown.ironroost.core.UnitKind.DRONE, "laser"), "still loaded as it is");
-        assertTrue(t.core.reloadErrors().isEmpty(), "a warning, not an error");
-    }
 }

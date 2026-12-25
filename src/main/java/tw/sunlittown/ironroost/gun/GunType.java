@@ -6,12 +6,12 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * One kind of gun, read from {@code guns/<id>.yml} by {@link GunTypeLoader} (plan 6.2). The id is the file name. A gun
+ * One kind of gun, read from {@code guns/<id>.yml} by {@link GunTypeLoader}. The id is the file name. A gun
  * is an item in a player's hand, not a unit: it is not a {@code UnitKind} and has no levels; it only uses the shared
  * ammo, protection, costs and texts.
  * <p>
  * The sections every phase needs are records here ({@link #item}, {@link #shoot}, {@link #reload}, {@link #scope},
- * {@link #cancel}, the keys); sections added by later phases are {@link GunPart}s, looked up with {@link #part}.
+ * {@link #cancel}, the keys); sections of their own are {@link GunPart}s, looked up with {@link #part}.
  *
  * @param displayName MiniMessage text of the item's name
  * @param settings the whole file, for values no reader keeps

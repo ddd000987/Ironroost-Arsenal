@@ -12,8 +12,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Overall review R2 (item and ammo duplication): the two drone ammo gaps it found. */
-class R2DroneAmmoTest {
+/** No ammo duplication through drones. */
+class DroneAmmoDupeTest {
 
     @TempDir
     Path dir;

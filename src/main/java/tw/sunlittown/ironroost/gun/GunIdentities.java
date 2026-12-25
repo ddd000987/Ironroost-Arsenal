@@ -6,7 +6,7 @@ import java.util.UUID;
 import java.util.function.Predicate;
 
 /**
- * Makes sure two gun items never share one id (plan 3.2), and so never one magazine: the magazine of the gun in hand is
+ * Makes sure two gun items never share one id, and so never one magazine: the magazine of the gun in hand is
  * kept in memory by id between shots. Each id is remembered with the last place it was seen in someone's hand. When it
  * turns up somewhere else while the item at the old place still carries it, the new one is a copy (a creative
  * middle-click, a duplication bug, an admin's copy command) and gets a new id.

@@ -13,8 +13,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * {@code /ars gun ...} (plan 7.1), replacing WeaponMechanics' {@code /wm}: {@code give <player> <gun> [amount]} and
- * {@code list} in G01, {@code pack} in G04R; {@code shop}, {@code repair} and {@code ammo <player> <ammo> [amount]} in G06.
+ * {@code /ars gun ...}, replacing WeaponMechanics' {@code /wm}: {@code give <player> <gun> [amount]} and
+ * {@code list}, {@code pack}, {@code shop}, {@code repair} and {@code ammo <player> <ammo> [amount]}.
  */
 public final class GunCommand {
 
@@ -59,7 +59,7 @@ public final class GunCommand {
         }
     }
 
-    /** {@code /ars gun pack [status|rebuild]} (plan 6.6). */
+    /** {@code /ars gun pack [status|rebuild]}. */
     private void pack(CommandSender s, String label, String[] args) {
         String sub = args.length == 0 ? "status" : args[0].toLowerCase(Locale.ROOT);
         if (!s.hasPermission(PERM_PACK)) {
@@ -133,7 +133,7 @@ public final class GunCommand {
         return out;
     }
 
-    /** {@code /ars gun shop}: the gun shop menu (G06). */
+    /** {@code /ars gun shop}: the gun shop menu. */
     private void shop(CommandSender s) {
         if (!(s instanceof Player p)) {
             lang().send(s, "command.players-only");
@@ -150,7 +150,7 @@ public final class GunCommand {
         guns.menus().openShop(p);
     }
 
-    /** {@code /ars gun repair}: repairs the gun in hand (G06). */
+    /** {@code /ars gun repair}: repairs the gun in hand. */
     private void repair(CommandSender s) {
         if (!(s instanceof Player p)) {
             lang().send(s, "command.players-only");
@@ -164,7 +164,7 @@ public final class GunCommand {
         return guns.turrets().ammo().catalog().sellableCodes();
     }
 
-    /** {@code /ars gun ammo <player> <ammo> [amount]}: gives ammo items (G06; the same items turrets and drones take). */
+    /** {@code /ars gun ammo <player> <ammo> [amount]}: gives ammo items (the same items turrets and drones take). */
     private void giveAmmo(CommandSender s, String label, String[] args) {
         if (!s.hasPermission(PERM_GIVE_AMMO)) {
             lang().send(s, "command.no-permission");

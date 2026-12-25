@@ -2,7 +2,7 @@ package tw.sunlittown.ironroost.gun.pack;
 
 import org.bukkit.event.player.PlayerResourcePackStatusEvent;
 
-/** Where one player stands with Ironroost-Arsenal's pack (plan 6.6, "狀態"). */
+/** Where one player stands with Ironroost-Arsenal's pack. */
 public enum PackState {
     /** Not sent (yet): waiting for the send delay, or nothing to send. */
     NOT_SENT,

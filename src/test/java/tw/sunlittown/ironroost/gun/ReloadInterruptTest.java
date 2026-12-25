@@ -11,10 +11,10 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * G03 review: the ways a reload can end that the G03 tests didn't walk through (death, leaving, the gun moved in the
+ * The ways a reload can end that ReloadTest doesn't walk through (death, leaving, the gun moved in the
  * inventory) and money that doesn't move as asked. Each may only lose rounds or give back exactly what was taken.
  */
-class G03ReviewTest {
+class ReloadInterruptTest {
 
     @TempDir
     Path dir;

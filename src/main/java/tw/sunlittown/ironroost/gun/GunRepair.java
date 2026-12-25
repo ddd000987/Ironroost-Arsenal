@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Wear and repair of guns with a {@code durability:} (plan 7.2). Each use wears the gun by one point when
+ * Wear and repair of guns with a {@code durability:}. Each use wears the gun by one point when
  * {@code guns.durability.enabled} is on; a gun worn down to 0 can't fire until it is repaired (it is never destroyed).
  * Repairing uses {@code guns.repair} (with a gun file's own {@code repair:} over it): a full repair costs
  * {@code price-share} of the gun's shop money price (proportional to missing wear), or the gun's own

@@ -12,10 +12,10 @@ import java.util.Map;
 import java.util.function.Predicate;
 
 /**
- * Reads {@code guns/*.yml} into {@link GunType}s (plan 6.2). The id of a gun is its file name ({@code rifle.yml} →
+ * Reads {@code guns/*.yml} into {@link GunType}s. The id of a gun is its file name ({@code rifle.yml} →
  * {@code rifle}). A wrong value is a warning and a safe default is used; a file that can't be used as written (a bad
  * file name, an unknown ammo kind, two actions on one key) is an error, and errors refuse the whole start or reload,
- * which keeps the guns in use as they were (plan 9.2, G01).
+ * which keeps the guns in use as they were.
  * <p>
  * Replaces WeaponMechanics' and MechanicsCore's reading framework (MIT, see NOTICE) with Ironroost-Arsenal's own reading and
  * problem reporting.
@@ -32,7 +32,7 @@ public final class GunTypeLoader {
     /**
      * @param isItem whether a material name (upper case) is an item
      * @param ammoKnown whether an ammo code is in ammo.yml
-     * @param parts the sections later phases add
+     * @param parts the sections read by {@link GunPart}s
      */
     public GunTypeLoader(Predicate<String> isItem, Predicate<String> ammoKnown, List<GunPart<?>> parts) {
         this.isItem = isItem;
@@ -77,7 +77,7 @@ public final class GunTypeLoader {
         bindings.put(GunAction.SHOOT, in.trigger("shoot.trigger", GunKeys.DEFAULTS.get(GunAction.SHOOT)));
         bindings.put(GunAction.SCOPE, scope.hasScope() ? in.trigger("scope.trigger", GunKeys.DEFAULTS.get(GunAction.SCOPE)) : GunTrigger.NONE);
         bindings.put(GunAction.RELOAD, in.trigger("reload.trigger", GunKeys.DEFAULTS.get(GunAction.RELOAD)));
-        // a key that has nothing to switch between stays free, so the swap-hands key can still call a drone (R8)
+        // a key that has nothing to switch between stays free, so the swap-hands key can still call a drone
         bindings.put(GunAction.SWITCH_MODE, shoot.modes().size() > 1
                 ? in.trigger("shoot.mode-trigger", GunKeys.DEFAULTS.get(GunAction.SWITCH_MODE)) : GunTrigger.NONE);
         bindings.put(GunAction.SWITCH_AMMO, reload.ammo().stream().filter(ammoKnown).count() > 1

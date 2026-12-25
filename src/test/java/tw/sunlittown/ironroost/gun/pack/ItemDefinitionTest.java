@@ -13,7 +13,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** G04R: the item definitions of both model modes are valid JSON, fall back to vanilla and don't bob the hand. */
+/** The item definitions of both model modes are valid JSON, fall back to vanilla and don't bob the hand. */
 class ItemDefinitionTest {
 
     static JsonObject json(String text) {
@@ -25,7 +25,7 @@ class ItemDefinitionTest {
         Map<String, String> files = ItemDefinitions.files(ModelMode.CUSTOM_MODEL_DATA, PackModel.BUILT_IN);
         assertEquals(Set.of("assets/minecraft/items/feather.json"), files.keySet());
         JsonObject def = json(files.get("assets/minecraft/items/feather.json"));
-        assertFalse(def.get("hand_animation_on_swap").getAsBoolean(), "R3: no hand bob when a shot rewrites the item");
+        assertFalse(def.get("hand_animation_on_swap").getAsBoolean(), "no hand bob when a shot rewrites the item");
         JsonObject model = def.getAsJsonObject("model");
         assertEquals("minecraft:select", model.get("type").getAsString());
         assertEquals("minecraft:custom_model_data", model.get("property").getAsString());
@@ -39,7 +39,7 @@ class ItemDefinitionTest {
             JsonObject o = c.getAsJsonObject();
             String when = o.get("when").getAsString();
             String gun = when.substring("ironroost:".length());
-            assertEquals(ModelMode.customModelData(gun), when, "the same string G01 writes on the item");
+            assertEquals(ModelMode.customModelData(gun), when, "the same string the plugin writes on the item");
             assertEquals("ironroost:item/gun/" + gun, o.getAsJsonObject("model").get("model").getAsString());
         }
     }
@@ -110,7 +110,7 @@ class ItemDefinitionTest {
 
     @Test
     void aGunWithStateModelsSelectsThemByTheSecondStringAndFallsBackToItsOwnModel() {
-        // G07b: the states a model has a file for, in ModelMode.STATES order; a gun without any stays a plain model
+        // the states a model has a file for, in ModelMode.STATES order; a gun without any stays a plain model
         java.util.function.Function<PackModel, List<String>> states =
                 m -> m.model().equals("rifle") ? List.of("reload", "aim") : List.of();
         for (ModelMode mode : ModelMode.values()) {

@@ -12,7 +12,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import static tw.sunlittown.ironroost.gun.reload.ReloadPhase.*;
 
-/** G03: the gun's action (WeaponMechanics' firearm actions): slide, pump, lever, revolver. */
+/** The gun's action (WeaponMechanics' firearm actions): slide, pump, lever, revolver. */
 class ActionTest {
 
     @TempDir

@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The shared unit classes must not know about turrets, blocks or the server, so drones can use them as they are
- * (plan section 3.1: the core never imports the old turret model or server objects).
+ * (the core never imports the old turret model or server objects).
  */
 class CoreIndependenceTest {
 
@@ -56,7 +56,7 @@ class CoreIndependenceTest {
     /**
      * Weapons and the files they come from are shared by turrets and drones too: weapon/ and config/ may read
      * configuration sections (org.bukkit.configuration) but know nothing of turrets, blocks or the running server.
-     * The storage (store/, M04) holds both kinds of unit, so the same goes for it.
+     * The storage (store/) holds both kinds of unit, so the same goes for it.
      */
     @Test
     void weaponConfigAndStorageClassesUseNoTurretOrServerClasses() throws IOException {

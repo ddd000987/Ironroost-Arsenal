@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * A potion effect a weapon gives (G07): an injection's on the player who uses it, a flashbang's on whoever its blast
+ * A potion effect a weapon gives: an injection's on the player who uses it, a flashbang's on whoever its blast
  * reaches. Written {@code "<effect> <seconds> [level]"}, for example {@code "blindness 5"} or
  * {@code "minecraft:regeneration 10 2"} (level 1 is the effect's first level).
  *

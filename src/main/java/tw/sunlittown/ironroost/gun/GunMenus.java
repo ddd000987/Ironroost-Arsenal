@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The gun and ammo tabs of the shop (plan 7.2), built by the same menu system as the turret and drone menus and laid
+ * The gun and ammo tabs of the shop, built by the same menu system as the turret and drone menus and laid
  * out in menus.yml: {@value #GUNS} (the guns for sale, and a button that repairs the gun in hand) and {@value #AMMO}
  * (the ammo kinds for sale). A gun is shown as the gun itself (its base item and its model in
  * the resource pack), so players with the pack see the gun's model and players without it see the base item, which

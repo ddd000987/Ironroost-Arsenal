@@ -21,14 +21,14 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The values behind the PlaceholderAPI placeholders {@code %ironroostarsenal_<name>%} (plan 7.3). Kept apart from the
+ * The values behind the PlaceholderAPI placeholders {@code %ironroostarsenal_<name>%}. Kept apart from the
  * expansion class so it needs no PlaceholderAPI classes and can be tested alone. Every value comes from what this
  * server holds in memory (never the database on the asking thread), so it is cheap enough for scoreboards that ask
  * every tick. {@code turrets_total} (the player's turrets on every server sharing the database) is counted in the
  * background at most every {@link #TOTAL_REFRESH_MILLIS} and answered from that count. A drone value is empty while the
- * player has no drone out, and every value is empty for a player whose data isn't loaded. The plan's names (plan 7.3:
+ * player has no drone out, and every value is empty for a player whose data isn't loaded. The names (
  * active, group, health …, parked, stationary, turrets, turrets_total) and the longer drone_ names both work. The gun_
- * values (G06) are about the gun in the player's main hand, empty while they hold none.
+ * values are about the gun in the player's main hand, empty while they hold none.
  */
 public final class PlaceholderValues {
 
@@ -54,12 +54,12 @@ public final class PlaceholderValues {
 
     /**
      * How long a formatted name ({@code gun_name}, {@code gun_mode}, {@code gun_ammo_type}, {@code drone_name}) is kept
-     * before it is made again (R5): turning the language file's text into plain text is the expensive part, and a
+     * before it is made again: turning the language file's text into plain text is the expensive part, and a
      * scoreboard asks for it every few ticks for every player.
      */
     static final long TEXT_MILLIS = 5_000;
 
-    /** How long {@code gun_ammo_available} (which looks through the inventory or asks the economy) is kept (R5). */
+    /** How long {@code gun_ammo_available} (which looks through the inventory or asks the economy) is kept. */
     static final long AVAILABLE_MILLIS = 500;
 
     private record Cached(long at, String value) {
@@ -137,7 +137,7 @@ public final class PlaceholderValues {
     }
 
     /**
-     * A value about the gun in the player's main hand (G06; WeaponMechanics' weapon placeholders), empty while they hold
+     * A value about the gun in the player's main hand (WeaponMechanics' weapon placeholders), empty while they hold
      * none. Read from what the plugin holds in memory, never by looking through the inventory, except
      * {@code gun_ammo_available} (the ammo items the gun can load, which the player carries) and {@code gun_ammo_left} of
      * a gun used up when thrown (the items in the stack in hand).
@@ -230,7 +230,7 @@ public final class PlaceholderValues {
                 try {
                     long at = platform.nowMillis();
                     if (totals.size() > 1024) {
-                        totals.values().removeIf(t -> at - t.at() >= TOTAL_REFRESH_MILLIS); // players long gone (R5)
+                        totals.values().removeIf(t -> at - t.at() >= TOTAL_REFRESH_MILLIS); // players long gone
                     }
                     totals.put(player, new Total(at, storage.units().countOwned(player, UnitKind.TURRET)));
                 } catch (java.sql.SQLException | RuntimeException e) {
@@ -244,7 +244,7 @@ public final class PlaceholderValues {
         return known == null ? local : known.count();
     }
 
-    /** A value made at most once per {@code millis} for the same key (R5). */
+    /** A value made at most once per {@code millis} for the same key. */
     private String cached(String key, long millis, java.util.function.Supplier<String> make) {
         long now = core.platform().nowMillis();
         Cached c = cache.get(key);

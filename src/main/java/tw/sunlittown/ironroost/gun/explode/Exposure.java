@@ -11,7 +11,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * How much of an explosion reaches each entity it covers, from 0 to 1 (plan 5.3: someone behind a wall takes less).
+ * How much of an explosion reaches each entity it covers, from 0 to 1 (someone behind a wall takes less).
  * The damage and the knockback are multiplied by it. Rewritten from WeaponMechanics' {@code DefaultExposure},
  * {@code OptimizedExposure}, {@code DistanceExposure} and {@code VoidExposure} (MIT, see NOTICE) with their numbers;
  * no file was copied whole.

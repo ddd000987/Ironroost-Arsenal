@@ -16,11 +16,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Reloading, switching ammo and working the gun's action (plan 4, G03), rewritten from WeaponMechanics'
+ * Reloading, switching ammo and working the gun's action, rewritten from WeaponMechanics'
  * {@code ReloadHandler}, {@code AmmoConfig}, {@code ItemAmmo}, {@code MoneyAmmo} and {@code FirearmAction} (MIT, see
  * NOTICE) onto Ironroost-Arsenal's shared ammo kinds.
  *
- * <p>How rounds move, so that a magazine can only lose them, never gain them (plan 4.3, 6.5):
+ * <p>How rounds move, so that a magazine can only lose them, never gain them:
  * <ul>
  *   <li>A reload takes its items (or money) at the end of each load step, in one tick: first the items, then the gun
  *       item is written with the new count, and only then does memory count it ({@link GunHolder#remember} unchanged).
@@ -41,18 +41,14 @@ public final class GunReloading {
     private static final double PRICE_SLACK = 1e-6;
 
     private final GunsCore core;
-    private AmmoPouch pouch;
+    private final AmmoPouch pouch;
 
     GunReloading(GunsCore core, AmmoPouch pouch) {
         this.core = core;
         this.pouch = pouch;
     }
 
-    /** Where ammo comes from (tests may set their own). */
-    public void setPouch(AmmoPouch pouch) {
-        this.pouch = pouch;
-    }
-
+    /** Where ammo comes from. */
     public AmmoPouch pouch() {
         return pouch;
     }
@@ -111,7 +107,7 @@ public final class GunReloading {
         }
         if (core.platform().callEvent(new tw.sunlittown.ironroost.api.event.GunReloadEvent(p, core.view(type, stack, false),
                 ammoId)).isCancelled()) {
-            return Start.CANCELLED; // another plugin said no (G06): nothing is taken or loaded
+            return Start.CANCELLED; // another plugin said no: nothing is taken or loaded
         }
         ReloadJob job = new ReloadJob(stack.gunId(), ReloadJob.Kind.RELOAD,
                 ReloadPlan.phases(r.action().type(), h.actionOpen(stack.gunId()), stack.magazine() == 0), ammoId,
@@ -119,7 +115,7 @@ public final class GunReloading {
         h.setJob(job);
         h.setFiring(false);
         h.setBurst(0, 0);
-        core.scoping().zoomOut(p, h); // a reload ends the zoom (WeaponMechanics' ReloadHandler; G04)
+        core.scoping().zoomOut(p, h); // a reload ends the zoom (WeaponMechanics' ReloadHandler)
         h.setReloading(true, now + estimate(r, room));
         play(p, type, "reload-start", effects(type).start());
         if (stack.magazine() == 0) {
@@ -180,7 +176,7 @@ public final class GunReloading {
             if (mainHand == null) {
                 continue;
             }
-            for (GunHolder h : mainHand.hands()) { // each hand reloads its own gun while dual wielding (G07b)
+            for (GunHolder h : mainHand.hands()) { // each hand reloads its own gun while dual wielding
                 if (h.job() == null) {
                     continue;
                 }
@@ -378,13 +374,13 @@ public final class GunReloading {
                 pouch.giveMoney(p, paid);
                 return -1;
             }
-            pouch.collected(paid); // into money.income-account, like the shops' money (R3)
+            pouch.collected(paid); // into money.income-account, like the shops' money
             return n;
         }
         return commit(p, h, held.slot(), s.withMagazine(s.magazine() + want)) ? want : -1;
     }
 
-    /** Writes a gun that gained rounds or changed ammo to its item first, then to memory (G01 review rule). */
+    /** Writes a gun that gained rounds or changed ammo to its item first, then to memory. */
     private boolean commit(Player p, GunHolder h, int slot, GunStack next) {
         boolean written;
         try {
@@ -488,7 +484,7 @@ public final class GunReloading {
             return; // the other kinds of the list aren't in ammo.yml (the owner removed them): nothing to switch to
         }
         AmmoItem old = catalog().get(s.ammoId());
-        // only rounds paid for as items come back: the magazine a new gun came with is fired, not cashed out (R2)
+        // only rounds paid for as items come back: the magazine a new gun came with is fired, not cashed out
         AmmoLot lot = old == null ? null : AmmoLot.of(r, old);
         long back = lot == null ? 0 : s.paidRounds() / lot.rounds() * lot.items();
         if (!commit(p, h, use.slot(), s.withAmmo(next).withMagazine(0))) {

@@ -22,10 +22,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * The guns without the server (plan 3.1): the gun types ({@link GunRegistry}) read from {@code guns/} with every other
+ * The guns without the server: the gun types ({@link GunRegistry}) read from {@code guns/} with every other
  * file, each online player's {@link GunHolder}, the key routing ({@link #input}), the gun items' identity and the
- * write-back points. The actions themselves are {@link GunActionHandler}s ({@link #registerHandlers}); G01 carries out
- * only {@link GunAction#SWITCH_MODE}, the others take their key and do nothing until their phase.
+ * write-back points. The actions themselves are {@link GunActionHandler}s ({@link #registerHandlers}).
  * <p>
  * Server events reach it through {@code GunListener}; everything it needs from the server goes through the
  * {@link Platform#guns()} port. Its tick runs on the plugin's one clock ({@link tw.sunlittown.ironroost.IronroostCore}), like the turrets' and
@@ -41,25 +40,23 @@ public final class GunsCore {
     public static final String PERM_INFINITE = "ironroost.arsenal.gun.ammo.infinite";
 
     /**
-     * The gun files bundled in the jar, written to {@code guns/} once (one the owner deleted is not written again). Each
-     * phase adds its default guns here (G02 rifle, pistol, smg; G03 shotgun; G04 sniper, lmg; G05 grenade,
-     * rocket-launcher; G07 the injection, flashbang, cluster grenade, airstrike, revolver and marksman rifle), one per line.
+     * The gun files bundled in the jar, written to {@code guns/} once (one the owner deleted is not written again).
      */
     public static final List<String> BUNDLED_GUNS = List.of(
-            "rifle.yml",  // G02
-            "pistol.yml", // G02
-            "smg.yml",    // G02
-            "shotgun.yml", // G03
-            "sniper.yml",  // G04
-            "lmg.yml",     // G04
-            "grenade.yml",         // G05
-            "rocket-launcher.yml", // G05
-            "stim.yml",            // G07
-            "flashbang.yml",       // G07
-            "cluster-grenade.yml", // G07
-            "airstrike.yml",       // G07
-            "revolver.yml",        // G07
-            "marksman-rifle.yml",  // G07
+            "rifle.yml",
+            "pistol.yml",
+            "smg.yml",
+            "shotgun.yml",
+            "sniper.yml",
+            "lmg.yml",
+            "grenade.yml",
+            "rocket-launcher.yml",
+            "stim.yml",
+            "flashbang.yml",
+            "cluster-grenade.yml",
+            "airstrike.yml",
+            "revolver.yml",
+            "marksman-rifle.yml",
             "rivet-gun.yml"
     );
 
@@ -147,32 +144,28 @@ public final class GunsCore {
         turrets.extraFiles.add(this::readFiles);
     }
 
-    /** The sections of the gun files added by later phases ({@link GunPart}), one {@link #addPart} per line. */
+    /** The sections of the gun files read by a part of their own ({@link GunPart}), one {@link #addPart} per line. */
     private void registerParts() {
-        addPart(tw.sunlittown.ironroost.gun.damage.DamageSpec.PART); // G02
-        addPart(ShotEffects.PART);                                    // G02
-        addPart(ReloadEffects.PART);                                  // G03
-        addPart(PackSounds.PART);                                     // G04R
-        addPart(tw.sunlittown.ironroost.gun.shoot.RecoilSpec.PART);   // G04
-        addPart(ScopeEffects.PART);                                   // G04
-        addPart(tw.sunlittown.ironroost.gun.explode.ExplosionSpec.PART); // G05
-        addPart(tw.sunlittown.ironroost.gun.explode.ThrowSpec.PART);     // G05
-        addPart(MeleeSpec.PART);                                      // G07
-        addPart(InjectionSpec.PART);                                  // G07
-        addPart(AirstrikeEffects.PART);                               // G07
-        addPart(DualWieldSpec.PART);                                  // G07b
+        addPart(tw.sunlittown.ironroost.gun.damage.DamageSpec.PART);
+        addPart(ShotEffects.PART);
+        addPart(ReloadEffects.PART);
+        addPart(PackSounds.PART);
+        addPart(tw.sunlittown.ironroost.gun.shoot.RecoilSpec.PART);
+        addPart(ScopeEffects.PART);
+        addPart(tw.sunlittown.ironroost.gun.explode.ExplosionSpec.PART);
+        addPart(tw.sunlittown.ironroost.gun.explode.ThrowSpec.PART);
+        addPart(MeleeSpec.PART);
+        addPart(InjectionSpec.PART);
+        addPart(AirstrikeEffects.PART);
+        addPart(DualWieldSpec.PART);
     }
 
-    /** Who carries out each action. Later phases replace the {@link GunActionHandler#NOT_YET}s, one per line. */
+    /** Who carries out each action. */
     private void registerHandlers() {
-        handlers.put(GunAction.SHOOT, firing::shoot);                  // G02
-
-        handlers.put(GunAction.RELOAD, reloading::reload);             // G03
-
-        handlers.put(GunAction.SWITCH_AMMO, reloading::switchAmmo);    // G03
-
-        handlers.put(GunAction.SCOPE, scoping::scope);                 // G04
-
+        handlers.put(GunAction.SHOOT, firing::shoot);
+        handlers.put(GunAction.RELOAD, reloading::reload);
+        handlers.put(GunAction.SWITCH_AMMO, reloading::switchAmmo);
+        handlers.put(GunAction.SCOPE, scoping::scope);
         handlers.put(GunAction.SWITCH_MODE, this::switchMode);
     }
 
@@ -200,13 +193,13 @@ public final class GunsCore {
     public int maxDurability(GunType type) {
         return !settings.durabilityEnabled() || type == null ? 0 : Math.max(0, type.durability());
     }
-    /** Who counts as a player's friend for friendly fire (the drone friends list), besides towns (plan 5.2). */
+    /** Who counts as a player's friend for friendly fire (the drone friends list), besides towns. */
     public void friends(java.util.function.BiPredicate<UUID, UUID> friends) {
         firing.friends(friends);
     }
 
     /**
-     * Counts a gun's hit on one of Ironroost-Arsenal's drone bodies (G07): set by {@code IronroostCore} to the drones' own hit
+     * Counts a gun's hit on one of Ironroost-Arsenal's drone bodies: set by {@code IronroostCore} to the drones' own hit
      * counting ({@code DronesCore#bodyHit}), which applies its cooldown and where players may
      * fight. Returns true if the hit counted.
      */
@@ -216,7 +209,7 @@ public final class GunsCore {
 
         /**
          * True if a hit by this shooter would count now (asked before {@code GunHitEvent} is called, so the event comes
-         * only for hits that count, not for every pellet in the drone's hit cooldown; R3).
+         * only for hits that count, not for every pellet in the drone's hit cooldown).
          */
         default boolean wouldCount(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, Player shooter) {
             return true;
@@ -229,7 +222,7 @@ public final class GunsCore {
 
     private DroneHits droneHits = (body, shooter, damage) -> false;
 
-    /** Who counts gun hits on drone bodies (G07). */
+    /** Who counts gun hits on drone bodies. */
     public void droneHits(DroneHits hits) {
         this.droneHits = hits == null ? (body, shooter, damage) -> false : hits;
     }
@@ -238,7 +231,7 @@ public final class GunsCore {
         return droneHits;
     }
 
-    /** A gun's blast at {@code at}: turrets nearby lose health as in any explosion, in the shooter's name (R3). */
+    /** A gun's blast at {@code at}: turrets nearby lose health as in any explosion, in the shooter's name. */
     void turretBlast(Player shooter, org.bukkit.Location at) {
         if (at != null && at.getWorld() != null) {
             turrets.blast(at.getWorld().getName(), at.getX(), at.getY(), at.getZ(), shooter);
@@ -261,21 +254,21 @@ public final class GunsCore {
                 (int) Math.floor(in.getY()), (int) Math.floor(in.getZ()));
     }
 
-    /** The drone mark of an entity, or null if it is no drone body (G07). */
+    /** The drone mark of an entity, or null if it is no drone body. */
     tw.sunlittown.ironroost.drone.DroneBodies.Tag droneTag(org.bukkit.entity.Entity e) {
         return e == null ? null : platform.droneBodies().tagOf(e);
     }
 
-    /** Shooting: fire modes, bullets, hits (G02). */
+    /** Shooting: fire modes, bullets, hits. */
     public GunFiring firing() { return firing; }
     public GunReloading reloading() { return reloading; }
-    /** Explosions, grenades and rockets (G05). */
+    /** Explosions, grenades and rockets. */
     public GunExplosions explosions() { return explosions; }
     /** Mobs a flashbang has dazed. */
     public MobDaze daze() { return daze; }
-    /** Scopes and zoom (G04). */
+    /** Scopes and zoom. */
     public GunScoping scoping() { return scoping; }
-    /** Ironroost-Arsenal's resource pack for the guns (G04R). */
+    /** Ironroost-Arsenal's resource pack for the guns. */
     public tw.sunlittown.ironroost.gun.pack.GunPackService pack() { return pack; }
     /** Shared sound routing between resource-pack cues and vanilla fallbacks. */
     public tw.sunlittown.ironroost.gun.pack.PackSoundRouter soundRouter() { return soundRouter; }
@@ -332,14 +325,14 @@ public final class GunsCore {
             pack.active(next.enabled());
             pack.apply(packNext);
             applyZoom(zoom);
-            // prices are read once the reload is accepted: an "ammo:" part needs the ammo kinds now in use (G06)
+            // prices are read once the reload is accepted: an "ammo:" part needs the ammo kinds now in use
             repair.apply(repairSection, repairRules, found);
             shop.load(shopRaw, turrets.upgrades().costKinds(), turrets.ammo().catalog(), found);
             checkMoney(found);
         };
     }
 
-    /** Warns when some gun price or repair needs money and money can't be paid on this server (G06). */
+    /** Warns when some gun price or repair needs money and money can't be paid on this server. */
     private void checkMoney(List<String> problems) {
         if (!shop.usesMoney() && !repair.usesMoney(registry.types())) {
             return;
@@ -362,7 +355,7 @@ public final class GunsCore {
         }
     }
 
-    /** PacketEvents was switched on or off while the server runs (plan V15). */
+    /** PacketEvents was switched on or off while the server runs. */
     public void zoomPluginChanged() {
         zoomPluginChanged(false);
     }
@@ -391,7 +384,7 @@ public final class GunsCore {
     }
 
     /**
-     * An effect the server doesn't know (a misspelt name) would only fail quietly when the weapon is used (G08a): it is
+     * An effect the server doesn't know (a misspelt name) would only fail quietly when the weapon is used: it is
      * warned about when the files are read. The weapon still loads; the effect is skipped when used.
      */
     static void warnUnknownEffects(Map<String, GunType> types, java.util.function.Predicate<String> known,
@@ -483,7 +476,7 @@ public final class GunsCore {
             GunType t = registry.get(stack.typeId());
             return t == null || consumed(t) ? null : gunLore(t, stack.durability());
         });
-        // guns in hand follow the new numbers at once (plan V09): magazines cut to size, removed modes changed
+        // guns in hand follow the new numbers at once: magazines cut to size, removed modes changed
         for (GunHolder h : holders.values()) {
             h.hands().forEach(GunHolder::resetBar);
             Player p = platform.player(h.player());
@@ -501,8 +494,8 @@ public final class GunsCore {
         }
         running = true; // first: stop() undoes a start that failed half way
         stopTick = platform.repeat(this::tick, 1);
-        port().alsoHit(e -> droneTag(e) != null); // bullets and blasts reach drone bodies (G07)
-        port().passThrough((e, shooter) -> { // but a shooter's bullets fly through their own drone (G07 review)
+        port().alsoHit(e -> droneTag(e) != null); // bullets and blasts reach drone bodies
+        port().passThrough((e, shooter) -> { // but a shooter's bullets fly through their own drone
             tw.sunlittown.ironroost.drone.DroneBodies.Tag t = shooter == null ? null : droneTag(e);
             return t != null && shooter.equals(t.owner());
         });
@@ -512,7 +505,7 @@ public final class GunsCore {
         }
     }
 
-    /** Writes every magazine kept in memory back to its item (plan 6.5: the plugin stopping). */
+    /** Writes every magazine kept in memory back to its item (the plugin stopping). */
     public void stop() {
         if (!running) {
             return;
@@ -554,7 +547,7 @@ public final class GunsCore {
         pack.playerJoined(p);
     }
 
-    /** The player leaves (or moves to another server): their magazines are written to the items first (plan 8). */
+    /** The player leaves (or moves to another server): their magazines are written to the items first. */
     public void playerLeft(Player p) {
         GunHolder h = holders.get(p.getUniqueId());
         if (h != null) {
@@ -566,7 +559,7 @@ public final class GunsCore {
             holders.remove(p.getUniqueId());
         }
         identities.forget(p.getUniqueId());
-        explosions.removeShooter(p.getUniqueId()); // nobody left to answer for them (plan 5.2)
+        explosions.removeShooter(p.getUniqueId()); // nobody left to answer for them
         firing.removeShooter(p.getUniqueId());
         pack.playerLeft(p.getUniqueId());
     }
@@ -622,7 +615,7 @@ public final class GunsCore {
     }
 
     /**
-     * Writes back the magazines of players who stopped firing {@code write-back-idle-ticks} ago (plan 6.5): shots only
+     * Writes back the magazines of players who stopped firing {@code write-back-idle-ticks} ago: shots only
      * changed memory, so a gun left alone is written once. A gun that couldn't be found is tried again a write-back
      * interval later.
      */
@@ -635,7 +628,7 @@ public final class GunsCore {
             }
             long last = Long.MIN_VALUE;
             boolean busy = false;
-            for (GunHolder hand : h.hands()) { // both hands while dual wielding (G07b)
+            for (GunHolder hand : h.hands()) { // both hands while dual wielding
                 busy |= hand.firing() || hand.burstLeft() > 0;
                 last = Math.max(last, hand.lastShotTick());
             }
@@ -652,7 +645,7 @@ public final class GunsCore {
     // ------------------------------------------------------------------ sounds
 
     /**
-     * Plays a gun's {@code effect} sounds at {@code at} (plan 6.6): players who loaded Ironroost-Arsenal's resource pack hear the
+     * Plays a gun's {@code effect} sounds at {@code at}: players who loaded Ironroost-Arsenal's resource pack hear the
      * effect's {@code pack-sounds}, everyone else its vanilla {@code sounds}. While nobody has the pack (or the effect
      * has no pack sounds) the vanilla sounds play the usual way, as one sound in the world.
      */
@@ -719,7 +712,7 @@ public final class GunsCore {
     /**
      * The gun in the player's main hand, as kept in memory (newer than its item between shots), or null if they hold no
      * gun of a known type. Taking a gun in hand is noticed here: the gun before is written back, a copied id is replaced
-     * (plan 3.2) and the item is made to fit its type as it is now.
+     * and the item is made to fit its type as it is now.
      */
     public Held inHand(Player p) {
         return inHandAt(p, port().slot(p, Hand.MAIN));
@@ -733,14 +726,14 @@ public final class GunsCore {
         Held held = take(p, Hand.MAIN, slot);
         GunHolder h = holder(p);
         if (syncOffHand(p, held) != null && h.zooming()) {
-            scoping.zoomOut(p, h); // two guns can't be aimed (G07b)
+            scoping.zoomOut(p, h); // two guns can't be aimed
         }
         scoping.sync(p, h);
         return held;
     }
 
     /**
-     * The gun in the off hand while the player dual wields (G07b), taken in hand like the main hand's: both hands hold
+     * The gun in the off hand while the player dual wields, taken in hand like the main hand's: both hands hold
      * guns whose files allow it ({@code dual-wield: true}) and {@code guns.dual-wield.enabled} is on. Otherwise the off
      * hand's gun is let go (written back) and null is returned: a gun alone in the off hand does nothing.
      */
@@ -768,7 +761,7 @@ public final class GunsCore {
         return off;
     }
 
-    /** True if the player holds a gun in each hand and both count (G07b), as last looked at. */
+    /** True if the player holds a gun in each hand and both count, as last looked at. */
     public boolean dualWielding(Player p) {
         GunHolder h = holders.get(p.getUniqueId());
         GunHolder off = h == null ? null : h.offHandIfAny();
@@ -815,7 +808,7 @@ public final class GunsCore {
             writeBack(p);
             h.unequip();
             // the write-back may have written this very gun (it was in the other hand, or memory held it unwritten):
-            // read it again, or the item's count from before would win over memory's lower one (G07b)
+            // read it again, or the item's count from before would win over memory's lower one
             item = port.at(p, slot).orElse(item);
         }
         GunIdentities.Place here = new GunIdentities.Place(p.getUniqueId(), slot);
@@ -849,7 +842,7 @@ public final class GunsCore {
      * holds rounds not yet written back; even then it may only ever have fewer rounds and less wear than the item (shots
      * only take away, and everything that adds, like a finished reload, is written at once). Anything else means the
      * item changed somewhere memory didn't see (it was put in a chest and used by another player, an admin edited it):
-     * the item wins. So taking a gun in hand can lose rounds, never gain them (plan 6.5).
+     * the item wins. So taking a gun in hand can lose rounds, never gain them.
      */
     private static GunStack newest(GunHolder h, GunStack item) {
         GunStack cached = h.cached(item.gunId());
@@ -861,7 +854,7 @@ public final class GunsCore {
         }
         GunStack lower = cached.withMagazine(Math.min(cached.magazine(), item.magazine()))
                 .withDurability(Math.min(cached.durability(), item.durability()));
-        // nor more paid-for rounds than either says (R2): what may come back as items only ever shrinks too
+        // nor more paid-for rounds than either says: what may come back as items only ever shrinks too
         int paid = Math.min(lower.paidRounds(), Math.min(cached.paidRounds(), item.paidRounds()));
         return lower.withFreeRounds(lower.magazine() - paid);
     }
@@ -891,7 +884,7 @@ public final class GunsCore {
     // ------------------------------------------------------------------ keys
 
     /**
-     * A key pressed with a gun in the main hand (plan 6.3). Returns {@link Input#HANDLED} when the gun takes the key: the
+     * A key pressed with a gun in the main hand. Returns {@link Input#HANDLED} when the gun takes the key: the
      * listener then cancels the event, so the base item does nothing and other plugins' and Ironroost-Arsenal's own handlers of
      * that event (the drone hotkey) leave it alone. A key no action of the gun uses is {@link Input#PASS}.
      */
@@ -921,7 +914,7 @@ public final class GunsCore {
         }
         Held off = dualPartner(p, held);
         if (off != null) {
-            // dual wielding (G07b): the left click fires the off hand's gun, the drop key reloads both, nothing aims
+            // dual wielding: the left click fires the off hand's gun, the drop key reloads both, nothing aims
             if (key == GunTrigger.Key.LEFT_CLICK) {
                 use(p, off, GunAction.SHOOT, key, tick);
                 return Input.HANDLED;
@@ -941,7 +934,7 @@ public final class GunsCore {
         return use(p, held, action.get(), key, tick);
     }
 
-    /** The off hand's gun while the player dual wields with {@code main} in the main hand, else null (G07b). */
+    /** The off hand's gun while the player dual wields with {@code main} in the main hand, else null. */
     private Held dualPartner(Player p, Held main) {
         GunHolder off = main.holder().offHandIfAny();
         return off == null || !off.holding() ? null : take(p, Hand.OFF, GunPort.OFF_HAND_SLOT);
@@ -1008,7 +1001,7 @@ public final class GunsCore {
     }
 
     /**
-     * True while the player dual wields and the off hand's gun reloads with the drop key (G08a): the drop key is then the
+     * True while the player dual wields and the off hand's gun reloads with the drop key: the drop key is then the
      * off hand's reload, so a main-hand gun with nothing on that key stays in hand instead of being thrown away. Only a
      * reload counts, the one off-hand action {@code decide} runs on Q; any other action there would keep the gun from
      * being dropped while doing nothing.
@@ -1055,7 +1048,7 @@ public final class GunsCore {
         return type != null && settings.enabled() && type.cancel().swapHands();
     }
 
-    /** The hands' items were swapped: both hands are looked at again next tick, once the server has moved them (G07b). */
+    /** The hands' items were swapped: both hands are looked at again next tick, once the server has moved them. */
     public void handsSwapped(Player p) {
         if (running) {
             nextTick.add(() -> {
@@ -1098,12 +1091,12 @@ public final class GunsCore {
         writeBack(p);
     }
 
-    /** An inventory screen opens (plan 6.5): magazines are written to the items, which the player may now move. */
+    /** An inventory screen opens: magazines are written to the items, which the player may now move. */
     public void inventoryOpened(Player p) {
         writeBack(p);
     }
 
-    /** The player died (plan 6.5): magazines are written to the items about to drop, then to the ones kept. */
+    /** The player died: magazines are written to the items about to drop, then to the ones kept. */
     public void died(Player p, List<ItemStack> drops) {
         GunHolder h = holders.get(p.getUniqueId());
         if (h == null) {
@@ -1124,7 +1117,7 @@ public final class GunsCore {
             });
         }
         clearStates(p); // a gun that stays (keepInventory, a grave plugin) keeps no state model either
-        // the inventory too, before memory forgets the dropped guns: a grave plugin may take the items from there (R2)
+        // the inventory too, before memory forgets the dropped guns: a grave plugin may take the items from there
         writeBack(p);
         dropped.forEach(h::forget);
         h.unequip();
@@ -1136,7 +1129,7 @@ public final class GunsCore {
 
     /**
      * A creative-mode inventory action put {@code item} on the cursor or in a slot. In creative mode the middle click
-     * copies an item whole, id included, so a gun coming this way gets a new id (plan 3.2, V07). Returns true if the item
+     * copies an item whole, id included, so a gun coming this way gets a new id. Returns true if the item
      * was changed.
      */
     public boolean creativeItem(Player p, ItemStack item) {
@@ -1146,7 +1139,7 @@ public final class GunsCore {
         }
         GunStack s = read.get().stack();
         if (consumed(registry.get(s.typeId()))) {
-            return false; // grenades share one id per type and keep nothing of their own (G05)
+            return false; // grenades share one id per type and keep nothing of their own
         }
         GunHolder h = holders.get(p.getUniqueId());
         GunStack newest = h == null ? s : newest(h, s);
@@ -1154,7 +1147,7 @@ public final class GunsCore {
         return true;
     }
 
-    /** Writes every magazine of the player kept in memory that differs from its item back onto the item (plan 6.5). */
+    /** Writes every magazine of the player kept in memory that differs from its item back onto the item. */
     public void writeBack(Player p) {
         GunHolder h = holders.get(p.getUniqueId());
         if (h == null) {
@@ -1172,7 +1165,7 @@ public final class GunsCore {
 
     /** Writes a gun onto its item: the slot it is held in first (a copy elsewhere with the same id must not get it). */
     private boolean writeOnto(Player p, GunHolder h, GunStack s) {
-        for (GunHolder hand : h.hands()) { // the hand holding it first, the off hand's too (G07b)
+        for (GunHolder hand : h.hands()) { // the hand holding it first, the off hand's too
             if (s.gunId().equals(hand.gunId()) && hand.slot() >= 0
                     && port().at(p, hand.slot()).map(onItem -> onItem.gunId().equals(s.gunId())).orElse(false)) {
                 return port().write(p, hand.slot(), s);
@@ -1208,7 +1201,7 @@ public final class GunsCore {
         h.shownBarDamage(want, now, sent);
     }
 
-    // ------------------------------------------------------------------ state models (G07b, plan 6.6)
+    // ------------------------------------------------------------------ state models
 
     /** The states a gun in hand can show, best first; each is the second custom model data string. */
     public static final List<String> STATES = ModelMode.STATES;
@@ -1253,7 +1246,7 @@ public final class GunsCore {
     }
 
     /**
-     * Shows the state of the gun in one hand on its item when it changed (G07b). Only the custom model data strings
+     * Shows the state of the gun in one hand on its item when it changed. Only the custom model data strings
      * change, never the gun's data. With the setting off nothing is touched, except the items this server marked.
      */
     private void showState(Player p, GunHolder h) {
@@ -1343,7 +1336,7 @@ public final class GunsCore {
         return false;
     }
 
-    // ------------------------------------------------------------------ G01's own action
+    // ------------------------------------------------------------------ switching the fire mode
 
     /** The mode key: the next fire mode of the gun's {@code shoot.modes}, written to the item at once. */
     private void switchMode(GunUse use) {
@@ -1359,14 +1352,14 @@ public final class GunsCore {
 
     // ------------------------------------------------------------------ items
 
-    /** A new gun item of this type with a full magazine (an admin's give; the shop decides its own in G06). */
+    /** A new gun item of this type with a full magazine (an admin's give). */
     public ItemStack newItem(GunType type) {
         GunStack stack = type.newStack(consumed(type) ? stackId(type) : UUID.randomUUID());
         return port().create(stack, look(type, stack));
     }
 
     /**
-     * True for a gun used up when thrown (a grenade; G05). Such items carry no magazine of their own and share one id
+     * True for a gun used up when thrown (a grenade). Such items carry no magazine of their own and share one id
      * per type ({@link #stackId}), so they stack; they are never written back and never get a new id when copied.
      */
     public static boolean consumed(GunType type) {
@@ -1388,7 +1381,7 @@ public final class GunsCore {
         return Lang.noItalic(l.get(key));
     }
 
-    /** A read-only picture of a gun for the API and the placeholders (G06). */
+    /** A read-only picture of a gun for the API and the placeholders. */
     public tw.sunlittown.ironroost.api.GunView view(GunType type, GunStack stack, boolean reloading) {
         int size = type == null ? 0 : type.reload().magazine();
         int max = maxDurability(type);
@@ -1410,7 +1403,7 @@ public final class GunsCore {
         return t == null ? Optional.empty() : Optional.of(new Held(h, t, s, h.slot()));
     }
 
-    /** How a gun item of this type looks in the shop (plan 6.6: the model as config.yml's model-mode says). */
+    /** How a gun item of this type looks in the shop (the model as config.yml's model-mode says). */
     public GunLook look(GunType type) {
         return look(type, null);
     }

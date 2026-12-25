@@ -11,7 +11,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * G06 (plan 7.3): the PlaceholderAPI placeholders about the gun in the player's main hand ({@code %ironroostarsenal_gun_*%},
+ * The PlaceholderAPI placeholders about the gun in the player's main hand ({@code %ironroostarsenal_gun_*%},
  * WeaponMechanics' weapon placeholders): empty while they hold none, the magazine as memory has it (rounds fired
  * before the item is written count), a grenade stack's count, the ammo they carry for it, reloading, mode and wear.
  */
@@ -52,7 +52,7 @@ class PlaceholderTest {
         r.pull();
         assertEquals("29", v.value(ann, "gun_ammo_left"), "a shot not yet written onto the item still counts");
         r.ammo("rifle-round", 12);
-        assertEquals("0", v.value(ann, "gun_ammo_available"), "kept for half a second (R5)");
+        assertEquals("0", v.value(ann, "gun_ammo_available"), "kept for half a second");
         r.w.platform.now += 500;
         assertEquals("12", v.value(ann, "gun_ammo_available"));
         r.reloadKey();

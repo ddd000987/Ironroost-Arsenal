@@ -28,7 +28,7 @@ public interface RegionBridge {
     }
 
     /**
-     * May this player build (and explosions go off) at the spot (G05: a gun explosion breaking blocks)? Null while the
+     * May this player build (and explosions go off) at the spot (a gun explosion breaking blocks)? Null while the
      * region plugin's calls fail or it can't answer for this player (then nothing is broken).
      */
     default Boolean canBuild(java.util.UUID player, Location at) {

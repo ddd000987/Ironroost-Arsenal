@@ -24,7 +24,7 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * G07 (plan 9.2): every bundled weapon, one row each. Each loads cleanly, has its model, sounds, names in both bundled
+ * Every bundled weapon, one row each. Each loads cleanly, has its model, sounds, names in both bundled
  * languages, its own vanilla look and a shop entry; each use goes through the one shared use path (another plugin can
  * stop it before anything is used up) and takes exactly what that weapon uses (a round, one item of the stack, or
  * nothing for a knife); and every damage it deals goes through the shared hit path ({@code GunHitEvent} before the

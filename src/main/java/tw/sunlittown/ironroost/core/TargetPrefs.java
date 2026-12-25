@@ -38,9 +38,4 @@ public record TargetPrefs(Map<String, Boolean> categories, String priority) {
         m.put(category.toLowerCase(Locale.ROOT), on);
         return new TargetPrefs(m, priority);
     }
-
-    /** A copy with another priority. */
-    public TargetPrefs withPriority(String priority) {
-        return new TargetPrefs(categories, priority);
-    }
 }

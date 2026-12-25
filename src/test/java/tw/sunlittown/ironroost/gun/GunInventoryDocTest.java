@@ -16,10 +16,10 @@ import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Keeps {@code docs/gun-inventory.md} consistent with itself while later phases edit it: the file-by-file list of
+ * Keeps {@code docs/gun-inventory.md} consistent with itself while it is edited: the file-by-file list of
  * WeaponMechanics 4.3.1 must still cover all 189 files and 25,301 lines, its totals line must add up, and every
  * decision must name a phase that fits it. (Checking it against the upstream sources needs those sources, so that
- * was done by hand in the G00 review.)
+ * was done by hand .)
  */
 class GunInventoryDocTest {
 

@@ -18,11 +18,9 @@ import tw.sunlittown.turrets.type.TypeRegistry;
 
 import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
-import java.util.function.Function;
 
 /** Placing, removing and looking up turrets, and who may manage them. */
 public final class TurretService {
@@ -340,13 +338,5 @@ public final class TurretService {
         if (changed) {
             turrets.markDirty();
         }
-    }
-
-    public Map<String, Integer> countByType() {
-        Map<String, Integer> m = new HashMap<>();
-        for (Turret t : turrets.all()) {
-            m.merge(t.typeId(), 1, Integer::sum);
-        }
-        return m;
     }
 }

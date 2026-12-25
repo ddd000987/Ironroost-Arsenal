@@ -963,9 +963,6 @@ Storage settings are only read at start: `/ars reload` never switches databases.
 SQLite with a `server-id`, or a database that can't be reached), Ironroost-Arsenal doesn't start and the console says
 what to fix, rather than starting with an empty database.
 
-Ironroost-Arsenal 0.1 to 0.3 kept turrets in `data/turrets.yml`. The first start of this version moves them into the
-database and keeps the old file as `data/turrets.yml.imported`.
-
 ---
 
 ## Commands

@@ -24,7 +24,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The drones' part of the combat loop (plan 5.1 and 5.2), run once every server tick on the plugin's one clock, with
+ * The drones' part of the combat loop, run once every server tick on the plugin's one clock, with
  * the same rules as the turrets' loop: a drone works only when its next action or next scan is due; what it aims at
  * stays locked between scans and is checked again just before every shot; a target behind a wall only pauses it for
  * {@link LockState#HIDDEN_TOLERANCE_TICKS}; lag never gives extra shots. Before that, every tick, the drone flies
@@ -453,7 +453,7 @@ public final class DroneTicker implements Runnable {
     }
 
     /**
-     * Pays for one action and lets the weapon do it (plan 4.3): rounds for as many targets as the drone can pay for
+     * Pays for one action and lets the weapon do it: rounds for as many targets as the drone can pay for
      * are set aside, the weapon reports each action that really happened, and exactly those are paid for, the rest
      * given back, and the drone worn by the rounds really used, even when the weapon fails half-way. Returns the
      * actions really taken.

@@ -15,7 +15,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * G03 review: a server updating from 1.0.0 (or from a dev build before G03) already has an ammo.yml without the gun
+ * A server updating from 1.0.0 already has an ammo.yml without the gun
  * ammo kinds. It gets them on update (the "new list entries" step every ammo kind already used). A gun whose ammo kind
  * is missing anyway (the owner deleted it) is an error that names the gun and the kind, as for turrets and drones, and
  * never loads for free, also at start, when the files are used in spite of errors.

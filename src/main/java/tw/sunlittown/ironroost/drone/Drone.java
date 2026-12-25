@@ -64,7 +64,7 @@ public final class Drone {
         }
     }
 
-    /** A new drone for a player: level 1, full health, no ammo, shooting only monsters (plan 1.2). */
+    /** A new drone for a player: level 1, full health, no ammo, shooting only monsters. */
     public static Drone fresh(UUID owner, String ownerName, String typeId) {
         Map<String, String> s = new LinkedHashMap<>();
         for (TargetCategory c : TargetCategory.values()) {

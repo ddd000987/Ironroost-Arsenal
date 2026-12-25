@@ -39,7 +39,7 @@ import java.util.logging.Logger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The shared protection hook (plan 3.2 ProtectionHook, 5.2, 7.3): with no protection plugin at all, with each one
+ * The shared protection hook: with no protection plugin at all, with each one
  * alone (WorldGuard, Towny, Lands, GriefPrevention), with several, while one fails, and when one is required. The
  * Lands and GriefPrevention hooks are also run against stand-ins of their APIs (only in the tests, never in the jar);
  * the real plugins haven't been tried.
@@ -382,7 +382,7 @@ class ProtectionHookTest {
         com.sk89q.worldguard.protection.regions.RegionQuery.NO_PVP.clear();
     }
 
-    // ------------------------------------------------------------------ G05: build checks for gun explosions
+    // ------------------------------------------------------------------ build checks for gun explosions
 
     @Test
     void theWorldGuardBridgeChecksBuildingAndExplosionsForTheOnlinePlayer() {

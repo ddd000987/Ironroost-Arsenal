@@ -23,13 +23,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 /**
- * G00 probes: the Paper 26.4 API has what the gun plan counts on, without NMS. These tests compile against the
+ * The Paper 26.4 API has what the guns count on, without NMS. These tests compile against the
  * API (so a missing method fails the build) and check the maths. How it feels in game is left to the real-server
- * tests of G04 and G04R.
+ * tests of the scopes and the resource pack.
  */
 class GunApiProbeTest {
 
-    // ---- R1: recoil turns the view relatively ------------------------------------------------------------
+    // ---- recoil turns the view relatively ------------------------------------------------------------
 
     @Test
     void recoilTurnsTheViewWithRelativeAngles() {
@@ -54,7 +54,7 @@ class GunApiProbeTest {
         assertTrue(ViewRotation.turn(p, 0f, 0.02f), "one axis above the threshold is enough");
     }
 
-    // ---- R2: zoom ----------------------------------------------------------------------------------------
+    // ---- zoom ----------------------------------------------------------------------------------------
 
     @Test
     void thePacketWayGivesExactlyTheAskedZoom() {
@@ -125,7 +125,7 @@ class GunApiProbeTest {
         assertNotNull(AttributeModifier.Operation.valueOf("MULTIPLY_SCALAR_1"));
     }
 
-    // ---- R9: resource pack ---------------------------------------------------------------------------------
+    // ---- resource pack ---------------------------------------------------------------------------------
 
     @Test
     void itemsCanCarryAModelForTheResourcePack() {

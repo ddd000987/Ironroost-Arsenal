@@ -7,7 +7,7 @@ package tw.sunlittown.ironroost.gun.pack;
  */
 public record PackModel(String model, String material) {
 
-    /** The six guns of plan 6.1 with built-in models, all on a feather: used until the gun types are loaded. */
+    /** The six guns with built-in models, all on a feather: used until the gun types are loaded. */
     public static final java.util.List<PackModel> BUILT_IN = java.util.stream.Stream.of("rifle", "pistol", "smg", "shotgun", "sniper", "lmg")
             .map(m -> new PackModel(m, "feather")).toList();
 
@@ -31,7 +31,7 @@ public record PackModel(String model, String material) {
         return "ironroost:item/gun/" + model;
     }
 
-    /** The file of this gun's model for a state ({@code reload}, {@code aim} …; G07b), which the pack may have. */
+    /** The file of this gun's model for a state ({@code reload}, {@code aim} …), which the pack may have. */
     public String stateModelFile(String state) {
         return "assets/ironroost/models/item/gun/" + model + "_" + state + ".json";
     }

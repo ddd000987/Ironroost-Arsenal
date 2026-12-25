@@ -17,8 +17,8 @@ import java.util.SplittableRandom;
 final class GunWorld {
 
     /**
-     * A rifle as plan 6.2 writes it (the parts G01 reads; ammo kinds from the bundled ammo.yml). Its scope denies nothing
-     * ({@code deny-when: []}), so the bundled rifle's scope deny-when (G04) is not merged into it.
+     * A rifle (ammo kinds from the bundled ammo.yml). Its scope denies nothing
+     * ({@code deny-when: []}), so the bundled rifle's scope deny-when is not merged into it.
      */
     static final String RIFLE = """
             config-version: 2
@@ -44,7 +44,7 @@ final class GunWorld {
 
     /**
      * A pistol with one mode, one ammo kind and no scope: its swap-hands key is free. Named {@code sidearm} so the
-     * bundled pistol (G02) is not merged into it.
+     * bundled pistol is not merged into it.
      */
     static final String PISTOL = """
             display-name: "<yellow>Pistol"

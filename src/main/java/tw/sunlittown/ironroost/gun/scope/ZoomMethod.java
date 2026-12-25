@@ -5,13 +5,13 @@ import tw.sunlittown.ironroost.gun.ZoomMath;
 import java.util.Locale;
 
 /**
- * How scopes narrow the view (plan 6.4, config.yml {@code guns.zoom.method}).
+ * How scopes narrow the view (config.yml {@code guns.zoom.method}).
  * <ul>
  *   <li>{@link #AUTO}: {@link #PACKETEVENTS} when PacketEvents is installed and enabled, otherwise {@link #ATTRIBUTE}
  *       (the user's decision D3: no plugin needed, PacketEvents used when it's there).</li>
  *   <li>{@link #ATTRIBUTE}: a movement speed modifier; the player slows down while zoomed, at most about 1.8x.</li>
  *   <li>{@link #WALKSPEED}: the player's walk speed plus a modifier that puts their speed back, no slowdown, 1 to 5/3x
- *       and 2.5 to 10x (found in the G00 review; opt-in until tried on a client, see the G04 record in the plan).</li>
+ *       and 2.5 to 10x (opt-in until tried on a client).</li>
  *   <li>{@link #PACKETEVENTS}: made-up abilities packets through PacketEvents, no slowdown, 1 to 10x; without
  *       PacketEvents it falls back to {@link #ATTRIBUTE}.</li>
  * </ul>

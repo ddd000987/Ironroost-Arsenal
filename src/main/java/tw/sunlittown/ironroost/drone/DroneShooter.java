@@ -11,7 +11,7 @@ import tw.sunlittown.ironroost.target.Targeting;
 import java.util.UUID;
 
 /**
- * A drone as the shared target rules see it. Its trusted players are its owner's own friends list (plan 1.2: friends
+ * A drone as the shared target rules see it. Its trusted players are its owner's own friends list (friends
  * are per player). Made fresh for each check.
  *
  * @param chosen the target its owner locked it onto, or null

@@ -16,7 +16,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * G06 (plan 7.2): the gun and ammo shop. Prices in money need an economy (Vault): without one they are refused and never
+ * The gun and ammo shop. Prices in money need an economy (Vault): without one they are refused and never
  * free, while prices in items still work. Every part is asked before anything is taken, a part that fails gives back
  * the parts already taken, money goes to the income account only once the items were handed over, and nothing is
  * ever given without being paid for.

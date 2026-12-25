@@ -4,8 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The {@code scope:} section of a gun file (WeaponMechanics' {@code Scope}, MIT, see NOTICE). G01 read the zoom steps
- * and when scoping is denied; G04 added the rest. The key ({@code scope.trigger}) is in {@link GunKeys}.
+ * The {@code scope:} section of a gun file (WeaponMechanics' {@code Scope}, MIT, see NOTICE). The key ({@code scope.trigger}) is in {@link GunKeys}.
  * <p>
  * Each press of the scope key goes to the next zoom level; after the last one it zooms out (WeaponMechanics'
  * {@code Zoom_Amount} followed by {@code Zoom_Stacking.Stacks}). {@code deny-when} is also checked while zoomed: a

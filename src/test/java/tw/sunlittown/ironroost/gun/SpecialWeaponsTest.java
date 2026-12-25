@@ -17,11 +17,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
 
 /**
- * G07: the weapons that aren't guns, through the guns' own use and hit paths: the knife (melee, backstab), the stim
+ * The weapons that aren't guns, through the guns' own use and hit paths: the knife (melee, backstab), the stim
  * (injection), the flashbang (effects by exposure, no damage), the cluster grenade (bomblets), the airstrike (waves of
  * bombs called in by a marker) and the sticky grenade (sticks to a block or moves with whoever it hit).
  */
-class G07WeaponsTest {
+class SpecialWeaponsTest {
 
     @TempDir
     Path dir;

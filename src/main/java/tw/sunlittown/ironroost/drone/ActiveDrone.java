@@ -4,7 +4,7 @@ import org.bukkit.Location;
 import org.bukkit.entity.LivingEntity;
 
 /**
- * A drone out in the world (plan 6.2): its body, and what its owner told it to do (follow them, stay in a place,
+ * A drone out in the world: its body, and what its owner told it to do (follow them, stay in a place,
  * pursue one target, come back). Never saved; a new one, with a new generation, is made every time the drone is
  * summoned or moved to another world, so anything still tied to the old one (its lock, a shot in flight) sees that
  * its source is gone. Main thread only.

@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * G04 (plan 6.4, 9.2): PacketEvents stays optional. Its classes are named only by {@code hooks/PacketEventsZoom}, which
+ * PacketEvents stays optional. Its classes are named only by {@code hooks/PacketEventsZoom}, which
  * the gun port reaches through a nested holder class only after finding the plugin; the plugin and its zoom code load and
  * run without PacketEvents on the class path; plugin.yml makes it a soft dependency only, and it is never packed.
  */

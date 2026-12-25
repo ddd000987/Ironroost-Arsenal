@@ -6,8 +6,8 @@ import java.util.Deque;
 import java.util.List;
 
 /**
- * Every gun bullet in flight on the server, moved once a tick on the plugin's one clock (plan 3.1, point 4). At most
- * {@code max} fly at once (config.yml {@code guns.max-projectiles-in-air}, plan V11); more wait their turn, up to as
+ * Every gun bullet in flight on the server, moved once a tick on the plugin's one clock. At most
+ * {@code max} fly at once (config.yml {@code guns.max-projectiles-in-air}); more wait their turn, up to as
  * many again, and the rest are not fired. Main thread only.
  *
  * @param <S> what the shots know (see {@link Bullet})
@@ -29,7 +29,7 @@ public final class BulletFlights<S> {
 
         /**
          * A bullet hit something with only {@code damageScale} of its damage left (it went through other entities
-         * first; G07). The same as {@link #hit(Bullet, BulletHit, double)} unless overridden.
+         * first). The same as {@link #hit(Bullet, BulletHit, double)} unless overridden.
          */
         default void hit(Bullet<S> bullet, BulletHit hit, double distance, double damageScale) {
             hit(bullet, hit, distance);
@@ -110,7 +110,7 @@ public final class BulletFlights<S> {
             }
             events.moved(b, step);
             for (Bullet.Passed passed : step.passed()) {
-                events.hit(b, passed.hit(), passed.distance(), passed.damageScale()); // went through it (G07)
+                events.hit(b, passed.hit(), passed.distance(), passed.damageScale()); // went through it
                 if (!flying.contains(b)) {
                     break;
                 }
@@ -141,7 +141,7 @@ public final class BulletFlights<S> {
         waiting.clear();
     }
 
-    /** Removes the bullets in a world that is being unloaded (R5); each is reported gone. */
+    /** Removes the bullets in a world that is being unloaded; each is reported gone. */
     public void removeWorld(org.bukkit.World world, Events<S> events) {
         flying.removeIf(b -> {
             if (world.equals(b.world())) {

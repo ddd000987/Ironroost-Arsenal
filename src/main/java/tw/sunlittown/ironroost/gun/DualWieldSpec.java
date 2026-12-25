@@ -1,7 +1,7 @@
 package tw.sunlittown.ironroost.gun;
 
 /**
- * A gun file's {@code dual-wield:} (G07b; WeaponMechanics' {@code Info.Dual_Wield}, MIT, see NOTICE, reduced to a yes
+ * A gun file's {@code dual-wield:} (WeaponMechanics' {@code Info.Dual_Wield}, MIT, see NOTICE, reduced to a yes
  * or no): whether the gun may be held in both hands at once. A player dual wields when both hands hold such guns
  * (config.yml {@code guns.dual-wield.enabled}); the right click then works the main hand's gun as usual and the left
  * click fires the off hand's. Weapons used up when thrown or used, knives and injections never dual wield: the file

@@ -19,7 +19,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The rules of plan section 4 for the one ledger both kinds of unit use. Every case runs once with a turret's rounds
+ * The rules for the one ledger both kinds of unit use. Every case runs once with a turret's rounds
  * and once with a drone's: the ledger doesn't know which it holds, and neither may the result.
  */
 class AmmoLedgerContractTest {

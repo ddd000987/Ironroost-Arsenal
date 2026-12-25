@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.function.Predicate;
 
 /**
- * config.yml {@code command-aliases} (plan 7.1): shortcuts such as /st or /bd for /ars turret and /ars drone. Off by
+ * config.yml {@code command-aliases}: shortcuts such as /st or /bd for /ars turret and /ars drone. Off by
  * default. They are only shortcuts (the arguments are those of /ars turret or /ars drone), registered once at start
  * and never taking a name another plugin already uses: such a name is skipped with a warning.
  */

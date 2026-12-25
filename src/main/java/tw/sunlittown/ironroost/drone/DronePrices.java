@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * What a drone type costs (plan 7.2 points 5 and 6): buying it ({@code shop:}), each level of each upgrade
+ * What a drone type costs: buying it ({@code shop:}), each level of each upgrade
  * ({@code cost:} and {@code permission:} under it), the actions that may cost something ({@code costs:} park, pursue,
  * swap) and repairing it (config.yml {@code drones.repair}, with the type's own {@code repair:} over it). Prices are
  * the same kinds turrets use ({@code items}, {@code money}), read by the same {@link CostKind}s. A price with a part
