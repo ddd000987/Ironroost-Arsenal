@@ -307,77 +307,92 @@ public final class GunReloading {
         }
         int want = Math.min(most, room);
         if (r.needsAmmo()) {
-            AmmoItem kind = catalog().get(ammoId);
-            if (kind == null || !r.ammo().contains(kind.id())
-                    || (s.magazine() > 0 && !r.mixAmmo() && !kind.id().equals(s.ammoId()))) {
-                return 0; // the magazine holds another kind now, and this gun doesn't mix them
-            }
-            if (pouch.infiniteBox(p)) {
-                // free rounds: the switch-ammo key never turns them into items
-                GunStack filled = s.withAmmo(kind.id()).withMagazine(s.magazine() + want)
-                        .withFreeRounds(s.freeRounds() + want);
-                return commit(p, h, held.slot(), filled) ? want : -1;
-            }
-            AmmoLot lot = AmmoLot.of(r, kind);
-            long lots = want / lot.rounds();
-            if (lot.items() > 1) {
-                lots = Math.min(lots, pouch.count(p, kind) / lot.items());
-            }
-            if (lots <= 0) {
-                return 0;
-            }
-            long taken = pouch.take(p, kind, lots * lot.items());
-            long whole = taken / lot.items();
-            if (taken > whole * lot.items()) {
-                pouch.give(p, kind, taken - whole * lot.items());
-            }
-            if (whole <= 0) {
-                return 0;
-            }
-            int add = (int) Math.min(room, whole * lot.rounds());
-            if (!commit(p, h, held.slot(), s.withAmmo(kind.id()).withMagazine(s.magazine() + add))) {
-                pouch.give(p, kind, whole * lot.items());
-                return -1;
-            }
-            return add;
+            return loadItems(p, h, held, ammoId, want);
         }
         if (r.money()) {
-            long afford = (long) Math.floor(pouch.balance(p) / r.moneyPerRound());
-            int n = (int) Math.min(want, afford);
-            if (n <= 0) {
-                return 0;
-            }
-            double asked = pouch.price(n * r.moneyPerRound());
-            while (asked > pouch.balance(p) && n > 1) {
-                n--; // rounding up made the price more than they have: fewer rounds (whole amounts may take many off)
-                asked = pouch.price(n * r.moneyPerRound());
-            }
-            double paid = pouch.takeMoney(p, asked);
-            if (paid < 0) {
-                return 0;
-            }
-            if (paid < asked - PRICE_SLACK) {
-                // the economy took less than asked (it rounds amounts, or the balance fell meanwhile): load only the
-                // rounds really paid for, and give back what is left over
-                n = (int) Math.min(n, Math.floor((paid + PRICE_SLACK) / r.moneyPerRound()));
-                double over = paid - pouch.price(n * r.moneyPerRound());
-                if (n <= 0) {
-                    pouch.giveMoney(p, paid);
-                    return 0;
-                }
-                if (over > PRICE_SLACK) {
-                    pouch.giveMoney(p, over);
-                    paid -= over;
-                }
-            }
-            if (!commit(p, h, held.slot(), s.withMagazine(s.magazine() + n))) {
-                pouch.giveMoney(p, paid);
-                return -1;
-            }
-            pouch.collected(paid); // into money.income-account, like the shops' money
-            return n;
+            return loadForMoney(p, h, held, want);
         }
         return commit(p, h, held.slot(), s.withMagazine(s.magazine() + want)) ? want : -1;
+    }
+
+    /** Loads up to {@code want} rounds of one kind from the player's items; returns as {@link #loadStep}. */
+    private int loadItems(Player p, GunHolder h, GunsCore.Held held, String ammoId, int want) {
+        GunStack s = held.stack();
+        ReloadSpec r = held.type().reload();
+        int room = r.magazine() - s.magazine();
+        AmmoItem kind = catalog().get(ammoId);
+        if (kind == null || !r.ammo().contains(kind.id())
+                || (s.magazine() > 0 && !r.mixAmmo() && !kind.id().equals(s.ammoId()))) {
+            return 0; // the magazine holds another kind now, and this gun doesn't mix them
+        }
+        if (pouch.infiniteBox(p)) {
+            // free rounds: the switch-ammo key never turns them into items
+            GunStack filled = s.withAmmo(kind.id()).withMagazine(s.magazine() + want)
+                    .withFreeRounds(s.freeRounds() + want);
+            return commit(p, h, held.slot(), filled) ? want : -1;
+        }
+        AmmoLot lot = AmmoLot.of(r, kind);
+        long lots = want / lot.rounds();
+        if (lot.items() > 1) {
+            lots = Math.min(lots, pouch.count(p, kind) / lot.items());
+        }
+        if (lots <= 0) {
+            return 0;
+        }
+        long taken = pouch.take(p, kind, lots * lot.items());
+        long whole = taken / lot.items();
+        if (taken > whole * lot.items()) {
+            pouch.give(p, kind, taken - whole * lot.items());
+        }
+        if (whole <= 0) {
+            return 0;
+        }
+        int add = (int) Math.min(room, whole * lot.rounds());
+        if (!commit(p, h, held.slot(), s.withAmmo(kind.id()).withMagazine(s.magazine() + add))) {
+            pouch.give(p, kind, whole * lot.items());
+            return -1;
+        }
+        return add;
+    }
+
+    /** Loads up to {@code want} rounds paid for with money; returns as {@link #loadStep}. */
+    private int loadForMoney(Player p, GunHolder h, GunsCore.Held held, int want) {
+        GunStack s = held.stack();
+        ReloadSpec r = held.type().reload();
+        long afford = (long) Math.floor(pouch.balance(p) / r.moneyPerRound());
+        int n = (int) Math.min(want, afford);
+        if (n <= 0) {
+            return 0;
+        }
+        double asked = pouch.price(n * r.moneyPerRound());
+        while (asked > pouch.balance(p) && n > 1) {
+            n--; // rounding up made the price more than they have: fewer rounds (whole amounts may take many off)
+            asked = pouch.price(n * r.moneyPerRound());
+        }
+        double paid = pouch.takeMoney(p, asked);
+        if (paid < 0) {
+            return 0;
+        }
+        if (paid < asked - PRICE_SLACK) {
+            // the economy took less than asked (it rounds amounts, or the balance fell meanwhile): load only the
+            // rounds really paid for, and give back what is left over
+            n = (int) Math.min(n, Math.floor((paid + PRICE_SLACK) / r.moneyPerRound()));
+            double over = paid - pouch.price(n * r.moneyPerRound());
+            if (n <= 0) {
+                pouch.giveMoney(p, paid);
+                return 0;
+            }
+            if (over > PRICE_SLACK) {
+                pouch.giveMoney(p, over);
+                paid -= over;
+            }
+        }
+        if (!commit(p, h, held.slot(), s.withMagazine(s.magazine() + n))) {
+            pouch.giveMoney(p, paid);
+            return -1;
+        }
+        pouch.collected(paid); // into money.income-account, like the shops' money
+        return n;
     }
 
     /** Writes a gun that gained rounds or changed ammo to its item first, then to memory. */

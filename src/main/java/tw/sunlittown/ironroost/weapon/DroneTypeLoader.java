@@ -83,6 +83,21 @@ public final class DroneTypeLoader {
                 new StatLayers.Layer(weapon.section(), weapon.file())), new ArrayList<>());
         typeBase = StatLayers.apply(y, typeBase, false, problems, file);
 
+        Map<String, List<StatValues>> groups = new LinkedHashMap<>();
+        Map<String, Upgrades> upgrades = new LinkedHashMap<>();
+        for (Map.Entry<String, ConfigurationSection> g : groupSections(y, file, problems).entrySet()) {
+            readGroup(y, file, g.getKey(), g.getValue(), typeBase, groups, upgrades, problems);
+        }
+        if (!groups.containsKey(ResolvedStats.DEFAULT_GROUP)) {
+            ConfigProblems.error(problems, ConfigProblems.format(file, "groups.default", null,
+                    "is missing; add groups.default.levels.1 (or a plain levels.1), or groups.default.upgrades. This file is skipped"));
+            return null;
+        }
+        return new UnitTypeDef(UnitKind.DRONE, id, file, weapon, groups, UnitTypes.merged(weapon, y), upgrades);
+    }
+
+    /** Every group by id with its section; plain levels or upgrades at the top of the file are the default group. */
+    private static Map<String, ConfigurationSection> groupSections(YamlConfiguration y, String file, List<String> problems) {
         Map<String, ConfigurationSection> groupSections = new LinkedHashMap<>();
         ConfigurationSection gs = y.getConfigurationSection("groups");
         if (gs != null) {
@@ -105,43 +120,40 @@ public final class DroneTypeLoader {
                 groupSections.put(ResolvedStats.DEFAULT_GROUP, y);
             }
         }
-        Map<String, List<StatValues>> groups = new LinkedHashMap<>();
-        Map<String, Upgrades> upgrades = new LinkedHashMap<>();
-        for (Map.Entry<String, ConfigurationSection> g : groupSections.entrySet()) {
-            boolean plain = g.getValue() == y;
-            String where = plain ? file : file + ".groups." + g.getKey();
-            StatValues groupBase = plain ? typeBase : StatLayers.apply(g.getValue(), typeBase, false, problems, where);
-            ConfigurationSection single = g.getValue().getConfigurationSection("upgrades");
-            if (single != null) {
-                if (g.getValue().isConfigurationSection("levels")) {
-                    ConfigProblems.error(problems, where + ".levels: upgrades is set, too; keep only one. The levels are ignored");
-                }
-                Upgrades up = Upgrades.read(single, groupBase, problems, where + ".upgrades");
-                if (up != null) {
-                    List<StatValues> all = new ArrayList<>();
-                    for (int level = 1; level <= up.max(); level++) {
-                        int at = level;
-                        all.add(up.values(t -> at));
-                    }
-                    groups.put(g.getKey(), all);
-                    upgrades.put(g.getKey(), up);
-                }
-                continue;
+        return groupSections;
+    }
+
+    /** Reads one group's upgrades (or levels) into {@code groups} and {@code upgrades}; a group with neither is skipped. */
+    private static void readGroup(YamlConfiguration y, String file, String group, ConfigurationSection section,
+                                  StatValues typeBase, Map<String, List<StatValues>> groups, Map<String, Upgrades> upgrades,
+                                  List<String> problems) {
+        boolean plain = section == y;
+        String where = plain ? file : file + ".groups." + group;
+        StatValues groupBase = plain ? typeBase : StatLayers.apply(section, typeBase, false, problems, where);
+        ConfigurationSection single = section.getConfigurationSection("upgrades");
+        if (single != null) {
+            if (section.isConfigurationSection("levels")) {
+                ConfigProblems.error(problems, where + ".levels: upgrades is set, too; keep only one. The levels are ignored");
             }
-            List<StatValues> levels = StatLayers.levels(g.getValue().getConfigurationSection("levels"), groupBase, problems, where);
-            if (levels.isEmpty()) {
-                ConfigProblems.error(problems, ConfigProblems.format(file, plain ? "levels.1" : "groups." + g.getKey() + ".levels.1",
-                        null, "is missing; every group needs at least level 1. This group is skipped"));
-                continue;
+            Upgrades up = Upgrades.read(single, groupBase, problems, where + ".upgrades");
+            if (up != null) {
+                List<StatValues> all = new ArrayList<>();
+                for (int level = 1; level <= up.max(); level++) {
+                    int at = level;
+                    all.add(up.values(t -> at));
+                }
+                groups.put(group, all);
+                upgrades.put(group, up);
             }
-            groups.put(g.getKey(), levels);
-            upgrades.put(g.getKey(), Upgrades.whole(g.getValue().getConfigurationSection("levels"), levels.size(), groupBase));
+            return;
         }
-        if (!groups.containsKey(ResolvedStats.DEFAULT_GROUP)) {
-            ConfigProblems.error(problems, ConfigProblems.format(file, "groups.default", null,
-                    "is missing; add groups.default.levels.1 (or a plain levels.1), or groups.default.upgrades. This file is skipped"));
-            return null;
+        List<StatValues> levels = StatLayers.levels(section.getConfigurationSection("levels"), groupBase, problems, where);
+        if (levels.isEmpty()) {
+            ConfigProblems.error(problems, ConfigProblems.format(file, plain ? "levels.1" : "groups." + group + ".levels.1",
+                    null, "is missing; every group needs at least level 1. This group is skipped"));
+            return;
         }
-        return new UnitTypeDef(UnitKind.DRONE, id, file, weapon, groups, UnitTypes.merged(weapon, y), upgrades);
+        groups.put(group, levels);
+        upgrades.put(group, Upgrades.whole(section.getConfigurationSection("levels"), levels.size(), groupBase));
     }
 }

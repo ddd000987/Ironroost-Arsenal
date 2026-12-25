@@ -103,52 +103,15 @@ public final class TypeLoader {
         if (d == null) {
             d = y.createSection("defaults");
         }
-        Map<TargetCategory, Boolean> targets = new EnumMap<>(TargetCategory.class);
-        ConfigurationSection dt = d.getConfigurationSection("targets");
-        for (TargetCategory c : TargetCategory.values()) {
-            targets.put(c, dt != null ? dt.getBoolean(c.key(), c == TargetCategory.MONSTERS) : c == TargetCategory.MONSTERS);
-        }
-
-        List<Priority> allowed = new ArrayList<>();
-        for (String p : y.getStringList("allowed-priorities")) {
-            Priority parsed = Priority.parse(p, null);
-            if (parsed == null) {
-                problems.add(where + ".allowed-priorities: '" + p + "' is not CLOSEST/FARTHEST/LOWEST_HEALTH/HIGHEST_HEALTH");
-            } else if (!allowed.contains(parsed)) {
-                allowed.add(parsed);
-            }
-        }
-        if (allowed.isEmpty()) {
-            allowed.addAll(List.of(Priority.values()));
-        }
+        List<Priority> allowed = allowedPriorities(y, problems, where);
         Priority defaultPriority = Priority.parse(d.getString("priority"), allowed.getFirst());
         if (!allowed.contains(defaultPriority)) {
             problems.add(where + ".defaults.priority: " + defaultPriority + " is not in allowed-priorities, using " + allowed.getFirst());
             defaultPriority = allowed.getFirst();
         }
-        TargetSettings defaults = new TargetSettings(d.getBoolean("enabled", true), targets, defaultPriority);
+        TargetSettings defaults = new TargetSettings(d.getBoolean("enabled", true), defaultTargets(d), defaultPriority);
 
-        Set<String> canChange = new LinkedHashSet<>();
-        ConfigurationSection pc = y.getConfigurationSection("player-can-change");
-        for (String key : TurretType.OPTION_KEYS) {
-            if (pc == null || pc.getBoolean(key, true)) {
-                canChange.add(key);
-            }
-        }
-
-        // the weapon's own numbers were checked when weapons/ was read; only the turret's are reported here
-        StatValues base = StatLayers.base(List.of(
-                new StatLayers.Layer(globals, "config.yml unit-defaults"),
-                new StatLayers.Layer(weapon.section(), weapon.file())), new ArrayList<>());
-        base = StatLayers.apply(file, base, false, problems, where);
-        List<LevelStats> levels = new ArrayList<>();
-        for (StatValues v : StatLayers.levels(file.getConfigurationSection("levels"), base, problems, where)) {
-            levels.add(LevelStats.of(v));
-        }
-        if (levels.isEmpty()) {
-            problems.add(where + ": no levels.1, using the weapon's numbers for level 1");
-            levels.add(LevelStats.of(base));
-        }
+        List<LevelStats> levels = levels(file, weapon, problems, where);
 
         ConfigurationSection ef = y.getConfigurationSection("effects");
         if (ef == null) {
@@ -177,7 +140,7 @@ public final class TypeLoader {
                 weapon,
                 permission.trim(),
                 defaults,
-                Set.copyOf(canChange),
+                Set.copyOf(playerCanChange(y)),
                 List.copyOf(allowed),
                 muzzle,
                 tw.sunlittown.turrets.config.Merge.clamp(y, "aim-up-degrees", 90, 0, 90, problems, where),
@@ -187,6 +150,63 @@ public final class TypeLoader {
                 effects,
                 y.getString("damage-type", "minecraft:arrow"),
                 y);
+    }
+
+    /** {@code defaults.targets}: what a newly placed turret shoots at. Only monsters unless the file says otherwise. */
+    private static Map<TargetCategory, Boolean> defaultTargets(ConfigurationSection d) {
+        Map<TargetCategory, Boolean> targets = new EnumMap<>(TargetCategory.class);
+        ConfigurationSection dt = d.getConfigurationSection("targets");
+        for (TargetCategory c : TargetCategory.values()) {
+            targets.put(c, dt != null ? dt.getBoolean(c.key(), c == TargetCategory.MONSTERS) : c == TargetCategory.MONSTERS);
+        }
+        return targets;
+    }
+
+    /** {@code allowed-priorities}; all of them when none is written. */
+    private static List<Priority> allowedPriorities(ConfigurationSection y, List<String> problems, String where) {
+        List<Priority> allowed = new ArrayList<>();
+        for (String p : y.getStringList("allowed-priorities")) {
+            Priority parsed = Priority.parse(p, null);
+            if (parsed == null) {
+                problems.add(where + ".allowed-priorities: '" + p + "' is not CLOSEST/FARTHEST/LOWEST_HEALTH/HIGHEST_HEALTH");
+            } else if (!allowed.contains(parsed)) {
+                allowed.add(parsed);
+            }
+        }
+        if (allowed.isEmpty()) {
+            allowed.addAll(List.of(Priority.values()));
+        }
+        return allowed;
+    }
+
+    /** The options {@code player-can-change} doesn't switch off. */
+    private static Set<String> playerCanChange(ConfigurationSection y) {
+        Set<String> canChange = new LinkedHashSet<>();
+        ConfigurationSection pc = y.getConfigurationSection("player-can-change");
+        for (String key : TurretType.OPTION_KEYS) {
+            if (pc == null || pc.getBoolean(key, true)) {
+                canChange.add(key);
+            }
+        }
+        return canChange;
+    }
+
+    /** The numbers of every level: the defaults, the weapon, the turret's own file, then its levels. */
+    private List<LevelStats> levels(YamlConfiguration file, WeaponDef weapon, List<String> problems, String where) {
+        // the weapon's own numbers were checked when weapons/ was read; only the turret's are reported here
+        StatValues base = StatLayers.base(List.of(
+                new StatLayers.Layer(globals, "config.yml unit-defaults"),
+                new StatLayers.Layer(weapon.section(), weapon.file())), new ArrayList<>());
+        base = StatLayers.apply(file, base, false, problems, where);
+        List<LevelStats> levels = new ArrayList<>();
+        for (StatValues v : StatLayers.levels(file.getConfigurationSection("levels"), base, problems, where)) {
+            levels.add(LevelStats.of(v));
+        }
+        if (levels.isEmpty()) {
+            problems.add(where + ": no levels.1, using the weapon's numbers for level 1");
+            levels.add(LevelStats.of(base));
+        }
+        return levels;
     }
 
     /** The name from the file, or "" (then the language files name it) when it is missing or blank. */

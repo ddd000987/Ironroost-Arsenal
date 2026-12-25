@@ -28,6 +28,7 @@ import tw.sunlittown.turrets.platform.ProjectileLook;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiPredicate;
@@ -329,73 +330,24 @@ public final class GunFiring {
             return false; // no gun, or its action is being worked after the last shot
         }
         boolean infinite = p.hasPermission(GunsCore.PERM_INFINITE);
-        tw.sunlittown.ironroost.gun.explode.ThrowSpec thrown = GunExplosions.flight(type);
-        tw.sunlittown.ironroost.gun.explode.ExplosionSpec blast = GunExplosions.explosion(type);
-        FireSpec fireSpec = type.shoot().fire();
-        boolean explosive = blast.enabled() && !fireSpec.projectile().hitscan();
-        if (explosive && core.explosions().flyingCount() + flights.flying() >= settings.maxProjectiles()) {
-            return false; // the server's projectile limit: nothing is fired or used up
-        }
-        boolean wears = core.maxDurability(type) > 0 && !thrown.consumeItem();
-        if (wears && stack.durability() <= 0) {
-            broken(p, h, type, now); // worn out: it can't fire until it is repaired
-            return false;
-        }
-        MeleeSpec melee = MeleeSpec.of(type);
-        InjectionSpec injection = InjectionSpec.of(type);
-        boolean usesRounds = !thrown.consumeItem() && !melee.enabled(); // a knife needs no rounds
-        if (usesRounds && stack.magazine() <= 0 && !infinite) {
-            empty(p, h, type, now);
-            return false;
-        }
-        if (injection.enabled() && injection.onlyWhenHurt() && core.port().fullHealth(p)) {
-            return false; // nothing to heal: nothing is used up
-        }
-        if (!explosive && !melee.enabled() && !injection.enabled() && !fireSpec.projectile().hitscan()
-                && !flights.hasRoom()) {
-            // the flying bullets are at the server's limit and as many wait; the shot would send nothing,
-            // so nothing is fired, used up or worn. This covers a thrown item that doesn't explode: it
-            // flies as a bullet too, and would otherwise be used up for nothing
+        ShotKind kind = shotKind(type);
+        if (!canFire(p, h, type, stack, kind, infinite, now)) {
             return false;
         }
         if (core.platform().callEvent(new tw.sunlittown.ironroost.api.event.GunShootEvent(p,
                 core.view(type, stack, h.reloading()))).isCancelled()) {
             return false; // another plugin said no: nothing is fired, used up or worn
         }
-        double healBy = injection.enabled() ? injection.heal() : 0;
-        if (healBy > 0) {
-            // asked before the item is used up, so a plugin that blocks healing (in combat) can say no and the
-            // player keeps it; the amount it sets is the amount healed
-            org.bukkit.event.entity.EntityRegainHealthEvent regain = core.platform().callEvent(
-                    new org.bukkit.event.entity.EntityRegainHealthEvent(p, healBy,
-                            org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.CUSTOM));
-            if (regain.isCancelled()) {
-                p.sendActionBar(core.lang().get("gun.heal-blocked", "gun", core.name(type)));
-                return false; // nothing is used up, no effect is given
-            }
-            double left = regain.getAmount();
-            healBy = left > 0 && !Double.isNaN(left) ? left : 0; // a NaN from another plugin heals nothing
+        OptionalDouble heal = healing(p, type, kind.injection());
+        if (heal.isEmpty()) {
+            return false; // nothing is used up, no effect is given
         }
-        if (thrown.consumeItem()) {
-            // a grenade: the item itself is used up, first; the magazine isn't used
-            if (!infinite && !core.port().takeOne(p, h.slot(), stack.gunId())) {
-                return false;
-            }
-        } else {
-            GunStack after = infinite || !usesRounds ? stack : stack.withMagazine(stack.magazine() - 1);
-            if (wears) {
-                // every shot wears the gun by one point, with infinite ammo too, as drones wear by the rounds they
-                // would have used
-                after = after.withDurability(stack.durability() - 1);
-            }
-            if (after != stack) {
-                h.remember(after, true); // memory only; written back later
-            }
-            if (wears && after.durability() <= 0) {
-                p.sendActionBar(core.lang().get("gun.broke", "gun", core.name(type)));
-            }
+        double healBy = heal.getAsDouble();
+        if (!useUp(p, h, type, stack, kind, infinite)) {
+            return false;
         }
-        h.shot(now, delay(fireSpec, stack.mode()));
+        FireSpec fire = type.shoot().fire();
+        h.shot(now, delay(fire, stack.mode()));
         core.reloading().afterShot(p, h, type, now); // a pump or bolt is worked, a slide locks open on the last round
         tw.sunlittown.ironroost.gun.shoot.RecoilSpec kick = type.part(tw.sunlittown.ironroost.gun.shoot.RecoilSpec.class);
         if (kick != null) {
@@ -403,46 +355,147 @@ public final class GunFiring {
         }
         Location eye = core.port().eye(p);
         if (eye == null || eye.getWorld() == null) {
-            if (injection.enabled()) {
-                inject(p, injection, healBy); // the item is already used up: it still heals, only without sound
+            if (kind.injection().enabled()) {
+                inject(p, kind.injection(), healBy); // the item is already used up: it still heals, only without sound
             }
             return true;
         }
+        List<Muzzle.View> views = show(p, h, type, stack, kind, eye);
+        if (kind.injection().enabled()) {
+            inject(p, kind.injection(), healBy); // the item was used up above; nothing is fired
+            return true;
+        }
+        Shot shot = new Shot(p.getUniqueId(), type.id(), damage(type), eye.getWorld(), eye.toVector());
+        if (kind.melee().enabled()) {
+            stab(p, shot, eye, kind.melee());
+        } else {
+            sendBullets(p, h, type, kind, shot, eye, views, now);
+        }
+        core.scoping().afterShot(p, h, type); // scope.unscope-after-shot, after the scoped spread was used
+        return true;
+    }
+
+    /** What one shot of a gun is: bullets, an explosive, a thrown item, a stab or an injection. */
+    private record ShotKind(boolean thrown, MeleeSpec melee, InjectionSpec injection,
+                            tw.sunlittown.ironroost.gun.explode.ExplosionSpec blast, boolean explosive, boolean wears) {
+
+        /** A knife and an item that is used up itself need no rounds. */
+        boolean usesRounds() {
+            return !thrown && !melee.enabled();
+        }
+
+        /** True for a real gun, with a muzzle. */
+        boolean gun() {
+            return usesRounds() && !injection.enabled();
+        }
+    }
+
+    private ShotKind shotKind(GunType type) {
+        boolean thrown = GunExplosions.flight(type).consumeItem();
+        tw.sunlittown.ironroost.gun.explode.ExplosionSpec blast = GunExplosions.explosion(type);
+        boolean explosive = blast.enabled() && !type.shoot().fire().projectile().hitscan();
+        return new ShotKind(thrown, MeleeSpec.of(type), InjectionSpec.of(type), blast, explosive,
+                core.maxDurability(type) > 0 && !thrown);
+    }
+
+    /** False if nothing can be fired now: a server limit, a worn-out gun, an empty magazine or nothing to heal. */
+    private boolean canFire(Player p, GunHolder h, GunType type, GunStack stack, ShotKind kind, boolean infinite, long now) {
+        if (kind.explosive() && core.explosions().flyingCount() + flights.flying() >= settings.maxProjectiles()) {
+            return false; // the server's projectile limit: nothing is fired or used up
+        }
+        if (kind.wears() && stack.durability() <= 0) {
+            broken(p, h, type, now); // worn out: it can't fire until it is repaired
+            return false;
+        }
+        if (kind.usesRounds() && stack.magazine() <= 0 && !infinite) {
+            empty(p, h, type, now);
+            return false;
+        }
+        InjectionSpec injection = kind.injection();
+        if (injection.enabled() && injection.onlyWhenHurt() && core.port().fullHealth(p)) {
+            return false; // nothing to heal: nothing is used up
+        }
+        // the flying bullets may be at the server's limit with as many waiting; the shot would send nothing,
+        // so nothing is fired, used up or worn. This covers a thrown item that doesn't explode: it
+        // flies as a bullet too, and would otherwise be used up for nothing
+        return kind.explosive() || kind.melee().enabled() || injection.enabled()
+                || type.shoot().fire().projectile().hitscan() || flights.hasRoom();
+    }
+
+    /**
+     * How much an injection heals, 0 for anything else; empty if another plugin blocks the healing. Asked before the
+     * item is used up, so a plugin that blocks healing (in combat) can say no and the player keeps it; the amount it
+     * sets is the amount healed.
+     */
+    private OptionalDouble healing(Player p, GunType type, InjectionSpec injection) {
+        double healBy = injection.enabled() ? injection.heal() : 0;
+        if (!(healBy > 0)) {
+            return OptionalDouble.of(healBy);
+        }
+        org.bukkit.event.entity.EntityRegainHealthEvent regain = core.platform().callEvent(
+                new org.bukkit.event.entity.EntityRegainHealthEvent(p, healBy,
+                        org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.CUSTOM));
+        if (regain.isCancelled()) {
+            p.sendActionBar(core.lang().get("gun.heal-blocked", "gun", core.name(type)));
+            return OptionalDouble.empty();
+        }
+        double left = regain.getAmount();
+        return OptionalDouble.of(left > 0 && !Double.isNaN(left) ? left : 0); // a NaN from another plugin heals nothing
+    }
+
+    /** Takes the round and the wear of one shot, or the thrown item itself. False if that item wasn't there to take. */
+    private boolean useUp(Player p, GunHolder h, GunType type, GunStack stack, ShotKind kind, boolean infinite) {
+        if (kind.thrown()) {
+            // a grenade: the item itself is used up, first; the magazine isn't used
+            return infinite || core.port().takeOne(p, h.slot(), stack.gunId());
+        }
+        GunStack after = infinite || !kind.usesRounds() ? stack : stack.withMagazine(stack.magazine() - 1);
+        if (kind.wears()) {
+            // every shot wears the gun by one point, with infinite ammo too, as drones wear by the rounds they
+            // would have used
+            after = after.withDurability(stack.durability() - 1);
+        }
+        if (after != stack) {
+            h.remember(after, true); // memory only; written back later
+        }
+        if (kind.wears() && after.durability() <= 0) {
+            p.sendActionBar(core.lang().get("gun.broke", "gun", core.name(type)));
+        }
+        return true;
+    }
+
+    /** The sound, muzzle flash, casing and light of one shot. Returns where each group of viewers sees the muzzle. */
+    private List<Muzzle.View> show(Player p, GunHolder h, GunType type, GunStack stack, ShotKind kind, Location eye) {
+        FireSpec fire = type.shoot().fire();
         ShotEffects fx = effects(type);
         core.sounds().sound(type, "shoot", eye, fx.shoot());
-        boolean gun = !melee.enabled() && !injection.enabled() && !thrown.consumeItem();
-        List<Muzzle.View> views = gun ? views(p, h, type, eye, fx, fireSpec.projectile()) : List.of();
-        for (Muzzle.View v : views) {
-            GunVisualEffects.muzzleAndEjection(GunVisualEffects.emitter(core.platform().visuals(), v.viewers()),
-                    eye.getWorld(), v, type, fx, explosive);
-        }
-        if (gun && fx.light() > 0) {
-            core.platform().visuals().light(p.getUniqueId(), views.isEmpty()
-                    ? eye.clone().add(eye.getDirection().multiply(0.6)) : views.getFirst().start().toLocation(eye.getWorld()),
-                    fx.light(), pause(fireSpec, stack.mode()));
-        }
-        if (!gun) {
+        if (!kind.gun()) {
             for (ShotEffects.Particle s : fx.shootParticles()) {
                 core.platform().visuals().particle(eye.clone().add(eye.getDirection().multiply(0.6)), s.name(), s.count(),
                         s.spread());
             }
+            return List.of();
         }
-        if (injection.enabled()) {
-            inject(p, injection, healBy); // the item was used up above; nothing is fired
-            return true;
+        List<Muzzle.View> views = views(p, h, type, eye, fx, fire.projectile());
+        for (Muzzle.View v : views) {
+            GunVisualEffects.muzzleAndEjection(GunVisualEffects.emitter(core.platform().visuals(), v.viewers()),
+                    eye.getWorld(), v, type, fx, kind.explosive());
         }
+        if (fx.light() > 0) {
+            core.platform().visuals().light(p.getUniqueId(), views.isEmpty()
+                    ? eye.clone().add(eye.getDirection().multiply(0.6)) : views.getFirst().start().toLocation(eye.getWorld()),
+                    fx.light(), pause(fire, stack.mode()));
+        }
+        return views;
+    }
+
+    /** Sends every pellet of one shot: as an explosive, a bullet that hits at once, or one that flies. */
+    private void sendBullets(Player p, GunHolder h, GunType type, ShotKind kind, Shot shot, Location eye,
+                             List<Muzzle.View> views, long now) {
         FireSpec fire = type.shoot().fire();
-        Set<GunSituation> now2 = h.situations(p, h.current());
-        double spread = fire.spread().spreadFor(now2);
-        DamageSpec damage = damage(type);
-        Vector origin = eye.toVector();
-        Shot shot = new Shot(p.getUniqueId(), type.id(), damage, eye.getWorld(), origin);
         ProjectileSpec spec = fire.projectile();
-        if (melee.enabled()) {
-            stab(p, shot, eye, melee);
-            core.scoping().afterShot(p, h, type);
-            return true;
-        }
+        double spread = fire.spread().spreadFor(h.situations(p, h.current()));
+        Vector origin = eye.toVector();
         int pellets = fire.projectilesPerShot();
         activeShotImpactCount = pellets > 1 ? GunVisualEffects.PELLET_BLOCK_IMPACT_COUNT
                 : GunVisualEffects.SINGLE_BLOCK_IMPACT_COUNT;
@@ -451,11 +504,11 @@ public final class GunFiring {
         try {
             for (int i = 0; i < pellets; i++) {
                 Vector dir = Spread.direction(eye.getYaw(), eye.getPitch(), spread, random);
-                if (explosive) {
-                    core.explosions().launch(p, type, blast, shot, eye, dir, offset(besides(views, origin)),
+                if (kind.explosive()) {
+                    core.explosions().launch(p, type, kind.blast(), shot, eye, dir, offset(besides(views, origin)),
                             settings.maxProjectiles(), flights.flying());
                 } else if (spec.hitscan()) {
-                    hitscan(shot, eye.getWorld(), origin, dir, spec, blast, views, now);
+                    hitscan(shot, eye.getWorld(), origin, dir, spec, kind.blast(), views, now);
                 } else {
                     Bullet<Shot> bullet = new Bullet<>(flights.nextId(), eye.getWorld(), p.getUniqueId(), origin, dir, spec, shot);
                     bulletViews.put(bullet.id(), besides(views, origin));
@@ -468,8 +521,6 @@ public final class GunFiring {
             activeShotImpactCount = 0;
             activeShotImpactRemaining = 0;
         }
-        core.scoping().afterShot(p, h, type); // scope.unscope-after-shot, after the scoped spread was used
-        return true;
     }
 
     /**

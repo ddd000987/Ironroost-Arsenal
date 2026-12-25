@@ -97,6 +97,35 @@ public final class StatLayers {
             range = MAX_RANGE;
         }
 
+        Damage damage = damage(s, base, problems, where);
+        int cooldown = ticks(s, "cooldown-ticks", base.cooldownTicks(), problems, where);
+        int maxTargets = maxTargets(s, base, problems, where);
+        double accuracy = number(s, "accuracy", base.accuracy(), problems, where);
+        if (accuracy < 0 || accuracy > 1) {
+            problems.add(where + ".accuracy: " + accuracy + " must be between 0 and 1 (1 = always hits)");
+            accuracy = Math.max(0, Math.min(1, accuracy));
+        }
+
+        Map<String, Double> extra = new HashMap<>(base.extra());
+        if (damage.max() > damage.min()) {
+            extra.put("damage-max", damage.max());
+        } else {
+            extra.remove("damage-max");
+        }
+        if (damage.bonusRollChance() > 0) {
+            extra.put("bonus-roll-chance", damage.bonusRollChance());
+        } else {
+            extra.remove("bonus-roll-chance");
+        }
+        readExtras(s, extra, levelLayer, problems, where);
+        return new StatValues(range, damage.min(), damage.max(), damage.bonusRollChance(), cooldown, maxTargets, accuracy, extra);
+    }
+
+    private record Damage(double min, double max, double bonusRollChance) {
+    }
+
+    /** {@code damage}: a plain number, or min, max and bonus-roll-chance under it. */
+    private static Damage damage(ConfigurationSection s, StatValues base, List<String> problems, String where) {
         double damage = base.damage(), damageMax = base.damageMax(), chance = base.bonusRollChance();
         if (s.isConfigurationSection("damage")) {
             // each of min, max and bonus-roll-chance this section leaves out comes from the layer below, like any value
@@ -131,8 +160,11 @@ public final class StatLayers {
                 chance = 0;
             }
         }
+        return new Damage(damage, damageMax, chance);
+    }
 
-        int cooldown = ticks(s, "cooldown-ticks", base.cooldownTicks(), problems, where);
+    /** {@code max-targets}, or {@code targeting.max-targets} when only that is written. */
+    private static int maxTargets(ConfigurationSection s, StatValues base, List<String> problems, String where) {
         int maxTargets = whole(s, "max-targets", base.maxTargets(), problems, where);
         if (!s.contains("max-targets", true) && s.isConfigurationSection("targeting")
                 && s.getConfigurationSection("targeting").contains("max-targets", true)) {
@@ -147,23 +179,12 @@ public final class StatLayers {
             problems.add(where + ".max-targets: " + maxTargets + " must be above 0, using " + base.maxTargets());
             maxTargets = base.maxTargets();
         }
-        double accuracy = number(s, "accuracy", base.accuracy(), problems, where);
-        if (accuracy < 0 || accuracy > 1) {
-            problems.add(where + ".accuracy: " + accuracy + " must be between 0 and 1 (1 = always hits)");
-            accuracy = Math.max(0, Math.min(1, accuracy));
-        }
+        return maxTargets;
+    }
 
-        Map<String, Double> extra = new HashMap<>(base.extra());
-        if (damageMax > damage) {
-            extra.put("damage-max", damageMax);
-        } else {
-            extra.remove("damage-max");
-        }
-        if (chance > 0) {
-            extra.put("bonus-roll-chance", chance);
-        } else {
-            extra.remove("bonus-roll-chance");
-        }
+    /** The numbers of {@code s} beyond the core ones, put over those already in {@code extra}. */
+    private static void readExtras(ConfigurationSection s, Map<String, Double> extra, boolean levelLayer,
+                                   List<String> problems, String where) {
         for (String key : s.getKeys(false)) {
             boolean wanted = levelLayer ? !CORE.contains(key) : EXTRA_STAT_KEYS.contains(key);
             // a section is a feature's own settings (a type's health: rules, for example), never a number
@@ -192,7 +213,6 @@ public final class StatLayers {
                         + example(key));
             }
         }
-        return new StatValues(range, damage, damageMax, chance, cooldown, maxTargets, accuracy, extra);
     }
 
     /** A count (max-targets): a whole number, or rounded with a warning. Not a number: {@code fallback}. */

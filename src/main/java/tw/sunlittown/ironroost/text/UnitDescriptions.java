@@ -90,50 +90,11 @@ public final class UnitDescriptions {
                 out.add(lang.item("unit-stats.heal", "amount", fmt(inj.heal())));
             }
         } else if (melee.enabled()) {
-            addGunDamage(out, dmg.base(), 1, rules.zone(dmg, HitZone.HEAD), true, lang);
-            if (melee.range() > 0) {
-                out.add(lang.item("unit-stats.range", "range", fmt(melee.range())));
-            }
-            int delay = type.shoot().fire().delayTicks();
-            if (delay > 0) {
-                out.add(lang.item("unit-stats.fire-rate", "rate", fmtRate(20.0 / delay)));
-            }
+            addMeleeStats(out, type, melee, dmg, rules, lang);
         } else if (consumed) {
-            double base = exp.enabled() && exp.damage() > 0 ? exp.damage() : dmg.base();
-            if (base > 0) {
-                out.add(lang.item("unit-stats.damage", "damage", fmt(base)));
-            }
-            if (exp.enabled() && exp.shape().maxDistance() > 0) {
-                out.add(lang.item("unit-stats.radius", "radius", fmt(exp.shape().maxDistance())));
-            }
-            if (exp.enabled()
-                    && exp.detonation().triggers().contains(ExplosionSpec.Trigger.SPAWN)
-                    && exp.detonation().delayTicks() > 0) {
-                out.add(lang.item("unit-stats.fuse", "seconds", fmt(exp.detonation().delayTicks() / 20.0)));
-            }
+            addThrownStats(out, dmg, exp, lang);
         } else {
-            double base = dmg.base() > 0 ? dmg.base() : (exp.enabled() ? exp.damage() : 0);
-            addGunDamage(out, base, type.shoot().fire().projectilesPerShot(),
-                    rules.zone(dmg, HitZone.HEAD), !exp.enabled(), lang);
-            if (exp.enabled() && exp.shape().maxDistance() > 0) {
-                out.add(lang.item("unit-stats.radius", "radius", fmt(exp.shape().maxDistance())));
-            }
-            double sps = gunShotsPerSecond(type.shoot());
-            if (sps > 0) {
-                out.add(lang.item("unit-stats.fire-rate", "rate", fmtRate(sps)));
-            }
-            if (type.reload().magazine() > 0) {
-                out.add(lang.item("unit-stats.magazine", "size", type.reload().magazine()));
-            }
-            if (type.reload().needsAmmo()) {
-                Component joined = joinAmmo(type.reload().ammo(), lang, ammoName);
-                int perShot = type.reload().ammoPerShot();
-                if (perShot > 1) {
-                    out.add(lang.item("unit-stats.ammo-per-shot", "ammo", joined, "count", perShot));
-                } else {
-                    out.add(lang.item("unit-stats.ammo", "ammo", joined));
-                }
-            }
+            addFirearmStats(out, type, dmg, exp, rules, lang, ammoName);
         }
 
         int max = maxDurability;
@@ -146,6 +107,59 @@ public final class UnitDescriptions {
             }
         }
         return out;
+    }
+
+    private static void addMeleeStats(List<Component> out, GunType type, MeleeSpec melee, DamageSpec dmg, DamageRules rules,
+                                      Lang lang) {
+        addGunDamage(out, dmg.base(), 1, rules.zone(dmg, HitZone.HEAD), true, lang);
+        if (melee.range() > 0) {
+            out.add(lang.item("unit-stats.range", "range", fmt(melee.range())));
+        }
+        int delay = type.shoot().fire().delayTicks();
+        if (delay > 0) {
+            out.add(lang.item("unit-stats.fire-rate", "rate", fmtRate(20.0 / delay)));
+        }
+    }
+
+    private static void addThrownStats(List<Component> out, DamageSpec dmg, ExplosionSpec exp, Lang lang) {
+        double base = exp.enabled() && exp.damage() > 0 ? exp.damage() : dmg.base();
+        if (base > 0) {
+            out.add(lang.item("unit-stats.damage", "damage", fmt(base)));
+        }
+        if (exp.enabled() && exp.shape().maxDistance() > 0) {
+            out.add(lang.item("unit-stats.radius", "radius", fmt(exp.shape().maxDistance())));
+        }
+        if (exp.enabled()
+                && exp.detonation().triggers().contains(ExplosionSpec.Trigger.SPAWN)
+                && exp.detonation().delayTicks() > 0) {
+            out.add(lang.item("unit-stats.fuse", "seconds", fmt(exp.detonation().delayTicks() / 20.0)));
+        }
+    }
+
+    private static void addFirearmStats(List<Component> out, GunType type, DamageSpec dmg, ExplosionSpec exp,
+                                        DamageRules rules, Lang lang, Function<String, Component> ammoName) {
+        double base = dmg.base() > 0 ? dmg.base() : (exp.enabled() ? exp.damage() : 0);
+        addGunDamage(out, base, type.shoot().fire().projectilesPerShot(),
+                rules.zone(dmg, HitZone.HEAD), !exp.enabled(), lang);
+        if (exp.enabled() && exp.shape().maxDistance() > 0) {
+            out.add(lang.item("unit-stats.radius", "radius", fmt(exp.shape().maxDistance())));
+        }
+        double sps = gunShotsPerSecond(type.shoot());
+        if (sps > 0) {
+            out.add(lang.item("unit-stats.fire-rate", "rate", fmtRate(sps)));
+        }
+        if (type.reload().magazine() > 0) {
+            out.add(lang.item("unit-stats.magazine", "size", type.reload().magazine()));
+        }
+        if (type.reload().needsAmmo()) {
+            Component joined = joinAmmo(type.reload().ammo(), lang, ammoName);
+            int perShot = type.reload().ammoPerShot();
+            if (perShot > 1) {
+                out.add(lang.item("unit-stats.ammo-per-shot", "ammo", joined, "count", perShot));
+            } else {
+                out.add(lang.item("unit-stats.ammo", "ammo", joined));
+            }
+        }
     }
 
     private static void addGunDamage(List<Component> out, double base, int pellets, double headMult,

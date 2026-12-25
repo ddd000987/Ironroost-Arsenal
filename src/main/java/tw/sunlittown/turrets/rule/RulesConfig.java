@@ -133,18 +133,27 @@ public record RulesConfig(
             window = 30;
         }
 
+        // read in the order of the file, so problems are listed in that order
+        Trusted trusted = readTrusted(c, problems);
+        OwnerOffline oo = OwnerOffline.read(c.getConfigurationSection("owner-offline"), new OwnerOffline(false, 0),
+                problems, "config.yml");
+        return new RulesConfig(pk, window, trusted, oo, readTowny(c, problems), readWorlds(c, problems),
+                readLimits(c, problems), readSpacing(c, problems), readNearTurret(c, problems), readNoPvp(c, problems),
+                readLands(c), readGriefPrevention(c));
+    }
+
+    private static Trusted readTrusted(YamlConfiguration c, List<String> problems) {
         ConfigurationSection t = sec(c, "trusted");
         int max = t.getInt("max-entries", 27);
         if (max < 0) {
             problems.add("config.yml trusted.max-entries: " + max + " can't be below 0, using 27");
             max = 27;
         }
-        Trusted trusted = new Trusted(t.getBoolean("enabled", true), max, t.getBoolean("can-open-menu", false),
+        return new Trusted(t.getBoolean("enabled", true), max, t.getBoolean("can-open-menu", false),
                 t.getBoolean("can-edit-list", false), t.getBoolean("spare-trusted-pets", true));
+    }
 
-        OwnerOffline oo = OwnerOffline.read(c.getConfigurationSection("owner-offline"), new OwnerOffline(false, 0),
-                problems, "config.yml");
-
+    private static Towny readTowny(YamlConfiguration c, List<String> problems) {
         ConfigurationSection tw = sec(c, "towny");
         TownPlacement placement;
         String mode = tw.getString("placement", "OWN_TOWN");
@@ -154,10 +163,12 @@ public record RulesConfig(
             problems.add("config.yml towny.placement: '" + mode + "' is not ANYWHERE/OWN_TOWN/OWN_TOWN_OR_WILDERNESS/ANY_TOWN, using OWN_TOWN");
             placement = TownPlacement.OWN_TOWN;
         }
-        Towny towny = new Towny(tw.getBoolean("enabled", true), placement, tw.getBoolean("require-own-plot", false),
+        return new Towny(tw.getBoolean("enabled", true), placement, tw.getBoolean("require-own-plot", false),
                 tw.getBoolean("protect-same-town", true), tw.getBoolean("protect-same-nation", true),
                 tw.getBoolean("protect-allies", true));
+    }
 
+    private static Worlds readWorlds(YamlConfiguration c, List<String> problems) {
         ConfigurationSection w = sec(c, "worlds");
         String wm = w.getString("mode", "BLACKLIST").trim().toUpperCase(Locale.ROOT);
         if (!wm.equals("BLACKLIST") && !wm.equals("WHITELIST")) {
@@ -168,8 +179,10 @@ public record RulesConfig(
         for (String s : w.getStringList("list")) {
             worldList.add(s.trim().toLowerCase(Locale.ROOT));
         }
-        Worlds worlds = new Worlds(wm.equals("WHITELIST"), Set.copyOf(worldList), w.getBoolean("stop-existing-turrets", true));
+        return new Worlds(wm.equals("WHITELIST"), Set.copyOf(worldList), w.getBoolean("stop-existing-turrets", true));
+    }
 
+    private static Limits readLimits(YamlConfiguration c, List<String> problems) {
         ConfigurationSection l = sec(c, "limits");
         Map<String, Integer> tiers = new LinkedHashMap<>();
         ConfigurationSection ts = l.getConfigurationSection("tiers");
@@ -182,25 +195,31 @@ public record RulesConfig(
                 tiers.put(k.toLowerCase(Locale.ROOT), ts.getInt(k, -1));
             }
         }
-        Limits limits = new Limits(l.getBoolean("enabled", true), l.getInt("default", 10), Map.copyOf(tiers),
+        return new Limits(l.getBoolean("enabled", true), l.getInt("default", 10), Map.copyOf(tiers),
                 l.getInt("max-per-chunk", -1));
+    }
 
+    private static Spacing readSpacing(YamlConfiguration c, List<String> problems) {
         ConfigurationSection sp = sec(c, "spacing");
         double minDist = sp.getDouble("min-distance", 3);
         if (minDist < 0 || minDist > 256) {
             problems.add("config.yml spacing.min-distance: " + minDist + " must be between 0 and 256, using 3");
             minDist = 3;
         }
-        Spacing spacing = new Spacing(minDist, sp.getBoolean("only-same-owner", false));
+        return new Spacing(minDist, sp.getBoolean("only-same-owner", false));
+    }
 
+    private static NearTurret readNearTurret(YamlConfiguration c, List<String> problems) {
         ConfigurationSection n = sec(c, "near-turret");
-        NearTurret near = new NearTurret(
+        return new NearTurret(
                 radius(n.getInt("no-place-radius", 1), "near-turret.no-place-radius", problems),
                 radius(n.getInt("protect-terrain-radius", 1), "near-turret.protect-terrain-radius", problems),
                 n.getBoolean("block-buckets", true), n.getBoolean("block-explosions", true),
                 n.getBoolean("block-pistons", true), n.getBoolean("block-fire", true), n.getBoolean("block-mobs", true),
                 n.getBoolean("owner-exempt", true), n.getBoolean("trusted-exempt", true));
+    }
 
+    private static NoPvp readNoPvp(YamlConfiguration c, List<String> problems) {
         ConfigurationSection np = sec(c, "no-pvp-areas");
         Set<String> required = new LinkedHashSet<>();
         for (String name : np.getStringList("required-plugins")) {
@@ -214,18 +233,21 @@ public record RulesConfig(
             }
             required.add(plugin);
         }
-        NoPvp noPvp = new NoPvp(np.getBoolean("enabled", true), np.getBoolean("world", true),
+        return new NoPvp(np.getBoolean("enabled", true), np.getBoolean("world", true),
                 np.getBoolean("towny", true), np.getBoolean("worldguard", true), np.getBoolean("lands", true),
                 np.getBoolean("griefprevention", true), Set.copyOf(required));
+    }
 
+    private static Lands readLands(YamlConfiguration c) {
         ConfigurationSection la = sec(c, "lands");
-        Lands lands = new Lands(la.getBoolean("enabled", true), la.getBoolean("protect-same-land", true),
+        return new Lands(la.getBoolean("enabled", true), la.getBoolean("protect-same-land", true),
                 la.getBoolean("protect-same-nation", true), la.getBoolean("protect-claimed-animals", true));
-        ConfigurationSection gp = sec(c, "griefprevention");
-        GriefPrevention griefPrevention = new GriefPrevention(gp.getBoolean("enabled", true),
-                gp.getBoolean("protect-claimed-animals", true));
+    }
 
-        return new RulesConfig(pk, window, trusted, oo, towny, worlds, limits, spacing, near, noPvp, lands, griefPrevention);
+    private static GriefPrevention readGriefPrevention(YamlConfiguration c) {
+        ConfigurationSection gp = sec(c, "griefprevention");
+        return new GriefPrevention(gp.getBoolean("enabled", true),
+                gp.getBoolean("protect-claimed-animals", true));
     }
 
     private static int radius(int v, String key, List<String> problems) {
