@@ -70,6 +70,7 @@ public final class RuleButtons {
                     return;
                 }
                 if (!service.isAdmin(c.player()) && !pk.playerCanToggle()) {
+                    menus.sounds().refused();
                     menus.lang().send(c.player(), "menu.locked");
                     return;
                 }
@@ -215,6 +216,7 @@ public final class RuleButtons {
         if (mayEditTrusted(service, rules, p, t)) {
             return true;
         }
+        menus.sounds().refused();
         menus.lang().send(p, "trusted.no-edit");
         return false;
     }
@@ -222,11 +224,13 @@ public final class RuleButtons {
     private boolean stillThere(MenuSession s, Player p) {
         if (service.turrets().byId(s.turret().id()) == null) {
             menus.platformClose(p);
+            menus.sounds().refused();
             menus.lang().send(p, "menu.turret-gone");
             return false;
         }
         if (!service.mayManage(p, s.turret())) {
             menus.platformClose(p);
+            menus.sounds().refused();
             menus.lang().send(p, "menu.not-yours", "owner", s.turret().ownerName());
             return false;
         }

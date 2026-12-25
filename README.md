@@ -673,6 +673,10 @@ right-click. You look out from the drone and steer it yourself; a figure with yo
 The settings are under `drones.pilot` in `config.yml`; `pilot:` in a file in `drones/` switches it off for one type, and sets
 the damage and spread of its shots by hand. The permission is `ironroost.arsenal.drone.pilot`.
 
+**Sounds.** A drone is heard within 16 blocks when it is brought out or put away. With the resource pack you
+hear the rotors hum while you fly a drone by hand, higher the faster it goes. The menus click, and buying in the shop rings a cash register. Everything is under `sounds`
+in `config.yml`.
+
 **What can hurt it.**
 - Other players can hit a drone where PvP is allowed (by hand, with arrows and other projectiles, and with guns), and so can
   mobs. A hit takes off its real damage, at most one every half second, plays a sound and floats the damage above the drone.

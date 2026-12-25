@@ -2336,5 +2336,230 @@
         "pitch": 1.011
       }
     ]
+  },
+  "menu.click": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:menu-click-1",
+        "volume": 0.3,
+        "pitch": 0.988
+      },
+      {
+        "type": "file",
+        "name": "ironroost:menu-click-2",
+        "volume": 0.3,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:menu-click-3",
+        "volume": 0.3,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:menu-click-4",
+        "volume": 0.3,
+        "pitch": 0.994
+      }
+    ]
+  },
+  "menu.back": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:menu-back-1",
+        "volume": 0.28,
+        "pitch": 0.992
+      },
+      {
+        "type": "file",
+        "name": "ironroost:menu-back-2",
+        "volume": 0.28,
+        "pitch": 1.008
+      }
+    ]
+  },
+  "menu.on": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:menu-on-1",
+        "volume": 0.24,
+        "pitch": 0.992
+      },
+      {
+        "type": "file",
+        "name": "ironroost:menu-on-2",
+        "volume": 0.24,
+        "pitch": 1.008
+      }
+    ]
+  },
+  "menu.off": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:menu-off-1",
+        "volume": 0.24,
+        "pitch": 0.992
+      },
+      {
+        "type": "file",
+        "name": "ironroost:menu-off-2",
+        "volume": 0.24,
+        "pitch": 1.008
+      }
+    ]
+  },
+  "menu.refused": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:menu-refused-1",
+        "volume": 0.26,
+        "pitch": 0.992
+      },
+      {
+        "type": "file",
+        "name": "ironroost:menu-refused-2",
+        "volume": 0.26,
+        "pitch": 1.008
+      }
+    ]
+  },
+  "menu.purchase": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:menu-purchase-1",
+        "volume": 0.62,
+        "pitch": 0.989
+      },
+      {
+        "type": "file",
+        "name": "ironroost:menu-purchase-2",
+        "volume": 0.62,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:menu-purchase-3",
+        "volume": 0.62,
+        "pitch": 1.011
+      }
+    ]
+  },
+  "drone.out": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:drone-out-1",
+        "volume": 0.56,
+        "pitch": 0.994
+      },
+      {
+        "type": "file",
+        "name": "ironroost:drone-out-2",
+        "volume": 0.56,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:drone-out-3",
+        "volume": 0.56,
+        "pitch": 1.006
+      }
+    ]
+  },
+  "drone.away": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:drone-away-1",
+        "volume": 0.54,
+        "pitch": 0.994
+      },
+      {
+        "type": "file",
+        "name": "ironroost:drone-away-2",
+        "volume": 0.54,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:drone-away-3",
+        "volume": 0.54,
+        "pitch": 1.006
+      }
+    ]
+  },
+  "rotor.pilot": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:rotor-pilot-1",
+        "volume": 0.17,
+        "pitch": 1.0,
+        "attenuation_distance": 10
+      },
+      {
+        "type": "file",
+        "name": "ironroost:rotor-pilot-2",
+        "volume": 0.17,
+        "pitch": 1.0,
+        "attenuation_distance": 10
+      },
+      {
+        "type": "file",
+        "name": "ironroost:rotor-pilot-3",
+        "volume": 0.17,
+        "pitch": 1.0,
+        "attenuation_distance": 10
+      },
+      {
+        "type": "file",
+        "name": "ironroost:rotor-pilot-4",
+        "volume": 0.17,
+        "pitch": 1.0,
+        "attenuation_distance": 10
+      },
+      {
+        "type": "file",
+        "name": "ironroost:rotor-pilot-5",
+        "volume": 0.17,
+        "pitch": 1.0,
+        "attenuation_distance": 10
+      },
+      {
+        "type": "file",
+        "name": "ironroost:rotor-pilot-6",
+        "volume": 0.17,
+        "pitch": 1.0,
+        "attenuation_distance": 10
+      },
+      {
+        "type": "file",
+        "name": "ironroost:rotor-pilot-7",
+        "volume": 0.17,
+        "pitch": 1.0,
+        "attenuation_distance": 10
+      },
+      {
+        "type": "file",
+        "name": "ironroost:rotor-pilot-8",
+        "volume": 0.17,
+        "pitch": 1.0,
+        "attenuation_distance": 10
+      },
+      {
+        "type": "file",
+        "name": "ironroost:rotor-pilot-9",
+        "volume": 0.17,
+        "pitch": 1.0,
+        "attenuation_distance": 10
+      }
+    ]
   }
 }

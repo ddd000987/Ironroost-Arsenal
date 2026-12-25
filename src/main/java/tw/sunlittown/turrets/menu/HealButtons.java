@@ -57,6 +57,7 @@ public final class HealButtons {
         ItemStack icon = s.icon(spec, on ? "on" : "off", null, extra);
         return Button.of(icon, c -> {
             if (!u.rules().mayChange(o)) {
+                s.menus().sounds().refused();
                 s.lang().send(c.player(), "menu.locked");
             } else if (u.flip().apply(o)) {
                 s.redraw();

@@ -29,16 +29,16 @@ public final class Nav {
         if (parent == null && !s.cameFromAPage()) {
             return null;
         }
-        return Button.of(s.icon(spec, null), c -> s.back(parent));
+        return Button.back(s.icon(spec, null), c -> s.back(parent));
     }
 
     /** The first page; the way back starts over there. */
     public static Button home(MenuSession s, ButtonSpec spec) {
-        return Button.of(s.icon(spec, null), c -> s.menus().open(c.player(), null, Menus.HOME, 0, null));
+        return Button.back(s.icon(spec, null), c -> s.menus().open(c.player(), null, Menus.HOME, 0, null));
     }
 
     public static Button close(MenuSession s, ButtonSpec spec) {
-        return Button.of(s.icon(spec, null), c -> s.menus().platformClose(c.player()));
+        return Button.back(s.icon(spec, null), c -> s.menus().platformClose(c.player()));
     }
 
     /** The previous ({@code -1}) or next page of this page's list; null (hidden) when there is none. */

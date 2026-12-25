@@ -111,7 +111,7 @@ public final class AmmoButtons {
             public ItemStack icon() { return icon; }
             public void click(MenuClick c) {
                 if (stillThere(s, c.player())) {
-                    ammo.depositAll(c.player(), t);
+                    menus.sounds().answered(ammo.depositAll(c.player(), t) > 0);
                     s.open(AMMO);
                 }
             }
@@ -129,7 +129,7 @@ public final class AmmoButtons {
             public ItemStack icon() { return icon; }
             public void click(MenuClick c) {
                 if (stillThere(s, c.player())) {
-                    ammo.withdrawAll(c.player(), t);
+                    menus.sounds().answered(ammo.withdrawAll(c.player(), t) > 0);
                     s.open(AMMO);
                 }
             }
@@ -166,10 +166,12 @@ public final class AmmoButtons {
         TurretType type = type(t);
         AmmoItem a = ammo.needsAmmo(type) ? ammo.kindIn(p, source, type) : null;
         if (a == null) {
+            menus.sounds().refused();
             menus.lang().send(p, "ammo.not-accepted");
             return;
         }
         int in = ammo.deposit(p, t, a, max, source);
+        menus.sounds().answered(in > 0);
         if (in > 0 && in < max && !tw.sunlittown.ironroost.ammo.AmmoCatalog.BOX_ID.equals(a.id())
                 && ammo.room(t, type, a) == 0) {
             menus.lang().send(p, "ammo.full", "max", ammo.capacity(t, type)); // only part of it fitted
@@ -184,11 +186,13 @@ public final class AmmoButtons {
     private boolean stillThere(Turret t, Player p) {
         if (service.turrets().byId(t.id()) == null) {
             menus.platformClose(p);
+            menus.sounds().refused();
             menus.lang().send(p, "menu.turret-gone");
             return false;
         }
         if (!service.mayManage(p, t)) {
             menus.platformClose(p);
+            menus.sounds().refused();
             menus.lang().send(p, "menu.not-yours", "owner", t.ownerName());
             return false;
         }

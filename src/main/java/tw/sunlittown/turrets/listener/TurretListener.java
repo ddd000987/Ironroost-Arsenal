@@ -389,7 +389,7 @@ public final class TurretListener implements Listener {
         }
         Button b = holder.view().at(e.getRawSlot());
         if (b != null) {
-            b.click(new MenuClick(p, holder.view(), e.getRawSlot(), e.isRightClick(), e.isShiftClick()));
+            core.menus().sounds().click(new MenuClick(p, holder.view(), e.getRawSlot(), e.isRightClick(), e.isShiftClick()), b);
         }
     }
 
@@ -426,7 +426,7 @@ public final class TurretListener implements Listener {
         }
         Button b = view.at(raw);
         if (b != null) {
-            b.click(new MenuClick(p, view, raw, e.isRightClick(), shift));
+            core.menus().sounds().click(new MenuClick(p, view, raw, e.isRightClick(), shift), b);
         }
     }
 

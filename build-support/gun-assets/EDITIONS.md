@@ -127,5 +127,10 @@ The server plays two sounds in pieces (`UnitSounds`): the growl of the anti-air 
 healing beam (`unit.healing.loop.1` to `.4`), one a second. Each piece fades into the next. `unit.healing.hit` is the chime of
 players without a hum; a style that has one leaves it all but silent, and the other way round.
 
+The hum that the pilot of a drone hears (`rotor.pilot`, played by `RotorHum`) is made of pieces of 0.6 seconds with
+equal-power fades of 0.2 at both ends, one every 0.4 seconds and sooner at a higher pitch, so that it follows the flight; all
+need the same pitch and loudness. `sounds.py` cuts them from longer clips. A style without such a hum leaves it silent. The
+`menu.*` and `drone.*` events belong to `MenuSounds`.
+
 After rebuilding, run `BundledStylesTest`, `InventoryArtTest`, `MenuArtTest`, `AssetCreditsTest`, `PackBuilderTest` and `PackContractTest`. The models
 and textures are all made from scratch by `editions.py`.

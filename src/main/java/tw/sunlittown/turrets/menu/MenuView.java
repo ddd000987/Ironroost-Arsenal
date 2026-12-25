@@ -16,6 +16,7 @@ public final class MenuView {
     private final int rows;
     private final Turret turret;
     private final Map<Integer, Button> buttons = new LinkedHashMap<>();
+    private final Map<Integer, String> states = new java.util.HashMap<>();
     private final Map<Integer, ItemStack> filler = new java.util.HashMap<>();
     private int pageIndex;
     private String context;
@@ -68,6 +69,10 @@ public final class MenuView {
             buttons.put(slot, button);
         }
     }
+
+    /** The state ({@code on}, {@code off} …) the button in this slot was drawn in, or null. */
+    public String state(int slot) { return states.get(slot); }
+    void setState(int slot, String state) { states.put(slot, state); }
 
     public Button at(int slot) {
         return buttons.get(slot);

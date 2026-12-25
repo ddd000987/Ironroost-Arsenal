@@ -7,6 +7,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import tw.sunlittown.ironroost.sound.MenuSounds;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.config.Languages;
 import tw.sunlittown.turrets.model.Turret;
@@ -39,6 +40,7 @@ public final class Menus {
 
     private final Platform platform;
     private final TypeRegistry types;
+    private final MenuSounds sounds;
     private final Map<String, Map<String, ButtonFactory>> factories = new LinkedHashMap<>();
     private final Map<String, Map<String, ListButtonFactory>> listFactories = new LinkedHashMap<>();
     private final Map<String, InventoryClick> inventoryClicks = new LinkedHashMap<>();
@@ -60,6 +62,12 @@ public final class Menus {
     public Menus(Platform platform, TypeRegistry types) {
         this.platform = platform;
         this.types = types;
+        this.sounds = new MenuSounds(platform);
+    }
+
+    /** What clicks sound like. */
+    public MenuSounds sounds() {
+        return sounds;
     }
 
     public void configure(YamlConfiguration layout, Languages languages, List<String> problems) {
@@ -213,7 +221,7 @@ public final class Menus {
     public void bayPut(MenuClick click) {
         Bay bay = bays.get(click.view().page());
         if (bay != null) {
-            bay.put().accept(click);
+            sounds.act(click.player(), () -> bay.put().accept(click));
         }
     }
 
@@ -221,7 +229,7 @@ public final class Menus {
     public void inventoryClick(MenuClick click, int inventorySlot) {
         InventoryClick h = inventoryClicks.get(click.view().page());
         if (h != null) {
-            h.click(click, inventorySlot);
+            sounds.act(click.player(), () -> h.click(click, inventorySlot));
         }
     }
 
@@ -327,9 +335,11 @@ public final class Menus {
                 if (f == null || s == null || s.getBoolean("hidden", false)) {
                     continue;
                 }
+                session.takeState();
                 Button button = f.create(session, new ButtonSpec(page, id, s.getInt("slot", -1), s));
                 if (button != null && view.at(s.getInt("slot", -1)) == null) {
                     view.put(s.getInt("slot", -1), button);
+                    view.setState(s.getInt("slot", -1), session.takeState());
                 }
             }
         }

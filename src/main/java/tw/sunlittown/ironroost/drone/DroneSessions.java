@@ -157,7 +157,7 @@ public final class DroneSessions {
         if (s.resumeRequested() && core.settings().enabled()) {
             // (on a server with drones switched off the request is kept as it is, for the next server)
             if (core.settings().resumeOnJoin() && p != null && s.lastType() != null) {
-                DronesCore.Answer a = core.summon(p, s.lastType());
+                DronesCore.Answer a = core.bringOut(p, s.lastType());
                 if (!a.ok()) {
                     core.tell(p, a);
                 }

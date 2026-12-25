@@ -70,6 +70,8 @@ public final class IronroostCore {
         guns.daze().onDaze(mob -> drones.grudges().forget(mob.getUniqueId()));
         guns.pilots(drones.pilots()::flies);
         drones.pilots().sounds(guns.soundRouter());
+        drones.rotors().router(guns.soundRouter());
+        turrets.menus().sounds().router(guns.soundRouter());
         guns.droneHits(new tw.sunlittown.ironroost.gun.GunsCore.DroneHits() {
             public boolean hit(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, org.bukkit.entity.Player shooter, double damage) {
                 return drones.hits().bodyHit(body, shooter, damage);

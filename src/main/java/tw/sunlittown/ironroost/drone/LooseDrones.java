@@ -976,6 +976,8 @@ public final class LooseDrones {
             } else {
                 MoneyCost.collect(core.platform(), core.turrets().money(), cost);
                 hand(who, item(done.record()), where);
+                var sound = core.trade().repairRules(core.type(mark.type()));
+                core.platform().effects().sound(DronesCore.pos(where), sound.sound(), sound.volume(), sound.pitch());
                 tell(who, ok("mended", "type", core.typeName(mark.type()), "price",
                         cost > 0 ? wallet.format(cost) : core.lang().get("drone.price-free")));
             }

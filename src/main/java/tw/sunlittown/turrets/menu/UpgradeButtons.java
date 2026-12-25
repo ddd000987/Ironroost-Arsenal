@@ -148,7 +148,7 @@ public final class UpgradeButtons {
                     s.open(CONFIRM);
                     return;
                 }
-                upgrades.upgrade(c.player(), t);
+                buy(c.player(), t);
                 s.open(UPGRADE);
             }
         };
@@ -170,21 +170,31 @@ public final class UpgradeButtons {
                 }
                 if (t.level() == from) {
                     // only if nothing changed while this page was open, so one click never buys two levels
-                    upgrades.upgrade(c.player(), t);
+                    buy(c.player(), t);
                 }
                 s.back(UPGRADE);
             }
         };
     }
 
+    private void buy(Player p, Turret t) {
+        if (upgrades.upgrade(p, t)) {
+            menus.sounds().own();
+        } else {
+            menus.sounds().refused();
+        }
+    }
+
     private boolean stillThere(MenuSession s, Player p) {
         if (service.turrets().byId(s.turret().id()) == null) {
             menus.platformClose(p);
+            menus.sounds().refused();
             menus.lang().send(p, "menu.turret-gone");
             return false;
         }
         if (!service.mayManage(p, s.turret())) {
             menus.platformClose(p);
+            menus.sounds().refused();
             menus.lang().send(p, "menu.not-yours", "owner", s.turret().ownerName());
             return false;
         }

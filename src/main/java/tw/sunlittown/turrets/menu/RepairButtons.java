@@ -72,15 +72,21 @@ public final class RepairButtons {
             public void click(MenuClick c) {
                 if (service.turrets().byId(t.id()) == null) {
                     menus.platformClose(c.player());
+                    menus.sounds().refused();
                     menus.lang().send(c.player(), "menu.turret-gone");
                     return;
                 }
                 if (!service.mayManage(c.player(), t)) {
                     menus.platformClose(c.player());
+                    menus.sounds().refused();
                     menus.lang().send(c.player(), "menu.not-yours", "owner", t.ownerName());
                     return;
                 }
-                repair.repair(c.player(), t, cap);
+                if (repair.repair(c.player(), t, cap)) {
+                    menus.sounds().own();
+                } else {
+                    menus.sounds().refused();
+                }
                 s.open(Menus.MAIN);
             }
         };

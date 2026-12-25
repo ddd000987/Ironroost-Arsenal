@@ -143,12 +143,14 @@ final class DroneTrade {
         }
         if (!LooseDrones.has(s, type)) {
             settle(p, price);
+            core.turrets().menus().sounds().purchase(p);
             core.grant(s, p.getUniqueId(), p.getName(), type);
             return DronesCore.Answer.ok("shop.bought", "type", core.typeName(type));
         }
         core.loose().make(p, type, 1, made -> {
             if (made) {
                 settle(p, price);
+                core.turrets().menus().sounds().purchase(p);
             } else {
                 refund(p, price);
             }
@@ -231,6 +233,9 @@ final class DroneTrade {
         }
         settle(p, price);
         core.setLevel(s, d, track, to);
+        var sound = core.turrets().upgrades().config();
+        core.platform().effects().sound(DronesCore.pos(p.getLocation()), sound.sound(), sound.volume(), sound.pitch());
+        core.turrets().menus().sounds().own();
         return DronesCore.Answer.ok("upgrade.done", "type", core.typeName(type), "what", upgradeName(track), "level", to,
                 "max", type.def().upgrades(s.group()).max(track));
     }

@@ -200,6 +200,7 @@ public final class DronePilots {
             core.release(f.drone); // it flies back on its own
         }
         f.seat.leave();
+        core.rotors().left(p);
         setFrame(p, f, DroneItems.Frame.NONE);
         if (why != null) {
             core.control().tell(p, DronesCore.Answer.ok("pilot." + why));
@@ -214,6 +215,7 @@ public final class DronePilots {
                 stop(p, null);
             } else {
                 flown.remove(id).seat.leave();
+                core.rotors().forget(id);
             }
         }
         hurt.clear();
@@ -233,6 +235,7 @@ public final class DronePilots {
             if (p == null) {
                 flown.remove(f.player);
                 f.seat.leave();
+                core.rotors().forget(f.player);
             } else if (core.activeOf(p) != f.drone) {
                 stop(p, "drone-gone");
             } else if (f.drone.mode() != ActiveDrone.Mode.MANUAL) {
@@ -283,6 +286,7 @@ public final class DronePilots {
         a.body().lookAt(a.body().eye().add(view.getDirection().multiply(AHEAD)));
         Location middle = a.body().middle();
         f.seat.move(middle);
+        core.rotors().step(p, f.speed.length(), now);
         f.eyes.add(middle.toVector().subtract(f.eyes).multiply(1.0 / DroneSeats.GLIDE_TICKS));
         f.gun.step(s, a, type, stats, p, eyes(f, view), now);
         if (flown.get(s.player()) != f) {

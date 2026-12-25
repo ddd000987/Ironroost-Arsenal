@@ -235,6 +235,7 @@ public final class GunShop {
             core.port().give(p, item);
         }
         Payments.settle(p, o.cost());
+        core.turrets().menus().sounds().purchase(p);
         return Answer.yes("bought", "amount", o.amount(), "item", core.name(type), "price", line(p, o.cost()));
     }
 
@@ -269,6 +270,7 @@ public final class GunShop {
         }
         core.reloading().pouch().give(p, kind, o.amount());
         Payments.settle(p, o.cost());
+        core.turrets().menus().sounds().purchase(p);
         return Answer.yes("bought", "amount", o.amount(), "item", ammoName(kind), "price", line(p, o.cost()));
     }
 
@@ -313,6 +315,7 @@ public final class GunShop {
 
     /** Tells the player what a purchase came to. */
     public void tell(Player p, Answer a) {
+        core.turrets().menus().sounds().answered(a.ok());
         core.lang().send(p, "gun.shop." + a.key(), a.placeholders());
     }
 }

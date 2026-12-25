@@ -80,6 +80,26 @@ storage:
 # Prints more to the console, for finding problems.
 debug: false
 
+# Sounds of the menus, the shop and the drones. Players without the resource pack hear vanilla sounds for them, but no
+# rotors. volume: from 0 to 1
+sounds:
+  # Clicks on buttons in the menus; only the player who clicks hears them
+  menu:
+    enabled: true
+    volume: 1.0
+  # The cash register when somebody buys something in the shop; only they hear it
+  purchase:
+    enabled: true
+    volume: 1.0
+  # A drone that is brought out or put away; everybody within 16 blocks hears it
+  drone-out-and-away:
+    enabled: true
+    volume: 1.0
+  # The hum of the rotors for a player who flies a drone by hand; only they hear it
+  rotors:
+    enabled: true
+    volume: 1.0
+
 # Numbers every weapon and unit type starts from when its own files leave them out. Each layer after this one
 # can change them, in this order: weapons/ (the weapon), turrets/ or drones/ (the type), the type's group, then
 # its levels, each level starting from the one below. Keys: range, damage, cooldown-ticks, max-targets, accuracy,
@@ -725,7 +745,7 @@ upgrade:
   who-can-upgrade: OWNER
   # Ask "are you sure?" before upgrading
   confirm: true
-  # Sound on a successful upgrade ("" = none)
+  # Sound on a successful upgrade of a turret or a drone ("" = none)
   sound: "minecraft:entity.player.levelup"
   volume: 1.0
   pitch: 1.2

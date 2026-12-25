@@ -131,6 +131,7 @@ public final class DefaultButtons {
         if (t.owner().equals(p.getUniqueId()) || service.isAdmin(p) || service.settings().trustedCanRemove()) {
             return true;
         }
+        menus.sounds().refused();
         menus.lang().send(p, "remove.owner-only", "owner", t.ownerName());
         return false;
     }
@@ -166,6 +167,7 @@ public final class DefaultButtons {
     private boolean noPower(Turret t, Player p) {
         int seconds = service.secondsWithoutPower.applyAsInt(t);
         if (seconds > 0) {
+            menus.sounds().refused();
             menus.lang().send(p, "outage.turret", "seconds", seconds);
         }
         return seconds > 0;
@@ -238,11 +240,13 @@ public final class DefaultButtons {
     private boolean stillThere(MenuSession s, Player p) {
         if (service.turrets().byId(s.turret().id()) == null) {
             menus.platformClose(p);
+            menus.sounds().refused();
             menus.lang().send(p, "menu.turret-gone");
             return false;
         }
         if (!service.mayManage(p, s.turret())) {
             menus.platformClose(p);
+            menus.sounds().refused();
             menus.lang().send(p, "menu.not-yours", "owner", s.turret().ownerName());
             return false;
         }
@@ -254,6 +258,7 @@ public final class DefaultButtons {
         if (service.isAdmin(p) || (type != null && type.canChange(option))) {
             return true;
         }
+        menus.sounds().refused();
         menus.lang().send(p, "menu.locked");
         return false;
     }

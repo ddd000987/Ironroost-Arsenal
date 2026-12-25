@@ -128,6 +128,7 @@ public final class TurretShop {
         }
         core.service().give(p, item, true, null);
         Payments.settle(p, price);
+        core.menus().sounds().purchase(p);
         return Answer.yes("bought", "item", Lang.typeLabel(type), "price", line(p, price));
     }
 
@@ -165,6 +166,7 @@ public final class TurretShop {
 
     /** Tells the player what a purchase came to. */
     public void tell(Player p, Answer a) {
+        core.menus().sounds().answered(a.ok());
         core.lang().send(p, "turret-shop." + a.key(), a.placeholders());
     }
 }

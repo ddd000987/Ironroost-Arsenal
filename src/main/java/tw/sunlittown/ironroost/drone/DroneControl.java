@@ -272,6 +272,7 @@ public final class DroneControl {
             return DronesCore.Answer.no("shop.cancelled", "type", name);
         }
         DroneTrade.settle(p, price);
+        core.turrets().menus().sounds().purchase(p);
         return DronesCore.Answer.ok("shop.bought-controller", "type", name);
     }
 }

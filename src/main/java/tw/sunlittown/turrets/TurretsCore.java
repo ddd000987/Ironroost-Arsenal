@@ -746,6 +746,7 @@ public final class TurretsCore {
         checkMoney(found);
         service.setLanguages(languages);
         service.itemLore = this::turretDescription;
+        menus.sounds().load(config.getConfigurationSection("sounds"), found);
         for (var l : loadListeners) {
             l.accept(config, found);
         }

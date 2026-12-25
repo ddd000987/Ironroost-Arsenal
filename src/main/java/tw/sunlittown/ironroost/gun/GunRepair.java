@@ -239,6 +239,12 @@ public final class GunRepair {
 
     /** Tells the player what a repair came to. */
     public void tell(Player p, Answer a) {
+        var sounds = core.turrets().menus().sounds();
+        if (a.ok()) {
+            sounds.own();
+        } else {
+            sounds.refused();
+        }
         core.lang().send(p, "gun.repair." + a.key(), a.placeholders());
     }
 }

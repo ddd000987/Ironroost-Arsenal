@@ -51,10 +51,21 @@ OTHER = {
     'pilot.unlock': ('block.note_block.bell', .8),
     'pilot.alert': ('block.note_block.pling', .75),
 }
+# The menus, the shop and a drone coming and going: the sounds and volumes MenuSounds has for players without a pack
+QUIET = {
+    'menu.click': ('ui.button.click', .2, 1.7),
+    'menu.back': ('ui.button.click', .2, 1.3),
+    'menu.on': ('block.note_block.hat', .4, 1.8),
+    'menu.off': ('block.note_block.hat', .4, 1.1),
+    'menu.refused': ('block.note_block.bass', .4, .7),
+    'menu.purchase': ('entity.experience_orb.pickup', .5, 1),
+    'drone.out': ('block.beacon.activate', .5, 1.7),
+    'drone.away': ('block.beacon.deactivate', .5, 1.7),
+}
 
 
 # Only a style with a hum of its own plays these; the client wants a sound for every event, at more than no volume.
-SILENT = ('unit.healing.loop.', 'unit.healing.stop')
+SILENT = ('unit.healing.loop.', 'unit.healing.stop', 'rotor.')
 
 
 # The rivet set fires with compressed air: a soft puff, a little different each time.
@@ -71,8 +82,8 @@ RIVET = {
 def sounds(keys):
     result = {}
     for key in keys:
-        if key in RIVET:
-            event, volume, *pitches = RIVET[key]
+        if key in RIVET or key in QUIET:
+            event, volume, *pitches = (RIVET if key in RIVET else QUIET)[key]
             result[key] = dict(sounds=[dict(type='event', name='minecraft:'+event, pitch=p, volume=volume) for p in pitches])
             continue
         if key.startswith(SILENT):

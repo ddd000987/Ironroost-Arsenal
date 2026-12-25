@@ -500,6 +500,7 @@ public final class DroneMenus {
         ShieldRules.Priority now = rules.priority(d.settings());
         return Button.of(s.icon(spec, now.key()), c -> {
             if (rules.priorityLocked()) {
+                menus().sounds().refused();
                 s.lang().send(c.player(), "menu.locked");
             } else if (core.orders().setShieldPriority(p, d, now.next(c.right()))) {
                 s.redraw();
@@ -715,7 +716,11 @@ public final class DroneMenus {
         return new Button() {
             public ItemStack icon() { return icon; }
             public void click(MenuClick c) {
-                core.tell(c.player(), core.repair(c.player(), d.typeId()));
+                DronesCore.Answer a = core.repair(c.player(), d.typeId());
+                core.tell(c.player(), a);
+                if (a.ok()) {
+                    menus().sounds().own();
+                }
                 s.open(DRONE, s.context());
             }
         };

@@ -109,6 +109,7 @@ public final class DronesCore {
     /** Items waiting for their write before they are handed over (see {@link HeldHandOvers}). */
     private final HeldHandOvers handOvers;
     private final LooseDrones loose;
+    private final RotorHum rotors = new RotorHum();
 
     public DronesCore(Platform platform, TurretsCore turrets, GameClock clock, RandomGenerator random) {
         this.platform = platform;
@@ -124,6 +125,8 @@ public final class DronesCore {
     }
 
     // ------------------------------------------------------------------ getters
+
+    public RotorHum rotors() { return rotors; }
 
     public Platform platform() { return platform; }
     public TurretsCore turrets() { return turrets; }
@@ -244,6 +247,7 @@ public final class DronesCore {
     private void configLoaded(YamlConfiguration config, List<String> problems) {
         ConfigurationSection section = config.getConfigurationSection("drones");
         settings = DroneSettings.read(section, problems);
+        rotors.load(config.getConfigurationSection("sounds"), problems);
         ConfigurationSection sale = section == null ? null : section.getConfigurationSection("controller.shop");
         controllerPrice = sale == null ? List.of() : tw.sunlittown.turrets.upgrade.Payments.read(sale, "cost",
                 turrets.upgrades().costKinds(), problems, "config.yml drones.controller.shop.cost");
@@ -410,13 +414,25 @@ public final class DronesCore {
     /** Sends a player the text of an answer. */
     public void tell(Player p, Answer a) {
         if ("none".equals(a.key())) {
+            turrets.menus().sounds().own();
             return; // whoever answered has told them, or will
         }
+        turrets.menus().sounds().answered(a.ok());
         lang().send(p, "drone." + a.key(), a.placeholders());
     }
 
-    /** Summons the player's drone of a type (switching from the one that is out, if any). */
+    /** Summons the player's drone of a type (switching from the one that is out, if any), which everybody near hears. */
     public Answer summon(Player p, String typeId) {
+        Answer a = bringOut(p, typeId);
+        ActiveDrone out = a.ok() ? activeOf(p) : null;
+        if (out != null) {
+            turrets.menus().sounds().drone(out.body().location(), true);
+        }
+        return a;
+    }
+
+    /** {@link #summon} without a sound: the drone comes along with a player who arrives. */
+    Answer bringOut(Player p, String typeId) {
         if (!running) {
             return Answer.no("disabled");
         }
@@ -568,9 +584,11 @@ public final class DronesCore {
         if (noPower != null) {
             return noPower;
         }
+        Location at = s.active().body().location();
         retract(s, null);
         s.setResumeRequested(false);
         capture(s);
+        turrets.menus().sounds().drone(at, false);
         return Answer.ok("deactivated");
     }
 

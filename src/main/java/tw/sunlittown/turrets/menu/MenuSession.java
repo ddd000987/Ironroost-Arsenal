@@ -125,8 +125,19 @@ public final class MenuSession {
         return !lang().has(own + ".name") && lang().has(shared + ".name") ? shared : own;
     }
 
+    /** The state the last icon was made for. */
+    private String drawn;
+
+    /** The state of the button made since this was last asked. */
+    String takeState() {
+        String state = drawn;
+        drawn = null;
+        return state;
+    }
+
     /** Makes an icon from the button's lang texts. */
     public ItemStack icon(ButtonSpec spec, String state, Object... placeholders) {
+        drawn = state;
         String base = langKey(spec);
         String key = base + (state == null ? "" : "." + state);
         String nameKey = lang().has(key + ".name") ? key + ".name" : base + ".name";
@@ -141,6 +152,7 @@ public final class MenuSession {
      * (menus.yml can still set the button's own material; {@code material} is used when it says "<item>").
      */
     public ItemStack icon(ButtonSpec spec, String state, String material, List<Component> extraLore, Object... placeholders) {
+        drawn = state;
         String key = spec.langKey() + (state == null ? "" : "." + state);
         String nameKey = lang().has(key + ".name") ? key + ".name" : spec.langKey() + ".name";
         String loreKey = lang().has(key + ".lore") ? key + ".lore" : spec.langKey() + ".lore";
