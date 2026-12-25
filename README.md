@@ -674,7 +674,7 @@ The settings are under `drones.pilot` in `config.yml`; `pilot:` in a file in `dr
 the damage and spread of its shots by hand. The permission is `ironroost.arsenal.drone.pilot`.
 
 **Sounds.** A drone is heard within 16 blocks when it is brought out or put away. With the resource pack you
-hear the rotors hum while you fly a drone by hand, higher the faster it goes. The menus click, and buying in the shop rings a cash register. Everything is under `sounds`
+hear the rotors hum while you fly a drone by hand, higher the faster it goes. The menus sound like a tablet when they open, close and are clicked, and buying in the shop has a chime. Everything is under `sounds`
 in `config.yml`.
 
 **What can hurt it.**

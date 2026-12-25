@@ -132,5 +132,8 @@ equal-power fades of 0.2 at both ends, one every 0.4 seconds and sooner at a hig
 need the same pitch and loudness. `sounds.py` cuts them from longer clips. A style without such a hum leaves it silent. The
 `menu.*` and `drone.*` events belong to `MenuSounds`.
 
+The modern style's menu sounds come from `tablet_sounds.py`, which `sounds.py` runs. Its head has the recipe (notes, timing, loudness): build new menu
+sounds from the same parts so that they stay one family.
+
 After rebuilding, run `BundledStylesTest`, `InventoryArtTest`, `MenuArtTest`, `AssetCreditsTest`, `PackBuilderTest` and `PackContractTest`. The models
 and textures are all made from scratch by `editions.py`.

@@ -347,6 +347,7 @@ public final class Menus {
     }
 
     public void platformClose(Player viewer) {
+        sounds.closes();
         platform.closeMenu(viewer);
     }
 
@@ -363,7 +364,11 @@ public final class Menus {
     }
 
     void open(Player viewer, Turret turret, String page, int pageIndex, String context, MenuStep before) {
-        platform.openMenu(viewer, build(viewer, turret, page, pageIndex, context, before));
+        MenuView view = build(viewer, turret, page, pageIndex, context, before);
+        if (platform.shownMenu(viewer) == null) {
+            sounds.opened(viewer);
+        }
+        platform.openMenu(viewer, view);
     }
 
     /** Draws an open menu again, keeping its way back. */

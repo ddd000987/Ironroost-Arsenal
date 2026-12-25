@@ -21,6 +21,7 @@ import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -451,6 +452,15 @@ public final class TurretListener implements Listener {
             // after a cancelled drag the server puts the cursor back as it was, over anything done to it in here:
             // taking from it now would leave the player with the items too, so it waits until the event has ended
             core.platform().nextTick(() -> core.menus().bayPut(new MenuClick(p, view, bay, false, false)));
+        }
+    }
+
+    /** Only the player closing it: going to another page, a death or the plugin closing it is something else. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onMenuClose(InventoryCloseEvent e) {
+        if (e.getReason() == InventoryCloseEvent.Reason.PLAYER && e.getPlayer() instanceof Player p
+                && holder(e.getInventory()) != null) {
+            core.menus().sounds().closed(p);
         }
     }
 

@@ -53,6 +53,8 @@ OTHER = {
 }
 # The menus, the shop and a drone coming and going: the sounds and volumes MenuSounds has for players without a pack
 QUIET = {
+    'menu.open': ('block.note_block.chime', .25, 1.6),
+    'menu.close': ('block.note_block.chime', .2, .9),
     'menu.click': ('ui.button.click', .2, 1.7),
     'menu.back': ('ui.button.click', .2, 1.3),
     'menu.on': ('block.note_block.hat', .4, 1.8),

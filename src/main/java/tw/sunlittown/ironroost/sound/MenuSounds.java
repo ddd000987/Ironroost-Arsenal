@@ -17,13 +17,15 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 /**
- * The sounds of the menus, of buying in the shop and of a drone coming out and going away (config.yml {@code sounds:}).
+ * The sounds of the menus (opening, clicks, closing), of buying in the shop and of a drone coming out and going away (config.yml {@code sounds:}).
  * One click makes one sound: that of what it did, else that of a button. Main thread only.
  */
 public final class MenuSounds {
 
     /** What there is to hear: its event in the resource pack, and the vanilla sounds without the pack. */
     public enum Cue {
+        OPEN("menu", "menu.open", vanilla("minecraft:block.note_block.chime", 0.25f, 1.6f)),
+        CLOSE("menu", "menu.close", vanilla("minecraft:block.note_block.chime", 0.2f, 0.9f)),
         CLICK("menu", "menu.click", vanilla("minecraft:ui.button.click", 0.2f, 1.7f)),
         BACK("menu", "menu.back", vanilla("minecraft:ui.button.click", 0.2f, 1.3f)),
         ON("menu", "menu.on", vanilla("minecraft:block.note_block.hat", 0.4f, 1.8f)),
@@ -56,7 +58,7 @@ public final class MenuSounds {
     /** How loud each cue is; a cue that is switched off is missing. */
     private Map<Cue, Float> volumes = new EnumMap<>(Cue.class);
     /** During a click: whether something has settled how it sounds, and as what (null: it makes a sound of its own). */
-    private boolean clicking, settled, done;
+    private boolean clicking, settled, done, closes;
     private Cue as;
 
     public MenuSounds(Platform platform) {
@@ -118,13 +120,14 @@ public final class MenuSounds {
         clicking = true;
         settled = false;
         done = false;
+        closes = false;
         as = null;
         try {
             click.run();
         } finally {
             clicking = false;
         }
-        Cue cue = settled ? as : plain.get();
+        Cue cue = settled ? as : closes ? Cue.CLOSE : plain.get();
         if (cue != null) {
             play(p, cue);
         }
@@ -176,6 +179,23 @@ public final class MenuSounds {
         } else {
             refused();
         }
+    }
+
+    /** What the player clicked for closes the menu: it sounds like that, unless it has a sound of its own. */
+    public void closes() {
+        closes = true;
+    }
+
+    /** The player opened a menu while they had none open. */
+    public void opened(Player p) {
+        if (!clicking) {
+            play(p, Cue.OPEN);
+        }
+    }
+
+    /** The player closed the menu themself. */
+    public void closed(Player p) {
+        play(p, Cue.CLOSE);
     }
 
     // ------------------------------------------------------------------ what clicks, commands and keys do

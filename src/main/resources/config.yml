@@ -83,11 +83,11 @@ debug: false
 # Sounds of the menus, the shop and the drones. Players without the resource pack hear vanilla sounds for them, but no
 # rotors. volume: from 0 to 1
 sounds:
-  # Clicks on buttons in the menus; only the player who clicks hears them
+  # Opening and closing the menus and clicks on their buttons; only the player who does it hears them
   menu:
     enabled: true
     volume: 1.0
-  # The cash register when somebody buys something in the shop; only they hear it
+  # The chime when somebody buys something in the shop; only they hear it
   purchase:
     enabled: true
     volume: 1.0

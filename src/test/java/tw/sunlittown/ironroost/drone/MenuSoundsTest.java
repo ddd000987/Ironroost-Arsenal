@@ -1,11 +1,16 @@
 package tw.sunlittown.ironroost.drone;
 
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.inventory.Inventory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tw.sunlittown.ironroost.sound.MenuSounds;
 import tw.sunlittown.ironroost.gun.pack.PackSoundRouter;
+import tw.sunlittown.turrets.listener.TurretListener;
+import tw.sunlittown.turrets.menu.Button;
 import tw.sunlittown.turrets.menu.MenuClick;
+import tw.sunlittown.turrets.menu.MenuHolder;
 import tw.sunlittown.turrets.menu.MenuView;
 import tw.sunlittown.turrets.testkit.Mocks;
 
@@ -63,6 +68,41 @@ class MenuSoundsTest {
         assertEquals("drone.away", click(10, false));
         assertEquals("drones", w.platform.openMenus.get(p.player).page());
         assertEquals("menu.back", click(45, false));
+    }
+
+    @Test
+    void aMenuIsHeardWhenItOpensAndClosesButNotFromPageToPage() {
+        w.unlock(p);
+        w.drones().menus().openMain(p.player);
+        assertEquals(List.of("ironroost:menu.open"), heard);
+        assertEquals("menu.click", click(10, true), "another page is no opening");
+        heard.clear();
+        close(InventoryCloseEvent.Reason.OPEN_NEW);
+        close(InventoryCloseEvent.Reason.PLUGIN);
+        assertEquals(List.of(), heard);
+        close(InventoryCloseEvent.Reason.PLAYER);
+        assertEquals(List.of("ironroost:menu.close"), heard);
+    }
+
+    @Test
+    void aButtonThatClosesTheMenuSoundsLikeThat() {
+        w.unlock(p);
+        w.drones().menus().openMain(p.player);
+        heard.clear();
+        MenuView v = w.platform.openMenus.get(p.player);
+        sounds().click(new MenuClick(p.player, v, 45, false, false),
+                Button.back(null, c -> w.core.turrets().menus().platformClose(c.player())));
+        assertEquals(List.of("ironroost:menu.close"), heard);
+    }
+
+    private void close(InventoryCloseEvent.Reason reason) {
+        Inventory top = mock(Inventory.class);
+        when(top.getHolder(false)).thenReturn(new MenuHolder(w.platform.openMenus.get(p.player)));
+        InventoryCloseEvent e = mock(InventoryCloseEvent.class);
+        when(e.getReason()).thenReturn(reason);
+        when(e.getPlayer()).thenReturn(p.player);
+        when(e.getInventory()).thenReturn(top);
+        new TurretListener(w.core.turrets()).onMenuClose(e);
     }
 
     @Test

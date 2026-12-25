@@ -102,7 +102,7 @@ class RotorHumTest {
     void bothPacksHaveEverySoundOfTheMenusAndRotors() throws java.io.IOException {
         for (String pack : List.of("resourcepack", "resourcepack-vanilla")) {
             String sounds = Files.readString(Path.of("src/main/resources", pack, "assets/ironroost/sounds.json"));
-            for (String event : List.of("menu.click", "menu.back", "menu.on", "menu.off", "menu.refused", "menu.purchase",
+            for (String event : List.of("menu.open", "menu.close", "menu.click", "menu.back", "menu.on", "menu.off", "menu.refused", "menu.purchase",
                     "drone.out", "drone.away", "rotor.pilot")) {
                 assertTrue(sounds.contains('"' + event + '"'), pack + ": " + event);
             }
