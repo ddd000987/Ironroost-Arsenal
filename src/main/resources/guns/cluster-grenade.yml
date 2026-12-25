@@ -24,8 +24,9 @@ shoot:
     entity-collisions: false
     bounce:
       max-bounces: -1
-      speed-multiplier: 0.5
-      roll-speed-multiplier: 0.85
+      rebound-multiplier: 0.25
+      speed-multiplier: 0.45
+      roll-speed-multiplier: 0.8
       roll-start-speed: 6
 reload:
   trigger: none

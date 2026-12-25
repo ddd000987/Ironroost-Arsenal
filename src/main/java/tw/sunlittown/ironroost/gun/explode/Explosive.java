@@ -36,6 +36,8 @@ public final class Explosive<S> {
     static final double BACK_OFF = 0.05;
     /** Rolling slower than this (blocks a tick) stops it. */
     static final double STOP_SPEED = 0.05;
+    /** One that would come up off the ground slower than this (blocks a tick) rolls on instead of hopping. */
+    static final double LEAST_HOP = 0.1;
 
     private final long id;
     private final World world;
@@ -187,9 +189,9 @@ public final class Explosive<S> {
     }
 
     /**
-     * Off the face it hit: with no bounce left (or none set) it stops; landing slowly on top of a block it starts
-     * rolling; otherwise the speed across the face turns round and only a share of the speed is kept
-     * (WeaponMechanics' {@code Bouncy#handleBounce}, {@code #handleRolling}).
+     * Off the face it hit: with no bounce left (or none set) it stops; landing on top of a block slowly, or too flat to
+     * come up again, it starts rolling; otherwise the speed into the face turns round. It keeps one share of that speed
+     * and another of the speed along the face (after WeaponMechanics' {@code Bouncy#handleBounce}, {@code #handleRolling}).
      */
     void bounce(Vector face) {
         ThrowSpec.Bounce b = flight.bounce();
@@ -197,29 +199,34 @@ public final class Explosive<S> {
             stop();
             return;
         }
-        if (face.getY() > 0.5 && !rolling && motion.length() < b.rollStartPerTick()) {
+        boolean slow = motion.length() < b.rollStartPerTick();
+        boolean flat = b.rollSpeedKept() > 0 && -motion.getY() * b.reboundKept() < LEAST_HOP;
+        if (face.getY() > 0.5 && !rolling && (slow || flat)) {
             if (b.rollSpeedKept() <= 0) {
                 stop();
                 return;
             }
             rolling = true;
             motion.setY(0);
-            motion.multiply(b.rollSpeedKept());
+            motion.multiply(b.speedKept());
             if (motion.length() < STOP_SPEED) {
                 stop();
             }
             return;
         }
+        Vector into = motion.clone();
         motion.multiply(b.speedKept());
         if (Math.abs(face.getY()) > 0.5) {
-            motion.setY(-motion.getY());
+            motion.setY(-into.getY() * b.reboundKept());
         } else if (Math.abs(face.getX()) > 0.5) {
-            motion.setX(-motion.getX());
+            motion.setX(-into.getX() * b.reboundKept());
         } else {
-            motion.setZ(-motion.getZ());
+            motion.setZ(-into.getZ() * b.reboundKept());
         }
         bounces++;
-        if (motion.length() < STOP_SPEED) {
+        // off a wall or a ceiling it falls on, however slow it is
+        boolean falls = !rolling && face.getY() <= 0.5 && spec.gravityPerTick() > 0;
+        if (!falls && motion.length() < STOP_SPEED) {
             stop();
         }
     }

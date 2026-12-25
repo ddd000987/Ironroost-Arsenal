@@ -23,8 +23,9 @@ shoot:
     entity-collisions: false  # it flies past people instead of stopping on them
     bounce:
       max-bounces: -1          # bounces as often as it likes
-      speed-multiplier: 0.6    # share of the speed kept on each bounce
-      roll-speed-multiplier: 0.9   # share kept each tick while rolling
+      rebound-multiplier: 0.25 # share of its speed it comes back with, off the ground or a wall; higher = bouncier
+      speed-multiplier: 0.45   # share of its speed along the ground or wall that it keeps
+      roll-speed-multiplier: 0.8   # share kept each tick while rolling
       roll-start-speed: 6      # landing slower than this (blocks a second) makes it roll
 reload:
   trigger: none   # Q drops the grenade

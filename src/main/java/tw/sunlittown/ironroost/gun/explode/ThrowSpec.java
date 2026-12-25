@@ -25,12 +25,15 @@ public record ThrowSpec(boolean consumeItem, int stackSize, boolean entityCollis
 
     /**
      * @param maxBounces       bounces before it stops (-1 = as many as it likes)
-     * @param speedKept        share of the speed kept on each bounce (WeaponMechanics' {@code Default_Speed_Multiplier})
+     * @param speedKept        share of the speed along the face it hits that it keeps (WeaponMechanics'
+     *                         {@code Default_Speed_Multiplier})
+     * @param reboundKept      share of the speed into that face it comes back with
      * @param rollSpeedKept    share of the speed kept each tick while rolling on the ground (0 = it doesn't roll)
      * @param rollStartPerTick below this speed (blocks a tick) a landing turns into rolling instead of a bounce
      */
-    public record Bounce(boolean enabled, int maxBounces, double speedKept, double rollSpeedKept, double rollStartPerTick) {
-        public static final Bounce NONE = new Bounce(false, 0, 0, 0, 0);
+    public record Bounce(boolean enabled, int maxBounces, double speedKept, double reboundKept,
+                         double rollSpeedKept, double rollStartPerTick) {
+        public static final Bounce NONE = new Bounce(false, 0, 0, 0, 0, 0);
     }
 
     public static final ThrowSpec NONE = new ThrowSpec(false, 1, true, Bounce.NONE);
@@ -59,8 +62,9 @@ public record ThrowSpec(boolean consumeItem, int stackSize, boolean entityCollis
             Bounce bounce = Bounce.NONE;
             String b = "shoot.projectile.bounce.";
             if (in.has("shoot.projectile.bounce")) {
+                double kept = in.number(b + "speed-multiplier", 0.45, 0, 1);
                 bounce = new Bounce(in.bool(b + "enabled", true), in.integer(b + "max-bounces", -1, -1, 1000),
-                        in.number(b + "speed-multiplier", 0.6, 0, 1), in.number(b + "roll-speed-multiplier", 0.9, 0, 1),
+                        kept, in.number(b + "rebound-multiplier", kept, 0, 1), in.number(b + "roll-speed-multiplier", 0.8, 0, 1),
                         in.number(b + "roll-start-speed", 6, 0, 100) / 20.0);
             }
             boolean sticky = in.bool("shoot.projectile.sticky", false);

@@ -129,7 +129,7 @@ class ThrowableTest {
         FakeGunPort port = new FakeGunPort();
         port.walls.add(new BoundingBox(-10, 60, -10, 10, 64, 10)); // ground, top at 64
         port.walls.add(new BoundingBox(-10, 64, 4, 10, 70, 5));     // a wall at z = 4
-        ThrowSpec flight = new ThrowSpec(true, 16, false, new ThrowSpec.Bounce(true, -1, 0.6, 0.9, 6 / 20.0));
+        ThrowSpec flight = new ThrowSpec(true, 16, false, new ThrowSpec.Bounce(true, -1, 0.6, 0.6, 0.9, 6 / 20.0));
         ProjectileSpec spec = new ProjectileSpec(36, 10, 0.99, 0.1, 128, 600, "", ProjectileSpec.Look.NONE, "");
         Explosive<String> e = new Explosive<>(1, Mocks.WORLD, UUID.randomUUID(), new Vector(0.5, 65.6, 0.5),
                 new Vector(0, 0, 1), spec, flight, "throw");
@@ -158,6 +158,65 @@ class ThrowableTest {
             assertEquals(Explosive.Event.NONE, e.tick(port.bulletWorld()));
         }
         assertEquals(Explosive.Event.BLAST, e.tick(port.bulletWorld()), "the fuse runs out where it lies");
+    }
+
+    @Test
+    void everyThrownWeaponBarelyBouncesAndSoonLiesStill() {
+        BlastWorld b = world();
+        for (String id : List.of("grenade", "flashbang", "emp-grenade", "cluster-grenade", "airstrike")) {
+            ThrowSpec flight = GunExplosions.flight(b.guns().registry().get(id));
+            FakeGunPort port = new FakeGunPort();
+            port.walls.add(new BoundingBox(-10, 60, -10, 10, 64, 100)); // ground, top at 64
+            ProjectileSpec spec = new ProjectileSpec(36, 10, 0.99, 0.1, 128, 600, "", ProjectileSpec.Look.NONE, "");
+            Explosive<String> e = new Explosive<>(1, Mocks.WORLD, UUID.randomUUID(), new Vector(0.5, 65.6, 0.5),
+                    new Vector(0, -0.5, Math.sqrt(0.75)), spec, flight, id);
+            double landed = 0;
+            double highest = 0;
+            for (int i = 0; i < 40 && !e.resting(); i++) {
+                Explosive.Event ev = e.tick(port.bulletWorld());
+                if (landed == 0 && ev == Explosive.Event.BLOCK) {
+                    landed = e.position().getZ();
+                } else if (landed > 0) {
+                    highest = Math.max(highest, e.position().getY() - 64);
+                }
+            }
+            assertTrue(e.resting(), id + " lies still within 2 seconds");
+            assertTrue(highest > 0.2 && highest < 0.8, id + " comes up " + highest);
+            assertTrue(e.position().getZ() - landed > 2 && e.position().getZ() - landed < 9,
+                    id + " goes on for " + (e.position().getZ() - landed));
+        }
+    }
+
+    @Test
+    void oneThatLandsFlatRollsInsteadOfHopping() {
+        FakeGunPort port = new FakeGunPort();
+        port.walls.add(new BoundingBox(-10, 60, -10, 10, 64, 100));
+        ThrowSpec flight = new ThrowSpec(true, 16, false, new ThrowSpec.Bounce(true, -1, 0.45, 0.25, 0.8, 6 / 20.0));
+        ProjectileSpec spec = new ProjectileSpec(36, 10, 0.99, 0.1, 128, 600, "", ProjectileSpec.Look.NONE, "");
+        Explosive<String> e = new Explosive<>(1, Mocks.WORLD, UUID.randomUUID(), new Vector(0.5, 64.5, 0.5),
+                new Vector(0, 0, 1), spec, flight, "throw");
+        while (e.tick(port.bulletWorld()) != Explosive.Event.BLOCK) {
+            assertTrue(e.ticks() < 40, "it lands");
+        }
+        assertTrue(e.rolling(), "fast, but too flat to come up again");
+        assertEquals(0, e.bounces());
+    }
+
+    @Test
+    void oneThatBarelyTouchesAWallFallsDown() {
+        FakeGunPort port = new FakeGunPort();
+        port.walls.add(new BoundingBox(-10, 60, -10, 10, 64, 10));
+        port.walls.add(new BoundingBox(-10, 64, 1, 10, 70, 5));
+        ThrowSpec flight = new ThrowSpec(true, 16, false, new ThrowSpec.Bounce(true, -1, 0.45, 0.25, 0.8, 6 / 20.0));
+        ProjectileSpec spec = new ProjectileSpec(3, 10, 0.99, 0.1, 128, 600, "", ProjectileSpec.Look.NONE, "");
+        Explosive<String> e = new Explosive<>(1, Mocks.WORLD, UUID.randomUUID(), new Vector(0.5, 67, 0.95),
+                new Vector(0, 0, 1), spec, flight, "throw");
+        assertEquals(Explosive.Event.BLOCK, e.tick(port.bulletWorld()));
+        assertFalse(e.resting(), "it doesn't hang on the wall");
+        for (int i = 0; i < 100 && !e.resting(); i++) {
+            e.tick(port.bulletWorld());
+        }
+        assertEquals(64, e.position().getY(), 0.1, "it lies on the ground");
     }
 
     @Test
