@@ -26,7 +26,7 @@ final class OrderMarks {
 
     static final String MARK = "ironroost:projectile/mark_", BLOCK = MARK + "block";
     /** How large the arrow and the block are (blocks), and from how far away on they grow so as to look no smaller. */
-    private static final float ARROW = 0.72f, CUBE = 0.42f;
+    private static final float ARROW = 0.5f, CUBE = 0.42f;
     private static final double GROWS_FROM = 8.5, MOST_GROWN = 16;
     /** How much of the arrow's height is between its middle and its tip. */
     private static final float TIP = 0.41f;
