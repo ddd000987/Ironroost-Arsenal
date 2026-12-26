@@ -92,6 +92,14 @@ public final class PilotListener implements Listener {
         }
     }
 
+    /** Another plugin may keep a pilot out of a place, but not out of their own body: they would be left in the air. */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onReturn(PlayerTeleportEvent e) {
+        if (e.isCancelled() && seats().returning(e.getPlayer().getUniqueId())) {
+            e.setCancelled(false);
+        }
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onGameMode(PlayerGameModeChangeEvent e) {
         if (e.getNewGameMode() == GameMode.SPECTATOR) {
@@ -130,6 +138,10 @@ public final class PilotListener implements Listener {
     private void bodyHurt(EntityDamageEvent e, Player p) {
         e.setCancelled(true);
         if (p == null || !(e.getDamage() > 0)) {
+            return;
+        }
+        if (e.getCause() == EntityDamageEvent.DamageCause.KILL) { // a command that clears entities took the figure for one
+            drones.pilots().stop(p, "ended");
             return;
         }
         if (e instanceof EntityDamageByEntityEvent by && GuardDuty.attacker(by) instanceof Player attacker

@@ -250,6 +250,10 @@ public final class DronePilots {
                 stop(p, "ended");
             } else if (!core.control().holds(p, false)) {
                 stop(p, "no-controller");
+            } else if (!settings().enabled()) {
+                stop(p, "off");
+            } else if (core.type(f.drone.drone().typeId()) instanceof DroneType type && !byHand(type)) {
+                stop(p, "not-this");
             }
         }
     }

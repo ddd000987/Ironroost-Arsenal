@@ -62,6 +62,9 @@ public interface DroneSeats {
     /** True while this moves the player itself: such a teleport or getting off is no doing of anybody else. */
     boolean moving(UUID player);
 
+    /** True while this puts the player back into their own body: nobody may keep them out of it. */
+    boolean returning(UUID player);
+
     /** The player whose body this figure stands for, or null. */
     UUID standsFor(Entity e);
 
@@ -75,6 +78,7 @@ public interface DroneSeats {
     DroneSeats NONE = new DroneSeats() {
         public Seat board(Player p, Location eyes, DroneBodies.Body drone) { return null; }
         public boolean moving(UUID player) { return false; }
+        public boolean returning(UUID player) { return false; }
         public UUID standsFor(Entity e) { return null; }
         public void bringHome(Player p) { }
         public void forgetHome(Player p) { }

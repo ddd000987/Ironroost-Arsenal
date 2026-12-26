@@ -552,6 +552,10 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
         public int boarded, left;
         public org.bukkit.entity.Entity figure;
         private UUID pilot;
+        /** The player who is being put back into their body. */
+        public UUID returning;
+        /** Who was put back into their body when they joined, and whose body no longer matters. */
+        public final List<Player> broughtHome = new ArrayList<>(), forgotten = new ArrayList<>();
 
         public Seat board(Player p, Location at, tw.sunlittown.ironroost.drone.DroneBodies.Body drone) {
             if (refuses) return null;
@@ -570,9 +574,10 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
             };
         }
         public boolean moving(UUID player) { return false; }
+        public boolean returning(UUID player) { return player.equals(returning); }
         public UUID standsFor(org.bukkit.entity.Entity e) { return e != null && e == figure ? pilot : null; }
-        public void bringHome(Player p) { }
-        public void forgetHome(Player p) { }
+        public void bringHome(Player p) { broughtHome.add(p); }
+        public void forgetHome(Player p) { forgotten.add(p); }
     }
 
     public final FakeSeats seats = new FakeSeats();

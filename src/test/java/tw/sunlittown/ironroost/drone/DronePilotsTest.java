@@ -1,5 +1,6 @@
 package tw.sunlittown.ironroost.drone;
 
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.entity.EntityType;
@@ -7,9 +8,15 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerGameModeChangeEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -224,6 +231,118 @@ class DronePilotsTest {
         verify(e).setCancelled(true);
         assertFalse(flies());
         verify(ann.player).damage(org.mockito.ArgumentMatchers.eq(6.0), any(DamageSource.class));
+    }
+
+    @Test
+    void aCommandThatKillsTheFigureBringsThePlayerBackUnhurt() {
+        start();
+        Mannequin figure = mock(Mannequin.class);
+        seats.figure = figure;
+        EntityDamageEvent e = hurt(figure, EntityDamageEvent.DamageCause.KILL, Float.MAX_VALUE);
+        events.onDamage(e);
+        verify(e).setCancelled(true);
+        assertBack("/kill @e[type=!player]");
+        verify(ann.player, org.mockito.Mockito.never()).damage(anyDouble(), any(DamageSource.class));
+    }
+
+    @Test
+    void nobodyKeepsAPlayerOutOfTheirBodyButTheyMayKeepThemFromTheDrone() {
+        PlayerTeleportEvent back = teleport(true);
+        seats.returning = ann.id;
+        events.onReturn(back);
+        verify(back).setCancelled(false);
+
+        PlayerTeleportEvent free = teleport(false);
+        events.onReturn(free);
+        verify(free, org.mockito.Mockito.never()).setCancelled(org.mockito.ArgumentMatchers.anyBoolean());
+
+        PlayerTeleportEvent there = teleport(true);
+        seats.returning = null;
+        events.onReturn(there);
+        verify(there, org.mockito.Mockito.never()).setCancelled(org.mockito.ArgumentMatchers.anyBoolean());
+    }
+
+    private PlayerTeleportEvent teleport(boolean cancelled) {
+        PlayerTeleportEvent e = mock(PlayerTeleportEvent.class);
+        when(e.getPlayer()).thenReturn(ann.player);
+        when(e.isCancelled()).thenReturn(cancelled);
+        return e;
+    }
+
+    @Test
+    void switchingItOffEndsAFlight() {
+        start();
+        w.edit("config.yml", "  pilot:\n    enabled: true", "  pilot:\n    enabled: false");
+        w.ticks(1);
+        assertBack("off for every type");
+        w.edit("config.yml", "  pilot:\n    enabled: false", "  pilot:\n    enabled: true");
+        assertEquals("pilot.started", start());
+        w.edit("drones/machine_gun.yml", "id: machine_gun", "id: machine_gun\npilot: {enabled: false}");
+        w.ticks(1);
+        assertBack("off for this type");
+    }
+
+    @Test
+    void aPilotWhoLeavesIsBackBeforeTheyAreSavedAndGetsTheirDroneAgain() {
+        start();
+        PlayerQuitEvent quit = mock(PlayerQuitEvent.class);
+        when(quit.getPlayer()).thenReturn(ann.player);
+        events.onQuit(quit);
+        assertBack("left");
+        w.leave(ann);
+        assertFalse(a.body().valid());
+
+        w.rejoin(ann);
+        ItemStack[] carried = {w.platform.held(ann.player, false), null};
+        PlayerInventory inventory = ann.player.getInventory();
+        when(inventory.getContents()).thenReturn(carried);
+        PlayerJoinEvent join = mock(PlayerJoinEvent.class);
+        when(join.getPlayer()).thenReturn(ann.player);
+        w.platform.frames.clear();
+        events.onJoin(join);
+        assertEquals(java.util.List.of(ann.player), seats.broughtHome, "in case the server crashed");
+        assertEquals(java.util.List.of(DroneItems.Frame.NONE), w.platform.frames);
+        ActiveDrone again = w.drones().activeOf(ann.player);
+        assertNotNull(again);
+        assertEquals(ActiveDrone.Mode.FOLLOW, again.mode());
+        assertFalse(flies());
+    }
+
+    @Test
+    void aPilotWhoDiesOrBecomesASpectatorIsBack() {
+        start();
+        PlayerGameModeChangeEvent creative = mock(PlayerGameModeChangeEvent.class);
+        when(creative.getPlayer()).thenReturn(ann.player);
+        when(creative.getNewGameMode()).thenReturn(GameMode.CREATIVE);
+        events.onGameMode(creative);
+        assertTrue(flies());
+        PlayerGameModeChangeEvent spectator = mock(PlayerGameModeChangeEvent.class);
+        when(spectator.getPlayer()).thenReturn(ann.player);
+        when(spectator.getNewGameMode()).thenReturn(GameMode.SPECTATOR);
+        events.onGameMode(spectator);
+        assertBack("a spectator");
+
+        start();
+        PlayerDeathEvent death = mock(PlayerDeathEvent.class);
+        when(death.getPlayer()).thenReturn(ann.player);
+        when(death.getDrops()).thenReturn(new java.util.ArrayList<>());
+        events.onDeath(death);
+        assertBack("dead");
+        assertEquals(java.util.List.of(ann.player), seats.forgotten);
+    }
+
+    @Test
+    void aDroneWhoseChunkUnloadsGetsANewBodyAndItsPilotIsBack() {
+        start();
+        ((FakePlatform.FakeBody) a.body()).valid = false;
+        w.ticks(2);
+        assertFalse(flies());
+        assertEquals(seats.boarded, seats.left);
+        ActiveDrone fresh = w.drones().activeOf(ann.player);
+        assertNotNull(fresh);
+        assertNotSame(a, fresh);
+        assertTrue(fresh.body().valid());
+        assertNotEquals(ActiveDrone.Mode.MANUAL, fresh.mode());
     }
 
     @Test

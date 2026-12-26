@@ -59,7 +59,7 @@ final class BukkitDroneSeats implements DroneSeats {
     private final NamespacedKey homeKey;
     private final NamespacedKey smallKey;
     private final BukkitVisuals visuals;
-    private final Set<UUID> moving = new HashSet<>();
+    private final Set<UUID> moving = new HashSet<>(), returning = new HashSet<>();
     /** The figures that stand for players, by entity id. */
     private final Map<UUID, UUID> figures = new HashMap<>();
     /** How many bodies stand in each chunk that is kept loaded for them. */
@@ -75,6 +75,21 @@ final class BukkitDroneSeats implements DroneSeats {
     @Override
     public boolean moving(UUID player) {
         return moving.contains(player);
+    }
+
+    @Override
+    public boolean returning(UUID player) {
+        return returning.contains(player);
+    }
+
+    /** Puts a player where their body is. False if that didn't work. */
+    private boolean teleportHome(Player p, Location home) {
+        returning.add(p.getUniqueId());
+        try {
+            return p.teleport(home, TeleportCause.PLUGIN);
+        } finally {
+            returning.remove(p.getUniqueId());
+        }
     }
 
     @Override
@@ -131,7 +146,7 @@ final class BukkitDroneSeats implements DroneSeats {
         } catch (RuntimeException e) {
             plugin.getLogger().warning("Can't read where the body of " + p.getName() + " was: " + saved);
         }
-        if (home == null || p.teleport(home, TeleportCause.PLUGIN)) {
+        if (home == null || teleportHome(p, home)) {
             p.setFallDistance(0);
             forgetHome(p);
         }
@@ -298,7 +313,7 @@ final class BukkitDroneSeats implements DroneSeats {
                 Location back = home.clone();
                 back.setYaw(p.getLocation().getYaw());
                 back.setPitch(p.getLocation().getPitch());
-                if (p.isDead() || p.teleport(back, TeleportCause.PLUGIN)) {
+                if (p.isDead() || teleportHome(p, back)) {
                     forgetHome(p); // otherwise they are put there when they come back
                 }
                 p.setFallDistance(0);
