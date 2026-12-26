@@ -46,6 +46,8 @@ pilot:
   enabled: true
   # Times the damage of its shots then (1 = the same)
   damage: 1
+  # Times its range then (0.1 to 10, 1 = the same)
+  range: 2
 
 # Health it gets back while it is out and has nothing to do; faster in its bay (config.yml drones.stored-regen)
 regen:

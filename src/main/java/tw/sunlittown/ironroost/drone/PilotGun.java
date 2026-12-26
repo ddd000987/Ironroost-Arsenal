@@ -56,8 +56,15 @@ final class PilotGun {
         lock = true;
     }
 
+    /** Its numbers when it is flown by hand: it reaches {@code pilot.range} times as far (2 unless its file says so). */
+    private static ResolvedStats byHand(DroneType type, ResolvedStats stats) {
+        double times = type.def().settings().getDouble("pilot.range", 2);
+        return stats.reaching(times >= 0.1 ? Math.min(times, 10) : 2); // NaN too
+    }
+
     /** One tick. {@code eyes}: where the pilot looks from, and which way. */
-    void step(PlayerDrones s, ActiveDrone a, DroneType type, ResolvedStats stats, Player p, Location eyes, long now) {
+    void step(PlayerDrones s, ActiveDrone a, DroneType type, ResolvedStats own, Player p, Location eyes, long now) {
+        ResolvedStats stats = byHand(type, own);
         boolean held = now - pressed <= GunFiring.holdTicks(p);
         may |= !held;
         DroneWeapon weapon = core.weapon(stats);
@@ -114,7 +121,8 @@ final class PilotGun {
     }
 
     /** What the pilot should know of the weapon: how far away what they look at is, or how long their shield rests. */
-    Component status(PlayerDrones s, ActiveDrone a, DroneType type, ResolvedStats stats, Location eyes, long now) {
+    Component status(PlayerDrones s, ActiveDrone a, DroneType type, ResolvedStats own, Location eyes, long now) {
+        ResolvedStats stats = byHand(type, own);
         DroneWeapon weapon = core.weapon(stats);
         if (weapon == null) {
             return Component.empty();

@@ -49,6 +49,8 @@ pilot:
   enabled: true
   # Times the damage of its shots then (1 = the same)
   damage: 1
+  # Times its range then (0.1 to 10, 1 = the same)
+  range: 2
   # How far off a shot may go from where they look (degrees)
   spread: 2
 

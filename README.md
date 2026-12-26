@@ -663,16 +663,16 @@ right-click. You look out from the drone and steer it yourself; a figure with yo
   figure of yourself to heal yourself.
 - The shield drone gives a shield to every player and animal within reach of it (4 blocks when new), but not to monsters or those
   you are fighting. Fly in among them first. With nobody there, nothing happens and nothing is used.
-- Its speed, damage, fire rate, range and ammo are the same as ever. The trusted list, protected land and PvP rules still count, the target
+- Its weapon reaches twice as far as on its own. Its speed, damage, fire rate and ammo are the same as ever. The trusted list, protected land and PvP rules still count, the target
   switches don't. By hand it also hurts other players' turrets and drones.
-- You are back in your body at once when it is hurt, when the drone breaks, loses its power or gets more than 64 blocks away, or
+- You are back in your body at once when it is hurt, when the drone breaks, loses its power or gets more than 128 blocks away, or
   when you are teleported. What hits you at the drone hits the drone.
 - You need to stand on the ground, and it takes 5 seconds after you were hurt before you can start.
 - With the resource pack you look through the frame of the drone's lens. It turns red when the drone is almost too far away or
   has a quarter of its health or less left.
 
 The settings are under `drones.pilot` in `config.yml`; `pilot:` in a file in `drones/` switches it off for one type, and sets
-the damage and spread of its shots by hand. The permission is `ironroost.arsenal.drone.pilot`.
+the damage, range and spread of its shots by hand. The permission is `ironroost.arsenal.drone.pilot`.
 
 **Sounds.** A drone is heard within 16 blocks when it is brought out or put away. With the resource pack you
 hear the rotors hum while you fly a drone by hand, higher the faster it goes. The menus sound like a tablet when they open, close and are clicked, and buying in the shop has a chime. Everything is under `sounds`

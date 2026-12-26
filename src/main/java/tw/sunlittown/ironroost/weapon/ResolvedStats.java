@@ -18,6 +18,13 @@ public record ResolvedStats(UnitKind kind, String typeId, String weaponId, Strin
         return values.range();
     }
 
+    /** The same numbers with a range this many times as far. */
+    public ResolvedStats reaching(double times) {
+        return new ResolvedStats(kind, typeId, weaponId, behavior, group, level, configVersion,
+                new StatValues(values.range() * times, values.damage(), values.damageMax(), values.bonusRollChance(),
+                        values.cooldownTicks(), values.maxTargets(), values.accuracy(), values.extra()));
+    }
+
     public int cooldownTicks() {
         return values.cooldownTicks();
     }

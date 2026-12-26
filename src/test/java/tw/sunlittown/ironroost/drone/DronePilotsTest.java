@@ -186,9 +186,9 @@ class DronePilotsTest {
     void beyondItsReachThePlayerIsBackAndWarnedBefore() {
         start();
         seats.keys = keys(true, false, false);
-        w.ticks(150);
+        w.ticks(310);
         assertTrue(flies());
-        assertTrue(ann.bars.stream().anyMatch(s -> s.contains("Distance 5")));
+        assertTrue(ann.bars.stream().anyMatch(s -> s.contains("Distance 11")));
         w.ticks(30);
         assertFalse(flies());
         assertEquals(1, seats.left);

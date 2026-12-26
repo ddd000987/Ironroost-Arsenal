@@ -189,7 +189,7 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
      * @param hurtTicks   how long after being hurt a player can't take the controls (ticks)
      */
     public record Pilot(boolean enabled, boolean frame, double maxDistance, double warnWithin, int hurtTicks) {
-        public static final Pilot DEFAULTS = new Pilot(true, true, 64, 10, 100);
+        public static final Pilot DEFAULTS = new Pilot(true, true, 128, 16, 100);
 
         static Pilot read(ConfigurationSection d, List<String> problems) {
             return new Pilot(d.getBoolean("pilot.enabled", true), d.getBoolean("pilot.lens-frame", true),

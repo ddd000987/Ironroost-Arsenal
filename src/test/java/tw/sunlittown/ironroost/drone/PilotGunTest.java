@@ -241,7 +241,7 @@ class PilotGunTest {
         Zombie far = ahead(20, 2);
         hold(1);
         w.ticks(80);
-        double range = w.drones().stats(w.drones().player(ann.id), a.drone()).range();
+        double range = 2 * w.drones().stats(w.drones().player(ann.id), a.drone()).range();
         Location end = w.platform.visuals.blasts.getFirst().at();
         assertEquals(drone.getZ() + range, end.getZ(), 1);
         assertEquals(drone.getY(), end.getY(), 1.5, "in the air");
@@ -256,7 +256,7 @@ class PilotGunTest {
     @Test
     void aMissileThatChasesItsTargetEndsAtItsRange() {
         fly("faf_missile");
-        double range = w.drones().stats(w.drones().player(ann.id), a.drone()).range();
+        double range = 2 * w.drones().stats(w.drones().player(ann.id), a.drone()).range();
         Zombie z = ahead(range - 2, 0);
         attack();
         assertSame(z, a.chosen());
@@ -271,12 +271,12 @@ class PilotGunTest {
     @Test
     void thePilotIsToldHowFarTheyLookAndHowFarTheyReach() {
         fly("machine_gun");
-        long reach = Math.round(w.drones().stats(w.drones().player(ann.id), a.drone()).range());
+        long reach = Math.round(2 * w.drones().stats(w.drones().player(ann.id), a.drone()).range());
         w.ticks(60);
         assertTrue(ann.bars.getLast().contains("Range " + reach), ann.bars.getLast());
-        Zombie z = ahead(18, 0);
+        Zombie z = ahead(30, 0);
         w.ticks(5);
-        assertTrue(ann.bars.getLast().matches(".*Aim 18 / range " + reach + ".*"), ann.bars.getLast());
+        assertTrue(ann.bars.getLast().matches(".*Aim 30 / range " + reach + ".*"), ann.bars.getLast());
         w.dead.add(z);
         w.platform.guns.entities.remove(z);
         ahead(6, 0);
@@ -372,5 +372,19 @@ class PilotGunTest {
         hold(1);
         assertEquals(2, w.droneShotsAt(z));
         assertEquals(plain / 2, w.platform.droneHits.getLast().amount(), 1e-9);
+    }
+
+    @Test
+    void byHandItReachesAsFarAsItsFileSaysAndOtherwiseAsEver() {
+        fly("machine_gun");
+        double own = w.drones().stats(w.drones().player(ann.id), a.drone()).range();
+        Zombie z = ahead(own * 2 - 1, 0);
+        hold(1);
+        assertEquals(1, w.droneShotsAt(z));
+        w.edit("drones/machine_gun.yml", "id: machine_gun", "id: machine_gun\npilot: {range: 1}");
+        w.ticks(4);
+        hold(1);
+        assertEquals(1, w.droneShotsAt(z));
+        assertEquals(own, w.drones().stats(w.drones().player(ann.id), a.drone()).range());
     }
 }

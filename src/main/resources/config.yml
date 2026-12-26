@@ -206,9 +206,9 @@ drones:
     # far away or has little health left
     lens-frame: true
     # How far the drone can go from its pilot's body (blocks, 8 to 128); beyond that they are back in their body
-    max-distance: 64
+    max-distance: 128
     # They are warned this many blocks before that
-    warn-distance: 10
+    warn-distance: 16
     # A player who was hurt can't take the controls for this long (seconds, 0 = at once)
     hurt-seconds: 5
   # How many drones may be out at once on this server, everyone together (0 = no limit). Each player has one out at a time
