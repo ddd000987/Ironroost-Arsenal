@@ -10,7 +10,7 @@ import sys
 from PIL import Image
 
 from art import badge
-from weapons import BOWS, NOTCH, SIGHT, firearm, utility
+from weapons import BOWS, GRIPS, NOTCH, SIGHT, WINDOW, firearm, utility
 from gear import AMMO, supply
 from mesh import Mesh
 from units import TOWERS, GOLEMS, CHARRED, LAMPS, SCRATCH, turret, golem, golem_rotor, projectile, wreck
@@ -54,15 +54,16 @@ def emit(path, content, origin):
     AUTHORS[path] = origin
 
 
-def in_hand(display, state=''):
-    """These guns all have the same grip, so they don't share the other style's third person poses."""
-    return {**display, 'thirdperson_righthand': hold.gun(state), 'thirdperson_lefthand': hold.gun(state)}
+def in_hand(display, name, state=''):
+    """The grips of these guns are not where the other style has them, so they don't share its third person poses."""
+    pose = hold.gun(state, GRIPS.get(name, hold.GRIP))
+    return {**display, 'thirdperson_righthand': pose, 'thirdperson_lefthand': pose}
 
 
 def model(path, mesh, rotation, source, gun=False):
     display = read(path)['display']
     if gun:
-        display = in_hand(display)
+        display = in_hand(display, Path(path).stem)
     script = 'rivet' if '/rivet' in path else 'vanilla/'+source
     emit(path, mesh.model(display, rotation), script+'.py / original block model, shared poses')
 
@@ -122,12 +123,14 @@ def models():
         gui = json.loads((ROOT/(path+'.json')).read_bytes())['display']['gui']
         for state in ('aim','empty','raised','reload','sprint'):
             child = path+'_'+state+'.json'
-            pose = in_hand(read(child)['display'], state)
+            pose = in_hand(read(child)['display'], name, state)
             pose['gui'] = gui
-            if state == 'aim' and name != 'rivet-gun':
-                height = SIGHT if name in ('sniper','marksman-rifle') else NOTCH
-                for hand in ('righthand','lefthand'):
+            if state == 'aim' and name != 'rivet-gun' or state == 'raised' and name == 'guided-launcher':
+                side, height = WINDOW if name == 'guided-launcher' else (0, SIGHT if name in ('sniper','marksman-rifle') else NOTCH)
+                for hand, mirror in (('righthand',1),('lefthand',-1)):
                     first = pose['firstperson_'+hand]
+                    # The game mirrors the x of the left hand, not the model.
+                    first['translation'][0] = round(-8.96-mirror*side*first['scale'][0], 4)
                     # Cancel the resting hand's -0.52 block Y offset.
                     first['translation'][1] = round(.52*16-height*first['scale'][1], 4)
             emit(child, dict(parent='ironroost:item/gun/'+name, display=pose),
@@ -164,7 +167,7 @@ def models():
     rotor = Mesh()
     golem_rotor(rotor)
     model(MODELS+'drone/machine_gun_rotor.json', rotor, [16,156,0], 'units')
-    for name in ('rapid','siege','mortar','rocket','missile','airstrike','bomblet'):
+    for name in ('rapid','siege','mortar','rocket','missile','guided','airstrike','bomblet'):
         model(MODELS+'projectile/'+name+'.json', projectile(name), [18,150,0], 'units')
     for source in (barrier, wave, heal):
         origin = source.__name__+'.py / original '

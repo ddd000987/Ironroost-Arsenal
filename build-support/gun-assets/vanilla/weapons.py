@@ -1,10 +1,14 @@
 """The five bows share a lock and sight line. The remaining arms use powder or fireworks."""
 from mesh import (Mesh, OAK, WOOD, BARK, IRON, STEEL, DARK, VOID, COPPER, PATINA, GOLD,
-                  RED, FIRE, LIGHT, GEM, ROPE, TNT, LEATHER, SIDES, EMBER, ARCANE, SUN, HEART, FROST)
+                  RED, FIRE, LIGHT, SEA, GEM, ROPE, TNT, LEATHER, SIDES, EMBER, ARCANE, SUN, HEART, FROST)
 
 # Height relative to the item pivot. The larger spyglass needs a higher mount.
 SIGHT = 5.18
 NOTCH = 4.24
+# The guided launcher is looked through beside its tube: the middle of that window, sideways and up.
+WINDOW = (-5.4, 2.5)
+# Grips that are not where the other guns have theirs (hold.py).
+GRIPS = {'guided-launcher': (-4.2, 2.7)}
 BOWS = {
     # reach, half span, stock length, limb, trim
     'pistol': (7, 5, 4, OAK, IRON),
@@ -96,10 +100,56 @@ def bow(m, name):
     sight(m, reach, heavy, trim)
 
 
+def guided(m):
+    """A prismarine tube between two fat caps, with a copper spyglass box on its left."""
+    b = m.box
+    y, (side, height) = .7, WINDOW
+    b(WOOD, 0, -3.7, 2.6, 1.95, 5.05, 2.25, 'x', -22.5)
+    b(BARK, 0, -5.9, 3.5, 2.24, .87, 2.6, 'x', -22.5)
+    b(GOLD, 0, -2.7, .4, .56, 1.65, .58, 'x', 22.5)
+    b(LEATHER, 0, -4.2, 2.8, 2.22, 1.36, 2.45, 'x', -22.5)
+    b(BARK, 0, -2.1, .8, 2.4, 1.1, 6.4)
+    b(SEA, 0, y, -1, 4.9, 4.9, 23.2)
+    for z in (-7.4, 6.4):
+        b(COPPER, 0, y, z, 5.4, 5.4, 1.2)
+    for s in SIDES:
+        b(DARK, 0, y, -1+s*13, 6.6, 6.6, 3.4)
+        b(COPPER, 0, y, -1+s*13, 7, 7, 1.1)
+        b(GOLD, 0, y, -1+s*14.8, 5.8, 5.8, .5)
+        b(VOID, 0, y, -1+s*15.1, 4.4, 4.4, .3)
+        b(GOLD, s*2.5, y, -10.4, .3, 1.6, 1)
+        b(COPPER, s*2.5, y, -.3, .4, 2.2, 2.2, 'x', 45)
+        b(ARCANE, s*2.72, y, -.3, .3, 1.2, 1.2, 'x', 45)
+
+    def frame(k, z, l, r, t):
+        for s in SIDES:
+            b(k, side, height+s*(r+t/2), z, 2*r+2*t, t, l)
+            b(k, side+s*(r+t/2), height, z, t, 2*r, l-.04)
+
+    for z in (-3.2, .6):
+        b(IRON, -3, 1.1, z, 1.6, 1.2, 1.2)
+    frame(COPPER, -1, 6.4, 1.3, .7)
+    frame(GOLD, -4.6, 1.1, 1.4, .75)
+    frame(LEATHER, 2.9, 1.3, 1.1, .75)
+    b(WOOD, side, -1.1, -1.1, 3.7, 3.1, 6)
+    b(BARK, side, -1.3, -4.5, 3.5, 2.9, 1)
+    b(GOLD, side, -1.3, -5, 2.9, 2.3, .2)
+    b(GEM, side, -1.3, -5.15, 2.4, 1.8, .3)
+    b(RED, side, -.7, 2, .7, .7, .4)
+    b(IRON, side-2.2, .5, -.7, .8, 4.6, 3.2)
+    b(BARK, 0, -2.1, -5.8, 2, 1, 3)
+    b(WOOD, 0, -4.1, -5.8, 1.7, 3.2, 1.6)
+    b(COPPER, 0, -5.6, -5.8, 1.95, .6, 1.85)
+    b(LEATHER, 0, -2.3, 8, 2.9, 1.4, 4)
+
+
 def firearm(name):
     m = Mesh()
     if name == 'rivet-gun':
         m.pneumatic('gun')
+        return m
+    if name == 'guided-launcher':
+        guided(m)
         return m
     b = m.box
     b(WOOD, 0, -2, 2.25, 1.95, 5.05, 2.25, 'x', -22.5)

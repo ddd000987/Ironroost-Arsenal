@@ -66,6 +66,16 @@ class OrderMarksTest {
     }
 
     @Test
+    void whatAGunIsLockedOntoHasItsOwnMarkBesideTheDrones() {
+        now++;
+        marks.show(ann, at(5), OrderMark.HARM);
+        marks.show(ann, at(30), OrderMark.LOCK);
+        assertEquals(List.of("ironroost:projectile/mark_harm", "ironroost:projectile/mark_block",
+                "ironroost:projectile/mark_harm", "ironroost:projectile/mark_block"), items);
+        assertTrue(gone.isEmpty());
+    }
+
+    @Test
     void itFollowsItsTargetSeenByItsOwnerOnlyAndGoesOnceItIsNotShownAnyMore() {
         for (int i = 0; i < 30; i++) {
             now++;

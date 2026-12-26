@@ -10,7 +10,11 @@ import java.util.Locale;
 public enum FireMode {
     SEMI("semi"),
     BURST("burst"),
-    AUTO("auto");
+    AUTO("auto"),
+    /** A guided missile flies straight at what it is locked onto. */
+    DIRECT("direct"),
+    /** A guided missile comes down on it from above. */
+    TOP("top");
 
     private final String key;
 
@@ -18,7 +22,7 @@ public enum FireMode {
         this.key = key;
     }
 
-    /** The name in the files and the item data ({@code semi}, {@code burst}, {@code auto}). */
+    /** The name in the files and the item data ({@code semi}, {@code burst}, {@code auto}, {@code direct}, {@code top}). */
     public String key() {
         return key;
     }

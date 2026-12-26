@@ -201,10 +201,13 @@ class ShootModeTest {
             guns++;
             assertNull(type.shoot().circumstances().blockedBy(java.util.Set.of(GunSituation.SPRINTING)), type.id());
             assertEquals(GunSituation.SWIMMING, type.shoot().circumstances().blockedBy(java.util.Set.of(GunSituation.SWIMMING)), type.id());
+            if (GuidedSpec.of(type) != null) {
+                continue; // its missile finds the way by itself
+            }
             var spread = type.shoot().fire().spread();
             assertEquals(1.5, spread.multipliers().get(GunSituation.SPRINTING), 1e-9, type.id());
         }
-        assertEquals(10, guns);
+        assertEquals(11, guns);
         s.hold("pistol");
         when(s.ann.player.isSprinting()).thenReturn(true);
         s.pull();

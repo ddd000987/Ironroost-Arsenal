@@ -397,6 +397,10 @@ def projectile(name):
     if name in ('rocket','missile'):
         return rocket(name == 'missile')
     m = Mesh()
+    if name == 'guided':
+        from guns import missile        # the same shape as in the other style
+        missile(m.box, (SEA, COPPER, IRON, LIGHT, SUN, GOLD))
+        return m
     if name == 'bomblet':
         # One stick of the bundle, with its strap.
         m.box(TNT, 0,-.6,0, 6,9.6,6)

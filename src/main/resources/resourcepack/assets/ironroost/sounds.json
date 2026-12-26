@@ -2599,5 +2599,175 @@
         "pitch": 1
       }
     ]
+  },
+  "gun.guided-launcher.shoot": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:guided-launcher-shoot",
+        "volume": 0.77,
+        "pitch": 1
+      }
+    ]
+  },
+  "gun.guided-launcher.ignite": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:guided-launcher-ignite",
+        "volume": 0.77,
+        "pitch": 1
+      }
+    ]
+  },
+  "gun.guided-launcher.lock-tick": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:guided-launcher-lock-tick",
+        "volume": 0.77,
+        "pitch": 1
+      }
+    ]
+  },
+  "gun.guided-launcher.locked": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:guided-launcher-locked",
+        "volume": 0.77,
+        "pitch": 1
+      }
+    ]
+  },
+  "gun.guided-launcher.lock-lost": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:guided-launcher-lock-lost",
+        "volume": 0.77,
+        "pitch": 1
+      }
+    ]
+  },
+  "gun.guided-launcher.switch-mode": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:guided-launcher-switch-mode",
+        "volume": 0.77,
+        "pitch": 1
+      }
+    ]
+  },
+  "gun.guided-launcher.lock-warning": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:guided-launcher-lock-warning",
+        "volume": 0.77,
+        "pitch": 1
+      }
+    ]
+  },
+  "gun.guided-launcher.empty": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-rocket-1",
+        "volume": 0.54,
+        "pitch": 0.988
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-rocket-2",
+        "volume": 0.54,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-rocket-3",
+        "volume": 0.54,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-empty-rocket-4",
+        "volume": 0.54,
+        "pitch": 0.995
+      }
+    ]
+  },
+  "gun.guided-launcher.reload-start": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-start-rocket-1",
+        "volume": 0.6,
+        "pitch": 0.989
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-start-rocket-2",
+        "volume": 0.6,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-start-rocket-3",
+        "volume": 0.6,
+        "pitch": 1.011
+      }
+    ]
+  },
+  "gun.guided-launcher.reload-finish": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-finish-rocket-1",
+        "volume": 0.62,
+        "pitch": 0.989
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-finish-rocket-2",
+        "volume": 0.62,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:sfx-reload-finish-rocket-3",
+        "volume": 0.62,
+        "pitch": 1.011
+      }
+    ]
+  },
+  "gun.guided-launcher.explode": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:rocket-launcher-explode-1",
+        "volume": 0.78,
+        "pitch": 0.988
+      },
+      {
+        "type": "file",
+        "name": "ironroost:rocket-launcher-explode-2",
+        "volume": 0.78,
+        "pitch": 1.0
+      },
+      {
+        "type": "file",
+        "name": "ironroost:rocket-launcher-explode-3",
+        "volume": 0.78,
+        "pitch": 1.012
+      },
+      {
+        "type": "file",
+        "name": "ironroost:rocket-launcher-explode-4",
+        "volume": 0.78,
+        "pitch": 0.994
+      }
+    ]
   }
 }

@@ -165,10 +165,10 @@ class PackSafetyTest {
                 }
             }
         }
-        assertEquals(3 + 3 + 3 + 3 + 16 + 7 * 3 + 9 + 7 + 3 + 6 + 7 + 7 + 2, models - stateModels - withoutPower,
-                "sixteen handheld models, seven turrets of three parts each, their nine moving parts, seven projectiles, three empty cases, six flashes, three barriers, three waves, three healing parts, three marks, seven drone bodies, whole and broken, and the two parts of the machine-gun drone");
+        assertEquals(3 + 3 + 3 + 3 + 17 + 7 * 3 + 9 + 8 + 3 + 6 + 7 + 7 + 2, models - stateModels - withoutPower,
+                "seventeen handheld models, seven turrets of three parts each, their nine moving parts, eight projectiles, three empty cases, six flashes, three barriers, three waves, three healing parts, three marks, seven drone bodies, whole and broken, and the two parts of the machine-gun drone");
         assertEquals(7, withoutPower, "every drone without power");
-        assertEquals(50, stateModels, "five states for each of the ten guns that stay in the hand");
+        assertEquals(55, stateModels, "five states for each of the eleven guns that stay in the hand");
     }
 
     @Test
@@ -202,6 +202,12 @@ class PackSafetyTest {
         }
         for (JsonObject hands : List.of(display, parentDisplay)) {
             for (String view : List.of("firstperson", "thirdperson")) {
+                if (hands == display && view.equals("firstperson") && name.matches(".*guided-launcher_(aim|raised)\\.json")) {
+                    double[] x = List.of("_righthand", "_lefthand").stream().mapToDouble(h -> hands.getAsJsonObject(view + h)
+                            .getAsJsonArray("translation").get(0).getAsDouble()).toArray();
+                    assertEquals(-17.92, x[0] + x[1], 1e-6, "its sight is beside the tube, and the model isn't mirrored");
+                    continue;
+                }
                 assertEquals(hands.get(view + "_righthand"), hands.get(view + "_lefthand"),
                         name + ": the game itself mirrors the left hand's " + view + " pose, so both have the same numbers");
             }

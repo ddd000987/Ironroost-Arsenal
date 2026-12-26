@@ -63,6 +63,12 @@ assets/ironroost/models/item/gun/cluster-grenade.json
 assets/ironroost/models/item/gun/emp-grenade.json
 assets/ironroost/models/item/gun/flashbang.json
 assets/ironroost/models/item/gun/grenade.json
+assets/ironroost/models/item/gun/guided-launcher.json
+assets/ironroost/models/item/gun/guided-launcher_aim.json
+assets/ironroost/models/item/gun/guided-launcher_empty.json
+assets/ironroost/models/item/gun/guided-launcher_raised.json
+assets/ironroost/models/item/gun/guided-launcher_reload.json
+assets/ironroost/models/item/gun/guided-launcher_sprint.json
 assets/ironroost/models/item/gun/lmg.json
 assets/ironroost/models/item/gun/lmg_aim.json
 assets/ironroost/models/item/gun/lmg_empty.json
@@ -138,6 +144,7 @@ assets/ironroost/models/item/projectile/flash_3.json
 assets/ironroost/models/item/projectile/flash_4.json
 assets/ironroost/models/item/projectile/flash_5.json
 assets/ironroost/models/item/projectile/flash_6.json
+assets/ironroost/models/item/projectile/guided.json
 assets/ironroost/models/item/projectile/heal_beam.json
 assets/ironroost/models/item/projectile/heal_plus.json
 assets/ironroost/models/item/projectile/heal_ring.json
@@ -233,6 +240,13 @@ assets/ironroost/sounds/grenade-throw-1.ogg
 assets/ironroost/sounds/grenade-throw-2.ogg
 assets/ironroost/sounds/grenade-throw-3.ogg
 assets/ironroost/sounds/grenade-throw-4.ogg
+assets/ironroost/sounds/guided-launcher-ignite.ogg
+assets/ironroost/sounds/guided-launcher-lock-lost.ogg
+assets/ironroost/sounds/guided-launcher-lock-tick.ogg
+assets/ironroost/sounds/guided-launcher-lock-warning.ogg
+assets/ironroost/sounds/guided-launcher-locked.ogg
+assets/ironroost/sounds/guided-launcher-shoot.ogg
+assets/ironroost/sounds/guided-launcher-switch-mode.ogg
 assets/ironroost/sounds/lmg-1.ogg
 assets/ironroost/sounds/lmg-2.ogg
 assets/ironroost/sounds/lmg-3.ogg
@@ -535,6 +549,7 @@ assets/ironroost/textures/item/gun/cluster-grenade.png
 assets/ironroost/textures/item/gun/emp-grenade.png
 assets/ironroost/textures/item/gun/flashbang.png
 assets/ironroost/textures/item/gun/grenade.png
+assets/ironroost/textures/item/gun/guided-launcher.png
 assets/ironroost/textures/item/gun/lmg.png
 assets/ironroost/textures/item/gun/marksman-rifle.png
 assets/ironroost/textures/item/gun/pistol.png
@@ -657,6 +672,7 @@ assets/ironroost/textures/item/projectile/flash_5_star.png
 assets/ironroost/textures/item/projectile/flash_6.png
 assets/ironroost/textures/item/projectile/flash_6_side.png
 assets/ironroost/textures/item/projectile/flash_6_star.png
+assets/ironroost/textures/item/projectile/guided.png
 assets/ironroost/textures/item/projectile/heal_beam.png
 assets/ironroost/textures/item/projectile/heal_beam.png.mcmeta
 assets/ironroost/textures/item/projectile/heal_plus.png

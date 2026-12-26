@@ -13,8 +13,9 @@ import java.util.TreeMap;
 public record PackSounds(Map<String, List<ShotEffects.Sound>> byEffect) {
 
     /** The effects that can have pack sounds. */
-    public static final List<String> EFFECTS = List.of("shoot", "empty", "reload-start", "reload-finish", "action-open",
-            "action-close", "ammo-switch", "explode", "airstrike");
+    public static final List<String> EFFECTS = java.util.stream.Stream.concat(java.util.stream.Stream.of("shoot", "empty",
+            "reload-start", "reload-finish", "action-open", "action-close", "ammo-switch", "explode", "airstrike"),
+            GuidedSpec.EFFECTS.stream()).toList();
 
     public static final PackSounds NONE = new PackSounds(Map.of());
 

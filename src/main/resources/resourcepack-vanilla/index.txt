@@ -63,6 +63,12 @@ assets/ironroost/models/item/gun/cluster-grenade.json
 assets/ironroost/models/item/gun/emp-grenade.json
 assets/ironroost/models/item/gun/flashbang.json
 assets/ironroost/models/item/gun/grenade.json
+assets/ironroost/models/item/gun/guided-launcher.json
+assets/ironroost/models/item/gun/guided-launcher_aim.json
+assets/ironroost/models/item/gun/guided-launcher_empty.json
+assets/ironroost/models/item/gun/guided-launcher_raised.json
+assets/ironroost/models/item/gun/guided-launcher_reload.json
+assets/ironroost/models/item/gun/guided-launcher_sprint.json
 assets/ironroost/models/item/gun/lmg.json
 assets/ironroost/models/item/gun/lmg_aim.json
 assets/ironroost/models/item/gun/lmg_empty.json
@@ -129,6 +135,7 @@ assets/ironroost/models/item/projectile/barrier_1.json
 assets/ironroost/models/item/projectile/barrier_2.json
 assets/ironroost/models/item/projectile/barrier_3.json
 assets/ironroost/models/item/projectile/bomblet.json
+assets/ironroost/models/item/projectile/guided.json
 assets/ironroost/models/item/projectile/heal_beam.json
 assets/ironroost/models/item/projectile/heal_plus.json
 assets/ironroost/models/item/projectile/heal_ring.json

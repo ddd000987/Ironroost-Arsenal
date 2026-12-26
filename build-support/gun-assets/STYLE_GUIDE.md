@@ -17,9 +17,9 @@ outside that folder alone, except its generator under `build-support/gun-assets/
 | `pack.png` | The pack's picture |
 | `assets/minecraft/items/*.json` | Which model a marked item shows. Copy these eight files from `modern`; keep every mark (`when`) and every `fallback` |
 | `assets/ironroost/items/**` | The same for drones, ammo, the controller and the turret items. Copy them |
-| `assets/ironroost/models/item/gun/` | 10 guns, each with `_aim`, `_empty`, `_raised`, `_reload` and `_sprint`, and 5 thrown or used items |
+| `assets/ironroost/models/item/gun/` | 11 guns, each with `_aim`, `_empty`, `_raised`, `_reload` and `_sprint`, and 5 thrown or used items |
 | `assets/ironroost/models/item/turret/` | The 7 placed turrets, in parts (see below) |
-| `assets/ironroost/models/item/projectile/` | The six projectiles that can be seen flying, and empty cases (see below) |
+| `assets/ironroost/models/item/projectile/` | The seven projectiles that can be seen flying, and empty cases (see below) |
 | `assets/ironroost/models/item/drone/` | 7 drones and their broken variants |
 | `assets/ironroost_gear/models/item/` | Inventory looks: 10 ammo items, 7 turrets, the controller |
 | `assets/ironroost/sounds.json`, `sounds/*.ogg` | The same events as `modern`. Files are mono Ogg Vorbis; a sound may also be `"type": "event"` with a `minecraft:` event |
@@ -79,7 +79,7 @@ The plugin moves these parts; the style only decides their shape. All coordinate
 
 ## Projectiles
 
-`models/item/projectile/` holds the six projectiles that can be seen flying, and the cases below. The third column is the plain item of players
+`models/item/projectile/` holds the seven projectiles that can be seen flying, and the cases below. The third column is the plain item of players
 without the pack; the marks (`ironroost:projectile/<name>`) are in that item's file under `assets/minecraft/items/`.
 
 | Model | Shot by | Plain item | Size | Turned |
@@ -89,6 +89,7 @@ without the pack; the marks (`ironroost:projectile/<name>`) are in that item's f
 | `mortar` | Mortar drone, in an arc | `lightning_rod` | 0.4 | Top points ahead |
 | `missile` | Missile drone, follows its target | `lightning_rod` | 0.6 | Top points ahead |
 | `rocket` | Rocket launcher | `lightning_rod` | 0.8 | Top points ahead |
+| `guided` | Guided launcher, straight or from above | `lightning_rod` | 0.8 | Top points ahead |
 | `airstrike` | Airstrike, falls straight down | `tnt` | 1 | Stays upright |
 
 - Size 1 draws 16 model units as one block. All of them turn about 8, 8, 8.

@@ -38,7 +38,7 @@ public record ShootSpec(FireMode mode, List<FireMode> modes, Circumstances circu
         for (String s : in.strings("shoot.modes")) {
             FireMode m = FireMode.parse(s);
             if (m == null) {
-                in.warn("shoot.modes", s, "is not a fire mode (semi, burst, auto); skipped");
+                in.warn("shoot.modes", s, "is not a fire mode (semi, burst, auto, or direct and top for a guided launcher); skipped");
             } else if (!modes.contains(m)) {
                 modes.add(m);
             }
@@ -48,7 +48,7 @@ public record ShootSpec(FireMode mode, List<FireMode> modes, Circumstances circu
             String text = in.string("shoot.mode", "semi");
             mode = FireMode.parse(text);
             if (mode == null) {
-                in.warn("shoot.mode", text, "is not a fire mode (semi, burst, auto); using "
+                in.warn("shoot.mode", text, "is not a fire mode (semi, burst, auto, or direct and top for a guided launcher); using "
                         + (modes.isEmpty() ? "semi" : modes.getFirst().key()));
             }
         }

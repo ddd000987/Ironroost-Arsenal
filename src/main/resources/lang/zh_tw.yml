@@ -2240,6 +2240,17 @@ gun:
     semi: "單發"
     burst: "連發"
     auto: "自動"
+    direct: "直射"
+    top: "攻頂"
+  lock:
+    aim-first: "<white>請先<yellow>按左鍵</yellow>瞄準"
+    nothing: "<white><red>沒有可鎖定的目標</red>"
+    too-close: "<white><red>目標太近</red>，無法鎖定"
+    refused: "<white><red>不能鎖定這個目標</red>"
+    locking: "<white>鎖定中 <red><done></red><gray><left></gray>"
+    locked: "<white><red>已鎖定</red>：按<yellow>左鍵</yellow>發射"
+    lost: "<white><red>鎖定中斷</red>"
+    warning: "<red>⚠ 你正被鎖定"
   reload:
     full: "<white>彈藥已滿"
     no-ammo: "<white><red>無法換彈</red>，背包裡沒有 <yellow><ammo></yellow>"
@@ -2410,6 +2421,12 @@ gun-types:
       - "<white>單發裝填的發射器，命中即刻引爆。"
       - "<white>爆炸附帶火焰且不易被薄掩體擋下。"
       - "<white>適合：<yellow>重型範圍打擊與破陣"
+  guided-launcher:
+    name: "<aqua>追蹤發射器"
+    lore:
+      - "<white>瞄準後按住右鍵鎖定，再按左鍵發射"
+      - "<white>按 F 切換直射，或從上方垂直落下"
+      - "<white>適合：<yellow>打擊遠處或掩體後的單一目標"
   stim:
     name: "<aqua>治療劑"
     lore:

@@ -175,8 +175,17 @@ public final class GunFiring {
         if (core.scoping().holdsFire(h, use.type(), now)) {
             return; // just zoomed in: scope.shoot-delay-after-ticks
         }
+        GuidedSpec guided = GuidedSpec.of(use.type());
+        if (guided != null) { // this key locks on; the scope key then fires
+            h.setLastShootPress(now);
+            if (h.ready(delay(fire, use.stack().mode()), now) && canFire(use.player(), h, use.type(), use.stack(), shotKind(use.type()),
+                    use.player().hasPermission(GunsCore.PERM_INFINITE), now)) {
+                core.locks().hold(use.player(), h, guided);
+            }
+            return;
+        }
         switch (use.stack().mode()) {
-            case SEMI -> {
+            case SEMI, DIRECT, TOP -> {
                 if (h.ready(delay(fire, FireMode.SEMI), now)) {
                     fireShot(use.player(), h, use.type(), now);
                 }
@@ -508,7 +517,8 @@ public final class GunFiring {
                 Vector dir = Spread.direction(eye.getYaw(), eye.getPitch(), spread, random);
                 if (kind.explosive()) {
                     core.explosions().launch(p, type, kind.blast(), shot, eye, dir, offset(besides(views, origin)),
-                            settings.maxProjectiles(), flights.flying());
+                            settings.maxProjectiles(), flights.flying(),
+                            GuidedSpec.of(type) == null ? null : core.locks().take(p, type, h.current().mode()));
                 } else if (spec.hitscan()) {
                     hitscan(shot, eye.getWorld(), origin, dir, spec, kind.blast(), views, now);
                 } else {

@@ -9,6 +9,7 @@ SHOTS = {
     'shotgun': ('entity.generic.explode', 1.32),
     'lmg': ('block.dispenser.launch', .93),
     'rocket-launcher': ('entity.firework_rocket.launch', .89),
+    'guided-launcher': ('entity.breeze.shoot', .6),
 }
 UNITS = {
     'rapid': ('block.dispenser.launch', 1.17),
@@ -87,12 +88,22 @@ RIVET = {
     'gun.rivet-gun.reload-finish': ('item.crossbow.loading_end', .36, 1.36),
 }
 
+# The guided launcher's motor, its beeps and the alarm of the player it locks on to. The rest sounds as the other launcher.
+GUIDED = {'gun.guided-launcher.'+key: value for key, value in {
+    'ignite': ('entity.firework_rocket.launch', .7, .7),
+    'lock-tick': ('block.note_block.bit', .5, 1.4),
+    'locked': ('block.note_block.pling', .6, 2),
+    'lock-lost': ('block.note_block.bass', .5, .9),
+    'switch-mode': ('ui.button.click', .25, 1.5),
+    'lock-warning': ('block.note_block.didgeridoo', .6, 1.7),
+}.items()}
+
 
 def sounds(keys):
     result = {}
     for key in keys:
-        if key in RIVET or key in QUIET:
-            event, volume, *pitches = (RIVET if key in RIVET else QUIET)[key]
+        if key in (tuned := RIVET | QUIET | GUIDED):
+            event, volume, *pitches = tuned[key]
             result[key] = dict(sounds=[dict(type='event', name='minecraft:'+event, pitch=p, volume=volume) for p in pitches])
             continue
         if key.startswith(SILENT):

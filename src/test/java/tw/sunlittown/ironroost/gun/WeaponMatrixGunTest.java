@@ -41,6 +41,11 @@ class WeaponMatrixGunTest {
         return GunsCore.BUNDLED_GUNS.stream().map(f -> f.substring(0, f.length() - ".yml".length()));
     }
 
+    /** Those that fire at once; a guided launcher has to lock on first (see {@link GuidedLauncherTest}). */
+    static Stream<String> used() {
+        return weapons().filter(id -> !id.equals("guided-launcher"));
+    }
+
     BlastWorld world() {
         return new BlastWorld(dir, List.of());
     }
@@ -87,15 +92,15 @@ class WeaponMatrixGunTest {
         Set<String> others = new HashSet<>();
         weapons().forEach(id -> {
             String material = b.w.type(id).item().material().toLowerCase();
-            if (b.w.type(id).reload().magazine() > 1 || id.equals("rocket-launcher")) {
+            if (b.w.type(id).reload().magazine() > 1 || id.endsWith("-launcher")) {
                 assertTrue(material.endsWith("_spear"), id + " is held with the arm down: " + material);
                 spears.add(material);
             } else {
                 assertTrue(others.add(material), id + " shares its base item " + material + " with another weapon");
             }
         });
-        assertEquals(7, spears.size(), "ten guns, and the game has seven spears");
-        assertEquals(GunsCore.BUNDLED_GUNS.size() - 10, others.size());
+        assertEquals(7, spears.size(), "eleven guns, and the game has seven spears");
+        assertEquals(GunsCore.BUNDLED_GUNS.size() - 11, others.size());
     }
 
     // ------------------------------------------------------------------ one use, through the shared path
@@ -117,7 +122,7 @@ class WeaponMatrixGunTest {
     }
 
     @ParameterizedTest
-    @MethodSource("weapons")
+    @MethodSource("used")
     void aUseAnotherPluginStopsTakesNothingAndDoesNothing(String id) {
         BlastWorld b = world();
         b.ann.health = 10;
@@ -145,7 +150,7 @@ class WeaponMatrixGunTest {
     }
 
     @ParameterizedTest
-    @MethodSource("weapons")
+    @MethodSource("used")
     void aUseTakesExactlyWhatTheWeaponUsesAndEveryHitGoesThroughTheSharedHitPath(String id) {
         BlastWorld b = world();
         b.ann.health = 10;

@@ -13,6 +13,7 @@ import tw.sunlittown.ironroost.gun.explode.BlockSpot;
 import tw.sunlittown.ironroost.gun.explode.ExplosionSpec;
 import tw.sunlittown.ironroost.gun.explode.ExplosionWorld;
 import tw.sunlittown.ironroost.gun.explode.Explosive;
+import tw.sunlittown.ironroost.gun.explode.Guidance;
 import tw.sunlittown.ironroost.gun.explode.ThrowSpec;
 import tw.sunlittown.ironroost.gun.explode.Tumble;
 import tw.sunlittown.ironroost.gun.projectile.BulletHit;
@@ -134,13 +135,18 @@ public final class GunExplosions {
             this.e = e;
         }
 
-        public Kind kind() { return e.shot().explosion().pulse().enabled() ? Kind.EMP : Kind.ROCKET; }
+        public Kind kind() {
+            return e.shot().explosion().pulse().enabled() ? Kind.EMP : e.guidance() != null ? Kind.MISSILE : Kind.ROCKET;
+        }
+
+
         public Object key() { return e; }
         public UUID owner() { return e.shooter(); }
         public Location at() { return e.position().toLocation(e.world()); }
 
         public boolean comesNear(Location place, double radius) {
-            return AirThreat.passes(at(), e.motion(), e.gravityPerTick(), 1, place, radius);
+            return e.guidance() != null && e.guidance().aim().distance(place.toVector()) <= radius
+                    || AirThreat.passes(at(), e.motion(), e.gravityPerTick(), 1, place, radius);
         }
 
         public void shotDown() {
@@ -174,10 +180,10 @@ public final class GunExplosions {
 
     /**
      * Sends off a grenade or rocket of {@code type} from {@code eye} along {@code dir}. A fuse set to start on the throw
-     * is lit at once. False if the server's projectile limit is reached (nothing is fired then).
+     * is lit at once; {@code guidance} steers a missile (null = none). False if the server's projectile limit is reached (nothing is fired then).
      */
     boolean launch(Player p, GunType type, ExplosionSpec explosion, GunFiring.Shot shot, Location eye, Vector dir,
-                   Vector offset, int limit, int bulletsFlying) {
+                   Vector offset, int limit, int bulletsFlying, Guidance guidance) {
         if (flying.size() + bulletsFlying >= limit) {
             return false;
         }
@@ -188,7 +194,8 @@ public final class GunExplosions {
         if (explosion.detonation().on(ExplosionSpec.Trigger.SPAWN)) {
             e.light(explosion.detonation().delayTicks());
         }
-        add(e, spec, type, ProjectileLook.ROCKET);
+        e.guide(guidance);
+        add(e, spec, type, guidance == null ? ProjectileLook.ROCKET : ProjectileLook.GUIDED);
         return true;
     }
 
@@ -242,11 +249,20 @@ public final class GunExplosions {
                 continue; // removed meanwhile
             }
             boolean lay = e.resting() && e.stuckTo() == null;
+            Guidance guided = e.guidance();
+            boolean lit = guided != null && guided.lit();
+            Vector from = e.position();
             Explosive.Event event;
             try {
                 event = e.tick(core.port().bulletWorld());
             } catch (RuntimeException ex) {
                 event = Explosive.Event.GONE;
+            }
+            if (guided != null) {
+                if (event == Explosive.Event.GONE) {
+                    event = Explosive.Event.BLAST; // out of fuel
+                }
+                burn(e, from, !lit && guided.lit());
             }
             ExplosionSpec.Detonation d = e.shot().explosion().detonation();
             switch (event) {
@@ -308,6 +324,29 @@ public final class GunExplosions {
             }
             restore(b);
         }
+    }
+
+    /** What is seen and heard of a guided missile's motor on this tick: nothing but a wisp of smoke until it lights. */
+    private void burn(Explosive<Throw> e, Vector from, boolean lights) {
+        var visuals = core.platform().visuals();
+        Location at = GunFiring.beside(e.position(), e.shot().offset(), e.travelled()).toLocation(e.world());
+        if (!e.guidance().lit()) {
+            visuals.particle(at, "WHITE_SMOKE", 1, 0.02);
+            return;
+        }
+        if (lights) {
+            GunType type = core.registry().get(e.shot().shot().gunType());
+            GuidedSpec spec = type == null ? null : GuidedSpec.of(type);
+            if (spec != null) {
+                core.sounds().sound(type, "ignite", at, spec.sounds().get("ignite"));
+            }
+            visuals.particle(at, "FLAME", 14, 0.15);
+            visuals.particle(at, "LARGE_SMOKE", 8, 0.15);
+            visuals.light(UUID.randomUUID(), at, 14, LIGHT_TICKS);
+        }
+        visuals.particle(at, "FLAME", 3, 0.06);
+        visuals.particle(at, "CAMPFIRE_COSY_SMOKE", 1, 0.04);
+        visuals.particle(at.clone().add(from.clone().subtract(e.position()).multiply(0.5)), "CAMPFIRE_COSY_SMOKE", 1, 0.04);
     }
 
     private boolean loaded(Broken b) {

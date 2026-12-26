@@ -21,7 +21,7 @@ English | [繁體中文](README.zh-TW.md)
 > - Rewritten for Paper 26.4 without server internals (NMS), Kotlin or packets; zooming further than about 1.8x uses
 >   PacketEvents only if you install it.
 > - Its own config files (`guns/*.yml`, one file per weapon); WeaponMechanics' files can't be used as they are.
-> - Fourteen bundled weapons with original models and an Ironroost-Arsenal resource pack that players install themselves.
+> - Sixteen bundled weapons with original models and an Ironroost-Arsenal resource pack that players install themselves.
 > - Recoil only kicks the view up; it doesn't sink back by itself after a shot.
 > - Not brought over: image spread patterns, experience as ammo, WeaponMechanics' own commands, database, statistics,
 >   API and events (Ironroost-Arsenal has four gun events of its own), and WorldGuard custom flags.
@@ -73,8 +73,8 @@ This guide is written for server owners and needs no programming.
 
 - **Seven drone types** (`drones/*.yml`): rivet (for beginners), machine gun, laser, healing, mortar, F&F missile and shield generator. A drone follows its owner and, by default, attacks monsters in range;
   with a drone controller you lock it onto a target, send it to a place or call it back. See [Drones](#drones).
-- **Fifteen hand-held weapons** (`guns/*.yml`, new in 1.1.0): rivet gun, assault rifle, pistol, revolver, submachine gun, shotgun,
-  marksman rifle, sniper rifle, machine gun, rocket launcher, three kinds of grenade, an airstrike marker and a
+- **Sixteen hand-held weapons** (`guns/*.yml`, new in 1.1.0): rivet gun, assault rifle, pistol, revolver, submachine gun, shotgun,
+  marksman rifle, sniper rifle, machine gun, rocket launcher, guided missile launcher, three kinds of grenade, an airstrike marker and a
   stim. Fire modes, recoil, scopes, reloading, head and leg hits, pistols in both hands, a gun shop and a resource pack
   with original models. See [Guns](#guns).
 - **Eleven bundled weapons** (`weapons/*.yml`). A weapon says how a unit fires: damage, shots per second, accuracy,
@@ -345,7 +345,7 @@ items from other plugins are left alone). You can add kinds.
 | `shotgun-shell` | Red dye | 10 for 13 | Pump shotgun (1) |
 | `light-shell` | Orange dye | 10 for 12 | Rapid-fire turret (1) |
 | `heavy-shell` | Gray dye | 4 for 12 | Siege turret, mortar drone (1) |
-| `rocket` | Firework rocket | 1 for 10 | Rocket launcher, F&F missile drone (1) |
+| `rocket` | Firework rocket | 1 for 10 | Rocket launcher, guided missile launcher, F&F missile drone (1) |
 | `energy-cell` | Prismarine crystals | 10 for 13 | Freeze turret, laser/healing drones (1); shield drone (5) |
 | `iron-nugget`, `copper-nugget` | Ordinary iron and copper nuggets | not sold | Rivet gun, rivet turret, rivet drone (1). They don't go into ammo bags |
 
@@ -739,6 +739,7 @@ guns use the same ammo list (`ammo.yml`), protection rules, shop menu and money 
 | Sniper Rifle (`sniper`) | Single shots; each left click zooms further (1.5x, 4x, 10x), and a shot zooms back out | 5 | `rifle-round` (4/shot) | 500 |
 | Light Machine Gun (`lmg`) | Fully automatic with a large belt | 100 | `rifle-round` | 4000 |
 | Rocket Launcher (`rocket-launcher`) | A rocket that explodes where it lands | 1 | `rocket` | 100 |
+| Guided Missile Launcher (`guided-launcher`) | Locks onto somebody or a place 10 to 96 blocks away, then its missile finds the way by itself; F switches between coming down from above and flying straight there. See [below](#the-guided-missile-launcher) | 1 | `rocket` | 25 |
 | Hand Grenade (`grenade`) | Thrown; bounces and goes off after a fuse | one per item | none | — |
 | Cluster Grenade (`cluster-grenade`) | Thrown; throws out small bombs that go off a second later | one per item | none | — |
 | Flashbang (`flashbang`) | Thrown; blinds the players who see it go off within 24 blocks (turn away and you keep your sight; `explosion.sight`) and makes everyone within 8 blocks dizzy and slow, except behind a wall. Mobs there stand still for up to 5 seconds and forget their target (`explosion.daze-mobs`; not the ender dragon, the wither and the warden), and enemy drones lose theirs (`explosion.daze-drones`). No damage | one per item | none | — |
@@ -757,6 +758,7 @@ before armour and without the time to reload; a turret of level 1 / 2 / 3 or a d
 | Shotgun | 10 x 5 | 71 |
 | Sniper rifle | 36 | 24 |
 | Rocket launcher | 20, and 30 for the blast | - |
+| Guided missile launcher | 40, and 30 for the blast | - |
 | Machine-gun turret | 2.5 / 3 / 3 | 13 / 20 / 30 |
 | Anti-air turret, gun | 0.75 / 1.125 / 1.625 | 13 / 20 / 31 |
 | Anti-air turret, missiles | 12 / 16 / 22, in a small area | 4 / 6 / 11 |
@@ -780,12 +782,21 @@ settings they had (see [Where the files are](#where-the-files-are-and-how-to-edi
 | Right click | Fire (hold it for automatic fire); throw a grenade; use a stim |
 | Left click | Aim down the scope (click again to zoom out; the sniper rifle zooms in three steps) |
 | Drop key (Q) | Reload. Grenades and stims have no reload, so Q drops them as usual |
-| Swap-hands key (F) | Switch fire mode, only on guns with more than one (assault rifle, submachine gun, marksman rifle) |
+| Swap-hands key (F) | Switch fire mode, only on guns with more than one (assault rifle, submachine gun, marksman rifle, guided missile launcher) |
 
 Each weapon file can move these to other keys (`shoot.trigger`, `scope.trigger`, `reload.trigger`,
 `shoot.mode-trigger`, `reload.ammo-trigger` for switching between ammo kinds with sneak + F). A file that puts two
 actions on one key is refused. Switching ammo kinds empties the magazine and gives back the rounds you loaded as
 items; the full magazine a new gun comes with can be fired but is not given back.
+
+<a id="the-guided-missile-launcher"></a>
+**The guided missile launcher.** Left click to aim, then hold the right mouse button on somebody or on a place. Beeps get
+faster for 2 seconds until the lock is there and a red arrow marks it; left click now fires. Letting go of the button ends the
+lock, and so does looking elsewhere or a wall in between for more than half a second. The missile is pushed out of the tube,
+lights its motor and flies on by itself, even if you turn away. It explodes at whatever it meets first, a roof over the target
+too, and enemy anti-air turrets can shoot it down. A player who is being locked onto hears an alarm (`guided.warn-target`).
+You can't lock onto those you couldn't shoot (friends, no-PvP areas). Everything is under `guided:` in the gun's file, which any
+gun file with an explosion can have.
 
 **Guns and the drone key.** If the server turns on the drone key (`drones.hotkey`), it is sneak + F. A gun with only
 one fire mode leaves F alone, so the drone key works as before while holding it. With the assault rifle, submachine gun
@@ -830,7 +841,7 @@ file can override this with `repair-price:`, and guns without a shop money price
 
 ### The resource pack (gun models and sounds)
 
-The optional pack adds models for 15 handheld weapons, seven turrets and seven drones, plus original mono
+The optional pack adds models for 16 handheld weapons, seven turrets and seven drones, plus original mono
 Vorbis effects. Use a vanilla client with the default `custom-model-data` mode. No client mod is required.
 The opt-in `item-model` mode leaves unit heads in their vanilla form and requires the pack for custom gun models.
 

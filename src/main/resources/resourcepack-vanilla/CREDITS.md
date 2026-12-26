@@ -70,6 +70,12 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost/models/item/gun/emp-grenade.json` | vanilla/weapons.py / original block model, shared poses |
 | `assets/ironroost/models/item/gun/flashbang.json` | vanilla/weapons.py / original block model, shared poses |
 | `assets/ironroost/models/item/gun/grenade.json` | vanilla/weapons.py / original block model, shared poses |
+| `assets/ironroost/models/item/gun/guided-launcher.json` | vanilla/weapons.py / original block model, shared poses |
+| `assets/ironroost/models/item/gun/guided-launcher_aim.json` | vanilla/generate.py / Vanilla parent and sights, shared hand poses |
+| `assets/ironroost/models/item/gun/guided-launcher_empty.json` | vanilla/generate.py / Vanilla parent and sights, shared hand poses |
+| `assets/ironroost/models/item/gun/guided-launcher_raised.json` | vanilla/generate.py / Vanilla parent and sights, shared hand poses |
+| `assets/ironroost/models/item/gun/guided-launcher_reload.json` | vanilla/generate.py / Vanilla parent and sights, shared hand poses |
+| `assets/ironroost/models/item/gun/guided-launcher_sprint.json` | vanilla/generate.py / Vanilla parent and sights, shared hand poses |
 | `assets/ironroost/models/item/gun/lmg.json` | vanilla/weapons.py / original block model, shared poses |
 | `assets/ironroost/models/item/gun/lmg_aim.json` | vanilla/generate.py / Vanilla parent and sights, shared hand poses |
 | `assets/ironroost/models/item/gun/lmg_empty.json` | vanilla/generate.py / Vanilla parent and sights, shared hand poses |
@@ -136,6 +142,7 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost/models/item/projectile/barrier_2.json` | barrier.py / original block model |
 | `assets/ironroost/models/item/projectile/barrier_3.json` | barrier.py / original block model |
 | `assets/ironroost/models/item/projectile/bomblet.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost/models/item/projectile/guided.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/projectile/heal_beam.json` | heal.py / original block model |
 | `assets/ironroost/models/item/projectile/heal_plus.json` | heal.py / original block model |
 | `assets/ironroost/models/item/projectile/heal_ring.json` | heal.py / original block model |

@@ -31,7 +31,7 @@ TOOLS = ORIGINAL_TOOLS + ["emp-grenade"]
 ORIGINAL_TOWERS = "rapid machine_gun siege healing freeze".split()
 TOWERS = ORIGINAL_TOWERS + ["anti_air", "rivet"]
 ORIGINAL_DRONES = "machine_gun laser healing faf_missile mortar shield_generator".split()
-GUNS = ORIGINAL_GUNS + ["rivet-gun"]
+GUNS = ORIGINAL_GUNS + ["rivet-gun", "guided-launcher"]
 DRONES = ORIGINAL_DRONES + ["rivet"]
 PROJECTILES = "rapid siege mortar missile rocket airstrike".split()
 SHOTS = "casing_rifle casing_light casing_heavy".split()
@@ -262,14 +262,22 @@ def hand_pose(size, state="", tool=False, name=None):
              "sprint":((16,40,-12),(-1,1,-2))}.get(state, ((0,0,0),(-1,2.2,-1.8)))
     third = (hold.THROWN_VIEW if name in hold.THROWN else transform((68,0,0),(0,2.8,-.7),.54) if tool
              else hold.gun(state,hold.GRIPS.get(name,hold.GRIP)))
-    if state=="aim":
+    # A gun with its sight beside the barrel is looked through with the arms raised too: at the hip nobody could tell.
+    sights=state=="aim" or state=="raised" and name in guns.ASIDE
+    if sights:
         height=guns.SIGHT[name]
-        first=((0,0,0),(-8.96,round(8.32-.68*height,4),-1))
+        size1=2.3 if name in guns.ASIDE else .68
+        first=((0,0,0),(-8.96,round(8.32-size1*height,4),1 if name in guns.ASIDE else -1))
     angle=(21,147,0) if tool else (20,116,-12) if name in ("pistol","revolver","rivet-gun") else (42,128,-34)
     views = dict(gui=transform(angle,(0,.35,0),size),
                  fixed=transform((0,90,0),scale=size),ground=transform(at=(0,2,0),scale=.4))
-    for hand in ("righthand","lefthand"):
-        views["firstperson_"+hand]=transform(*first,.68 if not tool else .58)
+    for hand,mirror in (("righthand",1),("lefthand",-1)):
+        rotation,at=first
+        if sights:  # a sight beside the barrel: the game mirrors the x of the left hand, not the model
+            at=(round(-8.96-mirror*guns.ASIDE.get(name,0)*size1,4),*at[1:])
+        views["firstperson_"+hand]=transform(rotation,at,.68 if not tool else .58)
+        if sights and name in guns.ASIDE:  # large and flat, or its window would be too small to see a target in
+            views["firstperson_"+hand]["scale"]=[size1,size1,.2]
         views["thirdperson_"+hand]=third
     return views
 
@@ -729,7 +737,7 @@ def selectors():
     unit("crossbow", TOWERS[:2]+["rivet"], select("charge_type",dict(arrow=bow("_arrow"),rocket=bow("_firework")),idle))
     unit("blue_ice",["freeze"]+[k+"_"+p for k in TOWERS for p in ("base","shell")],model_ref("minecraft:block/blue_ice"))
     unit("air",["rapid_left","rapid_right","machine_gun_rotor"]+["projectile/"+k for k in SHOTS+flash.names()+barrier.names()+wave.names()+heal.names()+mark.names("modern")]+["drone/machine_gun_rotor"]+["anti_air_"+p for p in anti_air.MOVING],dict(type="minecraft:empty"),unseen=mark.names("vanilla"))
-    unit("lightning_rod",PROJECTILES[:5],model_ref("minecraft:block/lightning_rod"),"projectile")
+    unit("lightning_rod",PROJECTILES[:5]+["guided"],model_ref("minecraft:block/lightning_rod"),"projectile")
     unit("tnt",PROJECTILES[5:]+["bomblet"],model_ref("minecraft:block/tnt"),"projectile")
     unit("dispenser",["siege","anti_air"],model_ref("minecraft:block/dispenser"))
     unit("golden_apple",["healing"],model_ref("minecraft:item/golden_apple"))
@@ -788,6 +796,9 @@ def models():
         m=Mesh()
         projectile(m,n)
         m.save("projectile",name,dict(fixed=transform((-20,-30,40)),gui=transform((24,145,0))))
+    m=Mesh()
+    guns.missile(guns.Gun(m,"guided-launcher").box,(guns.PAINT,guns.DARK,guns.EDGE,guns.LENS,guns.AMBER,guns.AMBER))
+    m.save("projectile","guided",dict(fixed=transform((-20,-30,40)),gui=transform((24,145,0))),art=guns.paint("guided-launcher"))
     m=Mesh()
     tools.bomblet(tools.Tool(m))
     m.save("projectile","bomblet",dict(gui=transform((22,150,32))),art=tools.paint("cluster-grenade"))
@@ -870,6 +881,8 @@ None added.
             origin="controller.py / original geometry and pixel art"
         elif path.startswith("assets/ironroost_gear/") and "/item/ammo/" in path:
             origin="ammo.py / original geometry and pixel art"
+        elif "projectile/guided" in path:
+            origin="guns.py / original geometry and pixel art"
         elif "projectile/bomblet" in path:
             origin="tools.py / original geometry and pixel art"
         elif "projectile/flash" in path:
@@ -894,6 +907,8 @@ None added.
             origin="sounds.py / procedural sounds and client event references"
         elif "/sounds/menu-" in path or "/sounds/controller-" in path:
             origin="tablet_sounds.py / original procedural sound design (mono Vorbis)"
+        elif "/sounds/guided-launcher-" in path:
+            origin="guided_sounds.py / original procedural sound design (mono Vorbis)"
         elif path.endswith(".ogg"):
             origin="sounds.py / original procedural sound design (mono Vorbis)"
         elif "/lang/" in path:

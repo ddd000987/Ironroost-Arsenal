@@ -18,6 +18,8 @@ public enum ProjectileLook {
     MISSILE("lightning_rod", Way.POINTED, 1),
     /** The rocket of a gun such as the rocket launcher. */
     ROCKET("lightning_rod", Way.POINTED, 0.8f),
+    /** The missile of a guided launcher. */
+    GUIDED("lightning_rod", Way.POINTED, 1),
     /** The bombs of an airstrike. */
     AIRSTRIKE("tnt", Way.UPRIGHT, 1),
     /** The bomblets a cluster grenade throws out. */

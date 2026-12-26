@@ -7,7 +7,7 @@ import math
 SCALE = .54
 # The middle of the grip in model space (y and z from the pivot). The vanilla style's guns all have the first one.
 GRIP = (-2.4, 2.45)
-GRIPS = {"revolver": (-2.6, 3.85), "shotgun": (-2, 3.5), "rocket-launcher": (-3.2, 2.5)}
+GRIPS = {"revolver": (-2.6, 3.85), "shotgun": (-2, 3.5), "rocket-launcher": (-3.2, 2.5), "guided-launcher": (-4.4, 2.75)}
 
 # The game holds the guns' base item, a spear, with the arm .8 radians short of level and .1 inwards
 # (SpearAnimations.thirdPersonHandUse, 26.4.1); undoing both points the barrel ahead.

@@ -1,0 +1,216 @@
+package tw.sunlittown.ironroost.gun;
+
+import org.bukkit.Location;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.util.Vector;
+import tw.sunlittown.ironroost.gun.explode.Guidance;
+import tw.sunlittown.ironroost.gun.projectile.BulletHit;
+import tw.sunlittown.ironroost.target.Aim;
+import tw.sunlittown.turrets.platform.OrderMark;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Locking on with a guided launcher ({@link GuidedSpec}): aiming, the shoot key is held on somebody or on a place until the
+ * lock is there, and the scope key then fires. Letting go of the shoot key, zooming out or losing sight of the target
+ * ends it. Main thread only.
+ */
+public final class GunLocks {
+
+    /** One player's lock, on its way or there. */
+    private static final class Lock {
+        final UUID gun;
+        final LivingEntity target;      // or null for a place
+        final Vector place;             // just off the face of its block
+        final Location mark;            // where the arrow points over a place
+        int held;
+        int lost;
+        int nextBeep;
+
+        Lock(UUID gun, LivingEntity target, Vector place, Location mark) {
+            this.gun = gun;
+            this.target = target;
+            this.place = place;
+            this.mark = mark;
+        }
+
+        Vector aim() {
+            return target == null ? place : Aim.point(target).toVector();
+        }
+    }
+
+    /** How wide the look is that picks somebody (blocks). */
+    private static final double PICKS = 0.8;
+    /** How far off its block a place is, so that nothing is in between. */
+    private static final double OFF = 0.1;
+    private static final double OVER_HEAD = 0.62, OVER_PLACE = 0.45;
+    /** Ticks between two beeps at the start of a lock and at its end. */
+    private static final double FIRST_BEEPS = 6.5, LAST_BEEPS = 1.6;
+    private static final int WARN_EVERY = 8, TELL_EVERY = 10, DOT_EVERY = 3, BAR = 20;
+
+    private final GunsCore core;
+    private final Map<UUID, Lock> locks = new HashMap<>();
+
+    GunLocks(GunsCore core) {
+        this.core = core;
+    }
+
+    /** The shoot key, pressed or still held, with a gun that can fire. */
+    void hold(Player p, GunHolder h, GuidedSpec spec) {
+        if (locks.containsKey(p.getUniqueId())) {
+            return;
+        }
+        if (!h.zooming()) {
+            tell(p, "aim-first");
+            return;
+        }
+        Location eye = core.port().eye(p);
+        if (eye == null || eye.getWorld() == null) {
+            return;
+        }
+        BulletHit hit = core.port().bulletWorld().trace(eye.getWorld(), eye.toVector(), eye.getDirection(), spec.range(), PICKS,
+                p.getUniqueId());
+        if (hit == null) {
+            tell(p, "nothing");
+            return;
+        }
+        if (hit.along() < spec.minRange()) {
+            tell(p, "too-close");
+            return;
+        }
+        LivingEntity target = hit.entity();
+        if (target != null && !mayLock(p, target, eye)) {
+            tell(p, "refused");
+            return;
+        }
+        Vector out = hit.face() == null ? eye.getDirection().multiply(-1) : hit.face();
+        locks.put(p.getUniqueId(), new Lock(h.gunId(), target, hit.point().clone().add(out.clone().multiply(OFF)),
+                hit.point().clone().add(out.clone().multiply(0.4)).add(new Vector(0, OVER_PLACE, 0)).toLocation(eye.getWorld())));
+    }
+
+    private boolean mayLock(Player p, LivingEntity target, Location eye) {
+        if (target instanceof Player other && !p.canSee(other)) {
+            return false;
+        }
+        var drone = core.droneTag(target);
+        return (drone != null ? core.firing().droneRefusal(p, drone, target, eye, target.getLocation())
+                : core.firing().refusal(p, target, eye, target.getLocation())) == null;
+    }
+
+    /** The scope key while the shoot key is held: true if it was meant for the lock (and not for the scope). */
+    boolean fire(GunUse use) {
+        Lock l = locks.get(use.player().getUniqueId());
+        if (l == null) {
+            return false;
+        }
+        if (l.held >= GuidedSpec.of(use.type()).lockTicks()) {
+            core.firing().fireShot(use.player(), use.holder(), use.type(), use.tick());
+        }
+        return true;
+    }
+
+    /** Takes the player's lock for the shot they fire: how its missile finds the way. */
+    Guidance take(Player p, GunType type, FireMode mode) {
+        Lock l = locks.remove(p.getUniqueId());
+        return l == null ? null : new Guidance(GuidedSpec.of(type).flight(), type.shoot().fire().projectile().speedPerTick(),
+                l.target, l.aim(), mode == FireMode.TOP);
+    }
+
+    /** True while this player locks on, or has. */
+    public boolean locking(UUID player) {
+        return locks.containsKey(player);
+    }
+
+    void forget(UUID player) {
+        locks.remove(player);
+    }
+
+    void clear() {
+        locks.clear();
+    }
+
+    void tick(long now) {
+        for (UUID id : List.copyOf(locks.keySet())) {
+            Lock l = locks.get(id);
+            Player p = core.platform().player(id);
+            GunHolder h = core.holderIfAny(id);
+            GunType type = h == null || !h.holding() ? null : core.registry().get(h.typeId());
+            GuidedSpec spec = type == null ? null : GuidedSpec.of(type);
+            if (p == null || spec == null || !l.gun.equals(h.gunId())) {
+                locks.remove(id);
+                continue;
+            }
+            l.lost = sees(p, l, spec) ? 0 : l.lost + 1;
+            if (!h.zooming() || h.reloading() || p.isDead() || now - h.lastShootPress() > GunFiring.holdTicks(p)
+                    || l.lost > spec.graceTicks()) {
+                locks.remove(id);
+                core.sounds().toOne(p, type, "lock-lost", spec);
+                tell(p, "lost");
+                continue;
+            }
+            step(p, l, type, spec);
+        }
+    }
+
+    private void step(Player p, Lock l, GunType type, GuidedSpec spec) {
+        int whole = spec.lockTicks();
+        if (l.lost == 0 || l.held >= whole) {
+            l.held++;
+        }
+        if (l.held < whole) {
+            if (l.held >= l.nextBeep) {
+                l.nextBeep = l.held + (int) Math.round(FIRST_BEEPS + (LAST_BEEPS - FIRST_BEEPS) * l.held / whole);
+                core.sounds().toOne(p, type, "lock-tick", spec);
+            }
+            int full = BAR * l.held / whole;
+            p.sendActionBar(core.lang().message("gun.lock.locking", "done", "|".repeat(full), "left", "|".repeat(BAR - full)));
+        } else {
+            if (l.held == whole) {
+                core.sounds().toOne(p, type, "locked", spec);
+            }
+            if ((l.held - whole) % TELL_EVERY == 0) {
+                tell(p, "locked");
+            }
+            mark(p, l);
+        }
+        if (spec.warn() && l.target instanceof Player victim && l.held % WARN_EVERY == 1) {
+            core.sounds().toOne(victim, type, "lock-warning", spec);
+            tell(victim, "warning");
+        }
+    }
+
+    /** True if the target is there, in range, near the middle of the view and with nothing in between. */
+    private boolean sees(Player p, Lock l, GuidedSpec spec) {
+        Location eye = core.port().eye(p);
+        if (eye == null || eye.getWorld() != l.mark.getWorld()
+                || l.target != null && (l.target.isDead() || !l.target.isValid() || l.target.getLocation().getWorld() != eye.getWorld())) {
+            return false;
+        }
+        Vector way = l.aim().clone().subtract(eye.toVector());
+        double far = way.length();
+        if (far < spec.minRange() || far > spec.range() + 1) {
+            return false;
+        }
+        double size = l.target == null ? 0 : Math.atan(l.target.getHeight() / 2 / far);
+        if (way.angle(eye.getDirection()) > spec.angle() + size) {
+            return false;
+        }
+        return core.port().bulletWorld().traceBlocks(eye.getWorld(), eye.toVector(), way.multiply(1 / far), far) == null;
+    }
+
+    private void mark(Player p, Lock l) {
+        Location over = l.target == null ? l.mark
+                : l.target.getLocation().clone().add(0, l.target.getHeight() + OVER_HEAD, 0);
+        if (!core.platform().visuals().orderMark(p, over, OrderMark.LOCK) && l.held % DOT_EVERY == 0) {
+            core.platform().visuals().particle(List.of(p), over, "SMALL_FLAME", 1, 0);
+        }
+    }
+
+    private void tell(Player p, String key) {
+        p.sendActionBar(core.lang().message("gun.lock." + key));
+    }
+}

@@ -1,18 +1,21 @@
-"""The ten guns of the modern style. The muzzle points to -Z and the grip sits in the hand near y -2.4, z 2.35.
-SIGHT is the height of the line of sight, which stays empty: the poses in editions.py put it in the middle of the screen."""
+"""The eleven guns of the modern style. The muzzle points to -Z and the grip sits in the hand near y -2.4, z 2.35.
+SIGHT is the height of the line of sight, which stays empty: the poses in editions.py put it in the middle of the screen.
+ASIDE is how far it lies beside the barrel."""
 from PIL import Image
 import random
 
 # Swatches of the sheet, in reading order.
 (STEEL, GUN, EDGE, DARK, BORE, GRIP, RIDGE, PAINT,
- SHADE, AMBER, BRASS, RED, COPPER, WOOD, NUGGET, _) = range(16)
+ SHADE, AMBER, BRASS, RED, COPPER, WOOD, NUGGET, LENS) = range(16)
 COLORS = ("66717c 4a535d 98a2ab 333a42 171b20 2c3035 40464d 000000 "
           "000000 ffa339 dba643 c93434 c8713f 7a4c2c c9d0d4 000000").split()
 COATS = {"pistol": "57626d", "revolver": "8b97a2", "smg": "46586d", "rifle": "63743b", "shotgun": "57616b",
          "lmg": "5f7040", "marksman-rifle": "94805c", "sniper": "5d6d3d", "rocket-launcher": "56615f",
-         "rivet-gun": "6f767c"}
+         "rivet-gun": "6f767c", "guided-launcher": "69704c"}
 SIGHT = {"pistol": 3.2, "revolver": 3.68, "smg": 3.79, "rifle": 3.79, "shotgun": 3.3, "lmg": 3.79,
-         "marksman-rifle": 4.70, "sniper": 5.15, "rocket-launcher": 4.15, "rivet-gun": 3.2}
+         "marksman-rifle": 4.70, "sniper": 5.15, "rocket-launcher": 4.15, "rivet-gun": 3.2,
+         "guided-launcher": 2.5}
+ASIDE = {"guided-launcher": -5.4}
 SIDES = (-1, 1)
 
 
@@ -23,6 +26,8 @@ def paint(name):
     colors = [tuple(bytes.fromhex(c)) for c in COLORS]
     colors[PAINT] = tuple(bytes.fromhex(COATS[name]))
     colors[SHADE] = tuple(round(c*.74) for c in colors[PAINT])
+    if name == "guided-launcher":   # the night lens; the other guns leave the last swatch black
+        colors[LENS] = tuple(bytes.fromhex("3c8f9e"))
     for k, color in enumerate(colors):
         patches = [[rng.choice((-8, -4, 0, 0, 4, 9)) for _ in range(4)] for _ in range(4)]
         for y in range(8):
@@ -426,9 +431,86 @@ def rivet(g):
     g.irons(-7.2, 2.9, 2.2, 2.45, .56)
 
 
+def guided(g):
+    y = .7
+    # A thick tube between two fat end caps: the shape everybody knows it by.
+    g.tube(PAINT, y, 2.45, -12.6, 10.6)
+    for z in (-7.4, 6.6):
+        g.tube(SHADE, y, 2.62, z-.55, z+.55)
+    for a, b, e in ((-15.6, -12.2, -15.9), (10.2, 13.6, 13.4)):
+        g.tube(DARK, y, 3.3, a, b)
+        g.tube(GUN, y, 3.48, (a+b)/2-.5, (a+b)/2+.5)
+        g.tube(EDGE, y, 3, e, e+.5)
+    g.tube(BORE, y, 2.3, -16.02, -15.7)
+    g.tube(BORE, y, 2.3, 13.7, 14.02)
+    # Yellow bands of a live round and a stencil plate.
+    for s in SIDES:
+        g.span(AMBER, .1, 1.3, -10.9, -10.1, .2, s*2.46)
+        g.span(SHADE, -.1, 1.5, -3.6, 3, .2, s*2.46)
+    g.span(AMBER, 3.06, 3.2, -10.9, -10.1, 2.4)
+    # The sight unit hangs on the left of the tube: a housing one looks through, a night lens under the window,
+    # a hood in front and a rubber eyepiece behind.
+    c, h = ASIDE["guided-launcher"], g.sight
+
+    def frame(k, z0, z1, r, t):
+        for q in SIDES:
+            g.span(k, h+q*(r+t/2)-t/2, h+q*(r+t/2)+t/2, z0, z1, 2*r+2*t, c)
+            g.span(k, h-r, h+r, z0, z1-.04, t, c+q*(r+t/2))
+
+    for z in (-3.2, .6):
+        g.span(DARK, .5, 1.7, z-.6, z+.6, 1.6, -3)
+    frame(PAINT, -4.4, 2.4, 1.3, .7)
+    frame(DARK, -5.6, -4.3, 1.4, .8)
+    frame(EDGE, -5.75, -5.55, 1.48, .45)
+    frame(GRIP, 2.3, 3.9, 1.1, .75)
+    g.span(PAINT, -2.6, .45, -4.2, 1.9, 3.7, c)
+    g.span(DARK, -2.75, .2, -5.4, -4.1, 3.5, c)
+    g.span(EDGE, -2.45, -.1, -5.52, -5.35, 2.9, c)
+    g.span(LENS, -2.2, -.35, -5.6, -5.4, 2.4, c)
+    g.span(GUN, -2.3, .1, 1.8, 2.7, 3, c)
+    g.span(RED, -.9, -.4, 2.65, 2.85, .5, c-.8)
+    g.span(AMBER, -.9, -.4, 2.65, 2.85, .5, c+.1)
+    g.span(GUN, -1.9, 2.9, -2.4, 1, .8, c-2.2)                 # battery
+    g.span(EDGE, -1.5, 2.5, -1.9, -1.5, .9, c-2.25)
+    # Grip and trigger, a front handle and the shoulder pad.
+    g.span(GUN, -2.5, -1.6, -2.2, 3.8, 1.7)
+    g.guard(-1.6, -4.3)
+    g.box(GRIP, 0, -4.4, 2.7, 1.8, 4.4, 2.3, "x", -22.5)
+    for j in range(3):
+        g.box(RIDGE, 0, -3.9-j*.95, 2.5+j*.39, 1.95, .45, 2.4, "x", -22.5)
+    g.span(GUN, -2.4, -1.6, -7.3, -4.3, 1.7)
+    g.span(GRIP, -5.6, -2.3, -6.6, -5, 1.6)
+    for j in range(3):
+        g.span(RIDGE, -5.1+j*.95, -4.65+j*.95, -6.7, -4.9, 1.74)
+    g.span(GRIP, -3, -1.6, 6, 10, 2.8)
+    g.span(RIDGE, -3.2, -2.9, 6.4, 9.6, 2.4)
+
+
+def missile(box, colors):
+    """The guided launcher's missile, nose up: long narrow wings amidships, four tail fins, a glass dome.
+    Both styles build it, each with its own colours."""
+    body, dark, edge, lens, glow, band = colors
+    box(body, 0, -1.4, 0, 3, 11, 3)
+    box(body, 0, -1.4, 0, 2.85, 10.9, 2.85, "y", 45)
+    box(band, 0, 3.2, 0, 3.3, .7, 3.3)
+    box(dark, 0, 4.5, 0, 2.8, 2, 2.8)
+    box(edge, 0, 5.6, 0, 2.5, .5, 2.5)
+    box(lens, 0, 6.4, 0, 1.9, 1.2, 1.9)
+    box(lens, 0, 7.2, 0, 1.1, .7, 1.1)
+    box(band, 0, -4, 0, 3.3, .6, 3.3)
+    for s in SIDES:
+        box(edge, s*2.5, .2, 0, 2.2, 3.4, .35)
+        box(edge, 0, .2, s*2.5, .35, 3.4, 2.2)
+        box(dark, s*2.6, -6, 0, 2.4, 2.2, .45)
+        box(dark, 0, -6, s*2.6, .45, 2.2, 2.4)
+    box(dark, 0, -7.1, 0, 2.3, .6, 2.3)
+    box(glow, 0, -7.6, 0, 1.5, .5, 1.5)
+
+
 BUILD = {"pistol": (pistol, 1.04), "revolver": (revolver, .91), "smg": (smg, .73), "rifle": (rifle, .526),
          "shotgun": (shotgun, .568), "lmg": (lmg, .508), "marksman-rifle": (marksman, .47), "sniper": (sniper, .43),
-         "rocket-launcher": (launcher, .52), "rivet-gun": (rivet, 1.04)}
+         "rocket-launcher": (launcher, .52), "rivet-gun": (rivet, 1.04),
+         "guided-launcher": (guided, .44)}
 NAMES = list(BUILD)
 
 

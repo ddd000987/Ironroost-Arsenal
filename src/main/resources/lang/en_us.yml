@@ -2245,6 +2245,17 @@ gun:
     semi: "single"
     burst: "burst"
     auto: "auto"
+    direct: "direct attack"
+    top: "top attack"
+  lock:
+    aim-first: "<white>Aim first: <yellow>left-click"
+    nothing: "<white><red>Nothing to lock onto</red> there"
+    too-close: "<white><red>Too close</red> to lock onto"
+    refused: "<white><red>You can't lock onto that</red>"
+    locking: "<white>Locking on <red><done></red><gray><left></gray>"
+    locked: "<white><red>Locked on</red>: <yellow>left-click</yellow> to launch"
+    lost: "<white><red>Lock lost</red>"
+    warning: "<red>⚠ Something is locking onto you"
   reload:
     full: "<white>Already fully loaded"
     no-ammo: "<white><red>Can't reload</red>: you have no <yellow><ammo></yellow>"
@@ -2415,6 +2426,12 @@ gun-types:
       - "<white>Fires one charge that blasts on hit."
       - "<white>Blast reaches past thin cover and ignites."
       - "<white>Good for: <yellow>heavy anti-group firepower"
+  guided-launcher:
+    name: "<aqua>Homing Launcher"
+    lore:
+      - "<white>Aim, hold right-click to lock, then fire."
+      - "<white>F: fly straight there, or dive from above."
+      - "<white>Good for: <yellow>single far or covered targets"
   stim:
     name: "<aqua>Healing Dose"
     lore:

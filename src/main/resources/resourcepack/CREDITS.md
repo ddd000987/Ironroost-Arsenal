@@ -81,6 +81,12 @@ None added.
 | `assets/ironroost/models/item/gun/emp-grenade.json` | tools.py / original geometry and pixel art |
 | `assets/ironroost/models/item/gun/flashbang.json` | tools.py / original geometry and pixel art |
 | `assets/ironroost/models/item/gun/grenade.json` | tools.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/guided-launcher.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/guided-launcher_aim.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/guided-launcher_empty.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/guided-launcher_raised.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/guided-launcher_reload.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/guided-launcher_sprint.json` | guns.py / original geometry and pixel art |
 | `assets/ironroost/models/item/gun/lmg.json` | guns.py / original geometry and pixel art |
 | `assets/ironroost/models/item/gun/lmg_aim.json` | guns.py / original geometry and pixel art |
 | `assets/ironroost/models/item/gun/lmg_empty.json` | guns.py / original geometry and pixel art |
@@ -156,6 +162,7 @@ None added.
 | `assets/ironroost/models/item/projectile/flash_4.json` | flash.py / original pixel art |
 | `assets/ironroost/models/item/projectile/flash_5.json` | flash.py / original pixel art |
 | `assets/ironroost/models/item/projectile/flash_6.json` | flash.py / original pixel art |
+| `assets/ironroost/models/item/projectile/guided.json` | guns.py / original geometry and pixel art |
 | `assets/ironroost/models/item/projectile/heal_beam.json` | heal.py / original pixel art |
 | `assets/ironroost/models/item/projectile/heal_plus.json` | heal.py / original pixel art |
 | `assets/ironroost/models/item/projectile/heal_ring.json` | heal.py / original pixel art |
@@ -251,6 +258,13 @@ None added.
 | `assets/ironroost/sounds/grenade-throw-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/grenade-throw-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/grenade-throw-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/guided-launcher-ignite.ogg` | guided_sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/guided-launcher-lock-lost.ogg` | guided_sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/guided-launcher-lock-tick.ogg` | guided_sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/guided-launcher-lock-warning.ogg` | guided_sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/guided-launcher-locked.ogg` | guided_sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/guided-launcher-shoot.ogg` | guided_sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/guided-launcher-switch-mode.ogg` | guided_sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/lmg-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/lmg-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/lmg-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
@@ -553,6 +567,7 @@ None added.
 | `assets/ironroost/textures/item/gun/emp-grenade.png` | tools.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/gun/flashbang.png` | tools.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/gun/grenade.png` | tools.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/gun/guided-launcher.png` | guns.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/gun/lmg.png` | guns.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/gun/marksman-rifle.png` | guns.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/gun/pistol.png` | guns.py / original geometry and pixel art |
@@ -675,6 +690,7 @@ None added.
 | `assets/ironroost/textures/item/projectile/flash_6.png` | flash.py / original pixel art |
 | `assets/ironroost/textures/item/projectile/flash_6_side.png` | flash.py / original pixel art |
 | `assets/ironroost/textures/item/projectile/flash_6_star.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/guided.png` | guns.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/projectile/heal_beam.png` | heal.py / original pixel art |
 | `assets/ironroost/textures/item/projectile/heal_beam.png.mcmeta` | heal.py / original pixel art |
 | `assets/ironroost/textures/item/projectile/heal_plus.png` | heal.py / original pixel art |

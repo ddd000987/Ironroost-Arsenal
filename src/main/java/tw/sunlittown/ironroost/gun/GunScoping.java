@@ -66,7 +66,7 @@ public final class GunScoping {
     void scope(GunUse use) {
         GunHolder h = use.holder();
         ScopeSpec s = use.type().scope();
-        if (!s.hasScope()) {
+        if (!s.hasScope() || core.locks().fire(use)) {
             return;
         }
         if (h.zooming()) {

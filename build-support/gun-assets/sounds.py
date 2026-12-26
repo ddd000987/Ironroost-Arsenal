@@ -1,7 +1,7 @@
 """Put a finished set of sounds into the modern style: python -B build-support/gun-assets/sounds.py <folder>
 
 The folder holds sounds.json and sounds/*.ogg (mono Ogg Vorbis, all of them synthesized for Ironroost-Arsenal). They are
-copied as they are, but for the levels below, the menus and the drone controller, whose sounds tablet_sounds.py makes. Only the clips sounds.json names are taken. Run editions.py afterwards: it
+copied as they are, but for the levels below, the menus and the drone controller, whose sounds tablet_sounds.py makes, and the guided launcher's (guided_sounds.py). Only the clips sounds.json names are taken. Run editions.py afterwards: it
 lists the files and leaves the sounds alone."""
 from pathlib import Path
 import json
@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import guided_sounds
 import tablet_sounds
 
 ROOT = Path(__file__).resolve().parents[2]/"src/main/resources/resourcepack/assets/ironroost"
@@ -52,7 +53,8 @@ def encode(a, b, effects):
 def main(source):
     table = json.loads((source/"sounds.json").read_text(encoding="utf8"))
     levels(table)
-    for event in [e for e in table if e.startswith(("menu.", "controller."))]:   # made by tablet_sounds.py
+    # made by tablet_sounds.py and guided_sounds.py
+    for event in [e for e in table if e.startswith(("menu.", "controller.", guided_sounds.EVENT))]:
         del table[event]
     clips = sorted({s["name"].removeprefix("ironroost:") for e in table.values() for s in e["sounds"]})
     missing = [c for c in clips if not (source/"sounds"/(c+".ogg")).is_file()]
@@ -69,6 +71,7 @@ def main(source):
             shutil.copyfile(a, b)
     pilot_pieces(table, source, out)
     table.update(tablet_sounds.write(out))
+    guided_sounds.add(table, out)
     (ROOT/"sounds.json").write_bytes((json.dumps(table, indent=2)+"\n").encode())
     print(len(list(out.glob("*.ogg"))), "clips,", len(table), "events")
 

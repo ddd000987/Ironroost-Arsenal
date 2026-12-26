@@ -81,7 +81,7 @@ class PackDeliveryTest {
         GunPackService pack = w.guns().pack();
         assertEquals(HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-1").digest(Files.readAllBytes(zip))),
                 pack.built().sha1Hex());
-        assertEquals(16, pack.built().models().size(), "nine guns and seven other weapons are bundled, each with its model");
+        assertEquals(17, pack.built().models().size(), "eleven guns and six other weapons are bundled, each with its model");
         w.core.stop();
         long written = Files.getLastModifiedTime(zip).toMillis();
         IronroostCore again = track(new IronroostCore(w.platform, new SplittableRandom(1)));

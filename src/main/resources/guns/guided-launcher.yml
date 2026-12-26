@@ -1,0 +1,127 @@
+# Guided missile launcher (Ironroost-Arsenal, bundled). Aim with a left click, hold the right mouse button on somebody or on
+# a place until the lock is there, then left click to fire. F switches between flying straight there and coming down from
+# above. The name and the line of description come from the language file (gun-types.guided-launcher); set display-name and
+# item.lore here to use your own.
+config-version: 3
+item:
+  material: stone_spear   # what players without the resource pack see. A spear makes every player see the gun arm raised
+  model: guided-launcher     # model id in Ironroost-Arsenal's resource pack; "" = no model
+shoot:
+  trigger: right-click          # held: locks on. The scope key then fires
+  deny-when: [swimming]
+  mode: top
+  modes: [top, direct]          # top = up, over the target and down on it; direct = straight there
+  delay-between-shots: 20
+  projectile-speed: 50          # blocks per second once its motor burns (under 60, or it would hit at once)
+  projectile:
+    gravity: 0
+    size: 0.5
+    range: 400                  # blocks it flies at most, all the way; it explodes there
+    max-ticks: 600
+    trail: ""
+    look: item
+    look-item: lightning_rod   # points where it flies; the resource pack makes it a rocket. Another item is shown as it is
+  spread:
+    base: 0
+  recoil:                     # how far a shot kicks the view (degrees; x = right, y = up); it stays there
+    mean-x: 0.1
+    mean-y: 2.5
+    variance-x: 0.3
+    variance-y: 0.5
+    smoothing: 0.3            # how fast the kick comes: the share of it turned every 20 ms (1 = at once)
+reload:
+  trigger: drop
+  magazine: 1
+  ammo: [rocket]         # ammo.yml codes, bought in the shop
+  duration-ticks: 100
+damage:
+  base: 40               # a direct hit, before the blast
+  armor-wear: 4
+  type: minecraft:player_explosion
+explosion:
+  shape: sphere
+  radius: 5
+  exposure: distance     # walls don't help against a rocket
+  damage: 30             # at full exposure
+  fire-ticks: 40
+  knockback: 1.0
+  detonation:            # goes off when it hits a block or someone
+    on-block: true
+    on-entity: true
+    delay-ticks: 1
+  block-damage:          # only when config.yml guns.block-damage is true, and only where the shooter may build
+    default-mode: break
+    blocks: ["BEDROCK cancel", "OBSIDIAN cancel", "CRYING_OBSIDIAN cancel", "REINFORCED_DEEPSLATE cancel"]
+    regenerate:
+      after-ticks: 300
+      blocks-per-step: 3
+      ticks-per-step: 5
+guided:
+  lock-ticks: 40         # how long the target must be held to lock on (20 ticks = 1 second)
+  range: 96              # how far away a target may be (blocks)
+  min-range: 10          # and how near
+  angle: 5               # how far beside the target the player may look (degrees)
+  grace-ticks: 10        # how long they may look away, or something may be in between, before the lock is lost
+  warn-target: true      # a player who is locked onto hears an alarm
+  eject-speed: 12        # blocks per second at which the missile leaves the tube, its motor still off
+  eject-ticks: 8         # when the motor lights
+  acceleration: 5        # blocks per second gained each tick from then on, up to shoot.projectile-speed
+  turn-degrees: 20       # how far it turns in a tick
+  top-height: 30         # mode top: how high above the target it flies before it comes down
+scope:
+  trigger: left-click    # also fires once the lock is there
+  zoom: [1.5]
+  shoot-delay-after-ticks: 5
+  deny-when: [sprinting, swimming]
+effects:
+  shoot:
+    sounds: ["entity.breeze.shoot 1.5 0.6"]
+    pack-sounds: ["ironroost:gun.guided-launcher.shoot 1.5 1.0"]
+    particles: ["white_smoke 6 0.1"]
+    muzzle: 1.1
+    air-powered: true    # no fire at the muzzle: the motor lights later
+    # Light a shot throws on what is around the muzzle, 0 (none) to 15: the bigger the gun, the brighter
+    light: 0
+  ignite:                # the motor, where the missile is
+    sounds: ["entity.firework_rocket.launch 3.0 0.7"]
+    pack-sounds: ["ironroost:gun.guided-launcher.ignite 3.0 1.0"]
+  lock-tick:             # these are heard by the player who locks on only; faster and faster until the lock is there
+    sounds: ["block.note_block.bit 0.5 1.2"]
+    pack-sounds: ["ironroost:gun.guided-launcher.lock-tick 1.0 1.0"]
+  locked:
+    sounds: ["block.note_block.pling 0.8 1.8"]
+    pack-sounds: ["ironroost:gun.guided-launcher.locked 1.0 1.0"]
+  lock-lost:
+    sounds: ["block.note_block.bass 0.7 0.8"]
+    pack-sounds: ["ironroost:gun.guided-launcher.lock-lost 1.0 1.0"]
+  switch-mode:
+    sounds: ["ui.button.click 0.3 1.6"]
+    pack-sounds: ["ironroost:gun.guided-launcher.switch-mode 1.0 1.0"]
+  lock-warning:          # heard by a player who is locked onto, again and again
+    sounds: ["block.note_block.bell 0.8 0.7"]
+    pack-sounds: ["ironroost:gun.guided-launcher.lock-warning 1.0 1.0"]
+  empty:
+    sounds: ["block.vault.insert_item_fail 0.6 1.6"]
+    pack-sounds: ["ironroost:gun.guided-launcher.empty 1.0 1.0"]
+  reload-start:
+    sounds: ["block.vault.open_shutter 0.5 1.2"]
+    pack-sounds: ["ironroost:gun.guided-launcher.reload-start 1.0 1.0"]
+  reload-finish:
+    sounds: ["block.vault.close_shutter 0.5 1.2"]
+    pack-sounds: ["ironroost:gun.guided-launcher.reload-finish 1.0 1.0"]
+  explode:
+    sounds: ["entity.dragon_fireball.explode 4.0 0.9"]
+    pack-sounds: ["ironroost:gun.guided-launcher.explode 4.0 1.0"]
+    particles: ["explosion_emitter 1 0"]
+# Wear: each shot uses one point; at 0 the gun can't fire until it is repaired (/ars gun repair, or the repair button of
+# the gun shop; prices in config.yml guns.repair). 0 = it never wears out
+durability: 25
+# The gun shop (/ars gun shop): what one purchase gives and costs. Prices are written like drone and turret prices:
+# money (needs Vault and an economy plugin; without them a price with money can't be paid) and/or items, for example
+#   items: {IRON_INGOT: 8, "ammo:rifle-round": 30}
+# Set enabled: false to not sell it. Once cost: is in this file, Ironroost-Arsenal never adds anything to it.
+shop:
+  enabled: true
+  amount: 1           # guns per purchase (each one is its own gun with a full magazine)
+  cost:
+    money: 900

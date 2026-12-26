@@ -10,7 +10,6 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
@@ -69,8 +68,11 @@ final class OrderMarks {
     private final Predicate<Player> hasPack;
     private final ShotDisplays.Shower shower;
     private final IntSupplier clock;
-    /** By who sees it: a player has one drone out, and that has one order. */
-    private final Map<UUID, Shown> shown = new HashMap<>();
+    private record Key(UUID viewer, boolean gun) {
+    }
+
+    /** By who sees it: a player has one drone out, which has one order, and one gun in hand. */
+    private final Map<Key, Shown> shown = new HashMap<>();
 
     OrderMarks(Function<String, ItemStack> items, Predicate<Player> hasPack, ShotDisplays.Shower shower, IntSupplier clock) {
         this.items = items;
@@ -91,16 +93,17 @@ final class OrderMarks {
         Location eyes = viewer.getEyeLocation();
         double far = eyes.getWorld() == at.getWorld() ? eyes.distance(at) : 0;
         float size = (float) Math.clamp(far / GROWS_FROM, 1, MOST_GROWN);
-        Shown s = shown.get(viewer.getUniqueId());
+        Key key = new Key(viewer.getUniqueId(), kind == OrderMark.LOCK);
+        Shown s = shown.get(key);
         if (s != null && (!s.valid() || s.kind != kind || s.at.getWorld() != at.getWorld()
                 || s.at.distanceSquared(at) > JUMP * JUMP)) {
             s.remove();
             s = null;
         }
         if (s == null) {
-            s = new Shown(spawn(viewer, at, MARK + kind.name().toLowerCase(Locale.ROOT), Display.Billboard.VERTICAL, arrow(0, size)),
+            s = new Shown(spawn(viewer, at, MARK + kind.arrow(), Display.Billboard.VERTICAL, arrow(0, size)),
                     spawn(viewer, at, BLOCK, Display.Billboard.FIXED, block(0, size)), kind, at, now);
-            shown.put(viewer.getUniqueId(), s);
+            shown.put(key, s);
         } else if (s.at.distanceSquared(at) > 1e-6) {
             s.at = at;
             s.arrow.teleport(at);

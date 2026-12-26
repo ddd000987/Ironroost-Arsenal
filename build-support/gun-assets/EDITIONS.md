@@ -138,6 +138,9 @@ may have one long hum instead, `rotor.hum`: `RotorHum` starts it every 2.5 secon
 that one as `vanilla` has it, a beacon. A style leaves one of the two silent. The
 `menu.*` and `drone.*` events belong to `MenuSounds`.
 
+The guided launcher's own sounds come from `guided_sounds.py`, which `sounds.py` runs too. Run alone it adds just them to the
+modern style, without the outside folder.
+
 The modern style's menu sounds come from `tablet_sounds.py`, which `sounds.py` runs. Its head has the recipe (notes, timing, loudness): build new menu
 sounds from the same parts so that they stay one family.
 

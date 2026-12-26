@@ -270,7 +270,7 @@ class AssetCreditsTest {
             allMapped.putAll(actualCases);
         }
 
-        assertEquals(81, allMapped.size(), "expected 7 turret, 7 turret base, 7 turret shell, 3 barrel, 6 other anti-air part, 7 projectile, 3 empty case, 6 flash, 3 barrier, 3 wave, 3 healing beam, 3 mark, 7 drone without power, 7 drone, 7 broken drone and 2 machine-gun drone part custom_model_data keys");
+        assertEquals(82, allMapped.size(), "expected 7 turret, 7 turret base, 7 turret shell, 3 barrel, 6 other anti-air part, 8 projectile, 3 empty case, 6 flash, 3 barrier, 3 wave, 3 healing beam, 3 mark, 7 drone without power, 7 drone, 7 broken drone and 2 machine-gun drone part custom_model_data keys");
         for (String id : TURRET_IDS) {
             assertUnitModelAndTexture("turret", id);
         }

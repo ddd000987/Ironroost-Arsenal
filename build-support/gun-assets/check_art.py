@@ -6,12 +6,14 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from guns import ASIDE
+
 RES = Path(__file__).resolve().parents[2] / 'src/main/resources'
 
 
-def intersects(element, height):
+def intersects(element, side, height):
     """Transform the centre line into local space and intersect the box slabs."""
-    origin = np.array([8., 8.+height, 8.])
+    origin = np.array([8.+side, 8.+height, 8.])
     direction = np.array([0., 0., 1.])
     if r := element.get("rotation"):
         pivot = np.array(r["origin"])
@@ -60,16 +62,17 @@ def check(root):
     assets = root/'assets/ironroost'
     check_pilot(assets, root.name == 'resourcepack')
     poses = list((assets/'models/item/gun').glob('*_aim.json'))
-    assert len(poses)==10, poses
+    assert len(poses)==11, poses
     for file in poses:
         child = json.loads(file.read_bytes())
         mesh = json.loads(file.with_name(file.name.replace('_aim','')).read_bytes())
-        for hand in ('firstperson_righthand','firstperson_lefthand'):
+        side = ASIDE.get(file.stem.removesuffix('_aim'), 0)
+        for hand,mirror in (('firstperson_righthand',1),('firstperson_lefthand',-1)):
             pose = child['display'][hand]
-            assert pose['rotation']==[0,0,0] and abs(pose['translation'][0]+8.96)<.001, file
+            assert pose['rotation']==[0,0,0] and abs(pose['translation'][0]+8.96+mirror*side*pose['scale'][0])<.001, file
             height = (8.32-pose['translation'][1])/pose['scale'][1]
             for element in mesh['elements']:
-                assert not intersects(element,height), (file,hand,element)
+                assert not intersects(element,side,height), (file,hand,element)
     used = set()
     for file in (root/'assets').glob('*/models/item/**/*.json'):
         data = json.loads(file.read_bytes())

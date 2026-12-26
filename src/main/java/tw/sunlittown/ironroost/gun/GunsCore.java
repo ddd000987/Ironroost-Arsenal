@@ -56,7 +56,8 @@ public final class GunsCore {
             "airstrike.yml",
             "revolver.yml",
             "marksman-rifle.yml",
-            "rivet-gun.yml"
+            "rivet-gun.yml",
+            "guided-launcher.yml"
     );
 
     /** What a pressed key comes to: left to the server and the rest of the plugin, or taken by the gun. */
@@ -87,6 +88,7 @@ public final class GunsCore {
     private final GunFiring firing;
     private final GunReloading reloading;
     private final GunScoping scoping;
+    private final GunLocks locks = new GunLocks(this);
     private final GunExplosions explosions;
     private final MobDaze daze = new MobDaze(this);
     private final Pulses pulses = new Pulses(this);
@@ -134,6 +136,7 @@ public final class GunsCore {
         addPart(InjectionSpec.PART);
         addPart(AirstrikeEffects.PART);
         addPart(DualWieldSpec.PART);
+        addPart(GuidedSpec.PART);
     }
 
     /** Who carries out each action. */
@@ -252,6 +255,8 @@ public final class GunsCore {
     public Pulses pulses() { return pulses; }
     /** Scopes and zoom. */
     public GunScoping scoping() { return scoping; }
+    /** What guided launchers lock onto. */
+    public GunLocks locks() { return locks; }
     /** Ironroost-Arsenal's resource pack for the guns. */
     public tw.sunlittown.ironroost.gun.pack.GunPackService pack() { return pack; }
     /** Shared sound routing between resource-pack cues and vanilla fallbacks. */
@@ -405,6 +410,7 @@ public final class GunsCore {
             firing.stopAll(); // bullets would otherwise hang in the air: the tick leaves guns alone while they're off
             explosions.stopAll();
             scoping.endAll();
+            locks.clear();
             for (GunHolder h : holders.values()) {
                 Player p = platform.player(h.player());
                 if (p != null) {
@@ -467,6 +473,7 @@ public final class GunsCore {
             hands.writeBack(p);
         }
         scoping.endAll();
+        locks.clear();
         holders.clear();
         keys.clear();
         closeHooks();
@@ -505,6 +512,7 @@ public final class GunsCore {
             holders.remove(p.getUniqueId());
         }
         hands.forget(p.getUniqueId());
+        locks.forget(p.getUniqueId());
         explosions.removeShooter(p.getUniqueId()); // nobody left to answer for them
         firing.removeShooter(p.getUniqueId());
         pack.playerLeft(p.getUniqueId());
@@ -541,6 +549,7 @@ public final class GunsCore {
         explosions.tick(clock.now());
         reloading.tick(platform.onlinePlayers(), clock.now());
         scoping.tick(platform.onlinePlayers(), clock.now());
+        locks.tick(clock.now());
         hands.writeBackIdle(clock.now());
         long now = clock.now();
         for (Player p : platform.onlinePlayers()) {
@@ -575,6 +584,10 @@ public final class GunsCore {
         GunStack changed = use.stack().withMode(next);
         use.holder().remember(changed, false);
         port().write(use.player(), use.slot(), changed);
+        GuidedSpec guided = GuidedSpec.of(use.type());
+        if (guided != null) {
+            sounds.toOne(use.player(), use.type(), "switch-mode", guided);
+        }
         lang().send(use.player(), "gun.mode.switched", "mode", lang().get("gun.mode." + next.key()), "gun", name(use.type()));
     }
 

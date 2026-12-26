@@ -57,6 +57,8 @@ public final class Explosive<S> {
     /** The entity a sticky projectile stuck to, and where on it. */
     private org.bukkit.entity.LivingEntity stuckTo;
     private Vector stuckOffset;
+    /** What steers a guided missile, or null. */
+    private Guidance guidance;
 
     public Explosive(long id, World world, UUID shooter, Vector start, Vector direction, ProjectileSpec spec,
                      ThrowSpec flight, S shot) {
@@ -88,8 +90,12 @@ public final class Explosive<S> {
     /** The living entity a sticky projectile is stuck to and moves with, or null. */
     public org.bukkit.entity.LivingEntity stuckTo() { return stuckTo; }
 
+    /** What steers it, or null for one that only falls. */
+    public Guidance guidance() { return guidance; }
+    public void guide(Guidance by) { this.guidance = by; }
+
     /** What its vertical speed loses each tick (blocks). */
-    public double gravityPerTick() { return spec.gravity() / 200; }
+    public double gravityPerTick() { return guidance != null ? 0 : spec.gravity() / 200; }
 
     /** Lights the fuse: it explodes {@code ticks} ticks from now (a fuse already running is kept). */
     public void light(int ticks) {
@@ -137,7 +143,13 @@ public final class Explosive<S> {
                 }
             }
         }
-        if (!rolling) {
+        if (guidance != null) {
+            Vector next = guidance.steer(world, position, motion, ticks);
+            if (next == null) {
+                return Event.BLAST; // it is there
+            }
+            motion = next;
+        } else if (!rolling) {
             double g = spec.gravityPerTick();
             if (g != 0) {
                 motion.setY(motion.getY() - g);

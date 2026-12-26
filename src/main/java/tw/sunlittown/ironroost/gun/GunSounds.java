@@ -15,6 +15,7 @@ public final class GunSounds {
             "sniper",
             "lmg",
             "rocket-launcher",
+            "guided-launcher",
             "revolver",
             "marksman-rifle",
             "rivet-gun"
@@ -52,6 +53,14 @@ public final class GunSounds {
             }
         }
         core.soundRouter().play(at, toCues(vanilla), toCues(packed));
+    }
+
+    /** Plays one of a guided launcher's own sounds ({@link GuidedSpec#EFFECTS}) to this player alone. */
+    void toOne(org.bukkit.entity.Player listener, GunType type, String effect, GuidedSpec spec) {
+        List<ShotEffects.Sound> packed = type.part(PackSounds.class).of(effect);
+        for (var s : core.soundRouter().select(listener.getUniqueId(), toCues(spec.sounds().get(effect)), toCues(packed))) {
+            listener.playSound(listener.getLocation(), s.name(), s.volume(), s.pitch());
+        }
     }
 
     /** True for bundled firearm types (not melee, injection, or consumed throwables). */
