@@ -587,6 +587,77 @@ class FlightTest {
     }
 
     @Test
+    void itGoesAlongWithEveryStepOfATargetAndNeverStopsAndCatchesUp() {
+        for (double way : new double[] {0.25, -0.25}) { // away from it, and towards it
+            Location[] where = {at(20, 64, 0, 0)};
+            Zombie z = moving(where);
+            Location drone = at(10, 66, 0, 0);
+            Course course = new Course();
+            double was = 0, least = 9, most = 0;
+            for (int i = 0; i < 200; i++) {
+                if (i >= 60 && i < 160) {
+                    where[0].add(way, 0, 0);
+                    where[0].setY(64 + Math.max(0, 1.2 * Math.sin(i / 2.0))); // it hops along
+                }
+                Location next = Flight.pursue(drone, z, 6, Settings.DEFAULTS, 0.4, course, FREE);
+                double step = next.distance(drone);
+                if (i > 60) {
+                    assertTrue(Math.abs(step - was) < 0.12, "no jerk: " + was + " then " + step);
+                }
+                if (i >= 90 && i < 160) {
+                    assertEquals(0.25, step, 0.02, "as fast as the target");
+                    least = Math.min(least, sideways(next, where[0]));
+                    most = Math.max(most, sideways(next, where[0]));
+                }
+                was = step;
+                drone = next;
+            }
+            assertTrue(most - least < 0.1, "always as far away: " + least + " to " + most);
+            assertEquals(0, was, 1e-9, "it rests with the target");
+        }
+    }
+
+    @Test
+    void besideSomebodyItWasSentToItGoesAlongAndStaysWhereItIsWhenTheyComeCloser() {
+        Location[] where = {at(0, 64, 0, 0)};
+        Zombie z = moving(where);
+        Location drone = at(5, 65, 0, 0);
+        Course course = new Course();
+        for (int i = 0; i < 60; i++) {
+            drone = Flight.escort(drone, z, Settings.DEFAULTS, 0.4, course, FREE);
+        }
+        double beside = sideways(drone, where[0]);
+        for (int i = 0; i < 60; i++) {
+            where[0].add(-0.2, 0, 0);
+            Location next = Flight.escort(drone, z, Settings.DEFAULTS, 0.4, course, FREE);
+            assertTrue(i < 15 || Math.abs(next.distance(drone) - 0.2) < 0.02, "" + next.distance(drone));
+            drone = next;
+        }
+        for (int i = 0; i < 40; i++) {
+            drone = Flight.escort(drone, z, Settings.DEFAULTS, 0.4, course, FREE);
+        }
+        where[0].add(beside - 0.9, 0, 0);
+        assertEquals(drone, Flight.escort(drone, z, Settings.DEFAULTS, 0.4, course, FREE));
+    }
+
+    @Test
+    void withAWallBehindItADroneDoesNotClimbAwayFromATargetThatComesCloser() {
+        Location[] where = {at(16, 64, 0, 0)};
+        Zombie z = moving(where);
+        Location drone = at(11, 66, 0, 0);
+        Course course = new Course();
+        double high = 0;
+        for (int i = 0; i < 100; i++) {
+            if (i > 40 && i < 50) {
+                where[0].add(-0.1, 0, 0);
+            }
+            drone = Flight.pursue(drone, z, 6, Settings.DEFAULTS, 0.4, course, wall(500));
+            high = Math.max(high, drone.getY());
+        }
+        assertTrue(high < 68, "" + high);
+    }
+
+    @Test
     void aPlaceIsOverTheGroundAndInFrontOfAWall() {
         Location up = Flight.post(at(5, 64, 5, 0), new org.bukkit.util.Vector(0, 1, 0), 1.25, FREE);
         assertEquals(65.25, up.getY(), 1e-9, "as high as beside its owner");

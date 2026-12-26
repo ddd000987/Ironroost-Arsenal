@@ -200,8 +200,7 @@ public final class Flight {
         private Vector nearest;
         private int wait;
         private int blocked;
-        /** Sent after somebody: whether it is at its place, ticks it hasn't seen them, and which way round it goes then. */
-        private boolean holds;
+        /** Sent after somebody: ticks it hasn't seen them, and which way round it goes then. */
         private int unseen;
         private int way = 1;
         private boolean told;
@@ -537,8 +536,8 @@ public final class Flight {
 
     /**
      * Where a drone at {@code drone} is one tick later while it is sent after a live target in the same world: it flies
-     * to within {@code distance} blocks of them, on the side it is on, stays there while they are about as near and it
-     * sees them, and otherwise looks for a place from where it does.
+     * to {@code distance} blocks from them, on the side it is on, and goes along with every step of theirs to stay that
+     * far away. Where it doesn't see them it looks for a place from where it does.
      *
      * @param speed the most it flies (blocks a tick), here and below
      */
@@ -560,15 +559,16 @@ public final class Flight {
         boolean seen = path.clear(drone.clone().add(0, HEAD, 0), middle);
         boolean near = away > round * 0.7 && away < round * 1.15 && Math.abs(drone.getY() - feet.getY() - height) < ABOVE_OWNER;
         course.unseen = seen ? 0 : course.unseen + 1;
-        if (near && seen && course.holds) {
-            course.blocked = 0;
-            return drone.clone();
-        }
         double angle = away < 1e-6 ? 0 : Math.atan2(dz, dx);
         if (near && course.unseen > UNSEEN_TICKS) { // something is in between: around them until it isn't
             angle += course.way * LEAD;
         }
-        Location goal = feet.clone().add(Math.cos(angle) * round, height, Math.sin(angle) * round);
+        Location goal = feet.clone().add(Math.cos(angle) * round, 0, Math.sin(angle) * round);
+        goal.setY(level(drone, target, feet.getY() + height));
+        if (near && seen) {
+            course.blocked = 0;
+            return along(drone, goal, settings, speed, path);
+        }
         boolean fine = seen && away < round * 1.5;
         int blocked = course.blocked;
         Location next = travel(drone, goal, settings, speed, course, path);
@@ -577,8 +577,36 @@ public final class Flight {
         } else if (course.unseen > UNSEEN_TICKS && course.blocked > blocked) {
             course.way = -course.way;
         }
-        course.holds = seen && next.distanceSquared(goal) < 0.09;
         return next;
+    }
+
+    /** The height to fly at over somebody it was sent to: while they jump, it stays as high as it is. */
+    private static double level(Location drone, LivingEntity to, double wanted) {
+        return to.isOnGround() ? wanted : wanted + clamp(drone.getY() - wanted, JUMP);
+    }
+
+    /**
+     * One tick of going along with somebody it is near already. The further it is behind, the faster it goes, so it sets
+     * out and stops gently; something in its way only holds it up.
+     */
+    private static Location along(Location drone, Location goal, Settings settings, double speed, PathCheck path) {
+        double gap = drone.distance(goal);
+        if (gap <= THERE) {
+            return drone.clone();
+        }
+        Location next = towards(drone, goal.getX(), goal.getY(), goal.getZ(), Math.min(speed, gap * settings.smoothing()));
+        if (fits(drone, next, path)) {
+            return next;
+        }
+        Vector move = next.toVector().subtract(drone.toVector());
+        for (Vector part : new Vector[] {new Vector(move.getX(), 0, move.getZ()), new Vector(move.getX(), 0, 0),
+                new Vector(0, 0, move.getZ()), new Vector(0, move.getY(), 0)}) {
+            Location aside = drone.clone().add(part);
+            if (part.lengthSquared() > 1e-4 && fits(drone, aside, path)) {
+                return aside;
+            }
+        }
+        return drone.clone();
     }
 
     /** Where a drone is one tick later while it keeps by the side of somebody it was sent to. */
@@ -590,12 +618,16 @@ public final class Flight {
         Location goal = beside(drone, feet, settings);
         double away = Math.hypot(drone.getX() - feet.getX(), drone.getZ() - feet.getZ());
         double beside = Math.hypot(goal.getX() - feet.getX(), goal.getZ() - feet.getZ());
-        if (course.holds && away >= CLEARANCE && away < beside + 0.8 && Math.abs(goal.getY() - drone.getY()) < 1) {
-            return drone.clone();
+        goal.setY(level(drone, to, goal.getY()));
+        if (away > beside + 0.8 || Math.abs(goal.getY() - drone.getY()) >= 1) {
+            return travel(drone, goal, settings, speed, course, path);
         }
-        Location next = travel(drone, goal, settings, speed, course, path);
-        course.holds = next.distanceSquared(goal) < 0.09;
-        return next;
+        if (away >= CLEARANCE && away < beside) { // they came closer: it only makes way when they walk into it
+            goal.setX(drone.getX());
+            goal.setZ(drone.getZ());
+        }
+        course.blocked = 0;
+        return along(drone, goal, settings, speed, path);
     }
 
     /** Where a drone is one tick later on its way to a place, where it stays. */
