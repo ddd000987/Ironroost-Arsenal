@@ -118,5 +118,6 @@ intercept:
     tnt: 8
     # Fireballs of ghasts and dragons, wither skulls
     fireball: 3
-  # true = it also shoots other players' drones, where PvP is allowed (friends' drones never)
-  enemy-drones: false
+  # true = it also shoots other players' drones, where PvP is allowed (friends' drones never): with the gun, and with
+  # missiles those further away
+  enemy-drones: true

@@ -32,12 +32,14 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
+import java.util.function.Predicate;
 import java.util.function.ToLongBiFunction;
 
 /**
  * The anti-air turret: a gun for targets within {@code gun-range}, and four launch tubes whose missiles follow targets
- * further away. The tubes are fired one after the other and loaded again together. The gun also shoots down rockets,
- * shells and the like before they land near the turret ({@link Interceptor}). Main thread only.
+ * further away, creatures and other players' drones alike. The tubes are fired one after the other and loaded again
+ * together. The gun also shoots down rockets, shells and the like before they land near the turret
+ * ({@link Interceptor}). Main thread only.
  */
 public final class AntiAirAttack implements Interceptor {
 
@@ -64,6 +66,8 @@ public final class AntiAirAttack implements Interceptor {
     static final double NEXT_TARGET = 24;
     /** Without another target it flies on and only blows up this far from its turret (blocks). */
     static final double SAFE_DISTANCE = 20;
+    /** How wide a drone is to a missile (blocks). */
+    private static final double DRONE_WIDTH = 0.6;
 
     private static final Visuals.BlastStyle SHOT_DOWN =
             new Visuals.BlastStyle("EXPLOSION", 1, "minecraft:entity.firework_rocket.blast", 1f, 0.8f);
@@ -79,6 +83,9 @@ public final class AntiAirAttack implements Interceptor {
     /** {@code hits}: bullets it takes to shoot one down; a kind that isn't there is left alone. */
     public record InterceptRules(boolean enabled, double radius, int cooldownTicks, Map<AirThreat.Kind, Integer> hits,
                                  boolean enemyDrones) {
+        boolean shootsDrones() {
+            return enabled && enemyDrones;
+        }
     }
 
     public record Rules(MissileRules missile, InterceptRules intercept) {
@@ -203,7 +210,7 @@ public final class AntiAirAttack implements Interceptor {
         return new Rules(missile, new InterceptRules(i.getBoolean("enabled", true),
                 Merge.clamp(i, "radius", 16, 0, 64, problems, w),
                 (int) Merge.clamp(i, "cooldown-ticks", 1, 1, 200, problems, w),
-                hits, i.getBoolean("enemy-drones", false)));
+                hits, i.getBoolean("enemy-drones", true)));
     }
 
     static double gunRange(LevelStats stats) {
@@ -267,10 +274,15 @@ public final class AntiAirAttack implements Interceptor {
         r.gunTarget = null;
         r.missileNext = true;
         r.reloadTicks = reloadTicks(stats);
-        boolean ready = r.next() >= 0 && !r.filling && now >= r.nextLaunch
-                && flying.stream().filter(f -> f.ctx.turret().id().equals(turret.id()) && f.target == target).count() < m.perTarget()
+        boolean ready = ready(turret, r, m, now, f -> f.target == target)
                 && !(Teamwork.on(turret, type) && onTheWay(turret, target) >= Teamwork.health(target));
         return ready ? m.rounds() : 0;
+    }
+
+    /** True if a missile can be launched now at what the missiles {@code same} is true for follow already. */
+    private boolean ready(Turret turret, Rack r, MissileRules m, long now, Predicate<Missile> same) {
+        return r.next() >= 0 && !r.filling && now >= r.nextLaunch
+                && flying.stream().filter(f -> f.ctx.turret().id().equals(turret.id()) && same.test(f)).count() < m.perTarget();
     }
 
     private static int reloadTicks(LevelStats stats) {
@@ -284,9 +296,15 @@ public final class AntiAirAttack implements Interceptor {
             firing(r, ctx);
             return gun.fire(ctx);
         }
+        launch(r, ctx, ctx.targets().getFirst(), null);
+        return 0;
+    }
+
+    /** Fires the next tube at a creature or a drone. */
+    private void launch(Rack r, FireContext ctx, LivingEntity target, AirDrone drone) {
         int tube = r.next();
         if (tube < 0) {
-            return 0;
+            return;
         }
         long now = clock.getAsLong();
         MissileRules m = rules(ctx.type()).missile();
@@ -296,9 +314,8 @@ public final class AntiAirAttack implements Interceptor {
         r.nextLaunch = now + m.intervalTicks();
         Location from = ctx.barrelEnd();
         ctx.effects().shoot(MISSILE_SOUNDS, m.launch(), from);
-        flying.add(new Missile(ctx, m, ctx.targets().getFirst(), from));
+        flying.add(new Missile(ctx, m, target, drone, from));
         ctx.fired();
-        return 0;
     }
 
     /** Which tubes have a missile now: bit n for tube n (left upper, right upper, left lower, right lower). */
@@ -394,8 +411,9 @@ public final class AntiAirAttack implements Interceptor {
     private final class Missile implements AirThreat {
 
         final FireContext ctx;
-        /** What it follows, or null while there is nothing. */
+        /** The creature or the drone it follows; both null while there is nothing. */
         LivingEntity target;
+        AirDrone drone;
         private final MissileRules m;
         /** From its real path to where it is seen at first. */
         private final Vector beside;
@@ -405,18 +423,28 @@ public final class AntiAirAttack implements Interceptor {
         private int age;
         private Visuals.Shown shown;
 
-        Missile(FireContext ctx, MissileRules m, LivingEntity target, Location tube) {
+        Missile(FireContext ctx, MissileRules m, LivingEntity target, AirDrone drone, Location tube) {
             this.ctx = ctx;
             this.m = m;
             this.target = target;
+            this.drone = drone;
             this.at = ctx.muzzle().clone();
             this.beside = tube.toVector().subtract(at.toVector());
             this.impact = new Impact(ctx.nextProjectile());
             this.heading = way();
         }
 
+        private boolean follows() {
+            return drone != null ? mayShoot(ctx, drone) && Worlds.same(at, drone.at()) : target != null && follows(target);
+        }
+
+        /** The middle of what it follows. */
+        private Location goal() {
+            return drone != null ? drone.at() : Aim.point(target);
+        }
+
         private Vector way() {
-            Vector way = Aim.point(target).toVector().subtract(at.toVector());
+            Vector way = goal().toVector().subtract(at.toVector());
             return way.lengthSquared() < 1e-9 ? new Vector(0, 1, 0) : way.normalize();
         }
 
@@ -425,13 +453,15 @@ public final class AntiAirAttack implements Interceptor {
             if (!ctx.sourceStillThere()) {
                 return true;
             }
-            if (target == null || !follows(target)) {
+            if (!follows()) {
+                drone = null;
                 target = another();
             }
+            boolean led = target != null || drone != null;
             double left = m.speed();
-            if (target != null) {
+            if (led) {
                 Vector way = way();
-                left = Aim.point(target).distance(at);
+                left = goal().distance(at);
                 double closeIn = Math.min(MOST_CLOSE_IN, 2 * m.speed() / m.turn());
                 heading = left < closeIn ? way : Aim.turned(heading, way, m.turn());
             } else if (at.distanceSquared(ctx.muzzle()) >= SAFE_DISTANCE * SAFE_DISTANCE) {
@@ -443,12 +473,12 @@ public final class AntiAirAttack implements Interceptor {
                 return true;
             }
             if (!worlds.clear(at, to)) {
-                return burst(target != null);
+                return burst(led);
             }
             at = to;
             age++;
-            if (age >= m.maxFlightTicks() || target != null && reached(target)) {
-                return burst(target != null);
+            if (age >= m.maxFlightTicks() || led && reached()) {
+                return burst(led);
             }
             Location seen = at.clone().add(beside.clone().multiply(Math.max(0, 1 - age / (double) JOIN_STEPS)));
             if (shown == null) {
@@ -460,9 +490,9 @@ public final class AntiAirAttack implements Interceptor {
             return false;
         }
 
-        private boolean reached(LivingEntity e) {
-            double near = m.triggerDistance() + e.getWidth() / 2;
-            return Aim.point(e).distanceSquared(at) <= near * near;
+        private boolean reached() {
+            double near = m.triggerDistance() + (drone != null ? DRONE_WIDTH : target.getWidth()) / 2;
+            return goal().distanceSquared(at) <= near * near;
         }
 
         private boolean follows(LivingEntity e) {
@@ -506,6 +536,14 @@ public final class AntiAirAttack implements Interceptor {
                         ctx.strike(e, damage, at);
                     }
                 }
+                if (rules(ctx.type()).intercept().shootsDrones()) {
+                    for (AirThreat a : threats.all(clock.getAsLong())) {
+                        if (a instanceof AirDrone d && mayShoot(ctx, d) && Worlds.same(at, d.at())
+                                && d.at().distanceSquared(at) <= radius * radius) {
+                            d.hit(ctx.turret(), damage);
+                        }
+                    }
+                }
             }
             return true;
         }
@@ -523,8 +561,8 @@ public final class AntiAirAttack implements Interceptor {
         public UUID owner() { return ctx.turret().owner(); }
         public Location at() { return at.clone(); }
         public boolean comesNear(Location place, double radius) {
-            return target != null && Worlds.same(place, target.getLocation())
-                    && target.getLocation().distanceSquared(place) <= radius * radius
+            Location to = drone != null ? drone.at() : target != null ? target.getLocation() : null;
+            return to != null && Worlds.same(place, to) && to.distanceSquared(place) <= radius * radius
                     || AirThreat.passes(at, heading.clone().multiply(m.speed()), 0, 1, place, radius);
         }
         public void shotDown() { end(); }
@@ -538,6 +576,7 @@ public final class AntiAirAttack implements Interceptor {
         if (!r.enabled()) {
             return null;
         }
+        // what threatens the turret comes first
         List<AirThreat> all = threats.all(now);
         if (all.isEmpty()) {
             return null;
@@ -546,8 +585,7 @@ public final class AntiAirAttack implements Interceptor {
         TurretShooter shooter = new TurretShooter(turret, type, stats);
         AirThreat best = null;
         for (AirThreat a : all) {
-            boolean drone = a.kind() == AirThreat.Kind.DRONE;
-            if (drone ? !r.enemyDrones() : !r.hits().containsKey(a.kind())) {
+            if (!r.hits().containsKey(a.kind())) {
                 continue;
             }
             Location at = a.at();
@@ -556,18 +594,63 @@ public final class AntiAirAttack implements Interceptor {
             }
             double d = at.distanceSquared(muzzle);
             if (d < nearest && (a.owner() == null || !friends.isFriend(shooter, a.owner(), Friends.Who.DEFAULT))
-                    && (drone || a.comesNear(muzzle, r.radius())) && worlds.clear(muzzle, at)) {
+                    && a.comesNear(muzzle, r.radius()) && worlds.clear(muzzle, at)) {
                 best = a;
                 nearest = d;
+            }
+        }
+        return best != null || !r.shootsDrones() ? best : drone(turret, type, stats, shooter, muzzle, all);
+    }
+
+    /** The nearest drone it may shoot and sees, as far as the missiles reach; without one to launch, as far as the gun does. */
+    private AirDrone drone(Turret turret, TurretType type, LevelStats stats, TurretShooter shooter, Location muzzle,
+                           List<AirThreat> all) {
+        Rack r = racks.get(turret.id());
+        MissileRules m = rules(type).missile();
+        // while the tubes are loaded again it has time for something else
+        boolean missiles = (r == null || r.loaded != 0 && !r.filling && r.nextLaunch - clock.getAsLong() <= m.intervalTicks())
+                && affordable.applyAsLong(turret, type) >= m.rounds();
+        double reach = missiles ? stats.range() : gunRange(stats), nearest = reach * reach;
+        AirDrone best = null;
+        for (AirThreat a : all) {
+            if (a instanceof AirDrone drone && Worlds.same(drone.at(), muzzle)) {
+                double d = drone.at().distanceSquared(muzzle);
+                if (d <= nearest && mayShoot(turret, shooter, drone) && worlds.clear(muzzle, drone.at())) {
+                    best = drone;
+                    nearest = d;
+                }
             }
         }
         return best;
     }
 
-    @Override
-    public boolean inReach(TurretType type, LevelStats stats, Location muzzle, AirThreat threat) {
+    private boolean mayShoot(FireContext ctx, AirDrone drone) {
+        return mayShoot(ctx.turret(), new TurretShooter(ctx.turret(), ctx.type(), ctx.stats()), drone);
+    }
+
+    private boolean mayShoot(Turret turret, TurretShooter shooter, AirDrone drone) {
+        return !friends.isFriend(shooter, drone.owner(), Friends.Who.DEFAULT) && drone.open(turret);
+    }
+
+    private static boolean gunReaches(LevelStats stats, Location muzzle, AirThreat threat) {
         double reach = gunRange(stats);
         return threat.at().distanceSquared(muzzle) <= reach * reach;
+    }
+
+    @Override
+    public int interceptCost(Turret turret, TurretType type, LevelStats stats, Location muzzle, AirThreat threat) {
+        if (gunReaches(stats, muzzle, threat)) {
+            return 1;
+        }
+        if (!(threat instanceof AirDrone)) {
+            return 0;
+        }
+        long now = clock.getAsLong();
+        MissileRules m = rules(type).missile();
+        Rack r = racks.computeIfAbsent(turret.id(), id -> new Rack());
+        r.engagedAt = now;
+        r.reloadTicks = reloadTicks(stats);
+        return ready(turret, r, m, now, f -> f.drone != null && f.drone.key().equals(threat.key())) ? m.rounds() : 0;
     }
 
     @Override
@@ -589,6 +672,10 @@ public final class AntiAirAttack implements Interceptor {
 
     @Override
     public void intercept(FireContext ctx, AirThreat threat) {
+        if (threat instanceof AirDrone far && !gunReaches(ctx.stats(), ctx.muzzle(), far)) {
+            launch(racks.computeIfAbsent(ctx.turret().id(), id -> new Rack()), ctx, null, far);
+            return;
+        }
         boolean hit = ctx.stats().accuracy() >= 1 || ctx.random().nextDouble() < ctx.stats().accuracy();
         Location at = threat.at();
         firing(racks.computeIfAbsent(ctx.turret().id(), id -> new Rack()), ctx);
@@ -605,10 +692,13 @@ public final class AntiAirAttack implements Interceptor {
         }
     }
 
-    /** Somebody's drone: bullets wear down its own health instead of being counted. */
+    /** Somebody's drone: bullets and missiles wear down its own health instead of being counted. */
     public interface AirDrone extends AirThreat {
 
         void hit(Turret by, double damage);
+
+        /** True while it is out and this turret may hurt it where it is. */
+        default boolean open(Turret by) { return true; }
 
         @Override
         default Kind kind() { return Kind.DRONE; }

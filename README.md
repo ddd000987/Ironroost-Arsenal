@@ -91,8 +91,8 @@ This guide is written for server owners and needs no programming.
     creature it is: fliers, players gliding with an elytra, riders of flying mounts. Up close it uses a very fast gun;
     further away it fires missiles that follow their target, from four launch tubes that are loaded again after a while.
     The gun also shoots down rockets, missiles, shells, fireballs and flying TNT that come near, unless they are its
-    owner's or a friend's. Everything uses pistol rounds, a missile 30 of them. It can shoot other players' drones too
-    (off by default). With the resource pack its radar turns, and fired tubes are seen empty until they are loaded.
+    owner's or a friend's. Everything uses pistol rounds, a missile 30 of them. It also shoots other players' drones
+    where PvP is allowed, never a friend's (`intercept.enemy-drones`). With the pack its radar turns and fired tubes look empty.
   - **Siege turret** (`siege.yml`, block: chiseled polished blackstone): fires a lobbed shell that
     explodes over an area, with less damage towards the edge. It **doesn't break blocks** by default.
   - **Freeze turret** (`freeze.yml`, block: packed ice): fires a beam at one target that bursts there and slows and

@@ -404,21 +404,70 @@ class AntiAirTest {
     }
 
     @Test
-    void dronesAreShotOnlyWhereTheFileSaysSo() {
-        double[] taken = {0};
-        AntiAirAttack.AirDrone drone = new AntiAirAttack.AirDrone() {
-            final UUID player = UUID.randomUUID();
-            public void hit(Turret by, double damage) { taken[0] += damage; }
-            public Object key() { return this; }
-            public UUID owner() { return player; }
-            public Location at() { return new Location(Mocks.WORLD, 8, 68, 0.5); }
-        };
-        t.core.threats().add(to -> to.accept(drone));
+    void dronesAreShotUnlessTheFileSaysNo() {
+        Drone drone = drone(8);
+        t.edit("weapons/anti_air.yml", "enemy-drones: true", "enemy-drones: false");
         ticks(20);
-        assertEquals(0, taken[0]);
+        assertEquals(0, drone.taken);
         t.edit("weapons/anti_air.yml", "enemy-drones: false", "enemy-drones: true");
         ticks(20);
-        assertTrue(taken[0] > 10);
+        assertTrue(drone.taken > 10);
+        assertEquals(0, t.core.antiAir().flying(), "near, the gun is enough");
+    }
+
+    private static final class Drone implements AntiAirAttack.AirDrone {
+        UUID player = UUID.randomUUID();
+        double x, taken;
+        boolean open = true;
+
+        public void hit(Turret by, double damage) { taken += damage; }
+        public boolean open(Turret by) { return open; }
+        public Object key() { return this; }
+        public UUID owner() { return player; }
+        public Location at() { return new Location(Mocks.WORLD, x, 68, 0.5); }
+    }
+
+    private Drone drone(double x) {
+        Drone d = new Drone();
+        d.x = x;
+        t.core.threats().add(to -> to.accept(d));
+        return d;
+    }
+
+    @Test
+    void farDronesGetMissilesAsFarAsThoseReach() {
+        Drone drone = drone(50);
+        long before = ammo();
+        ticks(60);
+        assertEquals(0, drone.taken, "out of reach");
+        drone.x = 45;
+        int most = 0;
+        for (int i = 0; i < 120; i++) {
+            ticks(1);
+            most = Math.max(most, t.core.antiAir().flying());
+        }
+        assertEquals(0, drone.taken % 12, 1e-9);
+        assertEquals(4 * 12, drone.taken, 1e-9, "all four tubes");
+        assertTrue(most <= 2, "" + most);
+        assertEquals(before - 4 * 30, ammo());
+        Phantom p = phantom(6, 70);
+        ticks(30);
+        assertTrue(t.platform.hits.stream().anyMatch(h -> h.target() == p), "it doesn't wait for its missiles");
+        ticks(200);
+        assertTrue(drone.taken > 4 * 12, "loaded again");
+    }
+
+    @Test
+    void aMissileLeavesADroneThatMayNoLongerBeShot() {
+        Drone drone = drone(45), friend = drone(30);
+        friend.player = owner.id;
+        while (t.core.antiAir().flying() == 0) {
+            ticks(1);
+        }
+        drone.open = false;
+        ticks(60);
+        assertEquals(0, t.core.antiAir().flying());
+        assertEquals(0, drone.taken + friend.taken);
     }
 
     @Test

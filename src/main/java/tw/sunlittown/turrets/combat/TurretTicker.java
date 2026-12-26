@@ -342,11 +342,12 @@ public final class TurretTicker implements Runnable {
             return false;
         }
         Location at = threat.at();
-        if (!hooks.pointedAt.at(t, type, muzzle, threat.key(), at) || !gun.inReach(type, stats, muzzle, threat)) {
-            return true; // still turning, or waiting for it to come nearer
+        int cost = hooks.pointedAt.at(t, type, muzzle, threat.key(), at) ? gun.interceptCost(t, type, stats, muzzle, threat) : 0;
+        if (cost <= 0) {
+            return true; // still turning, or waiting for it to come nearer or for the next missile
         }
         rt.setNextAction(now + gun.interceptTicks(type));
-        fire(t, type, stats, muzzle, List.of(), rt, 1, at, ctx -> {
+        fire(t, type, stats, muzzle, List.of(), rt, cost, at, ctx -> {
             gun.intercept(ctx, threat);
             return 0;
         });

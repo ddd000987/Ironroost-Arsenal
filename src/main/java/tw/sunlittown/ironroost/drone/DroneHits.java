@@ -105,7 +105,7 @@ public final class DroneHits {
     public void airThreats(java.util.function.Consumer<tw.sunlittown.ironroost.target.AirThreat> to) {
         for (PlayerDrones s : core.withDroneOut()) {
             ActiveDrone a = s.active();
-            if (a != null && !a.dying()) {
+            if (a != null && !a.dying() && !a.down()) { // one without power lies on the ground
                 to.accept(new AirDrone(s, a));
             }
         }
@@ -124,10 +124,14 @@ public final class DroneHits {
         public UUID owner() { return s.player(); }
         public Location at() { return a.body().middle(); }
 
+        public boolean open(tw.sunlittown.turrets.model.Turret by) {
+            return s.active() == a && !a.dying() && !a.down()
+                    && core.turrets().protection().pvpRefusal(by.owner(), a.body().location()) == null;
+        }
+
         public void hit(tw.sunlittown.turrets.model.Turret by, double damage) {
             var tag = new DroneBodies.Tag(a.drone().id(), a.generation(), s.player());
-            if (damage > 0 && s.active() == a && hittable(tag, a, s)
-                    && core.turrets().protection().pvpRefusal(by.owner(), a.body().location()) == null) {
+            if (damage > 0 && open(by) && hittable(tag, a, s)) {
                 hurt(s, a, null, damage);
             }
         }
