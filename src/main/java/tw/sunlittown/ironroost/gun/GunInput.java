@@ -47,7 +47,7 @@ public final class GunInput {
      * that event (the drone hotkey) leave it alone. A key no action of the gun uses is {@link Input#PASS}.
      */
     public GunsCore.Input input(Player p, GunTrigger.Key key) {
-        if (!core.running() || !core.settings().enabled() || p.getGameMode() == GameMode.SPECTATOR) {
+        if (!core.running() || !core.settings().enabled() || p.getGameMode() == GameMode.SPECTATOR || p.isDead()) {
             return GunsCore.Input.PASS;
         }
         GunsCore.Held held = core.hands().inHand(p);
@@ -274,11 +274,13 @@ public final class GunInput {
      */
     public void inventoryClicked(Player p) {
         core.holder(p).inventoryClicked(core.clock().now());
+        core.firing().stop(p);
         core.hands().writeBack(p);
     }
 
     /** An inventory screen opens: magazines are written to the items, which the player may now move. */
     public void inventoryOpened(Player p) {
+        core.firing().stop(p);
         core.hands().writeBack(p);
     }
 }

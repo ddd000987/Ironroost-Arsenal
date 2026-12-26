@@ -252,7 +252,8 @@ public final class GunFiring {
             for (GunHolder h : mainHand.hands()) { // both hands while dual wielding
             if (h.firing() || h.burstLeft() > 0) {
                 GunType type = h.holding() ? core.registry().get(h.typeId()) : null;
-                if (type == null || h.reloading()) {
+                if (type == null || h.reloading() || out(p)
+                        || type.shoot().circumstances().blockedBy(h.situations(p, h.current())) != null) {
                     stop(h);
                     continue;
                 }
@@ -315,6 +316,19 @@ public final class GunFiring {
                 core.port().rotateView(p, yaw, pitch);
             }
         }
+    }
+
+    /** Ends automatic fire and bursts: the gun may leave the hand now without the server seeing it at once. */
+    void stop(Player p) {
+        GunHolder h = core.holderIfAny(p.getUniqueId());
+        if (h != null) {
+            h.hands().forEach(GunFiring::stop);
+        }
+    }
+
+    /** True for a player who can't do anything with a gun, whatever they began before. */
+    static boolean out(Player p) {
+        return p.isDead() || p.getGameMode() == org.bukkit.GameMode.SPECTATOR;
     }
 
     private static void stop(GunHolder h) {

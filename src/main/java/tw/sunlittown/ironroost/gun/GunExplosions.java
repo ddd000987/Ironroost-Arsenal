@@ -235,7 +235,7 @@ public final class GunExplosions {
     }
 
     static ThrowSpec flight(GunType type) {
-        ThrowSpec t = type.part(ThrowSpec.class);
+        ThrowSpec t = type == null ? null : type.part(ThrowSpec.class); // null: its file was removed while it flew
         return t == null ? ThrowSpec.NONE : t;
     }
 

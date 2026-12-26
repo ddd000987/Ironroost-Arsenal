@@ -171,6 +171,7 @@ public final class DroneStore {
         refusals.computeIfAbsent(id, k -> new AtomicLong()).incrementAndGet();
         logger.warning("The database refused a write (" + op.describe() + ", " + result + "): it was changed by someone else."
                 + " This server reads the player's drones again instead of overwriting them.");
+        storage.queue().cancel(op.key()); // at once: a later change built on this one could match the other's revision
         main.execute(() -> {
             storage.queue().cancel(op.key());
             if (op instanceof SaveDrone s && s.record.kind() == tw.sunlittown.ironroost.core.UnitKind.LOOSE_DRONE) {

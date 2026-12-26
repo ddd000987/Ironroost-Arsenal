@@ -146,6 +146,9 @@ public final class RepairService {
         if (!purse.active() || purse.has(p, full) || !r.allowPartial()) {
             return new Quote(missing, missing, full, false);
         }
+        if (r.minimumPrice() > 0 && !purse.has(p, mc.round(r.minimumPrice()))) {
+            return new Quote(missing, missing, full, false); // no part of it is cheaper than that
+        }
         // as many whole points as the player can pay for
         double balance = purse.balance(p);
         long points = (long) Math.min(Math.floor(missing), Math.floor(balance / r.moneyPerHealth()));

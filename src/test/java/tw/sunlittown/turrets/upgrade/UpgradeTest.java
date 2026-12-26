@@ -305,4 +305,15 @@ class UpgradeTest {
         open(bob, "upgrade");
         assertTrue(t.platform.iconOf(view(bob).at(CURRENT).icon()).lore().stream().anyMatch(l -> l.contains("40")));
     }
+
+    @Test
+    void givenAndDestroyedTurretsKeepTheirLevelWhenPickedUpOnesDoNot() {
+        t.edit("config.yml", "keep-level-on-pick-up: true", "keep-level-on-pick-up: false");
+        ItemStack given = t.core.service().newTurretItem(t.burst(), 1, 3, bob.player);
+        assertEquals(3, t.core.service().levelOf(given, t.burst()));
+        upgrades().setLevel(turret, 3);
+        t.platform.drops.clear();
+        t.core.health().damage(turret, 10_000, tw.sunlittown.turrets.health.TurretHealth.Cause.values()[0], null);
+        assertEquals(3, t.platform.levelOf(t.platform.drops.getFirst().item()), "health.on-destroy.keep-level");
+    }
 }

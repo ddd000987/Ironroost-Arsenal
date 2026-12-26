@@ -296,7 +296,7 @@ public final class DroneTicker implements Runnable {
     }
 
     /** True for a player whom the owner may not let their drone shoot. */
-    private boolean playersForbidden(PlayerDrones s, LivingEntity e) {
+    boolean playersForbidden(PlayerDrones s, LivingEntity e) {
         Player owner = e instanceof Player ? core.platform().player(s.player()) : null;
         return e instanceof Player && (owner == null || !owner.hasPermission(DronesCore.PERM_TARGET_PLAYERS));
     }
@@ -319,7 +319,7 @@ public final class DroneTicker implements Runnable {
         }
         TargetPolicy.Verdict v = core.turrets().selector().policy().evaluate(ctx);
         if (v.allowed() && (core.guard().forbidden(a.drone(), s.player(), e)
-                || purpose == Purpose.DAMAGE && shooter.ordered(e) && playersForbidden(s, e))) {
+                || purpose == Purpose.DAMAGE && playersForbidden(s, e))) {
             v = TargetPolicy.Verdict.refuse("no-permission");
         }
         if (v.allowed() && weapon != null) {
@@ -434,7 +434,7 @@ public final class DroneTicker implements Runnable {
                 ? core.guard().targets(s.player(), muzzle, max, foes, order,
                         e -> check(s, a, type, stats, muzzle, e, Phase.SELECT, weapon).verdict().allowed())
                 : core.turrets().selector().finder().select(new DroneShooter(a.drone(), type, s, stats.range()), muzzle, max, lock,
-                        e -> !core.guard().calm(e, foes), order);
+                        e -> !core.guard().calm(e, foes) && !playersForbidden(s, e), order);
         return lock.scanned(held, found, !guard && type.targeting().keepTarget(), max, now);
     }
 

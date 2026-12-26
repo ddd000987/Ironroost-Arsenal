@@ -116,7 +116,7 @@ final class DroneUpkeep {
         int health = (int) Math.floor(100 * d.health(max) / max);
         int warnedH = threshold(core.settings().players().healthWarnings(), health);
         if (warnedH < a.healthWarned()) {
-            core.lang().send(p, "drone.low-health", "type", core.typeName(core.type(d.typeId())), "percent", health);
+            core.lang().send(p, "drone.low-health", "type", core.typeName(d.typeId()), "percent", health);
         }
         a.setHealthWarned(warnedH);
         if (!core.usesAmmo(p, d)) {
@@ -126,7 +126,7 @@ final class DroneUpkeep {
         int ammo = (int) Math.floor(100.0 * Math.min(cap, d.ammo().total()) / cap);
         int warnedA = threshold(core.settings().players().ammoWarnings(), ammo);
         if (warnedA < a.ammoWarned()) {
-            core.lang().send(p, ammo <= 0 ? "drone.out-of-ammo" : "drone.low-ammo", "type", core.typeName(core.type(d.typeId())), "percent", ammo);
+            core.lang().send(p, ammo <= 0 ? "drone.out-of-ammo" : "drone.low-ammo", "type", core.typeName(d.typeId()), "percent", ammo);
         }
         a.setAmmoWarned(warnedA);
     }

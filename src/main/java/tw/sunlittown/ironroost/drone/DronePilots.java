@@ -74,7 +74,10 @@ public final class DronePilots {
             public int order() { return 5; }
             public boolean safety() { return true; }
             public boolean appliesTo(Purpose purpose) { return true; }
-            public boolean allows(TargetContext c) { return !flies(c.candidate()); }
+            public boolean allows(TargetContext c) {
+                // the figure a pilot left behind is a player, whom none of the rules for players would know
+                return !flies(c.candidate()) && seats().standsFor(c.candidate()) == null;
+            }
         });
     }
 

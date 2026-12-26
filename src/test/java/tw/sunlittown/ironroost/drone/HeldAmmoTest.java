@@ -312,4 +312,22 @@ class HeldAmmoTest {
         assertEquals("drone", menu.view().page());
     }
 
+    @Test
+    void stoppingWithASharedDatabaseDownLeavesTheAmmoInTheDrone() throws Exception {
+        DroneWorld w = new DroneWorld(dir);
+        Mocks.TestPlayer p = w.join("Pilot");
+        Drone d = loadedDrone(w, p);
+        w.core.storage().queue().drain(true);
+        long rounds = w.core.storage().units().load(d.id()).orElseThrow().totalAmmo();
+        assertTrue(rounds >= 64);
+        breakWrites(w);
+        w.drones().ammo().unload(p.player, null);
+        w.core.storage().setShutdownWait(50);
+        w.core.storage().close(true);
+        w.core.stop();
+        assertEquals(0, light(w, p), "another server would still read the ammo in the drone");
+        DroneWorld again = new DroneWorld(dir);
+        mendWrites(again);
+        assertEquals(rounds, again.core.storage().units().load(d.id()).orElseThrow().totalAmmo(), "and it stays there");
+    }
 }

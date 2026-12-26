@@ -243,4 +243,51 @@ class ShootModeTest {
         s.ticks(5);
         assertEquals(7, s.rounds(), "the pistol didn't fire");
     }
+
+    @Test
+    void aBurstEndsWithAnInventoryClickAndForSpectators() {
+        ShotWorld s = new ShotWorld(dir);
+        s.hold("smg");
+        s.w.guns().keys().input(s.ann.player, GunTrigger.Key.SWAP_HANDS);
+        s.tick();
+        s.pull();
+        assertEquals(31, s.rounds());
+        s.w.guns().keys().inventoryClicked(s.ann.player);
+        s.ticks(20);
+        assertEquals(31, s.rounds(), "the gun may be in a chest by now");
+        s.pull();
+        assertEquals(30, s.rounds());
+        s.ann.gameMode = org.bukkit.GameMode.SPECTATOR;
+        s.ticks(20);
+        assertEquals(30, s.rounds());
+    }
+
+    @Test
+    void aBurstEndsWhereTheGunMayNotShoot() {
+        ShotWorld s = new ShotWorld(dir, new String[] {"dry.yml", """
+                shoot: {mode: burst, burst: {shots: 3, ticks-between-shots: 2}, deny-when: [swimming], projectile-speed: 100, projectile: {range: 10, trail: ""}}
+                reload: {magazine: 10, ammo: [rifle-round], duration-ticks: 10}
+                """});
+        s.hold("dry");
+        int full = s.rounds();
+        s.pull();
+        org.mockito.Mockito.when(s.ann.player.isSwimming()).thenReturn(true);
+        s.ticks(20);
+        assertEquals(full - 1, s.rounds());
+    }
+
+    @Test
+    void theDeadCannotShoot() {
+        ShotWorld s = new ShotWorld(dir);
+        s.hold("rifle");
+        int full = s.rounds();
+        org.mockito.Mockito.when(s.ann.player.isDead()).thenReturn(true);
+        assertFalse(s.pull().handled());
+        assertEquals(full, s.rounds());
+    }
+
+    @Test
+    void anExplosiveWhoseGunFileIsGoneStillFlies() {
+        assertEquals(tw.sunlittown.ironroost.gun.explode.ThrowSpec.NONE, GunExplosions.flight(null));
+    }
 }

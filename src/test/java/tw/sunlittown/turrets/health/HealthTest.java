@@ -196,13 +196,13 @@ class HealthTest {
         List<Block> blocks = new ArrayList<>(List.of(Mocks.block(at, Material.LODESTONE)));
         EntityExplodeEvent e = new EntityExplodeEvent(tnt, new Location(Mocks.WORLD, 3.5, 64.5, 0.5), blocks, 4f,
                 org.bukkit.ExplosionResult.DESTROY);
-        t.listener.onEntityExplode(e);
+        t.explode(e);
         assertTrue(blocks.isEmpty(), "the block itself never breaks");
         assertEquals(25, now(), 1e-9, "3 blocks away from a 6 block blast: half of 30");
         assertEquals(1, t.core.rules().tracker().trackedPlayers(), "the attacker is remembered");
         EntityExplodeEvent creeper = new EntityExplodeEvent(mock(Creeper.class), new Location(Mocks.WORLD, 0.5, 64.5, 0.5),
                 new ArrayList<>(), 3f, org.bukkit.ExplosionResult.DESTROY);
-        t.listener.onEntityExplode(creeper);
+        t.explode(creeper);
         assertNull(t.core.turrets().byId(turret.id()), "a creeper right next to it finishes it off");
     }
 
@@ -214,7 +214,7 @@ class HealthTest {
         EntityExplodeEvent e = new EntityExplodeEvent(raider.player, new Location(Mocks.WORLD, 3.5, 64.5, 0.5), blocks, 0f,
                 org.bukkit.ExplosionResult.DESTROY);
         double before = now();
-        t.listener.onEntityExplode(e);
+        t.explode(e);
         assertTrue(blocks.isEmpty(), "the block itself never breaks");
         assertEquals(before, now(), 1e-9, "no second damage from the event");
         t.core.blast("world", 3.5, 64.5, 0.5, raider.player);

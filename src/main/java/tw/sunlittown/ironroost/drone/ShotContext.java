@@ -187,6 +187,9 @@ class ShotContext implements DroneShot {
         if (e == null || e.isDead() || !e.isValid() || !Worlds.same(e.getLocation(), at)) {
             return false;
         }
+        if (core.ticker().playersForbidden(pilot, e)) {
+            return false;
+        }
         TargetPolicy policy = core.turrets().selector().policy();
         DroneShooter shooter = shooter(e);
         var ctx = TargetPolicy.context(shooter, e, at, muzzle, Purpose.DAMAGE, Phase.IMPACT);

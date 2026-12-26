@@ -162,7 +162,7 @@ public final class TurretHealth {
         if (!r.trustedCanDamage() && rules.trust().trusts(t.owner(), id)) {
             return false;
         }
-        if (!r.friendsCanDamage() && (platform.towns().relation(t.owner(), id) != TownBridge.Relation.NONE
+        if (!r.friendsCanDamage() && (rules.usesTowny() && platform.towns().relation(t.owner(), id) != TownBridge.Relation.NONE
                 || addonFriends.test(t.owner(), id))) {
             return false;
         }
@@ -300,7 +300,7 @@ public final class TurretHealth {
         }
         if (type != null && !gone && r.dropItem() && (r.dropChance() >= 1 || random.nextDouble() < r.dropChance())) {
             int level = r.keepLevel() ? t.level() : 1;
-            platform.worlds().drop(pos, service.takenDownItem(type, level, platform.player(t.owner())));
+            platform.worlds().drop(pos, service.destroyedItem(type, level, platform.player(t.owner())));
         }
         service.removed(t, TurretService.Removal.DESTROYED, by);
         if (r.notifyDestroyed()) {

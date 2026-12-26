@@ -191,7 +191,7 @@ public final class GunLocks {
                 continue;
             }
             l.lost = sees(p, l, spec) ? 0 : l.lost + 1;
-            boolean ended = type.scope().hasScope() && !h.zooming() || h.reloading() || p.isDead() || l.lost > spec.graceTicks();
+            boolean ended = type.scope().hasScope() && !h.zooming() || h.reloading() || GunFiring.out(p) || l.lost > spec.graceTicks();
             boolean letGo = !holding(p, h, now);
             if (!ended && letGo && l.held >= spec.lockTicks() && mayFire(p, h, type)) {
                 core.firing().fireShot(p, h, type, now); // takes the lock along, unless another plugin stops the shot

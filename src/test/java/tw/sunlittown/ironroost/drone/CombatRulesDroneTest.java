@@ -124,4 +124,27 @@ class CombatRulesDroneTest {
         assertTrue(w.core.turrets().trustEdits().add(p.player, "Quinn"));
         assertEquals("controller.refused", w.drones().control().lock(p.player, q.player).key());
     }
+
+    @Test
+    void withoutThePermissionADroneStopsShootingPlayersByItselfToo() {
+        w.give(w.unlock(p), "light", 200);
+        w.summon(p);
+        Mocks.TestPlayer q = w.join("Quinn").at(6, 64, 0);
+        w.platform.entities.add(q.player);
+        assertTrue(w.drones().orders().setMode(p.player, null, AttackMode.ALERT).ok());
+        assertTrue(w.drones().orders().setTarget(p.player, null, tw.sunlittown.ironroost.target.TargetCategory.PLAYERS, true).ok());
+        w.ticks(60);
+        int before = w.platform.droneHits.size();
+        assertTrue(before > 0, "allowed so far");
+        p.denied.add(DronesCore.PERM_TARGET_PLAYERS);
+        w.ticks(60);
+        assertEquals(before, w.platform.droneHits.size());
+    }
+
+    @Test
+    void aDroneWhoseTypeWasTakenAwayStillTakesOrders() {
+        Drone d = w.unlock(p);
+        assertEquals(net.kyori.adventure.text.Component.text("gone"), w.drones().typeName("gone"));
+        assertNotNull(w.drones().typeName(d.typeId()));
+    }
 }

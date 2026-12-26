@@ -207,7 +207,7 @@ class ListenerTest {
         List<Block> blocks = new ArrayList<>(List.of(turretBlock, dirt));
         EntityExplodeEvent e = new EntityExplodeEvent(mock(Creeper.class), new Location(Mocks.WORLD, 10, 64, 10),
                 blocks, 1f, ExplosionResult.DESTROY);
-        t.listener.onEntityExplode(e);
+        t.explode(e);
         assertEquals(List.of(dirt), e.blockList());
         assertNotNull(t.core.turrets().at(at));
     }
@@ -223,7 +223,7 @@ class ListenerTest {
         List<Block> blocks = new ArrayList<>(List.of(Mocks.block(at, Material.LODESTONE)));
         EntityExplodeEvent e = new EntityExplodeEvent(mock(Creeper.class), new Location(Mocks.WORLD, 10, 64, 10),
                 blocks, 1f, ExplosionResult.DESTROY);
-        t.listener.onEntityExplode(e);
+        t.explode(e);
         assertNull(t.core.turrets().at(at));
         assertEquals(1, t.platform.drops.size());
     }
@@ -489,5 +489,33 @@ class ListenerTest {
         when(bob.player.getName()).thenReturn("Robert");
         t.listener.onJoin(new org.bukkit.event.player.PlayerJoinEvent(bob.player, (net.kyori.adventure.text.Component) null));
         assertEquals("Robert", t.core.turrets().at(at).ownerName());
+    }
+
+    @Test
+    void anExplosionAnotherPluginCancelsLeavesTheTurretsWhole() {
+        placeTurret(bob, at);
+        Turret turret = t.core.turrets().at(at);
+        EntityExplodeEvent e = new EntityExplodeEvent(mock(Creeper.class), new Location(Mocks.WORLD, 10.5, 64.5, 10.5),
+                new ArrayList<>(List.of(Mocks.block(at, Material.LODESTONE))), 3f, ExplosionResult.DESTROY);
+        t.listener.onEntityExplode(e);
+        assertTrue(e.blockList().isEmpty());
+        assertEquals(0, t.core.health().damageTaken(turret), "nothing yet: a plugin may cancel it at HIGHEST");
+        t.listener.onEntityExploded(e);
+        assertTrue(t.core.health().damageTaken(turret) > 0);
+    }
+
+    @Test
+    void aTurretWithoutPowerCannotBeDugOutByItsOwner() {
+        placeTurret(bob, at);
+        Turret turret = t.core.turrets().at(at);
+        t.core.outages().shutDown(turret, 200);
+        BlockBreakEvent e = new BlockBreakEvent(Mocks.block(at, Material.LODESTONE), bob.player);
+        t.breakBlock(e);
+        assertTrue(e.isCancelled());
+        assertNotNull(t.core.turrets().at(at));
+        assertEquals(t.msg("outage.turret", "seconds", 10), bob.lastMessage());
+        BlockBreakEvent byAdmin = new BlockBreakEvent(Mocks.block(at, Material.LODESTONE), Mocks.admin(t.platform, "Admin").player);
+        t.breakBlock(byAdmin);
+        assertFalse(byAdmin.isCancelled());
     }
 }

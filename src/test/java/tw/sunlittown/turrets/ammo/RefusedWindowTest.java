@@ -198,4 +198,24 @@ class RefusedWindowTest {
         assertTrue(t.core.storage().units().state(turret.id()).deleted());
         assertEquals(1, t.platform.receivedTotals(bob).getOrDefault("ammo:shell", 0));
     }
+
+    @Test
+    void aRemovalThatIsRefusedHandsOutOnlyOnceTheNewerVersionIsRemovedToo() throws Exception {
+        changedElsewhere(32);
+        String units = t.core.storage().database().table("units");
+        sql("ALTER TABLE " + units + " RENAME TO hidden_units");
+        t.core.service().pickUp(bob.player, turret); // the ammo waits for the removal, which can't be written yet
+        sql("ALTER TABLE hidden_units RENAME TO " + units);
+        assertEquals(0, t.core.storage().queue().refusedCount());
+        // the removal finds a newer version and changes no row; the one of that version fails for now
+        sql("CREATE TRIGGER no_removal BEFORE UPDATE ON " + units + " BEGIN SELECT RAISE(ABORT, 'not now'); END");
+        t.core.storage().queue().drain(true);
+        assertEquals(1, t.core.storage().queue().refusedCount());
+        assertFalse(t.core.storage().units().state(turret.id()).deleted());
+        assertEquals(0, t.platform.receivedTotals(bob).getOrDefault("ammo:shell", 0), "it is still in the database");
+        sql("DROP TRIGGER no_removal");
+        t.core.storage().queue().drain(true);
+        assertTrue(t.core.storage().units().state(turret.id()).deleted());
+        assertEquals(1, t.platform.receivedTotals(bob).getOrDefault("ammo:shell", 0));
+    }
 }

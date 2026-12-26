@@ -307,12 +307,20 @@ public final class StorageService implements AutoCloseable {
     /** Stops: writes what is waiting, gives up this server's leases and closes the connection. */
     @Override
     public void close() {
+        close(settings.shared());
+    }
+
+    /** {@code shared}: whether other servers use this database too (tests say so for a SQLite file). */
+    public void close(boolean shared) {
         if (closed) {
             return;
         }
         closed = true;
         List<WriteQueue.Op> left = queue.flush(shutdownWaitMillis, 250);
         if (!left.isEmpty()) {
+            if (shared) {
+                left = withoutHandOvers(left);
+            }
             boolean kept = spool(left);
             for (WriteQueue.Op op : left) {
                 queue.settle(op.key(), kept || op.pending() == null ? WriteQueue.Outcome.SAVED : WriteQueue.Outcome.DROPPED);
@@ -320,7 +328,9 @@ public final class StorageService implements AutoCloseable {
         }
         if (settings.shared()) {
             try {
-                leaseRepo.releaseAll(settings.serverId());
+                if (left.isEmpty()) { // else the leases run out by themselves: the next server waits for these writes
+                    leaseRepo.releaseAll(settings.serverId());
+                }
                 servers.goodbye(settings.serverId(), instanceId);
             } catch (SQLException e) {
                 logger.warning("Giving up this server's data leases failed (" + e.getMessage() + "); they run out by themselves in "
@@ -348,6 +358,25 @@ public final class StorageService implements AutoCloseable {
 
     public WriteSpool.Replayed replayed() {
         return replayed;
+    }
+
+    /**
+     * Drops the writes that take ammo or a drone from a player's drones and that somebody waits for. Other servers read
+     * what the database has, so handing the items out here would double them: the drones keep them instead.
+     */
+    private List<WriteQueue.Op> withoutHandOvers(List<WriteQueue.Op> left) {
+        List<WriteQueue.Op> rest = new java.util.ArrayList<>();
+        for (WriteQueue.Op op : left) {
+            if (op.pending() instanceof PendingWrite.SaveUnit u && u.record().kind() != tw.sunlittown.ironroost.core.UnitKind.TURRET
+                    && queue.awaited(op.key())) {
+                logger.warning("Stopping without the database: " + op.describe() + " is not saved, and what was being taken out"
+                        + " of it stays in it.");
+                queue.cancel(op.key());
+            } else {
+                rest.add(op);
+            }
+        }
+        return rest;
     }
 
     /**

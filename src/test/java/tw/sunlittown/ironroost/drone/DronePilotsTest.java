@@ -459,4 +459,17 @@ class DronePilotsTest {
         assertEquals("pilot.not-this", start());
         assertFalse(w.drones().pilots().offered(ann.player, a));
     }
+
+    @Test
+    void noUnitAimsAtTheFigureAPilotLeftBehind() {
+        Mocks.TestPlayer bob = w.join("Bob");
+        w.unlock(bob);
+        w.summon(bob);
+        w.platform.giveController(bob.player, false);
+        Mannequin figure = Mocks.mob(Mannequin.class, org.bukkit.entity.EntityType.MANNEQUIN, 4, 64, 0, 20);
+        assertEquals("controller.locked", w.drones().control().lock(bob.player, figure).key(), "any other mannequin");
+        start();
+        seats.figure = figure;
+        assertEquals("controller.refused", w.drones().control().lock(bob.player, figure).key());
+    }
 }

@@ -266,12 +266,12 @@ public final class TurretAdapter implements UnitPort {
             }
         }
         for (String k : change.setTraits().keySet()) {
-            if (OWNED_KEYS.contains(k.toLowerCase(Locale.ROOT))) {
+            if (OWNED_KEYS.contains(k.toLowerCase(Locale.ROOT)) || tw.sunlittown.ironroost.target.HealTargets.owns(k)) {
                 return k + " is kept by its own feature and can't be written as a trait";
             }
         }
         for (String k : change.removeTraits()) {
-            if (OWNED_KEYS.contains(k.toLowerCase(Locale.ROOT))) {
+            if (OWNED_KEYS.contains(k.toLowerCase(Locale.ROOT)) || tw.sunlittown.ironroost.target.HealTargets.owns(k)) {
                 return k + " is kept by its own feature and can't be removed as a trait";
             }
         }

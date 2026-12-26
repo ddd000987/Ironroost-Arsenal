@@ -89,7 +89,7 @@ public final class DroneOrders {
         }
         d.setTargets(TargetCategory.PLAYERS, want != PlayerTargets.OFF);
         targetsChanged(s, d);
-        return DronesCore.Answer.ok("players." + want.key(), "type", core.typeName(core.type(d.typeId())));
+        return DronesCore.Answer.ok("players." + want.key(), "type", core.typeName(d.typeId()));
     }
 
     private boolean mayChooseFirst(Player p) {
@@ -186,11 +186,11 @@ public final class DroneOrders {
             return DronesCore.Answer.no("locked", "type", String.valueOf(typeId));
         }
         if (!attacksOnItsOwn(s, d)) {
-            return DronesCore.Answer.no("attack-mode.no-attack", "type", core.typeName(core.type(d.typeId())));
+            return DronesCore.Answer.no("attack-mode.no-attack", "type", core.typeName(d.typeId()));
         }
         d.setAttackMode(mode);
         targetsChanged(s, d);
-        return DronesCore.Answer.ok("attack-mode.set-" + mode.key(), "type", core.typeName(core.type(d.typeId())));
+        return DronesCore.Answer.ok("attack-mode.set-" + mode.key(), "type", core.typeName(d.typeId()));
     }
 
     /** For the shared peacekeeping rule: a drone that is out and keeps the peace, and where it is. */

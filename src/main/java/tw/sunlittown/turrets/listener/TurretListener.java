@@ -149,6 +149,15 @@ public final class TurretListener implements Listener {
     }
 
     /**
+     * True while a pulse keeps the turret shut down and its owner or someone they trust digs it: as in the menu, they
+     * can't take it away then, or it would be back in power as soon as it is placed again.
+     */
+    private boolean withoutPower(Player p, Turret t) {
+        return core.outages().secondsLeft(t) > 0 && !core.service().isAdmin(p)
+                && (t.owner().equals(p.getUniqueId()) || core.rules().trust().trusts(t.owner(), p.getUniqueId()));
+    }
+
+    /**
      * Decides whether a turret block may be broken. The turret is removed (and its item and ammo dropped) in
      * {@link #onBroken} at MONITOR, so a protection plugin that cancels the breaking later can't leave the
      * block standing after its item was dropped.
@@ -160,6 +169,11 @@ public final class TurretListener implements Listener {
             return;
         }
         Player p = e.getPlayer();
+        if (withoutPower(p, t)) {
+            e.setCancelled(true);
+            lang().send(p, "outage.turret", "seconds", core.outages().secondsLeft(t));
+            return;
+        }
         if (!mayBreak(p, t)) {
             e.setCancelled(true);
             lang().send(p, settings().breakMode() == Settings.BreakMode.OWNER && !t.owner().equals(p.getUniqueId())
@@ -177,7 +191,7 @@ public final class TurretListener implements Listener {
             return;
         }
         Player p = e.getPlayer();
-        if (!mayBreak(p, t)) {
+        if (withoutPower(p, t) || !mayBreak(p, t)) {
             e.setCancelled(true); // another plugin let it through after we said no: keep the turret and its block
             return;
         }
@@ -192,17 +206,35 @@ public final class TurretListener implements Listener {
         lang().send(p, "break.removed", "id", t.shortId());
     }
 
+    /** The turrets each explosion under way would have blown up as blocks, until it is known that it happens. */
+    private final java.util.Map<org.bukkit.event.Event, java.util.Set<Turret>> inBlast = new java.util.WeakHashMap<>();
+
+    /**
+     * Turret blocks are never blown up as blocks. What the explosion does to the turrets is done at MONITOR
+     * ({@link #onEntityExploded}), so a protection plugin that cancels it later leaves them whole.
+     */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onEntityExplode(EntityExplodeEvent e) {
+        inBlast.put(e, takeTurrets(e.blockList()));
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBlockExplode(BlockExplodeEvent e) {
+        inBlast.put(e, takeTurrets(e.blockList()));
+    }
+
+    /** Hurts the turrets once no plugin cancelled the explosion. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onEntityExploded(EntityExplodeEvent e) {
+        java.util.Set<Turret> hit = hit(e, e.blockList());
         if (e.getExplosionResult() == org.bukkit.ExplosionResult.TRIGGER_BLOCK) {
-            explode(e.blockList(), null, null); // wind charges only push buttons and doors
-            return;
+            return; // wind charges only push buttons and doors
         }
         if (e.getEntity() instanceof Player shooter) {
             // a gun's explosion (only guns explode with a player as the exploding entity): the gun already took health
             // off the turrets nearby in the shooter's name, whether or not it breaks blocks; here the turret
             // blocks only stay out of the block list
-            explode(e.blockList(), e.getLocation(), shooter, false);
+            explode(hit, e.getLocation(), shooter, false);
             return;
         }
         Player cause = null;
@@ -211,47 +243,51 @@ public final class TurretListener implements Listener {
         } else if (e.getEntity() instanceof org.bukkit.entity.Projectile pr && pr.getShooter() instanceof Player p) {
             cause = p;
         }
-        explode(e.blockList(), e.getLocation(), cause);
+        explode(hit, e.getLocation(), cause, true);
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onBlockExplode(BlockExplodeEvent e) {
-        if (e.getExplosionResult() == org.bukkit.ExplosionResult.TRIGGER_BLOCK) {
-            explode(e.blockList(), null, null);
-            return;
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBlockExploded(BlockExplodeEvent e) {
+        java.util.Set<Turret> hit = hit(e, e.blockList());
+        if (e.getExplosionResult() != org.bukkit.ExplosionResult.TRIGGER_BLOCK) {
+            explode(hit, e.getBlock().getLocation().add(0.5, 0.5, 0.5), null, true);
         }
-        explode(e.blockList(), e.getBlock().getLocation().add(0.5, 0.5, 0.5), null);
+    }
+
+    /** Takes the turret blocks off the list; returns their turrets. */
+    private java.util.Set<Turret> takeTurrets(List<Block> blocks) {
+        java.util.Set<Turret> taken = new java.util.LinkedHashSet<>();
+        blocks.removeIf(b -> {
+            Turret t = turretAt(b);
+            return t != null && (taken.add(t) || true);
+        });
+        return taken;
+    }
+
+    /** The turrets in this explosion, with those another plugin put on its list again. */
+    private java.util.Set<Turret> hit(org.bukkit.event.Event e, List<Block> blocks) {
+        java.util.Set<Turret> hit = takeTurrets(blocks);
+        java.util.Set<Turret> before = inBlast.remove(e);
+        if (before != null) {
+            hit.addAll(before);
+        }
+        return hit;
     }
 
     /**
-     * Turret blocks are never blown up as blocks. Turrets with health lose health instead (more the closer
-     * they are); without health, protection.explosion-proof: false removes them as before.
+     * Turrets with health lose health (more the closer they are); without health, protection.explosion-proof: false
+     * removes those {@code hit}. {@code hurtHealth} false: the turrets' health was already dealt with by whoever set the
+     * explosion off.
      */
-    void explode(List<Block> blocks, org.bukkit.Location centre, Player cause) {
-        explode(blocks, centre, cause, true);
-    }
-
-    /** {@code hurtHealth} false: the turrets' health was already dealt with by whoever set the explosion off. */
-    void explode(List<Block> blocks, org.bukkit.Location centre, Player cause, boolean hurtHealth) {
-        boolean ours = tw.sunlittown.turrets.combat.TurretExplosion.active();
-        boolean hurtTurrets = centre != null && (!ours || tw.sunlittown.turrets.combat.TurretExplosion.damagesTurrets());
-        java.util.Set<Turret> inBlast = new java.util.LinkedHashSet<>();
-        blocks.removeIf(b -> {
-            Turret t = turretAt(b);
-            if (t != null) {
-                inBlast.add(t);
-                return true;
-            }
-            return false;
-        });
-        if (!hurtTurrets) {
+    private void explode(java.util.Set<Turret> hit, org.bukkit.Location centre, Player cause, boolean hurtHealth) {
+        if (tw.sunlittown.turrets.combat.TurretExplosion.active() && !tw.sunlittown.turrets.combat.TurretExplosion.damagesTurrets()) {
             return;
         }
         var health = core.health();
         if (hurtHealth) {
             core.blast(centre.getWorld().getName(), centre.getX(), centre.getY(), centre.getZ(), cause);
         }
-        for (Turret t : inBlast) {
+        for (Turret t : hit) {
             TurretType type = core.types().get(t.typeId());
             if (health.enabled(type) || settings().explosionProof() || core.turrets().byId(t.id()) == null) {
                 continue;

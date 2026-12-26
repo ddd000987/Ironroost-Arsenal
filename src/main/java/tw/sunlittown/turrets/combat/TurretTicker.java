@@ -249,6 +249,10 @@ public final class TurretTicker implements Runnable {
         }
         TurretType type = types.get(t.typeId());
         if (type == null || !platform.worlds().isLoaded(t.pos())) {
+            LivingEntity hand = lock.manual();
+            if (hand != null && !hand.isValid()) {
+                lose(t, lock, hand, "dead"); // gone with its chunk: it isn't held on to
+            }
             lock.lock(List.of(), now);
             rt.setNextScan(now + scanInterval);
             return true;
@@ -369,12 +373,15 @@ public final class TurretTicker implements Runnable {
         if (c.hidden() && lock.hidden(target, now)) {
             return List.of(); // behind a wall for a moment: wait, don't shoot through it
         }
+        lose(t, lock, target, c.hidden() ? "hidden" : c.verdict().reason());
+        return List.of(); // a target picked by hand is never swapped for another on its own
+    }
+
+    private void lose(Turret t, LockState lock, LivingEntity target, String reason) {
         lock.drop(target);
-        String reason = c.hidden() ? "hidden" : c.verdict().reason();
         for (LockLost l : lockListeners) {
             l.lost(t, target, reason);
         }
-        return List.of(); // a target picked by hand is never swapped for another on its own
     }
 
     /**

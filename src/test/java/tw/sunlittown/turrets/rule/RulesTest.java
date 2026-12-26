@@ -750,4 +750,12 @@ class RulesTest {
         t.platform.regions.installed = true;
         assertTrue(targets().contains(alice.player), "WorldGuard is there now");
     }
+
+    @Test
+    void theLimitPerTypeIsOffWithTheOtherLimits() throws Exception {
+        typeFile("max-per-player: -1", "max-per-player: 1");
+        assertEquals("place.limit-type", deny(owner, TestCore.pos(300, 64, 300)));
+        config("limits:\n  enabled: true", "limits:\n  enabled: false");
+        assertNull(deny(owner, TestCore.pos(300, 64, 300)));
+    }
 }

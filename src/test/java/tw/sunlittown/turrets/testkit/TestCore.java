@@ -107,6 +107,14 @@ public final class TestCore {
     }
 
     /** Runs a block break through the listener the way the server does (HIGH, then MONITOR if not cancelled). */
+    /** An explosion as the server sends it: HIGH, then MONITOR unless it was cancelled. */
+    public void explode(org.bukkit.event.entity.EntityExplodeEvent e) {
+        listener.onEntityExplode(e);
+        if (!e.isCancelled()) {
+            listener.onEntityExploded(e);
+        }
+    }
+
     public org.bukkit.event.block.BlockBreakEvent breakBlock(org.bukkit.event.block.BlockBreakEvent e) {
         listener.onBreak(e);
         if (!e.isCancelled()) {

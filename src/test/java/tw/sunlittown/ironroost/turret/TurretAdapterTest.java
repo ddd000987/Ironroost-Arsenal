@@ -109,7 +109,9 @@ class TurretAdapterTest {
         UnitSnapshot s = snap();
         assertEquals(java.util.Map.of("note", "kept"), s.traits());
         assertEquals(1, s.level(), "a saved value named like a core value never replaces it");
-        for (String owned : TurretAdapter.OWNED_KEYS) {
+        java.util.List<String> kept = new java.util.ArrayList<>(TurretAdapter.OWNED_KEYS);
+        kept.add("heal-owner");
+        for (String owned : kept) {
             ChangeResult r = adapter.applyChange(turret.id(), s.revision(), UnitChange.builder().trait(owned, "x").build());
             assertEquals(ChangeResult.Status.REJECTED, r.status(), owned);
             r = adapter.applyChange(turret.id(), s.revision(), UnitChange.builder().removeTrait(owned).build());

@@ -147,6 +147,14 @@ public final class GunScoping {
             return;
         }
         long now = core.clock().now();
+        boolean refused = !core.hands().mayUse(p, type) || core.hands().placeRefusal(p) != null
+                || s.circumstances().blockedBy(h.situations(p, held.stack())) != null;
+        if (refused && targetStep != 0) {
+            if (targetStep < 0) {
+                zoomOut(p, h); // the scope key only ends a zoom there
+            }
+            return;
+        }
         if (targetStep < 0) {
             scope(new GunUse(p, h, type, held.stack(), held.slot(), GunAction.SCOPE, GunTrigger.Key.LEFT_CLICK, now));
             return;
@@ -156,10 +164,6 @@ public final class GunScoping {
                     GunTrigger.Key.LEFT_CLICK, now))) { // like the scope key while a lock is under way
                 zoomOut(p, h);
             }
-            return;
-        }
-        if (!core.hands().mayUse(p, type) || core.hands().placeRefusal(p) != null
-                || s.circumstances().blockedBy(h.situations(p, held.stack())) != null) {
             return;
         }
         if (h.reloading() || h.job() != null) {

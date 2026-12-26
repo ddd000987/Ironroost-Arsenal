@@ -230,4 +230,15 @@ class RepairTest {
 
         assertEquals(max, q.missing(), 0.001);
     }
+
+    @Test
+    void whoCannotPayTheMinimumPriceIsToldTheFullPriceAtOnce() {
+        enable();
+        t.edit("config.yml", "minimum-price: 0", "minimum-price: 50");
+        hurt(20);
+        t.platform.wallet.set(bob.player, 49);
+        assertEquals(200, repair().quote(bob.player, turret).price(), 1e-9);
+        assertFalse(repair().repair(bob.player, turret, 100));
+        assertEquals(49, t.platform.wallet.balance(bob.player));
+    }
 }

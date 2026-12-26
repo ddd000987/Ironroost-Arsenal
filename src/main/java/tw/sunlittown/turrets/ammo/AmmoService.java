@@ -825,7 +825,16 @@ public final class AmmoService {
             });
         };
         UUID id = t.id();
-        barrier.saveThen(id, to, () -> out.accept(stale || barrier.refusedSinceRemoval(id)), () -> out.accept(true));
+        barrier.saveThen(id, to, () -> out.accept(stale || barrier.refusedSinceRemoval(id)),
+                () -> onceRemoved(id, to, () -> out.accept(true)));
+    }
+
+    /**
+     * The database had a newer version of a turret that is being removed: that one is removed next, and only then is
+     * anything handed out, or a crash in between would leave it both here and there.
+     */
+    private void onceRemoved(UUID id, UUID to, Runnable give) {
+        barrier.saveThen(id, to, give, () -> onceRemoved(id, to, give));
     }
 
     /** Items in one stack of this: the infinite ammo box never stacks. */

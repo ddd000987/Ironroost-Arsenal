@@ -265,16 +265,18 @@ public final class TurretService {
         return platform.items().create(type, amount, effectiveLevel, name, lore);
     }
 
+    /** The item of a turret that was destroyed: {@code health.on-destroy.keep-level} already decided on its level. */
+    public ItemStack destroyedItem(TurretType type, int level, Player reader) {
+        return platform.items().markUsed(makeItem(type, 1, level, reader));
+    }
+
     /** The item a turret that was taken down gives back (marked, so it gets no starting ammo again). */
     public ItemStack takenDownItem(TurretType type, int level, Player reader) {
         return platform.items().markUsed(turretItem(type, 1, level, reader));
     }
 
-    /** The level a turret item carries (1 if none, or if keeping levels is off), within the type's levels. */
+    /** The level a turret item carries (1 if none), within the type's levels. */
     public int levelOf(ItemStack item, TurretType type) {
-        if (!settings.keepLevelOnPickUp()) {
-            return 1;
-        }
         return Math.max(1, Math.min(platform.items().levelOf(item), type.maxLevel()));
     }
 

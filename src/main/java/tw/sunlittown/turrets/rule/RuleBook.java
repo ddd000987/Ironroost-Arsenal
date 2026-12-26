@@ -289,6 +289,11 @@ public final class RuleBook {
                 platform.nowMillis());
     }
 
+    /** The {@code towny.enabled} switch: with it off, nobody is a friend by their town. */
+    public boolean usesTowny() {
+        return config.towny().enabled();
+    }
+
     /** True if the owner's town counts this player as a friend that turrets spare (the {@code towny.protect-*} switches). */
     private boolean townFriend(UUID owner, UUID player) {
         RulesConfig.Towny towny = config.towny();
@@ -395,7 +400,7 @@ public final class RuleBook {
     }
 
     PlacementRule.Denial checkLimit(Player p, TurretType type, BlockPos pos) {
-        if (p.hasPermission(PERM_BYPASS_LIMIT)) {
+        if (!config.limits().enabled() || p.hasPermission(PERM_BYPASS_LIMIT)) {
             return null;
         }
         List<Turret> mine = turrets.ownedBy(p.getUniqueId());
@@ -409,7 +414,7 @@ public final class RuleBook {
             return new PlacementRule.Denial("place.limit-type", "limit", perType, "type", tw.sunlittown.turrets.config.Lang.typeLabel(type));
         }
         int chunk = config.limits().maxPerChunk();
-        if (config.limits().enabled() && chunk >= 0 && turrets.inChunk(pos).size() >= chunk) {
+        if (chunk >= 0 && turrets.inChunk(pos).size() >= chunk) {
             return new PlacementRule.Denial("place.limit-chunk", "limit", chunk);
         }
         return null;

@@ -269,7 +269,7 @@ public final class DroneListener implements Listener {
         DroneBodies.Tag tag = bodies().tagOf(e.getEntity());
         if (tag != null) {
             e.setCancelled(true);
-            if (e.getDamager() instanceof Projectile pr) {
+            if (e.getDamager() instanceof Projectile pr && !(pr instanceof org.bukkit.entity.Trident)) { // that is somebody's item
                 pr.remove();
             }
             // (what drones and turrets do to others never counts here)

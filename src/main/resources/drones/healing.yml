@@ -85,7 +85,7 @@ shop:
 #   costs:
 #     park:   {money: 5}     make it stay in a place
 #     pursue: {money: 10}    make it lock onto a target
-#     swap:   {money: 5}     change from another drone to this one
+#     swap:   {money: 5}     put it away with the swap-hands key
 costs: {}
 # This type's own repair settings (any of drones.repair in config.yml; unset ones follow config.yml)
 repair: {}

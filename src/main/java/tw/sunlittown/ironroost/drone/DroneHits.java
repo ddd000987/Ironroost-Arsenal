@@ -149,7 +149,8 @@ public final class DroneHits {
 
         public boolean open(tw.sunlittown.turrets.model.Turret by) {
             return s.active() == a && !a.dying() && !a.down()
-                    && core.turrets().protection().pvpRefusal(by.owner(), a.body().location()) == null;
+                    && core.turrets().protection().pvpRefusal(by.owner(), core.platform().worlds().muzzle(by.pos(), 0.5),
+                            a.body().location()) == null;
         }
 
         public void hit(tw.sunlittown.turrets.model.Turret by, double damage) {

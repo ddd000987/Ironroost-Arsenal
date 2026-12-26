@@ -150,9 +150,16 @@ final class PilotShot extends ShotContext {
         }
         UUID left = core.platform().droneSeats().standsFor(e);
         if (left != null) {
-            return me.hasPermission(DronesCore.PERM_TARGET_PLAYERS) && foe(me, left, e, at);
+            return me.hasPermission(DronesCore.PERM_TARGET_PLAYERS) && !spared(core.platform().player(left)) && foe(me, left, e, at);
         }
         return !(e instanceof Player && !me.hasPermission(DronesCore.PERM_TARGET_PLAYERS)) && super.mayHit(e, at, mode, aimedAt);
+    }
+
+    /** True for a pilot no drone may shoot, so the figure they left behind isn't shot either. */
+    private boolean spared(Player p) {
+        var rules = type.targeting();
+        return p != null && (rules.bypassPermission() && p.hasPermission(tw.sunlittown.ironroost.target.BuiltinFilters.BYPASS_PERMISSION)
+                || rules.ignoreCreative() && p.getGameMode() == org.bukkit.GameMode.CREATIVE);
     }
 
     /** True if the pilot may hurt what is this player's. */

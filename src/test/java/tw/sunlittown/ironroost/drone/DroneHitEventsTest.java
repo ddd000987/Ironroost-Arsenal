@@ -224,4 +224,20 @@ class DroneHitEventsTest {
         assertEquals("drone", w.platform.openMenus.get(p.player).page());
         w.core.stop();
     }
+
+    @Test
+    void aTridentThatHitsADroneIsNotTakenAway() {
+        DroneWorld w = new DroneWorld(dir);
+        Mocks.TestPlayer p = w.join("Pilot");
+        Mocks.TestPlayer enemy = w.join("Enemy");
+        Drone d = w.unlock(p);
+        w.summon(p);
+        org.bukkit.entity.Trident trident = mock(org.bukkit.entity.Trident.class);
+        when(trident.getShooter()).thenReturn(enemy.player);
+        var hit = damage(trident, standOf(w.platform.bodies.spawned.getLast()), 8);
+        new DroneListener(w.drones(), null, x -> false).onDamage(hit);
+        verify(trident, org.mockito.Mockito.never()).remove();
+        verify(hit).setCancelled(true);
+        assertEquals(8, d.damageTaken(), "it still counts");
+    }
 }

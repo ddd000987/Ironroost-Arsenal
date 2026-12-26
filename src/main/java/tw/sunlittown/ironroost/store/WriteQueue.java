@@ -142,6 +142,11 @@ public final class WriteQueue {
         return pending.containsKey(key) || key.equals(inFlight);
     }
 
+    /** True if somebody waits for the queued write of a key, for example to hand out what it takes from a unit. */
+    synchronized boolean awaited(String key) {
+        return waiting.containsKey(key);
+    }
+
     /** Tells everyone waiting for the queued write of a key. */
     void settle(String key, Outcome outcome) {
         List<Consumer<Outcome>> list;
