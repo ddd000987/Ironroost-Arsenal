@@ -28,7 +28,7 @@
   "glass_bottle": {"type":"minecraft:model","model":"minecraft:item/glass_bottle"},
   "glowstone_dust": {"type":"minecraft:model","model":"minecraft:item/glowstone_dust"},
   "gold_ingot": {"type":"minecraft:model","model":"minecraft:item/gold_ingot"},
-  "golden_axe": {"type":"minecraft:model","model":"minecraft:item/golden_axe"},
+  "golden_spear": {"type":"minecraft:select","property":"minecraft:display_context","cases":[{"when":["gui","ground","fixed","on_shelf"],"model":{"type":"minecraft:model","model":"minecraft:item/golden_spear"}}],"fallback":{"type":"minecraft:model","model":"minecraft:item/golden_spear_in_hand"}},
   "gray_dye": {"type":"minecraft:model","model":"minecraft:item/gray_dye"},
   "gray_stained_glass_pane": {"type":"minecraft:model","model":"minecraft:item/gray_stained_glass_pane"},
   "gunpowder": {"type":"minecraft:model","model":"minecraft:item/gunpowder"},

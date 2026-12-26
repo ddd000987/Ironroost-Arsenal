@@ -19,7 +19,7 @@ import org.bukkit.persistence.PersistentDataType;
  * <p>The crossbow is in the off hand and not in the gun's place because the client would otherwise fire it itself on
  * every right click, which drops the gun out of the first person view at each shot.
  */
-final class AimPose {
+public final class AimPose {
 
     private static final NamespacedKey MARK = new NamespacedKey(ModelMode.NAMESPACE, "aim_pose");
 
@@ -60,7 +60,7 @@ final class AimPose {
     }
 
     /** Stops the arm swing of clicks with this item. Returns false if it already has none. */
-    static boolean stillArm(ItemStack item) {
+    public static boolean stillArm(ItemStack item) {
         if (Shown.STILL.equals(item.getData(DataComponentTypes.ATTACK_ANIMATION))
                 && Shown.STILL.equals(item.getData(DataComponentTypes.INTERACT_ANIMATION))) {
             return false;

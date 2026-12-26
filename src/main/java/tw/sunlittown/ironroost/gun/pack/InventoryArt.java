@@ -27,7 +27,7 @@ public enum InventoryArt {
     HEALING("turret/healing", "sea_lantern"),
     ICE("turret/freeze", "packed_ice"),
     SIEGE("turret/siege", "chiseled_polished_blackstone"),
-    CONTROLLER("controller", "golden_axe");
+    CONTROLLER("controller", "golden_spear");
 
     /** The bundled drone types: the pack has a model for each, whole and {@code _broken}, shown on a plain player head. */
     private static final Set<String> DRONES = Set.of("drone/faf_missile", "drone/healing", "drone/laser",
@@ -53,7 +53,7 @@ public enum InventoryArt {
         if (this == BAG || this == CRATE) {
             return bundle(material);
         }
-        return ItemDefinitions.plain((id.startsWith("turret/") ? "minecraft:block/" : "minecraft:item/") + material);
+        return id.startsWith("turret/") ? ItemDefinitions.plain("minecraft:block/" + material) : ItemDefinitions.vanillaLook(material);
     }
 
     /** A bundle opens in the inventory to show the chosen stack, so its vanilla look is more than one model. */

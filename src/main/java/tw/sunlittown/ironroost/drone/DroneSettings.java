@@ -123,7 +123,7 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
                              Map<String, Sound> sounds) {
         /** The farthest the game lets anybody reach. */
         static final double MOST_REACH = 64;
-        public static final Controller DEFAULTS = new Controller("GOLDEN_AXE", 48, 64, 100, true, true, Map.of(
+        public static final Controller DEFAULTS = new Controller("GOLDEN_SPEAR", 48, 64, 100, true, true, Map.of(
                 "lock", new Sound("minecraft:block.note_block.bit", 0.6f, 1.6f),
                 "send", new Sound("minecraft:block.note_block.pling", 0.6f, 1.2f),
                 "recall", new Sound("minecraft:block.note_block.chime", 0.6f, 1.0f),

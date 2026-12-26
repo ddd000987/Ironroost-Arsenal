@@ -135,8 +135,8 @@ public final class ItemDefinitions {
         return "minecraft:item/" + material;
     }
 
-    /** The vanilla look of a base item: a spear (the guns' base item) is another model in the hand than as an icon. */
-    private static String vanillaLook(String material) {
+    /** The vanilla look of a base item: a spear (the base item of the guns and the controller) is another model in the hand than as an icon. */
+    static String vanillaLook(String material) {
         String model = vanillaModel(material);
         return !material.endsWith("_spear") ? plain(model)
                 : "{\"type\": \"minecraft:select\", \"property\": \"minecraft:display_context\", \"cases\": [{\"when\": "

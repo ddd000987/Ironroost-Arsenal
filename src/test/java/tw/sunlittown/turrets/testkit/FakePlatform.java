@@ -600,7 +600,7 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
 
     /** Puts a new controller in a player's hand. */
     public ItemStack giveController(Player p, boolean offHand) {
-        ItemStack c = controller("GOLDEN_AXE", Component.empty(), List.of(), 48);
+        ItemStack c = controller("GOLDEN_SPEAR", Component.empty(), List.of(), 48);
         handItems.put(p.getUniqueId() + (offHand ? ":off" : ":main"), c);
         return c;
     }

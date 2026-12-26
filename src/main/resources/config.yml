@@ -163,7 +163,8 @@ drones:
   #   heals or shields them, whatever it is for)
   #   left click on a block: the drone flies there and stays    left click into the air: it comes back
   controller:
-    material: GOLDEN_AXE
+    # The item it is. With a spear everybody sees the arm held up in front, as with a gun; it can't be used as a weapon
+    material: GOLDEN_SPEAR
     # How far away (blocks, 5 to 64) you can click with it. A controller keeps the reach it was made with
     reach: 48
     # A drone that is away comes back once it or its target is this far from its owner (blocks, at least reach)

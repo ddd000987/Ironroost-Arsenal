@@ -113,10 +113,11 @@ def build(m):
 
 
 def pose(views):
-    """In the hands the screen faces the player, tilted up like a tablet."""
+    """In the hands the screen faces the player, tilted up like a tablet. Others see it held by its right grip, in front of
+    the body, with the arm half raised as the game holds a spear (see hand_pose in editions.py)."""
     views["gui"]["rotation"] = (18, 155, 0)
     views["fixed"]["rotation"] = (0, 0, 0)
     for hand in ("righthand", "lefthand"):
         views["firstperson_"+hand] = dict(rotation=(-22, 180, 0), translation=(-1.5, 3.2, -1), scale=[.52]*3)
-        views["thirdperson_"+hand] = dict(rotation=(-62, 180, 0), translation=(0, 3, -1.5), scale=[.5]*3)
+        views["thirdperson_"+hand] = dict(rotation=(167.71, 3.03, -175.14), translation=(-4.975, -1.76, -.465), scale=[.55]*3)
     return views

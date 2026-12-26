@@ -85,7 +85,7 @@ icons:
   pack: PAINTING
   give: BARREL
   amount: PAPER
-  controller: GOLDEN_AXE
+  controller: GOLDEN_SPEAR
   unlock: TRIPWIRE_HOOK
   group: GOLD_INGOT
   prune: SHEARS

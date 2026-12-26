@@ -1,9 +1,11 @@
 package tw.sunlittown.turrets.platform;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import org.bukkit.Bukkit;
 import org.bukkit.Input;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
@@ -196,6 +198,7 @@ final class BukkitDroneSeats implements DroneSeats {
                 for (EquipmentSlot slot : GEAR) {
                     m.getEquipment().setItem(slot, p.getInventory().getItem(slot).clone());
                 }
+                m.getEquipment().setItemInOffHand(unseenSpear());
             });
             figures.put(made.getUniqueId(), p.getUniqueId());
             return made;
@@ -310,6 +313,13 @@ final class BukkitDroneSeats implements DroneSeats {
         } catch (ReflectiveOperationException failed) {
             throw new IllegalStateException("this server can't move a drone's pilot", failed);
         }
+    }
+
+    /** Whoever holds a spear in each hand has both arms up in front: the body holds the controller with both hands. */
+    private static ItemStack unseenSpear() {
+        ItemStack item = ItemStack.of(Material.GOLDEN_SPEAR);
+        item.unsetData(DataComponentTypes.ITEM_MODEL); // no model at all: nothing is drawn
+        return item;
     }
 
     /** The display itself never turns. */

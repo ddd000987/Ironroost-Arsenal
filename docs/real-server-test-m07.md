@@ -54,5 +54,5 @@ step says what to record; particles on screen alone don't prove that ammo or dam
   stand itself never breaks or drops its head. P's own hits and arrows do nothing. The plugin reads these from
   Paper's attack event and the projectile hit event, because the server sends no damage event for an
   invulnerable armor stand.
-- The controller (a golden axe by default) loses durability per action and its left click on a mob doesn't
+- The controller (a golden spear by default) loses durability per action and its left click on a mob doesn't
   also hit the mob.

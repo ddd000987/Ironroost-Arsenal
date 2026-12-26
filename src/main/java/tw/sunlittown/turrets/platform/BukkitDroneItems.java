@@ -20,7 +20,9 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import tw.sunlittown.ironroost.drone.DroneItems;
 
+import tw.sunlittown.ironroost.gun.AimPose;
 import tw.sunlittown.ironroost.gun.ModelMode;
+import tw.sunlittown.ironroost.gun.SpearHold;
 import tw.sunlittown.ironroost.gun.pack.InventoryArt;
 import java.util.function.Supplier;
 import java.util.ArrayList;
@@ -73,7 +75,7 @@ public final class BukkitDroneItems implements DroneItems {
     @Override
     public ItemStack controller(String material, Component name, List<Component> lore, double reach) {
         Material m = Material.matchMaterial(material == null ? "" : material.toUpperCase(Locale.ROOT));
-        ItemStack item = ItemStack.of(m == null || !m.isItem() ? Material.GOLDEN_AXE : m);
+        ItemStack item = ItemStack.of(m == null || !m.isItem() ? Material.GOLDEN_SPEAR : m);
         ItemMeta meta = item.getItemMeta();
         InventoryArt.apply(meta, artMode.get(), "controller", item.getType());
         meta.displayName(name);
@@ -87,6 +89,9 @@ public final class BukkitDroneItems implements DroneItems {
         meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_UNBREAKABLE);
         meta.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 1);
         item.setItemMeta(meta);
+        // a spear is held up in front, but a controller doesn't stab or charge, and clicks don't swing the arm
+        SpearHold.blunt(item);
+        AimPose.stillArm(item);
         return item;
     }
 
