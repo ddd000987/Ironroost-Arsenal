@@ -217,9 +217,10 @@ drones:
   # that they hold (the numbers and prices of that group in the drones/ files; a type without it uses its default
   # group). Players without any use the group an admin set (/ars drone group) or default. Example: [mvp, vip]
   permission-groups: []
-  # The swap-hands key (F by default) brings out the drone used last, or puts away the one that is out
+  # The swap-hands key (F by default) brings out the drone used last, or puts away the one that is out.
+  # Off by default: the key then only swaps items
   hotkey:
-    enabled: true
+    enabled: false
     # Only while sneaking (so F still swaps items normally)
     sneak: true
   # Tell the owner when their drone's health or ammo drops to these percentages (once each, until it is back above)

@@ -610,8 +610,8 @@ The "attack players" switch has three positions: off, only players who attacked 
 (`/ars drone target players first`; the rules are under `peacekeeping:` in `config.yml`), and all.
 
 **More you can turn on or change.**
-- The swap-hands key (F) brings your last drone out or puts it away (`drones.hotkey`; with `sneak: true` only while
-  sneaking, so F keeps swapping items otherwise).
+- Sneak and swap hands (F) to bring your last drone out or put it away (off by default: `drones.hotkey.enabled`; with
+  `sneak: false` F does it without sneaking too).
 - Warnings when a drone's health or ammo falls below set percentages (`drones.warnings`).
 - `/ars drone repair` gives a hurt drone its health back at once for a price per health point (off by default: `drones.repair`).
 - `/ars drone move` brings a parked drone to you.
@@ -784,9 +784,9 @@ Each weapon file can move these to other keys (`shoot.trigger`, `scope.trigger`,
 actions on one key is refused. Switching ammo kinds empties the magazine and gives back the rounds you loaded as
 items; the full magazine a new gun comes with can be fired but is not given back.
 
-**Guns and the drone key.** The drone key is sneak + F. A gun with only one fire mode leaves F alone, so the drone key
-works as before while holding it. With the assault rifle, submachine gun or marksman rifle in hand, sneak + F switches
-the fire mode instead; switch to another item to use the drone key.
+**Guns and the drone key.** If the server turns on the drone key (`drones.hotkey`), it is sneak + F. A gun with only
+one fire mode leaves F alone, so the drone key works as before while holding it. With the assault rifle, submachine gun
+or marksman rifle in hand, sneak + F switches the fire mode instead; switch to another item to use the drone key.
 
 **Two guns at once.** The pistol and the revolver can be held in both hands (`dual-wield: true` in their files; any
 gun file can set it). Put the second gun in your off hand from the inventory, because F doesn't move guns between

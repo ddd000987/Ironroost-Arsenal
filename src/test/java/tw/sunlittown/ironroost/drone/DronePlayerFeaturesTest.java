@@ -355,6 +355,8 @@ class DronePlayerFeaturesTest {
         DroneWorld w = new DroneWorld(dir);
         Mocks.TestPlayer p = w.join("Pilot");
         w.unlock(p);
+        assertNull(w.drones().hotkey(p.player), "off by default: the key swaps items as usual");
+        hotkeyOn(w);
         assertEquals("summoned", w.drones().hotkey(p.player).key(), "the only drone");
         assertEquals("deactivated", w.drones().hotkey(p.player).key());
         w.unlock(p, "laser");
@@ -364,14 +366,17 @@ class DronePlayerFeaturesTest {
         w.drones().player(p.id).drone("machine_gun").setUnlocked(false);
         assertEquals("summoned", w.drones().hotkey(p.player).key());
         assertEquals("laser", w.drones().activeOf(p.player).drone().typeId());
-        w.edit("config.yml", "  hotkey:\n    enabled: true", "  hotkey:\n    enabled: false");
-        assertNull(w.drones().hotkey(p.player), "off: the key swaps items as usual");
+    }
+
+    private static void hotkeyOn(DroneWorld w) {
+        w.edit("config.yml", "  hotkey:\n    enabled: false", "  hotkey:\n    enabled: true");
     }
 
     @Test
     void aPlayerWithNoDroneKeepsTheKeysUsualUse() {
         DroneWorld w = new DroneWorld(dir);
         Mocks.TestPlayer p = w.join("Nobody");
+        hotkeyOn(w);
         assertNull(w.drones().hotkey(p.player));
         w.unlock(p);
         w.unlock(p, "laser");

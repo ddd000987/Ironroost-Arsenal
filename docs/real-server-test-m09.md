@@ -26,7 +26,7 @@ a **test** server. Each step says what to look for; record anything that looks w
    highest level. Do the same from the drone's page (right-click it on the drones page): the upgrade button.
 4. **Levels feel.** Compare level 1 and level 3 of the laser or the mortar: range, damage and fire rate should be
    noticeably higher (numbers in `drones/<type>.yml`).
-5. **Swap-hands key.** Press F with no drone out: the last drone comes out. F again: it goes away. With
+5. **Swap-hands key.** Set `drones.hotkey` to `enabled: true` and `sneak: false`, then `/ir reload`. Press F with no drone out: the last drone comes out. F again: it goes away. With
    `drones.hotkey.sneak: true` and `/ir reload`, F only does this while sneaking.
 6. **Warnings.** Let a zombie hurt the drone below 60 %, 30 %…: P is told once per step. Unload all ammo while it is
    out: P is told it is out of ammo.

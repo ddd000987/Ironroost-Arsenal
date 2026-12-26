@@ -10,6 +10,9 @@ import tw.sunlittown.ironroost.drone.DroneListener;
 import tw.sunlittown.turrets.testkit.Mocks;
 
 import java.nio.file.Path;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -100,7 +103,17 @@ class KeyConflictTest {
         return e;
     }
 
+    /** A player with a drone, on a server that has the drone hotkey on. */
     private Mocks.TestPlayer pilot(GunWorld w) {
+        Path config = dir.resolve("config.yml");
+        try {
+            String text = Files.readString(config);
+            assertTrue(text.contains("  hotkey:\n    enabled: false"));
+            Files.writeString(config, text.replace("  hotkey:\n    enabled: false", "  hotkey:\n    enabled: true"));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        w.core.turrets().reload();
         Mocks.TestPlayer p = w.join("Pilot");
         assertTrue(w.core.drones().unlock(p.player, "machine_gun").ok());
         return p;
@@ -146,6 +159,17 @@ class KeyConflictTest {
         PlayerSwapHandItemsEvent plainF = pressF(w, p);
         assertTrue(plainF.isCancelled(), "cancel.swap-hands: the gun never goes to the off hand");
         assertNotNull(w.core.drones().activeOf(p.player), "plain F is not the drone hotkey (it needs sneaking)");
+    }
+
+    @Test
+    void byDefaultTheKeyCallsNoDrone() {
+        GunWorld w = new GunWorld(dir);
+        Mocks.TestPlayer p = w.join("Pilot");
+        assertTrue(w.core.drones().unlock(p.player, "machine_gun").ok());
+        w.port().put(p.player, 0, w.port().plainItem("torch"));
+        p.sneaking = true;
+        assertFalse(pressF(w, p).isCancelled(), "the items swap as usual");
+        assertNull(w.core.drones().activeOf(p.player));
     }
 
     @Test

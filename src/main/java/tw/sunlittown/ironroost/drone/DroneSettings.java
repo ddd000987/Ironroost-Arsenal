@@ -95,7 +95,7 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
     public record PlayerRules(List<String> permissionGroups, boolean hotkey, boolean hotkeySneak, List<Integer> healthWarnings,
                          List<Integer> ammoWarnings, boolean peacekeepingDefault, boolean killMessage, int maxOut,
                          ConfigurationSection repair) {
-        public static final PlayerRules DEFAULTS = new PlayerRules(List.of(), true, true, List.of(60, 30, 20, 10),
+        public static final PlayerRules DEFAULTS = new PlayerRules(List.of(), false, true, List.of(60, 30, 20, 10),
                 List.of(50, 10, 0), false, true, 0, new org.bukkit.configuration.MemoryConfiguration());
 
         public PlayerRules {
@@ -274,7 +274,7 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
             }
         }
         ConfigurationSection repair = d.getConfigurationSection("repair");
-        PlayerRules players = new PlayerRules(groups, d.getBoolean("hotkey.enabled", true), d.getBoolean("hotkey.sneak", true),
+        PlayerRules players = new PlayerRules(groups, d.getBoolean("hotkey.enabled", false), d.getBoolean("hotkey.sneak", true),
                 percents(d, "warnings.low-health", PlayerRules.DEFAULTS.healthWarnings(), problems),
                 percents(d, "warnings.low-ammo", PlayerRules.DEFAULTS.ammoWarnings(), problems),
                 d.getBoolean("peacekeeping-default", false), d.getBoolean("kill-message", true), maxOut,
