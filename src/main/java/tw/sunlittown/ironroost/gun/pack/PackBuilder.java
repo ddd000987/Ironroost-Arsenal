@@ -55,6 +55,9 @@ public final class PackBuilder {
             return size() > 8;
         }
     };
+    private static final String LANG = "assets/ironroost/lang/";
+    /** Languages that read the Traditional Chinese texts when a pack has none of their own; the game would show English. */
+    private static final List<String> READ_ZH_TW = List.of("zh_cn", "zh_hk");
     private static final Pattern PACK_PATH = Pattern.compile("[A-Za-z0-9_.\\-/]+");
 
     private PackBuilder() {
@@ -195,6 +198,10 @@ public final class PackBuilder {
         }
         files.putAll(overrides);
         files.remove("index.txt");
+        byte[] chinese = files.get(LANG + "zh_tw.json");
+        if (chinese != null) {
+            READ_ZH_TW.forEach(code -> files.putIfAbsent(LANG + code + ".json", chinese));
+        }
 
         Set<PackModel> wanted = new LinkedHashSet<>();
         for (PackModel m : models) {

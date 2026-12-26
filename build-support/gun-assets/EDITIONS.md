@@ -44,13 +44,16 @@ sent by the server lies above the player's own packs. A theme that names no styl
 - `ironroost.<section>.<id>.name`
 - `ironroost.<section>.<id>.lore.<n>`, `n` from 1
 
-`<section>` is `gun-types`, `ammo-items`, `turret-types` or `drone-types`, as in `lang/<code>.yml`. The server sends a
+`<section>` is `gun-types`, `ammo-items`, `turret-types` or `drone-types`, as in `lang/<code>.yml`; the drone controller is
+`ironroost.drone.controller-item`. The server sends a
 translatable text with that key and its own text as the fallback, so a player without a pack reads the server's text.
 The colour comes from the server; inside a line a pack may switch colour with a section sign code
-(`Good for: §eclosed rooms`). No MiniMessage. The number of lore lines of an id is the same in every file.
+(`Good for: §eclosed rooms`). No MiniMessage. The number of lore lines of an id is the same in every file. A Chinese lore line has at most 18
+characters, punctuation included, so it does not wrap: break a longer one into two lines, in every file.
 
 A player sees the pack's text in the language of their own game, whatever `language:` the server uses (Minecraft uses
-`en_us` for a language the pack has no file for). A `display-name` or `lore` set in a type, gun or ammo file is sent as
+`en_us` for a language the pack has no file for; the built zip gives `zh_cn` and `zh_hk` the texts of `zh_tw` unless the
+pack has files for them). A `display-name` or `lore` set in a type, gun or ammo file is sent as
 written and no pack changes it. Editing a name in `lang/<code>.yml` only changes what players without the pack read.
 
 ## Looks

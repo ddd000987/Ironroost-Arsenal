@@ -89,6 +89,15 @@ class PackStylesTest {
     }
 
     @Test
+    void otherChineseLanguagesReadTheTraditionalTextsUnlessThePackHasTheirOwn() throws IOException {
+        put("overrides/assets/ironroost/lang/zh_cn.json", "{}");
+        start("delivery: none");
+        Map<String, String> modern = zip("modern");
+        assertEquals(modern.get("assets/ironroost/lang/zh_tw.json"), modern.get("assets/ironroost/lang/zh_hk.json"));
+        assertEquals("{}", modern.get("assets/ironroost/lang/zh_cn.json"));
+    }
+
+    @Test
     void theThemeIsTheStyleSent() throws IOException {
         neon();
         GunPackService pack = start("delivery: url", "url: " + URL, "theme: Neon");

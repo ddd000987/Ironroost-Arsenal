@@ -83,7 +83,8 @@ menu:
         name: "<red>未知種類（<type>）"
         lore:
           - "<white>主人：<yellow><owner>"
-          - "<white>這種砲塔已經從設定檔移除，所以不會攻擊"
+          - "<white>這種砲塔已經從設定檔移除，"
+          - "<white>所以不會攻擊"
           - "<gray>編號：<id>"
     status:
       name: "<white>砲塔：<state>"
@@ -174,7 +175,8 @@ menu:
       "on":
         name: "<white>優先治療：<yellow>主人"
         lore:
-          - "<white>主人受傷時優先治療，再依傷勢治療其他人"
+          - "<white>主人受傷時優先治療，"
+          - "<white>再依傷勢治療其他人"
           - "<white>點擊切換"
       "off":
         name: "<white>優先治療：<yellow>傷勢最重的"
@@ -185,7 +187,8 @@ menu:
       "on":
         name: "<white>維和模式：<state>"
         lore:
-          - "<white>照常攻擊怪物，玩家則只攻擊最近 <yellow><seconds></yellow> 秒內"
+          - "<white>照常攻擊怪物，"
+          - "<white>玩家則只攻擊最近 <yellow><seconds></yellow> 秒內"
           - "<white>先攻擊他人或手持危險物品的對象"
           - "<white>點擊切換"
       "off":
@@ -197,7 +200,8 @@ menu:
     trusted:
       name: "<white>信任名單"
       lore:
-        - "<white>你的砲塔、無人機和武器都不會攻擊名單上的玩家"
+        - "<white>你的砲塔、無人機和武器"
+        - "<white>都不會攻擊名單上的玩家"
         - "<white>目前 <yellow><count>/<max></yellow> 人"
         - "<white>點擊查看、加入或移除玩家"
     ammo:
@@ -255,7 +259,8 @@ menu:
     info:
       name: "<white>信任名單 <yellow><count>/<max></yellow>"
       lore:
-        - "<white>你的砲塔、無人機和武器都不會攻擊名單上的玩家"
+        - "<white>你的砲塔、無人機和武器"
+        - "<white>都不會攻擊名單上的玩家"
         - "<white>離線時也有效，新放的砲塔也適用"
 
   trusted-add:
@@ -294,7 +299,8 @@ menu:
     gauge:
       name: "<white>彈藥：<yellow><ammo></yellow> <gray>(<percent>%)"
       lore:
-        - "<white>拿著彈藥點這裡，或在背包裡 Shift+點擊彈藥，"
+        - "<white>拿著彈藥點這裡，"
+        - "<white>或在背包裡 Shift+點擊彈藥，"
         - "<white>即可裝填"
     deposit-all:
       name: "<green>全部裝填"
@@ -437,7 +443,8 @@ menu:
     trusted:
       name: "<aqua>信任名單"
       lore:
-        - "<white>你的砲塔、無人機和武器都不會攻擊名單上的玩家"
+        - "<white>你的砲塔、無人機和武器"
+        - "<white>都不會攻擊名單上的玩家"
         - "<white>目前 <yellow><count>/<max></yellow> 人"
         - "<white>點擊查看、加入或移除玩家"
     close:
@@ -611,7 +618,8 @@ menu:
       "on":
         name: "<white>優先治療：<yellow>主人"
         lore:
-          - "<white>主人受傷時優先治療，再依傷勢治療其他人"
+          - "<white>主人受傷時優先治療，"
+          - "<white>再依傷勢治療其他人"
           - "<white>點擊切換"
       "off":
         name: "<white>優先治療：<yellow>傷勢最重的"
@@ -676,7 +684,8 @@ menu:
         name: "<white>優先保護：<yellow>主人"
         lore:
           - "<white>你受到攻擊時優先保護你，途中也會折返"
-          - "<white>若上一個護盾沒有保護到你，可立即再放一次"
+          - "<white>若上一個護盾沒有保護到你，"
+          - "<white>可立即再放一次"
           - "<white>左鍵：下一個，右鍵：上一個"
       hurt:
         name: "<white>優先保護：<yellow>傷勢最重的"
@@ -773,7 +782,8 @@ menu:
     gauge:
       name: "<white>彈藥：<yellow><ammo></yellow> <gray>(<percent>%)"
       lore:
-        - "<white>拿著彈藥點這裡，或在背包裡 Shift+點擊彈藥，"
+        - "<white>拿著彈藥點這裡，"
+        - "<white>或在背包裡 Shift+點擊彈藥，"
         - "<white>即可裝填"
     deposit-all:
       name: "<green>全部裝填"
@@ -794,7 +804,8 @@ menu:
       name: "<aqua>修理無人機"
       lore:
         - "<white>背包裡損壞的無人機會列在這裡"
-        - "<white>修理後血量全滿並歸你所有，以物品形式放入背包"
+        - "<white>修理後血量全滿並歸你所有，"
+        - "<white>以物品形式放入背包"
     entries:
       name: "<red><type><red>（損壞）"
       lore:
@@ -881,7 +892,8 @@ menu:
     ammo:
       name: "<aqua>彈藥"
       lore:
-        - "<white>購買武器用的彈藥（部分也能用於砲塔和無人機）"
+        - "<white>購買武器用的彈藥"
+        - "<white>（部分也能用於砲塔和無人機）"
     repair:
       name: "<green>修理 <gun>"
       lore:
@@ -928,13 +940,15 @@ menu:
         name: "<amount> × <ammo>"
         lore:
           - "<white>容量：<yellow><capacity>"
-          - "<white>放在背包裡，武器換彈時會直接使用裡面的彈藥"
+          - "<white>放在背包裡，"
+          - "<white>武器換彈時會直接使用裡面的彈藥"
           - "<yellow>點擊購買。<white>價格："
       bag-denied:
         name: "<amount> × <ammo>"
         lore:
           - "<white>容量：<yellow><capacity>"
-          - "<white>放在背包裡，武器換彈時會直接使用裡面的彈藥"
+          - "<white>放在背包裡，"
+          - "<white>武器換彈時會直接使用裡面的彈藥"
           - "<white>價格："
       none:
         name: "<white>沒有販售的彈藥"
@@ -1054,40 +1068,48 @@ menu:
     all-status:
       name: "<white>全部砲塔：<state>"
       lore:
-        - "<white>你的 <yellow><count></yellow> 座砲塔裡有 <yellow><on></yellow> 座已開啟"
+        - "<white>你的 <yellow><count></yellow> 座砲塔裡"
+        - "<white>有 <yellow><on></yellow> 座已開啟"
         - "<white>關閉的砲塔不會攻擊任何目標"
         - "<yellow>點擊</yellow> <white>一次全部切換"
     all-target-players:
       name: "<white>全部砲塔攻擊玩家：<state>"
       lore:
-        - "<white>你的 <yellow><count></yellow> 座砲塔裡有 <yellow><on></yellow> 座已開啟"
+        - "<white>你的 <yellow><count></yellow> 座砲塔裡"
+        - "<white>有 <yellow><on></yellow> 座已開啟"
         - "<yellow>點擊</yellow> <white>一次全部切換"
     all-target-monsters:
       name: "<white>全部砲塔攻擊怪物：<state>"
       lore:
-        - "<white>你的 <yellow><count></yellow> 座砲塔裡有 <yellow><on></yellow> 座已開啟"
+        - "<white>你的 <yellow><count></yellow> 座砲塔裡"
+        - "<white>有 <yellow><on></yellow> 座已開啟"
         - "<yellow>點擊</yellow> <white>一次全部切換"
     all-target-animals:
       name: "<white>全部砲塔攻擊動物：<state>"
       lore:
-        - "<white>你的 <yellow><count></yellow> 座砲塔裡有 <yellow><on></yellow> 座已開啟"
+        - "<white>你的 <yellow><count></yellow> 座砲塔裡"
+        - "<white>有 <yellow><on></yellow> 座已開啟"
         - "<yellow>點擊</yellow> <white>一次全部切換"
     all-target-others:
       name: "<white>全部砲塔攻擊其他生物：<state>"
       lore:
-        - "<white>你的 <yellow><count></yellow> 座砲塔裡有 <yellow><on></yellow> 座已開啟"
+        - "<white>你的 <yellow><count></yellow> 座砲塔裡"
+        - "<white>有 <yellow><on></yellow> 座已開啟"
         - "<white>村民、鐵魔像等"
         - "<yellow>點擊</yellow> <white>一次全部切換"
     all-peacekeeping:
       name: "<white>全部砲塔維和模式：<state>"
       lore:
-        - "<white>你的 <yellow><count></yellow> 座砲塔裡有 <yellow><on></yellow> 座已開啟"
-        - "<white>開啟後，只攻擊先攻擊他人或手持危險物品的玩家"
+        - "<white>你的 <yellow><count></yellow> 座砲塔裡"
+        - "<white>有 <yellow><on></yellow> 座已開啟"
+        - "<white>開啟後，只攻擊先攻擊他人"
+        - "<white>或手持危險物品的玩家"
         - "<yellow>點擊</yellow> <white>一次全部切換"
     trusted:
       name: "<aqua>信任名單"
       lore:
-        - "<white>你的砲塔、無人機和武器都不會攻擊名單上的玩家"
+        - "<white>你的砲塔、無人機和武器"
+        - "<white>都不會攻擊名單上的玩家"
         - "<white>目前 <yellow><count>/<max></yellow> 人"
         - "<white>點擊查看、加入或移除玩家"
     pack:
@@ -1145,7 +1167,8 @@ menu:
     rebuild:
       name: "<yellow>重新產生材質包"
       lore:
-        - "<white>修改 resourcepack 資料夾後使用"
+        - "<white>修改 resourcepack"
+        - "<white>資料夾後使用"
     reload:
       name: "<yellow>重新載入"
       lore:
@@ -1764,7 +1787,7 @@ numbers:
 # 內建砲塔種類和特製彈藥的名字、說明。如果某種砲塔或彈藥在 turrets/*.yml 或 config.yml 裡自己寫了
 # display-name/lore，就會改用那裡寫的字（所有人看到的都一樣）。
 # 自己新增的砲塔種類，可以在這裡和其他語系檔加上 turret-types.<id>.name 和 .lore。
-# turret-types、ammo-items、drone-types、gun-types 這四區：裝了 Ironroost-Arsenal 材質包的玩家看到的是材質包裡的文字，
+# turret-types、ammo-items、drone-types、gun-types 這四區和 drone.controller-item：裝了 Ironroost-Arsenal 材質包的玩家看到的是材質包裡的文字，
 # 這裡的字是沒裝材質包時看到的。要讓所有人都看到你的字，請在種類、彈藥或武器的設定檔填 display-name / lore。
 turret-types:
   rapid:
@@ -1788,7 +1811,8 @@ turret-types:
   anti_air:
     name: "<aqua>防空砲塔"
     lore:
-      - "<white>只打空中目標：近處連射，遠處用會追蹤的投射物。"
+      - "<white>只打空中目標："
+      - "<white>近處連射，遠處用會追蹤的投射物。"
       - "<white>能攔截飛來的投射物和空中的 TNT。"
       - "<white>適合：<yellow>守住基地上空"
   siege:
@@ -1834,7 +1858,8 @@ ammo-items:
   rifle-round:
     name: "<aqua>標準彈藥"
     lore:
-      - "<white>連射、穿透武器與連射砲塔、無人機使用。"
+      - "<white>連射和穿透武器、"
+      - "<white>連射砲塔和無人機使用。"
       - "<white>遠程武器每發會用掉多個。"
   shotgun-shell:
     name: "<aqua>散射彈藥"
@@ -1864,23 +1889,29 @@ ammo-items:
   voucher:
     name: "<gold>軍備券"
     lore:
-      - "<white>可在鐵巢商店購物，也能付升級和修理費。"
+      - "<white>可在鐵巢商店購物，"
+      - "<white>也能付升級和修理費。"
       - "<white>付款時會先用軍備券，不夠的再扣錢。"
   infinite-box:
     name: "<aqua>無限彈藥盒"
     lore:
-      - "<white>放進彈藥槽：那座砲塔或無人機彈藥用不完。"
+      - "<white>放進彈藥槽："
+      - "<white>那座砲塔或無人機彈藥用不完。"
       - "<white>放在背包：你的武器換彈不消耗彈藥。"
   ammo-bag:
     name: "<aqua>彈藥袋"
     lore:
-      - "<white>帶在身上，武器會直接用裡面的彈藥換彈。"
-      - "<white>拿彈藥點它就能放入，<yellow>右鍵</yellow>拿出一疊。"
+      - "<white>帶在身上，"
+      - "<white>武器會直接用裡面的彈藥換彈。"
+      - "<white>拿彈藥點它就能放入，"
+      - "<white><yellow>右鍵</yellow>拿出一疊。"
   ammo-crate:
     name: "<aqua>彈藥箱"
     lore:
-      - "<white>帶在身上，武器會直接用裡面的彈藥換彈。"
-      - "<white>拿彈藥點它就能放入，<yellow>右鍵</yellow>拿出一疊。"
+      - "<white>帶在身上，"
+      - "<white>武器會直接用裡面的彈藥換彈。"
+      - "<white>拿彈藥點它就能放入，"
+      - "<white><yellow>右鍵</yellow>拿出一疊。"
 
 # 彈藥袋上除了名稱和說明以外的文字
 ammo-bag:
@@ -2390,7 +2421,7 @@ unit-stats:
   heal: "<white>治療：<yellow><amount></yellow>"
   heal-rate: "<white>每秒治療：<yellow><amount></yellow>"
   heal-radius: "<white>光圈半徑：<yellow><radius></yellow> <white>格"
-  shield: "<white>護盾：吸收 <yellow><hearts></yellow> <white>顆心，持續 <yellow><seconds></yellow> <white>秒"
+  shield: "<white>護盾：<yellow><hearts></yellow> <white>顆心，持續 <yellow><seconds></yellow> <white>秒"
   shield-radius: "<white>護盾半徑：<yellow><radius></yellow> <white>格"
   shield-cooldown: "<white>護盾冷卻：<yellow><seconds></yellow> <white>秒"
   shield-range: "<white>保護範圍：主人周圍 <yellow><range></yellow> <white>格"
@@ -2469,8 +2500,9 @@ gun-types:
   guided-launcher:
     name: "<aqua>追蹤發射器"
     lore:
-      - "<white>按住右鍵鎖定，左鍵發射，放開取消"
-      - "<white>按 F 切換直射，或從上方俯衝"
+      - "<white>鎖定後會自行追向目標。"
+      - "<white>按住右鍵鎖定，左鍵發射。"
+      - "<white>按 F 切換直射或從上方俯衝。"
       - "<white>適合：<yellow>打擊遠處或掩體後的單一目標"
   stim:
     name: "<aqua>治療劑"

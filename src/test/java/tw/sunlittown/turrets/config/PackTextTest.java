@@ -74,6 +74,16 @@ class PackTextTest {
     }
 
     @Test
+    void theDroneControllerCarriesItsKeysToo() {
+        YamlConfiguration y = bundled("en_us");
+        Lang l = new Lang(y, y);
+        assertEquals("ironroost.drone.controller-item.name", translatable(l.get("drone.controller-item.name")).key());
+        List<Component> lore = l.itemList("drone.controller-item.lore");
+        assertEquals("ironroost.drone.controller-item.lore.5", translatable(lore.get(4)).key());
+        assertEquals("§eRight click§r §fto pilot your drone", translatable(lore.get(0)).fallback());
+    }
+
+    @Test
     void aTextOfOneStyleKeepsItOnTheComponent() {
         TranslatableComponent name = translatable(lang("gun-types.x.name", "<#ff8800><bold>Boom").get("gun-types.x.name"));
         assertEquals("Boom", name.fallback());

@@ -99,12 +99,12 @@ def language():
             group = line[1:-1]
             continue
         name, *values = line.split('|')
-        width = 3 if group == 'ammo-items' else 4
-        assert len(values) == 2*width, line
+        width, odd = divmod(len(values), 2)
+        assert not odd, line
         for i, (code, table) in enumerate(texts.items()):
             for j, text in enumerate(values[width*i:width*(i+1)]):
                 suffix = 'lore.'+str(j) if j else 'name'
-                if j == 3:
+                if group.endswith('-types') and j == width-1:
                     text = ('適合：§e','Good for: §e')[i]+text
                 key = f'ironroost.{group}.{name}.{suffix}'
                 assert key not in table

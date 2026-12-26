@@ -91,22 +91,22 @@ class UnitDescriptionsTest {
             for (String file : GunsCore.BUNDLED_GUNS) {
                 String id = file.endsWith(".yml") ? file.substring(0, file.length() - 4) : file;
                 List<String> lore = y.getStringList("gun-types." + id + ".lore");
-                assertEquals(3, lore.size(), code + " gun-types." + id + ".lore has 3 lines");
-                assertTrue(Lang.plain(Lang.parse(lore.get(2))).startsWith(goodFor),
+                assertTrue(lore.size() == 3 || lore.size() == 4, code + " gun-types." + id + ".lore has 3 or 4 lines");
+                assertTrue(Lang.plain(Lang.parse(lore.getLast())).startsWith(goodFor),
                         code + " gun " + id + " ends with " + goodFor);
             }
             for (String id : turrets) {
                 List<String> lore = y.getStringList("turret-types." + id + ".lore");
-                assertEquals(3, lore.size(), code + " turret-types." + id + ".lore has 3 lines");
-                assertTrue(Lang.plain(Lang.parse(lore.get(2))).startsWith(goodFor),
+                assertTrue(lore.size() == 3 || lore.size() == 4, code + " turret-types." + id + ".lore has 3 or 4 lines");
+                assertTrue(Lang.plain(Lang.parse(lore.getLast())).startsWith(goodFor),
                         code + " turret " + id + " ends with " + goodFor);
             }
             for (String id : drones) {
                 assertFalse(y.getString("drone-types." + id + ".name", "").isBlank(),
                         code + " drone-types." + id + ".name");
                 List<String> lore = y.getStringList("drone-types." + id + ".lore");
-                assertEquals(3, lore.size(), code + " drone-types." + id + ".lore has 3 lines");
-                assertTrue(Lang.plain(Lang.parse(lore.get(2))).startsWith(goodFor),
+                assertTrue(lore.size() == 3 || lore.size() == 4, code + " drone-types." + id + ".lore has 3 or 4 lines");
+                assertTrue(Lang.plain(Lang.parse(lore.getLast())).startsWith(goodFor),
                         code + " drone " + id + " ends with " + goodFor);
             }
             assertNotNull(y.getConfigurationSection("unit-stats"), code + " has unit-stats");

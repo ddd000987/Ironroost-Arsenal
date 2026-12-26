@@ -994,8 +994,8 @@ game's own blocks. You can add your own. The server writes one zip per style,
 them attached too. Every player can install the style they like.
 
 **Names come from the pack.** The server itself only uses neutral names such as "Auto Weapon" or "Standard Ammo".
-A pack replaces the names and descriptions of weapons, ammo, turrets and drones in menus, messages and on items, in the
-language each player set in Minecraft (English and Traditional Chinese are included): the same item reads "Assault
+A pack replaces the names and descriptions of weapons, ammo, turrets, drones and the drone controller in menus, messages and on items, in the
+language each player set in Minecraft (English and Traditional Chinese are included; Simplified Chinese and Hong Kong players read the Traditional Chinese): the same item reads "Assault
 Rifle" with `modern` and something else with another style. You can change the neutral texts in `lang/`. A `display-name` or
 `lore` you set in a weapon, turret, drone or ammo file is shown to everyone as written, whatever pack they have. Placeholders and
 other plugins that only take plain text get the neutral names.

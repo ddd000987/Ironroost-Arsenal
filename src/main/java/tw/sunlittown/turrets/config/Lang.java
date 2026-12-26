@@ -29,7 +29,7 @@ import java.util.regex.Pattern;
  * A key missing from the server's file is looked up in the bundled file of the same language, then in the
  * fallback language (English), so a half-translated file still works.
  * <p>
- * The names and lore of guns, ammo, turrets and drones are sent as translatable text: a player's resource pack may
+ * The names and lore of guns, ammo, turrets, drones and the drone controller are sent as translatable text: a player's resource pack may
  * say what they read, and without one they read the text from the file.
  */
 public final class Lang {
@@ -37,7 +37,7 @@ public final class Lang {
     private static final MiniMessage MM = MiniMessage.miniMessage();
     /** The names and lore a resource pack may replace with its own texts. */
     private static final Pattern PACK_TEXT =
-            Pattern.compile("(gun-types|ammo-items|turret-types|drone-types)\\.[^.]+\\.(name|lore)");
+            Pattern.compile("((gun-types|ammo-items|turret-types|drone-types)\\.[^.]+|drone\\.controller-item)\\.(name|lore)");
     private static final Pattern SECTION_CODE = Pattern.compile("(?i)§[0-9a-fk-orx]");
 
     private final String code;

@@ -1,24 +1,24 @@
 [gun-types]
-rivet-gun|鐵粒氣弩|氣弩以壓縮空氣推動，半自動逐發射擊。|直接用鐵粒或銅粒當彈藥，兩種可混用。|新手練習單發射擊|Pneumatic Handbow|Compressed air fires one shot per trigger pull.|Fires plain iron or copper nuggets.|beginners practising single shots
+rivet-gun|鐵粒氣弩|以壓縮空氣推動，每扣一次射出一粒。|直接用鐵粒或銅粒當彈藥，兩種可混用。|新手練習單發射擊|Pneumatic Handbow|Compressed air looses one nugget with each pull.|Fires plain iron or copper nuggets.|beginners practising single shots
 pistol|手弩|短弩一扣，射出一支短矢。|可雙手各持一把，命中頭部傷害極高。|近身補射|Hand Crossbow|Loose a short bolt with each pull.|Can be dual-wielded. Aim for the head.|finishing close fights
 revolver|轉輪火銃|短矢擊中牆壁後會彈射一次。|逐發裝填，雙手各能握一把。|繞過轉角打擊敵人|Revolving Hand Cannon|Short bolts bounce off a wall once.|Load one at a time. Can be dual-wielded.|banking shots around corners
 smg|速射短弩|短矢快如驟雨，距離愈遠愈難瞄準。|按 F 切換三連發。|貼身突襲|Quickfire Bow|Sprays short bolts in a wide spread.|Press F to switch to bursts of three.|close ambushes
 rifle|紅石連弩|紅石機關可在連射與單發之間切換。|連射時弩身上跳，瞄準可使箭矢更集中。|中距離交鋒|Redstone Repeater Bow|Switch between single bolts and continuous fire.|Aim to tighten the spread as the bow kicks.|mid-range fights
 marksman-rifle|精密連弩|可切換三連發與單發。|重矢能穿透兩個目標，繼續飛行。|射穿排成一列的敵人|Piercing Crossbow|Choose one heavy bolt or a burst of three.|Bolts pass through two targets.|foes lined up in a row
-sniper|望遠重弩|銅製望遠鏡有三段倍率。|每射一發便會退出瞄準。|遠距離狙擊|Spyglass Arbalest|The copper spyglass has three zoom levels.|Each shot takes you out of the scope.|distant targets
+sniper|望遠重弩|銅製望遠鏡有三段倍率。|每射一發便會退出瞄準。|射擊遠處的目標|Spyglass Arbalest|The copper spyglass has three zoom levels.|Each shot takes you out of the scope.|distant targets
 shotgun|散射火銃|一次轟出多顆鐵砂。|逐包裝填，隨時可打斷裝填開火。|近距離迎擊|Blunderbuss|Scatters iron pellets in a single blast.|Load one pouch at a time. Fire to interrupt.|holding a doorway
 lmg|重型連發器|大箭匣可供機關長時間連射。|重新裝滿箭匣需要較久。|封鎖狹窄通道|Heavy Bolt Dispenser|Hold to send a steady stream of heavy bolts.|The large hopper takes time to refill.|guarding narrow passages
 rocket-launcher|煙火發射器|每次裝填一枚煙火，擊中時爆炸。|爆焰能越過薄掩體並點燃目標。|擊潰密集敵群|Firework Launcher|Launches one firework that bursts on impact.|Flames reach past thin cover and ignite foes.|breaking up a crowd
-guided-launcher|導引飛彈發射器|鎖定後飛彈自行飛向目標，可直射或攻頂。|瞄準後按住右鍵鎖定，再發射；F 切換模式。|打擊遠處或掩體後的目標|Guided Missile Launcher|Locks on, then flies there by itself: straight or from above.|Aim, hold right-click to lock, then fire. F: mode.|far or covered targets
+guided-launcher|追獵煙火筒|鎖定後煙火自行追向目標。|按住右鍵鎖定，左鍵發射。|按 F 切換直飛或從高空落下。|打擊遠處或掩體後的目標|Seeker Firework Launcher|Its firework seeks the locked target by itself.|Hold right-click to lock, left-click to fire.|F: straight there, or down from the sky.|far or covered targets
 grenade|火藥彈|右鍵擲出，落地後會彈跳滾動。|引信燒盡時爆炸並點燃目標。|逼出藏身的敵人|Powder Bomb|Right-click to throw. Bounces and rolls.|The burning fuse ends in a fiery blast.|flushing foes out of hiding
 cluster-grenade|集束火藥彈|落地彈跳，爆炸後散出八枚小火藥彈。|小火藥彈會再炸一次。|封鎖開闊地帶|Bundled Bombs|Bounces and bursts into eight smaller bombs.|A second blast covers the surrounding ground.|denying open ground
-emp-grenade|磁石震瓶|彈跳後迸出磁力震波，會穿過牆壁。|使敵方砲塔停擺、無人機落地。|突破有砲塔防守的據點|Lodestone Flask|Bounces, then bursts in a pulse that passes walls.|Stills enemy turrets and grounds their drones.|silencing a guarded keep
+emp-grenade|磁石震瓶|彈跳後迸出磁力震波，會穿過牆壁。|使敵方機關停擺、魔像落地。|突破有機關防守的據點|Lodestone Flask|Bounces, then bursts in a pulse that passes walls.|Stills enemy sentries and grounds their golems.|silencing a guarded keep
 flashbang|螢光彈|彈跳後迸出強光，不直接造成傷害。|使看得見閃光的敵人失明、暈眩並緩速。|闖入敵人據守的房間|Glowstone Flask|Bounces before flashing. Deals no direct damage.|Blinds, slows and dazes exposed foes.|entering guarded rooms
 stim|活力藥瓶|右鍵恢復生命，短暫獲得回復與加速。|生命值已滿時不會消耗。|交戰中緊急自救|Vigor Flask|Right-click to heal and gain regeneration and speed.|Kept in your pack if already at full health.|a quick recovery in combat
 airstrike|轟炸信標|擲出信標，在落點召來兩波轟炸。|炸彈不分敵我，投出後請遠離。|轟炸露天敵陣|Bombardment Beacon|Throw to call down two waves of bombs.|Keep clear. The blasts can hit allies too.|bombarding open ground
 [turret-types]
 rivet|鐵粒機關|造價低廉，每次鎖定一個目標射擊。|直接用鐵粒或銅粒當彈藥，兩種可混用。|新手看守家門|Nugget Sentry|A low-cost guard that fires at one target at a time.|Fires plain iron or copper nuggets.|beginners guarding a doorway
-anti_air|烽火防空塔|六管連射攔下近處的飛敵與來襲彈體。|遠處的飛敵交給四枚追蹤煙火。|守住天空|Skyward Watch|Six barrels shred nearby flyers and incoming shells.|Four seeking rockets reach for those far away.|guarding the sky
+anti_air|烽火防空塔|六管連射攔下近處的飛敵，|也能攔下來襲的彈體。|遠處的飛敵交給四枚追蹤煙火。|守住天空|Skyward Watch|Six barrels shred nearby flyers|and incoming projectiles.|Four seeking rockets reach for those far away.|guarding the sky
 rapid|雙連發射器|兩個發射口輪流射出輕型火藥彈。|小範圍爆炸，不破壞方塊。|攔截接連湧來的敵人|Twin Dispenser|Its two mouths take turns firing powder charges.|Small blasts leave blocks intact.|waves of enemies
 machine_gun|旋轉連發器|六根鐵管輪轉，連續射出重矢。|射速極快，記得備足箭矢。|集中攻擊單一目標|Rotary Dispenser|Six spinning barrels loose heavy bolts.|Fires quickly and empties its quiver fast.|a single tough foe
 siege|火藥重砲|沿弧線拋出重型火藥彈，落地爆炸。|預設不會破壞方塊。|清除成群敵人|Powder Cannon|Lobs heavy charges that explode on landing.|Leaves blocks intact by default.|packed groups of enemies
@@ -32,18 +32,20 @@ laser|聚光魔像|紅色晶眼射出瞬間命中的光束。|升級後光束還
 healing|生命精靈|為你、好友與寵物恢復生命。|展翅跟隨，會自動照顧傷者。|長時間作戰|Life Wisp|Heals you, your friends and your pets.|Follows you and tends to wounds on its own.|long battles
 mortar|投彈魔像|將重型火藥彈高高拋向遠方。|落地時爆炸，有機會使玩家暈眩。|越過掩體攻擊|Bombard Golem|Hurls heavy charges in a high arc.|The blast can stun players on landing.|firing over cover
 faf_missile|追獵魔像|射出的煙火會自行追蹤目標。|擊中時爆炸，波及附近敵人。|追擊遠處或敏捷的敵人|Seeker Golem|Fires fireworks that follow their target.|The burst also hits nearby foes.|chasing distant or nimble foes
-shield_generator|守護魔像|同伴受到攻擊時會趕到身旁，張開護盾。|護盾帶來吸收之心與抗性，之後需要充能。|與同伴並肩死守|Ward Golem|Hurries to a friend under attack to raise a ward.|Wards grant absorption and resistance.|standing together under attack
+shield_generator|守護魔像|同伴受到攻擊時會趕到身旁，張開護盾。|護盾帶來吸收之心與抗性，之後要充能。|與同伴並肩死守|Ward Golem|Hurries to a friend under attack to raise a ward.|Wards grant absorption and resistance.|standing together under attack
 [ammo-items]
 iron-nugget|鐵粒|供鐵粒氣弩、鐵粒機關和鐵粒魔像使用。|每顆可射一發。|Iron Nugget|For pneumatic handbows, nugget sentries and nugget golems.|One nugget per shot.
 copper-nugget|銅粒|供鐵粒氣弩、鐵粒機關和鐵粒魔像使用。|每顆可射一發。|Copper Nugget|For pneumatic handbows, nugget sentries and nugget golems.|One nugget per shot.
 pistol-round|短矢|供手弩、轉輪火銃和速射短弩使用。|每支可射一發。|Short Bolt|For hand crossbows, revolving hand cannons and quickfire bows.|One bolt per shot.
-rifle-round|重矢|供紅石連弩、精密連弩、兩種連發器與連弩魔像使用。|望遠重弩每發需消耗多支。|Heavy Bolt|For redstone and piercing bows, heavy and rotary dispensers and crossbow golems.|Spyglass arbalests use several per shot.
+rifle-round|重矢|供紅石連弩、精密連弩、|兩種連發器與連弩魔像使用。|望遠重弩每發需消耗多支。|Heavy Bolt|For redstone and piercing bows, heavy and|rotary dispensers and crossbow golems.|Spyglass arbalests use several per shot.
 shotgun-shell|鐵砂包|供散射火銃使用。|每包可射一發。|Iron Shot Pouch|For the blunderbuss.|One pouch per shot.
 light-shell|輕型火藥彈|供雙連發射器使用。|每枚可射一發。|Powder Charge|For twin dispensers.|One charge per shot.
 heavy-shell|重型火藥彈|供火藥重砲和投彈魔像使用。|每枚可射一發。|Heavy Powder Charge|For powder cannons and bombard golems.|One charge per shot.
 rocket|爆裂煙火|煙火發射器每次發射消耗一枚。|追獵魔像每次發射消耗多枚。|Burst Firework|Firework launchers use one per shot.|Seeker golems use several at once.
-energy-cell|蓄能水晶|供寒冰結晶塔、聚光魔像和生命精靈使用。|守護魔像每次抵擋會消耗多顆。|Charged Crystal|For frost spires, lens golems and life wisps.|Ward golems consume several per block.
-voucher|軍備券|可在鐵巢商店購物，也能付升級和修理費。|付款時會先用軍備券，不夠的再扣錢。|Arsenal Voucher|Pays in the arsenal shop, for upgrades and repairs.|Used before your money.
-infinite-box|無盡箭匣|放進彈倉，該機關或魔像的彈藥便用不完。|放在背包，手持武器裝填不消耗彈藥。|Endless Quiver|In an ammo slot, its owner never runs out.|Carry it to reload your weapons for free.
-ammo-bag|行囊箭袋|隨身攜帶，裝填時會自動取用袋中彈藥。|像束口袋般放入彈藥，右鍵取出一組。|Traveler's Quiver|Weapons reload from the bag while you carry it.|Fill like a bundle. Right-click to take a stack.
-ammo-crate|補給木箱|隨身攜帶，裝填時會自動取用箱中彈藥。|像束口袋般放入彈藥，右鍵取出一組。|Supply Chest|Weapons reload from the chest while you carry it.|Fill like a bundle. Right-click to take a stack.
+energy-cell|蓄能水晶|寒冰結晶塔、聚光魔像、生命精靈使用。|守護魔像每次抵擋會消耗多顆。|Charged Crystal|For frost spires, lens golems and life wisps.|Ward golems consume several per block.
+voucher|軍備券|可在鐵巢商店購物，|也能付升級和修理費。|付款時會先用軍備券，不夠的再扣錢。|Arsenal Voucher|Pays in the arsenal shop,|for upgrades and repairs.|Used before your money.
+infinite-box|無盡箭匣|放進彈藥槽，|該機關或魔像的彈藥便用不完。|放在背包，手持武器裝填不消耗彈藥。|Endless Quiver|In an ammo slot,|its owner never runs out.|Carry it to reload your weapons for free.
+ammo-bag|行囊箭袋|隨身攜帶，|裝填時會自動取用袋中彈藥。|像束口袋般放入彈藥，|§e右鍵§f取出一組。|Traveler's Quiver|While you carry it,|weapons reload from the bag.|Fill it like a bundle.|§eRight-click§f to take a stack.
+ammo-crate|補給木箱|隨身攜帶，|裝填時會自動取用箱中彈藥。|像束口袋般放入彈藥，|§e右鍵§f取出一組。|Supply Chest|While you carry it,|weapons reload from the chest.|Fill it like a bundle.|§eRight-click§f to take a stack.
+[drone]
+controller-item|魔像號令杖|§e右鍵 §f親自操控魔像|§e蹲下＋右鍵 §f開啟魔像選單|§e左鍵生物或玩家 §f指定目標|§e左鍵方塊 §f派往該處停留|§e左鍵空中 §f召回身邊|Golem Scepter|§eRight click §fto guide your golem yourself|§eSneak + right click §fto open its menu|§eLeft click a mob or player §fto mark a target|§eLeft click a block §fto send it there|§eLeft click the air §fto call it back

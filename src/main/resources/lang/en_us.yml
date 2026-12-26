@@ -1767,7 +1767,7 @@ numbers:
 # Names and descriptions of the bundled turret types and custom ammo items. A turret type or ammo item that
 # sets its own display-name/lore (in turrets/*.yml or config.yml) shows that text to everyone instead.
 # For a turret type you add yourself, add turret-types.<id>.name and .lore here (and in any other language file you use).
-# turret-types, ammo-items, drone-types and gun-types: a player with an Ironroost-Arsenal resource pack reads the pack's text;
+# turret-types, ammo-items, drone-types, gun-types and drone.controller-item: a player with an Ironroost-Arsenal resource pack reads the pack's text;
 # the text here is what players without a pack read. To show your own text to everyone, set display-name / lore in the
 # type, ammo or weapon file.
 turret-types:
@@ -1792,7 +1792,8 @@ turret-types:
   anti_air:
     name: "<aqua>Anti-air Turret"
     lore:
-      - "<white>Only fires at the sky: rapid fire up close, seekers far off."
+      - "<white>Only fires at the sky:"
+      - "<white>rapid fire up close, seekers far off."
       - "<white>Destroys incoming projectiles and flying TNT."
       - "<white>Good for: <yellow>guarding the sky above a base"
   siege:
@@ -1838,7 +1839,8 @@ ammo-items:
   rifle-round:
     name: "<aqua>Standard Ammo"
     lore:
-      - "<white>For auto/piercing weapons, auto turrets and drones."
+      - "<white>For auto and piercing weapons,"
+      - "<white>auto turrets and drones."
       - "<white>The long-range weapon uses several a shot."
   shotgun-shell:
     name: "<aqua>Scatter Ammo"
@@ -1868,23 +1870,29 @@ ammo-items:
   voucher:
     name: "<gold>Arsenal Voucher"
     lore:
-      - "<white>Pays in the arsenal shop, for upgrades and repairs."
+      - "<white>Pays in the arsenal shop,"
+      - "<white>for upgrades and repairs."
       - "<white>Used before your money."
   infinite-box:
     name: "<aqua>Infinite Ammo Box"
     lore:
-      - "<white>In an ammo bay: that turret or drone never runs out."
+      - "<white>In an ammo bay:"
+      - "<white>that turret or drone never runs out."
       - "<white>In your inventory: your weapons reload without ammo."
   ammo-bag:
     name: "<aqua>Ammo Bag"
     lore:
-      - "<white>Your weapons reload from it while you carry it."
-      - "<white>Click ammo onto it to put it in, <yellow>right-click</yellow> to take a stack out."
+      - "<white>While you carry it,"
+      - "<white>your weapons reload from it."
+      - "<white>Click ammo onto it to put it in,"
+      - "<white><yellow>right-click</yellow> to take a stack out."
   ammo-crate:
     name: "<aqua>Ammo Crate"
     lore:
-      - "<white>Your weapons reload from it while you carry it."
-      - "<white>Click ammo onto it to put it in, <yellow>right-click</yellow> to take a stack out."
+      - "<white>While you carry it,"
+      - "<white>your weapons reload from it."
+      - "<white>Click ammo onto it to put it in,"
+      - "<white><yellow>right-click</yellow> to take a stack out."
 
 # What stands on an ammo bag besides its name and description
 ammo-bag:
@@ -2474,6 +2482,7 @@ gun-types:
   guided-launcher:
     name: "<aqua>Homing Launcher"
     lore:
+      - "<white>Its shot flies to the locked target by itself."
       - "<white>Hold right-click to lock, left-click to fire."
       - "<white>F: fly there directly, or dive from above."
       - "<white>Good for: <yellow>single far or covered targets"
