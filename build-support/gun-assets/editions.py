@@ -23,6 +23,7 @@ import ammo
 import guns
 import hold
 import tools
+import voucher
 
 RES = Path(__file__).resolve().parents[2] / "src/main/resources"
 ORIGINAL_GUNS = "pistol revolver smg rifle shotgun lmg marksman-rifle sniper rocket-launcher".split()
@@ -766,6 +767,9 @@ def models():
         views=hand_pose(.94 if n in (5,7,9) else 1.09,tool=True)
         views["gui"]=transform((22,150,-32 if name=="rocket" else 0))
         m.save("ammo",name,views,art=ammo.paint(name,ACCENTS[name]))
+    write(root/"assets/ironroost_gear/models/item/ammo/voucher.json",dict(credit=CREDIT,**voucher.model()))
+    png(root/"assets/ironroost_gear/textures/item/ammo/voucher.png",voucher.modern())
+    write(root/"assets/ironroost/items/gear/ammo/voucher.json",dict(model=model_ref("ironroost_gear:item/ammo/voucher")))
     m=Mesh()
     controller.build(m)
     m.save("kit","controller",controller.pose(hand_pose(1,tool=True)))
@@ -879,6 +883,8 @@ None added.
             origin="rivet.py / original pneumatic tools"
         elif path.startswith("assets/ironroost_gear/") and "/item/controller" in path:
             origin="controller.py / original geometry and pixel art"
+        elif path.startswith("assets/ironroost_gear/") and "/voucher." in path:
+            origin="voucher.py / original pixel art"
         elif path.startswith("assets/ironroost_gear/") and "/item/ammo/" in path:
             origin="ammo.py / original geometry and pixel art"
         elif "projectile/guided" in path:

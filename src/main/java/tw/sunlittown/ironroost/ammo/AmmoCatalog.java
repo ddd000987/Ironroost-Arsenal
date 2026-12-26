@@ -32,6 +32,12 @@ public final class AmmoCatalog {
      */
     public static final String BOX_ID = "infinite-box";
 
+    /**
+     * The arsenal voucher ({@link tw.sunlittown.turrets.money.Purse}): marked like the items here, but no ammo and in no
+     * list of kinds. No kind may use its code. Its material never changes: vouchers that are out must stay good.
+     */
+    public static final AmmoItem VOUCHER = new AmmoItem("voucher", "PAPER", true, "", null, null, false, 1);
+
     private static final String BOX_MATERIAL = "ENDER_CHEST";
 
     /**
@@ -133,7 +139,7 @@ public final class AmmoCatalog {
                         "must be a section (material, rounds…); this kind is left out"));
                 continue;
             }
-            if (!validId(id) || BOX_ID.equals(id)) {
+            if (!validId(id) || BOX_ID.equals(id) || VOUCHER.id().equals(id)) {
                 ConfigProblems.error(problems, ConfigProblems.format(FILE, where, null,
                         "the code may only use lowercase letters, digits, _ and - (1 to " + MAX_ID_LENGTH
                                 + " characters, starting with a letter or digit); this kind is left out"));

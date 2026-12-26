@@ -135,6 +135,7 @@ class RepairTest {
     @Test
     void withoutAnEconomyNothingBreaks() {
         enable();
+        t.edit("config.yml", "enabled: auto", "enabled: false"); // no vouchers either
         t.platform.wallet.active = false;
         t.core.reload();
         assertTrue(t.core.problems().stream().anyMatch(p -> p.contains("repairs")), t.core.problems().toString());

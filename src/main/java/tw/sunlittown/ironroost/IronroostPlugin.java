@@ -89,6 +89,12 @@ public final class IronroostPlugin extends JavaPlugin {
         if (pm.isPluginEnabled("PlaceholderAPI")) {
             registerPlaceholders();
         }
+        // economy plugins may give Vault their economy only after every plugin is on
+        getServer().getScheduler().runTaskLater(this, () -> {
+            if (core != null) {
+                core.turrets().purse().serverStarted();
+            }
+        }, 100);
         // plugins that add drone weapons do it in their own onEnable, after ours: read the files again once all are on
         getServer().getScheduler().runTask(this, () -> {
             if (core != null && api.addedWeapons() > 0) {

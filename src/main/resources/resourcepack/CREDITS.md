@@ -42,6 +42,7 @@ None added.
 | `assets/ironroost/items/gear/ammo/rifle-round.json` | editions.py / model bindings |
 | `assets/ironroost/items/gear/ammo/rocket.json` | editions.py / model bindings |
 | `assets/ironroost/items/gear/ammo/shotgun-shell.json` | editions.py / model bindings |
+| `assets/ironroost/items/gear/ammo/voucher.json` | editions.py / model bindings |
 | `assets/ironroost/items/gear/controller.json` | editions.py / model bindings |
 | `assets/ironroost/items/gear/controller_view.json` | pilot.py / drone camera overlay and controller binding |
 | `assets/ironroost/items/gear/turret/anti_air.json` | editions.py / model bindings |
@@ -762,6 +763,7 @@ None added.
 | `assets/ironroost_gear/models/item/ammo/rifle-round.json` | ammo.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/ammo/rocket.json` | ammo.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/ammo/shotgun-shell.json` | ammo.py / original geometry and pixel art |
+| `assets/ironroost_gear/models/item/ammo/voucher.json` | voucher.py / original pixel art |
 | `assets/ironroost_gear/models/item/controller.json` | controller.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/turret/anti_air.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/turret/freeze.json` | editions.py / original geometry and pixel art |
@@ -780,6 +782,7 @@ None added.
 | `assets/ironroost_gear/textures/item/ammo/rifle-round.png` | ammo.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/ammo/rocket.png` | ammo.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/ammo/shotgun-shell.png` | ammo.py / original geometry and pixel art |
+| `assets/ironroost_gear/textures/item/ammo/voucher.png` | voucher.py / original pixel art |
 | `assets/ironroost_gear/textures/item/controller.png` | controller.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/controller_screen_1.png` | controller.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/controller_screen_2.png` | controller.py / original geometry and pixel art |

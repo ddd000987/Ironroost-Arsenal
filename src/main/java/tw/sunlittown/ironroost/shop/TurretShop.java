@@ -60,11 +60,9 @@ public final class TurretShop {
         }
         offers = Collections.unmodifiableMap(out);
         if (offers.values().stream().anyMatch(Payments::usesMoney)) {
-            if (!core.money().enabled()) {
-                problems.add("config.yml money.enabled is false: turret prices in money (shop) can't be paid");
-            } else if (!core.platform().wallet().active()) {
-                problems.add("No economy plugin found (needs Vault plus an economy plugin that works with Vault): turret"
-                        + " prices in money (shop) can't be paid for now; prices in items still work");
+            String problem = core.purse().problem();
+            if (problem != null) {
+                problems.add(problem + ": turret prices in money (shop) can't be paid for now; prices in items still work");
             }
         }
     }

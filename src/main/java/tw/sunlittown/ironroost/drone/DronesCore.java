@@ -309,11 +309,10 @@ public final class DronesCore {
         if (!money) {
             return;
         }
-        if (!turrets.money().enabled()) {
-            problems.add("config.yml money.enabled is false: drone prices in money (buying, upgrading, repairing) can't be paid");
-        } else if (!platform.wallet().active()) {
-            problems.add("No economy plugin found (needs Vault plus an economy plugin that works with Vault): drone prices in money"
-                    + " (buying, upgrading, repairing) can't be paid for now; admins can still unlock drones with /ars drone unlock");
+        String problem = turrets.purse().problem();
+        if (problem != null) {
+            problems.add(problem + ": drone prices in money (buying, upgrading, repairing) can't be paid for now; admins can"
+                    + " still unlock drones with /ars drone unlock");
         }
     }
 

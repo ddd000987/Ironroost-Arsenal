@@ -27,6 +27,7 @@ import mark
 import wave
 import pilot
 import no_power
+import voucher
 
 SOURCE = menus.RES / 'resourcepack'
 ROOT = menus.RES / 'resourcepack-vanilla'
@@ -141,6 +142,8 @@ def models():
         key = name if name=='controller' else 'ammo/'+name
         tilt = -35 if name.endswith('-round') or name=='rocket' else 0
         model(GEAR+key+'.json', supply(name), [17,155,tilt], 'gear')
+    emit(GEAR+'ammo/voucher.json', voucher.model(), 'voucher.py / original pixel art')
+    emit(GEAR.replace('models', 'textures')+'ammo/voucher.png', voucher.vanilla(), 'voucher.py / original pixel art')
     for name in TOWERS:
         pieces, kit = turret(name)
         for suffix, part in pieces.items():

@@ -113,7 +113,7 @@ public final class GunsCore {
         this.firing = new GunFiring(this, random);
         this.explosions = new GunExplosions(this, random);
         this.reloading = new GunReloading(this, new tw.sunlittown.ironroost.gun.reload.PlatformAmmoPouch(platform,
-                turrets.ammo(), turrets::money));
+                turrets.ammo(), turrets::money, turrets.purse()));
         this.pack = new tw.sunlittown.ironroost.gun.pack.GunPackService(platform, turrets::lang, clock::now);
         this.soundRouter = new tw.sunlittown.ironroost.gun.pack.PackSoundRouter(platform, pack);
         this.scoping = new GunScoping(this);
@@ -355,11 +355,9 @@ public final class GunsCore {
         if (!shop.usesMoney() && !repair.usesMoney(registry.types())) {
             return;
         }
-        if (!turrets.money().enabled()) {
-            problems.add("config.yml money.enabled is false: gun and ammo prices in money (shop, repair) can't be paid");
-        } else if (!platform.wallet().active()) {
-            problems.add("No economy plugin found (needs Vault plus an economy plugin that works with Vault): gun and ammo"
-                    + " prices in money (shop, repair) can't be paid for now; prices in items still work");
+        String problem = turrets.purse().problem();
+        if (problem != null) {
+            problems.add(problem + ": gun and ammo prices in money (shop, repair) can't be paid for now; prices in items still work");
         }
     }
 

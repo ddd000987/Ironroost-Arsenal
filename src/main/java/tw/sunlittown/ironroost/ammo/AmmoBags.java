@@ -72,7 +72,7 @@ public record AmmoBags(Map<String, AmmoBag> types, Map<String, Integer> space) {
             String id = raw.toLowerCase(Locale.ROOT);
             String where = SECTION + ".types." + raw;
             ConfigurationSection t = list.getConfigurationSection(raw);
-            if (t == null || !AmmoCatalog.validId(id) || AmmoCatalog.BOX_ID.equals(id) || kinds.containsKey(id)
+            if (t == null || !AmmoCatalog.validId(id) || AmmoCatalog.BOX_ID.equals(id) || AmmoCatalog.VOUCHER.id().equals(id) || kinds.containsKey(id)
                     || types.containsKey(id)) {
                 ConfigProblems.error(problems, ConfigProblems.format(AmmoCatalog.FILE, where, null,
                         "must be a section with a code of its own (lowercase letters, digits, _ and -, not an ammo kind's);"

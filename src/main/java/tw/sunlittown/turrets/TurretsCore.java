@@ -49,7 +49,9 @@ import tw.sunlittown.turrets.menu.UpgradeButtons;
 import tw.sunlittown.turrets.upgrade.ItemCost;
 import tw.sunlittown.turrets.upgrade.MoneyCost;
 import tw.sunlittown.turrets.money.MoneyConfig;
+import tw.sunlittown.turrets.money.Purse;
 import tw.sunlittown.turrets.money.RepairService;
+import tw.sunlittown.turrets.money.VoucherConfig;
 import tw.sunlittown.turrets.menu.RepairButtons;
 import tw.sunlittown.turrets.upgrade.UpgradeService;
 import tw.sunlittown.turrets.config.Settings;
@@ -139,6 +141,7 @@ public final class TurretsCore {
     private final Towers towers;
     private final RepairService repair;
     private MoneyConfig money = MoneyConfig.DEFAULT;
+    private final Purse purse;
 
     private Settings settings;
     private Languages languages;
@@ -263,10 +266,11 @@ public final class TurretsCore {
         antiAir.ammo((t, type) -> ammo.usesAmmo(t, type)
                 ? tw.sunlittown.ironroost.ammo.AmmoLedger.affordableShots(t.ammoAccount(), ammo.rules(type), ammo.catalog())
                 : Long.MAX_VALUE);
+        this.purse = new Purse(platform, ammo, this::money, this::lang);
         AmmoButtons.registerAll(menus, service, ammo, platform);
         this.upgrades = new UpgradeService(platform, types, service, this::lang);
         upgrades.registerCostKind(ItemCost.kind(platform, service, ammo));
-        upgrades.registerCostKind(MoneyCost.kind(platform, this::money, this::lang));
+        upgrades.registerCostKind(MoneyCost.kind(purse, this::money));
         UpgradeButtons.registerAll(menus, service, upgrades, ammo);
         this.health = new TurretHealth(platform, turrets, types, service, rules, this::lang, random);
         // a turret with no health left doesn't fire; one at 0 that wasn't destroyed only happens
@@ -277,7 +281,7 @@ public final class TurretsCore {
                 return !health.enabled(type) || health.current(t, type) > 0;
             }
         });
-        this.repair = new RepairService(platform, types, service, health, this::money, this::lang);
+        this.repair = new RepairService(platform, types, service, health, purse, this::money, this::lang);
         RepairButtons.registerAll(menus, service, repair, health, platform);
         this.displays = new TurretDisplays(platform, turrets, types, service, ammo, health, this::lang);
         // the order matters: a critical hit is worked out before armour takes its share
@@ -357,6 +361,9 @@ public final class TurretsCore {
     public Towers towers() { return towers; }
     public RepairService repair() { return repair; }
     public MoneyConfig money() { return money; }
+
+    /** What players pay prices in money with: vouchers and money. */
+    public Purse purse() { return purse; }
     public SiegeAttack siege() { return siege; }
     public FreezeAttack freeze() { return freeze; }
     public AntiAirAttack antiAir() { return antiAir; }
@@ -797,6 +804,7 @@ public final class TurretsCore {
     /** Ammo, upgrades and the floating text (read after the types, which they look at). */
     private void loadFeatures(YamlConfiguration config, List<String> found) {
         money = MoneyConfig.read(config, found);
+        purse.load(VoucherConfig.read(config, found));
         upgrades.load(config, types.all(), found);
         displays.load(config, found);
         siege.load(types.all(), found);
@@ -838,11 +846,9 @@ public final class TurretsCore {
             return;
         }
         String what = upgradesNeedMoney && repairsNeedMoney ? "upgrade costs and repairs" : upgradesNeedMoney ? "upgrade costs" : "repairs";
-        if (!money.enabled()) {
-            found.add("config.yml money.enabled is false: money for " + what + " can't be paid (the menu shows it as unavailable)");
-        } else if (!platform.wallet().active()) {
-            found.add("No economy plugin found (needs Vault plus an economy plugin that works with Vault): money for " + what
-                    + " can't be paid for now, and the menu shows it as unavailable");
+        String problem = purse.problem();
+        if (problem != null) {
+            found.add(problem + ": money for " + what + " can't be paid for now, and the menu shows it as unavailable");
         }
     }
 

@@ -20,6 +20,7 @@ public enum InventoryArt {
     BOX("ammo/infinite-box", "ender_chest"),
     BAG("ammo/ammo-bag", "bundle"),
     CRATE("ammo/ammo-crate", "green_bundle"),
+    VOUCHER("ammo/voucher", "paper"),
     RAPID("turret/rapid", "chiseled_tuff_bricks"),
     MACHINE("turret/machine_gun", "chiseled_deepslate"),
     RIVET("turret/rivet", "chiseled_resin_bricks"),

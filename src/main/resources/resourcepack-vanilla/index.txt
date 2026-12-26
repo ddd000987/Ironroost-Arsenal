@@ -24,6 +24,7 @@ assets/ironroost/items/gear/ammo/pistol-round.json
 assets/ironroost/items/gear/ammo/rifle-round.json
 assets/ironroost/items/gear/ammo/rocket.json
 assets/ironroost/items/gear/ammo/shotgun-shell.json
+assets/ironroost/items/gear/ammo/voucher.json
 assets/ironroost/items/gear/controller.json
 assets/ironroost/items/gear/controller_view.json
 assets/ironroost/items/gear/turret/anti_air.json
@@ -335,6 +336,7 @@ assets/ironroost_gear/models/item/ammo/pistol-round.json
 assets/ironroost_gear/models/item/ammo/rifle-round.json
 assets/ironroost_gear/models/item/ammo/rocket.json
 assets/ironroost_gear/models/item/ammo/shotgun-shell.json
+assets/ironroost_gear/models/item/ammo/voucher.json
 assets/ironroost_gear/models/item/controller.json
 assets/ironroost_gear/models/item/turret/anti_air.json
 assets/ironroost_gear/models/item/turret/freeze.json
@@ -343,6 +345,7 @@ assets/ironroost_gear/models/item/turret/machine_gun.json
 assets/ironroost_gear/models/item/turret/rapid.json
 assets/ironroost_gear/models/item/turret/rivet.json
 assets/ironroost_gear/models/item/turret/siege.json
+assets/ironroost_gear/textures/item/ammo/voucher.png
 assets/minecraft/items/air.json
 assets/minecraft/items/blue_ice.json
 assets/minecraft/items/crossbow.json

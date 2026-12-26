@@ -31,6 +31,7 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost/items/gear/ammo/rifle-round.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/gear/ammo/rocket.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/gear/ammo/shotgun-shell.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
+| `assets/ironroost/items/gear/ammo/voucher.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/gear/controller.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/gear/controller_view.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/ironroost/items/gear/turret/anti_air.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
@@ -342,6 +343,7 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost_gear/models/item/ammo/rifle-round.json` | vanilla/gear.py / original block model, shared poses |
 | `assets/ironroost_gear/models/item/ammo/rocket.json` | vanilla/gear.py / original block model, shared poses |
 | `assets/ironroost_gear/models/item/ammo/shotgun-shell.json` | vanilla/gear.py / original block model, shared poses |
+| `assets/ironroost_gear/models/item/ammo/voucher.json` | voucher.py / original pixel art |
 | `assets/ironroost_gear/models/item/controller.json` | vanilla/gear.py / original block model, shared poses |
 | `assets/ironroost_gear/models/item/turret/anti_air.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost_gear/models/item/turret/freeze.json` | vanilla/units.py / original block model, shared poses |
@@ -350,6 +352,7 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost_gear/models/item/turret/rapid.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost_gear/models/item/turret/rivet.json` | rivet.py / original block model, shared poses |
 | `assets/ironroost_gear/models/item/turret/siege.json` | vanilla/units.py / original block model, shared poses |
+| `assets/ironroost_gear/textures/item/ammo/voucher.png` | voucher.py / original pixel art |
 | `assets/minecraft/items/air.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/minecraft/items/blue_ice.json` | Ironroost-Arsenal / shared selectors and original fallbacks |
 | `assets/minecraft/items/crossbow.json` | Ironroost-Arsenal / shared selectors and original fallbacks |

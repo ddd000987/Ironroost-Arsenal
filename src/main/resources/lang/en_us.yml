@@ -1549,6 +1549,7 @@ root-help:
   help: "<yellow>/<label> help</yellow> <white>show this help"
   turret: "<yellow>/<label> turret help</yellow> <white>show turret commands"
   give: "<yellow>/<label> give <player> <gun|turret|drone|ammo> <name> [amount]</yellow> <white>give a player an item"
+  voucher: "<yellow>/<label> voucher give <player> <amount></yellow> <white>gives arsenal vouchers"
   gun-pack: "<yellow>/<label> gun pack</yellow> <white>show the resource pack status"
   drone: "<yellow>/<label> drone help</yellow> <white>show drone commands"
   reload: "<yellow>/<label> reload</yellow> <white>reload settings and language files"
@@ -1572,6 +1573,13 @@ help:
 give:
   given: "<white><green>Gave</green> <yellow><amount></yellow> × <yellow><type></yellow> to <yellow><player></yellow>"
   received: "<white><green>Received</green> <yellow><amount></yellow> × <yellow><type></yellow>"
+
+# /ars voucher
+voucher:
+  usage: "<white>Usage: <yellow>/<label> voucher give <player> <amount></yellow>"
+  disabled: "<white><red>Arsenal vouchers are off</red>. Set <yellow>vouchers.enabled</yellow> to true in config.yml and run <yellow>/ars reload</yellow>"
+  given: "<white><green>Gave</green> <yellow><player></yellow> <yellow><amount></yellow> arsenal vouchers"
+  received: "<white>You <green>received</green> <yellow><amount></yellow> arsenal vouchers"
 
 giveammo:
   given: "<white><green>Gave</green> <yellow><amount></yellow> × <yellow><ammo></yellow> to <yellow><player></yellow>"
@@ -1722,6 +1730,9 @@ repair:
 # Money
 money:
   refund-failed: "<white><red>Refund failed</red>: <yellow><amount></yellow> was not returned. Please show this message to an admin."
+  # What a price in money takes from a player who pays with arsenal vouchers (all of it, or a part and money for the rest)
+  vouchers: "<vouchers> arsenal vouchers"
+  vouchers-and-money: "<vouchers> arsenal vouchers + <money>"
 
 health:
   attacked: "<white><red>Turret under attack</red> at <yellow><x> <y> <z></yellow> by <yellow><attacker></yellow>. Health: <yellow><health>/<max_health></yellow>"
@@ -1840,6 +1851,11 @@ ammo-items:
     lore:
       - "<white>For freeze turrets and laser and healing drones."
       - "<white>Shield drones use several a shield."
+  voucher:
+    name: "<gold>Arsenal Voucher"
+    lore:
+      - "<white>Pays in the arsenal shop, for upgrades and repairs."
+      - "<white>Used before your money."
   infinite-box:
     name: "<aqua>Infinite Ammo Box"
     lore:

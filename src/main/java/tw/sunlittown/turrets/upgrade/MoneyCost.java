@@ -5,8 +5,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.money.MoneyConfig;
-import tw.sunlittown.turrets.platform.Platform;
-import tw.sunlittown.turrets.platform.Wallet;
+import tw.sunlittown.turrets.money.Purse;
 
 import java.util.List;
 import java.util.Map;
@@ -15,14 +14,14 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 /**
- * Money as a price: {@code money: 1000} under a level's {@code cost:}. Paid through Vault. When there's no
- * economy plugin (or {@code money.enabled: false}), the price can't be paid and the menu says why.
+ * Money as a price: {@code money: 1000} under a level's {@code cost:}. Paid with vouchers and money ({@link Purse}).
+ * When neither can be used on this server, the price can't be paid and the menu says why.
  * Money is always taken last, after the items, so a money refund is almost never needed.
  */
 public final class MoneyCost implements Cost {
 
     /** The kind that reads {@code money:}. */
-    public static CostKind kind(Platform platform, Supplier<MoneyConfig> config, Supplier<Lang> lang) {
+    public static CostKind kind(Purse purse, Supplier<MoneyConfig> config) {
         return new CostKind() {
             public String key() { return "money"; }
             public Cost read(ConfigurationSection cost, List<String> problems, String where) {
@@ -35,22 +34,20 @@ public final class MoneyCost implements Cost {
                     problems.add(where + ".money: must be above 0, skipped");
                     return null;
                 }
-                return new MoneyCost(platform, config, lang, amount);
+                return new MoneyCost(purse, config, amount);
             }
         };
     }
 
-    private final Platform platform;
+    private final Purse purse;
     private final Supplier<MoneyConfig> config;
-    private final Supplier<Lang> lang;
     private final double written;
     /** What {@link #pay} took from each player, until the upgrade went through or it was given back. */
-    private final Map<UUID, Double> taken = new ConcurrentHashMap<>();
+    private final Map<UUID, Purse.Paid> taken = new ConcurrentHashMap<>();
 
-    MoneyCost(Platform platform, Supplier<MoneyConfig> config, Supplier<Lang> lang, double written) {
-        this.platform = platform;
+    MoneyCost(Purse purse, Supplier<MoneyConfig> config, double written) {
+        this.purse = purse;
         this.config = config;
-        this.lang = lang;
         this.written = written;
     }
 
@@ -59,13 +56,9 @@ public final class MoneyCost implements Cost {
         return config.get().round(written);
     }
 
-    private Wallet wallet() {
-        return platform.wallet();
-    }
-
     @Override
     public boolean available() {
-        return config.get().enabled() && wallet().active();
+        return purse.active();
     }
 
     @Override
@@ -75,80 +68,44 @@ public final class MoneyCost implements Cost {
 
     @Override
     public boolean canPay(Player p) {
-        return available() && wallet().has(p, amount());
+        return purse.has(p, amount());
     }
 
     @Override
     public boolean pay(Player p) {
-        if (!canPay(p)) {
+        Purse.Paid paid = purse.take(p, amount());
+        if (!paid.ok()) {
             return false;
         }
-        Wallet.Result r = wallet().take(p, amount());
-        if (!r.ok()) {
-            return false;
-        }
-        taken.put(p.getUniqueId(), r.amount());
+        taken.put(p.getUniqueId(), paid);
         return true;
     }
 
     @Override
     public void settled(Player p) {
-        Double amount = taken.remove(p.getUniqueId());
-        if (amount != null) {
-            collect(platform, config.get(), amount);
-        }
-    }
-
-    /**
-     * Money a player paid for good goes into {@code money.income-account} when one is set. If the economy refuses,
-     * the money stays taken (the player paid) and a line is left for the admins.
-     */
-    public static void collect(Platform platform, MoneyConfig config, double amount) {
-        if (config == null || config.incomeAccount().isEmpty() || !(amount > 0)) {
-            return;
-        }
-        Wallet.Result r = platform.wallet().deposit(config.incomeAccount(), amount);
-        if (!r.ok()) {
-            platform.logger().warning("Putting " + platform.wallet().format(amount) + " into the income account '"
-                    + config.incomeAccount() + "' failed: " + r.error() + ". Check money.income-account in config.yml.");
+        Purse.Paid paid = taken.remove(p.getUniqueId());
+        if (paid != null) {
+            purse.collect(paid);
         }
     }
 
     @Override
     public void refund(Player p) {
-        Double amount = taken.remove(p.getUniqueId());
-        if (amount == null || amount <= 0) {
-            return;
+        Purse.Paid paid = taken.remove(p.getUniqueId());
+        if (paid != null) {
+            purse.giveBack(p, paid, null);
         }
-        giveBack(platform, lang.get(), p, amount);
-    }
-
-    /** Gives money back; if the economy won't take it, tells the player and leaves a line for the admins. */
-    public static boolean giveBack(Platform platform, Lang lang, Player p, double amount) {
-        Wallet.Result r = platform.wallet().give(p, amount);
-        if (r.ok()) {
-            return true;
-        }
-        String shown = platform.wallet().format(amount);
-        platform.logger().severe("Refunding " + shown + " to " + p.getName() + " (" + p.getUniqueId() + ")"
-                + " failed: " + r.error() + ". Please give it to this player by hand.");
-        lang.send(p, "money.refund-failed", "amount", shown);
-        return false;
     }
 
     @Override
     public List<Component> describe(Player p, Lang lang) {
         double amount = amount();
-        String shown = wallet().format(amount);
-        if (!config.get().enabled()) {
-            return List.of(Lang.noItalic(lang.get("upgrade.cost-money-off", "amount", shown)));
+        Object shown = purse.price(p, amount);
+        if (!purse.active()) {
+            return List.of(Lang.noItalic(lang.get(config.get().enabled() ? "upgrade.cost-money-unavailable" : "upgrade.cost-money-off",
+                    "amount", shown)));
         }
-        if (!wallet().active()) {
-            return List.of(Lang.noItalic(lang.get("upgrade.cost-money-unavailable", "amount", shown)));
-        }
-        double have = wallet().balance(p);
-        boolean enough = wallet().has(p, amount);
-        return List.of(Lang.noItalic(lang.get(enough ? "upgrade.cost-money-ok" : "upgrade.cost-money-missing",
-                "amount", shown, "have", wallet().format(have))));
+        return List.of(Lang.noItalic(lang.get(purse.has(p, amount) ? "upgrade.cost-money-ok" : "upgrade.cost-money-missing",
+                "amount", shown, "have", purse.owned(p))));
     }
 }

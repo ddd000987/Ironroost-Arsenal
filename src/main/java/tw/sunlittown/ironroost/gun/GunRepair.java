@@ -4,10 +4,9 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import tw.sunlittown.turrets.config.Merge;
 import tw.sunlittown.turrets.money.MoneyConfig;
+import tw.sunlittown.turrets.money.Purse;
 import tw.sunlittown.turrets.money.RepairRules;
 import tw.sunlittown.turrets.money.RepairService;
-import tw.sunlittown.turrets.platform.Wallet;
-import tw.sunlittown.turrets.upgrade.MoneyCost;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -135,8 +134,8 @@ public final class GunRepair {
         return false;
     }
 
-    private Wallet wallet() {
-        return core.platform().wallet();
+    private Purse purse() {
+        return core.turrets().purse();
     }
 
     private MoneyConfig money() {
@@ -147,7 +146,7 @@ public final class GunRepair {
     public RepairService.Quote quote(Player p, GunType type, GunStack stack) {
         int max = core.maxDurability(type);
         int missing = max <= 0 ? 0 : Math.max(0, max - Math.min(max, stack.durability()));
-        return RepairService.price(wallet(), money(), effectiveRules(type, max), missing, p, p.hasPermission(PERM_FREE));
+        return RepairService.price(purse(), money(), effectiveRules(type, max), missing, p, p.hasPermission(PERM_FREE));
     }
 
     /** Why the gun can't be repaired now, or null. */
@@ -177,11 +176,11 @@ public final class GunRepair {
         }
         RepairService.Quote q = quote(p, type, stack);
         if (!q.free() && q.price() > 0) {
-            if (!money().enabled() || !wallet().active()) {
+            if (!purse().active()) {
                 return Answer.no("payment-unavailable", "gun", core.name(type));
             }
-            if (!wallet().has(p, q.price())) {
-                return Answer.no("cant-afford", "gun", core.name(type), "price", wallet().format(q.price()));
+            if (!purse().has(p, q.price())) {
+                return Answer.no("cant-afford", "gun", core.name(type), "price", purse().price(p, q.price()));
             }
         }
         return null;
@@ -207,32 +206,27 @@ public final class GunRepair {
         }
         int max = core.maxDurability(type);
         RepairService.Quote q = quote(p, type, stack);
-        double paid = 0;
+        Purse.Paid paid = Purse.Paid.NOTHING;
         if (!q.free() && q.price() > 0) {
-            Wallet.Result r = wallet().take(p, q.price());
-            if (!r.ok()) {
-                return Answer.no("cant-afford", "gun", core.name(type), "price", wallet().format(q.price()));
+            paid = purse().take(p, q.price());
+            if (!paid.ok()) {
+                return Answer.no("cant-afford", "gun", core.name(type), "price", purse().price(p, q.price()));
             }
-            paid = r.amount();
         }
         int points = (int) Math.floor(q.health() + 1e-9);
         GunStack repaired = stack.withDurability(Math.min(max, Math.min(max, stack.durability()) + points));
         // the item and memory say the same at once: a write-back can never undo the repair, nor bring back old rounds
         if (!core.port().write(p, held.slot(), repaired)) {
-            if (paid > 0) {
-                MoneyCost.giveBack(core.platform(), core.lang(), p, paid);
-            }
+            purse().giveBack(p, paid, null);
             return Answer.no("no-gun");
         }
         held.holder().remember(repaired, false);
-        if (paid > 0) {
-            MoneyCost.collect(core.platform(), money(), paid);
-        }
+        purse().collect(paid);
         RepairRules rules = rules(type);
         if (rules.sound() != null && !rules.sound().isBlank()) {
             core.platform().visuals().sound(p.getLocation(), rules.sound(), rules.volume(), rules.pitch());
         }
-        Object price = paid > 0 ? wallet().format(paid) : core.lang().get("gun.shop.free");
+        Object price = paid.any() ? purse().text(paid) : core.lang().get("gun.shop.free");
         return new Answer(true, q.partial() ? "done-partial" : "done", new Object[] {"gun", core.name(type),
                 "durability", repaired.durability(), "max", max, "price", price});
     }

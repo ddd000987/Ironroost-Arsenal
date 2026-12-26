@@ -16,9 +16,9 @@ import tw.sunlittown.ironroost.weapon.UpgradeTrack;
 import tw.sunlittown.turrets.ammo.HeldHandOvers;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.platform.Visuals;
-import tw.sunlittown.turrets.platform.Wallet;
-import tw.sunlittown.turrets.upgrade.Cost;
+import tw.sunlittown.turrets.money.Purse;
 import tw.sunlittown.turrets.upgrade.MoneyCost;
+import tw.sunlittown.turrets.upgrade.Cost;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -314,7 +314,7 @@ public final class LooseDrones {
         int[] had = upgrades(d);
         Object[] ph = {"type", type == null ? Component.text(r.typeId()) : core.typeName(type), "upgrades", had[0], "max_upgrades", had[1],
                 "health", DronesCore.fmt(d.health(max)), "max", DronesCore.fmt(max), "ammo", core.ammo().ammoShown(d),
-                "price", core.platform().wallet().format(price(d))};
+                "price", core.turrets().purse().price(null, price(d))};
         ItemStack shown = core.platform().icons().drone(r.typeId() + (broken ? "_broken" : ""), look.headTexture(), look.headMaterial(),
                 core.lang().item(key + ".name", ph), core.lang().itemList(key + ".lore", ph), false);
         return core.platform().droneItems().drone(shown, new DroneItems.Mark(r.unitId(), r.typeId(), broken, levels(d)));
@@ -890,12 +890,12 @@ public final class LooseDrones {
             return DronesCore.Answer.no("unknown-type", "type", mark.type());
         }
         if (price > 0) {
-            Wallet w = core.platform().wallet();
-            if (!core.turrets().money().enabled() || !w.active()) {
+            Purse purse = core.turrets().purse();
+            if (!purse.active()) {
                 return DronesCore.Answer.no("repair.payment-unavailable");
             }
-            if (!w.has(p, price)) {
-                return DronesCore.Answer.no("repair.cant-afford", "price", w.format(price));
+            if (!purse.has(p, price)) {
+                return DronesCore.Answer.no("repair.cant-afford", "price", purse.price(p, price));
             }
         }
         return null;
@@ -940,16 +940,11 @@ public final class LooseDrones {
         if (denied != null) {
             return denied;
         }
-        Wallet wallet = core.platform().wallet();
-        double paid = 0;
-        if (price > 0) {
-            Wallet.Result r = wallet.take(p, price);
-            if (!r.ok()) {
-                return DronesCore.Answer.no("repair.cant-afford", "price", wallet.format(price));
-            }
-            paid = r.amount();
+        Purse purse = core.turrets().purse();
+        Purse.Paid cost = price > 0 ? purse.take(p, price) : Purse.Paid.NOTHING;
+        if (!cost.ok()) {
+            return DronesCore.Answer.no("repair.cant-afford", "price", purse.price(p, price));
         }
-        double cost = paid;
         ItemStack held = item.clone();
         core.platform().inventories().setItem(p, slot, null);
         UUID who = p.getUniqueId();
@@ -967,20 +962,18 @@ public final class LooseDrones {
         }, done -> {
             busy.remove(who);
             if (!done.ok()) {
-                if (cost > 0 && !wallet.give(p, cost).ok()) {
-                    core.platform().logger().warning("Giving " + name + " back " + cost + " for a drone repair that failed didn't work.");
-                }
+                purse.giveBack(p, cost, DronesCore.pos(where));
                 if (!done.gone()) {
                     hand(who, held, where);
                 }
                 tell(who, done.refused());
             } else {
-                MoneyCost.collect(core.platform(), core.turrets().money(), cost);
+                purse.collect(cost);
                 hand(who, item(done.record()), where);
                 var sound = core.trade().repairRules(core.type(mark.type()));
                 core.platform().effects().sound(DronesCore.pos(where), sound.sound(), sound.volume(), sound.pitch());
                 tell(who, ok("mended", "type", core.typeName(mark.type()), "price",
-                        cost > 0 ? wallet.format(cost) : core.lang().get("drone.price-free")));
+                        cost.any() ? purse.text(cost) : core.lang().get("drone.price-free")));
             }
             after.run();
         });

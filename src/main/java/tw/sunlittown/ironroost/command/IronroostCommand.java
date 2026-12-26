@@ -28,12 +28,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public final class IronroostCommand implements TabExecutor {
 
-    public static final List<String> SUBCOMMANDS = List.of("help", "menu", "shop", "turret", "drone", "ammo", "give", "gun", "trust",
+    public static final List<String> SUBCOMMANDS = List.of("help", "menu", "shop", "turret", "drone", "ammo", "give", "voucher", "gun", "trust",
             "untrust", "trusted", "reload", "status", "migrate-storage");
     /** What /ars give can give. */
     public static final List<String> GIVE_KINDS = List.of("gun", "turret", "drone", "ammo");
     public static final String RELOAD_PERMISSION = "ironroost.arsenal.turret.command.reload";
     public static final String TRUST_PERMISSION = "ironroost.arsenal.command.trust";
+    public static final String VOUCHER_PERMISSION = "ironroost.arsenal.command.voucher";
     public static final String STATUS_PERMISSION = "ironroost.arsenal.command.status";
     /** The optional plugins /ars status reports. */
     public static final List<String> OPTIONAL_PLUGINS = List.of("Vault", "WorldGuard", "Towny", "Lands", "GriefPrevention", "PlaceholderAPI");
@@ -87,6 +88,7 @@ public final class IronroostCommand implements TabExecutor {
             }
             case "shop" -> shop(sender, rest(args));
             case "give" -> give(sender, command, label, rest(args));
+            case "voucher" -> voucher(sender, label, rest(args));
             case "ammo" -> ammo(sender, label);
             case "turret", "turrets" -> turret.onCommand(sender, command, label + " turret", rest(args));
             case "drone", "drones" -> drone.onCommand(sender, command, label + " drone", rest(args));
@@ -188,6 +190,39 @@ public final class IronroostCommand implements TabExecutor {
         }
     }
 
+    /** /ars voucher give &lt;player&gt; &lt;amount&gt;: arsenal vouchers for a player, also from the console (reward plugins). */
+    private void voucher(CommandSender s, String label, String[] args) {
+        if (!s.hasPermission(VOUCHER_PERMISSION)) {
+            lang().send(s, "command.no-permission");
+            return;
+        }
+        if (args.length != 3 || !args[0].equalsIgnoreCase("give")) {
+            lang().send(s, "voucher.usage", "label", label);
+            return;
+        }
+        var purse = core.turrets().purse();
+        if (!purse.vouchersOn()) {
+            lang().send(s, "voucher.disabled");
+            return;
+        }
+        org.bukkit.entity.Player to = core.platform().player(args[1]);
+        if (to == null) {
+            lang().send(s, "command.player-not-found", "player", args[1]);
+            return;
+        }
+        int max = core.turrets().settings().giveMaxAmount() * 64;
+        int amount = args[2].matches("\\d{1,9}") ? Integer.parseInt(args[2]) : 0;
+        if (amount < 1 || amount > max) {
+            lang().send(s, "command.bad-amount", "max", max);
+            return;
+        }
+        purse.give(to, amount);
+        lang().send(s, "voucher.given", "player", to.getName(), "amount", amount);
+        if (s != to) {
+            lang().send(to, "voucher.received", "amount", amount);
+        }
+    }
+
     /** /ars ammo: the ammo kinds (their item and rounds per item), and for admins how to give them. */
     private void ammo(CommandSender s, String label) {
         Lang l = lang();
@@ -237,6 +272,9 @@ public final class IronroostCommand implements TabExecutor {
         }
         if (mayGiveSomething(s)) {
             s.sendMessage(lang.message("root-help.give", "label", label));
+        }
+        if (s.hasPermission(VOUCHER_PERMISSION) && core.turrets().purse().vouchersOn()) {
+            s.sendMessage(lang.message("root-help.voucher", "label", label));
         }
         if (s.hasPermission(tw.sunlittown.ironroost.gun.GunCommand.PERM_PACK)) {
             s.sendMessage(lang.message("root-help.gun-pack", "label", label));
@@ -428,6 +466,7 @@ public final class IronroostCommand implements TabExecutor {
                     case "shop" -> s instanceof org.bukkit.entity.Player;
                     case "drone" -> droneVisible(s);
                     case "give" -> mayGiveSomething(s);
+                    case "voucher" -> s.hasPermission(VOUCHER_PERMISSION) && core.turrets().purse().vouchersOn();
                     case "gun" -> s.hasPermission(tw.sunlittown.ironroost.gun.GunCommand.PERM_PACK);
                     case "reload" -> s.hasPermission(RELOAD_PERMISSION);
                     case "status" -> s.hasPermission(STATUS_PERMISSION);
@@ -454,6 +493,11 @@ public final class IronroostCommand implements TabExecutor {
             if (!names.isEmpty()) {
                 return names.stream().filter(n -> n.toLowerCase(Locale.ROOT).startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
             }
+        }
+        if (args[0].equalsIgnoreCase("voucher") && s.hasPermission(VOUCHER_PERMISSION)) {
+            java.util.stream.Stream<String> options = args.length == 2 ? java.util.stream.Stream.of("give")
+                    : args.length == 3 ? core.platform().onlinePlayers().stream().map(org.bukkit.entity.Player::getName) : java.util.stream.Stream.of();
+            return options.filter(o -> o.toLowerCase(Locale.ROOT).startsWith(args[args.length - 1].toLowerCase(Locale.ROOT))).toList();
         }
         if (args[0].equalsIgnoreCase("give")) {
             return completeGive(s, rest(args));

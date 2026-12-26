@@ -21,7 +21,7 @@ outside that folder alone, except its generator under `build-support/gun-assets/
 | `assets/ironroost/models/item/turret/` | The 7 placed turrets, in parts (see below) |
 | `assets/ironroost/models/item/projectile/` | The seven projectiles that can be seen flying, and empty cases (see below) |
 | `assets/ironroost/models/item/drone/` | 7 drones and their broken variants |
-| `assets/ironroost_gear/models/item/` | Inventory looks: 10 ammo items, 7 turrets, the controller |
+| `assets/ironroost_gear/models/item/` | Inventory looks: 10 ammo items, the voucher (flat), 7 turrets, the controller |
 | `assets/ironroost/sounds.json`, `sounds/*.ogg` | The same events as `modern`. Files are mono Ogg Vorbis; a sound may also be `"type": "event"` with a `minecraft:` event |
 | `assets/ironroost/lang/en_us.json`, `zh_tw.json` | Names and lore, the same keys in both files as in `modern`, no `<tags>`. A section sign code may switch colour |
 | `assets/*/textures/**` | Own textures. Not needed for a model that only uses the game's |

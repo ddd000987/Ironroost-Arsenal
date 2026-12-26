@@ -19,6 +19,7 @@ import tw.sunlittown.turrets.platform.BukkitPlatform;
 
 /**
  * The infinite ammo box is only that: it can't be placed, used or crafted with as the vanilla item it looks like.
+ * Arsenal vouchers can't be crafted with either.
  */
 public final class AmmoBoxListener implements Listener {
 
@@ -29,17 +30,20 @@ public final class AmmoBoxListener implements Listener {
     }
 
     boolean isBox(ItemStack item) {
+        return is(AmmoCatalog.BOX_ID, item);
+    }
+
+    private boolean is(String id, ItemStack item) {
         if (item == null || item.isEmpty()) {
             return false;
         }
         var data = item.getPersistentDataContainer();
-        return data.has(key, PersistentDataType.STRING)
-                && AmmoCatalog.BOX_ID.equals(data.get(key, PersistentDataType.STRING));
+        return data.has(key, PersistentDataType.STRING) && id.equals(data.get(key, PersistentDataType.STRING));
     }
 
-    private boolean anyBox(ItemStack[] items) {
+    private boolean noIngredient(ItemStack[] items) {
         for (ItemStack item : items) {
-            if (isBox(item)) {
+            if (isBox(item) || is(AmmoCatalog.VOUCHER.id(), item)) {
                 return true;
             }
         }
@@ -70,14 +74,14 @@ public final class AmmoBoxListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onCraft(PrepareItemCraftEvent e) {
-        if (anyBox(e.getInventory().getMatrix())) {
+        if (noIngredient(e.getInventory().getMatrix())) {
             e.getInventory().setResult(null);
         }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onCrafter(CrafterCraftEvent e) {
-        if (e.getBlock().getState(false) instanceof Container c && anyBox(c.getInventory().getContents())) {
+        if (e.getBlock().getState(false) instanceof Container c && noIngredient(c.getInventory().getContents())) {
             e.setCancelled(true);
         }
     }

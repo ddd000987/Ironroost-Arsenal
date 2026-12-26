@@ -37,6 +37,7 @@ class MoneyUpgradeTest {
     @BeforeEach
     void setUp() {
         t = new TestCore(dir);
+        t.edit("config.yml", "enabled: auto", "enabled: false"); // vouchers have a test of their own
         bob = Mocks.player(t.platform, "Bob");
         turret = t.place(bob, at);
     }
@@ -126,7 +127,7 @@ class MoneyUpgradeTest {
     @Test
     void moneyCanBeSwitchedOff() {
         priceLevel2("1000");
-        t.edit("config.yml", "money:\n  # false = everything that costs money is unavailable (levels with money in their cost can't be bought)\n  enabled: true",
+        t.edit("config.yml", "money:\n  # false = no money is taken: with vouchers on, vouchers pay it all, else what costs money can't be bought\n  enabled: true",
                 "money:\n  enabled: false");
         giveItems();
         t.platform.wallet.set(bob.player, 5000);
@@ -258,8 +259,8 @@ class MoneyUpgradeTest {
         t.platform.wallet.active = false;
         t.core.reload();
         assertTrue(t.core.problems().stream().anyMatch(p -> p.contains("economy plugin")), t.core.problems().toString());
-        t.edit("config.yml", "money:\n  # false = everything that costs money is unavailable (levels with money in their cost can't be bought)\n  enabled: true",
-                "money:\n  # false = everything that costs money is unavailable (levels with money in their cost can't be bought)\n  enabled: false");
+        t.edit("config.yml", "money:\n  # false = no money is taken: with vouchers on, vouchers pay it all, else what costs money can't be bought\n  enabled: true",
+                "money:\n  # false = no money is taken: with vouchers on, vouchers pay it all, else what costs money can't be bought\n  enabled: false");
         assertFalse(t.core.problems().stream().anyMatch(p -> p.contains("economy plugin")), t.core.problems().toString());
     }
 }

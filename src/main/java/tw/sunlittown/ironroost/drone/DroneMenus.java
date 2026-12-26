@@ -349,7 +349,7 @@ public final class DroneMenus {
             ItemStack icon = broken(s, spec, null, type, denied == null ? List.of()
                             : List.of(Lang.noItalic(lang().get("drone." + denied.key(), denied.placeholders()))),
                     "type", core.typeName(type), "upgrades", had,
-                    "price", price > 0 ? core.platform().wallet().format(price) : lang().get("drone.price-free"));
+                    "price", price > 0 ? core.turrets().purse().price(viewer, price) : lang().get("drone.price-free"));
             out.add(Button.of(icon, c -> {
                 core.tell(c.player(), core.loose().mend(c.player(), slot, mark.unit(), () -> menus().redraw(c.player(), c.view())));
                 s.open(REPAIRS, s.pageIndex());
@@ -687,7 +687,7 @@ public final class DroneMenus {
         }
         RepairService.Quote q = core.trade().quote(viewer, p, d);
         DronesCore.Answer denied = core.trade().repairDenial(viewer, p, d);
-        Object price = q.free() || q.price() <= 0 ? lang().get("drone.price-free") : core.platform().wallet().format(q.price());
+        Object price = q.free() || q.price() <= 0 ? lang().get("drone.price-free") : core.turrets().purse().price(viewer, q.price());
         List<Component> extra = denied == null ? List.of() : List.of(Lang.noItalic(lang().get("drone." + denied.key(), denied.placeholders())));
         String state = denied == null ? null : "denied";
         String key = spec.langKey() + (state == null ? "" : "." + state);

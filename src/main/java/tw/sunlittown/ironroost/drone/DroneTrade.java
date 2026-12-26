@@ -7,11 +7,10 @@ import tw.sunlittown.ironroost.api.event.UnitUpgradeEvent;
 import tw.sunlittown.ironroost.weapon.UpgradeTrack;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.money.MoneyConfig;
+import tw.sunlittown.turrets.money.Purse;
 import tw.sunlittown.turrets.money.RepairRules;
 import tw.sunlittown.turrets.money.RepairService;
-import tw.sunlittown.turrets.platform.Wallet;
 import tw.sunlittown.turrets.upgrade.Cost;
-import tw.sunlittown.turrets.upgrade.MoneyCost;
 import tw.sunlittown.turrets.upgrade.Payments;
 
 import java.util.ArrayList;
@@ -246,8 +245,8 @@ final class DroneTrade {
         return core.prices(type).repair();
     }
 
-    private Wallet wallet() {
-        return core.platform().wallet();
+    private Purse purse() {
+        return core.turrets().purse();
     }
 
     private MoneyConfig money() {
@@ -259,7 +258,7 @@ final class DroneTrade {
         DroneType type = core.type(d.typeId());
         RepairRules r = repairRules(type);
         double missing = Math.min(d.damageTaken(), core.maxHealth(s, d));
-        return RepairService.price(wallet(), money(), r, missing, p, p.hasPermission(PERM_REPAIR_FREE));
+        return RepairService.price(purse(), money(), r, missing, p, p.hasPermission(PERM_REPAIR_FREE));
     }
 
     DronesCore.Answer repairDenial(Player p, PlayerDrones s, Drone d) {
@@ -284,11 +283,11 @@ final class DroneTrade {
         }
         RepairService.Quote q = quote(p, s, d);
         if (!q.free() && q.price() > 0) {
-            if (!money().enabled() || !wallet().active()) {
+            if (!purse().active()) {
                 return DronesCore.Answer.no("repair.payment-unavailable");
             }
-            if (!wallet().has(p, q.price())) {
-                return DronesCore.Answer.no("repair.cant-afford", "price", wallet().format(q.price()));
+            if (!purse().has(p, q.price())) {
+                return DronesCore.Answer.no("repair.cant-afford", "price", purse().price(p, q.price()));
             }
         }
         return null;
@@ -309,14 +308,13 @@ final class DroneTrade {
         }
         DroneType type = core.type(d.typeId());
         RepairService.Quote q = quote(p, s, d);
-        double paid = 0;
+        Purse.Paid paid = Purse.Paid.NOTHING;
         if (!q.free() && q.price() > 0) {
-            Wallet.Result r = wallet().take(p, q.price());
-            if (!r.ok()) {
-                return DronesCore.Answer.no("repair.cant-afford", "price", wallet().format(q.price()));
+            paid = purse().take(p, q.price());
+            if (!paid.ok()) {
+                return DronesCore.Answer.no("repair.cant-afford", "price", purse().price(p, q.price()));
             }
-            paid = r.amount();
-            MoneyCost.collect(core.platform(), money(), paid);
+            purse().collect(paid);
         }
         d.setDamageTaken(d.damageTaken() - q.health());
         core.capture(s);
@@ -325,7 +323,7 @@ final class DroneTrade {
             core.platform().effects().sound(DronesCore.pos(s.active().body().location()), rules.sound(), rules.volume(), rules.pitch());
         }
         double max = core.maxHealth(s, d);
-        Object amount = paid > 0 ? wallet().format(paid) : core.lang().get("drone.price-free");
+        Object amount = paid.any() ? purse().text(paid) : core.lang().get("drone.price-free");
         return DronesCore.Answer.ok(q.partial() ? "repair.done-partial" : "repair.done", "type", core.typeName(type),
                 "health", DronesCore.fmt(d.health(max)), "max", DronesCore.fmt(max), "price", amount);
     }

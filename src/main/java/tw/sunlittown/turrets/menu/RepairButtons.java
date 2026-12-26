@@ -57,13 +57,13 @@ public final class RepairButtons {
         if (q.free()) {
             extra.add(lang.item("repair.price-free", "repair", TurretHealth.fmt(q.health())));
         } else {
-            String amount = platform.wallet().format(q.price());
+            Object amount = repair.purse().price(viewer, q.price());
             extra.add(lang.item(q.partial() ? "repair.price-partial" : "repair.price",
                     "amount", amount, "repair", TurretHealth.fmt(q.health())));
         }
         if (d != null) {
             extra.add(Lang.noItalic(lang.get(d.langKey, "seconds", repair.secondsLeft(t), "amount",
-                    platform.wallet().format(q.price()))));
+                    repair.purse().price(viewer, q.price()))));
         }
         ItemStack icon = s.icon(spec, d == null ? null : "denied", null, extra, ph);
         double cap = missing;

@@ -186,6 +186,24 @@ class IronroostCommandTest {
     }
 
     @Test
+    void vouchersAreGivenOnlyWhileTheyAreOn() {
+        run(admin, "voucher give Bob 70");
+        assertNull(platform.receivedTotals(bob).get("ammo:voucher"));
+        admin.with(IronroostCommand.VOUCHER_PERMISSION);
+        run(admin, "voucher give Bob 70");
+        assertTrue(admin.lastMessage().contains("vouchers are off"), admin.lastMessage());
+
+        platform.wallet.active = false;
+        core.turrets().purse().serverStarted();
+        run(admin, "voucher give Bob 70");
+        assertEquals(70, platform.receivedTotals(bob).get("ammo:voucher"), admin.lastMessage());
+        run(admin, "voucher give Bob 0");
+        run(admin, "voucher give Bob many");
+        run(admin, "voucher give Nobody 1");
+        assertEquals(70, platform.receivedTotals(bob).get("ammo:voucher"));
+    }
+
+    @Test
     void giveNeedsThePermissionOfTheOldCommandOfThatKind() {
         core.playerJoined(bob.id);
         String no = tw.sunlittown.turrets.config.Lang.plain(core.turrets().lang().get("command.no-permission"));

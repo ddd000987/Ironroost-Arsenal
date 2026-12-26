@@ -158,7 +158,7 @@ public final class GunMenus {
             GunRepair.Answer denied = repair.denial(viewer, type, stack);
             RepairService.Quote q = repair.quote(viewer, type, stack);
             state = dur >= max ? "full" : denied == null ? null : "denied";
-            Object price = q.free() || q.price() <= 0 ? lang().get("gun.shop.free") : core.platform().wallet().format(q.price());
+            Object price = q.free() || q.price() <= 0 ? lang().get("gun.shop.free") : core.turrets().purse().price(viewer, q.price());
             ph = new Object[] {"gun", core.name(type), "durability", dur, "max", max,
                     "price", price};
             if (denied != null && !"full".equals(denied.key())) {

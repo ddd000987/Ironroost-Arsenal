@@ -1546,6 +1546,7 @@ root-help:
   help: "<yellow>/<label> help</yellow> <white>顯示指令說明"
   turret: "<yellow>/<label> turret help</yellow> <white>顯示砲塔指令"
   give: "<yellow>/<label> give <玩家> <gun|turret|drone|ammo> <名稱> [數量]</yellow> <white>給予玩家物品"
+  voucher: "<yellow>/<label> voucher give <玩家> <數量></yellow> <white>給予軍備券"
   gun-pack: "<yellow>/<label> gun pack</yellow> <white>查看材質包狀態"
   drone: "<yellow>/<label> drone help</yellow> <white>顯示無人機指令"
   reload: "<yellow>/<label> reload</yellow> <white>重新載入設定和語言檔"
@@ -1569,6 +1570,13 @@ help:
 give:
   given: "<white><green>已給予</green> <yellow><player></yellow> <yellow><amount></yellow> 個 <yellow><type></yellow>"
   received: "<white><green>獲得</green> <yellow><amount></yellow> 個 <yellow><type></yellow>"
+
+# /ars voucher
+voucher:
+  usage: "<white>用法：<yellow>/<label> voucher give <玩家> <數量></yellow>"
+  disabled: "<white><red>軍備券尚未啟用</red>，請把 config.yml 的 <yellow>vouchers.enabled</yellow> 改成 true，再執行 <yellow>/ars reload</yellow>"
+  given: "<white><green>已給予</green> <yellow><player></yellow> <yellow><amount></yellow> 張軍備券"
+  received: "<white>你<green>獲得</green>了 <yellow><amount></yellow> 張軍備券"
 
 giveammo:
   given: "<white><green>已給予</green> <yellow><player></yellow> <yellow><amount></yellow> 個 <yellow><ammo></yellow>"
@@ -1719,6 +1727,9 @@ repair:
 # 錢
 money:
   refund-failed: "<white><red>退款失敗</red>，<yellow><amount></yellow> 未能退回，請截圖並通知管理員"
+  # 用軍備券付款時，價格怎麼顯示（全部用券，或一部分用券、其餘付錢）
+  vouchers: "<vouchers> 張軍備券"
+  vouchers-and-money: "<vouchers> 張軍備券＋<money>"
 
 health:
   attacked: "<white><red>砲塔遭受攻擊</red>，位於 <yellow><x> <y> <z></yellow>，攻擊者 <yellow><attacker></yellow>，剩餘血量 <yellow><health>/<max_health></yellow>"
@@ -1836,6 +1847,11 @@ ammo-items:
     lore:
       - "<white>冰凍砲塔，以及雷射、治療無人機使用。"
       - "<white>護盾無人機每次會用掉多個。"
+  voucher:
+    name: "<gold>軍備券"
+    lore:
+      - "<white>可在鐵巢商店購物，也能付升級和修理費。"
+      - "<white>付款時會先用軍備券，不夠的再扣錢。"
   infinite-box:
     name: "<aqua>無限彈藥盒"
     lore:

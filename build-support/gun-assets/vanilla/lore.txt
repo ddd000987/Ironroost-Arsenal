@@ -43,6 +43,7 @@ light-shell|輕型火藥彈|供雙連發射器使用。|每枚可射一發。|Po
 heavy-shell|重型火藥彈|供火藥重砲和投彈魔像使用。|每枚可射一發。|Heavy Powder Charge|For powder cannons and bombard golems.|One charge per shot.
 rocket|爆裂煙火|煙火發射器每次發射消耗一枚。|追獵魔像每次發射消耗多枚。|Burst Firework|Firework launchers use one per shot.|Seeker golems use several at once.
 energy-cell|蓄能水晶|供寒冰結晶塔、聚光魔像和生命精靈使用。|守護魔像每次抵擋會消耗多顆。|Charged Crystal|For frost spires, lens golems and life wisps.|Ward golems consume several per block.
+voucher|軍備券|可在鐵巢商店購物，也能付升級和修理費。|付款時會先用軍備券，不夠的再扣錢。|Arsenal Voucher|Pays in the arsenal shop, for upgrades and repairs.|Used before your money.
 infinite-box|無盡箭匣|放進彈倉，該機關或魔像的彈藥便用不完。|放在背包，手持武器裝填不消耗彈藥。|Endless Quiver|In an ammo slot, its owner never runs out.|Carry it to reload your weapons for free.
 ammo-bag|行囊箭袋|隨身攜帶，裝填時會自動取用袋中彈藥。|像束口袋般放入彈藥，右鍵取出一組。|Traveler's Quiver|Weapons reload from the bag while you carry it.|Fill like a bundle. Right-click to take a stack.
 ammo-crate|補給木箱|隨身攜帶，裝填時會自動取用箱中彈藥。|像束口袋般放入彈藥，右鍵取出一組。|Supply Chest|Weapons reload from the chest while you carry it.|Fill like a bundle. Right-click to take a stack.

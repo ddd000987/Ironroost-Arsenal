@@ -10,24 +10,24 @@ import tw.sunlittown.turrets.platform.Wallet;
 /**
  * The ammo pouch on a real (or fake) server: items through the platform's inventories, exactly as turrets and drones
  * take them ({@link PlayerItems.ItemMatch}, so only real ammo items count, never a renamed item or another plugin's),
- * items given back through the shared {@link AmmoService#handOver}, money through Vault ({@link Wallet}).
+ * items given back through the shared {@link AmmoService#handOver}, money through Vault ({@link Wallet}); a round paid
+ * with money costs too little for a voucher.
  */
 public final class PlatformAmmoPouch implements AmmoPouch {
 
     private final Platform platform;
     private final AmmoService ammo;
     private final java.util.function.Supplier<tw.sunlittown.turrets.money.MoneyConfig> money;
+    private final tw.sunlittown.turrets.money.Purse purse;
 
-    public PlatformAmmoPouch(Platform platform, AmmoService ammo) {
-        this(platform, ammo, () -> null);
-    }
-
-    /** {@code money}: config.yml's {@code money} section now (switch, whole amounts, income account). */
+    /** {@code money}: config.yml's {@code money} section now (switch, whole amounts). */
     public PlatformAmmoPouch(Platform platform, AmmoService ammo,
-                             java.util.function.Supplier<tw.sunlittown.turrets.money.MoneyConfig> money) {
+                             java.util.function.Supplier<tw.sunlittown.turrets.money.MoneyConfig> money,
+                             tw.sunlittown.turrets.money.Purse purse) {
         this.platform = platform;
         this.ammo = ammo;
-        this.money = money == null ? () -> null : money;
+        this.money = money;
+        this.purse = purse;
     }
 
     public long count(Player p, AmmoItem kind) {
@@ -55,8 +55,7 @@ public final class PlatformAmmoPouch implements AmmoPouch {
     }
 
     public boolean economy() {
-        var m = money.get();
-        if (m != null && !m.enabled()) {
+        if (!money.get().enabled()) {
             return false; // money.enabled: false turns off every money price, a reload's too
         }
         try {
@@ -86,13 +85,12 @@ public final class PlatformAmmoPouch implements AmmoPouch {
 
     @Override
     public double price(double amount) {
-        var m = money.get();
-        return m == null ? amount : m.round(amount);
+        return money.get().round(amount);
     }
 
     @Override
     public void collected(double amount) {
-        tw.sunlittown.turrets.upgrade.MoneyCost.collect(platform, money.get(), amount);
+        purse.collect(amount);
     }
 
     public String format(double amount) {

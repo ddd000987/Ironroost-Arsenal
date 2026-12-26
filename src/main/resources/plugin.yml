@@ -211,6 +211,9 @@ permissions:
   ironroost.arsenal.gun.command.giveammo:
     description: Give gun ammo (/ars gun ammo)
     default: op
+  ironroost.arsenal.command.voucher:
+    description: Give arsenal vouchers (/ars voucher give)
+    default: op
   ironroost.arsenal.gun.command.pack:
     description: See and rebuild the guns' resource pack (/ars gun pack)
     default: op
@@ -270,3 +273,4 @@ permissions:
       ironroost.arsenal.gun.command.give: true
       ironroost.arsenal.gun.command.giveammo: true
       ironroost.arsenal.gun.command.pack: true
+      ironroost.arsenal.command.voucher: true

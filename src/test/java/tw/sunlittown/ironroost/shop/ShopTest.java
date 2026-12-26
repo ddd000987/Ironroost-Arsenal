@@ -182,7 +182,8 @@ class ShopTest {
     }
 
     @Test
-    void moneyWithoutAnEconomyCannotBePaid() {
+    void moneyWithoutAnEconomyCannotBePaid() throws IOException {
+        edit("config.yml", "enabled: auto", "enabled: false"); // no vouchers either
         platform.wallet.active = false;
         assertEquals("payment-unavailable", buy("burst").key());
         assertTrue(ann.received.isEmpty());

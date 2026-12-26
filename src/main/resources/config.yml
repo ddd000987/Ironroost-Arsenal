@@ -764,16 +764,29 @@ upgrade:
   keep-level-on-pick-up: true
 
 # ---------------------------------------------------------------- Money
-# Paying with money (money in upgrade costs, repairs) needs Vault and any economy plugin that works with Vault.
+# Paying with money (money in shop prices, upgrade costs, repairs) needs Vault and any economy plugin that works with
+# Vault, or the arsenal vouchers below.
 # Without them, anything that costs money shows as unavailable in the menu; nothing breaks and nothing becomes free.
 money:
-  # false = everything that costs money is unavailable (levels with money in their cost can't be bought)
+  # false = no money is taken: with vouchers on, vouchers pay it all, else what costs money can't be bought
   enabled: true
   # Round amounts with decimals up to whole numbers (turn on for economy plugins that only use whole numbers)
   whole-amounts: false
   # An account the money players pay goes into (for example a server treasury the economy plugin keeps). Its name
   # as the economy plugin knows it; "" = the money is simply taken. Not every economy plugin has such accounts.
   income-account: ""
+
+# ---------------------------------------------------------------- Vouchers
+# Arsenal vouchers are items that pay the prices written in money: the shop, upgrades and repairs. They work on a server
+# without an economy plugin, and together with one: the vouchers a player carries are used first, money pays the rest.
+# Give them out with /ars voucher give <player> <amount>, also from the console (quests, votes, kits).
+vouchers:
+  # true or false. auto = decided once, a few seconds after the server started, and written here: false when there is an
+  # economy plugin, true when there is none
+  enabled: auto
+  # How much money one voucher stands for. When the money doesn't cover the rest of a price, one voucher more pays it,
+  # without change
+  worth: 10
 
 # ---------------------------------------------------------------- Repair
 # Pay to restore a damaged turret's health. Adds a repair button to the main menu. Off by default.

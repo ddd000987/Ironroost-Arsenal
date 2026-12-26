@@ -115,6 +115,7 @@ class DronePlayerFeaturesTest {
         Mocks.TestPlayer p = w.join("Poor");
         w.platform.wallet.set(p.player, 50);
         assertEquals("shop.cant-afford", w.drones().buy(p.player, "laser").key());
+        w.edit("config.yml", "enabled: auto", "enabled: false"); // no vouchers either
         w.platform.wallet.active = false;
         w.platform.wallet.set(p.player, 5000);
         assertEquals("shop.payment-unavailable", w.drones().buy(p.player, "laser").key(), "never free without an economy");

@@ -5,11 +5,11 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import tw.sunlittown.turrets.TurretService;
 import tw.sunlittown.turrets.config.Lang;
+import tw.sunlittown.turrets.config.LocalText;
 import tw.sunlittown.turrets.config.Merge;
 import tw.sunlittown.turrets.health.TurretHealth;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.platform.Platform;
-import tw.sunlittown.turrets.platform.Wallet;
 import tw.sunlittown.turrets.type.TurretType;
 import tw.sunlittown.turrets.type.TypeRegistry;
 
@@ -59,17 +59,19 @@ public final class RepairService {
     private final TypeRegistry types;
     private final TurretService service;
     private final TurretHealth health;
+    private final Purse purse;
     private final Supplier<MoneyConfig> money;
     private final Supplier<Lang> lang;
     private RepairRules global;
     private Map<String, RepairRules> perType = Map.of();
 
-    public RepairService(Platform platform, TypeRegistry types, TurretService service, TurretHealth health,
+    public RepairService(Platform platform, TypeRegistry types, TurretService service, TurretHealth health, Purse purse,
                          Supplier<MoneyConfig> money, Supplier<Lang> lang) {
         this.platform = platform;
         this.types = types;
         this.service = service;
         this.health = health;
+        this.purse = purse;
         this.money = money;
         this.lang = lang;
     }
@@ -91,6 +93,10 @@ public final class RepairService {
         return type == null ? global : perType.getOrDefault(type.id(), global);
     }
 
+    public Purse purse() {
+        return purse;
+    }
+
     /** True if some type can be repaired for money (to warn when there's no economy). */
     public boolean anyUsesMoney() {
         if (global.enabled() && global.moneyPerHealth() > 0) {
@@ -102,10 +108,6 @@ public final class RepairService {
     /** True if this kind of turret shows a repair button on this server. */
     public boolean offered(TurretType type) {
         return type != null && rules(type).enabled() && health.enabled(type);
-    }
-
-    private Wallet wallet() {
-        return platform.wallet();
     }
 
     private boolean needsMoney(Player p, RepairRules r) {
@@ -121,14 +123,14 @@ public final class RepairService {
         RepairRules r = rules(type);
         // a turret lowered by an admin can carry more damage than its maximum now: only what it has is paid for
         double missing = Math.max(0, Math.min(Math.min(health.damageTaken(t), cap), health.max(t, type)));
-        return price(wallet(), money.get(), r, missing, p, !needsMoney(p, r));
+        return price(purse, money.get(), r, missing, p, !needsMoney(p, r));
     }
 
     /**
      * What repairing {@code missing} health costs this player under these rules (shared with drones): the full price,
      * or, with {@code allow-partial}, as many whole points as they can pay for when they can't pay it all.
      */
-    public static Quote price(Wallet wallet, MoneyConfig mc, RepairRules r, double missing, Player p, boolean free) {
+    public static Quote price(Purse purse, MoneyConfig mc, RepairRules r, double missing, Player p, boolean free) {
         if (missing <= 0) {
             return new Quote(0, 0, 0, true);
         }
@@ -136,15 +138,15 @@ public final class RepairService {
             return new Quote(missing, missing, 0, true);
         }
         double full = mc.round(Math.max(r.minimumPrice(), missing * r.moneyPerHealth()));
-        if (!mc.enabled() || !wallet.active() || wallet.has(p, full) || !r.allowPartial()) {
+        if (!purse.active() || purse.has(p, full) || !r.allowPartial()) {
             return new Quote(missing, missing, full, false);
         }
         // as many whole points as the player can pay for
-        double balance = wallet.balance(p);
+        double balance = purse.balance(p);
         long points = (long) Math.min(Math.floor(missing), Math.floor(balance / r.moneyPerHealth()));
         while (points > 0) {
             double price = mc.round(Math.max(r.minimumPrice(), points * r.moneyPerHealth()));
-            if (wallet.has(p, price)) {
+            if (purse.has(p, price)) {
                 return new Quote(missing, points, price, false);
             }
             points--;
@@ -183,11 +185,11 @@ public final class RepairService {
             return Denial.RECENTLY_HIT;
         }
         if (needsMoney(p, r)) {
-            if (!money.get().enabled() || !wallet().active()) {
+            if (!purse.active()) {
                 return Denial.PAYMENT_UNAVAILABLE;
             }
             Quote q = quote(p, t, cap);
-            if (!wallet().has(p, q.price())) {
+            if (!purse.has(p, q.price())) {
                 return Denial.CANT_AFFORD;
             }
         }
@@ -204,14 +206,15 @@ public final class RepairService {
         TurretType type = types.get(t.typeId());
         RepairRules r = rules(type);
         Quote q = quote(p, t, cap);
+        LocalText cost = LocalText.key("repair.free-word");
         if (!q.free() && q.price() > 0) {
-            Wallet.Result paid = wallet().take(p, q.price());
+            Purse.Paid paid = purse.take(p, q.price());
             if (!paid.ok()) {
-                lang.get().send(p, Denial.CANT_AFFORD.langKey, "amount", wallet().format(q.price()));
+                lang.get().send(p, Denial.CANT_AFFORD.langKey, "amount", purse.price(p, q.price()));
                 return false;
             }
-            q = new Quote(q.missing(), q.health(), paid.amount(), false);
-            tw.sunlittown.turrets.upgrade.MoneyCost.collect(platform, money.get(), paid.amount());
+            cost = purse.text(paid);
+            purse.collect(paid);
         }
         double now = health.current(t, type);
         double after = health.set(t, now + q.health());
@@ -219,7 +222,7 @@ public final class RepairService {
         double max = health.max(t, type);
         lang.get().send(p, q.partial() ? "repair.done-partial" : "repair.done",
                 "health", TurretHealth.fmt(after), "max_health", TurretHealth.fmt(max),
-                "amount", q.free() || q.price() <= 0 ? tw.sunlittown.turrets.config.LocalText.key("repair.free-word") : wallet().format(q.price()),
+                "amount", cost,
                 "id", t.shortId());
         if (r.announceToOwner() && !t.owner().equals(p.getUniqueId())) {
             Player owner = platform.player(t.owner());
@@ -239,6 +242,6 @@ public final class RepairService {
     }
 
     public void sendDenial(Player p, Turret t, Denial d) {
-        lang.get().send(p, d.langKey, "seconds", secondsLeft(t), "amount", wallet().format(quote(p, t).price()));
+        lang.get().send(p, d.langKey, "seconds", secondsLeft(t), "amount", purse.price(p, quote(p, t).price()));
     }
 }

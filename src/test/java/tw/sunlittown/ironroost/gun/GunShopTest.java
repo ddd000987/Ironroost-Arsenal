@@ -101,8 +101,9 @@ class GunShopTest {
     }
 
     @Test
-    void withoutAnEconomyAMoneyPriceIsRefusedAndNeverFree() {
+    void withoutAnEconomyAMoneyPriceIsRefusedAndNeverFree() throws IOException {
         GunWorld w = world();
+        edit(dir, "config.yml", "enabled: auto", "enabled: false"); // no vouchers either
         Mocks.TestPlayer ann = w.join("Ann");
         w.platform.wallet.set(ann.player, 1000);
         w.platform.wallet.active = false;

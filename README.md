@@ -104,6 +104,8 @@ This guide is written for server owners and needs no programming.
     everyone else in it at half the rate. Needs no ammo by default.
   - **Custom example** (`example-custom.yml`, disabled by default): a fully commented template to copy
     for a new turret.
+- **Arsenal vouchers**: items that pay in the shop, for upgrades and repairs, with or without an economy plugin. See
+  [Arsenal vouchers](#arsenal-vouchers).
 - **One shop** (`/ars shop`): guns, turrets, drones and ammo in four tabs. See
   [Menus and the shop](#menus-and-the-shop).
 - **Menu**: right-click a turret. Turn it on or off, choose targets (players / monsters / animals /
@@ -164,7 +166,7 @@ default value rather than failing.
 | Plugin | Required? | Used for |
 | --- | --- | --- |
 | Paper 26.4 | Yes | The server itself |
-| Vault | No | Only for paying money for upgrades or repairs |
+| Vault | No | Only for paying money for shop prices, upgrades or repairs ([arsenal vouchers](#arsenal-vouchers) work without it) |
 | An economy plugin that works with Vault | No | Installed with Vault so there is money to take |
 | Towny | No | Hooked in automatically: limits where turrets go, and spares town, nation and ally members |
 | WorldGuard | No | Hooked in automatically: turrets don't shoot players in regions where PvP is denied, and a region list can keep a target group out |
@@ -176,8 +178,8 @@ default value rather than failing.
 
 Don't install WeaponMechanics on the same server as Ironroost-Arsenal 1.1.0: both would react to the same clicks and keys.
 
-The plugin works with none of them. Without Vault or an economy plugin, anything that costs money shows
-as unavailable in the menu. Nothing breaks and nobody upgrades for free.
+The plugin works with none of them. Without Vault or an economy plugin, what costs money is paid with
+[arsenal vouchers](#arsenal-vouchers); with those off too, it shows as unavailable in the menu. Nothing breaks and nobody upgrades for free.
 
 ---
 
@@ -546,7 +548,7 @@ shop:
 ```
 
 `cost:` takes money, items or both, like upgrade costs. A turret that doesn't fit in the inventory is dropped at the
-buyer's feet. A price that can't be read, or money without Vault and an economy plugin, can't be paid: nothing is
+buyer's feet. A price that can't be read, or money with neither an economy plugin nor [vouchers](#arsenal-vouchers), can't be paid: nothing is
 ever handed out free by mistake. A disabled turret type, or one without `shop:`, isn't sold.
 
 ---
@@ -819,8 +821,8 @@ Players buy guns, ammo and repairs on the guns and ammo tabs of [the shop](#menu
 `/ars gun shop` still opens the guns tab). Item and shop tooltips show longer descriptions with live numbers read
 from the loaded config (damage, fire rate, magazine, ammo, durability, etc., and the same for turrets and drones).
 Ammo stays on sale while guns are switched off. Prices are set
-in each gun file's `shop:` and each ammo kind's `shop:` and can be money, items or both. Money needs Vault and an
-economy plugin; without them the money prices can't be paid and item prices still work. Money from the shop goes to
+in each gun file's `shop:` and each ammo kind's `shop:` and can be money, items or both. Money needs an
+economy plugin with Vault or [arsenal vouchers](#arsenal-vouchers); without either the money prices can't be paid and item prices still work. Money from the shop goes to
 `money.income-account`, like the other shops. A gun file can also take money instead of ammo items (`ammo: money` and
 `reload.money-per-round`), or need no ammo at all (`ammo: none`); that money follows the same `money` settings
 (`enabled`, `whole-amounts`, `income-account`).
@@ -1049,6 +1051,7 @@ the third table still work as before; menus do the same things.
 | `/ars drone prune` | Remove drone bodies left in the world that belong to no drone | `ironroost.arsenal.drone.command.prune` (OP) |
 | `/ars drone controller [player]` | Give a drone controller | `ironroost.arsenal.drone.command.controller` (OP) |
 | `/ars drone item <player> <type> [level]` | Give a drone as an item | `ironroost.arsenal.drone.command.item` (OP) |
+| `/ars voucher give <player> <amount>` | Give [arsenal vouchers](#arsenal-vouchers), while they are on | `ironroost.arsenal.command.voucher` (OP) |
 | `/ars gun pack [status\|rebuild]` | See the gun resource pack and who loaded it, or build it again | `ironroost.arsenal.gun.command.pack` (OP) |
 | `/ars reload` | Reload all settings (gun files too) | `ironroost.arsenal.turret.command.reload` (OP) |
 | `/ars trust <player>` / `untrust <player>` / `trusted` | Your trusted list, for all your turrets, drones and guns (they needn't be online but must have joined before) | `ironroost.arsenal.command.trust` (everyone) |
@@ -1223,11 +1226,32 @@ causing trouble.
 
 ### What you need
 **Vault** and an **economy plugin** that works with Vault. The turret plugin takes and refunds money
-through Vault; nothing else needs setting up.
+through Vault; nothing else needs setting up. Or use [arsenal vouchers](#arsenal-vouchers), with or without an economy
+plugin.
 
-Without them, upgrades that cost money show as unavailable and can't be bought, and the repair button
+With neither, upgrades that cost money show as unavailable and can't be bought, and the repair button
 explains that paying isn't possible right now. The console also warns at startup that money is
 configured but no economy plugin was found.
+
+### Arsenal vouchers
+Vouchers are items that pay every price written in money: the shop, turret and drone upgrades, and repairs. One stands for
+10 (`vouchers.worth` in `config.yml`). Admins, and quest, vote or kit plugins through the console, hand them out:
+
+`/ars voucher give <player> <amount>`
+
+- **Alone:** without an economy plugin (or with `money.enabled: false`), vouchers pay the whole price, rounded up to whole
+  vouchers.
+- **Together with money:** the vouchers a player carries are used first and money pays the rest. A price of 200 with 5
+  vouchers costs 5 vouchers and 150. When the money doesn't cover the rest, one voucher more does, without change.
+- The menus show what a purchase will take. Only vouchers in the inventory count, so a player who wants to keep some puts them
+  in a chest. A refund gives back the same vouchers and money that were taken.
+- They stack to 64, can't be used for crafting, and renamed paper isn't one.
+
+`vouchers.enabled` starts as `auto`. A few seconds after the first start it is set once: `false` if there is an economy plugin,
+`true` if there is none. After that only you change it. While it is `false`, vouchers players already have are kept but
+pay nothing.
+
+Guns that take money instead of ammo items (`ammo: money`) only take money.
 
 ### What an upgrade costs
 Level 2 of every bundled turret costs 1000, level 3 costs 2500; the six upgrades of a drone cost 100 to 250 for level 2 and
