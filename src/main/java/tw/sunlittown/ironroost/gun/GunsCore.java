@@ -627,7 +627,7 @@ public final class GunsCore {
         if (guided != null) {
             sounds.toOne(use.player(), use.type(), "switch-mode", guided);
         }
-        lang().send(use.player(), "gun.mode.switched", "mode", lang().get("gun.mode." + next.key()), "gun", name(use.type()));
+        use.player().sendActionBar(lang().message("gun.mode.switched", "mode", lang().get("gun.mode." + next.key()), "gun", name(use.type())));
     }
 
     // ------------------------------------------------------------------ items

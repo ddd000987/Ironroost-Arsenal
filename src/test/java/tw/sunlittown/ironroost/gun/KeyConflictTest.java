@@ -130,7 +130,8 @@ class KeyConflictTest {
         PlayerSwapHandItemsEvent f = pressF(w, p);
         assertTrue(f.isCancelled());
         assertEquals(FireMode.SEMI, w.inSlot(p, 0).mode(), "F switched the fire mode and wrote it on the item");
-        assertTrue(p.lastMessage().contains("Fire mode: single"), p.lastMessage());
+        assertEquals("Fire mode: single", p.bars.getLast(), "above the hotbar");
+        assertTrue(p.messages.stream().noneMatch(m -> m.contains("Fire mode")), "not in the chat: " + p.messages);
         w.tick();
         pressF(w, p);
         assertEquals(FireMode.AUTO, w.inSlot(p, 0).mode(), "and back");
