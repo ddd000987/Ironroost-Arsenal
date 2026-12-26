@@ -387,4 +387,16 @@ class PilotGunTest {
         assertEquals(1, w.droneShotsAt(z));
         assertEquals(own, w.drones().stats(w.drones().player(ann.id), a.drone()).range());
     }
+
+    @Test
+    void thePilotSeesTheFireOnceAndInTheirOwnView() {
+        fly("machine_gun");
+        w.platform.seats.keys = new DroneSeats.Keys(false, false, false, true, false, false);
+        w.ticks(20);
+        hold(1);
+        assertEquals(1, w.platform.seats.flashes.size());
+        Location seen = w.platform.seats.flashes.getFirst();
+        assertTrue(w.platform.seats.eyes.getX() < seen.getX() - 0.5, "where their view is, not where the drone is");
+        assertEquals(1, w.platform.visuals.flashes.size(), "the others see it at the drone");
+    }
 }

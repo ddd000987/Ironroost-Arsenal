@@ -141,7 +141,7 @@ class ShotDisplaysTest {
     @Test
     void aFlashPointsWhereTheGunDoesAndIsGoneAtOnce() {
         Vector way = new Vector(0.6, 0.8, 0);
-        shots.flash(gun, at(0, 65, 0).setDirection(way), 1.5);
+        shots.flash(gun, at(0, 65, 0).setDirection(way), 1.5, null);
         assertTrue(marks.getFirst().matches("ironroost:projectile/flash_[1-6]"), marks.getFirst());
         ItemDisplay flash = made.getFirst();
         ArgumentCaptor<Transformation> pose = ArgumentCaptor.forClass(Transformation.class);
@@ -162,7 +162,7 @@ class ShotDisplaysTest {
         assertFalse(shots.busy());
         assertEquals(1, gone.size());
         shots.style(Visuals.ShotStyle.NONE);
-        shots.flash(gun, at(0, 65, 0), 1);
+        shots.flash(gun, at(0, 65, 0), 1, null);
         assertEquals(1, made.size(), "switched off");
     }
 
@@ -182,8 +182,8 @@ class ShotDisplaysTest {
     void aGunNeverShowsTheSameFlashTwiceInARow() {
         UUID other = UUID.randomUUID();
         for (int i = 0; i < 200; i++) {
-            shots.flash(gun, at(0, 65, 0), 0.5);
-            shots.flash(other, at(3, 65, 0), 0.5);
+            shots.flash(gun, at(0, 65, 0), 0.5, null);
+            shots.flash(other, at(3, 65, 0), 0.5, null);
             ticks(3);
         }
         assertEquals(400, marks.size());
@@ -196,7 +196,7 @@ class ShotDisplaysTest {
     @Test
     void playersWithoutThePackSeeAFewFlames() {
         for (int i = 0; i < 9; i++) {
-            shots.flash(gun, at(0, 65, 0), 0.5);
+            shots.flash(gun, at(0, 65, 0), 0.5, null);
             ticks(1);
         }
         assertEquals(2, flames.size(), "one every " + ShotDisplays.FLAME_PAUSE + " ticks");
@@ -207,7 +207,7 @@ class ShotDisplaysTest {
     @Test
     void flashesTakeNoRoomFromCases() {
         shots.style(new Visuals.ShotStyle(true, 2, 1, 32, true));
-        shots.flash(gun, at(0, 65, 0), 1);
+        shots.flash(gun, at(0, 65, 0), 1, null);
         shots.casing(gun, Casing.RIFLE, at(0, 65, 0));
         shots.casing(gun, Casing.RIFLE, at(0, 65, 0));
         assertEquals(2, made.size());
@@ -223,5 +223,17 @@ class ShotDisplaysTest {
         shots.clear();
         assertEquals(2, gone.size());
         assertFalse(shots.busy());
+    }
+
+    @Test
+    void theFireInAPilotsViewStaysWhereTheirGunIsHoweverTheyLook() {
+        for (float pitch : new float[] {0, 60, -60, 90}) {
+            var at = ShotDisplays.inView(pitch, 0.1);
+            // from the display up to the eyes, on the screen of somebody who looks that far down
+            double turn = Math.toRadians(pitch);
+            assertEquals(-ShotDisplays.VIEW_DOWN, at.y() - 0.1 * Math.cos(turn), 1e-6);
+            assertEquals(-ShotDisplays.VIEW_AHEAD, at.z() - 0.1 * Math.sin(turn), 1e-6);
+            assertEquals(0, at.x());
+        }
     }
 }

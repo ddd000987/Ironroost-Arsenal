@@ -234,10 +234,15 @@ class ShotContext implements DroneShot {
         return body == null || !body.valid() ? null : body.breech();
     }
 
+    /** The fire at the muzzle. */
+    void flash(Location front, double size) {
+        visuals().flash(unitId(), front, size);
+    }
+
     public void shootEffect() {
         Location front = seenMuzzle();
         core.platform().effects().shoot(type.effects(), type.file(), front);
-        visuals().flash(unitId(), front, type.effects().flash());
+        flash(front, type.effects().flash());
         visuals().light(unitId(), front, type.effects().light(), stats.cooldownTicks());
         visuals().puff(front, type.effects().smoke());
         if (drone.body() != null) {

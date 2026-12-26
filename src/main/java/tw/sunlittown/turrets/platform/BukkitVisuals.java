@@ -118,8 +118,18 @@ final class BukkitVisuals implements EntityActions, Visuals {
 
     @Override
     public void flash(UUID unit, Location at, double size) {
-        shots.flash(unit, at, size);
+        flash(unit, at, size, null);
+    }
+
+    @Override
+    public void flash(UUID unit, Location at, double size, UUID pilot) {
+        shots.flash(unit, at, size, pilot);
         moveShots();
+    }
+
+    /** What is seen of fire at muzzles, for the view of a pilot. */
+    ShotDisplays shots() {
+        return shots;
     }
 
     @Override

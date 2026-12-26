@@ -328,6 +328,14 @@ public final class DronePilots {
         }
     }
 
+    /** Shows a pilot the fire of their drone. */
+    void flash(Player p, UUID unit, Location seen, double size) {
+        Flown f = p == null ? null : flown.get(p.getUniqueId());
+        if (f != null) {
+            f.seat.flash(unit, seen, size);
+        }
+    }
+
     /** The way the keys ask for, at most one block long. */
     static Vector wanted(DroneSeats.Keys k, float yaw, boolean mayRise, boolean maySink) {
         double ahead = (k.forward() ? 1 : 0) - (k.backward() ? 1 : 0), right = (k.right() ? 1 : 0) - (k.left() ? 1 : 0);

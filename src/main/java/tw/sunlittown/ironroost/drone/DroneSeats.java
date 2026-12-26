@@ -32,6 +32,13 @@ public interface DroneSeats {
         /** Moves their eyes to this point. */
         void move(Location eyes);
 
+        /**
+         * Their drone fires: they see the fire at one place in their view, wherever they fly and look meanwhile.
+         * {@code seen}: about where that is now, and the way they look.
+         */
+        default void flash(UUID unit, Location seen, double size) {
+        }
+
         Keys keys();
 
         /** Where their own body stands. */

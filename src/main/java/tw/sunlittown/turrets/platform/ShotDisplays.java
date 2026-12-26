@@ -154,8 +154,11 @@ final class ShotDisplays {
         });
     }
 
-    /** Fire at a muzzle, {@code size} blocks long, the way that location looks. Never the same one twice in a row. */
-    void flash(UUID unit, Location at, double size) {
+    /**
+     * Fire at a muzzle, {@code size} blocks long, the way that location looks. Never the same one twice in a row.
+     * {@code pilot}, or null, doesn't see it.
+     */
+    void flash(UUID unit, Location at, double size, UUID pilot) {
         if (!style.flashes() || size <= 0 || at.getWorld() == null) {
             return;
         }
@@ -163,6 +166,7 @@ final class ShotDisplays {
         Integer last = flamed.get(unit);
         if (last == null || now - last >= FLAME_PAUSE) {
             List<Player> plain = near(at, style.viewDistance(), false);
+            plain.removeIf(p -> pilot != null && pilot.equals(p.getUniqueId()));
             if (!plain.isEmpty()) {
                 if (flamed.size() >= 512) {
                     flamed.values().removeIf(tick -> now - tick >= FLAME_PAUSE);
@@ -174,11 +178,10 @@ final class ShotDisplays {
         if (flashes >= MOST_FLASHES) {
             return;
         }
-        Vector3f scale = new Vector3f((float) (size * (0.8 + 0.4 * random.nextDouble())));
-        scale.y = (float) (size * (0.8 + 0.4 * random.nextDouble()));
-        Quaternionf turned = new Quaternionf(ProjectileDisplay.TOP_AHEAD).rotateY((float) (random.nextDouble() * 2 * Math.PI));
-        ItemDisplay d = spawn(ProjectileDisplay.turned(at, at.getDirection()), near(at, FLASH_DISTANCE, true), look(unit),
-                new Transformation(new Vector3f(), turned, scale, new Quaternionf()), new Display.Brightness(15, 15));
+        List<Player> viewers = near(at, FLASH_DISTANCE, true);
+        viewers.removeIf(p -> pilot != null && pilot.equals(p.getUniqueId()));
+        ItemDisplay d = spawn(ProjectileDisplay.turned(at, at.getDirection()), viewers, look(unit),
+                fire(size, new Vector3f(), new Quaternionf()), new Display.Brightness(15, 15));
         if (d == null) {
             return;
         }
@@ -189,6 +192,50 @@ final class ShotDisplays {
                 return age >= FLASH_TICKS;
             }
         });
+    }
+
+    /** A flash of this size: a little longer or wider each time. {@code turned}: from where the display looks to where the gun points. */
+    private Transformation fire(double size, Vector3f moved, Quaternionf turned) {
+        Vector3f scale = new Vector3f((float) (size * (0.8 + 0.4 * random.nextDouble())));
+        scale.y = (float) (size * (0.8 + 0.4 * random.nextDouble()));
+        return new Transformation(moved, turned.mul(ProjectileDisplay.TOP_AHEAD).rotateY((float) (random.nextDouble() * 2 * Math.PI)),
+                scale, new Quaternionf());
+    }
+
+    /** How far in front of a pilot's eyes the fire of their drone is seen, and how far below the crosshair (blocks). */
+    static final float VIEW_AHEAD = 0.4f, VIEW_DOWN = 0.12f;
+
+    /**
+     * The fire of a drone in the view of its pilot. {@code view} rides along with them, {@code eyes} blocks below their eyes, and
+     * always faces them, so the fire stays in its place on their screen however they fly and turn. It is there until
+     * {@link #endView}. False if they see none.
+     */
+    boolean flashInView(Player pilot, UUID unit, ItemDisplay view, Location seen, double size, double eyes) {
+        if (!style.flashes() || size <= 0) {
+            return false;
+        }
+        if (!hasPack.test(pilot)) {
+            int now = clock.getAsInt();
+            Integer last = flamed.get(pilot.getUniqueId());
+            if (last == null || now - last >= FLAME_PAUSE) {
+                flamed.put(pilot.getUniqueId(), now);
+                flames.show(List.of(pilot), seen, size);
+            }
+            return false;
+        }
+        view.setItemStack(items.apply(look(unit)));
+        view.setTransformation(fire(size, inView(seen.getPitch(), eyes), new Quaternionf().rotateY((float) Math.PI)));
+        return true;
+    }
+
+    /** Where that is for a display that faces them: its x is to their right, y up on their screen, and z towards them. */
+    static Vector3f inView(float pitch, double eyes) {
+        double down = Math.toRadians(pitch); // the way from the display up to their eyes, as it is on their screen
+        return new Vector3f(0, (float) (eyes * Math.cos(down)) - VIEW_DOWN, (float) (eyes * Math.sin(down)) - VIEW_AHEAD);
+    }
+
+    static void endView(ItemDisplay view) {
+        view.setItemStack(null);
     }
 
     /** A shield seen for a moment where it is hit, facing the way that location looks; {@code wearer} doesn't see it. */

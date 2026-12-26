@@ -11,6 +11,7 @@ import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Mannequin;
@@ -57,14 +58,16 @@ final class BukkitDroneSeats implements DroneSeats {
     private Method setPos;
     private final NamespacedKey homeKey;
     private final NamespacedKey smallKey;
+    private final ShotDisplays shots;
     private final Set<UUID> moving = new HashSet<>();
     /** The figures that stand for players, by entity id. */
     private final Map<UUID, UUID> figures = new HashMap<>();
     /** How many bodies stand in each chunk that is kept loaded for them. */
     private final Map<List<Object>, Integer> kept = new HashMap<>();
 
-    BukkitDroneSeats(JavaPlugin plugin) {
+    BukkitDroneSeats(JavaPlugin plugin, ShotDisplays shots) {
         this.plugin = plugin;
+        this.shots = shots;
         this.homeKey = new NamespacedKey(plugin, "pilot_home");
         this.smallKey = new NamespacedKey(plugin, "pilot_small");
     }
@@ -141,6 +144,9 @@ final class BukkitDroneSeats implements DroneSeats {
         private final DroneBodies.Body drone;
         private final Location home;
         private ItemDisplay display;
+        /** The fire of the drone in their view, and ticks until it is over. */
+        private ItemDisplay fire;
+        private int fires;
         private Mannequin figure;
         private boolean left;
         private int age;
@@ -181,7 +187,32 @@ final class BukkitDroneSeats implements DroneSeats {
                 d.setTeleportDuration(GLIDE_TICKS);
             });
             move(eyes); // fails here, with the player still to be put back, on a server where it can't be done
-            return display.addPassenger(p);
+            if (!display.addPassenger(p)) {
+                return false;
+            }
+            // once for the whole flight: every new passenger seats the player anew
+            fire = inView();
+            return true;
+        }
+
+        /** An empty display that rides along with the player and always faces them. */
+        private ItemDisplay inView() {
+            ItemDisplay made = display.getWorld().spawn(display.getLocation(), ItemDisplay.class, d -> {
+                d.setPersistent(false);
+                d.setVisibleByDefault(false);
+                d.setBillboard(Display.Billboard.CENTER);
+                d.setBrightness(new Display.Brightness(15, 15));
+            });
+            display.addPassenger(made);
+            p.showEntity(plugin, made);
+            return made;
+        }
+
+        @Override
+        public void flash(UUID unit, Location seen, double size) {
+            if (fire != null && fire.isValid() && shots.flashInView(p, unit, fire, seen, size, EYES)) {
+                fires = ShotDisplays.FLASH_TICKS + 1;
+            }
         }
 
         private Mannequin figure() {
@@ -212,6 +243,9 @@ final class BukkitDroneSeats implements DroneSeats {
         @Override
         public void move(Location eyes) {
             setPlace(display, eyes.getX(), eyes.getY() - EYES, eyes.getZ());
+            if (fires > 0 && --fires == 0) {
+                ShotDisplays.endView(fire);
+            }
             if (!p.isInvisible()) {
                 p.setInvisible(true); // a potion effect that ended turned it off
             }
@@ -260,6 +294,9 @@ final class BukkitDroneSeats implements DroneSeats {
                 showGear(true);
             } finally {
                 moving.remove(p.getUniqueId());
+                if (fire != null) {
+                    fire.remove();
+                }
                 if (display != null) {
                     display.remove();
                 }

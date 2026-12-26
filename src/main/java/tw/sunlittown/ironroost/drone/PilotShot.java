@@ -1,6 +1,7 @@
 package tw.sunlittown.ironroost.drone;
 
 import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Enemy;
 import org.bukkit.entity.LivingEntity;
@@ -16,6 +17,7 @@ import tw.sunlittown.ironroost.weapon.ResolvedStats;
 import tw.sunlittown.turrets.combat.SiegeAttack;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Turret;
+import tw.sunlittown.turrets.platform.Tracer;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -30,6 +32,9 @@ import java.util.function.DoubleSupplier;
  * left behind. Main thread only.
  */
 final class PilotShot extends ShotContext {
+
+    /** How far in front of the pilot's eyes and below their crosshair they see the gun (blocks). */
+    private static final double GUN_AHEAD = 0.6, GUN_DOWN = 0.18;
 
     private final Vector way;
     private final double power;
@@ -59,9 +64,37 @@ final class PilotShot extends ShotContext {
         return floor == null ? from : floor;
     }
 
+    /** Where the pilot sees their gun: their view is a little behind the drone, so {@link #front} drifts off while it flies. */
+    private Location gun() {
+        Vector up = way.getCrossProduct(new Vector(0, 1, 0)); // to the right
+        up = up.lengthSquared() < 1e-6 ? new Vector() : up.normalize().crossProduct(way);
+        return muzzle.clone().add(way.clone().multiply(GUN_AHEAD)).subtract(up.multiply(GUN_DOWN));
+    }
+
+    @Override
+    void flash(Location front, double size) {
+        visuals().flash(unitId(), front, size, pilot.player());
+        core.pilots().flash(owner(), unitId(), gun(), size);
+    }
+
     @Override
     public void beam(Location to) {
-        core.platform().effects().beam(type.effects(), type.file(), front(), to, true);
+        int color = Tracer.color(type.effects().particle());
+        Player me = owner();
+        World world = muzzle.getWorld();
+        if (color < 0 || me == null || world == null) {
+            core.platform().effects().beam(type.effects(), type.file(), front(), to, true);
+            return;
+        }
+        Vector line = to.toVector().subtract(muzzle.toVector());
+        double length = line.length();
+        if (length < 1e-6) {
+            return;
+        }
+        List<Player> others = Tracer.near(world.getPlayers(), muzzle, line.multiply(1 / length), length);
+        others.removeIf(p -> p.getUniqueId().equals(me.getUniqueId()));
+        Tracer.fly(visuals(), others, world, front().toVector(), to.toVector(), color, Tracer.DOTS);
+        Tracer.fly(visuals(), List.of(me), world, gun().toVector(), to.toVector(), color, Tracer.DOTS);
     }
 
     @Override

@@ -73,6 +73,11 @@ public interface Visuals {
     default void flash(UUID unit, Location at, double size) {
     }
 
+    /** The same for everyone but {@code pilot}, who sees it from their drone ({@code DroneSeats.Seat#flash}). */
+    default void flash(UUID unit, Location at, double size, UUID pilot) {
+        flash(unit, at, size);
+    }
+
     /**
      * A hit lands on somebody's shield: a sheet {@code size} blocks high that faces the way the location looks and fades at
      * once. {@code wearer} doesn't see it, for whom it would fill the screen.
