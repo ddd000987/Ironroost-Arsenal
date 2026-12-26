@@ -321,4 +321,28 @@ class ThrowableTest {
         assertTrue(b.w.platform.droneHits.stream().noneMatch(h -> h.target() == zombie));
         assertFalse(b.w.platform.visuals.sounds.isEmpty(), "it is still seen and heard");
     }
+
+    @Test
+    void everyThrownWeaponEndsOnItsSideAndIsLeftAloneThen() {
+        for (String type : List.of("grenade", "cluster-grenade", "flashbang", "emp-grenade", "airstrike")) {
+            BlastWorld b = new BlastWorld(dir.resolve(type), List.of());
+            b.hold(type, 1);
+            b.pull();
+            Explosive<?> e = b.guns().explosions().flying().getFirst();
+            for (int i = 0; i < 58 && !e.resting(); i++) {
+                b.ticks(1);
+            }
+            assertTrue(e.resting(), type + " came to rest");
+            b.ticks(6);
+            var turns = b.w.port().bulletTurns;
+            assertTrue(turns.size() > 10, type + " tumbled");
+            assertEquals(0, turns.getLast().transform(new org.joml.Vector3f(0, 1, 0)).y, 1e-3, type + " lies on its side");
+            if (b.guns().explosions().flying().contains(e) && e.fuse() > 3) {
+                int turned = turns.size(), events = b.w.port().bulletEvents.size();
+                b.ticks(2);
+                assertEquals(turned, turns.size());
+                assertEquals(events, b.w.port().bulletEvents.size(), "nothing is sent for one that lies still");
+            }
+        }
+    }
 }

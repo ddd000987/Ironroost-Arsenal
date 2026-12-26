@@ -619,7 +619,8 @@ public final class FakeGunPort implements GunPort {
     }
 
     @Override
-    public void showBulletItem(long id, org.bukkit.World world, org.bukkit.util.Vector at, ItemStack item) {
+    public void showBulletItem(long id, org.bukkit.World world, org.bukkit.util.Vector at, ItemStack item,
+                               org.joml.Quaternionf turn, double radius) {
         GunStack s = data.get(item);
         bulletEvents.add("show " + id + " gun:" + (s == null ? "?" : s.typeId()));
     }
@@ -650,6 +651,14 @@ public final class FakeGunPort implements GunPort {
     public void moveBullet(long id, org.bukkit.util.Vector to) {
         bulletWay.add(to.clone());
         bulletEvents.add("move " + id);
+    }
+
+    /** Every turn a thrown weapon was shown in. */
+    public final List<org.joml.Quaternionf> bulletTurns = new ArrayList<>();
+
+    @Override
+    public void turnBullet(long id, org.joml.Quaternionf turn) {
+        bulletTurns.add(turn);
     }
 
     @Override

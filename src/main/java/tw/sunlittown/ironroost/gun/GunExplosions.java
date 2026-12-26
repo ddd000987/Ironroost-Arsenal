@@ -14,6 +14,7 @@ import tw.sunlittown.ironroost.gun.explode.ExplosionSpec;
 import tw.sunlittown.ironroost.gun.explode.ExplosionWorld;
 import tw.sunlittown.ironroost.gun.explode.Explosive;
 import tw.sunlittown.ironroost.gun.explode.ThrowSpec;
+import tw.sunlittown.ironroost.gun.explode.Tumble;
 import tw.sunlittown.ironroost.gun.projectile.BulletHit;
 import tw.sunlittown.ironroost.gun.projectile.ProjectileSpec;
 import tw.sunlittown.ironroost.hooks.ProtectionHooks;
@@ -21,6 +22,7 @@ import tw.sunlittown.turrets.platform.ProjectileLook;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
@@ -88,6 +90,8 @@ public final class GunExplosions {
     private final List<Explosive<Throw>> flying = new ArrayList<>();
     private final PriorityQueue<Broken> regenerate = new PriorityQueue<>(
             Comparator.comparingLong(Broken::due).thenComparingLong(Broken::order));
+    /** How the thrown weapons in the air or lying about are turned, by the id of their explosive. */
+    private final Map<Long, Tumble> tumbles = new HashMap<>();
     private final List<Report> recent = new ArrayList<>();
     private final List<Wave> waves = new ArrayList<>();
     private final java.util.ArrayDeque<Blast> blasts = new java.util.ArrayDeque<>();
@@ -141,7 +145,7 @@ public final class GunExplosions {
 
         public void shotDown() {
             if (flying.remove(e)) {
-                core.port().hideBullet(e.id());
+                hide(e);
             }
         }
     }
@@ -195,12 +199,21 @@ public final class GunExplosions {
     private void add(Explosive<Throw> e, ProjectileSpec spec, GunType type, ProjectileLook look) {
         flying.add(e);
         switch (spec.look()) {
-            case GUN -> core.port().showBulletItem(e.id(), e.world(), e.position(), core.newItem(type));
+            case GUN -> {
+                Tumble t = new Tumble(e.id(), e.motion(), Tumble.radius(type.id()), !flight(type).sticky());
+                tumbles.put(e.id(), t);
+                core.port().showBulletItem(e.id(), e.world(), e.position(), core.newItem(type), t.turn(), t.radius());
+            }
             case ITEM -> core.port().showBullet(e.id(), e.world(),
                     GunFiring.beside(e.position(), e.shot().offset(), 0), e.motion(), spec.lookItem(),
                     look.unlessChanged(spec.lookItem(), null));
             case NONE -> { }
         }
+    }
+
+    private void hide(Explosive<Throw> e) {
+        tumbles.remove(e.id());
+        core.port().hideBullet(e.id());
     }
 
     /** Airstrike waves still to come. */
@@ -228,6 +241,7 @@ public final class GunExplosions {
             if (!flying.contains(e)) {
                 continue; // removed meanwhile
             }
+            boolean lay = e.resting() && e.stuckTo() == null;
             Explosive.Event event;
             try {
                 event = e.tick(core.port().bulletWorld());
@@ -260,15 +274,22 @@ public final class GunExplosions {
                 }
                 case BLAST -> {
                     flying.remove(e);
-                    core.port().hideBullet(e.id());
+                    hide(e);
                     blasts.add(new Blast(e, e.position()));
                     continue;
                 }
                 case GONE -> {
                     flying.remove(e);
-                    core.port().hideBullet(e.id());
+                    hide(e);
                     continue;
                 }
+            }
+            Tumble tumble = tumbles.get(e.id());
+            if (tumble != null && tumble.step(e.motion(), event == Explosive.Event.BLOCK, e.rolling(), e.resting())) {
+                core.port().turnBullet(e.id(), tumble.turn());
+            }
+            if (lay) {
+                continue; // it is shown there already
             }
             core.port().moveBullet(e.id(), event == Explosive.Event.NONE && !e.resting()
                     ? GunFiring.beside(e.position(), e.shot().offset(), e.travelled()) : e.position());
@@ -443,7 +464,7 @@ public final class GunExplosions {
         blasts.removeIf(b -> b.explosive().shooter().equals(shooter));
         flying.removeIf(e -> {
             if (e.shooter().equals(shooter)) {
-                core.port().hideBullet(e.id());
+                hide(e);
                 return true;
             }
             return false;
@@ -456,7 +477,7 @@ public final class GunExplosions {
      */
     void stopAll() {
         for (Explosive<Throw> e : flying) {
-            core.port().hideBullet(e.id());
+            hide(e);
         }
         flying.clear();
         waves.clear();
@@ -488,7 +509,7 @@ public final class GunExplosions {
         blasts.removeIf(b -> world.equals(b.explosive().world()));
         flying.removeIf(e -> {
             if (world.equals(e.world())) {
-                core.port().hideBullet(e.id());
+                hide(e);
                 return true;
             }
             return false;

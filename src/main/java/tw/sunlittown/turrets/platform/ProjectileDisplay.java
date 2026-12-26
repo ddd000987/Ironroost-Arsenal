@@ -19,8 +19,14 @@ public final class ProjectileDisplay {
     /** Turns a model's top (up) to where the entity looks. */
     static final Quaternionf TOP_AHEAD = new Quaternionf().rotateX((float) Math.PI / 2);
 
+    /** How high a dropped item's middle is shown (the model's {@code ground} translation, 2 pixels). */
+    private static final float GROUND_MIDDLE = 2 / 16f;
+    /** How far off the ground a landed explosive is stopped, about. */
+    private static final float OFF_GROUND = 0.02f;
+
     private final ItemDisplay entity;
     private final boolean pointed;
+    private float radius;
 
     private ProjectileDisplay(ItemDisplay entity, boolean pointed) {
         this.entity = entity;
@@ -47,12 +53,27 @@ public final class ProjectileDisplay {
         });
     }
 
-    /** Shows an item the way it lies on the ground (a thrown weapon). */
-    public static ProjectileDisplay thrown(Location at, ItemStack item) {
-        return spawn(turned(at, null), false, d -> {
+    /** Shows a thrown weapon, as big as it is when dropped; {@code radius} is half its thickness (see {@link #turn}). */
+    public static ProjectileDisplay thrown(Location at, ItemStack item, Quaternionf turn, float radius) {
+        ProjectileDisplay shown = spawn(turned(at, null), false, d -> {
             d.setItemStack(item);
             d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.GROUND);
+            d.setInterpolationDuration(1);
         });
+        shown.radius = radius;
+        shown.turn(turn);
+        return shown;
+    }
+
+    /** Turns a thrown weapon around its middle, which stays where it is: so high that it lies on the ground on its side. */
+    public void turn(Quaternionf turn) {
+        if (!entity.isValid()) {
+            return;
+        }
+        Vector3f middle = turn.transform(new Vector3f(0, GROUND_MIDDLE, 0));
+        entity.setInterpolationDelay(0);
+        entity.setTransformation(new Transformation(new Vector3f(0, radius - OFF_GROUND, 0).sub(middle), new Quaternionf(turn),
+                new Vector3f(1), new Quaternionf()));
     }
 
     private static ProjectileDisplay spawn(Location at, boolean pointed, Consumer<ItemDisplay> setup) {

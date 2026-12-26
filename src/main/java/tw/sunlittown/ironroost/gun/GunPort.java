@@ -135,8 +135,16 @@ public interface GunPort {
     default void hideBullet(long id) {
     }
 
-    /** Shows a flying grenade or rocket as this item (the gun's own item, model included). */
-    default void showBulletItem(long id, org.bukkit.World world, org.bukkit.util.Vector at, ItemStack item) {
+    /**
+     * Shows a thrown weapon as this item (the gun's own item, model included), turned as {@code turn} says around its
+     * middle, which is shown so high that one of this {@code radius} lies on the ground.
+     */
+    default void showBulletItem(long id, org.bukkit.World world, org.bukkit.util.Vector at, ItemStack item,
+                                org.joml.Quaternionf turn, double radius) {
+    }
+
+    /** Turns the item showing a thrown weapon. */
+    default void turnBullet(long id, org.joml.Quaternionf turn) {
     }
 
     // ------------------------------------------------------------------ explosions and throwing; defaults do nothing

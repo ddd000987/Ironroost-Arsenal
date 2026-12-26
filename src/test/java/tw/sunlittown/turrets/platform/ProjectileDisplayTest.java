@@ -107,4 +107,19 @@ class ProjectileDisplayTest {
         verify(entity, never()).setItemDisplayTransform(any());
         verifyNoInteractions(marks);
     }
+
+    @Test
+    void aThrownWeaponTurnsAroundItsMiddle() {
+        show(null, new Vector(1, 0, 0));
+        clearInvocations(entity);
+        ProjectileDisplay thrown = ProjectileDisplay.thrown(new Location(world, 0, 64, 0), item, new Quaternionf(), 0.1f);
+        thrown.turn(new Quaternionf().rotateX((float) Math.PI / 2));
+        ArgumentCaptor<Transformation> t = ArgumentCaptor.forClass(Transformation.class);
+        verify(entity, times(2)).setTransformation(t.capture());
+        for (Transformation shown : t.getAllValues()) {
+            // the dropped item's model has its middle 2 pixels up
+            Vector3f middle = shown.getLeftRotation().transform(new Vector3f(0, 2 / 16f, 0)).add(shown.getTranslation());
+            assertEquals(0, middle.distance(0, 0.08f, 0), 1e-5);
+        }
+    }
 }

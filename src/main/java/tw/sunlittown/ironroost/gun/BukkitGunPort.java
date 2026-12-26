@@ -521,13 +521,22 @@ public final class BukkitGunPort implements GunPort {
     }
 
     @Override
-    public void showBulletItem(long id, org.bukkit.World world, org.bukkit.util.Vector at, ItemStack item) {
+    public void showBulletItem(long id, org.bukkit.World world, org.bukkit.util.Vector at, ItemStack item,
+                               org.joml.Quaternionf turn, double radius) {
         if (world == null || item == null || item.isEmpty()) {
             return;
         }
         ItemStack one = item.clone();
         one.setAmount(1);
-        bullets.put(id, ProjectileDisplay.thrown(at.toLocation(world), one));
+        bullets.put(id, ProjectileDisplay.thrown(at.toLocation(world), one, turn, (float) radius));
+    }
+
+    @Override
+    public void turnBullet(long id, org.joml.Quaternionf turn) {
+        ProjectileDisplay d = bullets.get(id);
+        if (d != null) {
+            d.turn(turn);
+        }
     }
 
     // ------------------------------------------------------------------ explosions and throwing
