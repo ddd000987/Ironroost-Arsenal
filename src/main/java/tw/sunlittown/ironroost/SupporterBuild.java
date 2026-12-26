@@ -10,7 +10,7 @@ import java.util.Optional;
 
 /**
  * Tells a supporter build from an open one. Only a supporter build (Maven profile {@code supporter}) carries
- * {@value #LICENSE_FILE}, whose open date says when that version becomes free software. It is only told to the owner:
+ * {@value #LICENSE_FILE}, whose open date says when that version becomes free software at the latest. It is only told to the owner:
  * nothing is checked, locked or sent anywhere.
  */
 final class SupporterBuild {
@@ -39,7 +39,8 @@ final class SupporterBuild {
             return "Supporter build: please don't share it. Its terms are in " + LICENSE_FILE + " inside the jar.";
         }
         return today.isBefore(open)
-                ? "Supporter build: thank you! Please don't share it before " + open + ", when this version becomes free software (GPL-3.0-or-later)."
+                ? "Supporter build: thank you! Please don't share it before the next version is out, or " + open
+                        + " at the latest: then this version becomes free software (GPL-3.0-or-later)."
                 : "Supporter build: this version has been free software (GPL-3.0-or-later) since " + open + ".";
     }
 

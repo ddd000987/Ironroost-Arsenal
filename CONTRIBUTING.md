@@ -477,12 +477,14 @@ Source: `src/main/java/`.
 ### Supporters first, then everybody
 
 A new version goes to supporters on the day of its tag, under `build-support/supporter/SUPPORTER-LICENSE.txt`, and
-becomes GPL-3.0-or-later for everybody 90 days later. 1.0.0 is free from the start. Development happens in a private repository;
+becomes GPL-3.0-or-later for everybody when the next version (1.2.0 after 1.1.0) comes out, or 90 days later if that
+is earlier. 1.0.0 is free from the start. Development happens in a private repository;
 the public one, `SunlitTown/Ironroost-Arsenal`, gets one commit for each open version. `build-support/release.py` (Python
 3.12 or newer) prepares everything and never pushes or uploads.
 
 1. Set the version in `pom.xml` and `mod_version` in `companion-fabric/gradle.properties` (they must be the same), commit,
-   and tag it: `git tag -a v1.1.0 -m "Ironroost-Arsenal 1.1.0"`. The open date is the tag's day (UTC) plus 90 days.
+   and tag it: `git tag -a v1.1.0 -m "Ironroost-Arsenal 1.1.0"`. The open date is the day the next version is
+   tagged, at most 90 days after the tag's own day (UTC); the jar names that latest day.
    A patch opens with the version it fixes (1.1.1 on the day of 1.1.0), or at once when that version is already open.
 2. `python3 build-support/release.py supporter 1.1.0` builds `target/Ironroost-Arsenal-1.1.0-supporter.jar` with the open date in
    its license (Maven profile `supporter`). Arguments for Maven go after `--`; `MAVEN` names another Maven. Only
@@ -490,8 +492,8 @@ the public one, `SunlitTown/Ironroost-Arsenal`, gets one commit for each open ve
 3. The same day, export the packs (`companion-fabric/sync-packs.ps1`) and build the mod, then
    `release.py companion 1.1.0 --public <clone of the public repository>` commits the mod's source and packs to the
    branch `companion` there. Players on supporters' servers need them, and they must match the plugin's packs.
-4. When the version opens (`release.py status` lists the dates), `release.py open 1.1.0 --public <clone>` commits exactly
-   the tag's files to `main` there. Build the free jar from the tag without the profile.
+4. When the version opens, usually while releasing the next one (`release.py status` lists the dates),
+   `release.py open 1.1.0 --public <clone>` commits exactly the tag's files to `main` there. Build the free jar from the tag without the profile.
 5. Look at the commits, then push them with the command the script prints.
 
 Fixes for security holes, item duplication and data loss don't wait: make a patch

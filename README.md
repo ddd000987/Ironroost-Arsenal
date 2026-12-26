@@ -1635,8 +1635,8 @@ change and share them; if you share a modified version, share its source code un
 
 **Supporters get new versions first.** 1.0.0 is free for everybody. From 1.1.0 on, a new version of the plugin goes to supporters on the day it is
 released, under a [license of its own](build-support/supporter/SUPPORTER-LICENSE.txt): use it on all your servers, but
-don't pass it on. 90 days later the same version becomes free for everybody under the GPL; the exact day is written in
-the jar and shown in the console. No feature stays supporters-only. The companion mod and the resource packs are free
+don't pass it on. When the next version comes out, the one before it becomes free for everybody under the GPL, and after
+90 days at the latest even if there is no next version yet; that last day is written in the jar and shown in the console. No feature stays supporters-only. The companion mod and the resource packs are free
 from the first day, and fixes for security holes, item duplication and data loss come to the free version right away.
 
 ---

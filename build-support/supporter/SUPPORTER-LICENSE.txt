@@ -2,6 +2,7 @@ Ironroost-Arsenal Supporter License
 
 Version of the plugin: ${project.version}
 Open date: ${open.date}
+(or earlier: the day the next version is released, see section 5)
 
 Copyright (C) 2026 SunlitTown contributors
 
@@ -27,7 +28,9 @@ Copyright (C) 2026 SunlitTown contributors
    You may keep using the versions you received. New supporter builds are only for current supporters.
 
 5. The open date
-   On the open date above (0:00 UTC) this version of the plugin becomes available to everyone, you included, under
+   The open date is the date above, or the day SunlitTown releases the next version of the plugin if that is earlier.
+   The next version is the first one with a higher first or second number: 1.2.0 or 2.0.0 comes after 1.1.0, and
+   1.1.1 only fixes it. On the open date (from 0:00 UTC) this version of the plugin becomes available to everyone, you included, under
    the GNU General Public License, version 3 or later, with the additional terms in NOTICE. From then on you may use
    it under that license instead of this one. SunlitTown can't move the open date of a released version to a later
    day. The full text of the GNU General Public License is in the LICENSE file; until the open date that file applies

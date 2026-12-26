@@ -25,7 +25,7 @@ class SupporterBuildTest {
     void aSupporterBuildNamesTheDayItBecomesFree() throws Exception {
         String text = license("2027-03-27");
         assertEquals(Optional.of(LocalDate.of(2027, 3, 27)), SupporterBuild.openDate(text));
-        assertTrue(SupporterBuild.notice(text, LocalDate.of(2027, 3, 26)).contains("don't share it before 2027-03-27"));
+        assertTrue(SupporterBuild.notice(text, LocalDate.of(2027, 3, 26)).contains("next version is out, or 2027-03-27 at the latest"));
         assertTrue(SupporterBuild.notice(text, LocalDate.of(2027, 3, 27)).contains("free software (GPL-3.0-or-later) since 2027-03-27"));
     }
 

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Releases a version: to supporters first, to everybody OPEN_AFTER_DAYS later. See "Releases" in CONTRIBUTING.md.
+"""Releases a version: to supporters first, to everybody when the next one is out, at most OPEN_AFTER_DAYS later. See "Releases" in CONTRIBUTING.md.
 
     release.py status
     release.py supporter 1.1.0 [-- extra Maven arguments]
     release.py companion 1.1.0 --public ../Ironroost-Arsenal-public
     release.py open      1.1.0 --public ../Ironroost-Arsenal-public
 
-A version is an annotated tag v<version> in this (private) repository; its open date is the day of the tag (UTC) plus
-OPEN_AFTER_DAYS, so it is the same every time it is worked out. A patch opens with the version it fixes: 1.1.1 on the day
+A version is an annotated tag v<version> in this (private) repository. It opens on the day (UTC) the next version is
+tagged (1.1.0 when 1.2.0 or 2.0.0 comes out), or OPEN_AFTER_DAYS after its own tag if that is earlier. A patch opens with the version it fixes: 1.1.1 on the day
 of 1.1.0, or at once when that day has come. The commands for the public repository only commit and
 tag in that local clone: nothing here pushes or uploads. The public history gets one commit for each version and
 never sees this repository's commits.
@@ -67,12 +67,23 @@ def tag_day(root, version):
     return datetime.datetime.fromtimestamp(int(seconds), datetime.timezone.utc).date()
 
 
+def next_day(root, version):
+    """The day of the first later version that isn't a patch, or None while there is none."""
+    def key(v):
+        return tuple(map(int, v.split(".")))
+    later = [tag[1:] for tag in git(root, "tag", "-l", "v*").splitlines()
+             if re.fullmatch(r"v\d+\.\d+\.0", tag) and key(tag[1:]) > key(version)
+             and git(root, "cat-file", "-t", f"refs/tags/{tag}") == "tag"]
+    return min((tag_day(root, v) for v in later), default=None)
+
+
 def open_date(root, version):
     """The day the version opens, or None when it is free from the start."""
     fixed = version.rsplit(".", 1)[0] + ".0"  # the version a patch fixes; for x.y.0 the version itself
     if fixed in FREE_FROM_THE_START:
         return None
     day = tag_day(root, fixed) + datetime.timedelta(OPEN_AFTER_DAYS)
+    day = min(day, next_day(root, version) or day)
     return None if tag_day(root, version) >= day else day
 
 
@@ -133,7 +144,7 @@ def supporter(root, version, maven_args):
     need(built.returncode == 0, "Maven failed")
     jar = Path(root) / "target" / f"Ironroost-Arsenal-{version}-supporter.jar"
     check_supporter_jar(jar, version, day)
-    print(f"{jar}\nOnly for supporters until {day}. The companion mod goes public today: release.py companion {version}")
+    print(f"{jar}\nOnly for supporters until the next version, {day} at the latest. The companion mod goes public today: release.py companion {version}")
 
 
 def check_supporter_jar(jar, version, day):

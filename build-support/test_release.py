@@ -73,6 +73,18 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(["Ironroost-Arsenal 1.1.0", "Ironroost-Arsenal 1.0.0"],
                          release.git(self.public, "log", "--format=%s").splitlines())
 
+    def test_a_version_opens_when_the_next_one_comes_out(self):
+        self.version("1.1.0")
+        self.version("1.1.1", "2027-01-20")
+        self.refused("opens on 2027-04-10", self.open, "1.1.0", "2027-02-01")
+        self.version("1.2.0", "2027-02-01")
+        for version in "1.1.0", "1.1.1":
+            self.assertEqual("2027-02-01", release.open_date(self.private, version).isoformat())
+            self.open(version, "2027-02-01")
+        self.refused("opens on 2027-05-02", self.open, "1.2.0", "2027-02-01")
+        self.version("2.0.0", "2027-09-01")
+        self.assertEqual("2027-05-02", release.open_date(self.private, "1.2.0").isoformat())
+
     def test_a_patch_opens_with_the_version_it_fixes(self):
         self.version("1.1.0")
         self.version("1.1.1", "2027-03-01")
