@@ -40,7 +40,7 @@ action:
   open-ticks: 8       # an empty gun opens before loading and closes after
   close-ticks: 8
 damage:
-  base: 7
+  base: 6
   head: 2.0           # multipliers for this gun (config.yml guns.damage.zones for the rest)
   legs: 0.75
   armor-wear: 3       # durability taken from the armour piece over the zone hit

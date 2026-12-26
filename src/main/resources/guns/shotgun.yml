@@ -39,9 +39,9 @@ action:
   close-ticks: 7
   frequency: 1
 damage:
-  base: 5                     # each pellet
+  base: 4                     # each pellet
   armor-wear: 4
-  dropoff: ["6 -1", "12 -2.5", "20 -4"]
+  dropoff: ["6 -1", "12 -2.5", "20 -3"]
   type: minecraft:arrow
 scope:
   trigger: left-click

@@ -137,7 +137,7 @@ class DamageTest {
         GunType rifle = s.w.type("rifle");
         DamageSpec d = rifle.part(DamageSpec.class);
         DamageRules r = s.w.guns().firing().settings().damage();
-        assertEquals(14.0, GunDamage.of(d, r, HitZone.HEAD, 5, Set.of()), 1e-9, "close head shot");
+        assertEquals(12.0, GunDamage.of(d, r, HitZone.HEAD, 5, Set.of()), 1e-9, "close head shot");
         assertTrue(GunDamage.of(d, r, HitZone.BODY, 60, Set.of()) < GunDamage.of(d, r, HitZone.BODY, 5, Set.of()));
         assertEquals(1.5, r.zones().get(HitZone.HEAD), "config.yml's head multiplier");
     }

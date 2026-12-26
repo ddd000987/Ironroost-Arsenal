@@ -39,7 +39,7 @@ reload:
 action:
   type: none          # none | slide | pump | lever | revolver
 damage:
-  base: 6
+  base: 5
   head: 1.5
   armor-wear: 1
   dropoff: ["12 -1", "20 -2.5"]

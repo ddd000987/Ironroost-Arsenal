@@ -43,7 +43,7 @@ action:
   open-ticks: 4
   close-ticks: 4
 damage:
-  base: 12
+  base: 10
   head: 2.0
   armor-wear: 3
   dropoff: ["50 -2", "90 -4"]

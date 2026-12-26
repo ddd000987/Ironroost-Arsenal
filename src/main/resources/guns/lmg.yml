@@ -37,7 +37,7 @@ action:
   open-ticks: 8
   close-ticks: 8
 damage:
-  base: 5
+  base: 4
   armor-wear: 3       # durability taken from the armour piece over the zone hit
   dropoff: ["15 -0.8", "30 -1.6", "50 -2.5"]   # from this many blocks on, this much damage less
   type: minecraft:arrow

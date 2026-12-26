@@ -41,7 +41,7 @@ action:
   open-ticks: 5       # an empty gun opens before loading and closes after
   close-ticks: 5
 damage:
-  base: 4.5
+  base: 4
   armor-wear: 3
   dropoff: ["12 -1", "25 -2", "40 -3"]
   type: minecraft:arrow

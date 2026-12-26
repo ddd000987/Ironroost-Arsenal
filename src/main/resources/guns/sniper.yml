@@ -38,7 +38,7 @@ action:
   open-ticks: 10
   close-ticks: 10
 damage:
-  base: 36
+  base: 30
   armor-wear: 4       # durability taken from the armour piece over the zone hit
   type: minecraft:arrow
 scope:

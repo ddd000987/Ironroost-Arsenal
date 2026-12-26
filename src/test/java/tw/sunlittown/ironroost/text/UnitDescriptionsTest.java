@@ -119,12 +119,12 @@ class UnitDescriptionsTest {
     void gunStatsFollowChangedConfigValues() throws Exception {
         GunType rifle = core.guns().registry().get("rifle");
         List<String> before = plain(core.guns().look(rifle).lore());
-        assertTrue(before.stream().anyMatch(s -> s.contains("Damage: 7 ") && s.contains("x2")), before.toString());
+        assertTrue(before.stream().anyMatch(s -> s.contains("Damage: 6 ") && s.contains("x2")), before.toString());
         assertTrue(before.stream().anyMatch(s -> s.contains("10/s")), before.toString());
         assertTrue(before.stream().anyMatch(s -> s.contains("30")), before.toString());
         assertTrue(before.contains("Durability: 3000"), before.toString());
 
-        edit("guns/rifle.yml", "base: 7", "base: 15.5");
+        edit("guns/rifle.yml", "base: 6", "base: 15.5");
         edit("guns/rifle.yml", "magazine: 30", "magazine: 42");
         edit("guns/rifle.yml", "shots-per-second: 10", "shots-per-second: 14");
         edit("guns/rifle.yml", "durability: 3000", "durability: 2900");
@@ -190,9 +190,9 @@ class UnitDescriptionsTest {
 
     @Test
     void inapplicableLinesAreLeftOutForSpecialUnits() {
-        // Shotgun pellets format: "10 x 5"
+        // Shotgun pellets format: "10 x 4"
         List<String> shotgun = plain(core.guns().look(core.guns().registry().get("shotgun")).lore());
-        assertTrue(shotgun.stream().anyMatch(s -> s.contains("10 x 5")), shotgun.toString());
+        assertTrue(shotgun.stream().anyMatch(s -> s.contains("10 x 4")), shotgun.toString());
 
         // Knife: no magazine, no ammo, no durability
         List<String> knife = plain(core.guns().look(core.guns().registry().get("knife")).lore());
