@@ -118,6 +118,11 @@ public interface DroneShot {
         return null;
     }
 
+    /** {@link #strike} by a bullet or a beam: another drone takes less from it. */
+    default DamageResult shoot(LivingEntity target, double damage, Location from) {
+        return strike(target, damage, from);
+    }
+
     /** A shot along {@code along} hit a block: a turret there takes the damage. */
     default void strikeBlock(BulletHit hit, Vector along, double damage) {
     }

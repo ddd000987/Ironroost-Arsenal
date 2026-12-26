@@ -174,19 +174,24 @@ public final class GunsCore {
 
     /**
      * Counts a gun's hit on one of Ironroost-Arsenal's drone bodies: set by {@code IronroostCore} to the drones' own hit
-     * counting ({@code DroneHits#bodyHit} of the drone part), which applies its cooldown and where players may
-     * fight. Returns true if the hit counted.
+     * counting ({@code DroneHits#bodyHit} of the drone part), which applies where players may fight.
+     * Every {@code shot} counts, blows and blasts only outside the drone's hit cooldown. Returns true if the hit counted.
      */
     @FunctionalInterface
     public interface DroneHits {
-        boolean hit(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, Player shooter, double damage);
+        boolean hit(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, Player shooter, double damage, boolean shot);
 
         /**
          * True if a hit by this shooter would count now (asked before {@code GunHitEvent} is called, so the event comes
          * only for hits that count, not for every pellet in the drone's hit cooldown).
          */
-        default boolean wouldCount(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, Player shooter) {
+        default boolean wouldCount(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, Player shooter, boolean shot) {
             return true;
+        }
+
+        /** The share of its damage a bullet does to a drone. */
+        default double bulletShare() {
+            return 1;
         }
 
         /** A flashbang reached this drone: it loses its target and finds none for this long. */
@@ -198,7 +203,7 @@ public final class GunsCore {
         }
     }
 
-    private DroneHits droneHits = (body, shooter, damage) -> false;
+    private DroneHits droneHits = (body, shooter, damage, shot) -> false;
 
     /** Who counts gun hits on drone bodies. */
     /** Players who fly a drone by hand: they sit unseen where it is. */
@@ -209,7 +214,7 @@ public final class GunsCore {
     }
 
     public void droneHits(DroneHits hits) {
-        this.droneHits = hits == null ? (body, shooter, damage) -> false : hits;
+        this.droneHits = hits == null ? (body, shooter, damage, shot) -> false : hits;
     }
 
     DroneHits droneHits() {
@@ -222,9 +227,9 @@ public final class GunsCore {
     }
 
     /** A gun's blast at {@code at}: turrets nearby lose health as in any explosion, in the shooter's name. */
-    void turretBlast(Player shooter, org.bukkit.Location at) {
+    void turretBlast(Player shooter, org.bukkit.Location at, double damage) {
         if (at != null && at.getWorld() != null) {
-            turrets.blast(at.getWorld().getName(), at.getX(), at.getY(), at.getZ(), shooter);
+            turrets.blast(at.getWorld().getName(), at.getX(), at.getY(), at.getZ(), shooter, damage);
         }
     }
 

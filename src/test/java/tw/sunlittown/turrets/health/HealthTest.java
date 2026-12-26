@@ -175,7 +175,7 @@ class HealthTest {
         when(e.getEntity()).thenReturn(arrow);
         when(e.getHitBlock()).thenReturn(hit);
         combat.onShot(e);
-        assertEquals(34, now(), "2 x speed 3");
+        assertEquals(39.1, now(), 1e-9, "15% of 2 x speed 3");
         Arrow skeletons = mock(Arrow.class);
         Skeleton skeleton = mock(Skeleton.class);
         when(skeletons.getShooter()).thenReturn(skeleton);
@@ -183,10 +183,10 @@ class HealthTest {
         when(skeletons.getVelocity()).thenReturn(new Vector(0, 0, 1));
         when(e.getEntity()).thenReturn(skeletons);
         combat.onShot(e);
-        assertEquals(32, now(), "mobs too");
+        assertEquals(38.8, now(), 1e-9, "mobs too");
         t.edit("config.yml", "    from-mobs: true", "    from-mobs: false");
         combat.onShot(e);
-        assertEquals(32, now());
+        assertEquals(38.8, now(), 1e-9);
     }
 
     @Test

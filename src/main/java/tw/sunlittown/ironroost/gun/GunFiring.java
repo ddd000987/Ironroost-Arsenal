@@ -666,7 +666,7 @@ public final class GunFiring {
     /** A bullet of {@code shot} reached {@code hit} after flying {@code distance} blocks along {@code direction}. */
     void land(Shot shot, BulletHit hit, double distance, Vector direction) {
         if (!hit.isEntity()) {
-            hitBlock(shot, hit, direction);
+            hitBlock(shot, hit, distance, direction);
             return;
         }
         LivingEntity target = hit.entity();
@@ -680,9 +680,12 @@ public final class GunFiring {
         Location at = hit.point().toLocation(shot.world());
         tw.sunlittown.ironroost.drone.DroneBodies.Tag drone = core.droneTag(target);
         if (drone != null) {
-            // a drone body: it counts as a hit on the drone, as a sword or arrow would, never as damage to the stand
-            double amount = shot.damage().base() * shot.scale();
-            String no = droneHit(shooter, shot.gunType(), amount, drone, target, from, at, false);
+            // a drone body: it counts as a hit on the drone, never as damage to the stand
+            GunType type = core.registry().get(shot.gunType());
+            boolean blow = type != null && MeleeSpec.of(type).enabled();
+            boolean bullet = !blow && !GunExplosions.explosion(type).enabled();
+            double amount = shot.damage().base() * shot.scale() * (bullet ? core.droneHits().bulletShare() : 1);
+            String no = droneHit(shooter, shot.gunType(), amount, drone, target, from, at, false, !blow);
             report(new HitReport(target, HitZone.BODY, no == null ? amount : 0, distance, no, DamageResult.NONE));
             return;
         }
@@ -767,15 +770,15 @@ public final class GunFiring {
     }
 
     /**
-     * A bullet hit a block: a turret there takes it as a projectile hit in the shooter's name (turret health's
-     * projectile rules, who-can-damage, the peacekeeping record), as an arrow would. A shooter who left deals nothing.
+     * A bullet hit a block: a turret there takes it in the shooter's name (turret health's {@code from-guns},
+     * who-can-damage, the peacekeeping record), less from afar. A shooter who left deals nothing.
      */
-    private void hitBlock(Shot shot, BulletHit hit, Vector direction) {
+    private void hitBlock(Shot shot, BulletHit hit, double distance, Vector direction) {
         Player shooter = core.platform().player(shot.shooter());
         if (shooter == null || !shooter.isValid()) {
             return;
         }
-        double amount = shot.damage().base() * shot.scale();
+        double amount = (shot.damage().base() + shot.damage().dropoffAt(distance)) * shot.scale();
         if (amount > 0) {
             core.turrets().shotAt(GunsCore.blockHit(shot.world(), hit, direction), shooter, amount);
         }
@@ -785,6 +788,14 @@ public final class GunFiring {
             if (count > 0) {
                 GunVisualEffects.blockImpact(visualEmitter(), shot.world(), hit, direction, count);
             }
+        }
+    }
+
+    /** A rocket hit a block: a turret there takes the direct hit in full, before the blast. */
+    void hitTurret(Shot shot, BulletHit hit, Vector direction) {
+        Player shooter = core.platform().player(shot.shooter());
+        if (shooter != null && shooter.isValid()) {
+            core.turrets().blownAt(GunsCore.blockHit(shot.world(), hit, direction), shooter, shot.damage().base() * shot.scale());
         }
     }
 
@@ -818,7 +829,7 @@ public final class GunFiring {
      * {@code GunHitEvent} (zone {@code drone}). Returns why it didn't count, or null.
      */
     String droneHit(Player shooter, String gunType, double amount, tw.sunlittown.ironroost.drone.DroneBodies.Tag drone,
-                    LivingEntity body, Location from, Location at, boolean explosion) {
+                    LivingEntity body, Location from, Location at, boolean explosion, boolean shot) {
         if (drone.owner() == null || drone.owner().equals(shooter.getUniqueId())) {
             return "own-drone";
         }
@@ -829,14 +840,14 @@ public final class GunFiring {
         if (no != null) {
             return no;
         }
-        if (!core.droneHits().wouldCount(drone, shooter)) {
+        if (!core.droneHits().wouldCount(drone, shooter, shot)) {
             return "not-counted"; // in the drone's hit cooldown, or it is going away: no GunHitEvent for it
         }
         if (core.platform().callEvent(new tw.sunlittown.ironroost.api.event.GunHitEvent(shooter, gunType, body,
                 amount, "drone", explosion)).isCancelled()) {
             return "cancelled";
         }
-        return core.droneHits().hit(drone, shooter, amount) ? null : "not-counted";
+        return core.droneHits().hit(drone, shooter, amount, shot) ? null : "not-counted";
     }
 
     /** Why this player's pulse leaves a turret alone, or null: as for a drone, and whoever its owner trusts with it counts as a friend. */

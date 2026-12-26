@@ -470,8 +470,8 @@ so `EVERY_SHOT` costs weak ones the most; `view-distance` and `max-at-once` keep
 ### `drones`: drones on this server
 Whether drones can be summoned here (`enabled`; players keep their drones on other servers either way), which worlds
 they may be out in, whether a drone that was out comes back when its owner joins (`resume-on-join`), how far
-you may go before a resting drone follows (`follow`), how often hits on a
-drone count (`hit-cooldown-ticks`), the drone controller item (material, reach, how far a drone may be away, sounds, price), flying by hand (`pilot`).
+you may go before a resting drone follows (`follow`), how often blows and
+blasts on a drone count (`hit-cooldown-ticks`; every bullet does) and how much of a bullet's damage it takes (`bullet-damage`, 35%), the drone controller item (material, reach, how far a drone may be away, sounds, price), flying by hand (`pilot`).
 A `stationary` drone can't be sent away; nothing is charged then. Also: how many drones may be out at once (`max-out`), groups given by
 permission (`permission-groups`), the swap-hands key (`hotkey`), health and ammo warnings (`warnings`), the kill
 message, whether drones set to attack players spare those who attacked nobody (`peacekeeping-default`), mobs left alone until
@@ -942,9 +942,10 @@ slows the player down a little to zoom (at most about 1.8x, so the sniper rifle'
   Which town and land relations count is set by `towny.protect-*` and `lands.protect-*`, the same switches turrets
   and drones use. Scoreboard teams aren't checked by Ironroost-Arsenal. Guns never hurt players where PvP is off, through the
   same protection hooks as turrets; a grenade or rocket fired from a no-PvP area hurts no player wherever it lands.
-- **Guns against turrets**: a bullet that hits a turret block counts as a projectile (`health.from-projectiles`, with
-  the gun's own damage while `arrows-use-own-damage` is on), a melee weapon as a hit by hand (`health.from-players`), and a
-  blast that does damage as an explosion (`health.from-explosions`), whether or not it breaks blocks. All count in the
+- **Guns against turrets**: a bullet that hits a turret does a tenth of its damage at that distance
+  (`health.from-guns`), so explosives are the way to take turrets down. A melee weapon counts as a hit by hand (`health.from-players`), and a
+  blast that does damage as an explosion (`health.from-explosions`), whether or not it breaks blocks; a rocket that hits
+  the turret itself also does its direct damage, and the bomblets of a cluster grenade do less (`turret-damage`). All count in the
   shooter's name, so `health.who-can-damage` spares the owner's own turrets and peacekeeping turrets remember the attack.
 - **Explosions don't break blocks** unless you turn on `guns.block-damage`. Then a block only breaks where the thrower
   may build, containers never break, and each gun file says when the blocks come back.

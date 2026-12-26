@@ -171,6 +171,17 @@ final class PilotShot extends ShotContext {
         return current() && me != null && core.hits().bodyHit(body, me, damage * power) ? DamageResult.dealt(damage * power) : DamageResult.NONE;
     }
 
+    @Override
+    public DamageResult shoot(LivingEntity target, double damage, Location from) {
+        DroneBodies.Tag body = core.platform().droneBodies().tagOf(target);
+        if (body == null) {
+            return strike(target, damage, from);
+        }
+        Player me = owner();
+        double dealt = damage * power * core.settings().bulletDamage();
+        return current() && me != null && core.hits().shot(body, me, dealt) ? DamageResult.dealt(dealt) : DamageResult.NONE;
+    }
+
     /** Other players' drones, too, but not the body its pilot left. */
     @Override
     public Collection<LivingEntity> nearby(Location at, double radius) {
@@ -212,7 +223,7 @@ final class PilotShot extends ShotContext {
         }
         for (Turret t : core.turrets().turrets().near(block(at), radius + 2)) {
             if (core.turrets().towers().distance(t, at) <= radius) {
-                core.turrets().shotAt(t.pos(), me, damage.getAsDouble() * power);
+                core.turrets().blownAt(t.pos(), me, damage.getAsDouble() * power);
             }
         }
     }

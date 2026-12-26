@@ -71,12 +71,16 @@ public final class IronroostCore {
         drones.rotors().router(guns.soundRouter());
         turrets.menus().sounds().router(guns.soundRouter());
         guns.droneHits(new tw.sunlittown.ironroost.gun.GunsCore.DroneHits() {
-            public boolean hit(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, org.bukkit.entity.Player shooter, double damage) {
-                return drones.hits().bodyHit(body, shooter, damage);
+            public boolean hit(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, org.bukkit.entity.Player shooter, double damage, boolean shot) {
+                return shot ? drones.hits().shot(body, shooter, damage) : drones.hits().bodyHit(body, shooter, damage);
             }
 
-            public boolean wouldCount(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, org.bukkit.entity.Player shooter) {
-                return drones.hits().bodyHitWouldCount(body, shooter);
+            public boolean wouldCount(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, org.bukkit.entity.Player shooter, boolean shot) {
+                return shot ? drones.hits().shotWouldCount(body, shooter) : drones.hits().bodyHitWouldCount(body, shooter);
+            }
+
+            public double bulletShare() {
+                return drones.settings().bulletDamage();
             }
 
             public void daze(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, int ticks) {

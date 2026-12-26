@@ -854,6 +854,11 @@ public final class TurretsCore {
      * peacekeeping record, the destroyed notice), or null when nobody is known.
      */
     public void blast(String world, double x, double y, double z, org.bukkit.entity.Player cause) {
+        blast(world, x, y, z, cause, -1);
+    }
+
+    /** The same for an explosion with its own {@code damage} at the centre (negative = {@code from-explosions.damage}). */
+    public void blast(String world, double x, double y, double z, org.bukkit.entity.Player cause, double damage) {
         if (world == null) {
             return;
         }
@@ -865,23 +870,33 @@ public final class TurretsCore {
         for (Turret t : turrets.near(at, radius + 2)) {
             TurretType type = types.get(t.typeId());
             if (health.enabled(type)) {
-                health.exploded(t, towers.distance(t, x, y, z), cause);
+                health.exploded(t, towers.distance(t, x, y, z), cause, damage);
             }
         }
     }
 
     /**
-     * Another feature's shot (a gun's bullet) hit this block: if a turret stands there it counts as a projectile hit by
-     * {@code shooter} (its own damage when {@code health.from-projectiles.arrows-use-own-damage} is on), and peacekeeping
-     * turrets remember the attack, as for an arrow. Returns the damage dealt.
+     * A bullet hit this block (a gun's, or a drone's flown by hand): a turret there takes it from {@code shooter} by
+     * {@code health.from-guns}, and peacekeeping turrets remember the attack, as for an arrow. Returns the damage dealt.
      */
     public double shotAt(tw.sunlittown.turrets.model.BlockPos block, org.bukkit.entity.Player shooter, double damage) {
+        Turret t = attacked(block, shooter);
+        return t == null ? 0 : health.bullet(shooter, t, damage);
+    }
+
+    /** The same for an explosive that hit the turret itself, or a drone's blast that reached it ({@code health.from-explosions}). */
+    public double blownAt(tw.sunlittown.turrets.model.BlockPos block, org.bukkit.entity.Player shooter, double damage) {
+        Turret t = attacked(block, shooter);
+        return t == null ? 0 : health.blown(shooter, t, damage);
+    }
+
+    private Turret attacked(tw.sunlittown.turrets.model.BlockPos block, org.bukkit.entity.Player shooter) {
         Turret t = block == null ? null : turrets.at(block);
         if (t == null || shooter == null) {
-            return 0;
+            return null;
         }
         rules.recordTurretAttack(shooter, t);
-        return health.shot(shooter, false, t, Math.max(0, damage));
+        return t;
     }
 
     /**

@@ -18,11 +18,13 @@ import java.util.Set;
  * @param worlds           worlds drones may be out in; empty means every world
  * @param resumeOnJoin     a drone that was out when its owner left comes back where they arrive, once their data is in
  * @param leash            how far its owner may go from where they stood before a resting drone follows
- * @param hitCooldownTicks ticks between two hits on the same drone that count (0 = every hit counts)
+ * @param hitCooldownTicks ticks between two blows, arrows or blasts on the same drone that count (0 = every one counts)
+ * @param bulletDamage     the share of its damage a bullet does to a drone; every bullet counts
  * @param guardForgetSeconds seconds without a new attack after which drones forget a fight of their owner's
  * @param spareCalm        entity types drones leave alone until they are provoked
  */
 public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeOnJoin, Flight.Leash leash, int hitCooldownTicks,
+                            double bulletDamage,
                             Controller controller,
                             PlayerRules players, Feedback feedback, int guardForgetSeconds,
                             Set<String> spareCalm, Mobs mobs, Loose loose, Pilot pilot) {
@@ -210,7 +212,7 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
     }
 
     private static final int MAX_FOLLOW_DISTANCE = 16;
-    public static final DroneSettings DEFAULTS = new DroneSettings(true, Set.of(), true, new Flight.Leash(3, 9), 10,
+    public static final DroneSettings DEFAULTS = new DroneSettings(true, Set.of(), true, new Flight.Leash(3, 9), 10, 0.35,
             Controller.DEFAULTS, PlayerRules.DEFAULTS, Feedback.DEFAULTS, 15, Set.of("ENDERMAN", "ZOMBIFIED_PIGLIN", "PIGLIN"),
             Mobs.NEUTRAL, Loose.DEFAULTS, Pilot.DEFAULTS);
 
@@ -240,6 +242,12 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
         if (cooldown < 0) {
             problems.add(ConfigProblems.format("config.yml", "drones.hit-cooldown-ticks", cooldown, "can't be negative; using 0"));
             cooldown = 0;
+        }
+        double bullets = d.getDouble("bullet-damage", DEFAULTS.bulletDamage());
+        if (!(bullets >= 0 && bullets <= 100)) {
+            problems.add(ConfigProblems.format("config.yml", "drones.bullet-damage", bullets, "must be from 0 to 100; using "
+                    + DEFAULTS.bulletDamage()));
+            bullets = DEFAULTS.bulletDamage();
         }
         List<String> groups = new ArrayList<>();
         for (String g : d.getStringList("permission-groups")) {
@@ -284,7 +292,7 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
                 (float) d.getDouble("hit-volume", defaults.hitVolume()), (float) d.getDouble("hit-pitch", defaults.hitPitch()),
                 d.getBoolean("on-destroy.effect", defaults.destroyEffect()),
                 d.getString("on-destroy.sound", defaults.destroySound()));
-        return new DroneSettings(d.getBoolean("enabled", true), worlds, d.getBoolean("resume-on-join", true), leash, cooldown,
+        return new DroneSettings(d.getBoolean("enabled", true), worlds, d.getBoolean("resume-on-join", true), leash, cooldown, bullets,
                 Controller.read(d.getConfigurationSection("controller"), problems), players, feedback, forget, calm,
                 choice(Mobs.class, d, "mobs", DEFAULTS.mobs, problems), Loose.read(d, problems), Pilot.read(d, problems));
     }

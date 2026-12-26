@@ -48,6 +48,7 @@ explosion:
     delay-ticks: 20           # each bomblet's fuse
     radius: 2.5               # each bomblet's blast
     damage: 5                 # each bomblet's damage at full exposure
+    turret-damage: 10         # what each bomblet does to a turret at its centre, less further away
   block-damage:               # only when config.yml guns.block-damage is true, and only where the thrower may build
     default-mode: break
     blocks: ["BEDROCK cancel", "OBSIDIAN cancel", "CRYING_OBSIDIAN cancel", "REINFORCED_DEEPSLATE cancel"]

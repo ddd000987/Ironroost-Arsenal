@@ -401,7 +401,7 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
 
 ### `drones`：這台伺服器的無人機
 這台伺服器能不能叫出無人機（`enabled`；關掉時玩家的無人機在其他伺服器照常能用）、哪些世界可以放出無人機、
-主人上線時要不要把原本放出來的無人機叫回來（`resume-on-join`）、離原地多遠無人機才跟上（`follow`）、無人機被打多久才算一次（`hit-cooldown-ticks`）、
+主人上線時要不要把原本放出來的無人機叫回來（`resume-on-join`）、離原地多遠無人機才跟上（`follow`）、近戰和爆炸多久才算一次（`hit-cooldown-ticks`；子彈每發都算）、子彈對無人機的傷害比例（`bullet-damage`，35%）、
 無人機控制器（物品、距離、無人機最遠能離開多遠、音效、價格）、手動駕駛（`pilot`）。另外還有：全伺服器同時出動的上限
 （`max-out`）、靠權限給的群組（`permission-groups`）、副手交換鍵（`hotkey`）、血量和彈藥提醒（`warnings`）、擊殺訊息、
 攻擊玩家時要不要預設只打先動手的（`peacekeeping-default`）、被激怒前不打的生物（`spare-calm`）、多久忘記一場戰鬥（`guard.forget-seconds`，預設 `15`）、怪物怎麼對待無人機（`mobs`）、地上的無人機（`ground`）和修理（`broken-repair-share`、`repair`）。被打的聲音（`hit-sound`、`hit-volume`、
@@ -786,8 +786,9 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
   和這些人的寵物（`guns.friendly-fire`）。哪些城鎮和領地關係算數，由 `towny.protect-*` 和 `lands.protect-*` 決定，
   和砲塔、無人機用同一組開關。Ironroost-Arsenal 不看計分板隊伍。在關掉 PvP 的地方，槍也不會打到玩家，用的是和砲塔相同的保護插件
   掛鉤；從不能 PvP 的地方丟出的手榴彈或火箭，不管落在哪裡都不會傷到玩家。
-- **槍打砲塔**：子彈打到砲塔方塊算投射物（`health.from-projectiles`，`arrows-use-own-damage` 開著時用槍本身的傷害），
-  近戰武器算徒手攻擊（`health.from-players`），有傷害的爆炸算爆炸（`health.from-explosions`），不管有沒有破壞方塊。都算在開槍的人
+- **槍打砲塔**：子彈打到砲塔只有該距離傷害的一成（`health.from-guns`），所以拆砲塔要靠爆炸物。
+  近戰武器算徒手攻擊（`health.from-players`），有傷害的爆炸算爆炸（`health.from-explosions`），不管有沒有破壞方塊；火箭直接打中砲塔時
+  還會加上直擊傷害，集束手榴彈的子炸彈則比較弱（`turret-damage`）。都算在開槍的人
   身上，所以 `health.who-can-damage` 會放過擁有者自己的砲塔，維和砲塔也會記住是誰攻擊。
 - **爆炸不會破壞方塊**，除非打開 `guns.block-damage`。打開後只有丟的人能蓋東西的地方才會破壞，有內容物的方塊（箱子等）
   不會壞，每把槍的檔案設定方塊多久後復原。

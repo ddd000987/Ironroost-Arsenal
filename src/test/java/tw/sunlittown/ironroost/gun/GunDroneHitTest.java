@@ -23,7 +23,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * Guns can shoot Ironroost-Arsenal's drones down. A bullet or a blast that reaches a drone body
- * counts as one hit on the drone, through the drones' own hit counting (hit damage, cooldown, PvP where the drone is),
+ * counts as a hit on the drone (every bullet, for a share of its damage; blasts outside the hit cooldown),
  * never on the shooter's own drone and, with friendly fire off, never on a friend's.
  */
 class GunDroneHitTest {
@@ -76,20 +76,38 @@ class GunDroneHitTest {
     }
 
     @Test
-    void aBulletCountsAsOneHitOnTheDrone() {
+    void everyBulletCountsForAShareOfItsDamage() {
         assertTrue(s.w.port().alsoHit.test(stand), "bullets on a real server reach drone bodies");
         shootAtDrone();
         GunFiring.HitReport h = lastHitOnDrone();
         assertNull(h.refusal(), "counted");
-        assertEquals(10, drone.damageTaken(), "what the bullet does");
+        assertEquals(3.5, drone.damageTaken(), 1e-9, "drones.bullet-damage of what the bullet does");
         assertTrue(s.hits().stream().noneMatch(x -> x.target() == stand), "never damage dealt to the armour stand");
         GunHitEvent e = s.w.platform.events(GunHitEvent.class).getLast();
         assertEquals("drone", e.zone());
         s.ticks(2);
-        int events = s.w.platform.events(GunHitEvent.class).size();
         shootAtDrone();
-        assertEquals("not-counted", lastHitOnDrone().refusal(), "the drone's hit cooldown");
-        assertEquals(10, drone.damageTaken());
+        assertNull(lastHitOnDrone().refusal());
+        assertEquals(7, drone.damageTaken(), 1e-9, "no hit cooldown for bullets");
+    }
+
+    @Test
+    void aRocketsDirectHitAndItsBlastBothCountInFullButNotTwoBlasts() {
+        Location at = body.location();
+        GunType rocket = s.w.type("rocket-launcher");
+        var spec = rocket.part(tw.sunlittown.ironroost.gun.explode.ExplosionSpec.class);
+        var shot = new GunFiring.Shot(s.ann.id, "rocket-launcher", rocket.part(tw.sunlittown.ironroost.gun.damage.DamageSpec.class),
+                at.getWorld(), s.ann.location.toVector());
+        s.w.guns().firing().land(shot, tw.sunlittown.ironroost.gun.projectile.BulletHit.entity(at.toVector(), 5, stand,
+                new BoundingBox(0, 0, 0, 1, 1, 1)), 5, new Vector(0, 0, 1));
+        assertEquals(20, drone.damageTaken(), 1e-9);
+        Vector beside = at.toVector().add(new Vector(1, 0, 0));
+        s.w.guns().explosions().explode(shot, spec, at.getWorld(), beside);
+        double both = drone.damageTaken();
+        assertTrue(both > 20, "the blast too: " + both);
+        int events = s.w.platform.events(GunHitEvent.class).size();
+        s.w.guns().explosions().explode(shot, spec, at.getWorld(), beside);
+        assertEquals(both, drone.damageTaken(), 1e-9, "the drone's hit cooldown");
         assertEquals(events, s.w.platform.events(GunHitEvent.class).size(),
                 "no GunHitEvent for a hit the drone doesn't count");
     }

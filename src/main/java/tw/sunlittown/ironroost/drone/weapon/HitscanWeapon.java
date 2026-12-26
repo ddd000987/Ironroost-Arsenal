@@ -49,7 +49,7 @@ public class HitscanWeapon implements DroneWeapon {
         if (!shot.mayHit(target, end, SiegeAttack.Splash.VALID_TARGETS, target)) {
             return 0; // it still stopped the shot
         }
-        DamageResult r = shot.strike(target, damage, shot.muzzle());
+        DamageResult r = shot.shoot(target, damage, shot.muzzle());
         if (r.landed()) {
             shot.struckEffect(target);
         }

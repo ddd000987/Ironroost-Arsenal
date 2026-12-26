@@ -53,10 +53,47 @@ class GunTurretInteractionTest {
         BlastWorld b = new BlastWorld(dir.resolve("a"), List.of());
         Mocks.TestPlayer bob = b.w.join("Bob");
         Turret t = turret(b, bob, 0, 65, 10);
+        List<Double> taken = new java.util.ArrayList<>();
+        b.w.core.turrets().health().damageListeners.add((x, amount) -> taken.add(amount));
         b.hold("rifle", 1);
         b.pull();
         b.ticks(2);
-        assertTrue(damageTaken(b, t) > 0, "Ann's rifle bullet hurts Bob's turret, as an arrow would");
+        assertEquals(0.6, taken.getFirst(), 1e-9, "health.from-guns: a tenth of the rifle's 6");
+    }
+
+    @Test
+    void aBulletDoesLessToATurretFromAfar() {
+        BlastWorld b = new BlastWorld(dir.resolve("far"), List.of());
+        Turret t = turret(b, b.w.join("Bob"), 0, 65, 10);
+        var hit = tw.sunlittown.ironroost.gun.projectile.BulletHit.block(new Vector(0.5, 65.5, 10), 60, "STONE", new Vector(0, 0, -1));
+        b.guns().firing().land(new GunFiring.Shot(b.ann.id, "rifle", b.w.type("rifle").part(DamageSpec.class),
+                b.ann.player.getWorld(), new Vector(0.5, 65.5, -50)), hit, 60, new Vector(0, 0, 1));
+        assertEquals(0.4, damageTaken(b, t), 1e-9, "damage.dropoff takes 2 off at 60 blocks");
+    }
+
+    @Test
+    void aRocketThatHitsATurretDoesItsDirectDamageAndItsBlast() {
+        BlastWorld b = new BlastWorld(dir.resolve("rocket"), List.of());
+        Turret t = turret(b, b.w.join("Bob"), 0, 65, 10);
+        b.hold("rocket-launcher", 1);
+        b.pull();
+        List<Double> taken = new java.util.ArrayList<>();
+        b.w.core.turrets().health().damageListeners.add((x, amount) -> taken.add(amount));
+        b.ticks(20);
+        assertEquals(2, taken.size(), "the hit and the blast: " + taken);
+        assertEquals(20, taken.getFirst(), 1e-9, "damage.base in full");
+        assertTrue(taken.getLast() > 20, "the blast: " + taken);
+    }
+
+    @Test
+    void aBombletDoesLessToATurretThanOtherBlasts() {
+        BlastWorld b = new BlastWorld(dir.resolve("bomblet"), List.of());
+        Turret t = turret(b, b.w.join("Bob"), 0, 64, 10);
+        GunType type = b.w.type("cluster-grenade");
+        b.guns().explosions().explode(new GunFiring.Shot(b.ann.id, "cluster-grenade", type.part(DamageSpec.class),
+                b.ann.player.getWorld(), new Vector(0, 65.6, 0)), type.part(ExplosionSpec.class).bomblet(),
+                b.ann.player.getWorld(), new Vector(3.5, 64.5, 10.5));
+        assertEquals(5, damageTaken(b, t), 1e-9, "3 blocks away in a 6 block blast: half of cluster.turret-damage");
     }
 
     @Test

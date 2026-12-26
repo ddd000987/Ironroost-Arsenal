@@ -278,6 +278,10 @@ public final class GunExplosions {
                 case NONE -> { }
                 case BLOCK -> {
                     if (d.on(ExplosionSpec.Trigger.BLOCK)) {
+                        GunFiring.Shot shot = e.shot().shot();
+                        if (!flight(core.registry().get(shot.gunType())).consumeItem()) { // a rocket, nothing thrown or dropped
+                            core.firing().hitTurret(shot, e.lastHit(), e.motion());
+                        }
                         e.stop();
                         e.light(d.delayTicks());
                     }
@@ -617,7 +621,7 @@ public final class GunExplosions {
             dazzle(shooter, ex, from, where, in);
         }
         if (base > 0) {
-            core.turretBlast(shooter, where); // turrets nearby lose health as in any explosion, in the shooter's name
+            core.turretBlast(shooter, where, ex.turretDamage()); // turrets nearby lose health as in any explosion, in the shooter's name
         }
         int broken = 0;
         String refusal = null;
@@ -645,7 +649,7 @@ public final class GunExplosions {
                 core.droneHits().daze(drone, dazed);
             }
             core.pulses().reach(shooter, ex.pulse(), drone, target, from, where);
-            String no = firing.droneHit(shooter, gunType, base * exposure, drone, target, from, where, true);
+            String no = firing.droneHit(shooter, gunType, base * exposure, drone, target, from, where, true, false);
             return new Hurt(target, exposure, no == null ? base * exposure : 0, no, DamageResult.NONE);
         }
         boolean self = target.getUniqueId().equals(shooter.getUniqueId());

@@ -281,6 +281,17 @@ class DroneTest {
         assertFalse(w.drones().hits().bodyHit(tag, p.player, 1), "the owner's own hits don't count");
         assertTrue(w.drones().hits().bodyHit(tag, enemy.player, 1));
         assertFalse(w.drones().hits().bodyHit(tag, enemy.player, 1), "a melee hit and an arrow in the same tick count once");
+        var turret = w.burst(enemy, new tw.sunlittown.turrets.model.BlockPos("world", 40, 64, 40));
+        double was = d.damageTaken();
+        int told = p.messages.size();
+        w.drones().hits().airThreats(threat -> {
+            var drone = (tw.sunlittown.turrets.combat.AntiAirAttack.AirDrone) threat;
+            drone.hit(turret, 0.25);
+            drone.hit(turret, 0.25);
+        });
+        assertEquals(was + 0.5, d.damageTaken(), 1e-9, "every shot of an anti-air turret counts");
+        assertEquals(told, p.messages.size(), "its owner isn't told of each");
+        d.setDamageTaken(was);
         w.ticks(5);
         assertFalse(w.drones().hits().bodyHit(tag, enemy.player, 1), "within the 10-tick cooldown");
         w.ticks(5);

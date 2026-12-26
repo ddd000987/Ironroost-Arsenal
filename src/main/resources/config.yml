@@ -125,8 +125,12 @@ drones:
     # Farther than this it flies to its place beside them and stays there until they stop. Both 0 = it does so at every
     # step
     side-distance: 9
-  # Ticks between two hits on the same drone that count (0 = every hit counts)
+  # Ticks between two blows, arrows or blasts on the same drone that count (0 = every one counts). Every bullet, every
+  # rocket that hits it and every shot of an anti-air turret counts
   hit-cooldown-ticks: 10
+  # The share of its damage a gun's bullet does to a drone (0.35 = 35%, 1 = all of it), and the shots of a drone flown by
+  # hand too. Rockets, blasts and anti-air turrets do all of theirs
+  bullet-damage: 0.35
   # Sound when a hit counts ("" = none). The floating number is damage-numbers.show.drone-damage
   hit-sound: "minecraft:block.anvil.land"
   hit-volume: 0.4
@@ -849,17 +853,23 @@ health:
     cooldown-ticks: 10
     # Players in creative can damage it too
     creative-can-damage: false
-  # Arrows, tridents, snowballs and other projectiles hitting the turret block (gun bullets too)
+  # Arrows, tridents, snowballs and other projectiles hitting the turret
   from-projectiles:
     enabled: true
-    multiplier: 1.0
+    multiplier: 0.15
     # Arrows and tridents use their own damage (about what they do to creatures)
     arrows-use-own-damage: true
     # Damage of other projectiles (snowballs, eggs, wind charges...) and of all of them when the above is off
     other-damage: 2.0
     # Arrows shot by mobs (skeletons) count too
     from-mobs: true
-  # Explosions (TNT, creepers, end crystals, gun grenades and rockets...)
+  # Gun bullets, and the shots of machine gun, rivet and laser drones flown by hand. Low, so that turrets are best taken
+  # down with explosives (damage = the bullet's own at that distance x this)
+  from-guns:
+    enabled: true
+    multiplier: 0.1
+  # Explosions (TNT, creepers, end crystals, gun grenades and rockets...). A rocket that hits the turret itself also does
+  # its direct damage, and the blasts of drones flown by hand do their own damage instead of the one below
   from-explosions:
     enabled: true
     multiplier: 1.0

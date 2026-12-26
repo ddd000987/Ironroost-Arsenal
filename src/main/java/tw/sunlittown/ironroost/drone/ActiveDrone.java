@@ -36,6 +36,7 @@ public final class ActiveDrone {
     private Flight.Course course = new Flight.Course();
     private Location summonedAt;
     private long lastHitTick = Long.MIN_VALUE;
+    private long tellAgainAt = Long.MIN_VALUE;
     private boolean dying;
     private long dazedUntil = Long.MIN_VALUE;
     /** When it has power again; {@link #UNTIL_TURNED_ON}, or in the past for one that has. */
@@ -105,6 +106,9 @@ public final class ActiveDrone {
     Location summonedAt() { return summonedAt; }
     long lastHitTick() { return lastHitTick; }
     void setLastHitTick(long t) { lastHitTick = t; }
+    /** From when on its owner is told again that it was hit. */
+    long tellAgainAt() { return tellAgainAt; }
+    void setTellAgainAt(long t) { tellAgainAt = t; }
     /** The target it is about to shoot, or null: of several locked ones it turns to this one. */
     LivingEntity facing() { return facing; }
     /** True once it has pointed at {@link #facing()}; from then on it only follows it. */

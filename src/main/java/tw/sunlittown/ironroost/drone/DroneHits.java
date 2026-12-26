@@ -15,6 +15,8 @@ public final class DroneHits {
 
     static final String DESTROY_SPARK_PARTICLE = "ELECTRIC_SPARK";
     static final int DESTROY_SPARK_COUNT = 6;
+    /** Ticks between two chat messages about hits: bullets come many a second. */
+    static final int TELL_EVERY_TICKS = 10;
     static final double DESTROY_SPARK_SPREAD = 0.35;
 
     private final DronesCore core;
@@ -39,12 +41,13 @@ public final class DroneHits {
                 || core.turrets().protection().pvpRefusal(master, a.body().location()) != null)) {
             return false;
         }
+        a.setLastHitTick(core.clock().now());
         hurt(s, a, by, damage);
         return true;
     }
 
     /**
-     * A player hit a drone body (in melee, with a projectile or a gun). Counts only for another player than the owner, where
+     * A player hit a drone body (in melee, with a projectile or a blast). Counts only for another player than the owner, where
      * players may fight (the protection plugins and the world's pvp setting decide), and not within
      * {@code hit-cooldown-ticks} of the last hit that counted. Returns true if it counted.
      */
@@ -52,12 +55,22 @@ public final class DroneHits {
         if (!(damage > 0) || !bodyHitWouldCount(tag, attacker)) {
             return false;
         }
+        ActiveDrone a = core.active(tag.unitId());
+        a.setLastHitTick(core.clock().now());
+        hurt(core.ownerOfActive(tag.unitId()), a, attacker, damage);
+        return true;
+    }
+
+    /** {@link #bodyHit} for a bullet or a rocket's direct hit: every one counts, and none starts the cooldown. */
+    public boolean shot(DroneBodies.Tag tag, Player attacker, double damage) {
+        if (!(damage > 0) || !shotWouldCount(tag, attacker)) {
+            return false;
+        }
         hurt(core.ownerOfActive(tag.unitId()), core.active(tag.unitId()), attacker, damage);
         return true;
     }
 
     private void hurt(PlayerDrones s, ActiveDrone a, LivingEntity by, double damage) {
-        a.setLastHitTick(core.clock().now());
         Drone d = a.drone();
         d.setLastHitMillis(core.platform().nowMillis());
         d.setDamageTaken(d.damageTaken() + damage);
@@ -69,7 +82,8 @@ public final class DroneHits {
         double max = core.maxHealth(s, d);
         if (d.health(max) <= 0) {
             destroy(s, a);
-        } else if (owner != null) {
+        } else if (owner != null && core.clock().now() >= a.tellAgainAt()) {
+            a.setTellAgainAt(core.clock().now() + TELL_EVERY_TICKS);
             core.lang().send(owner, "drone.hit", "health", DronesCore.fmt(d.health(max)), "max", DronesCore.fmt(max));
         }
     }
@@ -97,7 +111,14 @@ public final class DroneHits {
     public boolean bodyHitWouldCount(DroneBodies.Tag tag, Player attacker) {
         ActiveDrone a = core.active(tag.unitId());
         PlayerDrones s = core.ownerOfActive(tag.unitId());
-        return attacker != null && hittable(tag, a, s) && !attacker.getUniqueId().equals(s.player())
+        return hittable(tag, a, s) && shotWouldCount(tag, attacker);
+    }
+
+    /** The same for {@link #shot}. */
+    public boolean shotWouldCount(DroneBodies.Tag tag, Player attacker) {
+        ActiveDrone a = core.active(tag.unitId());
+        PlayerDrones s = core.ownerOfActive(tag.unitId());
+        return attacker != null && there(tag, a, s) && !attacker.getUniqueId().equals(s.player())
                 && core.turrets().protection().pvpRefusal(attacker.getUniqueId(), a.body().location()) == null;
     }
 
@@ -131,15 +152,18 @@ public final class DroneHits {
 
         public void hit(tw.sunlittown.turrets.model.Turret by, double damage) {
             var tag = new DroneBodies.Tag(a.drone().id(), a.generation(), s.player());
-            if (damage > 0 && open(by) && hittable(tag, a, s)) {
+            if (damage > 0 && open(by) && there(tag, a, s)) {
                 hurt(s, a, null, damage);
             }
         }
     }
 
+    private static boolean there(DroneBodies.Tag tag, ActiveDrone a, PlayerDrones s) {
+        return a != null && s != null && a.generation() == tag.generation() && !a.dying();
+    }
+
     private boolean hittable(DroneBodies.Tag tag, ActiveDrone a, PlayerDrones s) {
-        return a != null && s != null && a.generation() == tag.generation() && !a.dying()
-                && (core.settings().hitCooldownTicks() <= 0 || a.lastHitTick() == Long.MIN_VALUE
+        return there(tag, a, s) && (core.settings().hitCooldownTicks() <= 0 || a.lastHitTick() == Long.MIN_VALUE
                 || core.clock().now() - a.lastHitTick() >= core.settings().hitCooldownTicks());
     }
 

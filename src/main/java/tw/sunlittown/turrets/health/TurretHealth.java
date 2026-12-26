@@ -25,6 +25,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
 
@@ -198,8 +199,33 @@ public final class TurretHealth {
         return damage(t, base * r.projectiles().multiplier(), Cause.PROJECTILE, shooter);
     }
 
+    /** A bullet hit the turret (a gun's, or a drone's flown by hand) that does {@code damage}. Returns the damage dealt. */
+    public double bullet(Player shooter, Turret t, double damage) {
+        return hit(shooter, t, damage, HealthRules::guns, Cause.PROJECTILE);
+    }
+
+    /** An explosive hit the turret itself and does {@code damage} there: a rocket, or a drone's blast. Returns the damage dealt. */
+    public double blown(Player shooter, Turret t, double damage) {
+        return hit(shooter, t, damage, HealthRules::explosions, Cause.EXPLOSION);
+    }
+
+    private double hit(Player shooter, Turret t, double damage, Function<HealthRules, HealthRules.Source> by, Cause cause) {
+        TurretType type = types.get(t.typeId());
+        HealthRules r = rules(type);
+        HealthRules.Source source = by.apply(r);
+        if (!r.enabled() || !source.enabled() || !mayHurt(shooter, t, type)) {
+            return 0;
+        }
+        return damage(t, damage * source.multiplier(), cause, shooter);
+    }
+
     /** An explosion went off {@code distance} blocks from the turret. Returns the damage dealt. */
     public double exploded(Turret t, double distance, Player cause) {
+        return exploded(t, distance, cause, -1);
+    }
+
+    /** {@link #exploded(Turret, double, Player)} with its own {@code damage} at the centre (negative = the settings'). */
+    public double exploded(Turret t, double distance, Player cause, double damage) {
         TurretType type = types.get(t.typeId());
         HealthRules r = rules(type);
         if (!r.enabled() || !r.explosions().enabled()) {
@@ -208,7 +234,7 @@ public final class TurretHealth {
         if (cause != null && !mayHurt(cause, t, type)) {
             return 0;
         }
-        double amount = r.explosionDamage() * Math.max(0, 1 - distance / r.explosionRadius()) * r.explosions().multiplier();
+        double amount = (damage >= 0 ? damage : r.explosionDamage()) * Math.max(0, 1 - distance / r.explosionRadius()) * r.explosions().multiplier();
         if (amount > 0 && cause != null) {
             rules.recordTurretAttack(cause, t);
         }
