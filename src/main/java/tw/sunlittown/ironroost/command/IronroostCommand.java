@@ -32,7 +32,7 @@ public final class IronroostCommand implements TabExecutor {
             "untrust", "trusted", "reload", "status", "migrate-storage");
     /** What /ars give can give. */
     public static final List<String> GIVE_KINDS = List.of("gun", "turret", "drone", "ammo");
-    public static final String RELOAD_PERMISSION = "ironroost.arsenal.turret.command.reload";
+    public static final String RELOAD_PERMISSION = "ironroost.arsenal.command.reload";
     public static final String TRUST_PERMISSION = "ironroost.arsenal.command.trust";
     public static final String VOUCHER_PERMISSION = "ironroost.arsenal.command.voucher";
     public static final String STATUS_PERMISSION = "ironroost.arsenal.command.status";

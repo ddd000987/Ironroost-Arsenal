@@ -21,9 +21,6 @@ public final class GunCommand {
     public static final List<String> SUBCOMMANDS = List.of("help", "give", "ammo", "list", "shop", "repair", "pack");
     public static final String PERM_PACK = "ironroost.arsenal.gun.command.pack";
     public static final String PERM_GIVE_AMMO = "ironroost.arsenal.gun.command.giveammo";
-    /** The most ammo items one {@code /ars gun ammo} gives. */
-    public static final int MAX_GIVE_AMMO = 6400;
-    public static final int MAX_GIVE = 64;
 
     private final GunsCore guns;
 
@@ -192,8 +189,8 @@ public final class GunCommand {
             } catch (NumberFormatException e) {
                 amount = -1;
             }
-            if (amount < 1 || amount > MAX_GIVE_AMMO) {
-                lang().send(s, "gun.give.bad-amount", "amount", args[2], "max", MAX_GIVE_AMMO);
+            if (amount < 1 || amount > guns.turrets().settings().giveMaxAmmo()) {
+                lang().send(s, "gun.give.bad-amount", "amount", args[2], "max", guns.turrets().settings().giveMaxAmmo());
                 return;
             }
         }
@@ -254,8 +251,8 @@ public final class GunCommand {
             } catch (NumberFormatException e) {
                 amount = -1;
             }
-            if (amount < 1 || amount > MAX_GIVE) {
-                lang().send(s, "gun.give.bad-amount", "amount", args[2], "max", MAX_GIVE);
+            if (amount < 1 || amount > guns.turrets().settings().giveMaxGuns()) {
+                lang().send(s, "gun.give.bad-amount", "amount", args[2], "max", guns.turrets().settings().giveMaxGuns());
                 return;
             }
         }

@@ -35,7 +35,7 @@ public final class PlaceholderValues {
     /** The names, for PlaceholderAPI's list and the docs. */
     public static final List<String> NAMES = List.of("active", "group", "health", "health_max", "health_percent", "ammo",
             "ammo_max", "ammo_percent", "parked", "stationary", "turrets", "turrets_total",
-            "drone", "drone_name", "drone_level", "drone_max_level", "drone_group",
+            "drone", "drone_name", "drone_level", "drone_max_level", "drone_upgrades", "drone_max_upgrades", "drone_group",
             "drone_health", "drone_health_max", "drone_health_percent", "drone_ammo", "drone_ammo_max", "drone_ammo_percent",
             "drone_mode", "drones_unlocked",
             "gun", "gun_name", "gun_ammo_left", "gun_magazine", "gun_ammo_type", "gun_ammo_available", "gun_reloading",

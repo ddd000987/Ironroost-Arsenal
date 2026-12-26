@@ -159,6 +159,9 @@ class DroneFeatureEdgeCasesTest {
         assertEquals("32", v.value(p.id, "ammo"));
         assertEquals("160", v.value(p.id, "ammo_max"));
         assertEquals("20", v.value(p.id, "ammo_percent"));
+        int[] upgrades = w.drones().upgrades(w.drones().player(p.id), d);
+        assertEquals(String.valueOf(upgrades[0]), v.value(p.id, "drone_upgrades"));
+        assertEquals(String.valueOf(upgrades[1]), v.value(p.id, "drone_max_upgrades"));
         assertEquals("false", v.value(p.id, "parked"));
         assertEquals("false", v.value(p.id, "stationary"));
         w.drones().park(p.player);

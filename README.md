@@ -259,7 +259,7 @@ whether to ask for confirmation, and whether trusted players who can open the me
 turret (`trusted-can-remove`, off by default: only the owner and admins can remove it).
 
 ### `commands`
-Entries per page in `/ars turret list` and the most items `/ars turret give` hands out at once.
+Entries per page in `/ars turret list` and the most turrets, guns and ammo items the give commands hand out at once.
 
 ### `targeting`: choosing targets (per type)
 Whether to shoot through walls, whether to attack invisible or vanished players, creative or spectator
@@ -1054,7 +1054,7 @@ the third table still work as before; menus do the same things.
 | `/ars drone item <player> <type> [level]` | Give a drone as an item | `ironroost.arsenal.drone.command.item` (OP) |
 | `/ars voucher give <player> <amount>` | Give [arsenal vouchers](#arsenal-vouchers), while they are on | `ironroost.arsenal.command.voucher` (OP) |
 | `/ars gun pack [status\|rebuild]` | See the gun resource pack and who loaded it, or build it again | `ironroost.arsenal.gun.command.pack` (OP) |
-| `/ars reload` | Reload all settings (gun files too) | `ironroost.arsenal.turret.command.reload` (OP) |
+| `/ars reload` | Reload all settings (gun files too) | `ironroost.arsenal.command.reload` (OP) |
 | `/ars trust <player>` / `untrust <player>` / `trusted` | Your trusted list, for all your turrets, drones and guns (they needn't be online but must have joined before) | `ironroost.arsenal.command.trust` (everyone) |
 | `/ars status` | Version, storage, database connection, other servers sharing it, and which optional plugins were found | `ironroost.arsenal.command.status` (OP) |
 | `/ars migrate-storage sqlite mysql <server-id>` | Copy all data from SQLite to MySQL/MariaDB (console only, nobody online) | console |
@@ -1429,7 +1429,7 @@ things. There is no API for adding turret weapons yet. The full reference, with 
 | `battledrones.admin.group` | `ironroost.arsenal.drone.command.group` | |
 | `battledrones.admin.prune` | `ironroost.arsenal.drone.command.prune` | |
 | `battledrones.admin.give` | `ironroost.arsenal.drone.command.controller` | `/ars drone controller`; ammo with `ironroost.arsenal.turret.command.giveammo` |
-| `battledrones.admin.reload` | `ironroost.arsenal.turret.command.reload` | `/ars reload` reloads everything |
+| `battledrones.admin.reload` | `ironroost.arsenal.command.reload` | `/ars reload` reloads everything |
 | `battledrones.admin.deactivate` | none | |
 | `battledrones.admin.coins` | none | use your economy plugin |
 | `battledrones.admin.save`, `.update` | none | data is saved on its own; there is no update check |

@@ -7,6 +7,7 @@ import org.bukkit.entity.Player;
 import tw.sunlittown.turrets.LookedAt;
 import tw.sunlittown.turrets.TurretsCore;
 import tw.sunlittown.ironroost.ammo.AmmoItem;
+import tw.sunlittown.ironroost.command.IronroostCommand;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.config.LocalText;
 import tw.sunlittown.turrets.model.Turret;
@@ -42,6 +43,11 @@ public final class TurretCommand implements TabExecutor {
         this.core = core;
     }
 
+    /** The permission of a subcommand; reload is the whole plugin's. */
+    public static String permission(String sub) {
+        return sub.equals("reload") ? IronroostCommand.RELOAD_PERMISSION : P + sub;
+    }
+
     /** True if the sender has a turret command of an admin's. */
     public static boolean anyAdmin(CommandSender s) {
         return ADMIN.stream().anyMatch(sub -> s.hasPermission(P + sub));
@@ -60,7 +66,7 @@ public final class TurretCommand implements TabExecutor {
             lang(sender).send(sender, "command.unknown", "label", label);
             return true;
         }
-        if (!sender.hasPermission(P + sub)) {
+        if (!sender.hasPermission(permission(sub))) {
             lang(sender).send(sender, "command.no-permission");
             return true;
         }

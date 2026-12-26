@@ -74,8 +74,8 @@ class ReleaseChecksTest {
             assertTrue(en.contains(TurretCommand.helpKey(sub)), "en " + TurretCommand.helpKey(sub));
         }
         for (String sub : TurretCommand.SUBCOMMANDS) {
-            assertTrue(perms.contains("ironroost.arsenal.turret.command." + sub), "plugin.yml ironroost.arsenal.turret.command." + sub);
-            assertTrue(admin.contains("ironroost.arsenal.turret.command." + sub), "admin gets ironroost.arsenal.turret.command." + sub);
+            assertTrue(perms.contains(TurretCommand.permission(sub)), "plugin.yml " + TurretCommand.permission(sub));
+            assertTrue(admin.contains(TurretCommand.permission(sub)), "admin gets " + TurretCommand.permission(sub));
         }
     }
 

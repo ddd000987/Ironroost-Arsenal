@@ -58,8 +58,8 @@ permissions:
   ironroost.arsenal.turret.command.remove:
     description: Remove any turret by command
     default: op
-  ironroost.arsenal.turret.command.reload:
-    description: Reload the settings
+  ironroost.arsenal.command.reload:
+    description: Reload all settings (/ars reload)
     default: op
   ironroost.arsenal.turret.command.pardon:
     description: Pardon a player, so peacekeeping turrets stop attacking them for an earlier attack
@@ -233,7 +233,7 @@ permissions:
       ironroost.arsenal.turret.command.give: true
       ironroost.arsenal.turret.command.tp: true
       ironroost.arsenal.turret.command.remove: true
-      ironroost.arsenal.turret.command.reload: true
+      ironroost.arsenal.command.reload: true
       ironroost.arsenal.command.status: true
       ironroost.arsenal.command.trust: true
       ironroost.arsenal.turret.command.pardon: true

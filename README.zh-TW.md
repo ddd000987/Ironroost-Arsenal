@@ -224,7 +224,7 @@ health……）照這個順序找，後面的蓋過前面的：內建預設 → 
 信任名單上能開選單的人能不能用選單把砲塔拆走（`trusted-can-remove`，預設不行，只有主人和管理員能拆）。
 
 ### `commands`：指令
-`/ars turret list` 每頁幾筆、`/ars turret give` 一次最多給幾個。
+`/ars turret list` 每頁幾筆、各個給予指令一次最多給幾座砲塔、幾把槍、幾個彈藥。
 
 ### `targeting`：怎麼選目標（每種可另設）
 中間有牆要不要打、打不打隱形或隱身的人、創造或旁觀模式、主人和主人的寵物、
@@ -874,7 +874,7 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 | `/ars drone item <玩家> <種類> [等級]` | 給無人機物品 | `ironroost.arsenal.drone.command.item`（OP） |
 | `/ars voucher give <玩家> <數量>` | 給[軍備券](#軍備券)（啟用時才能給） | `ironroost.arsenal.command.voucher`（OP） |
 | `/ars gun pack [status\|rebuild]` | 查看槍械資源包和誰載入了，或重新產生 | `ironroost.arsenal.gun.command.pack`（OP） |
-| `/ars reload` | 重新讀取所有設定（包含槍的檔案） | `ironroost.arsenal.turret.command.reload`（OP） |
+| `/ars reload` | 重新讀取所有設定（包含槍的檔案） | `ironroost.arsenal.command.reload`（OP） |
 | `/ars trust <玩家>` / `untrust <玩家>` / `trusted` | 你的信任名單，砲塔、無人機和槍共用（對方不用在線上，但要來過伺服器） | `ironroost.arsenal.command.trust`（所有人） |
 | `/ars status` | 版本、儲存方式、資料庫連線、共用資料庫的其他伺服器、偵測到哪些選配插件 | `ironroost.arsenal.command.status`（OP） |
 | `/ars migrate-storage sqlite mysql <伺服器名稱>` | 把所有資料從 SQLite 複製到 MySQL／MariaDB（只能在後台、沒有人上線時） | 後台 |
@@ -1215,7 +1215,7 @@ levels:
 | `battledrones.admin.group` | `ironroost.arsenal.drone.command.group` | |
 | `battledrones.admin.prune` | `ironroost.arsenal.drone.command.prune` | |
 | `battledrones.admin.give` | `ironroost.arsenal.drone.command.controller` | `/ars drone controller`；彈藥用 `ironroost.arsenal.turret.command.giveammo` |
-| `battledrones.admin.reload` | `ironroost.arsenal.turret.command.reload` | `/ars reload` 會重新載入全部設定 |
+| `battledrones.admin.reload` | `ironroost.arsenal.command.reload` | `/ars reload` 會重新載入全部設定 |
 | `battledrones.admin.deactivate` | 沒有 | |
 | `battledrones.admin.coins` | 沒有 | 改用經濟插件 |
 | `battledrones.admin.save`、`.update` | 沒有 | 資料會自動存；沒有更新檢查 |

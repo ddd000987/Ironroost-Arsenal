@@ -470,8 +470,12 @@ command-aliases:
 commands:
   # Entries per page of /ars turret list
   list-page-size: 8
-  # Most items /ars turret give gives at once
+  # Most items /ars turret give gives at once (64 times as many for /ars turret giveammo and /ars voucher give)
   give-max-amount: 64
+  # Most guns /ars gun give gives at once
+  give-max-guns: 64
+  # Most ammo items /ars gun ammo gives at once
+  give-max-ammo: 6400
 
 # How turrets pick targets. Each type can change any of these with targeting: in its turrets/ file.
 targeting:
