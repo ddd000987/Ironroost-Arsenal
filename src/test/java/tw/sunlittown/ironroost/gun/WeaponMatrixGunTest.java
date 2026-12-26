@@ -92,15 +92,15 @@ class WeaponMatrixGunTest {
         Set<String> others = new HashSet<>();
         weapons().forEach(id -> {
             String material = b.w.type(id).item().material().toLowerCase();
-            if (b.w.type(id).reload().magazine() > 1 || id.endsWith("-launcher")) {
+            if (b.w.type(id).reload().magazine() > 1 || id.equals("rocket-launcher")) {
                 assertTrue(material.endsWith("_spear"), id + " is held with the arm down: " + material);
                 spears.add(material);
             } else {
                 assertTrue(others.add(material), id + " shares its base item " + material + " with another weapon");
             }
         });
-        assertEquals(7, spears.size(), "eleven guns, and the game has seven spears");
-        assertEquals(GunsCore.BUNDLED_GUNS.size() - 11, others.size());
+        assertEquals(7, spears.size(), "ten guns, and the game has seven spears; the guided launcher is carried low");
+        assertEquals(GunsCore.BUNDLED_GUNS.size() - 10, others.size());
     }
 
     // ------------------------------------------------------------------ one use, through the shared path

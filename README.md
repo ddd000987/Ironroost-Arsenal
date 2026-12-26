@@ -899,7 +899,8 @@ it; `/ars gun pack rebuild` builds it again (and sends the new one when it chang
 
 **Holding a gun.** Others (and you in F5) see a gun held forward at the hip, and the arm follows where you look up and
 down. The game does this for spears, so the bundled guns are spears underneath, without their attacks. With another
-`item.material` in a gun's file the arm hangs down, and the pack's gun then points up too far.
+`item.material` in a gun's file the arm hangs down, and the pack's gun then points up too far. The guided missile launcher,
+which can only be fired aimed, is no spear: it is carried in a lowered hand, muzzle to the ground, until it is aimed.
 
 **Shots leave the muzzle.** What a bullet hits is decided from the shooter's eyes, but it is seen as a dot of light that
 flies from the muzzle to the hit, and a rocket starts there too. The shooter sees it leave the gun on their screen (at the

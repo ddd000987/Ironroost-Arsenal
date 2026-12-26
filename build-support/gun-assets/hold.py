@@ -14,6 +14,10 @@ GRIPS = {"revolver": (-2.6, 3.85), "shotgun": (-2, 3.5), "rocket-launcher": (-3.
 LEVEL, TURN = math.degrees(.8), -math.degrees(.1)
 TILT = {"sprint": -20, "reload": 27, "empty": -11}
 FIST = (.1, -.62, .99)
+# This one is only fired aimed. Its base item is no spear, so until then the arm hangs down as with any item, 18 degrees
+# ahead, and the muzzle points at the ground: this many degrees below level.
+LOW = ("guided-launcher",)
+HANGING, BELOW = 90-18, {"reload": 45, "aim": 0}
 # Aiming, both arms are out as with a loaded crossbow in the other hand: 1.5 radians up and .6 inwards.
 RAISED, RAISED_FIST = (90-math.degrees(1.5), -math.degrees(.6), 0), (.42, -.51, .485)
 
@@ -33,10 +37,10 @@ def turned(point, rotation):
     return x, y, z
 
 
-def gun(state="", grip=GRIP):
+def gun(state="", grip=GRIP, low=False):
     """The third person view of a gun in a state."""
     raised = state == "raised"
-    rotation = RAISED if raised else (LEVEL+TILT.get(state, 0), TURN, 0)
+    rotation = RAISED if raised else (HANGING-BELOW.get(state, 75), 0, 0) if low else (LEVEL+TILT.get(state, 0), TURN, 0)
     at = turned((0, grip[0]*SCALE, grip[1]*SCALE), rotation)
     return dict(rotation=tuple(round(n, 2) for n in rotation), scale=[SCALE]*3,
                 translation=tuple(round(f-p, 3) for f, p in zip(RAISED_FIST if raised else FIST, at)))

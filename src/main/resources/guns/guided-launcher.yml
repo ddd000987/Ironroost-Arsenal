@@ -4,7 +4,7 @@
 # item.lore here to use your own.
 config-version: 3
 item:
-  material: stone_spear   # what players without the resource pack see. A spear makes every player see the gun arm raised
+  material: breeze_rod    # what players without the resource pack see. No spear: the arm hangs down until it is aimed
   model: guided-launcher     # model id in Ironroost-Arsenal's resource pack; "" = no model
 shoot:
   trigger: right-click          # held: locks on. The scope key then fires

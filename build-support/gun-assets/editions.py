@@ -262,7 +262,7 @@ def hand_pose(size, state="", tool=False, name=None):
              "empty":((10,0,2),(-1,2,-1)), "reload":((8,28,32),(-2,2,-1)),
              "sprint":((16,40,-12),(-1,1,-2))}.get(state, ((0,0,0),(-1,2.2,-1.8)))
     third = (hold.THROWN_VIEW if name in hold.THROWN else transform((68,0,0),(0,2.8,-.7),.54) if tool
-             else hold.gun(state,hold.GRIPS.get(name,hold.GRIP)))
+             else hold.gun(state,hold.GRIPS.get(name,hold.GRIP),name in hold.LOW))
     # A gun with its sight beside the barrel is looked through with the arms raised too: at the hip nobody could tell.
     sights=state=="aim" or state=="raised" and name in guns.ASIDE
     if sights:

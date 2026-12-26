@@ -168,7 +168,7 @@ class ScopeAndPackEdgeCasesTest {
                 }
             }
         }
-        assertEquals(13, definitions, "seven spears for the eleven guns, and one item for each of the other six");
+        assertEquals(14, definitions, "seven spears for ten guns, and one item for each of the other seven");
         assertEquals(new TreeSet<>(List.of("ironroost:lmg", "ironroost:pistol", "ironroost:rifle", "ironroost:shotgun",
                 "ironroost:sniper", "ironroost:smg", "ironroost:grenade", "ironroost:rocket-launcher",
 

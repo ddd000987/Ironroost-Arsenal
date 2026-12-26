@@ -121,7 +121,7 @@ Source: `src/main/java/`.
   - Dual wielding (`GunInput#dropKey`, `DualWieldSpec`) and state models (`GunStates` picks reload > aim > empty >
     sprint; `ModelMode`) were added in G07b. `AimPose` (`guns.aim-pose`) shows clients an unseen loaded crossbow in the
     off hand, which makes the game hold both arms out; it is never a real item. The guns' base items are
-    spears, which the game holds with the arm half raised; `SpearHold` takes their attacks off. `AmmoBar` maps magazine rounds onto the item's durability bar
+    spears (but the guided launcher's, which is carried low), which the game holds with the arm half raised; `SpearHold` takes their attacks off. `AmmoBar` maps magazine rounds onto the item's durability bar
     (`guns.ammo-bar`), `GunRepair` handles `guns.durability.enabled` and `guns.repair.price-share`, and
     `AmmoLot` handles `reload.ammo-per-shot`.
 - `tw/sunlittown/ironroost/gun/pack/`: the gun resource pack. `PackBuilder` builds `Ironroost-Arsenal-pack-<style>.zip` for

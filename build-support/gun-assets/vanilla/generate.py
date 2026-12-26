@@ -57,7 +57,7 @@ def emit(path, content, origin):
 
 def in_hand(display, name, state=''):
     """The grips of these guns are not where the other style has them, so they don't share its third person poses."""
-    pose = hold.gun(state, GRIPS.get(name, hold.GRIP))
+    pose = hold.gun(state, GRIPS.get(name, hold.GRIP), name in hold.LOW)
     return {**display, 'thirdperson_righthand': pose, 'thirdperson_lefthand': pose}
 
 
