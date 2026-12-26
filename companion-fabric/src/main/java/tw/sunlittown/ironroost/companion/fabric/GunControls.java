@@ -349,9 +349,9 @@ public final class GunControls {
         return mainGun != null && !mainGun.consumed() && !GunItemInspector.isDualWielding(client.player);
     }
 
-    /** Lets go of everything held. */
+    /** Lets go of everything held. The aim comes first: that calls a missile lock off instead of firing it. */
     public static void releaseAll() {
-        if (fpsAimHeld) {
+        if (fpsAimHeld || fpsFireHeld && CompanionState.get().hudState().lockProgress() >= 0f) {
             fpsAimHeld = false;
             CompanionNetwork.sendAction(CompanionProtocol.ACTION_SCOPE_SET, 0);
         }

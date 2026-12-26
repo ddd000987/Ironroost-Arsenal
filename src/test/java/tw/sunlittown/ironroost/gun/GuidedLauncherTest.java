@@ -309,6 +309,57 @@ class GuidedLauncherTest {
         }
     }
 
+    /** How far a place is from the way the missile flew. */
+    private static double off(List<Vector> way, Vector place) {
+        double best = Double.MAX_VALUE;
+        for (int i = 1; i < way.size(); i++) {
+            Vector a = way.get(i - 1), step = way.get(i).clone().subtract(a);
+            double t = Math.clamp(place.clone().subtract(a).dot(step) / step.lengthSquared(), 0, 1);
+            best = Math.min(best, a.clone().add(step.multiply(t)).distance(place));
+        }
+        return best;
+    }
+
+    @Test
+    void itsSmokeStaysOnItsWay() {
+        for (int z : new int[] {15, 40, 90}) {
+            setUp();
+            b.zombie(0, 64, z);
+            lookAt(new Vector(0, 64.9, z));
+            fireAt(false);
+            b.w.platform.visuals.particles.clear();
+            b.w.platform.visuals.particlesAt.clear();
+            List<Vector> way = flight();
+            int puffs = 0;
+            for (int i = 0; i < b.w.platform.visuals.particlesAt.size(); i++) {
+                Vector at = b.w.platform.visuals.particlesAt.get(i).toVector();
+                if (b.w.platform.visuals.particles.get(i).equals("CAMPFIRE_COSY_SMOKE")) {
+                    puffs++;
+                    assertTrue(off(way, at) < 0.7, z + ": " + off(way, at) + " beside it at " + at);
+                    assertTrue(at.getY() > 65, z + ": not on the ground: " + at);
+                }
+            }
+            assertTrue(puffs > 10);
+        }
+    }
+
+    @Test
+    void itLeavesTheTubeUpwardsAndTurnsInACurve() {
+        for (boolean direct : new boolean[] {false, true}) {
+            setUp();
+            b.zombie(0, 64, 60);
+            lookAt(new Vector(0, 64.9, 60));
+            fireAt(direct);
+            List<Vector> way = flight();
+            for (int i = 2; i < way.size() - 4; i++) {
+                assertTrue(i > 12 || way.get(i).getY() > 65.5, "it doesn't sink: " + way.get(i));
+                double turn = Math.toDegrees(way.get(i).clone().subtract(way.get(i - 1))
+                        .angle(way.get(i - 1).clone().subtract(way.get(i - 2))));
+                assertTrue(turn < 25, "a sharp turn of " + turn + " at " + way.get(i));
+            }
+        }
+    }
+
     @Test
     void fromAboveItHitsWhoRuns() {
         for (double speed : new double[] {0.25, -0.25}) {

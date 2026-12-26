@@ -28,17 +28,22 @@ public final class Guidance {
 
     /** With the motor off: the share of its speed it keeps each tick, and what it sinks by. */
     private static final double GLIDES = 0.95, SINKS = 0.015;
+    /** How far above the way it is aimed it is pushed out (as a slope), from above and directly: it sinks before it lights. */
+    private static final double TOSSED_TOP = Math.tan(Math.toRadians(15)), TOSSED = Math.tan(Math.toRadians(8));
     /** From above: how high it climbs, as a share of the distance, and the least that is aimed for (blocks). */
     private static final double HEIGHT = 1 / 3.0, LEAST_HEIGHT = 12;
     /** The share of that height over which the climb flattens out, and how much steeper than needed it is before. */
     private static final double FLATTENS = 0.6, SPARE = 1.5;
     /** How steeply it comes down (the slope of 60 degrees). */
     private static final double DIVE = Math.toRadians(60), DIVE_SLOPE = Math.tan(DIVE);
-    /** Its turning circle is at most this share of the height it climbs to, or there would be no room for the curve. */
-    private static final double CIRCLE = 0.2;
+    /**
+     * Its turning circle is at most this share of the height it climbs to, or there would be no room for the curve: the
+     * least on a short way, the most from {@link #WIDE} blocks on.
+     */
+    private static final double LEAST_CIRCLE = 0.2, MOST_CIRCLE = 0.4, WIDE = 45;
     private static final double MOST_TURN = Math.toRadians(150);
     /** Directly: the share of its turning rate it uses until it is this near (blocks), and the points the arc is checked at. */
-    private static final double GENTLY = 0.4, GENTLY_UNTIL = 30;
+    private static final double GENTLY = 0.6, GENTLY_UNTIL = 30;
     private static final int ARC_POINTS = 16;
     /** Nearer than this (blocks) it turns at once instead of circling what is inside its turning circle. */
     private static final double MOST_CLOSE_IN = 6;
@@ -52,7 +57,7 @@ public final class Guidance {
     private final Vector aim;
     private LivingEntity target;
     private double speed;
-    private double height, cruise;
+    private double height, cruise, circle;
     /** How far above the target it aims on the direct way, for each block it is still away. */
     private double lift;
     private boolean lit;
@@ -94,7 +99,9 @@ public final class Guidance {
         if (tick == 1) {
             height = Math.min(rules.topHeight(), Math.max(LEAST_HEIGHT, flat(at) * HEIGHT));
             cruise = Math.max(at.getY(), aim.getY()) + height;
-            return motion.clone().normalize().multiply(rules.ejectSpeed());
+            circle = height * Math.clamp(MOST_CIRCLE * flat(at) / WIDE, LEAST_CIRCLE, MOST_CIRCLE);
+            Vector out = motion.clone().normalize();
+            return out.setY(out.getY() + (top ? TOSSED_TOP : TOSSED)).normalize().multiply(rules.ejectSpeed());
         }
         if (tick <= rules.ejectTicks()) {
             Vector on = motion.clone().multiply(GLIDES);
@@ -105,7 +112,7 @@ public final class Guidance {
             lift = top ? 0 : lift(blocks, world, at);
         }
         speed = Math.min(fullSpeed, speed + rules.acceleration());
-        double turn = top ? Math.max(rules.turn(), speed / (height * CIRCLE)) : rules.turn();
+        double turn = top ? Math.max(rules.turn(), speed / circle) : rules.turn();
         if (top && !diving) {
             if (!divesNow(at, motion, turn)) {
                 return on(motion, climb(at), Double.POSITIVE_INFINITY, turn);

@@ -61,8 +61,15 @@ public final class GunLocks {
     /** Who fired and still holds the shoot key: nothing starts again until they let go. */
     private final Set<UUID> spent = new HashSet<>();
 
+    private java.util.function.Predicate<UUID> firesOnRelease = id -> false;
+
     GunLocks(GunsCore core) {
         this.core = core;
+    }
+
+    /** Players whose companion mod fires when the button that locks on is let go; they are told so. */
+    public void firesOnRelease(java.util.function.Predicate<UUID> who) {
+        this.firesOnRelease = who;
     }
 
     /** The shoot key, pressed or still held, with a gun that can fire. */
@@ -203,7 +210,7 @@ public final class GunLocks {
             if (ended || letGo) {
                 locks.remove(id);
                 core.sounds().toOne(p, type, "lock-lost", spec);
-                tell(p, ended ? "lost" : "cancelled");
+                tell(p, letGo ? "cancelled" : "lost");
                 continue;
             }
             step(p, l, type, spec);
@@ -244,7 +251,7 @@ public final class GunLocks {
                 core.sounds().toOne(p, type, "locked", spec);
             }
             if ((l.held - whole) % TELL_EVERY == 0) {
-                tell(p, "locked");
+                tell(p, firesOnRelease.test(p.getUniqueId()) ? "locked-release" : "locked");
             }
             mark(p, l);
         }

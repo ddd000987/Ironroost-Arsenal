@@ -258,6 +258,7 @@ public final class GunExplosions {
             Guidance guided = e.guidance();
             boolean lit = guided != null && guided.lit();
             Vector from = e.position();
+            Vector before = e.motion();
             Explosive.Event event;
             try {
                 event = e.tick(core.bulletWorld());
@@ -268,10 +269,10 @@ public final class GunExplosions {
                 if (event == Explosive.Event.GONE) {
                     event = Explosive.Event.BLAST; // out of fuel
                 }
-                burn(e, from, !lit && guided.lit());
+                burn(e, from, before, !lit && guided.lit());
             } else if (event == Explosive.Event.NONE && Motor.is(trail(e))) {
                 Motor.smoke(core.platform().visuals(), GunFiring.beside(e.position(), e.shot().offset(), e.travelled())
-                        .toLocation(e.world()), e.position().subtract(from), e.travelled());
+                        .toLocation(e.world()), e.position().subtract(from), before, e.travelled());
             }
             ExplosionSpec.Detonation d = e.shot().explosion().detonation();
             switch (event) {
@@ -345,7 +346,7 @@ public final class GunExplosions {
     }
 
     /** What is seen and heard of a guided missile's motor on this tick: nothing but a wisp of smoke until it lights. */
-    private void burn(Explosive<Throw> e, Vector from, boolean lights) {
+    private void burn(Explosive<Throw> e, Vector from, Vector before, boolean lights) {
         var visuals = core.platform().visuals();
         Location at = GunFiring.beside(e.position(), e.shot().offset(), e.travelled()).toLocation(e.world());
         if (!e.guidance().lit()) {
@@ -362,7 +363,7 @@ public final class GunExplosions {
             visuals.farParticle(at, "LARGE_SMOKE", 8, 0.15);
             visuals.light(UUID.randomUUID(), at, 14, LIGHT_TICKS);
         }
-        Motor.smoke(visuals, at, e.position().subtract(from), e.travelled());
+        Motor.smoke(visuals, at, e.position().subtract(from), before, e.travelled());
     }
 
     private boolean loaded(Broken b) {

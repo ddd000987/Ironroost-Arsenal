@@ -29,6 +29,8 @@ public final class FakeVisuals implements Visuals {
     public final List<BlastStyle> blastStyles = new ArrayList<>();
     public final List<Explosion> explosions = new ArrayList<>();
     public final List<String> particles = new ArrayList<>();
+    /** Where each of {@link #particles} shown to everyone was. */
+    public final List<Location> particlesAt = new ArrayList<>();
     public final List<String> sounds = new ArrayList<>();
     public final List<Number> numbers = new ArrayList<>();
     public final Map<UUID, HeadStyle> heads = new HashMap<>();
@@ -159,7 +161,10 @@ public final class FakeVisuals implements Visuals {
         }
     }
 
-    public void particle(Location at, String particle, int count, double spread) { particles.add(particle); }
+    public void particle(Location at, String particle, int count, double spread) {
+        particles.add(particle);
+        particlesAt.add(at.clone());
+    }
 
     public record Mark(UUID viewer, Location tip, tw.sunlittown.turrets.platform.OrderMark kind) { }
 

@@ -66,7 +66,7 @@ guided:
   eject-speed: 12        # blocks per second at which the missile leaves the tube, its motor still off
   eject-ticks: 8         # when the motor lights
   acceleration: 5        # blocks per second gained each tick from then on, up to shoot.projectile-speed
-  turn-degrees: 20       # how far it turns in a tick (more on a short way from above)
+  turn-degrees: 12       # how far it turns in a tick (more on a short way from above)
   top-height: 30         # mode top: how high above the target it climbs at most: a third of the distance, less when near
   direct-arc: 0.07       # mode direct: how high it arches, as a share of the distance (0 = straight; so it flies under a roof, too)
 scope:

@@ -460,6 +460,7 @@ public final class AntiAirAttack implements Interceptor {
                 target = another();
             }
             boolean led = target != null || drone != null;
+            Vector before = heading.clone().multiply(m.speed());
             double left = m.speed();
             if (led) {
                 Vector way = way();
@@ -492,7 +493,7 @@ public final class AntiAirAttack implements Interceptor {
                 shown.move(seen);
             }
             Motor.trail(visuals, m.trail(), seen, heading.clone().multiply(Math.min(m.speed(), left)),
-                    at.distance(ctx.muzzle()));
+                    before, at.distance(ctx.muzzle()));
             return false;
         }
 

@@ -86,57 +86,63 @@ class CompanionGunsTest {
     }
 
     @Test
-    void theHeldAimButtonLocksOnAndTheShootButtonFires() {
+    void theHeldShootButtonLocksOnAndLettingGoFires() {
         launcher();
         action(CompanionProtocol.ACTION_FIRE_START, 0);
+        ticks(70);
+        assertTrue(locking());
+        assertEquals(0, flying());
         action(CompanionProtocol.ACTION_FIRE_STOP, 0);
-        ticks(10);
-        assertFalse(locking(), "the shoot button alone does nothing");
-        action(CompanionProtocol.ACTION_SCOPE_SET, 1);
+        assertEquals(1, flying(), "at once");
+        ticks(3);
+        assertFalse(locking());
+        assertFalse(b.guns().holder(b.ann.player).zooming(), "lowered again");
+    }
+
+    @Test
+    void lettingGoOfTheShootButtonTooEarlyFiresNothing() {
+        launcher();
+        action(CompanionProtocol.ACTION_FIRE_START, 0);
         ticks(20);
-        action(CompanionProtocol.ACTION_FIRE_START, 0);
-        action(CompanionProtocol.ACTION_FIRE_STOP, 0);
-        ticks(50);
-        assertTrue(locking(), "a click too early keeps the lock");
-        assertEquals(0, flying());
-        action(CompanionProtocol.ACTION_FIRE_START, 0);
-        assertEquals(1, flying());
-        action(CompanionProtocol.ACTION_FIRE_STOP, 0);
-        ticks(10);
-        assertFalse(locking());
-        assertEquals(1, flying());
-    }
-
-    @Test
-    void lettingGoOfTheAimButtonCallsAMissileLockOffAtOnce() {
-        launcher();
-        action(CompanionProtocol.ACTION_SCOPE_SET, 1);
-        ticks(70);
         assertTrue(locking());
-        action(CompanionProtocol.ACTION_SCOPE_SET, 0);
-        ticks(1);
+        action(CompanionProtocol.ACTION_FIRE_STOP, 0);
+        ticks(3);
         assertFalse(locking());
-        assertFalse(b.guns().holder(b.ann.player).zooming());
-        ticks(10);
         assertEquals(0, flying());
     }
 
     @Test
-    void aToggledAimLocksOnUntilItIsSwitchedOffOrFires() {
+    void theAimButtonCallsTheLockOffUntilTheShootButtonIsPressedAgain() {
+        for (int step : new int[] {0, -1}) { // held and let go, or a toggle
+            launcher();
+            action(CompanionProtocol.ACTION_FIRE_START, 0);
+            ticks(70);
+            assertTrue(locking());
+            action(CompanionProtocol.ACTION_SCOPE_SET, step);
+            ticks(20);
+            assertFalse(locking(), "the shoot button is still held from before");
+            action(CompanionProtocol.ACTION_FIRE_STOP, 0);
+            ticks(3);
+            assertEquals(0, flying());
+            action(CompanionProtocol.ACTION_FIRE_START, 0);
+            ticks(20);
+            assertTrue(locking());
+        }
+    }
+
+    @Test
+    void theAimButtonAloneOnlyLooksAround() {
         launcher();
-        action(CompanionProtocol.ACTION_SCOPE_SET, -1);
-        ticks(70);
-        assertTrue(locking());
-        action(CompanionProtocol.ACTION_SCOPE_SET, -1);
-        ticks(1);
-        assertFalse(locking());
-        action(CompanionProtocol.ACTION_SCOPE_SET, -1);
-        ticks(70);
-        action(CompanionProtocol.ACTION_FIRE_START, 0);
-        action(CompanionProtocol.ACTION_FIRE_STOP, 0);
-        assertEquals(1, flying());
-        ticks(10);
-        assertFalse(b.guns().holder(b.ann.player).zooming(), "the shot switched it off");
+        for (int off : new int[] {0, -1}) {
+            action(CompanionProtocol.ACTION_SCOPE_SET, off == 0 ? 1 : -1);
+            ticks(70);
+            assertTrue(b.guns().holder(b.ann.player).zooming());
+            assertFalse(locking());
+            action(CompanionProtocol.ACTION_SCOPE_SET, off);
+            ticks(1);
+            assertFalse(b.guns().holder(b.ann.player).zooming());
+        }
+        assertEquals(0, flying());
     }
 
     @Test

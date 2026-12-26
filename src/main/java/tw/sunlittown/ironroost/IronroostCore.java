@@ -56,6 +56,7 @@ public final class IronroostCore {
                 () -> guns.settings().hitSounds());
         this.companion = new tw.sunlittown.ironroost.companion.CompanionService(this);
         guns.scoping().clientZoom(companion::connected);
+        guns.locks().firesOnRelease(companion::firesOnRelease);
         guns.firing().companionRecoil(companion::sendRecoil);
         guns.onReload(companion::onReload);
         gunHitFeedback.onConfirmed(companion::sendHitmarker);

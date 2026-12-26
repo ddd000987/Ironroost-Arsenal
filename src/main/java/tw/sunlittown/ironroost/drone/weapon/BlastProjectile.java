@@ -40,6 +40,8 @@ abstract class BlastProjectile implements DroneShot.Projectile {
     /** What players see flying; null until its first tick. */
     private Visuals.Shown shown;
     private int age;
+    /** Its step of the last tick, for the smoke; null before the first. */
+    private Vector before;
     /** Who set it off, or null. */
     private LivingEntity met;
 
@@ -108,8 +110,9 @@ abstract class BlastProjectile implements DroneShot.Projectile {
             shown.move(seen);
         }
         if (trail != null) {
-            Motor.trail(shot.visuals(), trail, seen, motion, at.distance(shot.muzzle()));
+            Motor.trail(shot.visuals(), trail, seen, motion, before == null ? motion : before, at.distance(shot.muzzle()));
         }
+        before = motion;
         return false;
     }
 

@@ -26,14 +26,25 @@ class MotorTest {
     void itSmokesOnlyAwayFromWhoFiredIt() {
         FakeVisuals v = new FakeVisuals();
         Location at = new Location(Mocks.WORLD, 0, 70, 0);
-        Motor.trail(v, "motor", at, new Vector(0, 0, 2), 2);
+        Motor.trail(v, "motor", at, new Vector(0, 0, 2), new Vector(0, 0, 2), 2);
         assertEquals(List.of(), v.particles);
         v.particles.clear();
-        Motor.trail(v, "MOTOR", at, new Vector(0, 0, 2.4), 7);
+        Motor.trail(v, "MOTOR", at, new Vector(0, 0, 2.4), new Vector(0, 0, 2.4), 7);
         assertEquals(List.of(SMOKE, SMOKE, SMOKE), v.particles);
         v.particles.clear();
-        Motor.trail(v, "SMOKE", at, new Vector(0, 0, 2), 6);
+        Motor.trail(v, "SMOKE", at, new Vector(0, 0, 2), new Vector(0, 0, 2), 6);
         assertEquals(List.of("SMOKE"), v.particles, "any other name is a particle");
+    }
+
+    @Test
+    void theSmokeFollowsTheWayItCameThroughATurn() {
+        FakeVisuals v = new FakeVisuals();
+        Motor.trail(v, "motor", new Location(Mocks.WORLD, 0, 68, 2), new Vector(0, -2, 0), new Vector(0, 0, 2), 9);
+        assertFalse(v.particlesAt.isEmpty());
+        for (Location at : v.particlesAt) {
+            assertEquals(70, at.getY(), 1e-6, "level, where it still flew level");
+            assertTrue(at.getZ() < 2);
+        }
     }
 
     @Test

@@ -14,7 +14,9 @@ the mod play on the same server as before.
   acts by accident while you hold a gun.
 - **FPS controls** (on by default): left click shoots, right click aims, held or toggled. Right click still opens doors,
   chests and the like; sneak to aim there anyway. While you hold right click you aim again by yourself after a reload.
-- **Letting go counts at once.** Automatic guns stop and a missile lock ends the moment you release the button.
+- **Letting go counts at once.** Automatic guns stop the moment you release the button.
+- **Guided missile launcher:** hold left click to lock on and let go to fire. Letting go too early, a right click or opening a
+  screen calls the lock off. With the FPS controls off it works as without the mod: hold right click, then left click.
 - **Smooth zoom and recoil** at your own frame rate, up to 10x, with the mouse slowed down to match. The scroll wheel
   changes the sniper rifle's zoom step.
 - **HUD:** magazine, carried ammo, ammo kind, fire mode, reload progress and wear; a crosshair that opens with the spread;

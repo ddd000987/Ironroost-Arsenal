@@ -67,9 +67,6 @@ public final class CompanionService {
         boolean packMatched;
         boolean fireHeldMain;
         boolean fireHeldOff;
-        /** The aim button holds a guided launcher up, held down or switched on ({@code aimToggled}). */
-        boolean aimHeld;
-        boolean aimToggled;
         byte[] lastHud;
         byte[] lastDrone;
 
@@ -191,7 +188,7 @@ public final class CompanionService {
     private void letGo(Player player) {
         Session s = sessions.get(player.getUniqueId());
         if (s != null) {
-            s.aimHeld = false;
+            s.fireHeldMain = false;
         }
         core.guns().locks().letGo(player);
         core.guns().scoping().companionScope(player, 0);
@@ -233,10 +230,8 @@ public final class CompanionService {
                     s.fireHeldOff = true;
                     guns.keys().input(player, GunTrigger.Key.LEFT_CLICK);
                 } else if (holdsGuided(player)) {
-                    guns.keys().companionAction(player, GunAction.SCOPE); // fires, once the lock is there
-                    if (s.aimToggled && !guns.locks().locking(player.getUniqueId())) {
-                        s.aimHeld = false; // the next press of the aim button aims again
-                    }
+                    s.fireHeldMain = true;
+                    guns.keys().companionAction(player, GunAction.SHOOT); // locks on while it is held
                 } else {
                     s.fireHeldMain = true;
                     guns.keys().input(player, GunTrigger.Key.RIGHT_CLICK);
@@ -253,11 +248,12 @@ public final class CompanionService {
                         offHand.setFiring(false);
                     }
                 } else {
+                    if (s.fireHeldMain && holdsGuided(player)) {
+                        guns.keys().companionAction(player, GunAction.SCOPE); // fires if the lock is there
+                    }
                     s.fireHeldMain = false;
                     if (main != null) {
-                        if (!s.aimHeld) { // else it is the launch button that was let go, not the one that locks on
-                            guns.locks().letGo(player);
-                        }
+                        guns.locks().letGo(player);
                         main.setFiring(false);
                     }
                 }
@@ -275,22 +271,25 @@ public final class CompanionService {
         return t != null && GuidedSpec.of(t) != null;
     }
 
-    /** The mod's aim button: a guided launcher is raised and locks on while it is held, any other gun zooms. */
+    /** True while this player's held shoot button locks on, so that letting it go fires. */
+    public boolean firesOnRelease(UUID player) {
+        Session s = player == null ? null : sessions.get(player);
+        return s != null && s.fireHeldMain;
+    }
+
+    /** The mod's aim button. With a guided launcher it only looks around, and calls off a lock under way. */
     private void scope(Player p, Session s, int step) {
-        boolean guided = holdsGuided(p);
-        if (guided && (step > 0 || step < 0 && !s.aimHeld)) {
-            s.aimHeld = true;
-            s.aimToggled = step < 0;
-            core.guns().keys().companionAction(p, GunAction.SHOOT);
-            return;
+        GunsCore guns = core.guns();
+        if (holdsGuided(p)) {
+            if (step <= 0 && s.fireHeldMain) {
+                s.fireHeldMain = false; // the shoot button does nothing until it is pressed again
+                guns.locks().letGo(p);
+                step = 0;
+            } else if (step < 0) {
+                step = guns.holder(p).zooming() ? 0 : 1;
+            }
         }
-        if (s.aimHeld) {
-            s.aimHeld = false;
-            core.guns().locks().letGo(p);
-        }
-        if (!guided) {
-            core.guns().scoping().companionScope(p, step);
-        }
+        guns.scoping().companionScope(p, step);
     }
 
     /** Called every server tick from {@link IronroostCore} (after guns and drones have ticked). */
@@ -304,13 +303,6 @@ public final class CompanionService {
             if (p == null) {
                 sessions.remove(s.playerId);
                 continue;
-            }
-            if (s.aimHeld) {
-                if (p.isDead() || !holdsGuided(p)) {
-                    s.aimHeld = false;
-                } else {
-                    core.guns().keys().companionAction(p, GunAction.SHOOT);
-                }
             }
             keepHeldFireAlive(p, s, now);
             syncPlayer(p, s, now, false);
@@ -329,7 +321,9 @@ public final class CompanionService {
         }
         if (s.fireHeldMain) {
             boolean auto = main.current() != null && main.current().mode() == FireMode.AUTO;
-            if (auto) {
+            if (holdsGuided(p)) {
+                core.guns().keys().companionAction(p, GunAction.SHOOT);
+            } else if (auto) {
                 main.setLastShootPress(now);
                 if (!main.firing()) {
                     core.guns().keys().input(p, GunTrigger.Key.RIGHT_CLICK);

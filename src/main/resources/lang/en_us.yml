@@ -2292,6 +2292,7 @@ gun:
     refused: "<white><red>You can't lock onto that</red>"
     locking: "<white>Locking on <red><done></red><gray><left></gray>"
     locked: "<white><red>Locked on</red>: <yellow>left-click</yellow> to launch, let go to cancel"
+    locked-release: "<white><red>Locked on</red>: <yellow>let go</yellow> to launch, aim button to cancel"
     cancelled: "<white>Lock <red>cancelled</red>"
     lost: "<white><red>Lock lost</red>"
     warning: "<red>⚠ Something is locking onto you"

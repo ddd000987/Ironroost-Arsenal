@@ -2287,6 +2287,7 @@ gun:
     refused: "<white><red>不能鎖定這個目標</red>"
     locking: "<white>鎖定中 <red><done></red><gray><left></gray>"
     locked: "<white><red>已鎖定</red>：<yellow>左鍵</yellow>發射，放開右鍵取消"
+    locked-release: "<white><red>已鎖定</red>：<yellow>放開</yellow>發射，瞄準鍵取消"
     cancelled: "<white>已<red>取消</red>鎖定"
     lost: "<white><red>鎖定中斷</red>"
     warning: "<red>⚠ 你正被鎖定"
