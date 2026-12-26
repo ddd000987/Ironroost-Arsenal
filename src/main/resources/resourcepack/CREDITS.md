@@ -76,72 +76,72 @@ None added.
 | `assets/ironroost/models/item/drone/shield_generator.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/drone/shield_generator_broken.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/drone/shield_generator_off.json` | no_power.py / original pixel art |
-| `assets/ironroost/models/item/gun/airstrike.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/cluster-grenade.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/emp-grenade.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/flashbang.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/grenade.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/lmg.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/lmg_aim.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/lmg_empty.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/lmg_raised.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/lmg_reload.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/lmg_sprint.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/marksman-rifle.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/marksman-rifle_aim.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/marksman-rifle_empty.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/marksman-rifle_raised.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/marksman-rifle_reload.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/marksman-rifle_sprint.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/pistol.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/pistol_aim.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/pistol_empty.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/pistol_raised.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/pistol_reload.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/pistol_sprint.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/revolver.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/revolver_aim.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/revolver_empty.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/revolver_raised.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/revolver_reload.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/revolver_sprint.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/rifle.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/rifle_aim.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/rifle_empty.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/rifle_raised.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/rifle_reload.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/rifle_sprint.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/rivet-gun.json` | rivet.py / original pneumatic tools |
-| `assets/ironroost/models/item/gun/rivet-gun_aim.json` | rivet.py / original pneumatic tools |
-| `assets/ironroost/models/item/gun/rivet-gun_empty.json` | rivet.py / original pneumatic tools |
-| `assets/ironroost/models/item/gun/rivet-gun_raised.json` | rivet.py / original pneumatic tools |
-| `assets/ironroost/models/item/gun/rivet-gun_reload.json` | rivet.py / original pneumatic tools |
-| `assets/ironroost/models/item/gun/rivet-gun_sprint.json` | rivet.py / original pneumatic tools |
-| `assets/ironroost/models/item/gun/rocket-launcher.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/rocket-launcher_aim.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/rocket-launcher_empty.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/rocket-launcher_raised.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/rocket-launcher_reload.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/rocket-launcher_sprint.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/shotgun.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/shotgun_aim.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/shotgun_empty.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/shotgun_raised.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/shotgun_reload.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/shotgun_sprint.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/smg.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/smg_aim.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/smg_empty.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/smg_raised.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/smg_reload.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/smg_sprint.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/sniper.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/sniper_aim.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/sniper_empty.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/sniper_raised.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/sniper_reload.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/sniper_sprint.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost/models/item/gun/stim.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/airstrike.json` | tools.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/cluster-grenade.json` | tools.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/emp-grenade.json` | tools.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/flashbang.json` | tools.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/grenade.json` | tools.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/lmg.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/lmg_aim.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/lmg_empty.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/lmg_raised.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/lmg_reload.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/lmg_sprint.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/marksman-rifle.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/marksman-rifle_aim.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/marksman-rifle_empty.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/marksman-rifle_raised.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/marksman-rifle_reload.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/marksman-rifle_sprint.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/pistol.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/pistol_aim.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/pistol_empty.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/pistol_raised.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/pistol_reload.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/pistol_sprint.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/revolver.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/revolver_aim.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/revolver_empty.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/revolver_raised.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/revolver_reload.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/revolver_sprint.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/rifle.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/rifle_aim.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/rifle_empty.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/rifle_raised.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/rifle_reload.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/rifle_sprint.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/rivet-gun.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/rivet-gun_aim.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/rivet-gun_empty.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/rivet-gun_raised.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/rivet-gun_reload.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/rivet-gun_sprint.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/rocket-launcher.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/rocket-launcher_aim.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/rocket-launcher_empty.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/rocket-launcher_raised.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/rocket-launcher_reload.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/rocket-launcher_sprint.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/shotgun.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/shotgun_aim.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/shotgun_empty.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/shotgun_raised.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/shotgun_reload.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/shotgun_sprint.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/smg.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/smg_aim.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/smg_empty.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/smg_raised.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/smg_reload.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/smg_sprint.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/sniper.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/sniper_aim.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/sniper_empty.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/sniper_raised.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/sniper_reload.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/sniper_sprint.json` | guns.py / original geometry and pixel art |
+| `assets/ironroost/models/item/gun/stim.json` | tools.py / original geometry and pixel art |
 | `assets/ironroost/models/item/projectile/airstrike.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/projectile/barrier_1.json` | barrier.py / original pixel art |
 | `assets/ironroost/models/item/projectile/barrier_2.json` | barrier.py / original pixel art |
@@ -537,22 +537,22 @@ None added.
 | `assets/ironroost/textures/item/drone/rotor_off.png` | no_power.py / original pixel art |
 | `assets/ironroost/textures/item/drone/shield_generator.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/drone/shield_generator_broken.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost/textures/item/gun/airstrike.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost/textures/item/gun/cluster-grenade.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost/textures/item/gun/emp-grenade.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost/textures/item/gun/flashbang.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost/textures/item/gun/grenade.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost/textures/item/gun/lmg.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost/textures/item/gun/marksman-rifle.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost/textures/item/gun/pistol.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost/textures/item/gun/revolver.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost/textures/item/gun/rifle.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost/textures/item/gun/rivet-gun.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost/textures/item/gun/rocket-launcher.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost/textures/item/gun/shotgun.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost/textures/item/gun/smg.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost/textures/item/gun/sniper.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost/textures/item/gun/stim.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/gun/airstrike.png` | tools.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/gun/cluster-grenade.png` | tools.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/gun/emp-grenade.png` | tools.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/gun/flashbang.png` | tools.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/gun/grenade.png` | tools.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/gun/lmg.png` | guns.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/gun/marksman-rifle.png` | guns.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/gun/pistol.png` | guns.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/gun/revolver.png` | guns.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/gun/rifle.png` | guns.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/gun/rivet-gun.png` | guns.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/gun/rocket-launcher.png` | guns.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/gun/shotgun.png` | guns.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/gun/smg.png` | guns.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/gun/sniper.png` | guns.py / original geometry and pixel art |
+| `assets/ironroost/textures/item/gun/stim.png` | tools.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/menu/active.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/add.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/admin.png` | menus.py / original pixel art |
@@ -683,6 +683,8 @@ None added.
 | `assets/ironroost/textures/item/pulse/energy-cell.png.mcmeta` | pulse.py / animated instrument light |
 | `assets/ironroost/textures/item/pulse/faf_missile.png` | pulse.py / animated instrument light |
 | `assets/ironroost/textures/item/pulse/faf_missile.png.mcmeta` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/flashbang.png` | pulse.py / animated instrument light |
+| `assets/ironroost/textures/item/pulse/flashbang.png.mcmeta` | pulse.py / animated instrument light |
 | `assets/ironroost/textures/item/pulse/freeze.png` | pulse.py / animated instrument light |
 | `assets/ironroost/textures/item/pulse/freeze.png.mcmeta` | pulse.py / animated instrument light |
 | `assets/ironroost/textures/item/pulse/healing.png` | pulse.py / animated instrument light |
@@ -716,16 +718,16 @@ None added.
 | `assets/ironroost/textures/item/turret/siege.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/misc/drone_view.png` | pilot.py / drone camera overlay and controller binding |
 | `assets/ironroost/textures/misc/drone_view_alert.png` | pilot.py / drone camera overlay and controller binding |
-| `assets/ironroost_gear/models/item/ammo/ammo-bag.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost_gear/models/item/ammo/ammo-crate.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost_gear/models/item/ammo/energy-cell.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost_gear/models/item/ammo/heavy-shell.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost_gear/models/item/ammo/infinite-box.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost_gear/models/item/ammo/light-shell.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost_gear/models/item/ammo/pistol-round.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost_gear/models/item/ammo/rifle-round.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost_gear/models/item/ammo/rocket.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost_gear/models/item/ammo/shotgun-shell.json` | editions.py / original geometry and pixel art |
+| `assets/ironroost_gear/models/item/ammo/ammo-bag.json` | ammo.py / original geometry and pixel art |
+| `assets/ironroost_gear/models/item/ammo/ammo-crate.json` | ammo.py / original geometry and pixel art |
+| `assets/ironroost_gear/models/item/ammo/energy-cell.json` | ammo.py / original geometry and pixel art |
+| `assets/ironroost_gear/models/item/ammo/heavy-shell.json` | ammo.py / original geometry and pixel art |
+| `assets/ironroost_gear/models/item/ammo/infinite-box.json` | ammo.py / original geometry and pixel art |
+| `assets/ironroost_gear/models/item/ammo/light-shell.json` | ammo.py / original geometry and pixel art |
+| `assets/ironroost_gear/models/item/ammo/pistol-round.json` | ammo.py / original geometry and pixel art |
+| `assets/ironroost_gear/models/item/ammo/rifle-round.json` | ammo.py / original geometry and pixel art |
+| `assets/ironroost_gear/models/item/ammo/rocket.json` | ammo.py / original geometry and pixel art |
+| `assets/ironroost_gear/models/item/ammo/shotgun-shell.json` | ammo.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/controller.json` | controller.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/turret/anti_air.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/turret/freeze.json` | editions.py / original geometry and pixel art |
@@ -734,16 +736,16 @@ None added.
 | `assets/ironroost_gear/models/item/turret/rapid.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost_gear/models/item/turret/rivet.json` | rivet.py / original pneumatic tools |
 | `assets/ironroost_gear/models/item/turret/siege.json` | editions.py / original geometry and pixel art |
-| `assets/ironroost_gear/textures/item/ammo/ammo-bag.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost_gear/textures/item/ammo/ammo-crate.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost_gear/textures/item/ammo/energy-cell.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost_gear/textures/item/ammo/heavy-shell.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost_gear/textures/item/ammo/infinite-box.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost_gear/textures/item/ammo/light-shell.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost_gear/textures/item/ammo/pistol-round.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost_gear/textures/item/ammo/rifle-round.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost_gear/textures/item/ammo/rocket.png` | editions.py / original geometry and pixel art |
-| `assets/ironroost_gear/textures/item/ammo/shotgun-shell.png` | editions.py / original geometry and pixel art |
+| `assets/ironroost_gear/textures/item/ammo/ammo-bag.png` | ammo.py / original geometry and pixel art |
+| `assets/ironroost_gear/textures/item/ammo/ammo-crate.png` | ammo.py / original geometry and pixel art |
+| `assets/ironroost_gear/textures/item/ammo/energy-cell.png` | ammo.py / original geometry and pixel art |
+| `assets/ironroost_gear/textures/item/ammo/heavy-shell.png` | ammo.py / original geometry and pixel art |
+| `assets/ironroost_gear/textures/item/ammo/infinite-box.png` | ammo.py / original geometry and pixel art |
+| `assets/ironroost_gear/textures/item/ammo/light-shell.png` | ammo.py / original geometry and pixel art |
+| `assets/ironroost_gear/textures/item/ammo/pistol-round.png` | ammo.py / original geometry and pixel art |
+| `assets/ironroost_gear/textures/item/ammo/rifle-round.png` | ammo.py / original geometry and pixel art |
+| `assets/ironroost_gear/textures/item/ammo/rocket.png` | ammo.py / original geometry and pixel art |
+| `assets/ironroost_gear/textures/item/ammo/shotgun-shell.png` | ammo.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/controller.png` | controller.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/controller_screen_1.png` | controller.py / original geometry and pixel art |
 | `assets/ironroost_gear/textures/item/controller_screen_2.png` | controller.py / original geometry and pixel art |

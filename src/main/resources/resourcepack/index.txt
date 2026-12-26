@@ -665,6 +665,8 @@ assets/ironroost/textures/item/pulse/energy-cell.png
 assets/ironroost/textures/item/pulse/energy-cell.png.mcmeta
 assets/ironroost/textures/item/pulse/faf_missile.png
 assets/ironroost/textures/item/pulse/faf_missile.png.mcmeta
+assets/ironroost/textures/item/pulse/flashbang.png
+assets/ironroost/textures/item/pulse/flashbang.png.mcmeta
 assets/ironroost/textures/item/pulse/freeze.png
 assets/ironroost/textures/item/pulse/freeze.png.mcmeta
 assets/ironroost/textures/item/pulse/healing.png
