@@ -2286,12 +2286,12 @@ gun:
     direct: "direct attack"
     top: "top attack"
   lock:
-    aim-first: "<white>Aim first: <yellow>left-click"
     nothing: "<white><red>Nothing to lock onto</red> there"
     too-close: "<white><red>Too close</red> to lock onto"
     refused: "<white><red>You can't lock onto that</red>"
     locking: "<white>Locking on <red><done></red><gray><left></gray>"
-    locked: "<white><red>Locked on</red>: <yellow>left-click</yellow> to launch"
+    locked: "<white><red>Locked on</red>: <yellow>let go</yellow> to launch, left-click to cancel"
+    cancelled: "<white>Lock <red>cancelled</red>"
     lost: "<white><red>Lock lost</red>"
     warning: "<red>⚠ Something is locking onto you"
   reload:
@@ -2472,7 +2472,7 @@ gun-types:
   guided-launcher:
     name: "<aqua>Homing Launcher"
     lore:
-      - "<white>Aim, hold right-click to lock, then fire."
+      - "<white>Hold right-click to lock, let go to fire."
       - "<white>F: fly straight there, or dive from above."
       - "<white>Good for: <yellow>single far or covered targets"
   stim:

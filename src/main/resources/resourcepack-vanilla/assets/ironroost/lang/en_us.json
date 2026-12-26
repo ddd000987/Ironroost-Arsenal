@@ -41,7 +41,7 @@
   "ironroost.gun-types.rocket-launcher.lore.3": "Good for: §ebreaking up a crowd",
   "ironroost.gun-types.guided-launcher.name": "Guided Missile Launcher",
   "ironroost.gun-types.guided-launcher.lore.1": "Locks on, then flies there by itself: straight or from above.",
-  "ironroost.gun-types.guided-launcher.lore.2": "Aim, hold right-click to lock, then fire. F: mode.",
+  "ironroost.gun-types.guided-launcher.lore.2": "Hold right-click to lock, let go to fire. F: mode.",
   "ironroost.gun-types.guided-launcher.lore.3": "Good for: §efar or covered targets",
   "ironroost.gun-types.grenade.name": "Powder Bomb",
   "ironroost.gun-types.grenade.lore.1": "Right-click to throw. Bounces and rolls.",

@@ -10,14 +10,16 @@ import tw.sunlittown.ironroost.target.Aim;
 import tw.sunlittown.turrets.platform.OrderMark;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * Locking on with a guided launcher ({@link GuidedSpec}): aiming, the shoot key is held on somebody or on a place until the
- * lock is there, and the scope key then fires. Letting go of the shoot key, zooming out or losing sight of the target
- * ends it. Main thread only.
+ * Locking on with a guided launcher ({@link GuidedSpec}): the shoot key raises it and is held on somebody or on a place
+ * until the lock is there; letting go then fires. Letting go too early, the scope key, zooming out or losing sight of the
+ * target ends the lock instead. Main thread only.
  */
 public final class GunLocks {
 
@@ -54,20 +56,30 @@ public final class GunLocks {
 
     private final GunsCore core;
     private final Map<UUID, Lock> locks = new HashMap<>();
+    /** Whose launcher the shoot key raised, and which: it is lowered again when they let go. */
+    private final Map<UUID, UUID> raised = new HashMap<>();
+    /** Who called it off and still holds the shoot key: nothing starts again until they let go. */
+    private final Set<UUID> cancelled = new HashSet<>();
 
     GunLocks(GunsCore core) {
         this.core = core;
     }
 
     /** The shoot key, pressed or still held, with a gun that can fire. */
-    void hold(Player p, GunHolder h, GuidedSpec spec) {
-        if (locks.containsKey(p.getUniqueId())) {
+    void hold(Player p, GunHolder h, GunType type, long now) {
+        UUID id = p.getUniqueId();
+        if (locks.containsKey(id) || cancelled.contains(id) || core.hands().dualWielding(p)) {
             return;
         }
-        if (!h.zooming()) {
-            tell(p, "aim-first");
-            return;
+        ScopeSpec scope = type.scope();
+        if (scope.hasScope() && !h.zooming()) {
+            if (scope.circumstances().blockedBy(h.situations(p, h.current())) == null) {
+                core.scoping().zoomIn(p, h, type, now);
+                raised.put(id, h.gunId());
+            }
+            return; // the lock starts with a later press, once scope.shoot-delay-after-ticks is over
         }
+        GuidedSpec spec = GuidedSpec.of(type);
         Location eye = core.port().eye(p);
         if (eye == null || eye.getWorld() == null) {
             return;
@@ -88,7 +100,7 @@ public final class GunLocks {
             return;
         }
         Vector out = hit.face() == null ? eye.getDirection().multiply(-1) : hit.face();
-        locks.put(p.getUniqueId(), new Lock(h.gunId(), target, hit.point().clone().add(out.clone().multiply(OFF)),
+        locks.put(id, new Lock(h.gunId(), target, hit.point().clone().add(out.clone().multiply(OFF)),
                 hit.point().clone().add(out.clone().multiply(0.4)).add(new Vector(0, OVER_PLACE, 0)).toLocation(eye.getWorld())));
     }
 
@@ -101,16 +113,33 @@ public final class GunLocks {
                 : core.firing().refusal(p, target, eye, target.getLocation())) == null;
     }
 
-    /** The scope key while the shoot key is held: true if it was meant for the lock (and not for the scope). */
-    boolean fire(GunUse use) {
-        Lock l = locks.get(use.player().getUniqueId());
-        if (l == null) {
+    /** The scope key: while the shoot key is held it calls the lock off and lowers the launcher. True if it did. */
+    boolean cancel(GunUse use) {
+        Player p = use.player();
+        GuidedSpec spec = GuidedSpec.of(use.type());
+        if (spec == null || !holding(p, use.holder(), use.tick())) {
             return false;
         }
-        if (l.held >= GuidedSpec.of(use.type()).lockTicks()) {
-            core.firing().fireShot(use.player(), use.holder(), use.type(), use.tick());
+        UUID id = p.getUniqueId();
+        cancelled.add(id);
+        raised.remove(id);
+        if (locks.remove(id) != null) {
+            core.sounds().toOne(p, use.type(), "lock-lost", spec);
+            tell(p, "cancelled");
         }
+        core.scoping().zoomOut(p, use.holder());
         return true;
+    }
+
+    /** True while the shoot key counts as held. */
+    private static boolean holding(Player p, GunHolder h, long now) {
+        return h.lastShootPress() != Long.MIN_VALUE && now - h.lastShootPress() <= GunFiring.holdTicks(p);
+    }
+
+    /** What a press of the shoot key would be asked: letting go must not fire where that is refused. */
+    private boolean mayFire(Player p, GunHolder h, GunType type) {
+        return core.hands().mayUse(p, type) && core.hands().placeRefusal(p) == null
+                && type.shoot().circumstances().blockedBy(h.situations(p, h.current())) == null;
     }
 
     /** Takes the player's lock for the shot they fire: how its missile finds the way. */
@@ -127,10 +156,14 @@ public final class GunLocks {
 
     void forget(UUID player) {
         locks.remove(player);
+        raised.remove(player);
+        cancelled.remove(player);
     }
 
     void clear() {
         locks.clear();
+        raised.clear();
+        cancelled.clear();
     }
 
     void tick(long now) {
@@ -145,8 +178,14 @@ public final class GunLocks {
                 continue;
             }
             l.lost = sees(p, l, spec) ? 0 : l.lost + 1;
-            if (!h.zooming() || h.reloading() || p.isDead() || now - h.lastShootPress() > GunFiring.holdTicks(p)
-                    || l.lost > spec.graceTicks()) {
+            boolean ended = type.scope().hasScope() && !h.zooming() || h.reloading() || p.isDead() || l.lost > spec.graceTicks();
+            boolean letGo = !holding(p, h, now);
+            if (!ended && letGo && l.held >= spec.lockTicks() && mayFire(p, h, type)) {
+                core.firing().fireShot(p, h, type, now); // takes the lock along, unless another plugin stops the shot
+                locks.remove(id);
+                continue;
+            }
+            if (ended || letGo) {
                 locks.remove(id);
                 core.sounds().toOne(p, type, "lock-lost", spec);
                 tell(p, "lost");
@@ -154,6 +193,23 @@ public final class GunLocks {
             }
             step(p, l, type, spec);
         }
+        raised.entrySet().removeIf(e -> {
+            Player p = core.platform().player(e.getKey());
+            GunHolder h = core.holderIfAny(e.getKey());
+            if (p == null || h == null || !h.holding() || !h.zooming() || !e.getValue().equals(h.gunId())) {
+                return true;
+            }
+            if (holding(p, h, now)) {
+                return false;
+            }
+            core.scoping().zoomOut(p, h);
+            return true;
+        });
+        cancelled.removeIf(id -> {
+            Player p = core.platform().player(id);
+            GunHolder h = core.holderIfAny(id);
+            return p == null || h == null || !holding(p, h, now);
+        });
     }
 
     private void step(Player p, Lock l, GunType type, GuidedSpec spec) {

@@ -1,13 +1,13 @@
-# Guided missile launcher (Ironroost-Arsenal, bundled). Aim with a left click, hold the right mouse button on somebody or on
-# a place until the lock is there, then left click to fire. F switches between flying straight there and coming down from
-# above. The name and the line of description come from the language file (gun-types.guided-launcher); set display-name and
+# Guided missile launcher (Ironroost-Arsenal, bundled). Hold the right mouse button on somebody or on a place: it is raised
+# and locks on; let go once the lock is there to fire. A left click calls it off. F switches between flying straight there
+# and coming down from above. The name and the line of description come from the language file (gun-types.guided-launcher); set display-name and
 # item.lore here to use your own.
 config-version: 3
 item:
   material: breeze_rod    # what players without the resource pack see. No spear: the arm hangs down until it is aimed
   model: guided-launcher     # model id in Ironroost-Arsenal's resource pack; "" = no model
 shoot:
-  trigger: right-click          # held: locks on. The scope key then fires
+  trigger: right-click          # held: raises it and locks on. Letting go then fires
   deny-when: [swimming]
   mode: top
   modes: [top, direct]          # top = up, over the target and down on it; direct = straight there
@@ -69,7 +69,7 @@ guided:
   turn-degrees: 20       # how far it turns in a tick
   top-height: 30         # mode top: how high above the target it flies before it comes down
 scope:
-  trigger: left-click    # also fires once the lock is there
+  trigger: left-click    # while the shoot key is held it calls the lock off; else it aims, to look around first
   zoom: [1.5]
   shoot-delay-after-ticks: 5
   deny-when: [sprinting, swimming]

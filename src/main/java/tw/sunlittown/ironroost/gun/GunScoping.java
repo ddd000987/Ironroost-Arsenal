@@ -66,7 +66,7 @@ public final class GunScoping {
     void scope(GunUse use) {
         GunHolder h = use.holder();
         ScopeSpec s = use.type().scope();
-        if (!s.hasScope() || core.locks().fire(use)) {
+        if (!s.hasScope() || core.locks().cancel(use)) {
             return;
         }
         if (h.zooming()) {
@@ -86,10 +86,15 @@ public final class GunScoping {
         if (s.unscopeAfterShot() && !h.ready(GunFiring.delay(use.type().shoot().fire(), use.stack().mode()), now)) {
             return; // the shot just zoomed out; wait for the gun to be ready again
         }
+        zoomIn(use.player(), h, use.type(), now);
+    }
+
+    /** Aims the gun in hand at its first zoom level. */
+    void zoomIn(Player p, GunHolder h, GunType type, long now) {
         h.setZoomStep(1);
         h.setLastScopeTick(now);
-        sync(use.player(), h);
-        play(use.player(), use.type(), true);
+        sync(p, h);
+        play(p, type, true);
     }
 
     /** Ends the zoom of the gun in hand, if any (a reload, a shot with unscope-after-shot, deny-when). */

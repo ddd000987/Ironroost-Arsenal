@@ -919,9 +919,12 @@ actions on one key is refused. Switching ammo kinds empties the magazine and giv
 items; the full magazine a new gun comes with can be fired but is not given back.
 
 <a id="the-guided-missile-launcher"></a>
-**The guided missile launcher.** Left click to aim, then hold the right mouse button on somebody or on a place. Beeps get
-faster for 2 seconds until the lock is there and a red arrow marks it; left click now fires. Letting go of the button ends the
-lock, and so does looking elsewhere or a wall in between for more than half a second. The missile is pushed out of the tube,
+**The guided missile launcher.** Hold the right mouse button on somebody or on a place: the launcher is raised and
+beeps get faster for 2 seconds until the lock is there and a red arrow marks it. Let go to fire. Letting go too early ends the
+lock without firing, and so do a left click and looking elsewhere or a wall in between for more than half a second. The game
+doesn't tell the server when the button is let go, so the shot follows a moment later (0.1 to 0.3 seconds, more with a high
+ping), and opening the inventory or the chat once locked fires too. Left click without holding the right button still aims, to
+look around first. The missile is pushed out of the tube,
 lights its motor and flies on by itself, even if you turn away. It explodes at whatever it meets first, a roof over the target
 too, and enemy anti-air turrets can shoot it down. A player who is being locked onto hears an alarm (`guided.warn-target`).
 You can't lock onto those you couldn't shoot (friends, no-PvP areas). Everything is under `guided:` in the gun's file, which any

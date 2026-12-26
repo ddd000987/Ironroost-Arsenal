@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/** The guided launcher: aim, hold the shoot key to lock on, fire with the scope key; its missile then finds its own way. */
+/** The guided launcher: holding the shoot key raises it and locks on, letting go fires; its missile then finds its own way. */
 class GuidedLauncherTest {
 
     private static final int LOCK = 40;
@@ -57,9 +57,18 @@ class GuidedLauncherTest {
         }
     }
 
+    /** The shoot key is let go: the server notices when no press has come for a while. */
+    private void letGo() {
+        b.ticks(GunFiring.HOLD_TICKS + 1);
+    }
+
+    private boolean raised() {
+        return b.guns().holder(b.ann.player).zooming();
+    }
+
+    /** Held until the launcher is up and the lock has begun. */
     private void aim() {
-        left();
-        b.ticks(6);
+        hold(8);
     }
 
     private boolean locking() {
@@ -85,24 +94,76 @@ class GuidedLauncherTest {
     }
 
     @Test
-    void itFiresOnlyOnceItIsAimedAndLocked() {
+    void holdingLocksOnAndLettingGoFires() {
         b.zombie(0, 64, 30);
-        hold(10);
-        assertFalse(locking(), "not without aiming");
-        aim();
+        hold(4);
+        assertTrue(raised(), "without a left click");
+        assertFalse(locking(), "it has to be up first");
         hold(LOCK / 2);
         assertTrue(locking());
-        left();
-        assertEquals(0, flying(), "not yet");
-        assertTrue(b.guns().holder(b.ann.player).zooming(), "nor does the click end the aiming");
         assertEquals(0, marks());
         hold(LOCK);
         assertTrue(marks() > 0, "the arrow over its head");
-        left();
+        assertEquals(0, flying(), "not while the key is held");
+        letGo();
         assertEquals(1, flying());
         assertFalse(locking());
+        assertFalse(raised(), "lowered again");
         assertEquals(0, b.guns().holder(b.ann.player).current().magazine());
         assertEquals(24, b.guns().holder(b.ann.player).current().durability());
+    }
+
+    @Test
+    void aLeftClickCallsItOffUntilTheKeyIsLetGo() {
+        b.zombie(0, 64, 30);
+        hold(LOCK + 12);
+        assertTrue(marks() > 0);
+        left();
+        assertFalse(locking());
+        assertFalse(raised());
+        hold(12);
+        assertFalse(raised(), "the key is still held from before");
+        letGo();
+        assertEquals(0, flying());
+        assertEquals(1, b.guns().holder(b.ann.player).current().magazine());
+        hold(12);
+        assertTrue(locking(), "a new press starts again");
+    }
+
+    @Test
+    void whoAimedWithALeftClickKeepsAiming() {
+        b.zombie(0, 64, 30);
+        left();
+        b.ticks(6);
+        assertTrue(raised());
+        hold(LOCK + 4);
+        letGo();
+        assertEquals(1, flying());
+        assertTrue(raised());
+        left();
+        assertFalse(raised());
+    }
+
+    @Test
+    void anotherSlotEndsItWithoutAShot() {
+        b.zombie(0, 64, 30);
+        hold(LOCK + 12);
+        assertTrue(locking());
+        b.w.port().select(b.ann.player, 1);
+        b.guns().keys().slotChanged(b.ann.player, 1);
+        letGo();
+        assertFalse(locking());
+        assertEquals(0, flying());
+    }
+
+    @Test
+    void lettingGoFiresNothingForWhoMayNotUseItAnyMore() {
+        b.zombie(0, 64, 30);
+        hold(LOCK + 12);
+        b.ann.denied.add("ironroost.arsenal.gun.use");
+        letGo();
+        assertFalse(locking());
+        assertEquals(0, flying());
     }
 
     @Test
@@ -115,23 +176,23 @@ class GuidedLauncherTest {
         });
         aim();
         hold(LOCK + 2);
-        left();
+        letGo();
         assertEquals(0, flying());
+        assertFalse(locking());
         assertEquals(1, b.guns().holder(b.ann.player).current().magazine());
         assertEquals(25, b.guns().holder(b.ann.player).current().durability());
     }
 
     @Test
-    void lettingGoEndsTheLock() {
+    void lettingGoTooEarlyFiresNothing() {
         b.zombie(0, 64, 30);
-        aim();
-        hold(LOCK + 5);
+        hold(LOCK - 4);
         assertTrue(locking());
-        b.ticks(GunFiring.HOLD_TICKS + 3);
+        letGo();
         assertFalse(locking());
-        left();
+        assertFalse(raised());
         assertEquals(0, flying());
-        assertFalse(b.guns().holder(b.ann.player).zooming(), "the click zooms out again");
+        assertEquals(1, b.guns().holder(b.ann.player).current().magazine());
     }
 
     @Test
@@ -177,7 +238,7 @@ class GuidedLauncherTest {
         }
         aim();
         hold(LOCK + 2);
-        left();
+        letGo();
         assertEquals(1, flying());
     }
 
