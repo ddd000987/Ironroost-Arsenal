@@ -483,6 +483,7 @@ the public one, `SunlitTown/Ironroost-Arsenal`, gets one commit for each open ve
 
 1. Set the version in `pom.xml` and `mod_version` in `companion-fabric/gradle.properties` (they must be the same), commit,
    and tag it: `git tag -a v1.1.0 -m "Ironroost-Arsenal 1.1.0"`. The open date is the tag's day (UTC) plus 90 days.
+   A patch opens with the version it fixes (1.1.1 on the day of 1.1.0), or at once when that version is already open.
 2. `python3 build-support/release.py supporter 1.1.0` builds `target/Ironroost-Arsenal-1.1.0-supporter.jar` with the open date in
    its license (Maven profile `supporter`). Arguments for Maven go after `--`; `MAVEN` names another Maven. Only
    supporters get this jar.
@@ -494,8 +495,8 @@ the public one, `SunlitTown/Ironroost-Arsenal`, gets one commit for each open ve
 5. Look at the commits, then push them with the command the script prints.
 
 Fixes for security holes, item duplication and data loss don't wait: make a patch
-of the open version from its own tag (1.0.0 becomes 1.0.1, with the fix only), add that version to `FREE_FROM_THE_START`
-in the script and open it at once.
+of the open version from its own tag (1.0.0 becomes 1.0.1, with the fix only) and
+open it at once.
 Never fetch this repository into the public clone; the script refuses to go on when it finds private commits there.
 Pull requests merged in the public repository must be brought into the private one before the next version opens.
 The script's tests: `python3 -m unittest discover build-support`.

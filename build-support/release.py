@@ -7,7 +7,8 @@
     release.py open      1.1.0 --public ../Ironroost-Arsenal-public
 
 A version is an annotated tag v<version> in this (private) repository; its open date is the day of the tag (UTC) plus
-OPEN_AFTER_DAYS, so it is the same every time it is worked out. The commands for the public repository only commit and
+OPEN_AFTER_DAYS, so it is the same every time it is worked out. A patch opens with the version it fixes: 1.1.1 on the day
+of 1.1.0, or at once when that day has come. The commands for the public repository only commit and
 tag in that local clone: nothing here pushes or uploads. The public history gets one commit for each version and
 never sees this repository's commits.
 """
@@ -25,7 +26,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OPEN_AFTER_DAYS = 90
-FREE_FROM_THE_START = {"1.0.0"}  # no supporter build: the first version, and patches of open versions
+FREE_FROM_THE_START = {"1.0.0"}  # no supporter build
 COMPANION_BRANCH = "companion"
 COMPANION_PATHS = ["LICENSE", "NOTICE", "companion-fabric",
                    "src/main/java/tw/sunlittown/ironroost/companion/CompanionProtocol.java"]
@@ -60,11 +61,25 @@ def has_ref(repo, ref):
     return subprocess.run(["git", "-C", str(repo), "rev-parse", "-q", "--verify", ref], capture_output=True).returncode == 0
 
 
+def tag_day(root, version):
+    seconds = git(root, "for-each-ref", "--format=%(taggerdate:unix)", f"refs/tags/v{version}")
+    need(seconds, f"there is no annotated tag v{version}")
+    return datetime.datetime.fromtimestamp(int(seconds), datetime.timezone.utc).date()
+
+
 def open_date(root, version):
-    if version in FREE_FROM_THE_START:
+    """The day the version opens, or None when it is free from the start."""
+    fixed = version.rsplit(".", 1)[0] + ".0"  # the version a patch fixes; for x.y.0 the version itself
+    if fixed in FREE_FROM_THE_START:
         return None
-    seconds = int(git(root, "for-each-ref", "--format=%(taggerdate:unix)", f"refs/tags/v{version}"))
-    return datetime.datetime.fromtimestamp(seconds, datetime.timezone.utc).date() + datetime.timedelta(OPEN_AFTER_DAYS)
+    day = tag_day(root, fixed) + datetime.timedelta(OPEN_AFTER_DAYS)
+    return None if tag_day(root, version) >= day else day
+
+
+def newest_patch(root, version):
+    line = version.rsplit(".", 1)[0]
+    return max((int(t.rsplit(".", 1)[1]) for t in git(root, "tag", "-l", f"v{line}.*").splitlines()
+                if re.fullmatch(rf"v{re.escape(line)}\.\d+", t)), default=0)
 
 
 def check_version(root, version):
@@ -107,7 +122,7 @@ def commit(public, title, body, tag):
 
 def supporter(root, version, maven_args):
     tag = check_version(root, version)
-    need(version not in FREE_FROM_THE_START, f"{version} is free from the start: build it without the supporter profile")
+    need(open_date(root, version), f"{version} is free from the start: build it without the supporter profile")
     need(git(root, "rev-parse", "HEAD") == git(root, "rev-parse", tag + "^{commit}"), f"check out {tag} first")
     need(not git(root, "status", "--porcelain"), "there are uncommitted changes")
     day = open_date(root, version).isoformat()
@@ -191,6 +206,10 @@ def open_version(root, version, public, today=None):
     git(public, "reset", "-q", "--hard", made)
     git(public, "tag", "-a", tag, "-m", title)
     print(f"Committed. When you are ready: git -C \"{public}\" push origin main {tag}")
+    line, patch = version.rsplit(".", 1)
+    newest = newest_patch(root, version)
+    if newest > int(patch):
+        print(f"{line}.{newest} fixes this version: open it too before you push, and offer only its jar")
 
 
 def status(root):

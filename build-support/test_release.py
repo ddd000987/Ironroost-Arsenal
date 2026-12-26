@@ -73,6 +73,28 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(["Ironroost-Arsenal 1.1.0", "Ironroost-Arsenal 1.0.0"],
                          release.git(self.public, "log", "--format=%s").splitlines())
 
+    def test_a_patch_opens_with_the_version_it_fixes(self):
+        self.version("1.1.0")
+        self.version("1.1.1", "2027-03-01")
+        self.assertEqual("2027-04-10", release.open_date(self.private, "1.1.1").isoformat())
+        self.refused("opens on 2027-04-10", self.open, "1.1.1", "2027-04-09")
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            release.open_version(self.private, "1.1.0", self.public, datetime.date(2027, 4, 10))
+        self.assertIn("1.1.1 fixes this version", said.getvalue())
+        self.open("1.1.1", "2027-04-10")
+
+    def test_a_patch_of_an_open_version_is_free_at_once(self):
+        self.version("1.0.0")
+        self.version("1.0.1", "2027-02-01")
+        self.open("1.0.1", "2027-02-01")
+        self.version("1.1.0", "2027-02-02")
+        self.version("1.1.1", "2027-08-01")
+        self.assertIsNone(release.open_date(self.private, "1.1.1"))
+        self.refused("free from the start", release.supporter, self.private, "1.1.1", [])
+        self.version("1.2.1")
+        self.refused("no annotated tag v1.2.0", self.open, "1.2.1", "2028-01-01")
+
     def test_the_mod_is_public_at_once_without_the_plugin(self):
         self.version("1.0.0")
         self.companion("1.0.0")
