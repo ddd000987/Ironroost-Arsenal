@@ -7,6 +7,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import tw.sunlittown.ironroost.command.IronroostCommand;
 import tw.sunlittown.turrets.command.TurretCommand;
 import tw.sunlittown.turrets.listener.CombatListener;
+import tw.sunlittown.turrets.listener.TowerShots;
 import tw.sunlittown.turrets.listener.RuleListener;
 import tw.sunlittown.turrets.listener.TurretListener;
 import tw.sunlittown.turrets.menu.MenuHolder;
@@ -48,6 +49,9 @@ public final class IronroostPlugin extends JavaPlugin {
         pm.registerEvents(new TurretListener(core.turrets()), this);
         pm.registerEvents(new RuleListener(core.turrets()), this);
         pm.registerEvents(new CombatListener(core.turrets()), this);
+        TowerShots towerShots = new TowerShots(core.turrets());
+        pm.registerEvents(towerShots, this);
+        core.platform().repeat(towerShots::tick, 1);
         pm.registerEvents(new tw.sunlittown.ironroost.drone.DroneListener(core.drones(), this,
                 p -> core.guns().hands().typeInHand(p) != null), this);
         pm.registerEvents(new tw.sunlittown.ironroost.drone.PilotListener(core.drones()), this);

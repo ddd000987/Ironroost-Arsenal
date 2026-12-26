@@ -87,10 +87,10 @@ public final class RuleListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onShootTurret(ProjectileHitEvent e) {
-        if (e.getHitBlock() == null || !(e.getEntity().getShooter() instanceof Player p)) {
+        if (!(e.getEntity().getShooter() instanceof Player p)) {
             return;
         }
-        Turret t = core.turrets().at(TurretListener.pos(e.getHitBlock()));
+        Turret t = CombatListener.shot(core, e);
         if (t != null) {
             rules().recordTurretAttack(p, t);
         }

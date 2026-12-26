@@ -241,6 +241,20 @@ public interface Visuals {
             return (itemModel == null || itemModel.isBlank()) && BUNDLED.contains(customModelData)
                     && Math.abs(height - LARGE_HEIGHT) < 0.02 && Math.abs(scale - LARGE_SCALE) < 0.02;
         }
+
+        /** How wide and how high the part of a large turret above its block is, in blocks, without its barrels. */
+        public float towerSide() {
+            return antiAir() ? 1.5f : 1f;
+        }
+
+        public float towerHeight() {
+            return antiAir() ? 1.5f : 1.1f;
+        }
+
+        /** Its missiles stand out at the sides and its antenna on top. */
+        private boolean antiAir() {
+            return customModelData.equals("ironroost:turret/anti_air");
+        }
     }
 
     /**
@@ -295,6 +309,11 @@ public interface Visuals {
 
     /** The placed turret an entity belongs to (the clickable upper half of a large turret), or null. */
     default UUID turretOf(org.bukkit.entity.Entity entity) {
+        return null;
+    }
+
+    /** The entity that stands for the upper half of a large turret, or null when there is none now. */
+    default org.bukkit.entity.Entity upperHalf(UUID turret) {
         return null;
     }
 

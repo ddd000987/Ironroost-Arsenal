@@ -610,7 +610,7 @@ public final class GunFiring {
         }
         if (!hit.isEntity()) {
             // a wall: a turret block there takes the blow as from the player's own hand (with its cooldown)
-            core.turrets().struckAt(GunsCore.blockHit(eye.getWorld(), hit.point(), hit.face(), dir), p);
+            core.turrets().struckAt(GunsCore.blockHit(eye.getWorld(), hit, dir), p);
             return;
         }
         Shot blow = shot;
@@ -777,7 +777,7 @@ public final class GunFiring {
         }
         double amount = shot.damage().base() * shot.scale();
         if (amount > 0) {
-            core.turrets().shotAt(GunsCore.blockHit(shot.world(), hit.point(), hit.face(), direction), shooter, amount);
+            core.turrets().shotAt(GunsCore.blockHit(shot.world(), hit, direction), shooter, amount);
         }
         GunType type = core.registry().get(shot.gunType());
         if (GunVisualEffects.blockImpactEnabled(type)) {
@@ -894,7 +894,7 @@ public final class GunFiring {
     // ------------------------------------------------------------------ helpers
 
     private BulletWorld world() {
-        return core.port().bulletWorld();
+        return core.bulletWorld();
     }
 
     /** Who sees this shot, and where they see the muzzle; nobody when the gun shows nothing. */

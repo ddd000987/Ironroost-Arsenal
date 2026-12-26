@@ -344,7 +344,7 @@ public final class TurretListener implements Listener {
         Turret t = turretOf(e.getAttacked());
         if (t != null) {
             e.setCancelled(true);
-            core.health().punched(e.getPlayer(), t);
+            core.struckAt(t.pos(), e.getPlayer());
         }
     }
 

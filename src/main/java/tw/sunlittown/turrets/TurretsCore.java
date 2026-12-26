@@ -31,6 +31,7 @@ import tw.sunlittown.turrets.fight.ArmorRules;
 import tw.sunlittown.turrets.fight.CriticalHits;
 import tw.sunlittown.turrets.fight.HitEffects;
 import tw.sunlittown.turrets.fight.KillDrops;
+import tw.sunlittown.turrets.health.Towers;
 import tw.sunlittown.turrets.health.TurretHealth;
 import tw.sunlittown.turrets.combat.CombatHooks;
 import tw.sunlittown.ironroost.target.FilterChain;
@@ -135,6 +136,7 @@ public final class TurretsCore {
     private final TurretHealth health;
     private final DamageNumbers numbers;
     private final TurretHeads heads;
+    private final Towers towers;
     private final RepairService repair;
     private MoneyConfig money = MoneyConfig.DEFAULT;
 
@@ -292,6 +294,7 @@ public final class TurretsCore {
         this.outages = new tw.sunlittown.turrets.combat.Outages(platform, turrets, runtimes, clock);
         service.secondsWithoutPower = outages::secondsLeft;
         this.heads = new TurretHeads(platform, turrets, types, service);
+        this.towers = new Towers(turrets, types, heads);
         this.handOvers = new HeldHandOvers(platform);
         heads.register(hooks);
         heads.follow((t, preferred) -> {
@@ -351,6 +354,7 @@ public final class TurretsCore {
     public KillDrops killDrops() { return killDrops; }
     public DamageNumbers numbers() { return numbers; }
     public TurretHeads heads() { return heads; }
+    public Towers towers() { return towers; }
     public RepairService repair() { return repair; }
     public MoneyConfig money() { return money; }
     public SiegeAttack siege() { return siege; }
@@ -858,13 +862,10 @@ public final class TurretsCore {
             radius = Math.max(radius, health.rules(type).explosionRadius());
         }
         tw.sunlittown.turrets.model.BlockPos at = new tw.sunlittown.turrets.model.BlockPos(world, (int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
-        for (Turret t : turrets.near(at, radius)) {
+        for (Turret t : turrets.near(at, radius + 2)) {
             TurretType type = types.get(t.typeId());
             if (health.enabled(type)) {
-                double dx = t.pos().x() + 0.5 - x;
-                double dy = t.pos().y() + 0.5 - y;
-                double dz = t.pos().z() + 0.5 - z;
-                health.exploded(t, Math.sqrt(dx * dx + dy * dy + dz * dz), cause);
+                health.exploded(t, towers.distance(t, x, y, z), cause);
             }
         }
     }

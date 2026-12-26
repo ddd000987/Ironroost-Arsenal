@@ -216,6 +216,11 @@ public final class GunsCore {
         return droneHits;
     }
 
+    /** What bullets fly through: the server's world, with the upper halves of turrets. */
+    tw.sunlittown.ironroost.gun.projectile.BulletWorld bulletWorld() {
+        return new tw.sunlittown.ironroost.gun.projectile.TowerWorld(port().bulletWorld(), turrets);
+    }
+
     /** A gun's blast at {@code at}: turrets nearby lose health as in any explosion, in the shooter's name. */
     void turretBlast(Player shooter, org.bukkit.Location at) {
         if (at != null && at.getWorld() != null) {
@@ -223,13 +228,21 @@ public final class GunsCore {
         }
     }
 
-    /** The block a bullet hit at {@code point} (just inside the face it struck, or a step back along its flight). */
-    static tw.sunlittown.turrets.model.BlockPos blockHit(org.bukkit.World world, org.bukkit.util.Vector point,
-                                                         org.bukkit.util.Vector face, org.bukkit.util.Vector direction) {
-        if (world == null || point == null) {
+    /**
+     * The block a bullet hit: just inside the face it struck, or a step on along its flight; the turret's own block when
+     * it hit the upper half of one.
+     */
+    static tw.sunlittown.turrets.model.BlockPos blockHit(org.bukkit.World world,
+                                                         tw.sunlittown.ironroost.gun.projectile.BulletHit hit,
+                                                         org.bukkit.util.Vector direction) {
+        if (world == null || hit.point() == null) {
             return null;
         }
-        org.bukkit.util.Vector in = point.clone();
+        if (hit.turret() != null) {
+            return hit.turret();
+        }
+        org.bukkit.util.Vector face = hit.face();
+        org.bukkit.util.Vector in = hit.point().clone();
         if (face != null && face.lengthSquared() > 1e-9) {
             in.subtract(face.clone().normalize().multiply(0.01));
         } else if (direction != null && direction.lengthSquared() > 1e-9) {

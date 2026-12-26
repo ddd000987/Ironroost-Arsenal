@@ -72,7 +72,7 @@ public final class GunLocks {
         if (eye == null || eye.getWorld() == null) {
             return;
         }
-        BulletHit hit = core.port().bulletWorld().trace(eye.getWorld(), eye.toVector(), eye.getDirection(), spec.range(), PICKS,
+        BulletHit hit = core.bulletWorld().trace(eye.getWorld(), eye.toVector(), eye.getDirection(), spec.range(), PICKS,
                 p.getUniqueId());
         if (hit == null) {
             tell(p, "nothing");
@@ -199,7 +199,7 @@ public final class GunLocks {
         if (way.angle(eye.getDirection()) > spec.angle() + size) {
             return false;
         }
-        return core.port().bulletWorld().traceBlocks(eye.getWorld(), eye.toVector(), way.multiply(1 / far), far) == null;
+        return core.bulletWorld().traceBlocks(eye.getWorld(), eye.toVector(), way.multiply(1 / far), far) == null;
     }
 
     private void mark(Player p, Lock l) {

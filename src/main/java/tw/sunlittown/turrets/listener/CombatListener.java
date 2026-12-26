@@ -11,6 +11,7 @@ import org.bukkit.event.block.BlockDamageEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
+import tw.sunlittown.turrets.LookedAt;
 import tw.sunlittown.turrets.TurretsCore;
 import tw.sunlittown.turrets.combat.TurretExplosion;
 import tw.sunlittown.turrets.fight.KillDrops;
@@ -33,12 +34,18 @@ public final class CombatListener implements Listener {
         }
     }
 
+    /** The turret a projectile hit, on its block or its upper half, or null. */
+    static Turret shot(TurretsCore core, ProjectileHitEvent e) {
+        return e.getHitBlock() != null ? core.turrets().at(TurretListener.pos(e.getHitBlock()))
+                : LookedAt.of(core.platform(), core.turrets(), e.getHitEntity());
+    }
+
     @EventHandler(priority = EventPriority.HIGH)
     public void onShot(ProjectileHitEvent e) {
-        if (e.getHitBlock() == null || e.isCancelled()) {
+        if (e.isCancelled()) {
             return;
         }
-        Turret t = core.turrets().at(TurretListener.pos(e.getHitBlock()));
+        Turret t = shot(core, e);
         if (t == null) {
             return;
         }

@@ -254,7 +254,7 @@ public final class GunExplosions {
             Vector from = e.position();
             Explosive.Event event;
             try {
-                event = e.tick(core.port().bulletWorld());
+                event = e.tick(core.bulletWorld());
             } catch (RuntimeException ex) {
                 event = Explosive.Event.GONE;
             }

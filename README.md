@@ -446,7 +446,7 @@ degrees, `0` = stay level). `siege-pitch` (default `-35`) sets how far the siege
 A turret only fires once its gun points at its target, and a drone once it faces it; until then nothing is used up.
 Turning `enabled` off removes the head, and turrets then fire at once. The head's item and size are
 `head` in `turrets/*.yml`. With `height: 1.65` and `scale: 1.0` (the default) the resource pack shows the bundled
-turrets large, with armor that covers the block; the upper half can be right-clicked too, and the turret can only be
+turrets large, with armor that covers the block; the upper half can be right-clicked and shot too, and the turret can only be
 placed with an open block above. Another height or size shows only the gun and its mount on the plain block. Players
 without the pack see the block with the head's item on top.
 

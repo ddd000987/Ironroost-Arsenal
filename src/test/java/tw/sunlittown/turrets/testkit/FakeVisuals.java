@@ -47,6 +47,11 @@ public final class FakeVisuals implements Visuals {
         return upperHalves.get(entity);
     }
 
+    public org.bukkit.entity.Entity upperHalf(UUID turret) {
+        return upperHalves.entrySet().stream().filter(e -> e.getValue().equals(turret)).map(Map.Entry::getKey)
+                .findFirst().orElse(null);
+    }
+
     /** Positions of the taken-away turrets, and of the turrets checked for leftovers. */
     public final List<BlockPos> forgotten = new ArrayList<>();
     public final List<BlockPos> tidied = new ArrayList<>();

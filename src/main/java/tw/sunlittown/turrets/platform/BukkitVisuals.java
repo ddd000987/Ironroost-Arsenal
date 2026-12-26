@@ -666,10 +666,6 @@ final class BukkitVisuals implements EntityActions, Visuals {
         return entities.usable(turret, TurretEntities.Part.HEAD, ItemDisplay.class);
     }
 
-    /** The box that takes clicks on the upper half of a large turret: its side and height, on top of the block. */
-    static final float CLICK_SIDE = 1f;
-    static final float CLICK_HEIGHT = 1.1f;
-
     private ItemDisplay baseEntity(UUID turret) {
         return entities.usable(turret, TurretEntities.Part.BASE, ItemDisplay.class);
     }
@@ -729,8 +725,8 @@ final class BukkitVisuals implements EntityActions, Visuals {
             Location top = new Location(w, pos.x() + 0.5, pos.y() + 1.0, pos.z() + 0.5);
             Interaction click = w.spawn(top, Interaction.class, i -> {
                 i.setPersistent(false);
-                i.setInteractionWidth(CLICK_SIDE);
-                i.setInteractionHeight(CLICK_HEIGHT);
+                i.setInteractionWidth(style.towerSide());
+                i.setInteractionHeight(style.towerHeight());
                 i.setResponsive(true);
                 entities.mark(i, turret, TurretEntities.Part.CLICK);
             });
@@ -772,6 +768,11 @@ final class BukkitVisuals implements EntityActions, Visuals {
     @Override
     public UUID turretOf(Entity entity) {
         return entities.turretOf(entity);
+    }
+
+    @Override
+    public Entity upperHalf(UUID turret) {
+        return entities.usable(turret, TurretEntities.Part.CLICK, Interaction.class);
     }
 
     /** True for a bundled head whose base's plain item ends up inside the turret's block, where nobody sees it. */

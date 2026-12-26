@@ -10,6 +10,7 @@ import org.bukkit.util.Vector;
 import tw.sunlittown.ironroost.combat.DamageResult;
 import tw.sunlittown.ironroost.drone.weapon.DroneShot;
 import tw.sunlittown.ironroost.gun.projectile.BulletHit;
+import tw.sunlittown.ironroost.gun.projectile.TowerWorld;
 import tw.sunlittown.ironroost.target.Categorizer;
 import tw.sunlittown.ironroost.target.Friends;
 import tw.sunlittown.ironroost.target.TargetCategory;
@@ -56,7 +57,8 @@ final class PilotShot extends ShotContext {
 
     @Override
     public BulletHit ahead(Vector along, double reach, double width) {
-        return core.platform().guns().bulletWorld().trace(muzzle.getWorld(), muzzle.toVector(), along, reach, width, pilot.player());
+        return new TowerWorld(core.platform().guns().bulletWorld(), core.turrets())
+                .trace(muzzle.getWorld(), muzzle.toVector(), along, reach, width, pilot.player());
     }
 
     @Override
@@ -199,7 +201,7 @@ final class PilotShot extends ShotContext {
             return;
         }
         Vector in = hit.point().clone().add(hit.face() == null ? along.clone().multiply(0.01) : hit.face().clone().multiply(-0.01));
-        core.turrets().shotAt(block(in.toLocation(muzzle.getWorld())), me, damage * power);
+        core.turrets().shotAt(hit.turret() != null ? hit.turret() : block(in.toLocation(muzzle.getWorld())), me, damage * power);
     }
 
     @Override
@@ -208,9 +210,8 @@ final class PilotShot extends ShotContext {
         if (me == null || !current()) {
             return;
         }
-        for (Turret t : core.turrets().turrets().near(block(at), radius + 1)) {
-            Location middle = new Location(at.getWorld(), t.pos().x() + 0.5, t.pos().y() + 0.5, t.pos().z() + 0.5);
-            if (middle.distanceSquared(at) <= radius * radius) {
+        for (Turret t : core.turrets().turrets().near(block(at), radius + 2)) {
+            if (core.turrets().towers().distance(t, at) <= radius) {
                 core.turrets().shotAt(t.pos(), me, damage.getAsDouble() * power);
             }
         }
