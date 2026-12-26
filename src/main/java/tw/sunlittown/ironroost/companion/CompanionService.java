@@ -38,7 +38,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *   <li>Handles {@link CompanionProtocol#C2S_HELLO} handshakes so players with the companion's built-in resource pack
  *       skip downloading the server pack and automatically receive pack sounds, fast ammo bars, and pilot visuals.</li>
  *   <li>Translates {@link CompanionProtocol#C2S_ACTION} packets into gun reloads, mode/ammo switches, direct scope
- *       stepping, and zero-delay fire start/stop signals (fixing guided missile release latency).</li>
+ *       stepping, and zero-delay fire start/stop signals.</li>
  *   <li>Streams compact, change-deduplicated HUD states, per-shot smooth recoil vectors, hitmarker cues, and drone
  *       pilot telemetry to connected companion clients.</li>
  * </ul>
@@ -67,6 +67,9 @@ public final class CompanionService {
         boolean packMatched;
         boolean fireHeldMain;
         boolean fireHeldOff;
+        /** The aim button holds a guided launcher up, held down or switched on ({@code aimToggled}). */
+        boolean aimHeld;
+        boolean aimToggled;
         byte[] lastHud;
         byte[] lastDrone;
 
@@ -186,6 +189,11 @@ public final class CompanionService {
 
     /** Ends the zoom, a missile lock and automatic fire, so that neither side keeps half of them. */
     private void letGo(Player player) {
+        Session s = sessions.get(player.getUniqueId());
+        if (s != null) {
+            s.aimHeld = false;
+        }
+        core.guns().locks().letGo(player);
         core.guns().scoping().companionScope(player, 0);
         GunHolder main = core.guns().holderIfAny(player.getUniqueId());
         if (main == null) {
@@ -218,12 +226,17 @@ public final class CompanionService {
             case CompanionProtocol.ACTION_RELOAD -> guns.keys().companionAction(player, GunAction.RELOAD);
             case CompanionProtocol.ACTION_SWITCH_MODE -> guns.keys().companionAction(player, GunAction.SWITCH_MODE);
             case CompanionProtocol.ACTION_SWITCH_AMMO -> guns.keys().companionAction(player, GunAction.SWITCH_AMMO);
-            case CompanionProtocol.ACTION_SCOPE_SET -> guns.scoping().companionScope(player, action.arg());
+            case CompanionProtocol.ACTION_SCOPE_SET -> scope(player, s, action.arg());
             case CompanionProtocol.ACTION_FIRE_START -> {
                 boolean off = action.arg() == 1;
                 if (off) {
                     s.fireHeldOff = true;
                     guns.keys().input(player, GunTrigger.Key.LEFT_CLICK);
+                } else if (holdsGuided(player)) {
+                    guns.keys().companionAction(player, GunAction.SCOPE); // fires, once the lock is there
+                    if (s.aimToggled && !guns.locks().locking(player.getUniqueId())) {
+                        s.aimHeld = false; // the next press of the aim button aims again
+                    }
                 } else {
                     s.fireHeldMain = true;
                     guns.keys().input(player, GunTrigger.Key.RIGHT_CLICK);
@@ -242,7 +255,9 @@ public final class CompanionService {
                 } else {
                     s.fireHeldMain = false;
                     if (main != null) {
-                        main.setLastShootPress(Long.MIN_VALUE);
+                        if (!s.aimHeld) { // else it is the launch button that was let go, not the one that locks on
+                            guns.locks().letGo(player);
+                        }
                         main.setFiring(false);
                     }
                 }
@@ -252,6 +267,29 @@ public final class CompanionService {
             default -> {
                 // ignore unknown future action codes
             }
+        }
+    }
+
+    private boolean holdsGuided(Player p) {
+        GunType t = core.guns().hands().typeInHand(p);
+        return t != null && GuidedSpec.of(t) != null;
+    }
+
+    /** The mod's aim button: a guided launcher is raised and locks on while it is held, any other gun zooms. */
+    private void scope(Player p, Session s, int step) {
+        boolean guided = holdsGuided(p);
+        if (guided && (step > 0 || step < 0 && !s.aimHeld)) {
+            s.aimHeld = true;
+            s.aimToggled = step < 0;
+            core.guns().keys().companionAction(p, GunAction.SHOOT);
+            return;
+        }
+        if (s.aimHeld) {
+            s.aimHeld = false;
+            core.guns().locks().letGo(p);
+        }
+        if (!guided) {
+            core.guns().scoping().companionScope(p, step);
         }
     }
 
@@ -266,6 +304,13 @@ public final class CompanionService {
             if (p == null) {
                 sessions.remove(s.playerId);
                 continue;
+            }
+            if (s.aimHeld) {
+                if (p.isDead() || !holdsGuided(p)) {
+                    s.aimHeld = false;
+                } else {
+                    core.guns().keys().companionAction(p, GunAction.SHOOT);
+                }
             }
             keepHeldFireAlive(p, s, now);
             syncPlayer(p, s, now, false);
@@ -283,13 +328,8 @@ public final class CompanionService {
             return;
         }
         if (s.fireHeldMain) {
-            GunType t = core.guns().registry().get(main.typeId());
-            boolean guided = t != null && GuidedSpec.of(t) != null;
             boolean auto = main.current() != null && main.current().mode() == FireMode.AUTO;
-            if (guided) {
-                main.setLastShootPress(now);
-                core.guns().keys().input(p, GunTrigger.Key.RIGHT_CLICK);
-            } else if (auto) {
+            if (auto) {
                 main.setLastShootPress(now);
                 if (!main.firing()) {
                     core.guns().keys().input(p, GunTrigger.Key.RIGHT_CLICK);

@@ -159,7 +159,7 @@
   "ironroost.gun-types.rivet-gun.lore.3": "適合：§e新手練習單發射擊",
   "ironroost.gun-types.guided-launcher.name": "導引飛彈發射器",
   "ironroost.gun-types.guided-launcher.lore.1": "鎖定後飛彈自行飛向目標，可直射或攻頂。",
-  "ironroost.gun-types.guided-launcher.lore.2": "按住右鍵鎖定，放開發射；F 切換模式。",
+  "ironroost.gun-types.guided-launcher.lore.2": "按住右鍵鎖定，左鍵發射；F 切換模式。",
   "ironroost.gun-types.guided-launcher.lore.3": "適合：§e打擊遠處或掩體後的目標",
   "ironroost.drone-types.rivet.name": "鉚釘無人機",
   "ironroost.drone-types.rivet.lore.1": "跟著你飛行，自動射擊附近的怪物。",

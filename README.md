@@ -869,7 +869,7 @@ guns use the same ammo list (`ammo.yml`), protection rules, shop menu and money 
 | Sniper Rifle (`sniper`) | Single shots; each left click zooms further (1.5x, 4x, 10x), and a shot zooms back out | 5 | `rifle-round` (4/shot) | 500 |
 | Light Machine Gun (`lmg`) | Fully automatic with a large belt | 100 | `rifle-round` | 4000 |
 | Rocket Launcher (`rocket-launcher`) | A rocket that explodes where it lands | 1 | `rocket` | 100 |
-| Guided Missile Launcher (`guided-launcher`) | Locks onto somebody or a place 10 to 96 blocks away, then its missile finds the way by itself; F switches between coming down from above and flying straight there. See [below](#the-guided-missile-launcher) | 1 | `rocket` | 25 |
+| Guided Missile Launcher (`guided-launcher`) | Locks onto somebody or a place 10 to 96 blocks away, then its missile finds the way by itself; F switches between coming down from above and flying there in a low arc. See [below](#the-guided-missile-launcher) | 1 | `rocket` | 30 |
 | Hand Grenade (`grenade`) | Thrown; bounces and goes off after a fuse | one per item | none | — |
 | Cluster Grenade (`cluster-grenade`) | Thrown; throws out small bombs that go off a second later | one per item | none | — |
 | Flashbang (`flashbang`) | Thrown; blinds the players who see it go off within 24 blocks (turn away and you keep your sight; `explosion.sight`) and makes everyone within 8 blocks dizzy and slow, except behind a wall. Mobs there stand still for up to 5 seconds and forget their target (`explosion.daze-mobs`; not the ender dragon, the wither and the warden), and enemy drones lose theirs (`explosion.daze-drones`). No damage | one per item | none | — |
@@ -909,8 +909,8 @@ settings they had (see [Where the files are](#where-the-files-are-and-how-to-edi
 
 | Key | With a gun |
 | --- | --- |
-| Right click | Fire (hold it for automatic fire); throw a grenade; use a stim |
-| Left click | Aim down the scope (click again to zoom out; the sniper rifle zooms in three steps) |
+| Right click | Fire (hold it for automatic fire); throw a grenade; use a stim; hold it to lock on with the guided missile launcher |
+| Left click | Aim down the scope (click again to zoom out; the sniper rifle zooms in three steps); fire the guided missile launcher once it has locked on |
 | Drop key (Q) | Reload. Grenades and stims have no reload, so Q drops them as usual |
 | Swap-hands key (F) | Switch fire mode, only on guns with more than one (assault rifle, submachine gun, marksman rifle, guided missile launcher) |
 
@@ -921,12 +921,13 @@ items; the full magazine a new gun comes with can be fired but is not given back
 
 <a id="the-guided-missile-launcher"></a>
 **The guided missile launcher.** Hold the right mouse button on somebody or on a place: the launcher is raised and
-beeps get faster for 2 seconds until the lock is there and a red arrow marks it. Let go to fire. Letting go too early ends the
-lock without firing, and so do a left click and looking elsewhere or a wall in between for more than half a second. The game
-doesn't tell the server when the button is let go, so the shot follows a moment later (0.1 to 0.3 seconds, more with a high
-ping), and opening the inventory or the chat once locked fires too. Left click without holding the right button still aims, to
-look around first. The missile is pushed out of the tube,
-lights its motor and flies on by itself, even if you turn away. It explodes at whatever it meets first, a roof over the target
+beeps get faster for 2 seconds until the lock is there and a red arrow marks it. Left click then fires; a left click before
+that does nothing. Letting go of the right button calls the lock off without firing (the server notices 0.1 to 0.3 seconds
+later, more with a high ping), and so do looking elsewhere or a wall in between for more than half a second. After a shot, let
+go before you lock on again. The missile is pushed out of the tube, lights its motor and flies on by itself, even if you turn
+away. Coming from above it climbs to about a third of the distance (30 blocks at most, `guided.top-height`), then dives at
+about 60 degrees without slowing down. Directly it arches a little, 7 blocks at 96 and hardly at all when near
+(`guided.direct-arc`), and flies straight where a roof is in the way of that arc. It explodes at whatever it meets first, a roof over the target
 too, and enemy anti-air turrets can shoot it down. A player who is being locked onto hears an alarm (`guided.warn-target`).
 You can't lock onto those you couldn't shoot (friends, no-PvP areas). Everything is under `guided:` in the gun's file, which any
 gun file with an explosion can have.

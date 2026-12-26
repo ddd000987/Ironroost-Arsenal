@@ -111,7 +111,7 @@ class UnloadedChunkTest {
             }
             b.ticks(1);
         }
-        b.ticks(GunFiring.HOLD_TICKS + 1);
+        b.guns().keys().input(b.ann.player, GunTrigger.Key.LEFT_CLICK);
         assertEquals(1, b.guns().explosions().flying().size());
         b.w.platform.unloadedChunks.add(NEXT);
         b.ticks(200);

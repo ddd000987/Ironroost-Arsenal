@@ -72,7 +72,11 @@ public final class GunScoping {
     void scope(GunUse use) {
         GunHolder h = use.holder();
         ScopeSpec s = use.type().scope();
-        if (!s.hasScope() || core.locks().cancel(use)) {
+        if (GuidedSpec.of(use.type()) != null) {
+            core.locks().launch(use); // the shoot key raises such a launcher, this one fires it
+            return;
+        }
+        if (!s.hasScope()) {
             return;
         }
         if (h.zooming()) {
@@ -160,10 +164,7 @@ public final class GunScoping {
             return;
         }
         if (targetStep == 0) {
-            if (!core.locks().cancel(new GunUse(p, h, type, held.stack(), held.slot(), GunAction.SCOPE,
-                    GunTrigger.Key.LEFT_CLICK, now))) { // like the scope key while a lock is under way
-                zoomOut(p, h);
-            }
+            zoomOut(p, h);
             return;
         }
         if (h.reloading() || h.job() != null) {

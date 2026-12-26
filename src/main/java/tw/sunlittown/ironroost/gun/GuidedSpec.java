@@ -43,7 +43,8 @@ public record GuidedSpec(int lockTicks, double range, double minRange, double an
                     in.integer("guided.grace-ticks", 10, 0, 200), in.bool("guided.warn-target", true),
                     new Guidance.Rules(in.number("guided.eject-speed", 12, 1, 60) / 20, in.integer("guided.eject-ticks", 8, 1, 100),
                             in.number("guided.acceleration", 5, 0.1, 100) / 20,
-                            Math.toRadians(in.number("guided.turn-degrees", 20, 1, 180)), in.number("guided.top-height", 30, 1, 200)),
+                            Math.toRadians(in.number("guided.turn-degrees", 20, 1, 180)), in.number("guided.top-height", 30, 1, 200),
+                            in.number("guided.direct-arc", 0.07, 0, 0.5)),
                     Map.copyOf(sounds));
         }
     };

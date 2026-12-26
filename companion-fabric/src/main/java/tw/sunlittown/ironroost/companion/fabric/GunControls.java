@@ -296,7 +296,7 @@ public final class GunControls {
 
     /**
      * Standard Minecraft controls (RMB shoot, LMB aim): watches RMB release to send {@code ACTION_FIRE_STOP}
-     * immediately, eliminating the 0.1–0.3s release delay on guided missile launchers and auto-fire stop.
+     * immediately, so that automatic fire and a missile lock end without the 0.1–0.3s the server needs to notice.
      */
     private static void handleStandardReleaseTracking(Minecraft client, GunItemInspector.HeldGun gun) {
         if (!CompanionState.get().connected() || gun == null) {
@@ -349,7 +349,7 @@ public final class GunControls {
         return mainGun != null && !mainGun.consumed() && !GunItemInspector.isDualWielding(client.player);
     }
 
-    /** Lets go of everything held. The aim comes first: that calls a missile lock off instead of firing it. */
+    /** Lets go of everything held. */
     public static void releaseAll() {
         if (fpsAimHeld) {
             fpsAimHeld = false;

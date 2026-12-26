@@ -2286,7 +2286,7 @@ gun:
     too-close: "<white><red>目標太近</red>，無法鎖定"
     refused: "<white><red>不能鎖定這個目標</red>"
     locking: "<white>鎖定中 <red><done></red><gray><left></gray>"
-    locked: "<white><red>已鎖定</red>：<yellow>放開右鍵</yellow>發射，左鍵取消"
+    locked: "<white><red>已鎖定</red>：<yellow>左鍵</yellow>發射，放開右鍵取消"
     cancelled: "<white>已<red>取消</red>鎖定"
     lost: "<white><red>鎖定中斷</red>"
     warning: "<red>⚠ 你正被鎖定"
@@ -2468,8 +2468,8 @@ gun-types:
   guided-launcher:
     name: "<aqua>追蹤發射器"
     lore:
-      - "<white>按住右鍵鎖定，放開發射，左鍵取消"
-      - "<white>按 F 切換直射，或從上方垂直落下"
+      - "<white>按住右鍵鎖定，左鍵發射，放開取消"
+      - "<white>按 F 切換直射，或從上方俯衝"
       - "<white>適合：<yellow>打擊遠處或掩體後的單一目標"
   stim:
     name: "<aqua>治療劑"

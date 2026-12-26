@@ -1,16 +1,16 @@
 # Guided missile launcher (Ironroost-Arsenal, bundled). Hold the right mouse button on somebody or on a place: it is raised
-# and locks on; let go once the lock is there to fire. A left click calls it off. F switches between flying straight there
-# and coming down from above. The name and the line of description come from the language file (gun-types.guided-launcher); set display-name and
+# and locks on; left click once the lock is there to fire. Letting go calls it off. F switches between flying there
+# in a low arc and coming down from above. The name and the line of description come from the language file (gun-types.guided-launcher); set display-name and
 # item.lore here to use your own.
 config-version: 3
 item:
   material: breeze_rod    # what players without the resource pack see. No spear: the arm hangs down until it is aimed
   model: guided-launcher     # model id in Ironroost-Arsenal's resource pack; "" = no model
 shoot:
-  trigger: right-click          # held: raises it and locks on. Letting go then fires
+  trigger: right-click          # held: raises it and locks on. Letting go calls it off
   deny-when: [swimming]
   mode: top
-  modes: [top, direct]          # top = up, over the target and down on it; direct = straight there
+  modes: [top, direct]          # top = up, over the target and down on it; direct = there in a low arc
   delay-between-shots: 20
   projectile-speed: 50          # blocks per second once its motor burns (under 60, or it would hit at once)
   projectile:
@@ -66,10 +66,11 @@ guided:
   eject-speed: 12        # blocks per second at which the missile leaves the tube, its motor still off
   eject-ticks: 8         # when the motor lights
   acceleration: 5        # blocks per second gained each tick from then on, up to shoot.projectile-speed
-  turn-degrees: 20       # how far it turns in a tick
-  top-height: 30         # mode top: how high above the target it flies before it comes down
+  turn-degrees: 20       # how far it turns in a tick (more on a short way from above)
+  top-height: 30         # mode top: how high above the target it climbs at most: a third of the distance, less when near
+  direct-arc: 0.07       # mode direct: how high it arches, as a share of the distance (0 = straight; so it flies under a roof, too)
 scope:
-  trigger: left-click    # while the shoot key is held it calls the lock off; else it aims, to look around first
+  trigger: left-click    # fires once the lock is there; does nothing before that
   zoom: [1.5]
   shoot-delay-after-ticks: 5
   deny-when: [sprinting, swimming]
@@ -115,7 +116,7 @@ effects:
     particles: ["explosion_emitter 1 0"]
 # Wear: each shot uses one point; at 0 the gun can't fire until it is repaired (/ars gun repair, or the repair button of
 # the gun shop; prices in config.yml guns.repair). 0 = it never wears out
-durability: 25
+durability: 30
 # The gun shop (/ars gun shop): what one purchase gives and costs. Prices are written like drone and turret prices:
 # money (needs Vault and an economy plugin; without them a price with money can't be paid) and/or items, for example
 #   items: {IRON_INGOT: 8, "ammo:rifle-round": 30}

@@ -183,7 +183,10 @@ public final class GunFiring {
         long now = use.tick();
         boolean guided = GuidedSpec.of(use.type()) != null;
         if (guided) {
-            h.setLastShootPress(now); // held, whatever comes of it: letting go is what counts
+            h.setLastShootPress(now); // held, whatever comes of it
+            if (core.locks().spent(use.player().getUniqueId())) {
+                return; // still held from before the last shot
+            }
         }
         if (core.reloading().holdsFire(use.player(), h, use.type(), use.stack(), now)) {
             return; // reloading, or the action is being worked
@@ -191,7 +194,7 @@ public final class GunFiring {
         if (core.scoping().holdsFire(h, use.type(), now)) {
             return; // just zoomed in: scope.shoot-delay-after-ticks
         }
-        if (guided) { // held, this key locks on; letting go then fires
+        if (guided) { // held, this key locks on; the scope key then fires
             if (h.ready(delay(fire, use.stack().mode()), now) && canFire(use.player(), h, use.type(), use.stack(), shotKind(use.type()),
                     use.player().hasPermission(GunsCore.PERM_INFINITE), now)) {
                 core.locks().hold(use.player(), h, use.type(), now);

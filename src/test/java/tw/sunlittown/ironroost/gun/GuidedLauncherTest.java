@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/** The guided launcher: holding the shoot key raises it and locks on, letting go fires; its missile then finds its own way. */
+/** The guided launcher: holding the shoot key raises it and locks on, a left click fires; its missile then finds its own way. */
 class GuidedLauncherTest {
 
     private static final int LOCK = 40;
@@ -94,36 +94,39 @@ class GuidedLauncherTest {
     }
 
     @Test
-    void holdingLocksOnAndLettingGoFires() {
+    void holdingLocksOnAndALeftClickFires() {
         b.zombie(0, 64, 30);
         hold(4);
-        assertTrue(raised(), "without a left click");
+        assertTrue(raised());
         assertFalse(locking(), "it has to be up first");
         hold(LOCK / 2);
         assertTrue(locking());
         assertEquals(0, marks());
         hold(LOCK);
         assertTrue(marks() > 0, "the arrow over its head");
-        assertEquals(0, flying(), "not while the key is held");
-        letGo();
-        assertEquals(1, flying());
+        hold(LOCK * 2);
+        assertTrue(locking(), "for as long as the key is held");
+        assertEquals(0, flying());
+        left();
+        assertEquals(1, flying(), "at once");
         assertFalse(locking());
-        assertFalse(raised(), "lowered again");
         assertEquals(0, b.guns().holder(b.ann.player).current().magazine());
-        assertEquals(24, b.guns().holder(b.ann.player).current().durability());
+        assertEquals(29, b.guns().holder(b.ann.player).current().durability());
+        letGo();
+        assertFalse(raised(), "lowered again");
+        assertEquals(1, flying());
     }
 
     @Test
-    void aLeftClickCallsItOffUntilTheKeyIsLetGo() {
+    void lettingGoCallsItOff() {
         b.zombie(0, 64, 30);
         hold(LOCK + 12);
         assertTrue(marks() > 0);
-        left();
+        letGo();
         assertFalse(locking());
         assertFalse(raised());
-        hold(12);
-        assertFalse(raised(), "the key is still held from before");
-        letGo();
+        left();
+        b.ticks(2);
         assertEquals(0, flying());
         assertEquals(1, b.guns().holder(b.ann.player).current().magazine());
         hold(12);
@@ -131,17 +134,40 @@ class GuidedLauncherTest {
     }
 
     @Test
-    void whoAimedWithALeftClickKeepsAiming() {
+    void aLeftClickTooEarlyFiresNothingAndKeepsTheLock() {
+        b.zombie(0, 64, 30);
+        hold(LOCK - 4);
+        left();
+        assertEquals(0, flying());
+        assertTrue(locking());
+        hold(16);
+        assertEquals(0, flying(), "it isn't remembered");
+        left();
+        assertEquals(1, flying());
+    }
+
+    @Test
+    void aLeftClickAloneDoesNothing() {
         b.zombie(0, 64, 30);
         left();
         b.ticks(6);
-        assertTrue(raised());
-        hold(LOCK + 4);
-        letGo();
-        assertEquals(1, flying());
-        assertTrue(raised());
-        left();
         assertFalse(raised());
+        assertFalse(locking());
+        assertEquals(0, flying());
+    }
+
+    @Test
+    void theKeyHasToBeLetGoAfterAShot() {
+        when(b.ann.player.hasPermission(GunsCore.PERM_INFINITE)).thenReturn(true);
+        b.zombie(0, 64, 30);
+        hold(LOCK + 12);
+        left();
+        assertEquals(1, flying());
+        hold(60);
+        assertFalse(locking(), "still held from before");
+        letGo();
+        hold(12);
+        assertTrue(locking());
     }
 
     @Test
@@ -157,12 +183,11 @@ class GuidedLauncherTest {
     }
 
     @Test
-    void lettingGoFiresNothingForWhoMayNotUseItAnyMore() {
+    void itFiresNothingForWhoMayNotUseItAnyMore() {
         b.zombie(0, 64, 30);
         hold(LOCK + 12);
         b.ann.denied.add("ironroost.arsenal.gun.use");
-        letGo();
-        assertFalse(locking());
+        left();
         assertEquals(0, flying());
     }
 
@@ -176,23 +201,11 @@ class GuidedLauncherTest {
         });
         aim();
         hold(LOCK + 2);
-        letGo();
+        left();
         assertEquals(0, flying());
-        assertFalse(locking());
+        assertTrue(locking(), "another click may try again");
         assertEquals(1, b.guns().holder(b.ann.player).current().magazine());
-        assertEquals(25, b.guns().holder(b.ann.player).current().durability());
-    }
-
-    @Test
-    void lettingGoTooEarlyFiresNothing() {
-        b.zombie(0, 64, 30);
-        hold(LOCK - 4);
-        assertTrue(locking());
-        letGo();
-        assertFalse(locking());
-        assertFalse(raised());
-        assertEquals(0, flying());
-        assertEquals(1, b.guns().holder(b.ann.player).current().magazine());
+        assertEquals(30, b.guns().holder(b.ann.player).current().durability());
     }
 
     @Test
@@ -238,7 +251,7 @@ class GuidedLauncherTest {
         }
         aim();
         hold(LOCK + 2);
-        letGo();
+        left();
         assertEquals(1, flying());
     }
 
@@ -256,34 +269,95 @@ class GuidedLauncherTest {
             most = Math.max(most, way.get(i).distance(way.get(i - 1)));
         }
         assertTrue(most > 1.8 && most <= 2.51, "then up to 50 blocks a second: " + most);
-        assertTrue(way.stream().allMatch(v -> v.getY() < 67), "straight there");
+        assertTrue(way.stream().allMatch(v -> v.getY() < 68), "low");
         assertTrue(b.blasts().getLast().at().distance(moved) < 2, "where it is now: " + b.blasts().getLast().at());
         assertTrue(b.w.platform.droneHits.stream().anyMatch(h -> h.target() == zombie));
         assertTrue(b.w.platform.visuals.particles.contains("CAMPFIRE_COSY_SMOKE"));
         assertTrue(b.w.port().bulletEvents.stream().anyMatch(e -> e.endsWith(" lightning_rod as GUIDED")));
     }
 
+    /** How far below level the missile flew a few blocks before it was there (degrees). */
+    private static double fall(List<Vector> way) {
+        Vector last = way.get(way.size() - 3).clone().subtract(way.get(way.size() - 4));
+        return Math.toDegrees(Math.atan2(-last.getY(), Math.hypot(last.getX(), last.getZ())));
+    }
+
+    private static double top(List<Vector> way) {
+        return way.stream().mapToDouble(Vector::getY).max().orElseThrow();
+    }
+
     @Test
-    void fromAboveItComesStraightDown() {
-        for (int z : new int[] {12, 25, 55}) {
+    void fromAboveItClimbsInACurveAndDivesWithoutSlowingDown() {
+        for (int z : new int[] {12, 25, 55, 90}) {
             setUp();
             b.zombie(0, 64, z);
             lookAt(new Vector(0, 64.9, z));
             fireAt(false);
             List<Vector> way = flight();
-            double top = way.stream().mapToDouble(Vector::getY).max().orElseThrow();
-            assertTrue(top > 80 && top < 99, "over it: " + top);
-            for (Vector v : way.subList(way.size() - 8, way.size())) {
-                assertTrue(Math.hypot(v.getX(), v.getZ() - z) < 1.5, z + ": beside it at " + v);
+            double top = top(way) - 65;
+            assertTrue(top > 7 && top < Math.max(13, z / 3.0 + 1), z + ": as high as fits the distance: " + top);
+            double fall = fall(way);
+            assertTrue(z == 12 ? fall > 50 && fall < 110 : fall > 50 && fall < 70, z + ": steeply down: " + fall);
+            double before = 0;
+            for (int i = 10; i < way.size() - 1; i++) {
+                double step = way.get(i).distance(way.get(i - 1));
+                assertTrue(step >= before - 0.01, z + ": slower at " + way.get(i));
+                before = step;
             }
-            assertTrue(b.blasts().getLast().at().distance(new Location(Mocks.WORLD, 0, 65, z)) < 2);
+            assertTrue(way.stream().allMatch(v -> v.getY() > 64), z + ": never into the ground");
+            assertTrue(b.blasts().getLast().at().distance(new Location(Mocks.WORLD, 0, 65, z)) < 2, z + ": there");
         }
+    }
+
+    @Test
+    void fromAboveItHitsWhoRuns() {
+        for (double speed : new double[] {0.25, -0.25}) {
+            setUp();
+            LivingEntity zombie = b.zombie(0, 64, 40);
+            lookAt(new Vector(0, 64.9, 40));
+            fireAt(false);
+            Location at = new Location(Mocks.WORLD, 0, 64, 40);
+            when(zombie.getLocation()).thenAnswer(i -> at.clone());
+            for (int i = 0; i < 200 && flying() > 0; i++) {
+                at.add(speed / 2, 0, speed);
+                b.ticks(1);
+            }
+            assertTrue(b.blasts().getLast().at().distance(at) < 2.5, "at " + b.blasts().getLast().at());
+        }
+    }
+
+    @Test
+    void directItArchesTheMoreTheFartherItFlies() {
+        double before = 0;
+        for (int z : new int[] {20, 50, 90}) {
+            setUp();
+            b.zombie(0, 64, z);
+            lookAt(new Vector(0, 64.9, z));
+            fireAt(true);
+            List<Vector> way = flight();
+            double over = top(way) - 65.6;
+            assertTrue(over > before + 0.3 && over < z * 0.08, z + ": " + over);
+            before = over;
+            assertTrue(b.blasts().getLast().at().distance(new Location(Mocks.WORLD, 0, 65, z)) < 2, z + ": there");
+        }
+        assertTrue(before > 4, "well seen from far away: " + before);
+    }
+
+    @Test
+    void directItFliesStraightUnderARoof() {
+        b.zombie(0, 64, 50);
+        lookAt(new Vector(0, 64.9, 50));
+        b.w.port().walls.add(new BoundingBox(-5, 67, 10, 5, 68, 60));
+        fireAt(true);
+        List<Vector> way = flight();
+        assertTrue(top(way) < 66, "at most " + top(way));
+        assertTrue(b.blasts().getLast().at().distance(new Location(Mocks.WORLD, 0, 65, 50)) < 2);
     }
 
     @Test
     void aRoofStopsIt() {
         b.zombie(0, 64, 30);
-        b.w.port().walls.add(new BoundingBox(-5, 72, 25, 5, 73, 35));
+        b.w.port().walls.add(new BoundingBox(-5, 72, 15, 5, 73, 35));
         fireAt(false);
         flight();
         assertEquals(73, b.blasts().getLast().at().getY(), 0.5);

@@ -2291,7 +2291,7 @@ gun:
     too-close: "<white><red>Too close</red> to lock onto"
     refused: "<white><red>You can't lock onto that</red>"
     locking: "<white>Locking on <red><done></red><gray><left></gray>"
-    locked: "<white><red>Locked on</red>: <yellow>let go</yellow> to launch, left-click to cancel"
+    locked: "<white><red>Locked on</red>: <yellow>left-click</yellow> to launch, let go to cancel"
     cancelled: "<white>Lock <red>cancelled</red>"
     lost: "<white><red>Lock lost</red>"
     warning: "<red>⚠ Something is locking onto you"
@@ -2473,8 +2473,8 @@ gun-types:
   guided-launcher:
     name: "<aqua>Homing Launcher"
     lore:
-      - "<white>Hold right-click to lock, let go to fire."
-      - "<white>F: fly straight there, or dive from above."
+      - "<white>Hold right-click to lock, left-click to fire."
+      - "<white>F: fly there directly, or dive from above."
       - "<white>Good for: <yellow>single far or covered targets"
   stim:
     name: "<aqua>Healing Dose"

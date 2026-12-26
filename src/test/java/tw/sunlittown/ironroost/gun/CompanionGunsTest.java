@@ -71,32 +71,88 @@ class CompanionGunsTest {
         assertTrue(hud().reloadProgress() < 0.5f, "it has only just begun");
     }
 
-    @Test
-    void lettingGoOfTheAimKeyCallsAMissileLockOff() {
+    private boolean locking() {
+        return b.guns().locks().locking(b.ann.id);
+    }
+
+    private int flying() {
+        return b.guns().explosions().flying().size();
+    }
+
+    private void launcher() {
         start();
         b.hold("guided-launcher", 1);
         b.zombie(0, 64, 30);
-        action(CompanionProtocol.ACTION_FIRE_START, 0);
-        ticks(70);
-        assertTrue(b.guns().locks().locking(b.ann.id));
-        action(CompanionProtocol.ACTION_SCOPE_SET, 0);
-        action(CompanionProtocol.ACTION_FIRE_STOP, 0);
-        ticks(10);
-        assertFalse(b.guns().locks().locking(b.ann.id));
-        assertEquals(0, b.guns().explosions().flying().size());
     }
 
     @Test
-    void lettingGoOfTheShootKeyFiresALockedMissileAtOnce() {
-        start();
-        b.hold("guided-launcher", 1);
-        b.zombie(0, 64, 30);
+    void theHeldAimButtonLocksOnAndTheShootButtonFires() {
+        launcher();
         action(CompanionProtocol.ACTION_FIRE_START, 0);
+        action(CompanionProtocol.ACTION_FIRE_STOP, 0);
+        ticks(10);
+        assertFalse(locking(), "the shoot button alone does nothing");
+        action(CompanionProtocol.ACTION_SCOPE_SET, 1);
+        ticks(20);
+        action(CompanionProtocol.ACTION_FIRE_START, 0);
+        action(CompanionProtocol.ACTION_FIRE_STOP, 0);
+        ticks(50);
+        assertTrue(locking(), "a click too early keeps the lock");
+        assertEquals(0, flying());
+        action(CompanionProtocol.ACTION_FIRE_START, 0);
+        assertEquals(1, flying());
+        action(CompanionProtocol.ACTION_FIRE_STOP, 0);
+        ticks(10);
+        assertFalse(locking());
+        assertEquals(1, flying());
+    }
+
+    @Test
+    void lettingGoOfTheAimButtonCallsAMissileLockOffAtOnce() {
+        launcher();
+        action(CompanionProtocol.ACTION_SCOPE_SET, 1);
         ticks(70);
-        assertEquals(0, b.guns().explosions().flying().size());
+        assertTrue(locking());
+        action(CompanionProtocol.ACTION_SCOPE_SET, 0);
+        ticks(1);
+        assertFalse(locking());
+        assertFalse(b.guns().holder(b.ann.player).zooming());
+        ticks(10);
+        assertEquals(0, flying());
+    }
+
+    @Test
+    void aToggledAimLocksOnUntilItIsSwitchedOffOrFires() {
+        launcher();
+        action(CompanionProtocol.ACTION_SCOPE_SET, -1);
+        ticks(70);
+        assertTrue(locking());
+        action(CompanionProtocol.ACTION_SCOPE_SET, -1);
+        ticks(1);
+        assertFalse(locking());
+        action(CompanionProtocol.ACTION_SCOPE_SET, -1);
+        ticks(70);
+        action(CompanionProtocol.ACTION_FIRE_START, 0);
+        action(CompanionProtocol.ACTION_FIRE_STOP, 0);
+        assertEquals(1, flying());
+        ticks(10);
+        assertFalse(b.guns().holder(b.ann.player).zooming(), "the shot switched it off");
+    }
+
+    @Test
+    void withTheGamesOwnButtonsLettingGoEndsTheLockAtOnce() {
+        launcher();
+        for (int i = 0; i < 70; i++) {
+            if (i % 4 == 0) {
+                b.pull();
+            }
+            ticks(1);
+        }
+        assertTrue(locking());
         action(CompanionProtocol.ACTION_FIRE_STOP, 0);
         ticks(1);
-        assertEquals(1, b.guns().explosions().flying().size());
+        assertFalse(locking());
+        assertEquals(0, flying());
     }
 
     @Test

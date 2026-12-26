@@ -146,7 +146,7 @@ public final class Explosive<S> {
             }
         }
         if (guidance != null) {
-            Vector next = guidance.steer(world, position, motion, ticks);
+            Vector next = guidance.steer(trace, world, position, motion, ticks);
             if (next == null) {
                 return Event.BLAST; // it is there
             }
