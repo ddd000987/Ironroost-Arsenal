@@ -1062,6 +1062,8 @@ Players can install the optional Fabric mod [Ironroost-Arsenal Companion](compan
 pack built in and adds a reload key, FPS controls, smooth zoom and recoil and a HUD. There is nothing to set up on the
 server: the plugin notices the mod when a player joins and writes a line to the log. Good to know:
 
+- The mod, the resource pack and the plugin belong together: use the same version of all three. If you run a supporter
+  version, give your players its mod yourself, since the public download is the free version.
 - Everybody else plays as before. Damage, ammo and hits are always worked out by the server.
 - For players with the mod, their own game carries out the recoil and the zoom, so a changed client could leave the
   recoil out. Their scopes reach every step and don't slow them down, with or without PacketEvents.
@@ -1633,11 +1635,13 @@ change and share them; if you share a modified version, share its source code un
 - Don't use the Ironroost-Arsenal name or logo for your own version.
 - Addons that only use the [public API](docs/API.md) may have any license.
 
-**Supporters get new versions first.** 1.0.0 is free for everybody. From 1.1.0 on, a new version of the plugin goes to supporters on the day it is
-released, under a [license of its own](build-support/supporter/SUPPORTER-LICENSE.txt): use it on all your servers, but
-don't pass it on. When the next version comes out, the one before it becomes free for everybody under the GPL, and after
-90 days at the latest even if there is no next version yet; that last day is written in the jar and shown in the console. No feature stays supporters-only. The companion mod and the resource packs are free
-from the first day, and fixes for security holes, item duplication and data loss come to the free version right away.
+**Supporters get new versions first.** 1.0.0 is free for everybody. From 1.1.0 on, a new version goes to supporters on
+the day it is released: the plugin, the companion mod and the resource packs together, under a
+[license of its own](build-support/supporter/SUPPORTER-LICENSE.txt). Use them on all your servers and give the mod and
+the packs to your players, but don't pass them on otherwise. When the next version comes out, the one before it becomes
+free for everybody under the GPL, and after 90 days at the latest even if there is no next version yet; that last day is
+written in the jar and shown in the console. No feature stays supporters-only, and fixes for security holes, item
+duplication and data loss come to the free version right away.
 
 ---
 

@@ -30,7 +30,8 @@ the mod play on the same server as before.
 2. Put `ironroost-companion-<version>.jar` in your `mods` folder.
 3. Join a server with Ironroost-Arsenal. The game's log says `Connected to Ironroost-Arsenal`.
 
-The mod and the server's plugin have to match. If one of them is too old, the chat tells you which; until then you have
+The mod and the server's plugin have to be the same version. If the server runs a supporter version, you get its mod from
+the server's owner: the public download is the free version. If one of them is too old, the chat tells you which; until then you have
 the basic keys and a simple HUD only.
 
 ## Keys

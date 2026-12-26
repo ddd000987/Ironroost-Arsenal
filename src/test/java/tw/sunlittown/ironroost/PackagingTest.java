@@ -151,8 +151,8 @@ class PackagingTest {
         for (String term : List.of("1. Attribution", "2. Names", "3. Addons")) {
             assertTrue(notice.contains(term), term);
         }
-        assertTrue(Files.readString(Path.of("companion-fabric/src/main/resources/fabric.mod.json"))
-                .contains("\"license\": \"GPL-3.0-or-later\""));
+        assertTrue(Files.readString(Path.of("companion-fabric/build.gradle"))
+                .contains("\"license\": supporter ? \"LicenseRef-Ironroost-Arsenal-Supporter\" : \"GPL-3.0-or-later\""));
         for (String pack : List.of("resourcepack", "resourcepack-vanilla")) {
             String credits = Files.readString(Path.of("src/main/resources", pack, "CREDITS.md"));
             assertTrue(credits.contains("GPL-3.0-or-later"), pack);

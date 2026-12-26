@@ -5,6 +5,10 @@ plugins {
 version = project.mod_version
 group = project.maven_group
 
+// gradle jar -Popen.date=YYYY-MM-DD: the early build for supporters, with its own license (build-support/release.py)
+def openDate = providers.gradleProperty("open.date").getOrNull()
+def supporter = openDate != null
+
 base {
     archivesName = project.archives_base_name
 }
@@ -37,8 +41,9 @@ sourceSets {
 processResources {
     inputs.property "version", project.version
 
+    inputs.property "supporter", supporter
     filesMatching("fabric.mod.json") {
-        expand "version": project.version
+        expand "version": project.version, "license": supporter ? "LicenseRef-Ironroost-Arsenal-Supporter" : "GPL-3.0-or-later"
     }
 }
 
@@ -56,5 +61,13 @@ java {
 jar {
     from(["../LICENSE", "../NOTICE"]) {
         rename { "${it}_${project.base.archivesName.get()}" }
+    }
+    inputs.property "openDate", openDate ?: ""
+    if (supporter) {
+        archiveClassifier = "supporter"
+        def modVersion = project.version.toString()
+        from("../build-support/supporter/SUPPORTER-LICENSE.txt") {
+            filter { it.replace('${project.version}', modVersion).replace('${open.date}', openDate) }
+        }
     }
 }

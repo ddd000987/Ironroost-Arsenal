@@ -1,44 +1,32 @@
 #!/usr/bin/env python3
-"""Releases a version: to supporters first, to everybody when the next one is out, at most OPEN_AFTER_DAYS later. See "Releases" in CONTRIBUTING.md.
+"""Releases a version: to supporters first, to everybody when the next one is out, OPEN_AFTER_DAYS later at most.
 
     release.py status
     release.py supporter 1.1.0 [-- extra Maven arguments]
-    release.py companion 1.1.0 --public ../Ironroost-Arsenal-public
     release.py open      1.1.0 --public ../Ironroost-Arsenal-public
 
-A version is an annotated tag v<version> in this (private) repository. It opens on the day (UTC) the next version is
-tagged (1.1.0 when 1.2.0 or 2.0.0 comes out), or OPEN_AFTER_DAYS after its own tag if that is earlier. A patch opens with the version it fixes: 1.1.1 on the day
-of 1.1.0, or at once when that day has come. The commands for the public repository only commit and
-tag in that local clone: nothing here pushes or uploads. The public history gets one commit for each version and
-never sees this repository's commits.
+A version is the plugin, the companion mod and the resource packs together: an annotated tag v<version> in this
+(private) repository. It opens on the day (UTC) the next version is tagged (1.1.0 when 1.2.0 or 2.0.0 comes out), or
+OPEN_AFTER_DAYS after its own tag if that is earlier. A patch opens with the version it fixes: 1.1.1 on the day of
+1.1.0, or at once when that day has come. `open` only commits and tags in the local clone of the public repository:
+nothing here pushes or uploads. The public history gets one commit for each version and never sees this repository's
+commits. See "Releases" in CONTRIBUTING.md.
 """
 import argparse
 import datetime
-import io
+import json
 import os
 import re
 import shutil
 import subprocess
 import sys
-import tarfile
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OPEN_AFTER_DAYS = 90
 FREE_FROM_THE_START = {"1.0.0"}  # no supporter build
-COMPANION_BRANCH = "companion"
-COMPANION_PATHS = ["LICENSE", "NOTICE", "companion-fabric",
-                   "src/main/java/tw/sunlittown/ironroost/companion/CompanionProtocol.java"]
-GENERATED = "companion-fabric/src/main/generated"
-COMPANION_README = """# Ironroost-Arsenal companion mod
-
-The source of the companion mod and the built resource packs in it, for each version, from the day of its release.
-Build it with `gradle build` in `companion-fabric/` (JDK 25 or newer, Gradle 9.8 or newer).
-The plugin's source is on the `main` branch.
-
-License: GPL-3.0-or-later, with the additional terms in [NOTICE](NOTICE).
-"""
+PACKS = (("resourcepack", "modern"), ("resourcepack-vanilla", "vanilla"))
 
 
 class Refused(Exception):
@@ -51,7 +39,7 @@ def need(ok, message):
 
 
 def git(repo, *args, raw=False, stdin=None):
-    # autocrlf off: on Windows, files would come out of the archive with other line ends
+    # autocrlf off: the public clone gets the files byte for byte
     done = subprocess.run(["git", "-C", str(repo), "-c", "core.autocrlf=false", *args], input=stdin, capture_output=True)
     need(done.returncode == 0, f"git {' '.join(args)}: {done.stderr.decode(errors='replace').strip()}")
     return done.stdout if raw else done.stdout.decode("utf8").strip()
@@ -115,82 +103,60 @@ def check_public(root, public):
     need(not has_ref(public, first + "^{commit}"), f"{public} holds this repository's private history")
 
 
-def unpack(archive, folder):
-    with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
-        tar.extractall(folder, filter="data")
-
-
-def clear(public):
-    """Removes the files of the commit checked out in the (clean) public clone."""
-    if git(public, "ls-files"):
-        git(public, "rm", "-rq", ".")
-
-
-def commit(public, title, body, tag):
-    git(public, "commit", "-q", "-m", title, "-m", body)
-    git(public, "tag", "-a", tag, "-m", title)
-
-
 def supporter(root, version, maven_args):
+    """The plugin and the companion mod for supporters; the resource packs are in both."""
+    root = Path(root)
     tag = check_version(root, version)
     need(open_date(root, version), f"{version} is free from the start: build it without the supporter profile")
     need(git(root, "rev-parse", "HEAD") == git(root, "rev-parse", tag + "^{commit}"), f"check out {tag} first")
     need(not git(root, "status", "--porcelain"), "there are uncommitted changes")
     day = open_date(root, version).isoformat()
-    maven = shutil.which(os.environ.get("MAVEN", "mvn"))
-    need(maven, "Maven isn't found; set MAVEN to its path")
-    built = subprocess.run([maven, "-B", "-q", "clean", "package", "-Psupporter", f"-Dopen.date={day}",
-                            "-Dmaven.test.skip=true", *maven_args], cwd=root)
-    need(built.returncode == 0, "Maven failed")
-    jar = Path(root) / "target" / f"Ironroost-Arsenal-{version}-supporter.jar"
-    check_supporter_jar(jar, version, day)
-    print(f"{jar}\nOnly for supporters until the next version, {day} at the latest. The companion mod goes public today: release.py companion {version}")
+    maven = tool("MAVEN", "mvn")
+    gradle = tool("GRADLE", "gradle")
+    powershell = tool("POWERSHELL", "pwsh", "powershell")
+    run("Maven", root, maven, "-B", "-q", "clean", "package", "-Psupporter", f"-Dopen.date={day}", "-Dmaven.test.skip=true", *maven_args)
+    mod_folder = root / "companion-fabric"
+    run("The export of the packs", root, powershell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", mod_folder / "sync-packs.ps1")
+    # said outright: org.gradle.java.home in the user's own gradle.properties would win over JAVA_HOME
+    java = [f"-Dorg.gradle.java.home={os.environ['JAVA_HOME']}"] if os.environ.get("JAVA_HOME") else []
+    run("Gradle", mod_folder, gradle, "-q", "jar", f"-Popen.date={day}", *java)
+    jar = root / "target" / f"Ironroost-Arsenal-{version}-supporter.jar"
+    mod = mod_folder / "build/libs" / f"ironroost-companion-{version}-supporter.jar"
+    check_supporter_jars(jar, mod, version, day)
+    print(f"{jar}\n{mod}\nOnly for supporters until the next version, {day} at the latest. Publish neither of them.")
 
 
-def check_supporter_jar(jar, version, day):
-    with zipfile.ZipFile(jar) as z:
-        names = set(z.namelist())
-        for name in ("LICENSE", "NOTICE", "SUPPORTER-LICENSE.txt", "licenses/WeaponMechanics-MIT.txt", "licenses/MechanicsCore-MIT.txt"):
-            need(name in names, f"{name} is missing in {jar.name}")
-        text = z.read("SUPPORTER-LICENSE.txt").decode("utf8")
-        need(f"Version of the plugin: {version}\n" in text and f"Open date: {day}\n" in text and "${" not in text,
-             "SUPPORTER-LICENSE.txt isn't filled in")
-        need(f"\nversion: {version}-supporter\n" in z.read("plugin.yml").decode("utf8"), "plugin.yml has another version")
+def tool(variable, *names):
+    found = next(filter(None, map(shutil.which, [os.environ[variable]] if variable in os.environ else names)), None)
+    need(found, f"{names[0]} isn't found; set {variable} to its path")
+    return found
 
 
-def companion(root, version, public):
-    """The mod and the packs are for players, so their source is public from the first day, on a branch of its own."""
-    tag = check_version(root, version)
-    check_public(root, public)
-    name = f"companion-v{version}"
-    need(not has_ref(public, f"refs/tags/{name}"), f"{name} is already in the public repository")
-    generated = Path(root) / GENERATED
-    check_packs(root, tag, generated)
-    back = git(public, "symbolic-ref", "--short", "HEAD")
-    if has_ref(public, f"refs/heads/{COMPANION_BRANCH}"):
-        git(public, "switch", "-q", COMPANION_BRANCH)
-    else:
-        git(public, "switch", "-q", "--orphan", COMPANION_BRANCH)
-    clear(public)
-    unpack(git(root, "archive", tag, *COMPANION_PATHS, raw=True), public)
-    shutil.copytree(generated, public / GENERATED, dirs_exist_ok=True)
-    (public / "README.md").write_text(COMPANION_README, encoding="utf8", newline="\n")
-    git(public, "add", "-Af")
-    commit(public, f"Companion mod {version}", f"The companion mod and the resource packs of Ironroost-Arsenal {version}.", name)
-    git(public, "switch", "-q", *([] if has_ref(public, f"refs/heads/{back}") else ["--orphan"]), back)
-    print(f"Committed. When you are ready: git -C \"{public}\" push origin {COMPANION_BRANCH} {name}")
+def run(what, folder, *command):
+    need(subprocess.run([str(c) for c in command], cwd=folder).returncode == 0, f"{what} failed")
 
 
-def check_packs(root, tag, generated):
-    """The exported packs aren't in git: make sure they are the ones of this version."""
-    need(generated.is_dir(), "export the packs first (companion-fabric/sync-packs.ps1)")
-    for source, style in (("resourcepack", "modern"), ("resourcepack-vanilla", "vanilla")):
-        folder = f"src/main/resources/{source}/assets/ironroost"
-        with tarfile.open(fileobj=io.BytesIO(git(root, "archive", f"{tag}:{folder}", raw=True))) as tar:
-            for f in filter(tarfile.TarInfo.isfile, tar.getmembers()):
-                there = generated / "resourcepacks" / f"ironroost_{style}" / "assets/ironroost" / f.name
-                need(there.is_file() and there.read_bytes() == tar.extractfile(f).read(),
-                     f"{style}/{f.name} isn't the one in {tag}: build {tag} and export the packs again")
+def check_supporter_jars(jar, mod, version, day):
+    need(mod.is_file(), f"{mod} wasn't built")
+    with zipfile.ZipFile(jar) as plugin, zipfile.ZipFile(mod) as companion:
+        for z, others in ((plugin, ("LICENSE", "NOTICE", "licenses/WeaponMechanics-MIT.txt", "licenses/MechanicsCore-MIT.txt")),
+                          (companion, ("LICENSE_ironroost-companion", "NOTICE_ironroost-companion"))):
+            name = Path(z.filename).name
+            for file in ("SUPPORTER-LICENSE.txt", *others):
+                need(file in z.namelist(), f"{file} is missing in {name}")
+            text = z.read("SUPPORTER-LICENSE.txt").decode("utf8").replace("\r\n", "\n")
+            need(f"\nVersion: {version}\n" in text and f"\nOpen date: {day}\n" in text and "${" not in text,
+                 f"SUPPORTER-LICENSE.txt in {name} isn't filled in")
+        need(f"\nversion: {version}-supporter\n" in plugin.read("plugin.yml").decode("utf8"), "plugin.yml has another version")
+        need(json.loads(companion.read("fabric.mod.json"))["version"] == version, "fabric.mod.json has another version")
+        there = set(companion.namelist())
+        for source, style in PACKS:
+            # assets/minecraft is put together when the packs are exported
+            files = [f for f in plugin.namelist() if f.startswith(f"{source}/assets/ironroost/") and not f.endswith("/")]
+            need(files, f"the plugin has no {style} pack")
+            for f in files:
+                same = f"resourcepacks/ironroost_{style}/{f[len(source) + 1:]}"
+                need(same in there and companion.read(same) == plugin.read(f), f"{same} in the mod isn't the plugin's")
 
 
 def open_version(root, version, public, today=None):
@@ -220,7 +186,7 @@ def open_version(root, version, public, today=None):
     line, patch = version.rsplit(".", 1)
     newest = newest_patch(root, version)
     if newest > int(patch):
-        print(f"{line}.{newest} fixes this version: open it too before you push, and offer only its jar")
+        print(f"{line}.{newest} fixes this version: open it too before you push, and offer only its jars")
 
 
 def status(root):
@@ -241,19 +207,16 @@ def main(argv):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("status", help="the versions and their open dates")
-    commands.add_parser("supporter", help="build the jar for supporters").add_argument("version")
-    for name, text in (("companion", "commit the mod's source to the public clone"), ("open", "commit an open version to the public clone")):
-        sub = commands.add_parser(name, help=text)
-        sub.add_argument("version")
-        sub.add_argument("--public", type=Path, required=True, help="a local clone of the public repository")
+    commands.add_parser("supporter", help="build the plugin and the mod for supporters").add_argument("version")
+    sub = commands.add_parser("open", help="commit an open version to the public clone")
+    sub.add_argument("version")
+    sub.add_argument("--public", type=Path, required=True, help="a local clone of the public repository")
     args = parser.parse_args(argv)
     try:
         if args.command == "status":
             status(ROOT)
         elif args.command == "supporter":
             supporter(ROOT, args.version, extra)
-        elif args.command == "companion":
-            companion(ROOT, args.version, args.public)
         else:
             open_version(ROOT, args.version, args.public)
     except Refused as e:
