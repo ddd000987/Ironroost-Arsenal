@@ -23,6 +23,7 @@ from pulse import pulse_sheet, rotor_sheet
 import barrier
 import heal
 import hold
+import mark
 import wave
 import pilot
 import no_power
@@ -173,6 +174,8 @@ def models():
             emit(ART+'textures/item/projectile/'+name+'.png', image, origin+'pixel art')
     for name, data in heal.animations().items():
         emit(ART+'textures/item/projectile/'+name+'.png.mcmeta', data, 'heal.py / original pixel art')
+    for name, data in mark.models('vanilla').items():
+        emit(MODELS+'projectile/'+name+'.json', data, 'mark.py / the game\'s target block')
     for name, image in pilot.sheets('vanilla').items():
         emit(ART+'textures/misc/'+name+'.png', image, 'pilot.py / original copper lens frame')
 
@@ -186,6 +189,12 @@ def main():
                 item = json.loads(data)
                 for case in item['model']['cases']:
                     if case['when'].startswith(('ironroost:projectile/casing_', 'ironroost:projectile/flash_')):
+                        case['model'] = {'type': 'minecraft:empty'}
+                    # An order is marked with a block here, not with an arrow.
+                    name = case['when'].removeprefix('ironroost:projectile/')
+                    if name in mark.names('vanilla'):
+                        case['model'] = {'type': 'minecraft:model', 'model': 'ironroost:item/projectile/'+name}
+                    elif name.startswith('mark_'):
                         case['model'] = {'type': 'minecraft:empty'}
                 data = item
             emit(path, data, 'Ironroost-Arsenal / shared selectors and original fallbacks')

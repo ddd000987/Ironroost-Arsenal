@@ -151,6 +151,20 @@ public final class FakeVisuals implements Visuals {
 
     public void particle(Location at, String particle, int count, double spread) { particles.add(particle); }
 
+    public record Mark(UUID viewer, Location tip, tw.sunlittown.turrets.platform.OrderMark kind) { }
+
+    /** The marks over targets and places, one for each tick, and whether players see them (they have the resource pack). */
+    public final List<Mark> marks = new ArrayList<>();
+    public boolean seesMarks;
+
+    @Override
+    public boolean orderMark(Player viewer, Location tip, tw.sunlittown.turrets.platform.OrderMark kind) {
+        if (seesMarks) {
+            marks.add(new Mark(viewer.getUniqueId(), tip.clone(), kind));
+        }
+        return seesMarks;
+    }
+
     /** What only some players were shown: a particle, or a tracer with where it goes ({@code to} is null for a particle). */
     public record Shot(List<UUID> viewers, String particle, Location from, Location to, int ticks) { }
 

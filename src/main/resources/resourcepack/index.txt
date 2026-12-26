@@ -141,6 +141,9 @@ assets/ironroost/models/item/projectile/flash_6.json
 assets/ironroost/models/item/projectile/heal_beam.json
 assets/ironroost/models/item/projectile/heal_plus.json
 assets/ironroost/models/item/projectile/heal_ring.json
+assets/ironroost/models/item/projectile/mark_harm.json
+assets/ironroost/models/item/projectile/mark_heal.json
+assets/ironroost/models/item/projectile/mark_shield.json
 assets/ironroost/models/item/projectile/missile.json
 assets/ironroost/models/item/projectile/mortar.json
 assets/ironroost/models/item/projectile/rapid.json
@@ -658,6 +661,9 @@ assets/ironroost/textures/item/projectile/heal_beam.png
 assets/ironroost/textures/item/projectile/heal_beam.png.mcmeta
 assets/ironroost/textures/item/projectile/heal_plus.png
 assets/ironroost/textures/item/projectile/heal_ring.png
+assets/ironroost/textures/item/projectile/mark_harm.png
+assets/ironroost/textures/item/projectile/mark_heal.png
+assets/ironroost/textures/item/projectile/mark_shield.png
 assets/ironroost/textures/item/projectile/missile.png
 assets/ironroost/textures/item/projectile/mortar.png
 assets/ironroost/textures/item/projectile/rapid.png

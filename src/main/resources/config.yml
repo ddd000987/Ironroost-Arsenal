@@ -173,7 +173,8 @@ drones:
     # A target the drone gets no nearer to for this long (seconds, 1 to 60) got away: the drone gives up and flies back.
     # On its way back it is put beside its owner if it can't catch up with them for as long
     lose-seconds: 5
-    # A ring around the target, seen by the drone's owner only
+    # An arrow over the target and the place the drone is sent to (without the resource pack: a ring around the target), seen by
+    # the drone's owner only
     mark-target: true
     # Sounds its user hears ("" = none). Players with the resource pack hear the pack's own sound instead of
     # each one that is left as it is here

@@ -9,6 +9,7 @@ import tw.sunlittown.ironroost.drone.weapon.DroneWeapon;
 import tw.sunlittown.ironroost.target.Purpose;
 import tw.sunlittown.ironroost.target.TargetPolicy;
 import tw.sunlittown.ironroost.weapon.ResolvedStats;
+import tw.sunlittown.turrets.platform.OrderMark;
 import tw.sunlittown.turrets.platform.Visuals;
 import tw.sunlittown.turrets.upgrade.Cost;
 
@@ -21,7 +22,10 @@ import java.util.List;
  */
 public final class DroneControl {
 
-    /** Ticks between two dots of the ring around a target, and how far the ring turns meanwhile (radians). */
+    /** How high over a head (over the name there) and over a place a mark floats (blocks), and how long after the drone got there. */
+    private static final double OVER_HEAD = 0.62, OVER_PLACE = 0.45, UNDER_CEILING = 1.3;
+    private static final int THERE_TICKS = 40;
+    /** Without the resource pack: ticks between two dots of the ring around a target, and how far the ring turns meanwhile (radians). */
     private static final int MARK_EVERY = 3;
     private static final double MARK_TURN = Math.toRadians(40);
     private static final String ENEMY_MARK = "SMALL_FLAME", FRIEND_MARK = "HAPPY_VILLAGER", PLACE_MARK = "END_ROD";
@@ -134,8 +138,10 @@ public final class DroneControl {
             }
         }
         core.release(a);
-        a.park(Flight.post(point, face, type.flight().height(), core.platform().droneBodies()::room));
-        for (int i = 0; i < 12; i++) {
+        Location spot = point.clone().add(face.getX() * 0.4, face.getY() < 0 ? -UNDER_CEILING : OVER_PLACE, face.getZ() * 0.4);
+        a.park(Flight.post(point, face, type.flight().height(), core.platform().droneBodies()::room), spot);
+        boolean marked = settings().mark() && core.platform().visuals().orderMark(p, spot, OrderMark.HARM);
+        for (int i = 0; i < 12 && !marked; i++) {
             double angle = 2 * Math.PI * i / 12;
             show(p, point.clone().add(Math.cos(angle) * 0.45 + face.getX() * 0.1, 0.1, Math.sin(angle) * 0.45 + face.getZ() * 0.1),
                     PLACE_MARK);
@@ -203,18 +209,38 @@ public final class DroneControl {
         return core.lang().get(core.lang().has(key) ? key : "drone.controller.why.other");
     }
 
-    /** Every tick of a drone that is out: the ring around the one it is locked onto. */
+    /** Every tick of a drone that is out: the mark over the one it is locked onto, or over the place it was sent to. */
     void mark(ActiveDrone a, Player owner, DroneWeapon weapon, long now) {
         LivingEntity target = a.chosen();
-        if (target == null || !settings().mark() || now % MARK_EVERY != 0) {
+        if (!settings().mark()) {
+            return;
+        }
+        if (target == null) {
+            Location spot = a.spot(now, THERE_TICKS);
+            if (spot != null) {
+                core.platform().visuals().orderMark(owner, spot, OrderMark.HARM);
+            }
+            return;
+        }
+        Purpose purpose = weapon == null ? Purpose.HEAL : weapon.purpose();
+        OrderMark kind = purpose == Purpose.DAMAGE ? OrderMark.HARM : purpose == Purpose.HEAL ? OrderMark.HEAL : OrderMark.SHIELD;
+        if (core.platform().visuals().orderMark(owner, over(target), kind) || now % MARK_EVERY != 0) {
             return;
         }
         double round = target.getWidth() / 2 + 0.4;
-        String dot = weapon != null && weapon.purpose() == Purpose.DAMAGE ? ENEMY_MARK : FRIEND_MARK;
+        String dot = kind == OrderMark.HARM ? ENEMY_MARK : FRIEND_MARK;
         for (int side = 0; side < 2; side++) {
             double angle = now / MARK_EVERY * MARK_TURN + side * Math.PI;
             show(owner, target.getLocation().clone().add(Math.cos(angle) * round, 0.15, Math.sin(angle) * round), dot);
         }
+    }
+
+    /** Over the head of a creature, or over what is seen of a drone, whose body is something else. */
+    private Location over(LivingEntity target) {
+        DroneBodies.Tag tag = core.platform().droneBodies().tagOf(target);
+        ActiveDrone drone = tag == null ? null : core.active(tag.unitId());
+        return drone != null ? drone.body().middle().clone().add(0, OVER_HEAD, 0)
+                : target.getLocation().clone().add(0, target.getHeight() + OVER_HEAD, 0);
     }
 
     private void show(Player p, Location at, String particle) {

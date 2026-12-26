@@ -647,7 +647,9 @@ shield drone 9 blocks a second, machine gun 8, laser and healing 7, missile 6, m
 gets no nearer to for 5 seconds (`lose-seconds`) got away, and the drone comes back; if it can't catch up with you either, it
 is put beside you.
 
-The target has a ring only you can see. The drone comes back by itself when the target is gone, or when it or its target
+With the resource pack, an arrow only you can see floats over the target: red for one to attack, green for one to heal, blue
+for one to shield. A place you send the drone to has a red one until shortly after it got there. The vanilla style shows a small
+target block instead; without the pack the target has a ring of dots. The drone comes back by itself when the target is gone, or when it or its target
 is more than 64 blocks from you. It flies around and over small obstacles but doesn't find its way through buildings; if
 it can't get there it stays as near as it can. The settings are under `drones.controller` in `config.yml`.
 
@@ -655,7 +657,7 @@ it can't get there it stays as near as it can. The settings are under `drones.co
 right-click. You look out from the drone and steer it yourself; a figure with your skin and gear stands where you were.
 - Move with your movement keys, jump to rise, sneak to sink. Let go, then hold right-click to fire where you look: no target is needed, and
   every shot uses ammo. Left-click locks the missile drone
-  onto whom you look at; without a lock its missiles fly straight. Swap hands (`F`) brings you back, and the drone flies home.
+  onto whom you look at, who gets the red arrow; without a lock its missiles fly straight. Swap hands (`F`) brings you back, and the drone flies home.
 - The line above your hotbar shows how far away what you look at is, and how far your weapon reaches; it turns red when that is
   too far. Bullets end there with a small spark, missiles and mortar shells explode there.
 - The healing drone fires its beam wherever you look, for as long as you hold right-click. It heals whomever it meets, monsters

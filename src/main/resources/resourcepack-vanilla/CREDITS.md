@@ -139,6 +139,7 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost/models/item/projectile/heal_beam.json` | heal.py / original block model |
 | `assets/ironroost/models/item/projectile/heal_plus.json` | heal.py / original block model |
 | `assets/ironroost/models/item/projectile/heal_ring.json` | heal.py / original block model |
+| `assets/ironroost/models/item/projectile/mark_block.json` | mark.py / the game's target block |
 | `assets/ironroost/models/item/projectile/missile.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/projectile/mortar.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/projectile/rapid.json` | vanilla/units.py / original block model, shared poses |

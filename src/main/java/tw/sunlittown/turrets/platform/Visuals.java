@@ -159,6 +159,14 @@ public interface Visuals {
         return java.util.List.copyOf(viewers);
     }
 
+    /**
+     * The mark over whom or where a player sent their drone, on this tick, with its tip at {@code tip}; nobody else sees it.
+     * False if they don't either (no resource pack): they are to be shown something else.
+     */
+    default boolean orderMark(Player viewer, Location tip, OrderMark kind) {
+        return false;
+    }
+
     void sound(Location at, String sound, float volume, float pitch);
 
     record NumberStyle(int lifetimeTicks, double rise, double spread, float scale, boolean seeThrough,

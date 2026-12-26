@@ -132,6 +132,7 @@ assets/ironroost/models/item/projectile/bomblet.json
 assets/ironroost/models/item/projectile/heal_beam.json
 assets/ironroost/models/item/projectile/heal_plus.json
 assets/ironroost/models/item/projectile/heal_ring.json
+assets/ironroost/models/item/projectile/mark_block.json
 assets/ironroost/models/item/projectile/missile.json
 assets/ironroost/models/item/projectile/mortar.json
 assets/ironroost/models/item/projectile/rapid.json

@@ -183,7 +183,7 @@ class AssetCreditsTest {
         }
         for (String flying : List.of("casing_rifle", "casing_light", "casing_heavy", "flash_1", "flash_2",
                 "flash_3", "flash_4", "flash_5", "flash_6", "barrier_1", "barrier_2", "barrier_3", "wave_1", "wave_2", "wave_3", "heal_beam",
-                "heal_ring", "heal_plus")) {
+                "heal_ring", "heal_plus", "mark_harm", "mark_heal", "mark_shield")) {
             onAir.put("ironroost:projectile/" + flying, "ironroost:item/projectile/" + flying);
         }
         onAir.put("ironroost:drone/machine_gun_rotor", "ironroost:item/drone/machine_gun_rotor");
@@ -246,6 +246,10 @@ class AssetCreditsTest {
                 JsonObject c = caseEl.getAsJsonObject();
                 JsonObject target = c.getAsJsonObject("model");
                 assertNotNull(target, rel + ": case missing model object");
+                if (c.get("when").getAsString().equals("ironroost:projectile/mark_block")) {
+                    assertTrue(isMinecraftId(target.get("type").getAsString(), "empty"), "the block of the vanilla style isn't seen");
+                    continue;
+                }
                 assertTrue(isMinecraftId(target.get("type").getAsString(), "model"),
                         rel + ": case model.type must be minecraft:model");
                 String targetModel = target.get("model").getAsString();
@@ -266,7 +270,7 @@ class AssetCreditsTest {
             allMapped.putAll(actualCases);
         }
 
-        assertEquals(78, allMapped.size(), "expected 7 turret, 7 turret base, 7 turret shell, 3 barrel, 6 other anti-air part, 7 projectile, 3 empty case, 6 flash, 3 barrier, 3 wave, 3 healing beam, 7 drone without power, 7 drone, 7 broken drone and 2 machine-gun drone part custom_model_data keys");
+        assertEquals(81, allMapped.size(), "expected 7 turret, 7 turret base, 7 turret shell, 3 barrel, 6 other anti-air part, 7 projectile, 3 empty case, 6 flash, 3 barrier, 3 wave, 3 healing beam, 3 mark, 7 drone without power, 7 drone, 7 broken drone and 2 machine-gun drone part custom_model_data keys");
         for (String id : TURRET_IDS) {
             assertUnitModelAndTexture("turret", id);
         }

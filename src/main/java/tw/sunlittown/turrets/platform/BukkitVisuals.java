@@ -70,6 +70,7 @@ final class BukkitVisuals implements EntityActions, Visuals {
     /** Empty cases and flashes, the light of the flashes, and the task that moves them while there are any. */
     private final ShotDisplays shots;
     private final HealDisplays heals;
+    private final OrderMarks marks;
     private final MuzzleLights lights = new MuzzleLights(Bukkit::getCurrentTick, BukkitVisuals::lightBlock);
     private BukkitTask shotTask;
     /** What the ring of a pulse is made of without the resource pack. */
@@ -96,6 +97,7 @@ final class BukkitVisuals implements EntityActions, Visuals {
         };
         this.heals = new HealDisplays(items, this::hasPack, (p, d) -> p.showEntity(plugin, d), Bukkit::getCurrentTick,
                 new java.util.SplittableRandom());
+        this.marks = new OrderMarks(items, this::hasPack, (p, d) -> p.showEntity(plugin, d), Bukkit::getCurrentTick);
         this.shots = new ShotDisplays(items, this::hasPack, (p, d) -> p.showEntity(plugin, d),
                 this::flames, Bukkit::getCurrentTick, new java.util.SplittableRandom());
         shots.dots((viewers, at) -> {
@@ -169,6 +171,13 @@ final class BukkitVisuals implements EntityActions, Visuals {
         return rest;
     }
 
+    @Override
+    public boolean orderMark(Player viewer, Location tip, OrderMark kind) {
+        boolean seen = marks.show(viewer, tip, kind);
+        moveShots();
+        return seen;
+    }
+
     HealDisplays heals() {
         return heals;
     }
@@ -196,14 +205,15 @@ final class BukkitVisuals implements EntityActions, Visuals {
 
     /** One task moves all of them, and only while there are any. */
     private void moveShots() {
-        if (shotTask != null || !shots.busy() && !heals.busy() && !lights.busy()) {
+        if (shotTask != null || !shots.busy() && !heals.busy() && !marks.busy() && !lights.busy()) {
             return;
         }
         shotTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             shots.tick();
             heals.tick();
+            marks.tick();
             lights.tick();
-            if (!shots.busy() && !heals.busy() && !lights.busy()) {
+            if (!shots.busy() && !heals.busy() && !marks.busy() && !lights.busy()) {
                 shotTask.cancel();
                 shotTask = null;
             }
@@ -962,6 +972,7 @@ final class BukkitVisuals implements EntityActions, Visuals {
         poses.clear();
         shots.clear();
         heals.clear();
+        marks.clear();
         lights.clear();
         for (UUID id : Set.copyOf(temporary)) {
             Entity e = Bukkit.getEntity(id);

@@ -27,6 +27,8 @@ public final class ActiveDrone {
     private Mode mode = Mode.FOLLOW;
     private LivingEntity chosen;
     private Location post;
+    private Location spot;
+    private long there;
     /** On its way to somebody: the distance now and the least so far (blocks), and the ticks since it last got nearer. */
     private double gap;
     private double least;
@@ -59,12 +61,24 @@ public final class ActiveDrone {
     void setBody(DroneBodies.Body b) { this.body = b; }
     public Mode mode() { return mode; }
     /** A new order; whom or where to, if any, is forgotten. */
-    void setMode(Mode m) { this.mode = m; chosen = null; post = null; course = new Flight.Course(); caughtUp(); }
+    void setMode(Mode m) { this.mode = m; chosen = null; post = null; spot = null; course = new Flight.Course(); caughtUp(); }
     void pursue(LivingEntity target) { setMode(Mode.PURSUE); chosen = target; }
     /** Its pilot, who flies it by hand, locks its missiles onto somebody, or onto nobody (null). */
     void choose(LivingEntity target) { chosen = target; }
     /** Parks it at a place it flies to first, or where it is (null). */
     void park(Location at) { setMode(Mode.PARK); post = at; }
+    /** Parks it at {@code at}, for its owner's click on {@code spot}. */
+    void park(Location at, Location spot) { park(at); this.spot = spot; there = Long.MAX_VALUE; }
+    /** Where its owner's mark for that click is to be, or null once it has been there for {@code ticks}. */
+    Location spot(long now, int ticks) {
+        if (spot != null && there == Long.MAX_VALUE && body.location().distanceSquared(post) < 1) {
+            there = now;
+        }
+        if (spot != null && there != Long.MAX_VALUE && now - there > ticks) {
+            spot = null;
+        }
+        return spot;
+    }
     /** The target its owner locked it onto, or null while it isn't. */
     public LivingEntity chosen() { return chosen; }
     /** Where a parked drone was sent, or null if it was parked where it was. */

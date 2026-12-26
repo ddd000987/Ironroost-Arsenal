@@ -75,6 +75,10 @@ middle and the bottom middle clear, and don't draw a crosshair: the game has its
 controller meanwhile: in the inventory as always, unseen in the hands. The sounds are `pilot.start`, `.stop`, `.lock`, `.unlock`,
 `.alert` (once a second) and `.empty`. The ring of the EMP grenade is `wave.py`, the healing beam `heal.py`, and units without power are `no_power.py`.
 
+The mark over a drone's target or place is `mark.py`. The server shows two items there, whatever the style: `mark_harm`, `mark_heal`
+or `mark_shield`, which always looks at the player, and `mark_block`, which turns. A style has models for one kind and
+marks the other `minecraft:empty`.
+
 ## Menus
 
 Each style has a picture for every icon of `menus.yml`'s `icons:` list, `assets/ironroost/textures/item/menu/<icon>.png`

@@ -12,6 +12,7 @@ from pulse import pulse_sheet, rotor_sheet
 import barrier
 import flash
 import heal
+import mark
 import wave
 import pilot
 import no_power
@@ -713,8 +714,9 @@ def selectors():
         return dict(type="minecraft:select", property="minecraft:"+prop,
                     cases=[dict(when=key,model=v) for key,v in entries.items()],fallback=fallback)
 
-    def unit(material, parts, fallback, group="turret"):
+    def unit(material, parts, fallback, group="turret", unseen=()):
         refs = {"ironroost:"+k:model_ref("ironroost:item/"+k) for k in (k if "/" in k else group+"/"+k for k in parts)}
+        refs |= {"ironroost:projectile/"+k:dict(type="minecraft:empty") for k in unseen}
         write(root/("assets/minecraft/items/"+material+".json"),
               dict(model=dict(index=0,**select("custom_model_data", refs, fallback))))
 
@@ -726,7 +728,7 @@ def selectors():
     idle = dict(type="minecraft:condition",property="minecraft:using_item",on_true=drawing,on_false=bow())
     unit("crossbow", TOWERS[:2]+["rivet"], select("charge_type",dict(arrow=bow("_arrow"),rocket=bow("_firework")),idle))
     unit("blue_ice",["freeze"]+[k+"_"+p for k in TOWERS for p in ("base","shell")],model_ref("minecraft:block/blue_ice"))
-    unit("air",["rapid_left","rapid_right","machine_gun_rotor"]+["projectile/"+k for k in SHOTS+flash.names()+barrier.names()+wave.names()+heal.names()]+["drone/machine_gun_rotor"]+["anti_air_"+p for p in anti_air.MOVING],dict(type="minecraft:empty"))
+    unit("air",["rapid_left","rapid_right","machine_gun_rotor"]+["projectile/"+k for k in SHOTS+flash.names()+barrier.names()+wave.names()+heal.names()+mark.names("modern")]+["drone/machine_gun_rotor"]+["anti_air_"+p for p in anti_air.MOVING],dict(type="minecraft:empty"),unseen=mark.names("vanilla"))
     unit("lightning_rod",PROJECTILES[:5],model_ref("minecraft:block/lightning_rod"),"projectile")
     unit("tnt",PROJECTILES[5:]+["bomblet"],model_ref("minecraft:block/tnt"),"projectile")
     unit("dispenser",["siege","anti_air"],model_ref("minecraft:block/dispenser"))
@@ -793,11 +795,11 @@ def models():
         m=Mesh()
         shot(m,n)
         m.save("projectile",name,dict(gui=transform((24,145,-35))),sheet="casing")
-    for name,image in (flash.sheets()|barrier.sheets("modern")|wave.sheets("modern")|heal.sheets("modern")).items():
+    for name,image in (flash.sheets()|barrier.sheets("modern")|wave.sheets("modern")|heal.sheets("modern")|mark.sheets()).items():
         png(root/("assets/ironroost/textures/item/projectile/"+name+".png"),image)
     for name,data in heal.animations().items():
         write(root/("assets/ironroost/textures/item/projectile/"+name+".png.mcmeta"),data)
-    for name,data in (flash.models()|barrier.models()|wave.models()|heal.models()).items():
+    for name,data in (flash.models()|barrier.models()|wave.models()|heal.models()|mark.models("modern")).items():
         write(root/("assets/ironroost/models/item/projectile/"+name+".json"),dict(credit=CREDIT,**data))
     for name,image in pilot.sheets("modern").items():
         png(root/("assets/ironroost/textures/misc/"+name+".png"),image)
@@ -878,6 +880,8 @@ None added.
             origin="wave.py / original pixel art"
         elif "projectile/heal" in path:
             origin="heal.py / original pixel art"
+        elif "projectile/mark" in path:
+            origin="mark.py / original pixel art"
         elif "misc/drone_view" in path or path.endswith("/controller_view.json"):
             origin="pilot.py / drone camera overlay and controller binding"
         elif "_off." in path and "/drone/" in path:

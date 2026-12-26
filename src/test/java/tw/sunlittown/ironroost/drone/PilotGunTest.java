@@ -202,8 +202,10 @@ class PilotGunTest {
         w.dead.add(aside);
 
         Zombie[] target = {ahead(6, 0)};
+        w.platform.visuals.seesMarks = true;
         attack();
         assertSame(target[0], a.chosen());
+        assertEquals(tw.sunlittown.turrets.platform.OrderMark.HARM, w.platform.visuals.marks.getLast().kind(), "the pilot sees whom");
         Location[] at = {target[0].getLocation()};
         when(target[0].getLocation()).thenAnswer(i -> at[0].clone());
         at[0] = at[0].clone().add(4, 0, 0);
