@@ -7,6 +7,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 import tw.sunlittown.ironroost.combat.DamageResult;
 import tw.sunlittown.ironroost.target.AirThreat;
+import tw.sunlittown.ironroost.gun.damage.ShotDamage;
 import tw.sunlittown.ironroost.gun.explode.BlockInfo;
 import tw.sunlittown.ironroost.gun.explode.BlockSpot;
 import tw.sunlittown.ironroost.gun.explode.ExplosionSpec;
@@ -608,7 +609,9 @@ public final class GunExplosions {
         }
         GunPort port = core.port();
         port.clearHurtCooldown(target);
-        DamageResult r = core.platform().damager().damageBy(target, amount, shooter, where, ex.damageType());
+        double dealt = amount;
+        DamageResult r = ShotDamage.run(new ShotDamage.Source(shooter.getUniqueId(), gunType),
+                () -> core.platform().damager().damageBy(target, dealt, shooter, where, ex.damageType()));
         if (r.outcome() == tw.sunlittown.ironroost.combat.DamageOutcome.KILLED) {
             core.platform().callEvent(new tw.sunlittown.ironroost.api.event.GunKillEvent(shooter, gunType, target, true));
         }

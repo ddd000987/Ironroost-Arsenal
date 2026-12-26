@@ -709,7 +709,7 @@ drones** in the drone shop. That costs half of what the drone cost so far, its p
 - A drone goes away when its owner leaves, dies or enters a world drones aren't allowed in. With `resume-on-join` it
   comes back when the owner joins again, also on another server that shares the database.
 - Damage a drone deals counts as the owner's attack: protection plugins treat it like the owner hitting the target,
-  kills are credited to the owner, and mobs it hits turn on the owner.
+  kills are credited to the owner, and mobs it hits turn on the owner. The death message names the drone.
 - `/ars trust <player>` puts someone on your trusted list: your drones never shoot them or their pets,
   the healing drone heals them and the shield drone protects them. The same list counts for your turrets and guns.
 - Mortar shells and missiles deal the plugin's own damage where they explode, to everyone the drone may hurt

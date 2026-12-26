@@ -44,6 +44,7 @@ public final class IronroostPlugin extends JavaPlugin {
         }
         var pm = getServer().getPluginManager();
         pm.registerEvents(new PlayerListener(core), this);
+        pm.registerEvents(new DeathMessages(core), this);
         pm.registerEvents(new TurretListener(core.turrets()), this);
         pm.registerEvents(new RuleListener(core.turrets()), this);
         pm.registerEvents(new CombatListener(core.turrets()), this);

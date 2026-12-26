@@ -13,6 +13,7 @@ import tw.sunlittown.ironroost.combat.DamageResult;
 import tw.sunlittown.ironroost.gun.damage.DamageSpec;
 import tw.sunlittown.ironroost.gun.damage.GunDamage;
 import tw.sunlittown.ironroost.gun.damage.HitZone;
+import tw.sunlittown.ironroost.gun.damage.ShotDamage;
 import tw.sunlittown.ironroost.gun.projectile.Bullet;
 import tw.sunlittown.ironroost.gun.projectile.BulletFlights;
 import tw.sunlittown.ironroost.gun.projectile.BulletHit;
@@ -694,7 +695,9 @@ public final class GunFiring {
         amount = event.damage();
         GunPort port = core.port();
         port.clearHurtCooldown(target);
-        DamageResult result = core.platform().damager().damageBy(target, amount, shooter, from, shot.damage().type());
+        double dealt = amount;
+        DamageResult result = ShotDamage.run(new ShotDamage.Source(shot.shooter(), shot.gunType()),
+                () -> core.platform().damager().damageBy(target, dealt, shooter, from, shot.damage().type()));
         if (result.landed()) {
             port.clearHurtCooldown(target); // the next bullet may hurt at once (WeaponMechanics does the same)
             if (shot.damage().armorWear() > 0) {
