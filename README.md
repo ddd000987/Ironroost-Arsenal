@@ -284,6 +284,9 @@ See [Peacekeeping](#peacekeeping).
 Each player has one trusted list, which counts for all their turrets, drones and guns, also while they are offline. Set
 here: whether there are trusted lists at all, the most players on one (100), whether they can open the owner's turret
 menus (off by default; it then goes for all of the owner's turrets), and whether their pets are spared too.
+`trusted.tiers` gives ranks their own list size: with `tiers: {vip: 200}`, players with
+`ironroost.arsenal.trust.limit.vip` may have 200 (the highest of their tiers counts, `-1` = no limit). Someone who has
+more on their list than they may keeps them, but can't add more.
 
 ### `owner-offline` (per type)
 Whether turrets hold fire while the owner is offline (off by default), optionally after a delay.
@@ -319,7 +322,9 @@ turrets already in a disallowed world hold fire.
 ### `limits`
 10 turrets per player by default. Permissions raise it in tiers (bundled: VIP 20, MVP 40, unlimited);
 you can add tiers. You can also limit turrets per chunk. Per-type limits are `placement.max-per-player`
-in `turrets/*.yml`.
+in `turrets/*.yml`, and `placement.tiers` there gives ranks their own number for that type (same names and
+permissions as `limits.tiers`; the highest of the player's takes the place of `max-per-player`, `-1` = no limit). The
+overall limit still applies.
 
 ### `spacing`
 The fewest blocks between two turrets (default 3), optionally only for the same owner's turrets.
@@ -475,7 +480,7 @@ they may be out in, whether a drone that was out comes back when its owner joins
 you may go before a resting drone follows (`follow`), how often blows and
 blasts on a drone count (`hit-cooldown-ticks`; every bullet does) and how much of a bullet's damage it takes (`bullet-damage`, 35%), the drone controller item (material, reach, how far a drone may be away, sounds, price), flying by hand (`pilot`).
 A `stationary` drone can't be sent away; nothing is charged then. Also: how many drones may be out at once (`max-out`), groups given by
-permission (`permission-groups`), the swap-hands key (`hotkey`), health and ammo warnings (`warnings`), the kill
+permission (`permission-groups`), the wait before a drone can be brought out again (`summon-cooldown-seconds`), the swap-hands key (`hotkey`), health and ammo warnings (`warnings`), the kill
 message, whether drones set to attack players spare those who attacked nobody (`peacekeeping-default`), mobs left alone until
 provoked (`spare-calm`), how long drones remember a fight (`guard.forget-seconds`, default `15`), what mobs do about
 drones (`mobs`), drones on the ground (`ground`) and repairs (`broken-repair-share`, `repair`). The hit sound
@@ -619,6 +624,9 @@ The "attack players" switch has three positions: off, only players who attacked 
 - `/ars drone move` brings a parked drone to you.
 - Prices for parking, sending a drone after its target and switching drones (`costs:` in a type file; free by default).
 - `drones.max-out` limits how many drones can be out on the server at once (`ironroost.arsenal.drone.bypass.limit` ignores it).
+- `drones.summon-cooldown-seconds` makes players wait after summoning or putting away a drone before bringing one out
+  again, also when switching (off by default; drones that come back on their own don't wait;
+  `ironroost.arsenal.drone.bypass.cooldown` ignores it).
 - `commands: on-kill:` in a type file runs console commands when the drone kills something (needs `commands` turned
   on in config.yml).
 
@@ -1113,7 +1121,8 @@ its plugin.yml even if that plugin starts after Ironroost-Arsenal) stays that pl
 | `ironroost.arsenal.turret.repair.free` | Repair without paying | nobody |
 | `ironroost.arsenal.turret.ammo.infinite` | Your turrets need no ammo | nobody |
 | `ironroost.arsenal.turret.ammo.infinite.toggle` | Toggle infinite ammo for one turret on its ammo page | OP |
-| `ironroost.arsenal.turret.limit.<tier>` | Use the limit in `limits.tiers.<tier>` (bundled: vip, mvp, unlimited) | nobody |
+| `ironroost.arsenal.turret.limit.<tier>` | Use the limit in `limits.tiers.<tier>` (bundled: vip, mvp, unlimited) and in a type's `placement.tiers.<tier>` | nobody |
+| `ironroost.arsenal.trust.limit.<tier>` | Use the trusted list size in `trusted.tiers.<tier>` | nobody |
 | `ironroost.arsenal.bypass` | Turrets and drones never attack this player (guns aren't affected) | nobody |
 | `ironroost.arsenal.turret.bypass.world` | Place turrets in disallowed worlds | OP |
 | `ironroost.arsenal.turret.bypass.limit` | Ignore turret limits | OP |
@@ -1133,6 +1142,7 @@ its plugin.yml even if that plugin starts after Ironroost-Arsenal) stays that pl
 | `ironroost.arsenal.drone.costs.free` | Park, pursue and switch drones without paying (`costs:` in type files) | nobody |
 | `ironroost.arsenal.drone.group.<group>` | Be in a group listed in `drones.permission-groups` | nobody |
 | `ironroost.arsenal.drone.bypass.limit` | Summon a drone when `drones.max-out` is reached | OP |
+| `ironroost.arsenal.drone.bypass.cooldown` | Summon a drone without waiting for `drones.summon-cooldown-seconds` | OP |
 | `ironroost.arsenal.gun.use` | Use guns | everyone |
 | `ironroost.arsenal.gun.type.all` | Use every gun type | everyone |
 | `ironroost.arsenal.gun.type.<gun>` | Use one gun type (set it to false to forbid one) | follows `type.all` |
@@ -1147,7 +1157,7 @@ its plugin.yml even if that plugin starts after Ironroost-Arsenal) stays that pl
 
 `ironroost.arsenal.admin` **doesn't include** `ironroost.arsenal.bypass`, `upgrade.free`, `repair.free`, `ammo.infinite`,
 `drone.ammo.infinite.*`, `drone.upgrade.free`, `drone.repair.free`, `drone.costs.free`, `gun.ammo.infinite`,
-`gun.repair.free` or `limit.*`. Give those separately, so admins aren't accidentally immune or upgrading for free.
+`gun.repair.free`, `limit.*` or `trust.limit.*`. Give those separately, so admins aren't accidentally immune or upgrading for free.
 
 Command permissions are in the table in the previous section.
 

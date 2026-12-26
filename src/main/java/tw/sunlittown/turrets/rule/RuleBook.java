@@ -43,6 +43,8 @@ public final class RuleBook {
     public static final String PERM_BYPASS_TOWNY = "ironroost.arsenal.turret.bypass.towny";
     public static final String PERM_BYPASS_AREA = "ironroost.arsenal.turret.bypass.area";
     public static final String PERM_LIMIT_PREFIX = "ironroost.arsenal.turret.limit.";
+    /** Trusted list sizes (config.yml {@code trusted.tiers}). */
+    public static final String PERM_TRUST_PREFIX = "ironroost.arsenal.trust.limit.";
 
     /** Filter order numbers (see TargetFilter; the protection rules sit between them, 72 to 75). */
     public static final int ORDER_TRUSTED = 70, ORDER_PEACE = 80;
@@ -74,7 +76,9 @@ public final class RuleBook {
     /** Reads the rules from config.yml and every type's overrides. */
     public void load(YamlConfiguration configFile, Collection<TurretType> allTypes, List<String> problems) {
         config = RulesConfig.read(configFile, problems);
-        fallback = new TypeRules(config.peacekeeping(), config.ownerOffline(), config.spacing().minDistance(), -1);
+        fallback = new TypeRules(config.peacekeeping(), config.ownerOffline(), config.spacing().minDistance(), -1, Map.of());
+        config.trusted().tiers().keySet().forEach(n -> declareTier(PERM_TRUST_PREFIX, n, "Trusted list size"));
+        config.limits().tiers().keySet().forEach(n -> declareTier(PERM_LIMIT_PREFIX, n, "Turret limit"));
         Map<String, TypeRules> m = new HashMap<>();
         long keep = config.retaliationWindowSeconds() * 1000L;
         for (TurretType t : allTypes) {
@@ -91,12 +95,20 @@ public final class RuleBook {
                 minDist = config.spacing().minDistance();
             }
             int maxPer = s == null ? -1 : s.getInt("placement.max-per-player", -1);
-            m.put(t.id(), new TypeRules(pk, oo, minDist, maxPer));
+            Map<String, Integer> tiers = RulesConfig.readTiers(s == null ? null : s.getConfigurationSection("placement.tiers"),
+                    where + " placement.tiers", problems);
+            tiers.keySet().forEach(n -> declareTier(PERM_LIMIT_PREFIX, n, "Turret limit"));
+            m.put(t.id(), new TypeRules(pk, oo, minDist, maxPer, tiers));
             keep = Math.max(keep, pk.aggressionSeconds() * 1000L);
         }
         typeRules = Map.copyOf(m);
         tracker.configure(Math.max(keep, config.peacekeeping().aggressionSeconds() * 1000L),
                 config.retaliationWindowSeconds() * 1000L);
+    }
+
+    /** Tier names are made up in the files: nobody's unless given, not every operator's. */
+    private void declareTier(String prefix, String name, String what) {
+        platform.declarePermission(prefix + name, what + " of the tier " + name);
     }
 
     public TypeRules rules(String typeId) {
@@ -373,16 +385,7 @@ public final class RuleBook {
         if (!l.enabled() || p.hasPermission(PERM_BYPASS_LIMIT)) {
             return -1;
         }
-        int best = l.defaultMax();
-        for (Map.Entry<String, Integer> e : l.tiers().entrySet()) {
-            if (p.hasPermission(PERM_LIMIT_PREFIX + e.getKey())) {
-                if (e.getValue() < 0) {
-                    return -1;
-                }
-                best = best < 0 ? best : Math.max(best, e.getValue());
-            }
-        }
-        return best;
+        return RulesConfig.tiered(p, l.tiers(), PERM_LIMIT_PREFIX, l.defaultMax());
     }
 
     PlacementRule.Denial checkLimit(Player p, TurretType type, BlockPos pos) {
@@ -394,7 +397,8 @@ public final class RuleBook {
         if (limit >= 0 && mine.size() >= limit) {
             return new PlacementRule.Denial("place.limit", "limit", limit);
         }
-        int perType = rules(type.id()).maxPerPlayer();
+        TypeRules own = rules(type.id());
+        int perType = RulesConfig.tiered(p, own.tiers(), PERM_LIMIT_PREFIX, own.maxPerPlayer());
         if (perType >= 0 && mine.stream().filter(t -> t.typeId().equals(type.id())).count() >= perType) {
             return new PlacementRule.Denial("place.limit-type", "limit", perType, "type", tw.sunlittown.turrets.config.Lang.typeLabel(type));
         }

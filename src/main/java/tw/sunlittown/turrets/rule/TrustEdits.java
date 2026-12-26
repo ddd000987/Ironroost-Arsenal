@@ -31,8 +31,16 @@ public final class TrustEdits {
         return config.get().enabled();
     }
 
-    public int max() {
-        return config.get().maxEntries();
+    /** The most players on this player's list, or -1 for no limit. */
+    public int max(Player p) {
+        RulesConfig.Trusted c = config.get();
+        return RulesConfig.tiered(p, c.tiers(), RuleBook.PERM_TRUST_PREFIX, c.maxEntries());
+    }
+
+    /** {@link #max} as players read it. */
+    public Object shownMax(Player p) {
+        int max = max(p);
+        return max < 0 ? "∞" : max;
     }
 
     /** Adds someone by name; they may be offline. */
@@ -52,8 +60,9 @@ public final class TrustEdits {
         if (list.containsKey(who.id())) {
             return no(by, "trusted.already", "player", who.name());
         }
-        if (list.size() >= max()) {
-            return no(by, "trusted.full", "max", max());
+        int max = max(by);
+        if (max >= 0 && list.size() >= max) {
+            return no(by, "trusted.full", "max", max);
         }
         book.add(me, who.id(), who.name());
         lang.get().send(by, "trusted.added", "player", who.name());
@@ -94,7 +103,7 @@ public final class TrustEdits {
         if (list.isEmpty()) {
             lang.get().send(p, "trusted.list-empty");
         } else {
-            lang.get().send(p, "trusted.list", "count", list.size(), "max", max(), "players", String.join(", ", list.values()));
+            lang.get().send(p, "trusted.list", "count", list.size(), "max", shownMax(p), "players", String.join(", ", list.values()));
         }
     }
 

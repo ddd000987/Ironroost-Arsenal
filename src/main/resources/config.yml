@@ -219,6 +219,10 @@ drones:
     hurt-seconds: 5
   # How many drones may be out at once on this server, everyone together (0 = no limit). Each player has one out at a time
   max-out: 0
+  # Seconds a player waits after summoning or putting away a drone before they can bring one out again, also when
+  # switching to another (0 = no wait). A drone that comes back on its own (after a rejoin, a world change or a recall)
+  # doesn't wait. Players with ironroost.arsenal.drone.bypass.cooldown never wait
+  summon-cooldown-seconds: 0
   # Groups for ranks, checked in this order: a player with ironroost.arsenal.drone.group.<name> uses the first group listed here
   # that they hold (the numbers and prices of that group in the drones/ files; a type without it uses its default
   # group). Players without any use the group an admin set (/ars drone group) or default. Example: [mvp, vip]
@@ -581,6 +585,11 @@ trusted:
   enabled: true
   # Most players on one player's trusted list
   max-entries: 100
+  # Tiers: players with ironroost.arsenal.trust.limit.<name> get the number after it instead (the highest if several,
+  # -1 = no limit). Someone with more on their list than they may have keeps them all, but can't add more. For example:
+  # tiers:
+  #   vip: 200
+  tiers: {}
   # Players on the list can also open the menus of all the owner's turrets and change their settings
   can-open-menu: false
   # Don't shoot the pets of players on the list either
@@ -678,7 +687,7 @@ limits:
     unlimited: -1
   # Most turrets in one chunk (16x16), whoever owns them (-1 = no limit)
   max-per-chunk: -1
-  # The limit per type is placement.max-per-player in its turrets/ file
+  # The limit per type is placement.max-per-player in its turrets/ file (placement.tiers there sets it by permission)
   # Players with ironroost.arsenal.turret.bypass.limit aren't limited
 
 # ---------------------------------------------------------------- Spacing

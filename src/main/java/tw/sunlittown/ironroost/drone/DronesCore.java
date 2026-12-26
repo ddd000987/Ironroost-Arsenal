@@ -62,6 +62,7 @@ public final class DronesCore {
     public static final String PERM_TARGET_PLAYERS = "ironroost.arsenal.drone.target.players";
     public static final String PERM_GROUP = "ironroost.arsenal.drone.group.";
     public static final String PERM_BYPASS_LIMIT = "ironroost.arsenal.drone.bypass.limit";
+    public static final String PERM_BYPASS_COOLDOWN = "ironroost.arsenal.drone.bypass.cooldown";
 
     private final Platform platform;
     private final TurretsCore turrets;
@@ -74,6 +75,11 @@ public final class DronesCore {
      * put away or given a new body, so neither recharges it. By drone id; memory only.
      */
     private final Map<UUID, Long> actionReady = new HashMap<>();
+    /**
+     * When each player last summoned or put away a drone, for {@code drones.summon-cooldown-seconds}; kept while they are
+     * gone, so rejoining doesn't skip it. By player id; memory only.
+     */
+    private final Map<UUID, Long> cooldownFrom = new HashMap<>();
     private final DroneSessions sessions = new DroneSessions(this);
     private final DroneUpkeep upkeep = new DroneUpkeep(this);
     private final DroneLooks looks = new DroneLooks(this);
@@ -422,7 +428,10 @@ public final class DronesCore {
 
     /** Summons the player's drone of a type (switching from the one that is out, if any), which everybody near hears. */
     public Answer summon(Player p, String typeId) {
-        Answer a = bringOut(p, typeId);
+        Answer a = bringOut(p, typeId, true);
+        if (a.ok()) {
+            startCooldown(p.getUniqueId());
+        }
         ActiveDrone out = a.ok() ? activeOf(p) : null;
         if (out != null) {
             turrets.menus().sounds().drone(out.body().location(), true);
@@ -430,8 +439,13 @@ public final class DronesCore {
         return a;
     }
 
-    /** {@link #summon} without a sound: the drone comes along with a player who arrives. */
+    /** {@link #summon} without a sound or a cooldown: the drone comes along with a player who arrives. */
     Answer bringOut(Player p, String typeId) {
+        return bringOut(p, typeId, false);
+    }
+
+    /** {@code asked}: the player asked for it, so the cooldown counts. */
+    private Answer bringOut(Player p, String typeId, boolean asked) {
         if (!running) {
             return Answer.no("disabled");
         }
@@ -476,6 +490,10 @@ public final class DronesCore {
         int maxOut = settings.players().maxOut();
         if (maxOut > 0 && old == null && activeByUnit.size() >= maxOut && !p.hasPermission(PERM_BYPASS_LIMIT)) {
             return Answer.no("server-full", "max", maxOut);
+        }
+        long wait = asked && !p.hasPermission(PERM_BYPASS_COOLDOWN) ? cooldownSeconds(p.getUniqueId()) : 0;
+        if (wait > 0) {
+            return Answer.no("summon-cooldown", "seconds", wait);
         }
         // a new generation for the new body; the old drone stays out until the new one is really there
         forgetRuntime(d.id());
@@ -587,8 +605,32 @@ public final class DronesCore {
         retract(s, null);
         s.setResumeRequested(false);
         capture(s);
+        startCooldown(p.getUniqueId());
         turrets.menus().sounds().drone(at, false);
         return Answer.ok("deactivated");
+    }
+
+    /** The player summoned or put away a drone just now; waits that are over are forgotten. */
+    private void startCooldown(UUID player) {
+        long now = platform.nowMillis(), length = settings.players().summonCooldownSeconds() * 1000L;
+        cooldownFrom.values().removeIf(from -> now - from >= length);
+        if (length > 0) {
+            cooldownFrom.put(player, now);
+        }
+    }
+
+    /** Whole seconds (rounded up) until the player may bring a drone out again; 0 if they may now. */
+    private long cooldownSeconds(UUID player) {
+        Long from = cooldownFrom.get(player);
+        if (from == null) {
+            return 0;
+        }
+        long left = from + settings.players().summonCooldownSeconds() * 1000L - platform.nowMillis();
+        if (left <= 0) {
+            cooldownFrom.remove(player);
+            return 0;
+        }
+        return (left + 999) / 1000;
     }
 
     /** Parks the drone where it is, or makes a parked drone follow again. */

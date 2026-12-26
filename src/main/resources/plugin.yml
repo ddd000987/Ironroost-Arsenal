@@ -160,6 +160,9 @@ permissions:
   ironroost.arsenal.drone.bypass.limit:
     description: Summon a drone even when drones.max-out drones are already out on the server
     default: op
+  ironroost.arsenal.drone.bypass.cooldown:
+    description: Summon drones without waiting for drones.summon-cooldown-seconds
+    default: op
   ironroost.arsenal.drone.command.unlock:
     description: Unlock or lock drone types for players (online or offline)
     default: op
@@ -257,6 +260,7 @@ permissions:
       ironroost.arsenal.drone.upgrade: true
       ironroost.arsenal.drone.repair: true
       ironroost.arsenal.drone.bypass.limit: true
+      ironroost.arsenal.drone.bypass.cooldown: true
       ironroost.arsenal.drone.command.unlock: true
       ironroost.arsenal.drone.command.setlevel: true
       ironroost.arsenal.drone.command.group: true

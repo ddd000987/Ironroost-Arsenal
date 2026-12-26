@@ -1934,6 +1934,7 @@ drone:
   already-out: "<white>這台無人機已經出動"
   cant-spawn: "<white><red>無法在這裡出動無人機</red>"
   summoned: "<white><yellow><type></yellow> <green>已出動</green>"
+  summon-cooldown: "<white><red>還不能出動無人機</red>，請等 <yellow><seconds></yellow> 秒"
   deactivated: "<white>無人機<green>已收回</green>"
   none-out: "<white>沒有出動中的無人機"
   parked: "<white>無人機<green>已停泊</green>在這裡"

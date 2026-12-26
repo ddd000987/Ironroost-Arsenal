@@ -2,6 +2,7 @@ package tw.sunlittown.turrets.rule;
 
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
 
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -25,7 +26,9 @@ public record RulesConfig(
         Lands lands,
         GriefPrevention griefPrevention) {
 
-    public record Trusted(boolean enabled, int maxEntries, boolean canOpenMenu, boolean spareTrustedPets) {
+    /** {@code tiers}: list sizes by permission name, which take the place of {@code maxEntries}; -1 means no limit. */
+    public record Trusted(boolean enabled, int maxEntries, Map<String, Integer> tiers, boolean canOpenMenu,
+                          boolean spareTrustedPets) {
     }
 
     public record OwnerOffline(boolean stopFiring, int graceSeconds) {
@@ -148,8 +151,41 @@ public record RulesConfig(
             problems.add("config.yml trusted.max-entries: " + max + " can't be below 0, using 100");
             max = 100;
         }
-        return new Trusted(t.getBoolean("enabled", true), max, t.getBoolean("can-open-menu", false),
-                t.getBoolean("spare-trusted-pets", true));
+        return new Trusted(t.getBoolean("enabled", true), max,
+                readTiers(t.getConfigurationSection("tiers"), "config.yml trusted.tiers", problems),
+                t.getBoolean("can-open-menu", false), t.getBoolean("spare-trusted-pets", true));
+    }
+
+    /** A {@code tiers:} section (null: none): a number for each permission name, -1 = no limit. */
+    static Map<String, Integer> readTiers(ConfigurationSection s, String where, List<String> problems) {
+        Map<String, Integer> tiers = new LinkedHashMap<>();
+        if (s != null) {
+            for (String k : s.getKeys(false)) {
+                if (!k.matches("[a-zA-Z0-9_-]+")) {
+                    problems.add(where + "." + k + ": names may only use letters, digits, _ and -");
+                    continue;
+                }
+                tiers.put(k.toLowerCase(Locale.ROOT), s.getInt(k, -1));
+            }
+        }
+        return Map.copyOf(tiers);
+    }
+
+    /**
+     * The highest of {@code base} and the tiers whose permission ({@code prefix} + name) the player holds; -1 (no limit)
+     * if any of those is.
+     */
+    static int tiered(Player p, Map<String, Integer> tiers, String prefix, int base) {
+        int best = base;
+        for (Map.Entry<String, Integer> e : tiers.entrySet()) {
+            if (best < 0) {
+                return -1;
+            }
+            if (p.hasPermission(prefix + e.getKey())) {
+                best = e.getValue() < 0 ? -1 : Math.max(best, e.getValue());
+            }
+        }
+        return best;
     }
 
     private static Towny readTowny(YamlConfiguration c, List<String> problems) {
@@ -183,18 +219,8 @@ public record RulesConfig(
 
     private static Limits readLimits(YamlConfiguration c, List<String> problems) {
         ConfigurationSection l = sec(c, "limits");
-        Map<String, Integer> tiers = new LinkedHashMap<>();
-        ConfigurationSection ts = l.getConfigurationSection("tiers");
-        if (ts != null) {
-            for (String k : ts.getKeys(false)) {
-                if (!k.matches("[a-zA-Z0-9_-]+")) {
-                    problems.add("config.yml limits.tiers." + k + ": names may only use letters, digits, _ and -");
-                    continue;
-                }
-                tiers.put(k.toLowerCase(Locale.ROOT), ts.getInt(k, -1));
-            }
-        }
-        return new Limits(l.getBoolean("enabled", true), l.getInt("default", 10), Map.copyOf(tiers),
+        return new Limits(l.getBoolean("enabled", true), l.getInt("default", 10),
+                readTiers(l.getConfigurationSection("tiers"), "config.yml limits.tiers", problems),
                 l.getInt("max-per-chunk", -1));
     }
 

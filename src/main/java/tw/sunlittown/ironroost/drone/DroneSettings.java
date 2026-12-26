@@ -91,14 +91,15 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
     /**
      * What players get on this server: the permission groups (first one a player holds wins), the swap-hands
      * key, low health and ammo warnings (percent, highest first), whether new drones start keeping the peace, the kill
-     * message, how many drones may be out at once on this server (0 = no limit), and repair (config.yml
+     * message, how many drones may be out at once on this server (0 = no limit), the seconds a player waits after summoning
+     * or putting away a drone before bringing one out (0 = none), and repair (config.yml
      * {@code drones.repair}, which each type's own {@code repair:} can change).
      */
     public record PlayerRules(List<String> permissionGroups, boolean hotkey, boolean hotkeySneak, List<Integer> healthWarnings,
                          List<Integer> ammoWarnings, boolean peacekeepingDefault, boolean killMessage, int maxOut,
-                         ConfigurationSection repair) {
+                         int summonCooldownSeconds, ConfigurationSection repair) {
         public static final PlayerRules DEFAULTS = new PlayerRules(List.of(), false, true, List.of(60, 30, 20, 10),
-                List.of(50, 10, 0), false, true, 0, new org.bukkit.configuration.MemoryConfiguration());
+                List.of(50, 10, 0), false, true, 0, 0, new org.bukkit.configuration.MemoryConfiguration());
 
         public PlayerRules {
             permissionGroups = List.copyOf(permissionGroups);
@@ -264,6 +265,12 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
             problems.add(ConfigProblems.format("config.yml", "drones.max-out", maxOut, "can't be negative; using 0 (no limit)"));
             maxOut = 0;
         }
+        int cooldownSeconds = d.getInt("summon-cooldown-seconds", 0);
+        if (cooldownSeconds < 0) {
+            problems.add(ConfigProblems.format("config.yml", "drones.summon-cooldown-seconds", cooldownSeconds,
+                    "can't be negative; using 0 (no wait)"));
+            cooldownSeconds = 0;
+        }
         int forget = d.getInt("guard.forget-seconds", 15);
         if (forget < 1) {
             problems.add(ConfigProblems.format("config.yml", "drones.guard.forget-seconds", forget, "must be at least 1; using 15"));
@@ -286,7 +293,7 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
                 percents(d, "warnings.low-health", PlayerRules.DEFAULTS.healthWarnings(), problems),
                 percents(d, "warnings.low-ammo", PlayerRules.DEFAULTS.ammoWarnings(), problems),
                 d.getBoolean("peacekeeping-default", false), d.getBoolean("kill-message", true), maxOut,
-                repair == null ? new org.bukkit.configuration.MemoryConfiguration() : repair);
+                cooldownSeconds, repair == null ? new org.bukkit.configuration.MemoryConfiguration() : repair);
         Feedback defaults = Feedback.DEFAULTS;
         Feedback feedback = new Feedback(d.getString("hit-sound", defaults.hitSound()),
                 (float) d.getDouble("hit-volume", defaults.hitVolume()), (float) d.getDouble("hit-pitch", defaults.hitPitch()),

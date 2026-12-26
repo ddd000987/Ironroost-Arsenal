@@ -95,6 +95,7 @@ peacekeeping: {}
 owner-offline: {}
 placement:
   max-per-player: -1
+  tiers: {}
 
 # Sold on the turret page of /ars shop (see rapid.yml)
 shop:

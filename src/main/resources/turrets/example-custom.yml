@@ -186,3 +186,4 @@ peacekeeping: {}
 owner-offline: {}
 placement:
   max-per-player: 5
+  tiers: {}

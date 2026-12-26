@@ -1938,6 +1938,7 @@ drone:
   already-out: "<white>This drone is already deployed"
   cant-spawn: "<white><red>Can't deploy</red> your drone here"
   summoned: "<white><yellow><type></yellow> <green>deployed</green>"
+  summon-cooldown: "<white><red>Can't deploy yet</red>: wait <yellow><seconds></yellow>s"
   deactivated: "<white>Drone <green>put away</green>"
   none-out: "<white>You have no drone deployed"
   parked: "<white>Drone <green>parked</green> here"

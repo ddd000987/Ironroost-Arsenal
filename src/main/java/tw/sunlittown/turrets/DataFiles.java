@@ -28,10 +28,11 @@ import java.util.stream.Stream;
 final class DataFiles implements TurretsCore.FileAccess {
 
     /**
-     * Lists the server owner fills in themselves (ammo kinds, limit tiers): once the file has the list,
+     * Lists the server owner fills in themselves (ammo kinds, limit and trusted list tiers): once the file has the list,
      * entries they deleted are not added back.
      */
-    static final Map<String, List<String>> OWN_LISTS = Map.of("config.yml", List.of("limits.tiers"), "ammo.yml", List.of("items"));
+    static final Map<String, List<String>> OWN_LISTS = Map.of("config.yml",
+            List.of("limits.tiers", "trusted.tiers"), "ammo.yml", List.of("items"));
 
     /**
      * Settings a newer version added under the bundled entries of one of {@link #OWN_LISTS} (file, then list, then the

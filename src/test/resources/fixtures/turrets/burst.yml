@@ -145,6 +145,7 @@ owner-offline: {}
 placement:
   # Most turrets of this type one player may place (-1 = only the overall limit in config.yml)
   max-per-player: -1
+  tiers: {}
   # Least distance to other turrets (unset = spacing.min-distance in config.yml)
   # min-distance: 3
 

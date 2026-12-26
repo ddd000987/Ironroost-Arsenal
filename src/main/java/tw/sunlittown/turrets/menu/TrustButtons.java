@@ -30,7 +30,8 @@ public final class TrustButtons {
         menus.register(Menus.MAIN, "trusted", (s, spec) -> s.turret().owner().equals(s.viewer().getUniqueId())
                 ? link(s, spec, trust) : null);
         menus.registerList(TRUSTED, "entries", b::entries);
-        menus.register(TRUSTED, "info", (s, spec) -> Button.display(s.icon(spec, null, "count", b.count(s), "max", trust.max())));
+        menus.register(TRUSTED, "info", (s, spec) -> Button.display(s.icon(spec, null, "count", b.count(s),
+                "max", trust.shownMax(s.viewer()))));
         menus.register(TRUSTED, "add", (s, spec) -> trust.enabled() ? Button.of(s.icon(spec, null), c -> s.open(TRUSTED_ADD)) : null);
         Nav.register(menus, TRUSTED, parent);
         PlayerPicker.register(menus, platform, TRUSTED_ADD, b::offered, (s, name) -> {
@@ -45,8 +46,8 @@ public final class TrustButtons {
         if (!trust.enabled()) {
             return null;
         }
-        return Button.of(s.icon(spec, null, "count", trust.book().of(s.viewer().getUniqueId()).size(), "max", trust.max()),
-                c -> s.open(TRUSTED));
+        return Button.of(s.icon(spec, null, "count", trust.book().of(s.viewer().getUniqueId()).size(),
+                "max", trust.shownMax(s.viewer())), c -> s.open(TRUSTED));
     }
 
     private int count(MenuSession s) {

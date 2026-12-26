@@ -121,6 +121,11 @@ owner-offline: {}
 placement:
   # Most turrets of this type one player may place (-1 = only the overall limit in config.yml)
   max-per-player: -1
+  # Tiers: players with ironroost.arsenal.turret.limit.<name> (the same permissions as limits.tiers in config.yml) get
+  # the number after it instead of max-per-player (the highest if several, -1 = no limit), for example:
+  # tiers:
+  #   vip: 5
+  tiers: {}
   # Least distance to other turrets (unset = spacing.min-distance in config.yml)
   # min-distance: 3
 

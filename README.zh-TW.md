@@ -246,6 +246,8 @@ health……）照這個順序找，後面的蓋過前面的：內建預設 → 
 ### `trusted`：信任名單
 每位玩家只有一份信任名單，自己的砲塔、無人機和槍都看這一份，離線時也有效。這裡可以設定：要不要開放信任名單、名單最多幾人
 （預設 100）、名單上的人能不能開主人的砲塔選單（預設不行，開放後對主人的全部砲塔都有效）、要不要也不打他們的寵物。
+`trusted.tiers` 可以讓不同階級有不同的名單人數：寫 `tiers: {vip: 200}` 後，有 `ironroost.arsenal.trust.limit.vip`
+的玩家最多 200 人（有好幾個等級時取最高的，`-1` = 不限）。名單人數已經超過上限的玩家，名單會保留，只是不能再加人。
 
 ### `owner-offline`：主人離線（每種可另設）
 主人下線時砲塔要不要停火（預設不停），可以設下線後等幾秒才停。
@@ -276,7 +278,9 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
 
 ### `limits`：數量上限
 每人預設最多 10 座。可以用權限分級提高（內建 VIP 20 座、MVP 40 座、不限），
-名稱和數字可以自己加。也可以限制每個區塊最多幾座。每種砲塔每人幾座寫在 `turrets/*.yml` 的 `placement.max-per-player`。
+名稱和數字可以自己加。也可以限制每個區塊最多幾座。每種砲塔每人幾座寫在 `turrets/*.yml` 的 `placement.max-per-player`，
+同一個檔案的 `placement.tiers` 可以讓不同階級有不同的數量（名稱和權限跟 `limits.tiers` 一樣，玩家擁有的等級中最高的
+會取代 `max-per-player`，`-1` = 不限）。總數量上限一樣有效。
 
 ### `spacing`：砲塔間距
 兩座砲塔之間至少要隔幾格（預設 3），可以設定只限同一個人的砲塔。
@@ -404,7 +408,7 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
 這台伺服器能不能叫出無人機（`enabled`；關掉時玩家的無人機在其他伺服器照常能用）、哪些世界可以放出無人機、
 主人上線時要不要把原本放出來的無人機叫回來（`resume-on-join`）、離原地多遠無人機才跟上（`follow`）、近戰和爆炸多久才算一次（`hit-cooldown-ticks`；子彈每發都算）、子彈對無人機的傷害比例（`bullet-damage`，35%）、
 無人機控制器（物品、距離、無人機最遠能離開多遠、音效、價格）、手動駕駛（`pilot`）。另外還有：全伺服器同時出動的上限
-（`max-out`）、靠權限給的群組（`permission-groups`）、副手交換鍵（`hotkey`）、血量和彈藥提醒（`warnings`）、擊殺訊息、
+（`max-out`）、靠權限給的群組（`permission-groups`）、無人機再次出動前的冷卻時間（`summon-cooldown-seconds`）、副手交換鍵（`hotkey`）、血量和彈藥提醒（`warnings`）、擊殺訊息、
 攻擊玩家時要不要預設只打先動手的（`peacekeeping-default`）、被激怒前不打的生物（`spare-calm`）、多久忘記一場戰鬥（`guard.forget-seconds`，預設 `15`）、怪物怎麼對待無人機（`mobs`）、地上的無人機（`ground`）和修理（`broken-repair-share`、`repair`）。被打的聲音（`hit-sound`、`hit-volume`、
 `hit-pitch`）和損壞時的效果（`on-destroy.effect`、`on-destroy.sound`）用法和 `health:` 底下同名的設定一樣；`""`
 表示不出聲，`effect: false` 會把爆炸特效和爆炸聲一起關掉。見[無人機](#無人機)。
@@ -526,6 +530,8 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 - `/ars drone move` 把停著的無人機叫到身邊。
 - 停住、鎖定目標、換無人機可以收費（種類檔的 `costs:`，預設免費）。固定不動（`stationary`）的無人機不能派到別處，這時不收費。
 - `drones.max-out` 限制全伺服器同時出動的無人機數量（有 `ironroost.arsenal.drone.bypass.limit` 不受限）。
+- `drones.summon-cooldown-seconds` 讓玩家在出動或收回無人機後，要等幾秒才能再出動，換另一台也一樣（預設關閉；
+  自己回來的無人機不用等；有 `ironroost.arsenal.drone.bypass.cooldown` 不受限）。
 - 種類檔的 `commands: on-kill:` 會在無人機打死東西時用主控台執行指令（要先在 config.yml 打開 `commands`）。
 
 **怎麼用。**
@@ -931,7 +937,8 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 | `ironroost.arsenal.turret.repair.free` | 修理不用付錢 | 沒有人 |
 | `ironroost.arsenal.turret.ammo.infinite` | 自己的砲塔不用彈藥 | 沒有人 |
 | `ironroost.arsenal.turret.ammo.infinite.toggle` | 在彈藥頁幫單一砲塔開關無限彈藥 | OP |
-| `ironroost.arsenal.turret.limit.<等級名>` | 數量上限改用 `limits.tiers.<等級名>` 的數字（內建 vip、mvp、unlimited） | 沒有人 |
+| `ironroost.arsenal.turret.limit.<等級名>` | 數量上限改用 `limits.tiers.<等級名>` 的數字（內建 vip、mvp、unlimited），以及各種類 `placement.tiers.<等級名>` 的數字 | 沒有人 |
+| `ironroost.arsenal.trust.limit.<等級名>` | 信任名單人數改用 `trusted.tiers.<等級名>` 的數字 | 沒有人 |
 | `ironroost.arsenal.bypass` | 砲塔和無人機永遠不會打這個人（槍不受影響） | 沒有人 |
 | `ironroost.arsenal.turret.bypass.world` | 可以在禁止的世界放砲塔 | OP |
 | `ironroost.arsenal.turret.bypass.limit` | 不受數量上限 | OP |
@@ -951,6 +958,7 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 | `ironroost.arsenal.drone.costs.free` | 停住、鎖定目標、換無人機不用付錢（種類檔的 `costs:`） | 沒有人 |
 | `ironroost.arsenal.drone.group.<群組>` | 屬於 `drones.permission-groups` 列出的群組 | 沒有人 |
 | `ironroost.arsenal.drone.bypass.limit` | 到了 `drones.max-out` 還是能叫出無人機 | OP |
+| `ironroost.arsenal.drone.bypass.cooldown` | 叫出無人機不用等 `drones.summon-cooldown-seconds` | OP |
 | `ironroost.arsenal.gun.use` | 使用槍械 | 所有人 |
 | `ironroost.arsenal.gun.type.all` | 使用每一種槍 | 所有人 |
 | `ironroost.arsenal.gun.type.<槍>` | 使用某一種槍（設成 false 可以禁止某一種） | 跟著 `type.all` |
@@ -963,7 +971,7 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 | `ironroost.arsenal.command.status` | 使用 `/ars status` | OP |
 | `ironroost.arsenal.admin` | 管理員：開任何砲塔的選單、改鎖住的選項、拆任何砲塔、修任何砲塔、用所有指令 | OP |
 
-`ironroost.arsenal.admin` **不包含** `ironroost.arsenal.bypass`、`upgrade.free`、`repair.free`、`ammo.infinite`、`drone.ammo.infinite.*`、`drone.upgrade.free`、`drone.repair.free`、`drone.costs.free`、`gun.ammo.infinite`、`gun.repair.free` 和 `limit.*`，
+`ironroost.arsenal.admin` **不包含** `ironroost.arsenal.bypass`、`upgrade.free`、`repair.free`、`ammo.infinite`、`drone.ammo.infinite.*`、`drone.upgrade.free`、`drone.repair.free`、`drone.costs.free`、`gun.ammo.infinite`、`gun.repair.free`、`limit.*` 和 `trust.limit.*`，
 這些要另外給，免得管理員一不小心就不會被打、升級不用錢。
 
 指令的權限見上一節的表格。

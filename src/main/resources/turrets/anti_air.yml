@@ -89,6 +89,7 @@ peacekeeping: {}
 owner-offline: {}
 placement:
   max-per-player: -1
+  tiers: {}
 
 head:
   enabled: true

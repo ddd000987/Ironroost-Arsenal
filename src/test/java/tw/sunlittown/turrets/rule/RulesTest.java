@@ -347,6 +347,40 @@ class RulesTest {
     }
 
     @Test
+    void permissionsGiveTheTrustedListItsOwnSize() throws Exception {
+        config("max-entries: 100", "max-entries: 1");
+        owner.with("ironroost.arsenal.trust.limit.vip");
+        assertEquals(1, t.core.trustEdits().max(owner.player), "no tiers in the file: the permission means nothing");
+        config("  tiers: {}", "  tiers: {VIP: 2, mvp: 3, staff: -1}");
+        assertEquals(1, t.core.trustEdits().max(alice.player), "without a tier's permission");
+        assertEquals(2, t.core.trustEdits().max(owner.player));
+        assertEquals(Boolean.FALSE, t.platform.declaredPermissions.get("ironroost.arsenal.trust.limit.staff"));
+        owner.with("ironroost.arsenal.trust.limit.mvp");
+        assertEquals(3, t.core.trustEdits().max(owner.player), "the highest");
+        owner.with("ironroost.arsenal.trust.limit.staff");
+        assertEquals(-1, t.core.trustEdits().max(owner.player));
+        assertTrue(t.core.trustEdits().add(owner.player, "Alice"));
+        assertTrue(t.core.trustEdits().add(owner.player, "Bob"));
+        t.core.trustEdits().show(owner.player);
+        assertTrue(owner.lastMessage().contains("2/∞"), owner.lastMessage());
+    }
+
+    @Test
+    void aTrustedListOverItsSizeStaysButTakesNobodyMore() throws Exception {
+        config("  tiers: {}", "  tiers: {vip: 2}");
+        config("max-entries: 100", "max-entries: 0");
+        owner.with("ironroost.arsenal.trust.limit.vip");
+        assertTrue(t.core.trustEdits().add(owner.player, "Alice"));
+        assertTrue(t.core.trustEdits().add(owner.player, "Bob"));
+        owner.permissions.remove("ironroost.arsenal.trust.limit.vip");
+        assertFalse(t.core.trustEdits().add(owner.player, "Nobody"));
+        t.core.trustEdits().remove(owner.player, "Bob");
+        assertFalse(t.core.trustEdits().add(owner.player, "Bob"));
+        assertEquals(1, t.core.trust().of(owner.id).size());
+        assertTrue(t.core.trust().trusts(owner.id, alice.id));
+    }
+
+    @Test
     void switchedOffNobodyIsTrustedAndTheListStays() throws Exception {
         t.core.trust().add(owner.id, alice.id, "Alice");
         config("trusted:\n  # false = nobody is trusted, and the lists can't be seen or changed (they stay saved)\n  enabled: true",
@@ -515,6 +549,44 @@ class RulesTest {
         config("max-per-chunk: -1", "max-per-chunk: 1");
         assertEquals("place.limit-chunk", deny(bob, TestCore.pos(110, 64, 110)), "same 16x16 chunk as Alice's");
         assertNull(deny(bob, TestCore.pos(140, 64, 140)));
+    }
+
+    @Test
+    void permissionsGiveATypeItsOwnLimit() throws Exception {
+        t.place(alice, TestCore.pos(100, 64, 100));
+        alice.with("ironroost.arsenal.turret.limit.vip");
+        assertNull(deny(alice, TestCore.pos(200, 64, 200)), "no tiers in the type file");
+        typeFile("max-per-player: -1", "max-per-player: 1");
+        assertEquals("place.limit-type", deny(alice, TestCore.pos(200, 64, 200)));
+        typeFile("tiers: {}", "tiers: {vip: 2, mvp: 3, staff: -1}");
+        assertNull(deny(alice, TestCore.pos(200, 64, 200)));
+        alice.permissions.remove("ironroost.arsenal.turret.limit.vip");
+        assertEquals("place.limit-type", deny(alice, TestCore.pos(200, 64, 200)), "without the permission");
+        assertEquals(Boolean.FALSE, t.platform.declaredPermissions.get("ironroost.arsenal.turret.limit.staff"));
+        alice.with("ironroost.arsenal.turret.limit.vip", "ironroost.arsenal.turret.limit.mvp");
+        t.place(alice, TestCore.pos(200, 64, 200));
+        assertNull(deny(alice, TestCore.pos(300, 64, 300)), "the highest");
+        t.place(alice, TestCore.pos(300, 64, 300));
+        var no = t.core.service().checkPlace(alice.player, t.burst(), TestCore.pos(400, 64, 400));
+        assertEquals("place.limit-type", no.langKey());
+        assertEquals(3, no.placeholders()[1], "the message shows the player's own number");
+        alice.with("ironroost.arsenal.turret.limit.staff");
+        assertNull(deny(alice, TestCore.pos(400, 64, 400)));
+        config("default: 10", "default: 1");
+        alice.permissions.remove("ironroost.arsenal.turret.limit.vip");
+        config("vip: 20", "vip: 1");
+        alice.permissions.remove("ironroost.arsenal.turret.limit.mvp");
+        assertEquals("place.limit", deny(alice, TestCore.pos(400, 64, 400)), "the overall limit still counts");
+    }
+
+    @Test
+    void aTierNameWithOtherSignsIsReported() throws Exception {
+        t.edit("config.yml", "  tiers: {}", "  tiers: {\"v p\": 2}");
+        Path p = dir.resolve("turrets").resolve("burst.yml");
+        Files.writeString(p, Files.readString(p).replace("tiers: {}", "tiers: {\"v p\": 2}"));
+        List<String> problems = t.core.reload();
+        assertTrue(problems.stream().anyMatch(x -> x.startsWith("config.yml trusted.tiers.v p:")), problems.toString());
+        assertTrue(problems.stream().anyMatch(x -> x.startsWith("turrets/burst placement.tiers.v p:")), problems.toString());
     }
 
     // ------------------------------------------------------------------ spacing
