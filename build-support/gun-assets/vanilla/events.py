@@ -51,7 +51,8 @@ OTHER = {
     'pilot.unlock': ('block.note_block.bell', .8),
     'pilot.alert': ('block.note_block.pling', .75),
 }
-# The menus, the shop and a drone coming and going: the sounds and volumes MenuSounds has for players without a pack
+# The menus, the shop, a drone coming and going and the controller: the sounds and volumes MenuSounds and config.yml have
+# for players without a pack
 QUIET = {
     'menu.open': ('block.note_block.chime', .25, 1.6),
     'menu.close': ('block.note_block.chime', .2, .9),
@@ -61,6 +62,11 @@ QUIET = {
     'menu.off': ('block.note_block.hat', .4, 1.1),
     'menu.refused': ('block.note_block.bass', .4, .7),
     'menu.purchase': ('entity.experience_orb.pickup', .5, 1),
+    'controller.mark': ('block.note_block.pling', .6, 1.2),
+    'controller.recall': ('block.note_block.chime', .6, 1),
+    'controller.lock': ('block.note_block.bit', .6, 1.6),
+    'controller.return': ('block.note_block.chime', .6, 1),
+    'controller.refused': ('block.note_block.bass', .6, .8),
     'drone.out': ('block.beacon.activate', .5, 1.7),
     'drone.away': ('block.beacon.deactivate', .5, 1.7),
 }

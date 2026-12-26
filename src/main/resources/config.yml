@@ -173,7 +173,8 @@ drones:
     lose-seconds: 5
     # A ring around the target, seen by the drone's owner only
     mark-target: true
-    # Sounds its user hears ("" = none)
+    # Sounds its user hears ("" = none). Players with the resource pack hear the pack's own sound instead of
+    # each one that is left as it is here
     sounds:
       lock:
         sound: "minecraft:block.note_block.bit"

@@ -2539,5 +2539,55 @@
         "pitch": 1
       }
     ]
+  },
+  "controller.mark": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:controller-mark-1",
+        "volume": 0.5,
+        "pitch": 1
+      }
+    ]
+  },
+  "controller.recall": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:controller-recall-1",
+        "volume": 0.5,
+        "pitch": 1
+      }
+    ]
+  },
+  "controller.lock": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:controller-lock-1",
+        "volume": 0.5,
+        "pitch": 1
+      }
+    ]
+  },
+  "controller.return": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:controller-return-1",
+        "volume": 0.5,
+        "pitch": 1
+      }
+    ]
+  },
+  "controller.refused": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "ironroost:menu-refused-1",
+        "volume": 0.5,
+        "pitch": 1
+      }
+    ]
   }
 }

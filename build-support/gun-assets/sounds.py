@@ -1,7 +1,7 @@
 """Put a finished set of sounds into the modern style: python -B build-support/gun-assets/sounds.py <folder>
 
 The folder holds sounds.json and sounds/*.ogg (mono Ogg Vorbis, all of them synthesized for Ironroost-Arsenal). They are
-copied as they are, but for the levels below and the menus, whose sounds tablet_sounds.py makes. Only the clips sounds.json names are taken. Run editions.py afterwards: it
+copied as they are, but for the levels below, the menus and the drone controller, whose sounds tablet_sounds.py makes. Only the clips sounds.json names are taken. Run editions.py afterwards: it
 lists the files and leaves the sounds alone."""
 from pathlib import Path
 import json
@@ -50,7 +50,7 @@ def encode(a, b, effects):
 def main(source):
     table = json.loads((source/"sounds.json").read_text(encoding="utf8"))
     levels(table)
-    for event in [e for e in table if e.startswith("menu.")]:   # made by tablet_sounds.py
+    for event in [e for e in table if e.startswith(("menu.", "controller."))]:   # made by tablet_sounds.py
         del table[event]
     clips = sorted({s["name"].removeprefix("ironroost:") for e in table.values() for s in e["sounds"]})
     missing = [c for c in clips if not (source/"sounds"/(c+".ogg")).is_file()]

@@ -22,6 +22,10 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyFloat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atMost;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -268,6 +272,41 @@ class DronePilotsTest {
         assertTrue(w.drones().pilots().offered(ann.player, a));
         w.platform.handItems.clear();
         assertFalse(w.drones().pilots().offered(ann.player, a));
+    }
+
+    private java.util.List<String> heard(PackSoundRouter pack, DronesCore.Answer answer) {
+        clearInvocations(pack, ann.player);
+        w.drones().control().tell(ann.player, answer);
+        var plain = org.mockito.ArgumentCaptor.forClass(PackSoundRouter.Cue.class);
+        var packed = org.mockito.ArgumentCaptor.forClass(PackSoundRouter.Cue.class);
+        verify(pack, atMost(1)).playPrivate(eq(ann.player), plain.capture(), packed.capture());
+        if (!packed.getAllValues().isEmpty()) {
+            return java.util.List.of(plain.getValue().name(), packed.getValue().name());
+        }
+        var own = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(ann.player).playSound(any(org.bukkit.Location.class), own.capture(), anyFloat(), anyFloat());
+        return own.getAllValues();
+    }
+
+    @Test
+    void theControllerHasSoundsOfThePack() {
+        PackSoundRouter pack = mock(PackSoundRouter.class);
+        w.drones().pilots().sounds(pack);
+        String pling = "minecraft:block.note_block.pling", chime = "minecraft:block.note_block.chime";
+        assertEquals(java.util.List.of(pling, "ironroost:controller.mark"), heard(pack, DronesCore.Answer.ok("controller.sent")));
+        assertEquals(java.util.List.of(chime, "ironroost:controller.recall"), heard(pack, DronesCore.Answer.ok("controller.recalled")));
+        for (String back : java.util.List.of("controller.came-back", "controller.lost")) {
+            assertEquals(java.util.List.of(chime, "ironroost:controller.return"), heard(pack, DronesCore.Answer.no(back)), back);
+        }
+        for (String locked : java.util.List.of("controller.locked", "controller.healing", "controller.shielding")) {
+            assertEquals(java.util.List.of("minecraft:block.note_block.bit", "ironroost:controller.lock"),
+                    heard(pack, DronesCore.Answer.ok(locked)), locked);
+        }
+        assertEquals(java.util.List.of("minecraft:block.note_block.bass", "ironroost:controller.refused"),
+                heard(pack, DronesCore.Answer.no("controller.no-drone")));
+        w.edit("config.yml", pling, "minecraft:block.bell.use");
+        assertEquals(java.util.List.of("minecraft:block.bell.use"), heard(pack, DronesCore.Answer.ok("controller.sent")),
+                "a sound the server chose is what everybody hears");
     }
 
     @Test

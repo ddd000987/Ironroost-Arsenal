@@ -193,6 +193,10 @@ assets/ironroost/sounds/cluster-grenade-throw-1.ogg
 assets/ironroost/sounds/cluster-grenade-throw-2.ogg
 assets/ironroost/sounds/cluster-grenade-throw-3.ogg
 assets/ironroost/sounds/cluster-grenade-throw-4.ogg
+assets/ironroost/sounds/controller-lock-1.ogg
+assets/ironroost/sounds/controller-mark-1.ogg
+assets/ironroost/sounds/controller-recall-1.ogg
+assets/ironroost/sounds/controller-return-1.ogg
 assets/ironroost/sounds/drone-away-1.ogg
 assets/ironroost/sounds/drone-away-2.ogg
 assets/ironroost/sounds/drone-away-3.ogg

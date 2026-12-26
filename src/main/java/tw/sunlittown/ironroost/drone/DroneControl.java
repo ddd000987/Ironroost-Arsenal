@@ -176,18 +176,23 @@ public final class DroneControl {
             core.pilots().sound(p, a.key().startsWith("pilot.started") ? "start" : "stop");
             return;
         }
-        sound(p, switch (a.key()) {
-            case "controller.locked", "controller.healing", "controller.shielding" -> "lock";
-            case "controller.sent" -> "send";
-            case "controller.recalled", "controller.came-back", "controller.lost" -> "recall";
-            default -> a.ok() ? "recall" : "refused";
-        });
+        switch (a.key()) {
+            case "controller.locked", "controller.healing", "controller.shielding" -> sound(p, "lock", "controller.lock");
+            case "controller.sent" -> sound(p, "send", "controller.mark");
+            case "controller.came-back", "controller.lost" -> sound(p, "recall", "controller.return");
+            default -> sound(p, a.ok() ? "recall" : "refused", a.ok() ? "controller.recall" : "controller.refused");
+        }
     }
 
-    /** Plays the user one of the controller's sounds. */
-    void sound(Player p, String event) {
+    /** Plays the user one of the controller's sounds; the pack's {@code packed} if they have it and the server chose none. */
+    private void sound(Player p, String event, String packed) {
         DroneSettings.Sound sound = settings().sound(event);
-        if (sound != null) {
+        if (sound == null) {
+            return;
+        }
+        if (sound.equals(DroneSettings.Controller.DEFAULTS.sound(event))) {
+            core.pilots().play(p, sound, packed);
+        } else {
             p.playSound(p.getLocation(), sound.name(), sound.volume(), sound.pitch());
         }
     }

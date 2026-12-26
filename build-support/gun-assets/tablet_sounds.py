@@ -1,4 +1,4 @@
-"""The sounds of the menus: a small, dry, glassy tablet. Python 3.11+, numpy and ffmpeg.
+"""The sounds of the menus and the drone controller: a small, dry, glassy tablet. Python 3.11+, numpy and ffmpeg.
 
     python tablet_sounds.py <folder>        writes every clip as .ogg, to listen to
 
@@ -11,7 +11,9 @@ The recipe, for new sounds of the same family:
 - Only the notes of NOTES (E, B, E: a fifth and an octave). Up = open, on, bought; down = back, off. Refused is two low, dull notes.
 - Notes follow each other every 60 ms. An answer to a click takes at most 0.25 s, something special at most 0.8 s.
 - room() adds very little space (7 to 10 %), finish() cuts the rumble below 70 Hz and fades the end.
-- Peaks: opening .5, buying .45, closing .38, clicks .3. The game plays them all at VOLUME, so that they keep their balance.
+- The controller speaks like a radar. Where the player sends the drone or calls it, a ping or a call has an echo 130 ms
+  later, much softer, in a wetter room (12 %). What the drone does itself (locking on, coming back) is dry: no echo, 2 %.
+- Peaks: opening .5, buying .45, closing .38, the controller .36, clicks .3. The game plays them all at VOLUME, so that they keep their balance.
 """
 from pathlib import Path
 import subprocess
@@ -135,6 +137,44 @@ def bought():
     return finish(room(out, .1, .05), .45)
 
 
+def radar(seconds, notes):
+    """The drone controller: notes of (Hz, when, tau, gain) in a wide room, the soft ones being echoes."""
+    out = silence(seconds)
+    put(out, tap(), 0, .45)
+    for note, at, tau, gain in notes:
+        put(out, glass(note, min(.45, seconds-at), tau, .003), at, gain)
+    return finish(room(out, .12, .06), .36)
+
+
+def marked():
+    """The drone is sent to a place: one high ping that dies away."""
+    return radar(.55, [(TOP, .003, .045, .5), (TOP, .13, .035, .17), (TOP, .26, .03, .06)])
+
+
+def recalled():
+    """The drone is called back: two calls, and the low note of home."""
+    return radar(.6, [(MID, .003, .03, .42), (MID, .11, .03, .42), (LOW, .22, .07, .46), (LOW, .35, .05, .12)])
+
+
+def dry(seconds, notes):
+    """The drone answers: notes of (Hz, when, tau, attack, gain) and nothing after them."""
+    out = silence(seconds)
+    put(out, tap(), 0, .35)
+    for note, at, tau, attack, gain in notes:
+        put(out, glass(note, min(.35, seconds-at), tau, attack), at, gain)
+    return finish(room(out, .02, .015), .36)
+
+
+def locked():
+    """Locked on: three crisp beeps."""
+    return dry(.3, [(TOP, .003+i*.085, .013, .002, .46) for i in range(3)])
+
+
+def returning():
+    """The drone comes back on its own: three notes walking down."""
+    return dry(.6, [(HIGH, .003, .035, .003, .42), (MID, .12, .035, .003, .42), (LOW, .24, .07, .003, .46)])
+
+
 def clips():
     return {"menu-open-1": opened(), "menu-close-1": closed(),
             "menu-click-1": click(1), "menu-click-2": click(1.012), "menu-click-3": click(.988),
@@ -142,7 +182,9 @@ def clips():
             "menu-on-1": pair(MID, HIGH, .065, .24, .0192, .0288),
             "menu-off-1": pair(MID, LOW, .065, .24, .0192, .0288),
             "menu-refused-1": refused(),
-            "menu-purchase-1": bought()}
+            "menu-purchase-1": bought(),
+            "controller-mark-1": marked(), "controller-recall-1": recalled(),
+            "controller-lock-1": locked(), "controller-return-1": returning()}
 
 
 def encode(sound, path, *codec):
@@ -157,8 +199,9 @@ def write(folder):
     events = {}
     for name, sound in clips().items():
         encode(sound, folder/(name+".ogg"), "-c:a", "libvorbis", "-q:a", "7")
-        event = events.setdefault("menu."+name.split("-")[1], {"sounds": []})
+        event = events.setdefault(".".join(name.split("-")[:2]), {"sounds": []})
         event["sounds"].append(dict(type="file", name="ironroost:"+name, volume=VOLUME, pitch=1))
+    events["controller.refused"] = events["menu.refused"]     # one sound for one meaning
     return events
 
 

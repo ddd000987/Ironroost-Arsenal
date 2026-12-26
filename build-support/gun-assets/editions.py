@@ -888,7 +888,7 @@ None added.
             origin="menus.py / original pixel art"
         elif path.endswith("sounds.json"):
             origin="sounds.py / procedural sounds and client event references"
-        elif "/sounds/menu-" in path:
+        elif "/sounds/menu-" in path or "/sounds/controller-" in path:
             origin="tablet_sounds.py / original procedural sound design (mono Vorbis)"
         elif path.endswith(".ogg"):
             origin="sounds.py / original procedural sound design (mono Vorbis)"

@@ -394,10 +394,17 @@ public final class DronePilots {
             case "alert", "empty" -> "refused";
             default -> "recall";
         });
-        if (plain != null && sounds != null) {
+        if (plain != null) {
+            play(p, plain, "pilot." + event);
+        }
+    }
+
+    /** Plays one player the pack's sound {@code packed}; without the pack, {@code plain}. */
+    void play(Player p, DroneSettings.Sound plain, String packed) {
+        if (sounds != null) {
             sounds.playPrivate(p, new PackSoundRouter.Cue(plain.name(), plain.volume(), plain.pitch()),
-                    new PackSoundRouter.Cue("ironroost:pilot." + event, 1, 1));
-        } else if (plain != null) {
+                    new PackSoundRouter.Cue("ironroost:" + packed, 1, 1));
+        } else {
             p.playSound(p.getLocation(), plain.name(), plain.volume(), plain.pitch());
         }
     }

@@ -211,6 +211,10 @@ None added.
 | `assets/ironroost/sounds/cluster-grenade-throw-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/cluster-grenade-throw-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/cluster-grenade-throw-4.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/controller-lock-1.ogg` | tablet_sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/controller-mark-1.ogg` | tablet_sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/controller-recall-1.ogg` | tablet_sounds.py / original procedural sound design (mono Vorbis) |
+| `assets/ironroost/sounds/controller-return-1.ogg` | tablet_sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/drone-away-1.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/drone-away-2.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
 | `assets/ironroost/sounds/drone-away-3.ogg` | sounds.py / original procedural sound design (mono Vorbis) |
