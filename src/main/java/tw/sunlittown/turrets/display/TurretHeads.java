@@ -60,8 +60,12 @@ public final class TurretHeads {
 
     /** Ticks between two looks at a locked target; also the least time between two turns towards it. */
     static final int TRACK_TICKS = 3;
-    /** Ticks between two steps of the idle sweep (a multiple of {@link #TRACK_TICKS}). */
-    static final int SWEEP_TICKS = 6;
+    /**
+     * Ticks between two steps of the idle sweep, and of one that takes less than {@link #FAST_SWEEP} seconds, which would
+     * look jerky with so few (multiples of {@link #TRACK_TICKS}).
+     */
+    static final int SWEEP_TICKS = 9, FAST_SWEEP_TICKS = 6;
+    static final double FAST_SWEEP = 6;
     /** Ticks the head takes to turn back to its facing. */
     static final int RETURN_TICKS = 10;
     /** Ticks the head of a turret that is turned off takes to go down. */
@@ -123,7 +127,7 @@ public final class TurretHeads {
     static final double TUBED_CASE_BACK = 3.6 / 16;
     /** Least ticks between two of them; with one for each shot it would soon have as many in the air as it may. */
     static final int CASE_TICKS = 2;
-    /** Ticks between two moves of an antenna, and ticks a threat is followed after the turret last asked for it. */
+    /** Ticks between two looks at whether an antenna needs its next move, and ticks a threat is followed after the turret last asked for it. */
     static final int RADAR_TICKS = 5;
     static final int THREAT_TICKS = 4;
 
@@ -553,9 +557,14 @@ public final class TurretHeads {
             return;
         }
         // where it should be when this step's turn ends
-        double phase = (ticks + SWEEP_TICKS - h.sweepStart) / (config.sweepSeconds() * 20);
+        int over = sweepTicks();
+        double phase = (ticks + over - h.sweepStart) / (config.sweepSeconds() * 20);
         float swept = (float) (config.sweepDegrees() / 2 * Math.sin(2 * Math.PI * phase));
-        turn(h, wrapYaw(Facing.of(t) + swept), 0f, SWEEP_TICKS);
+        turn(h, wrapYaw(Facing.of(t) + swept), 0f, over);
+    }
+
+    private int sweepTicks() {
+        return config.sweepSeconds() < FAST_SWEEP ? FAST_SWEEP_TICKS : SWEEP_TICKS;
     }
 
     /** The turret is off: its head turns to the facing and hangs down. */
@@ -651,7 +660,7 @@ public final class TurretHeads {
                 if (spinning(h)) {
                     spin(h);
                 } else {
-                    move(h, slot % SWEEP_TICKS == 0);
+                    move(h, slot % sweepTicks() == 0);
                 }
             }
         }

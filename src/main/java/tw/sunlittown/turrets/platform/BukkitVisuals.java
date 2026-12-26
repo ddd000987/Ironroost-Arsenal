@@ -60,6 +60,8 @@ final class BukkitVisuals implements EntityActions, Visuals {
     }
 
     private final Map<UUID, Pointed> pointed = new ConcurrentHashMap<>();
+    /** The tick at which the last move of an antenna is over. */
+    private final Map<UUID, Integer> radarEnds = new ConcurrentHashMap<>();
     private final Map<UUID, Integer> tubes = new ConcurrentHashMap<>();
     /** The last pose sent of each part of a head that turns and tilts. */
     private final Map<UUID, Map<TurretEntities.Part, Transformation>> poses = new ConcurrentHashMap<>();
@@ -904,6 +906,7 @@ final class BukkitVisuals implements EntityActions, Visuals {
         }
         Pointed p = pointed.getOrDefault(turret, new Pointed(0f, 0f, 0f));
         int over = Math.clamp(ticks, 1, RADAR_TICKS);
+        radarEnds.put(turret, Bukkit.getCurrentTick() + over);
         pose(turret, TurretEntities.Part.RADAR, d, radarTransformation(p.yaw(), p.pitch(), style.scale(), p.recoil(),
                 (Bukkit.getCurrentTick() + over) * RADAR_DEGREES % 360), over);
     }
@@ -934,8 +937,10 @@ final class BukkitVisuals implements EntityActions, Visuals {
     @Override
     public void radar(UUID turret, int ticks) {
         HeadStyle style = headStyles.get(turret);
-        if (style != null && style.radar()) {
-            turnRadar(turret, style, ticks);
+        // a move lasts until the look after the next one, so that every other look has nothing to send
+        if (style != null && style.radar()
+                && radarEnds.getOrDefault(turret, Integer.MIN_VALUE) < Bukkit.getCurrentTick() + ticks) {
+            turnRadar(turret, style, 2 * ticks);
         }
     }
 
@@ -975,6 +980,7 @@ final class BukkitVisuals implements EntityActions, Visuals {
         baseYaws.remove(turret);
         barrels.remove(turret);
         pointed.remove(turret);
+        radarEnds.remove(turret);
         tubes.remove(turret);
         poses.remove(turret);
     }
@@ -997,6 +1003,7 @@ final class BukkitVisuals implements EntityActions, Visuals {
         baseYaws.clear();
         barrels.clear();
         pointed.clear();
+        radarEnds.clear();
         tubes.clear();
         poses.clear();
         shots.clear();

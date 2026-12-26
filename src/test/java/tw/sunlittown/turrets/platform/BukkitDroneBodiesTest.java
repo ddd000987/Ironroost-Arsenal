@@ -352,6 +352,46 @@ class BukkitDroneBodiesTest {
     }
 
     @Test
+    void aDisplayThatOnlySwaysMovesEveryFewTicksAndTheUnseenStandNever() {
+        AtomicReference<Location> current = new AtomicReference<>(new Location(Mocks.WORLD, 0, 64, 0, 0f, 0f));
+        ArmorStand stand = mock(ArmorStand.class);
+        when(stand.isValid()).thenReturn(true);
+        when(stand.getLocation()).thenAnswer(i -> current.get().clone());
+        when(stand.getEyeLocation()).thenAnswer(i -> current.get().clone().add(0, 0.9875, 0));
+        when(stand.teleport(any(Location.class))).thenAnswer(i -> {
+            current.set(((Location) i.getArgument(0)).clone());
+            return true;
+        });
+        ItemDisplay display = mockDisplay(true), rotor = mockDisplay(true);
+        when(display.teleport(any(Location.class))).thenReturn(true);
+        var body = new BukkitDroneBodies.StandBody(stand, display, BukkitDroneBodies.Front.GUN, rotor);
+        int every = BukkitDroneBodies.StandBody.IDLE_TICKS;
+
+        for (int i = 0; i < 30; i++) {
+            body.lookAt(null);
+        }
+        ArgumentCaptor<Transformation> sway = ArgumentCaptor.forClass(Transformation.class);
+        verify(display, times(30 / every)).setTransformation(sway.capture());
+        verify(display, times(30 / every)).setInterpolationDuration(every);
+        verify(rotor, times(30 / every)).setTransformation(any(Transformation.class));
+        assertEquals(30 / every, new java.util.HashSet<>(sway.getAllValues()).size(), "it does sway");
+
+        clearInvocations(display);
+        body.move(new Location(Mocks.WORLD, 0, 64, 0, 40f, 0f)); // a turn is shown on every tick until it is level again
+        body.lookAt(null);
+        body.lookAt(null);
+        verify(display, times(3)).setTransformation(any(Transformation.class));
+        verify(display, times(3)).setInterpolationDuration(BukkitDroneBodies.DISPLAY_INTERPOLATION_DURATION);
+
+        clearInvocations(display);
+        for (int i = 0; i < 5; i++) {
+            body.lookAt(new Location(Mocks.WORLD, 0, 74, 10));
+        }
+        verify(display, times(5)).setTransformation(any(Transformation.class));
+        verify(stand, never()).setHeadPose(any(EulerAngle.class));
+    }
+
+    @Test
     void shotsAreSeenToStartAtTheFrontOfTheDisplayButAreAimedFromTheEyes() {
         World world = mock(World.class);
         Location eye = new Location(world, 0, 64.9875, 0);

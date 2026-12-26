@@ -136,6 +136,18 @@ class TurretHeadMotionTest {
     }
 
     @Test
+    void aFastSweepTakesSmallerSteps() {
+        tc.core.heads().upkeep();
+        int slow = run(360).size();
+        assertTrue(slow > 0 && slow <= 360 / TurretHeads.SWEEP_TICKS, "steps " + slow);
+
+        tc.edit("config.yml", "sweep-seconds: 8", "sweep-seconds: 4");
+        tc.core.heads().upkeep();
+        int fast = run(360).size();
+        assertTrue(fast > 360 / TurretHeads.SWEEP_TICKS && fast <= 360 / TurretHeads.FAST_SWEEP_TICKS, "steps " + fast);
+    }
+
+    @Test
     void sweepZeroKeepsTheHeadStill() {
         tc.edit("config.yml", "sweep-degrees: 90", "sweep-degrees: 0");
         tc.core.heads().follow((t, preferred) -> locked);

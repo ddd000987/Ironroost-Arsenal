@@ -349,6 +349,52 @@ class BukkitVisualsHeadTest {
         verify(again).setTransformation(any(Transformation.class));
     }
 
+    @Test
+    void theAntennaIsSentHalfAsOftenAsItIsLookedAtAndNeverStops() {
+        UUID turret = UUID.randomUUID();
+        org.bukkit.plugin.java.JavaPlugin plugin = mock(org.bukkit.plugin.java.JavaPlugin.class);
+        when(plugin.getName()).thenReturn("ironroost");
+        when(plugin.namespace()).thenReturn("ironroost");
+        ItemDisplay head = display(), radar = display();
+        World world = mock(World.class);
+        when(world.spawn(any(Location.class), eq(ItemDisplay.class), any(java.util.function.Consumer.class)))
+                .thenReturn(head, radar);
+        var style = new Visuals.HeadStyle("DISPENSER", "", "ironroost:turret/anti_air", 1.65, 1f);
+        assertTrue(style.radar());
+        var pos = new tw.sunlittown.turrets.model.BlockPos("world", 0, 64, 0);
+        Location at = new Location(world, 0.5, 65.65, 0.5);
+        BukkitVisuals visuals = new BukkitVisuals(plugin);
+        var stack = mock(org.bukkit.inventory.ItemStack.class);
+        visuals.showHead(turret, pos, at, style, stack, null, null, 0f);
+        visuals.showBarrel(turret, pos, at, style, stack, TurretEntities.Part.RADAR, 0f);
+
+        int[] over = {0}, sent = {0};
+        doAnswer(i -> {
+            over[0] = i.getArgument(0);
+            sent[0]++;
+            return null;
+        }).when(radar).setInterpolationDuration(org.mockito.ArgumentMatchers.anyInt());
+        int ends = 0;
+        try (var bukkit = org.mockito.Mockito.mockStatic(org.bukkit.Bukkit.class)) {
+            for (int tick = 0; tick < 100; tick++) {
+                int now = tick, before = sent[0];
+                bukkit.when(org.bukkit.Bukkit::getCurrentTick).thenReturn(now);
+                if (tick % 5 == 0) {
+                    visuals.radar(turret, 5);
+                }
+                if (tick == 61) { // a short turn of the head takes the antenna along, and ends before its own move would
+                    assertEquals(7, sent[0], "one move for every two looks: at 0, 10 to 60");
+                    visuals.aim(turret, 40f, 0f, 4, 0f);
+                }
+                if (sent[0] > before) {
+                    assertTrue(tick <= ends, "it stood still before tick " + tick);
+                    ends = tick + over[0];
+                }
+            }
+        }
+        assertTrue(ends >= 100);
+    }
+
     private static Transformation last(ItemDisplay d) {
         var sent = org.mockito.ArgumentCaptor.forClass(Transformation.class);
         verify(d, org.mockito.Mockito.atLeastOnce()).setTransformation(sent.capture());

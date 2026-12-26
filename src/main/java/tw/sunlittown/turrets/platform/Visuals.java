@@ -298,7 +298,7 @@ public interface Visuals {
         aim(turret, yaw, pitch, turnTicks, recoil);
     }
 
-    /** The head's antenna turns on for this many ticks; called again before they are over it never stops. */
+    /** The head's antenna turns on; it never stops while this is called again every {@code ticks} ticks. */
     default void radar(UUID turret, int ticks) {
     }
 

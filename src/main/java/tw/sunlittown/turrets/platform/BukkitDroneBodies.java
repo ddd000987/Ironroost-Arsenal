@@ -593,6 +593,8 @@ public final class BukkitDroneBodies implements DroneBodies {
         private static final double TURN_BANK_BLEND = 0.35;
         private static final double TURN_BANK_DECAY = 0.8;
         private static final double IDLE_PHASE_STEP = 2.0 * Math.PI / 60.0;
+        /** Ticks between two moves of a display that does nothing but sway; the game fills in what is between them. */
+        static final int IDLE_TICKS = 3;
 
         private final ArmorStand stand;
         private final ItemDisplay display;
@@ -613,6 +615,7 @@ public final class BukkitDroneBodies implements DroneBodies {
         /** How the display is tilted now. */
         private double shownPitch;
         private double shownRoll;
+        private float shownYaw;
         private double bankRoll;
         private boolean tracking;
         private long idleStep;
@@ -632,7 +635,7 @@ public final class BukkitDroneBodies implements DroneBodies {
             this.display = display;
             Location loc = stand.getLocation();
             if (loc != null) {
-                this.lastYaw = loc.getYaw();
+                this.lastYaw = shownYaw = loc.getYaw();
                 this.hasYaw = true;
             }
         }
@@ -850,25 +853,38 @@ public final class BukkitDroneBodies implements DroneBodies {
             return true;
         }
 
+        /** True while its display only sways: it looks at nothing and neither turns nor levels out, and its barrels stand still. */
+        private boolean onlySways() {
+            return display != null && !tracking && idleStep > 0 && Math.abs(aimPitch) <= 1e-3 && bankRoll == 0 && spin == 0
+                    && lastYaw == shownYaw;
+        }
+
         private void applyPose() {
-            double pitch = tracking ? aimPitch : aimPitch + Math.sin(idleStep * IDLE_PHASE_STEP * 0.5) * MAX_IDLE_PITCH_RAD;
-            double idleRoll = tracking ? 0.0 : Math.sin(idleStep * IDLE_PHASE_STEP) * MAX_IDLE_BANK_RAD;
+            int over = onlySways() ? IDLE_TICKS : DISPLAY_INTERPOLATION_DURATION;
+            if (idleStep % over != 0) {
+                return;
+            }
+            long step = idleStep + over - 1; // where the sway is when this move ends
+            double pitch = tracking ? aimPitch : aimPitch + Math.sin(step * IDLE_PHASE_STEP * 0.5) * MAX_IDLE_PITCH_RAD;
+            double idleRoll = tracking ? 0.0 : Math.sin(step * IDLE_PHASE_STEP) * MAX_IDLE_BANK_RAD;
             double roll = clamp(bankRoll + idleRoll, -MAX_TOTAL_BANK_RAD, MAX_TOTAL_BANK_RAD);
             shownPitch = pitch;
             shownRoll = roll;
-            stand.setHeadPose(new EulerAngle(pitch, 0.0, roll));
-            if (display != null) {
+            shownYaw = lastYaw;
+            if (display == null) {
+                stand.setHeadPose(new EulerAngle(pitch, 0.0, roll)); // under a display nobody sees it
+            } else {
                 if (!display.isValid()) {
                     remove();
                     return;
                 }
                 display.setInterpolationDelay(0);
-                display.setInterpolationDuration(DISPLAY_INTERPOLATION_DURATION);
+                display.setInterpolationDuration(over);
                 display.setTransformation(displayTransformation(lastYaw, pitch, roll));
             }
             if (rotor != null) {
                 rotor.setInterpolationDelay(0);
-                rotor.setInterpolationDuration(DISPLAY_INTERPOLATION_DURATION);
+                rotor.setInterpolationDuration(over);
                 rotor.setTransformation(rotorTransformation(lastYaw, pitch, roll, turned));
             }
         }
