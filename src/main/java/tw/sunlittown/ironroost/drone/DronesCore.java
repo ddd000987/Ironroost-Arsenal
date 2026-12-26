@@ -974,9 +974,14 @@ public final class DronesCore {
 
     // ------------------------------------------------------------------ buying, upgrading, repairing
 
-    /** Buys (unlocks) a drone type for the player at its {@code shop:} price. */
+    /** {@link #buy(Player, String, String)} outside a store. */
     public Answer buy(Player p, String typeId) {
-        return trade.buy(p, typeId);
+        return buy(p, typeId, null);
+    }
+
+    /** Buys (unlocks) a drone type for the player at its {@code shop:} price, in {@code store} or outside one (null). */
+    public Answer buy(Player p, String typeId, String store) {
+        return trade.buy(p, typeId, store);
     }
 
     /** Raises the chosen drone, which must have only one thing to upgrade, one level at that level's price. */

@@ -5,6 +5,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.command.TabExecutor;
 import tw.sunlittown.ironroost.IronroostCore;
+import tw.sunlittown.ironroost.shop.ShopAccess;
 import tw.sunlittown.ironroost.store.Database;
 import tw.sunlittown.ironroost.store.StorageException;
 import tw.sunlittown.ironroost.store.StorageMigrator;
@@ -23,7 +24,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * /arsenal (alias /ars): the one command. Players need {@code /ars} (the menu), {@code /ars shop}, {@code /ars turret}
- * and {@code /ars drone}; admins {@code /ars give}, {@code /ars reload}, {@code /ars status} and, on the console,
+ * and {@code /ars drone}; admins {@code /ars give}, {@code /ars shop open} (for NPCs and command blocks),
+ * {@code /ars reload}, {@code /ars status} and, on the console,
  * {@code /ars migrate-storage}. {@code /ars help} and tab completion offer these; the older subcommands still work.
  */
 public final class IronroostCommand implements TabExecutor {
@@ -86,7 +88,7 @@ public final class IronroostCommand implements TabExecutor {
                     help(sender, label);
                 }
             }
-            case "shop" -> shop(sender, rest(args));
+            case "shop" -> shop(sender, label, rest(args));
             case "give" -> give(sender, command, label, rest(args));
             case "voucher" -> voucher(sender, label, rest(args));
             case "ammo" -> ammo(sender, label);
@@ -125,13 +127,63 @@ public final class IronroostCommand implements TabExecutor {
         return core.turrets().lang();
     }
 
-    /** /ars shop [guns|turrets|drones|ammo]: that tab of the shop, else the first one there is. */
-    private void shop(CommandSender s, String[] args) {
-        if (s instanceof org.bukkit.entity.Player p) {
+    /**
+     * /ars shop [guns|turrets|drones|ammo]: that tab of the shop, else the first one there is; or
+     * /ars shop open &lt;store&gt; &lt;player&gt;.
+     */
+    private void shop(CommandSender s, String label, String[] args) {
+        if (args.length > 0 && args[0].equalsIgnoreCase("open")) {
+            openStore(s, label, rest(args));
+        } else if (s instanceof org.bukkit.entity.Player p) {
             core.shopMenus().open(p, args.length == 0 ? null : tw.sunlittown.ironroost.shop.ShopMenus.Tab.parse(args[0]));
         } else {
             lang().send(s, "command.players-only");
         }
+    }
+
+    /** True for those who may open a store for a player: the console, command blocks and command.shop.open. */
+    private static boolean mayOpenStores(CommandSender s) {
+        return s instanceof ConsoleCommandSender || s instanceof org.bukkit.command.BlockCommandSender
+                || s.hasPermission(ShopAccess.PERM_OPEN);
+    }
+
+    /** /ars shop open &lt;store&gt; &lt;player&gt;: opens that store for the player, who must be allowed to use it. */
+    private void openStore(CommandSender s, String label, String[] args) {
+        if (!mayOpenStores(s)) {
+            lang().send(s, "command.no-permission");
+            return;
+        }
+        if (args.length != 2) {
+            lang().send(s, "shop.usage-open", "label", label);
+            return;
+        }
+        var stores = core.turrets().shopAccess().stores();
+        String store = args[0].toLowerCase(Locale.ROOT);
+        if (!stores.contains(store)) {
+            lang().send(s, "shop.unknown-store", "store", args[0], "list", stores.isEmpty() ? "-" : String.join(", ", stores));
+            return;
+        }
+        org.bukkit.entity.Player to = core.platform().player(args[1]);
+        if (to == null) {
+            lang().send(s, "command.player-not-found", "player", args[1]);
+            return;
+        }
+        if (!core.shopMenus().openStore(to, store)) {
+            lang().send(s, "shop.refused", "player", to.getName(), "store", store);
+            if (s != to) {
+                lang().send(to, "shop.closed");
+            }
+        }
+    }
+
+    /** True if there is a tab of the shop this player can open by command. */
+    private boolean shopsHere(CommandSender s) {
+        return s instanceof org.bukkit.entity.Player p && !core.turrets().shopAccess().tabs(p, null).isEmpty();
+    }
+
+    /** True if {@code shop open} is for this sender: they may, and there is a store to open. */
+    private boolean opensStores(CommandSender s) {
+        return mayOpenStores(s) && !core.turrets().shopAccess().stores().isEmpty();
     }
 
     /** The permission of the old command that gives this kind: /ars give adds no way around any of them. */
@@ -258,7 +310,9 @@ public final class IronroostCommand implements TabExecutor {
         s.sendMessage(lang.message("root-help.help", "label", label));
         if (player) {
             s.sendMessage(lang.message("root-help.menu", "label", label));
-            s.sendMessage(lang.message("root-help.shop-tabs", "label", label));
+            if (shopsHere(s)) {
+                s.sendMessage(lang.message("root-help.shop-tabs", "label", label));
+            }
             s.sendMessage(lang.message("root-help.turret-mine", "label", label));
             if (drones) {
                 s.sendMessage(lang.message("root-help.drone-mine", "label", label));
@@ -272,6 +326,9 @@ public final class IronroostCommand implements TabExecutor {
         }
         if (mayGiveSomething(s)) {
             s.sendMessage(lang.message("root-help.give", "label", label));
+        }
+        if (opensStores(s)) {
+            s.sendMessage(lang.message("root-help.shop-open", "label", label));
         }
         if (s.hasPermission(VOUCHER_PERMISSION) && core.turrets().purse().vouchersOn()) {
             s.sendMessage(lang.message("root-help.voucher", "label", label));
@@ -463,7 +520,7 @@ public final class IronroostCommand implements TabExecutor {
             for (String sub : SUBCOMMANDS) {
                 boolean offered = switch (sub) {
                     case "menu", "ammo", "trust", "untrust", "trusted" -> false; // the menus do these; all still work
-                    case "shop" -> s instanceof org.bukkit.entity.Player;
+                    case "shop" -> shopsHere(s) || opensStores(s);
                     case "drone" -> droneVisible(s);
                     case "give" -> mayGiveSomething(s);
                     case "voucher" -> s.hasPermission(VOUCHER_PERMISSION) && core.turrets().purse().vouchersOn();
@@ -479,10 +536,8 @@ public final class IronroostCommand implements TabExecutor {
             }
             return out;
         }
-        if (args[0].equalsIgnoreCase("shop") && args.length == 2 && s instanceof org.bukkit.entity.Player) {
-            return java.util.Arrays.stream(tw.sunlittown.ironroost.shop.ShopMenus.Tab.values())
-                    .filter(core.shopMenus()::visible).map(tw.sunlittown.ironroost.shop.ShopMenus.Tab::key)
-                    .filter(k -> k.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
+        if (args[0].equalsIgnoreCase("shop")) {
+            return completeShop(s, rest(args));
         }
         if (args.length == 2 && s instanceof org.bukkit.entity.Player p && s.hasPermission(TRUST_PERMISSION)) {
             java.util.Collection<String> names = switch (args[0].toLowerCase(Locale.ROOT)) {
@@ -519,6 +574,27 @@ public final class IronroostCommand implements TabExecutor {
             };
         }
         return List.of();
+    }
+
+    /** Completion for /ars shop: the tabs the sender can open, or open, a store and a player. */
+    private List<String> completeShop(CommandSender s, String[] args) {
+        List<String> options = new ArrayList<>();
+        if (args.length == 1) {
+            if (s instanceof org.bukkit.entity.Player p) {
+                core.turrets().shopAccess().tabs(p, null).forEach(t -> options.add(t.key()));
+            }
+            if (opensStores(s)) {
+                options.add("open");
+            }
+        } else if (args[0].equalsIgnoreCase("open") && opensStores(s)) {
+            if (args.length == 2) {
+                options.addAll(core.turrets().shopAccess().stores());
+            } else if (args.length == 3) {
+                core.platform().onlinePlayers().forEach(p -> options.add(p.getName()));
+            }
+        }
+        String typed = args.length == 0 ? "" : args[args.length - 1].toLowerCase(Locale.ROOT);
+        return options.stream().filter(o -> o.toLowerCase(Locale.ROOT).startsWith(typed)).toList();
     }
 
     /** Completion for /ars give: the player, a kind the sender may give, then the names of that kind. */

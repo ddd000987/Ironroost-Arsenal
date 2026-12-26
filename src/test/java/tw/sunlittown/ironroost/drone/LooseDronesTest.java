@@ -201,9 +201,9 @@ class LooseDronesTest {
         DroneItems.Mark mark = loose().carried(other.player).get(3);
         assertNotNull(mark);
         w.platform.wallet.set(other.player, 40);
-        assertEquals("repair.cant-afford", loose().mend(other.player, 3, mark.unit(), () -> { }).key());
+        assertEquals("repair.cant-afford", loose().mend(other.player, 3, mark.unit(), null, () -> { }).key());
         w.platform.wallet.set(other.player, 200);
-        assertTrue(loose().mend(other.player, 3, mark.unit(), () -> { }).ok());
+        assertTrue(loose().mend(other.player, 3, mark.unit(), null, () -> { }).ok());
         assertEquals(125, w.platform.wallet.balance(other.player), "half of 150");
         assertNull(w.platform.item(other.player, 3));
         ItemStack whole = last(other);

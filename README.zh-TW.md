@@ -404,6 +404,10 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
 其餘的每發亮一下）、`PULSE`（連射武器每秒約閃三次）、`EVERY_SHOT`（每發都閃）或 `NONE`（關閉）。燈每次亮起或熄滅，玩家的電腦都要重畫
 附近的地形，所以 `EVERY_SHOT` 對配備較弱的電腦負擔最大；`view-distance` 和 `max-at-once` 用來限制數量。
 
+### `shop`：賣什麼、在哪裡賣
+商店有哪些分頁（`tabs`）、是到處都能開還是只能在店鋪開（`open-anywhere`），以及有哪些店鋪（`stores`）。見
+[店鋪和誰能買](#店鋪和誰能買)。
+
 ### `drones`：這台伺服器的無人機
 這台伺服器能不能叫出無人機（`enabled`；關掉時玩家的無人機在其他伺服器照常能用）、哪些世界可以放出無人機、
 主人上線時要不要把原本放出來的無人機叫回來（`resume-on-join`）、離原地多遠無人機才跟上（`follow`）、近戰和爆炸多久才算一次（`hit-cooldown-ticks`；子彈每發都算）、子彈對無人機的傷害比例（`bullet-damage`，35%）、
@@ -460,7 +464,7 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
 | 無人機 | `/ars shop drones` | 無人機種類 | `drones/*.yml` 的 `shop:` |
 | 彈藥 | `/ars shop ammo` | 槍械、砲塔、無人機用的彈藥 | `ammo.yml` 每種彈藥的 `shop:` |
 
-`/ars shop` 會打開第一個有的分頁。槍械或無人機功能關閉時（`guns.enabled`、`drones.enabled`），它的分頁會隱藏；
+`/ars shop` 會打開你能用的第一個分頁。槍械或無人機功能關閉時（`guns.enabled`、`drones.enabled`），它的分頁會隱藏；
 彈藥照樣販售，因為砲塔也要用。
 
 砲塔檔案裡有 `shop:` 區塊才會販售，例如：
@@ -473,6 +477,46 @@ shop:
 
 `cost:` 和升級價格一樣，可以收錢、收物品或兩者都收。物品欄放不下的砲塔會掉在買家腳邊。讀不懂的價格，或要收錢但經濟插件和[軍備券](#軍備券)
 都沒有時，就是付不了：不會因為寫錯而變成免費。關閉的砲塔種類、沒有寫 `shop:` 的種類不販售。
+
+### 店鋪和誰能買
+
+服主可以決定商店賣什麼給誰、在哪裡賣。在 `config.yml` 裡：
+
+```yaml
+shop:
+  tabs: {guns: true, turrets: true, drones: true, ammo: true}   # false = 所有人都沒有這一頁
+  open-anywhere: false                                          # true（預設）= 到處都能用 /ars shop
+  stores:
+    gun-store:
+      tabs: [guns, ammo]
+    drone-depot:
+      tabs: [drones, ammo]
+```
+
+**店鋪。** `/ars shop open <店鋪> <玩家>` 幫玩家打開一間店鋪。讓你的 NPC、告示牌或指令方塊插件從後台執行它，例如
+`ars shop open gun-store <點擊的玩家名稱>`（玩家名稱的變數各插件寫法不同）。店鋪只有自己的分頁，沒有返回和主選單
+按鈕，走不到別的地方；只有一個分頁的店鋪也沒有分頁按鈕。從店鋪的無人機分頁打開的「修理損壞的無人機」頁面，返回會
+回到同一間店鋪。
+
+**只能在店鋪買。** `open-anywhere: false` 時，玩家沒有 `/ars shop` 和選單裡的商店按鈕，在店鋪以外什麼都買不到：槍、
+砲塔、無人機、控制器、彈藥都不行，`/ars drone buy` 和修理損壞的無人機也不行。升級、修槍、修砲塔、修理只是受傷的
+無人機照常可以用。有 `ironroost.arsenal.shop.anywhere`（OP）的人還是到處都能開完整商店。
+
+**用權限管理**，以 LuckPerms 為例（前三種預設所有人都有，所以是拿掉）：
+
+```
+# 新玩家沒有砲塔分頁
+/lp group default permission set ironroost.arsenal.shop.tab.turrets false
+/lp group member permission set ironroost.arsenal.shop.tab.turrets true
+# VIP 專屬店鋪
+/lp group default permission set ironroost.arsenal.shop.store.vip-store false
+/lp group vip permission set ironroost.arsenal.shop.store.vip-store true
+# 只有軍人能買火箭彈
+/lp group default permission set ironroost.arsenal.ammo.shop.rocket false
+/lp group soldier permission set ironroost.arsenal.ammo.shop.rocket true
+# 讓管理員幫玩家開店鋪
+/lp user Steve permission set ironroost.arsenal.command.shop.open true
+```
 
 ---
 
@@ -851,7 +895,7 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 | 指令 | 用途 | 權限（預設誰有） |
 | --- | --- | --- |
 | `/ars` 或 `/ars menu` | 打開主選單，其他頁面都能從這裡走到 | 所有人 |
-| `/ars shop [guns\|turrets\|drones\|ammo]` | 打開商店的那個分頁（不填就是第一個） | 所有人；購買另有權限 |
+| `/ars shop [guns\|turrets\|drones\|ammo]` | 打開商店的那個分頁（不填就是第一個） | `ironroost.arsenal.shop.use` 和 `ironroost.arsenal.shop.tab.<分頁>`（所有人）；`shop.open-anywhere: false` 時要 `ironroost.arsenal.shop.anywhere`（OP） |
 | `/drone` 或 `/ars drone` | 打開正在用的無人機頁面（`/drone …` = `/ars drone …`） | `ironroost.arsenal.drone.use`（所有人） |
 | `/ars turret` | 列出你的砲塔（後台打是砲塔指令說明） | `ironroost.arsenal.turret.command.list`（所有人） |
 | `/ars help` | 列出你能用的指令 | 所有人 |
@@ -861,6 +905,7 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 | 指令 | 用途 | 權限（預設誰有） |
 | --- | --- | --- |
 | `/ars give <玩家> <gun\|turret\|drone\|ammo> <名稱> [數量]` | 給槍、砲塔、無人機種類（等於解鎖，不填數量）或彈藥 | 和該種類的舊指令相同：`ironroost.arsenal.gun.command.give`、`ironroost.arsenal.turret.command.give`、`ironroost.arsenal.drone.command.unlock`、`ironroost.arsenal.turret.command.giveammo` 或 `ironroost.arsenal.gun.command.giveammo`（OP） |
+| `/ars shop open <店鋪> <玩家>` | 幫玩家打開[店鋪](#店鋪和誰能買)，玩家要有權限使用 | 後台、指令方塊，或 `ironroost.arsenal.command.shop.open`（OP） |
 | `/ars turret types` | 列出所有砲塔種類 | `ironroost.arsenal.turret.command.types`（所有人） |
 | `/ars turret list [玩家\|all] [頁]` | 列出砲塔 | `ironroost.arsenal.turret.command.list`（所有人）；看別人的要 `ironroost.arsenal.turret.command.list.others`（OP） |
 | `/ars turret list network [頁]` | 共用資料庫的所有伺服器上的所有砲塔，連同所在伺服器 | `ironroost.arsenal.turret.command.list.others`（OP） |
@@ -900,13 +945,13 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 | `/ars drone info` | 看你的無人機：升級、血量、彈藥、有沒有放出來 | `ironroost.arsenal.drone.use`（所有人） |
 | `/ars drone target <players\|monsters\|animals\|others> <on\|off> [種類]` | 選無人機要打什麼 | `ironroost.arsenal.drone.use`；打玩家還要 `ironroost.arsenal.drone.target.players`（所有人） |
 | `/ars drone menu` | 自己的無人機選單頁 | `ironroost.arsenal.drone.use`（所有人） |
-| `/ars drone buy <種類>` | 買一種無人機 | `ironroost.arsenal.drone.use`，加上 `ironroost.arsenal.drone.shop.<種類>` 或 `ironroost.arsenal.drone.shop.all`（所有人） |
+| `/ars drone buy <種類>` | 買一種無人機 | `ironroost.arsenal.drone.use`，加上 `ironroost.arsenal.drone.shop.<種類>` 或 `ironroost.arsenal.drone.shop.all`，以及商店的無人機分頁（所有人） |
 | `/ars drone upgrade [種類] [項目]` | 付錢把一項升一級；沒寫項目就打開升級頁 | `ironroost.arsenal.drone.upgrade`（所有人） |
 | `/ars drone repair [種類]` | 付錢修理（要打開修理） | `ironroost.arsenal.drone.repair`（所有人） |
 | `/ars drone move` | 把停著的無人機叫到身邊 | `ironroost.arsenal.drone.use`（所有人） |
 | `/ars drone mode [種類] <alert\|guard\|hold>` | 設定無人機的攻擊模式（`alert` 警戒、`guard` 護主、`hold` 停火） | `ironroost.arsenal.drone.use`（所有人） |
 | `/ars gun list` | 列出這台伺服器的槍 | `ironroost.arsenal.gun.command.list`（所有人） |
-| `/ars gun shop` | 打開槍械商店（槍、子彈、修理） | `ironroost.arsenal.gun.shop`（所有人） |
+| `/ars gun shop` | 打開商店的槍械分頁 | `ironroost.arsenal.shop.use` 和 `ironroost.arsenal.shop.tab.guns`（所有人） |
 | `/ars gun repair` | 修理手上磨損的槍 | `ironroost.arsenal.gun.repair`（所有人） |
 | `/ars gun give <玩家> <槍> [數量]` | 給槍（彈匣裝滿） | `ironroost.arsenal.gun.command.give`（OP） |
 | `/ars gun ammo <玩家> <彈藥> [數量]` | 給彈藥物品 | `ironroost.arsenal.gun.command.giveammo`（OP） |
@@ -962,12 +1007,19 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 | `ironroost.arsenal.gun.use` | 使用槍械 | 所有人 |
 | `ironroost.arsenal.gun.type.all` | 使用每一種槍 | 所有人 |
 | `ironroost.arsenal.gun.type.<槍>` | 使用某一種槍（設成 false 可以禁止某一種） | 跟著 `type.all` |
-| `ironroost.arsenal.gun.shop` | 在商店的槍械和彈藥分頁購買（以及 `/ars gun shop`） | 所有人 |
 | `ironroost.arsenal.gun.shop.all` | 在槍械商店買每一種槍 | 所有人 |
 | `ironroost.arsenal.gun.shop.<槍>` | 買某一種槍（設成 false 可以讓某人在商店看不到這種） | 跟著 `shop.all` |
 | `ironroost.arsenal.gun.ammo.infinite` | 你的槍開槍不扣彈匣 | 沒有人 |
 | `ironroost.arsenal.gun.repair` | 付錢修理磨損的槍 | 所有人 |
 | `ironroost.arsenal.gun.repair.free` | 修槍不用付錢 | 沒有人 |
+| `ironroost.arsenal.shop.use` | 使用商店（包含店鋪） | 所有人 |
+| `ironroost.arsenal.shop.tab.guns` / `.turrets` / `.drones` / `.ammo` | 看到並在那個分頁購買（無人機分頁包含修理損壞的無人機） | 所有人 |
+| `ironroost.arsenal.shop.store.all` | 使用每一間店鋪 | 所有人 |
+| `ironroost.arsenal.shop.store.<id>` | 使用某一間店鋪（設成 false 可以不讓某人進） | 跟著 `store.all` |
+| `ironroost.arsenal.shop.anywhere` | `shop.open-anywhere` 是 false 時，仍可在任何地方用完整商店 | OP |
+| `ironroost.arsenal.command.shop.open` | 幫玩家打開店鋪（`/ars shop open`） | OP |
+| `ironroost.arsenal.ammo.shop.all` | 購買販售中的每一種彈藥和彈藥包 | 所有人 |
+| `ironroost.arsenal.ammo.shop.<彈藥>` | 買某一種彈藥或彈藥包（設成 false 就不會列出來） | 跟著 `shop.all` |
 | `ironroost.arsenal.command.status` | 使用 `/ars status` | OP |
 | `ironroost.arsenal.admin` | 管理員：開任何砲塔的選單、改鎖住的選項、拆任何砲塔、修任何砲塔、用所有指令 | OP |
 

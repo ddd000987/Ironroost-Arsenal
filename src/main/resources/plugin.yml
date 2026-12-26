@@ -193,9 +193,33 @@ permissions:
   ironroost.arsenal.gun.shop.all:
     description: Buy every gun sold in the shop (ironroost.arsenal.gun.shop.<gun> sets one type on its own)
     default: true
-  ironroost.arsenal.gun.shop:
-    description: Buy guns and ammo in the shop (the guns and ammo tabs of /ars shop)
+  ironroost.arsenal.ammo.shop.all:
+    description: Buy every ammo kind and ammo bag sold (ironroost.arsenal.ammo.shop.<kind> sets one on its own)
     default: true
+  ironroost.arsenal.shop.use:
+    description: Use the shop
+    default: true
+  ironroost.arsenal.shop.tab.guns:
+    description: See and buy on the guns tab of the shop
+    default: true
+  ironroost.arsenal.shop.tab.turrets:
+    description: See and buy on the turrets tab of the shop
+    default: true
+  ironroost.arsenal.shop.tab.drones:
+    description: See and buy on the drones tab of the shop (and repair broken drones there)
+    default: true
+  ironroost.arsenal.shop.tab.ammo:
+    description: See and buy on the ammo tab of the shop
+    default: true
+  ironroost.arsenal.shop.store.all:
+    description: Use every store of config.yml shop.stores (ironroost.arsenal.shop.store.<id> sets one on its own)
+    default: true
+  ironroost.arsenal.shop.anywhere:
+    description: Use the whole shop anywhere although config.yml shop.open-anywhere is false
+    default: op
+  ironroost.arsenal.command.shop.open:
+    description: Open a store for a player (/ars shop open)
+    default: op
   ironroost.arsenal.gun.ammo.infinite:
     description: Your guns use no rounds from their magazine
     default: false
@@ -270,7 +294,15 @@ permissions:
       ironroost.arsenal.drone.command.item: true
       ironroost.arsenal.gun.use: true
       ironroost.arsenal.gun.type.all: true
-      ironroost.arsenal.gun.shop: true
+      ironroost.arsenal.ammo.shop.all: true
+      ironroost.arsenal.shop.use: true
+      ironroost.arsenal.shop.tab.guns: true
+      ironroost.arsenal.shop.tab.turrets: true
+      ironroost.arsenal.shop.tab.drones: true
+      ironroost.arsenal.shop.tab.ammo: true
+      ironroost.arsenal.shop.store.all: true
+      ironroost.arsenal.shop.anywhere: true
+      ironroost.arsenal.command.shop.open: true
       ironroost.arsenal.gun.shop.all: true
       ironroost.arsenal.gun.repair: true
       ironroost.arsenal.gun.command.list: true

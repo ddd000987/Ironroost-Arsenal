@@ -1541,6 +1541,7 @@ root-help:
   header: "<aqua>鐵巢-軍備 指令："
   menu: "<yellow>/<label></yellow> <white>開啟主選單"
   shop-tabs: "<yellow>/<label> shop</yellow> <white>開啟商店"
+  shop-open: "<yellow>/<label> shop open <店鋪> <玩家></yellow> <white>幫玩家打開店鋪"
   turret-mine: "<yellow>/<label> turret</yellow> <white>查看你的砲塔"
   drone-mine: "<yellow>/drone</yellow> <white>開啟無人機選單"
   help: "<yellow>/<label> help</yellow> <white>顯示指令說明"
@@ -1570,6 +1571,14 @@ help:
 give:
   given: "<white><green>已給予</green> <yellow><player></yellow> <yellow><amount></yellow> 個 <yellow><type></yellow>"
   received: "<white><green>獲得</green> <yellow><amount></yellow> 個 <yellow><type></yellow>"
+
+# 商店：哪裡能用，以及 /ars shop open
+shop:
+  closed: "<white><red>這裡沒有你能用的商店</red>"
+  store-only: "<white><red>這裡不能購買</red>，請到店鋪"
+  usage-open: "<white>用法：<yellow>/<label> shop open <店鋪> <玩家></yellow>"
+  unknown-store: "<white><red>沒有這間店鋪</red>：<yellow><store></yellow>。店鋪：<yellow><list></yellow>"
+  refused: "<white><yellow><player></yellow> <red>不能使用</red>店鋪 <yellow><store></yellow>"
 
 # /ars voucher
 voucher:
@@ -2014,6 +2023,7 @@ drone:
   shop:
     not-sold: "<white><red>未販售</red> <yellow><type></yellow>"
     no-permission: "<white><red>沒有權限</red>購買 <yellow><type></yellow>"
+    store-only: "<white><red>請到店鋪</red>購買 <yellow><type></yellow>"
     bought-item: "<white><green>購買成功</green>：<yellow><type></yellow>，機艙已有同款，已放入背包"
     payment-unavailable: "<white><red>目前無法購買</red> <yellow><type></yellow>，付款功能暫時無法使用"
     cant-afford: "<white><red>餘額或材料不足</red>，購買 <yellow><type></yellow> 需要：<yellow><price></yellow>"
@@ -2061,6 +2071,7 @@ drone:
     disabled: "<white><red>無法修理</red>，伺服器未開放修理無人機"
     full: "<white><yellow><type></yellow> 血量已滿，不需要修理"
     no-permission: "<white><red>沒有權限</red>修理無人機"
+    store-only: "<white><red>請到店鋪</red>修理損壞的無人機"
     recently-hit: "<white><red>暫時無法修理</red>，無人機剛受到攻擊，請等待 <yellow><seconds></yellow> 秒"
     payment-unavailable: "<white><red>目前無法修理</red>，付款功能暫時無法使用"
     cant-afford: "<white><red>餘額或材料不足</red>，修理需要：<yellow><price></yellow>"
@@ -2291,6 +2302,7 @@ gun:
     unknown: "<white><red>商店裡沒有</red>「<item>」"
     not-sold: "<white><red>未販售</red> <yellow><item></yellow>"
     no-permission: "<white><red>沒有權限</red>購買 <yellow><item></yellow>"
+    store-only: "<white><red>請到店鋪</red>購買 <yellow><item></yellow>"
     payment-unavailable: "<white><red>目前無法購買</red> <yellow><item></yellow>，付款功能暫時無法使用"
     cant-afford: "<white><red>餘額或材料不足</red>，購買 <yellow><item></yellow> 需要：<yellow><price></yellow>"
     failed: "<white><red>購買失敗</red>，無法取得 <yellow><item></yellow>，未扣除任何費用"
@@ -2351,6 +2363,7 @@ turret-shop:
   unknown: "<white><red>商店裡沒有</red>「<item>」"
   not-sold: "<white><red>未販售</red> <yellow><item></yellow>"
   no-permission: "<white><red>沒有權限</red>購買 <yellow><item></yellow>"
+  store-only: "<white><red>請到店鋪</red>購買 <yellow><item></yellow>"
   payment-unavailable: "<white><red>目前無法購買</red> <yellow><item></yellow>，付款功能暫時無法使用"
   cant-afford: "<white><red>餘額或材料不足</red>，購買 <yellow><item></yellow> 需要：<yellow><price></yellow>"
   failed: "<white><red>購買失敗</red>，無法取得 <yellow><item></yellow>，未扣除任何費用"

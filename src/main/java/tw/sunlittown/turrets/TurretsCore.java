@@ -3,6 +3,7 @@ package tw.sunlittown.turrets;
 import org.bukkit.entity.Player;
 import org.bukkit.configuration.file.YamlConfiguration;
 import tw.sunlittown.ironroost.config.ConfigProblems;
+import tw.sunlittown.ironroost.shop.ShopAccess;
 import tw.sunlittown.turrets.ammo.HeldHandOvers;
 import tw.sunlittown.ironroost.store.WriteQueue;
 import tw.sunlittown.ironroost.store.StorageException;
@@ -117,6 +118,7 @@ public final class TurretsCore {
     private StorageSettings storageSettings;
     private final TurretService service;
     private final Menus menus;
+    private final ShopAccess shopAccess = new ShopAccess(this::lang);
     private final RuleBook rules;
     private final TrustEdits trustEdits;
     private final AmmoService ammo;
@@ -340,6 +342,8 @@ public final class TurretsCore {
     public CombatHooks hooks() { return hooks; }
     public TurretService service() { return service; }
     public Menus menus() { return menus; }
+    /** Who may use which part of the shop. */
+    public ShopAccess shopAccess() { return shopAccess; }
     public RuleBook rules() { return rules; }
     /** Whom each player trusts: their one list, for turrets, drones and guns. */
     public TrustBook trust() { return rules.trust(); }
@@ -803,6 +807,7 @@ public final class TurretsCore {
 
     /** Ammo, upgrades and the floating text (read after the types, which they look at). */
     private void loadFeatures(YamlConfiguration config, List<String> found) {
+        shopAccess.load(config, found);
         money = MoneyConfig.read(config, found);
         purse.load(VoucherConfig.read(config, found));
         upgrades.load(config, types.all(), found);

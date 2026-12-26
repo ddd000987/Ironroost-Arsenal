@@ -136,10 +136,6 @@ public final class GunCommand {
             lang().send(s, "command.players-only");
             return;
         }
-        if (!s.hasPermission(GunShop.PERM_SHOP)) {
-            lang().send(s, "command.no-permission");
-            return;
-        }
         if (!guns.settings().enabled()) {
             lang().send(s, "gun.disabled");
             return;

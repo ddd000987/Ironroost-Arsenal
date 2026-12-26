@@ -193,7 +193,7 @@ class GunShopTest {
         w.platform.wallet.set(ann.player, 1000);
         assertEquals("no-permission", w.guns().shop().buyGun(ann.player, "rifle").key());
         assertTrue(w.guns().shop().buyGun(ann.player, "pistol").ok(), "other guns still are");
-        ann.denied.add("ironroost.arsenal.gun.shop");
+        ann.denied.add("ironroost.arsenal.shop.use");
         assertEquals("no-permission", w.guns().shop().buyGun(ann.player, "pistol").key(), "no shop at all");
         assertEquals("no-permission", w.guns().shop().buyAmmo(ann.player, "rifle-round").key());
     }

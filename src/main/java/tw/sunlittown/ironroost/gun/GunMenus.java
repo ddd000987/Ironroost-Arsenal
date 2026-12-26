@@ -4,13 +4,14 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import tw.sunlittown.ironroost.ammo.AmmoItem;
+import tw.sunlittown.ironroost.shop.ShopAccess;
+import tw.sunlittown.ironroost.shop.ShopMenus;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.menu.Button;
 import tw.sunlittown.turrets.menu.ButtonSpec;
 import tw.sunlittown.turrets.menu.MenuClick;
 import tw.sunlittown.turrets.menu.MenuSession;
 import tw.sunlittown.turrets.menu.Menus;
-import tw.sunlittown.turrets.menu.Nav;
 import tw.sunlittown.turrets.money.RepairService;
 
 import java.util.ArrayList;
@@ -43,6 +44,10 @@ public final class GunMenus {
         return core.turrets().menus();
     }
 
+    private ShopAccess access() {
+        return core.turrets().shopAccess();
+    }
+
     private Lang lang() {
         return core.lang();
     }
@@ -54,19 +59,22 @@ public final class GunMenus {
         }
         registered = true;
         Menus m = menus();
-        m.register(HOME, "guns", (s, spec) -> core.settings().enabled() ? Nav.link(s, spec, GUNS) : null);
+        m.register(HOME, "guns", (s, spec) -> ShopMenus.link(access(), s, spec, ShopMenus.Tab.GUNS, null));
 
         m.registerList(GUNS, "entries", this::gunEntries);
-        m.register(GUNS, "ammo", (s, spec) -> Nav.link(s, spec, AMMO));
+        m.register(GUNS, "ammo", (s, spec) -> ShopMenus.link(access(), s, spec, ShopMenus.Tab.AMMO, s.context()));
         m.register(GUNS, "repair", this::repair);
-        Nav.register(m, GUNS, HOME);
+        ShopMenus.registerNav(m, GUNS);
 
         m.registerList(AMMO, "entries", this::ammoEntries);
-        Nav.register(m, AMMO, HOME);
+        ShopMenus.registerNav(m, AMMO);
     }
 
     /** /ars gun shop: the guns for sale. */
     public void openShop(Player p) {
+        if (!access().admits(p, ShopMenus.Tab.GUNS)) {
+            return;
+        }
         register();
         menus().open(p, null, GUNS, 0, null);
     }
@@ -77,14 +85,15 @@ public final class GunMenus {
         List<Button> out = new ArrayList<>();
         Player viewer = s.viewer();
         GunShop shop = core.shop();
-        if (core.settings().enabled()) {
+        String store = s.context();
+        if (access().visible(viewer, ShopMenus.Tab.GUNS, store)) {
             for (Map.Entry<String, GunShop.Offer> e : shop.guns().entrySet()) {
                 GunType type = core.registry().get(e.getKey());
                 if (type == null || !GunShop.mayBuy(viewer, type.id())) {
                     continue;
                 }
                 GunShop.Offer offer = e.getValue();
-                GunShop.Answer denied = shop.gunDenial(viewer, type);
+                GunShop.Answer denied = shop.gunDenial(viewer, type, store);
                 String state = denied == null ? null : "denied";
                 List<Component> extra = new ArrayList<>(shop.describe(viewer, offer.cost()));
                 if (denied != null) {
@@ -95,7 +104,7 @@ public final class GunMenus {
                 out.add(new Button() {
                     public ItemStack icon() { return icon; }
                     public void click(MenuClick c) {
-                        shop.tell(c.player(), shop.buyGun(c.player(), id));
+                        shop.tell(c.player(), shop.buyGun(c.player(), id, store));
                         s.open(GUNS, s.pageIndex());
                     }
                 });
@@ -181,15 +190,16 @@ public final class GunMenus {
         List<Button> out = new ArrayList<>();
         Player viewer = s.viewer();
         GunShop shop = core.shop();
+        String store = s.context();
         // ammo is for turrets and drones too: sold while guns are switched off
-        if (viewer.hasPermission(GunShop.PERM_SHOP)) {
+        if (access().visible(viewer, ShopMenus.Tab.AMMO, store)) {
             for (Map.Entry<String, GunShop.Offer> e : shop.ammo().entrySet()) {
                 AmmoItem kind = core.turrets().ammo().catalog().sellable(e.getKey());
-                if (kind == null) {
+                if (kind == null || !access().mayBuyAmmo(viewer, kind.id())) {
                     continue;
                 }
                 GunShop.Offer offer = e.getValue();
-                GunShop.Answer denied = shop.ammoDenial(viewer, kind.id());
+                GunShop.Answer denied = shop.ammoDenial(viewer, kind.id(), store);
                 var bag = core.turrets().ammo().catalog().bags().get(kind.id());
                 String state = denied == null ? bag == null ? null : "bag" : bag == null ? "denied" : "bag-denied";
                 List<Component> extra = new ArrayList<>(shop.describe(viewer, offer.cost()));
@@ -212,7 +222,7 @@ public final class GunMenus {
                 out.add(new Button() {
                     public ItemStack icon() { return icon; }
                     public void click(MenuClick c) {
-                        shop.tell(c.player(), shop.buyAmmo(c.player(), id));
+                        shop.tell(c.player(), shop.buyAmmo(c.player(), id, store));
                         s.open(AMMO, s.pageIndex());
                     }
                 });

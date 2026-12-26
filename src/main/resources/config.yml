@@ -109,6 +109,27 @@ sounds:
 #     health: 40
 unit-defaults: {}
 
+# The shop (/ars shop): which tabs it has, and whether it opens anywhere or only at your stores.
+shop:
+  # false = the tab is hidden from everybody and nothing on it can be bought
+  tabs:
+    guns: true
+    turrets: true
+    drones: true
+    ammo: true
+  # false = players can only shop at a store: /ars shop and the menus' shop buttons are gone, and /ars drone buy and
+  # repairing a broken drone outside a store are refused. Players with ironroost.arsenal.shop.anywhere (OP) still can.
+  open-anywhere: true
+  # Stores, for NPCs, signs and command blocks: /ars shop open <store> <player> opens a shop with only these tabs.
+  # A store's id is made of lowercase letters, digits, _ and - ("all" is taken). Everybody may use every store;
+  # set ironroost.arsenal.shop.store.<id> to false to keep someone out of one. For example:
+  #   stores:
+  #     gun-store:
+  #       tabs: [guns, ammo]
+  #     drone-depot:
+  #       tabs: [drones, ammo]
+  stores: {}
+
 # Drones (drones/ has one file per drone type). Every setting here may differ from server to server.
 drones:
   # false = drones can't be summoned on this server (players keep their drones, ammo and levels for other servers)

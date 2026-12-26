@@ -5,6 +5,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import tw.sunlittown.ironroost.ammo.AmmoRules;
 import tw.sunlittown.ironroost.drone.weapon.ShieldRules;
+import tw.sunlittown.ironroost.shop.ShopAccess;
+import tw.sunlittown.ironroost.shop.ShopMenus;
 import tw.sunlittown.ironroost.target.HealTargets;
 import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.ironroost.weapon.ResolvedStats;
@@ -63,6 +65,10 @@ public final class DroneMenus {
         return core.turrets().menus();
     }
 
+    private ShopAccess access() {
+        return core.turrets().shopAccess();
+    }
+
     private Lang lang() {
         return core.lang();
     }
@@ -82,11 +88,11 @@ public final class DroneMenus {
         m.register(HOME, "close", Nav::close);
         Nav.register(m, LIST, HOME);
         Nav.register(m, DRONE, LIST);
-        Nav.register(m, SHOP, HOME); // every shop tab goes back to where the shop was opened from
+        ShopMenus.registerNav(m, SHOP);
         Nav.register(m, AMMO, LIST);
 
         m.registerList(LIST, "entries", this::droneEntries);
-        m.register(LIST, "shop", (s, spec) -> link(s, spec, SHOP));
+        m.register(LIST, "shop", (s, spec) -> ShopMenus.link(access(), s, spec, ShopMenus.Tab.DRONES, null));
         m.register(LIST, "trusted", (s, spec) -> TrustButtons.link(s, spec, core.turrets().trustEdits()));
         m.register(LIST, "close", Nav::close);
 
@@ -127,6 +133,10 @@ public final class DroneMenus {
         m.register(SHOP, "controller", this::controllerForSale);
         m.register(SHOP, "repairs", (s, spec) -> link(s, spec, REPAIRS));
         Nav.register(m, REPAIRS, SHOP);
+        // in a store, back stays in the store and there is no home
+        m.register(REPAIRS, "back", (s, spec) -> s.context() == null ? Nav.back(s, spec, SHOP)
+                : Button.back(s.icon(spec, null), c -> menus().open(c.player(), null, SHOP, 0, s.context())));
+        m.register(REPAIRS, "home", (s, spec) -> s.context() == null ? Nav.home(s, spec) : null);
         m.register(REPAIRS, "info", (s, spec) -> Button.display(s.icon(spec, null)));
         m.registerList(REPAIRS, "entries", this::broken);
 
@@ -147,13 +157,17 @@ public final class DroneMenus {
     }
 
     public void openShop(Player p) {
+        if (!access().admits(p, ShopMenus.Tab.DRONES)) {
+            return;
+        }
         register();
         menus().open(p, null, SHOP, 0, null);
     }
 
     /**
      * /drone and /ars drone without arguments: the page of the drone in use: the one that is out, else the one used
-     * last if it is still the player's, else their first one; with none, the shop.
+     * last if it is still the player's, else their first one; with none, the shop, or their (empty) list when the drones
+     * tab isn't theirs to open here.
      */
     public void openInUse(Player p) {
         PlayerDrones s = core.player(p.getUniqueId());
@@ -165,8 +179,13 @@ public final class DroneMenus {
         if (s.active() == null && !usable(d)) {
             d = s.drones().stream().filter(this::usable).findFirst().orElse(null);
         }
-        if (d == null) {
+        if (d == null && access().mayShop(p, ShopMenus.Tab.DRONES, null)) {
             openShop(p);
+        } else if (d == null) {
+            openMain(p);
+            if ("store-only".equals(access().refusal(p, ShopMenus.Tab.DRONES, null))) {
+                lang().send(p, "shop.store-only");
+            }
         } else {
             openDrone(p, d.typeId());
         }
@@ -337,6 +356,7 @@ public final class DroneMenus {
     /** The broken drones in the player's inventory. A click pays for the repair and gives them a whole one. */
     private List<Button> broken(MenuSession s, ButtonSpec spec) {
         Player viewer = s.viewer();
+        String store = s.context();
         List<Button> out = new ArrayList<>();
         core.loose().carried(viewer).forEach((slot, mark) -> {
             DroneType type = core.type(mark.type());
@@ -344,14 +364,15 @@ public final class DroneMenus {
                 return;
             }
             double price = core.loose().mendPrice(viewer, mark);
-            DronesCore.Answer denied = core.loose().mendDenial(viewer, mark, price);
+            DronesCore.Answer denied = core.loose().mendDenial(viewer, mark, price, store);
             int had = LooseDrones.parse(mark.levels()).values().stream().mapToInt(l -> l - 1).sum();
             ItemStack icon = broken(s, spec, null, type, denied == null ? List.of()
                             : List.of(Lang.noItalic(lang().get("drone." + denied.key(), denied.placeholders()))),
                     "type", core.typeName(type), "upgrades", had,
                     "price", price > 0 ? core.turrets().purse().price(viewer, price) : lang().get("drone.price-free"));
             out.add(Button.of(icon, c -> {
-                core.tell(c.player(), core.loose().mend(c.player(), slot, mark.unit(), () -> menus().redraw(c.player(), c.view())));
+                core.tell(c.player(), core.loose().mend(c.player(), slot, mark.unit(), store,
+                        () -> menus().redraw(c.player(), c.view())));
                 s.open(REPAIRS, s.pageIndex());
             }));
         });
@@ -810,14 +831,16 @@ public final class DroneMenus {
             return out;
         }
         Player viewer = s.viewer();
-        for (DroneType type : core.types().values()) {
+        String store = s.context();
+        boolean open = access().visible(viewer, ShopMenus.Tab.DRONES, store);
+        for (DroneType type : open ? core.types().values() : List.<DroneType>of()) {
             DronePrices prices = core.prices(type);
             if (!prices.shopEnabled() || !DroneTrade.mayBuy(viewer, type)) {
                 continue;
             }
             Drone d = p.drone(type.id());
             boolean owned = d != null && d.unlocked();
-            DronesCore.Answer denied = core.trade().buyDenial(viewer, p, type);
+            DronesCore.Answer denied = core.trade().buyDenial(viewer, p, type, store);
             String state = denied != null ? "denied" : owned ? "owned" : null;
             List<Component> extra = new ArrayList<>(core.trade().describe(viewer, prices.shop()));
             if (prices.shop().isEmpty()) {
@@ -833,7 +856,7 @@ public final class DroneMenus {
             out.add(new Button() {
                 public ItemStack icon() { return icon; }
                 public void click(MenuClick c) {
-                    core.tell(c.player(), core.buy(c.player(), id));
+                    core.tell(c.player(), core.buy(c.player(), id, store));
                     s.open(SHOP, s.pageIndex());
                 }
             });
@@ -845,7 +868,7 @@ public final class DroneMenus {
     }
 
     private Button controllerForSale(MenuSession s, ButtonSpec spec) {
-        if (!core.control().sold()) {
+        if (!core.control().sold() || !access().visible(s.viewer(), ShopMenus.Tab.DRONES, s.context())) {
             return null;
         }
         List<tw.sunlittown.turrets.upgrade.Cost> price = core.controllerPrice();
@@ -853,7 +876,7 @@ public final class DroneMenus {
         return new Button() {
             public ItemStack icon() { return icon; }
             public void click(MenuClick c) {
-                core.tell(c.player(), core.control().buy(c.player()));
+                core.tell(c.player(), core.control().buy(c.player(), s.context()));
                 s.open(SHOP, s.pageIndex());
             }
         };

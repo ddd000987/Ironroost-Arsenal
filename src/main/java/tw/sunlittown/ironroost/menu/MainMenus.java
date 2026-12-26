@@ -3,6 +3,7 @@ package tw.sunlittown.ironroost.menu;
 import org.bukkit.entity.Player;
 import tw.sunlittown.ironroost.IronroostCore;
 import tw.sunlittown.ironroost.gun.GunsCore;
+import tw.sunlittown.ironroost.shop.ShopMenus;
 import tw.sunlittown.ironroost.store.UnitRepository.TurretSummary;
 import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.turrets.TurretService;
@@ -59,7 +60,7 @@ public final class MainMenus {
 
         Nav.register(m, TURRETS, Menus.HOME);
         m.registerList(TURRETS, "entries", this::turretEntries);
-        m.register(TURRETS, "shop", (s, spec) -> Nav.link(s, spec, tw.sunlittown.ironroost.shop.ShopMenus.TURRETS));
+        m.register(TURRETS, "shop", (s, spec) -> ShopMenus.link(turrets.shopAccess(), s, spec, ShopMenus.Tab.TURRETS, null));
 
         Nav.register(m, SETTINGS, Menus.HOME);
         m.register(SETTINGS, "all-status", (s, spec) -> all(s, spec, (t, type, isAdmin) -> isAdmin || type.canChange("enabled"),

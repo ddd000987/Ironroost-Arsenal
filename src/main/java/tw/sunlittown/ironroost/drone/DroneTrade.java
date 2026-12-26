@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import tw.sunlittown.ironroost.api.event.DroneBuyEvent;
 import tw.sunlittown.ironroost.api.event.UnitUpgradeEvent;
+import tw.sunlittown.ironroost.shop.ShopMenus;
 import tw.sunlittown.ironroost.weapon.UpgradeTrack;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.money.MoneyConfig;
@@ -98,14 +99,18 @@ final class DroneTrade {
         return p.hasPermission(PERM_SHOP_ALL);
     }
 
-    /** Why the player can't buy this type now, or null. */
-    DronesCore.Answer buyDenial(Player p, PlayerDrones s, DroneType type) {
+    /** Why the player can't buy this type now (in {@code store}, or null outside one), or null. */
+    DronesCore.Answer buyDenial(Player p, PlayerDrones s, DroneType type, String store) {
         DronePrices prices = core.prices(type);
         if (!prices.shopEnabled()) {
             return DronesCore.Answer.no("shop.not-sold", "type", core.typeName(type));
         }
         if (!p.hasPermission(DronesCore.PERM_USE) || !mayBuy(p, type)) {
             return DronesCore.Answer.no("shop.no-permission", "type", core.typeName(type));
+        }
+        String shut = core.turrets().shopAccess().refusal(p, ShopMenus.Tab.DRONES, store);
+        if (shut != null) {
+            return DronesCore.Answer.no("shop." + shut, "type", core.typeName(type));
         }
         if (LooseDrones.has(s, type) && core.platform().inventories().emptySlots(p) == 0) { // it would be an item
             return DronesCore.Answer.no("inventory-full");
@@ -117,7 +122,7 @@ final class DroneTrade {
         return null;
     }
 
-    DronesCore.Answer buy(Player p, String typeId) {
+    DronesCore.Answer buy(Player p, String typeId, String store) {
         PlayerDrones s = core.player(p.getUniqueId());
         if (s == null || !s.ready()) {
             return DronesCore.Answer.no("syncing");
@@ -126,7 +131,7 @@ final class DroneTrade {
         if (type == null) {
             return DronesCore.Answer.no("unknown-type", "type", String.valueOf(typeId));
         }
-        DronesCore.Answer no = buyDenial(p, s, type);
+        DronesCore.Answer no = buyDenial(p, s, type, store);
         if (no != null) {
             return no;
         }

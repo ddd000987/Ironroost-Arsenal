@@ -144,7 +144,10 @@ public final class Mocks {
             "ironroost.arsenal.drone.use", "ironroost.arsenal.drone.pilot", "ironroost.arsenal.drone.type.all", "ironroost.arsenal.drone.target.players", "ironroost.arsenal.drone.shop.all",
             "ironroost.arsenal.drone.upgrade", "ironroost.arsenal.drone.repair",
             "ironroost.arsenal.gun.use", "ironroost.arsenal.gun.type.all", "ironroost.arsenal.gun.command.list",
-            "ironroost.arsenal.gun.shop", "ironroost.arsenal.gun.shop.all", "ironroost.arsenal.gun.repair"};
+            "ironroost.arsenal.gun.shop.all", "ironroost.arsenal.gun.repair",
+            "ironroost.arsenal.shop.use", "ironroost.arsenal.shop.tab.guns", "ironroost.arsenal.shop.tab.turrets",
+            "ironroost.arsenal.shop.tab.drones", "ironroost.arsenal.shop.tab.ammo", "ironroost.arsenal.shop.store.all",
+            "ironroost.arsenal.ammo.shop.all"};
 
     public static TestPlayer player(FakePlatform platform, String name) {
         TestPlayer t = new TestPlayer(name);

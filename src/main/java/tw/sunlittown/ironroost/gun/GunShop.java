@@ -6,6 +6,8 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import tw.sunlittown.ironroost.ammo.AmmoItem;
+import tw.sunlittown.ironroost.shop.ShopAccess;
+import tw.sunlittown.ironroost.shop.ShopMenus;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.upgrade.Cost;
 import tw.sunlittown.turrets.upgrade.CostKind;
@@ -26,7 +28,6 @@ import java.util.Map;
  */
 public final class GunShop {
 
-    public static final String PERM_SHOP = "ironroost.arsenal.gun.shop";
     public static final String PERM_SHOP_TYPE = "ironroost.arsenal.gun.shop.";
     public static final String PERM_SHOP_ALL = "ironroost.arsenal.gun.shop.all";
     /** The most items one purchase may give. */
@@ -173,9 +174,6 @@ public final class GunShop {
 
     /** True if this player may buy this gun type (explicitly denying the type wins over shop.all). */
     public static boolean mayBuy(Player p, String typeId) {
-        if (!p.hasPermission(PERM_SHOP)) {
-            return false;
-        }
         String own = PERM_SHOP_TYPE + typeId;
         if (p.isPermissionSet(own)) {
             return p.hasPermission(own);
@@ -185,14 +183,18 @@ public final class GunShop {
 
     // ------------------------------------------------------------------ buying
 
-    /** Why this player can't buy this gun now, or null. */
-    public Answer gunDenial(Player p, GunType type) {
+    /** Why this player can't buy this gun now (in {@code store}, or null outside one), or null. */
+    public Answer gunDenial(Player p, GunType type, String store) {
         if (!core.settings().enabled()) {
             return Answer.no("disabled");
         }
         Offer o = type == null ? null : guns.get(type.id());
         if (o == null) {
             return Answer.no("not-sold", "item", type == null ? "?" : core.name(type));
+        }
+        String shut = core.turrets().shopAccess().refusal(p, ShopMenus.Tab.GUNS, store);
+        if (shut != null) {
+            return Answer.no(shut, "item", core.name(type));
         }
         if (!mayBuy(p, type.id())) {
             return Answer.no("no-permission", "item", core.name(type));
@@ -204,17 +206,22 @@ public final class GunShop {
         return null;
     }
 
+    /** {@link #buyGun(Player, String, String)} outside a store. */
+    public Answer buyGun(Player p, String typeId) {
+        return buyGun(p, typeId, null);
+    }
+
     /**
      * Buys a gun: the price is taken, then {@code amount} new guns (each with its own id and a full magazine; grenades
      * as one stack) go into the inventory, what doesn't fit is dropped at the player's feet. If the guns can't be made,
      * the price goes back.
      */
-    public Answer buyGun(Player p, String typeId) {
+    public Answer buyGun(Player p, String typeId, String store) {
         GunType type = core.registry().get(typeId);
         if (type == null) {
             return Answer.no("unknown", "item", String.valueOf(typeId));
         }
-        Answer no = gunDenial(p, type);
+        Answer no = gunDenial(p, type, store);
         if (no != null) {
             return no;
         }
@@ -239,15 +246,20 @@ public final class GunShop {
         return Answer.yes("bought", "amount", o.amount(), "item", core.name(type), "price", line(p, o.cost()));
     }
 
-    /** Why this player can't buy this ammo kind now, or null. */
-    public Answer ammoDenial(Player p, String kindId) {
+    /** Why this player can't buy this ammo kind now (in {@code store}, or null outside one), or null. */
+    public Answer ammoDenial(Player p, String kindId, String store) {
         // not switched off with the guns: turrets and drones use the ammo too
         AmmoItem kind = core.turrets().ammo().catalog().sellable(kindId);
         Offer o = kind == null ? null : ammo.get(kind.id());
         if (o == null) {
             return Answer.no("not-sold", "item", kind == null ? String.valueOf(kindId) : ammoName(kind));
         }
-        if (!p.hasPermission(PERM_SHOP)) {
+        ShopAccess access = core.turrets().shopAccess();
+        String shut = access.refusal(p, ShopMenus.Tab.AMMO, store);
+        if (shut != null) {
+            return Answer.no(shut, "item", ammoName(kind));
+        }
+        if (!access.mayBuyAmmo(p, kind.id())) {
             return Answer.no("no-permission", "item", ammoName(kind));
         }
         String why = Payments.denial(p, o.cost());
@@ -257,9 +269,14 @@ public final class GunShop {
         return null;
     }
 
-    /** Buys {@code amount} items of an ammo kind (the shared ammo items turrets and drones take too). */
+    /** {@link #buyAmmo(Player, String, String)} outside a store. */
     public Answer buyAmmo(Player p, String kindId) {
-        Answer no = ammoDenial(p, kindId);
+        return buyAmmo(p, kindId, null);
+    }
+
+    /** Buys {@code amount} items of an ammo kind (the shared ammo items turrets and drones take too). */
+    public Answer buyAmmo(Player p, String kindId, String store) {
+        Answer no = ammoDenial(p, kindId, store);
         if (no != null) {
             return no;
         }

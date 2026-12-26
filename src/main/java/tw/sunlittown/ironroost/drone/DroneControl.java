@@ -6,6 +6,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import tw.sunlittown.ironroost.drone.weapon.DroneWeapon;
+import tw.sunlittown.ironroost.shop.ShopMenus;
 import tw.sunlittown.ironroost.target.Purpose;
 import tw.sunlittown.ironroost.target.TargetPolicy;
 import tw.sunlittown.ironroost.weapon.ResolvedStats;
@@ -273,8 +274,8 @@ public final class DroneControl {
         return settings().sold();
     }
 
-    /** Why the player can't buy a controller now, or null. */
-    DronesCore.Answer buyDenial(Player p) {
+    /** Why the player can't buy a controller now (in {@code store}, or null outside one), or null. */
+    DronesCore.Answer buyDenial(Player p, String store) {
         Component name = core.lang().get("drone.controller-item.name");
         if (!sold()) {
             return DronesCore.Answer.no("shop.not-sold", "type", name);
@@ -282,14 +283,18 @@ public final class DroneControl {
         if (!p.hasPermission(DronesCore.PERM_USE)) {
             return DronesCore.Answer.no("shop.no-permission", "type", name);
         }
+        String shut = core.turrets().shopAccess().refusal(p, ShopMenus.Tab.DRONES, store);
+        if (shut != null) {
+            return DronesCore.Answer.no("shop." + shut, "type", name);
+        }
         List<Cost> price = core.controllerPrice();
         String why = DroneTrade.denial(p, price);
         return why == null ? null : DronesCore.Answer.no("shop." + why, "type", name, "price", core.trade().line(p, price));
     }
 
     /** Sells the player a controller. */
-    public DronesCore.Answer buy(Player p) {
-        DronesCore.Answer no = buyDenial(p);
+    public DronesCore.Answer buy(Player p, String store) {
+        DronesCore.Answer no = buyDenial(p, store);
         if (no != null) {
             return no;
         }

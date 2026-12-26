@@ -81,11 +81,15 @@ public final class TurretShop {
         return p.hasPermission(PERM_SHOP_ALL);
     }
 
-    /** Why this player can't buy this type now, or null. */
-    public Answer denial(Player p, TurretType type) {
+    /** Why this player can't buy this type now (in {@code store}, or null outside one), or null. */
+    public Answer denial(Player p, TurretType type, String store) {
         List<Cost> price = type == null ? null : offers.get(type.id());
         if (price == null) {
             return Answer.no("not-sold", "item", type == null ? "?" : Lang.typeLabel(type));
+        }
+        String shut = core.shopAccess().refusal(p, ShopMenus.Tab.TURRETS, store);
+        if (shut != null) {
+            return Answer.no(shut, "item", Lang.typeLabel(type));
         }
         if (!mayBuy(p, type.id())) {
             return Answer.no("no-permission", "item", Lang.typeLabel(type));
@@ -97,16 +101,21 @@ public final class TurretShop {
         return null;
     }
 
+    /** {@link #buy(Player, String, String)} outside a store. */
+    public Answer buy(Player p, String typeId) {
+        return buy(p, typeId, null);
+    }
+
     /**
      * Buys one level 1 turret: the price is taken, then the item goes into the inventory, or is dropped at the player
      * if it doesn't fit. If the item can't be made, the price goes back.
      */
-    public Answer buy(Player p, String typeId) {
+    public Answer buy(Player p, String typeId, String store) {
         TurretType type = core.types().get(typeId);
         if (type == null) {
             return Answer.no("unknown", "item", String.valueOf(typeId));
         }
-        Answer no = denial(p, type);
+        Answer no = denial(p, type, store);
         if (no != null) {
             return no;
         }

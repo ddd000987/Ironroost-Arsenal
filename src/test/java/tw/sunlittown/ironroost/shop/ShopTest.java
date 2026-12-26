@@ -260,9 +260,9 @@ class ShopTest {
         assertTrue(balance() < 1000, "paid");
         assertFalse(platform.receivedTotals(ann).isEmpty(), "and got the ammo");
         double after = balance();
-        ann.denied.add("ironroost.arsenal.gun.shop");
+        ann.denied.add("ironroost.arsenal.shop.tab.ammo");
         assertEquals("no-permission", core.guns().shop().buyAmmo(ann.player, "rifle-round").key(),
-                "buying ammo still needs ironroost.arsenal.gun.shop");
+                "buying ammo still needs ironroost.arsenal.shop.tab.ammo");
         assertEquals(after, balance(), 1e-9);
     }
 

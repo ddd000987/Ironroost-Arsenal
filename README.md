@@ -474,6 +474,10 @@ resource pack and never changes the world. `mode` is `STEADY` (on all the time a
 flash with every shot of the others), `PULSE` (automatic guns blink about three times a second), `EVERY_SHOT` or `NONE`. Players' computers redraw the land each time a light goes on or off,
 so `EVERY_SHOT` costs weak ones the most; `view-distance` and `max-at-once` keep it down.
 
+### `shop`: what is sold, and where
+Which tabs the shop has (`tabs`), whether it opens anywhere or only at stores (`open-anywhere`), and the stores
+themselves (`stores`). See [Stores and who may shop](#stores-and-who-may-shop).
+
 ### `drones`: drones on this server
 Whether drones can be summoned here (`enabled`; players keep their drones on other servers either way), which worlds
 they may be out in, whether a drone that was out comes back when its owner joins (`resume-on-join`), how far
@@ -541,8 +545,8 @@ goes to where you opened the shop from.
 | Drones | `/ars shop drones` | Drone types | `drones/*.yml` `shop:` |
 | Ammo | `/ars shop ammo` | Ammo for guns, turrets and drones | `ammo.yml` `shop:` of each kind |
 
-`/ars shop` opens the first tab there is. The guns and drones tabs are hidden while guns or drones are switched off
-(`guns.enabled`, `drones.enabled`); ammo stays on sale, because turrets use it too.
+`/ars shop` opens the first tab there is for you. The guns and drones tabs are hidden while guns or drones are
+switched off (`guns.enabled`, `drones.enabled`); ammo stays on sale, because turrets use it too.
 
 A turret is for sale when its file has a `shop:` section, for example:
 
@@ -555,6 +559,48 @@ shop:
 `cost:` takes money, items or both, like upgrade costs. A turret that doesn't fit in the inventory is dropped at the
 buyer's feet. A price that can't be read, or money with neither an economy plugin nor [vouchers](#arsenal-vouchers), can't be paid: nothing is
 ever handed out free by mistake. A disabled turret type, or one without `shop:`, isn't sold.
+
+### Stores and who may shop
+
+Server owners decide what the shop sells to whom, and from where. In `config.yml`:
+
+```yaml
+shop:
+  tabs: {guns: true, turrets: true, drones: true, ammo: true}   # false = gone for everybody
+  open-anywhere: false                                          # true (default) = /ars shop works anywhere
+  stores:
+    gun-store:
+      tabs: [guns, ammo]
+    drone-depot:
+      tabs: [drones, ammo]
+```
+
+**Stores.** `/ars shop open <store> <player>` opens a store for a player. Have your NPC, sign or command block plugin
+run it from the console, for example `ars shop open gun-store <name of the player who clicked>` (each plugin has its
+own placeholder for the name). A store shows only its own tabs, and has no back or main menu button, so it leads
+nowhere else; a store with one tab has no tab buttons either. The page of broken drones, reached from a store's drones
+tab, leads back to that store.
+
+**Only at a store.** With `open-anywhere: false`, `/ars shop` and the menus' shop buttons are gone for players, and
+nothing is bought outside a store: no guns, turrets, drones, controllers or ammo, no `/ars drone buy`, and no repairs
+of broken drones. Upgrades, repairing guns and turrets, and repairing a drone that is only hurt work as before.
+Players with `ironroost.arsenal.shop.anywhere` (operators) still have the whole shop everywhere.
+
+**Permissions**, for example with LuckPerms (everyone has the first three by default, so you take them away):
+
+```
+# no turret tab for new players
+/lp group default permission set ironroost.arsenal.shop.tab.turrets false
+/lp group member permission set ironroost.arsenal.shop.tab.turrets true
+# a store for VIPs only
+/lp group default permission set ironroost.arsenal.shop.store.vip-store false
+/lp group vip permission set ironroost.arsenal.shop.store.vip-store true
+# rockets for soldiers only
+/lp group default permission set ironroost.arsenal.ammo.shop.rocket false
+/lp group soldier permission set ironroost.arsenal.ammo.shop.rocket true
+# let a moderator open stores for players
+/lp user Steve permission set ironroost.arsenal.command.shop.open true
+```
 
 ---
 
@@ -1033,7 +1079,7 @@ the third table still work as before; menus do the same things.
 | Command | Use | Permission (default) |
 | --- | --- | --- |
 | `/ars` or `/ars menu` | Open the main menu, which leads to everything else | everyone |
-| `/ars shop [guns\|turrets\|drones\|ammo]` | Open the shop, on that tab (no tab = the first one) | everyone; buying has its own permissions |
+| `/ars shop [guns\|turrets\|drones\|ammo]` | Open the shop, on that tab (no tab = the first one) | `ironroost.arsenal.shop.use` and `ironroost.arsenal.shop.tab.<tab>` (everyone); with `shop.open-anywhere: false`, `ironroost.arsenal.shop.anywhere` (OP) |
 | `/drone` or `/ars drone` | Open the page of the drone in use (`/drone …` = `/ars drone …`) | `ironroost.arsenal.drone.use` (everyone) |
 | `/ars turret` | List your turrets (from the console: the turret help) | `ironroost.arsenal.turret.command.list` (everyone) |
 | `/ars help` | List the commands you can use | everyone |
@@ -1043,6 +1089,7 @@ the third table still work as before; menus do the same things.
 | Command | Use | Permission (default) |
 | --- | --- | --- |
 | `/ars give <player> <gun\|turret\|drone\|ammo> <name> [amount]` | Give a gun, a turret, a drone type (unlocks it, no amount) or ammo | the permission of the older command for that kind: `ironroost.arsenal.gun.command.give`, `ironroost.arsenal.turret.command.give`, `ironroost.arsenal.drone.command.unlock`, `ironroost.arsenal.turret.command.giveammo` or `ironroost.arsenal.gun.command.giveammo` (OP) |
+| `/ars shop open <store> <player>` | Open a [store](#stores-and-who-may-shop) for a player, who must be allowed to use it | console, command blocks, or `ironroost.arsenal.command.shop.open` (OP) |
 | `/ars turret types` | List turret types | `ironroost.arsenal.turret.command.types` (everyone) |
 | `/ars turret list [player\|all] [page]` | List turrets | `ironroost.arsenal.turret.command.list` (everyone); others' need `ironroost.arsenal.turret.command.list.others` (OP) |
 | `/ars turret list network [page]` | Every turret of every server sharing the database, with its server | `ironroost.arsenal.turret.command.list.others` (OP) |
@@ -1082,13 +1129,13 @@ the third table still work as before; menus do the same things.
 | `/ars drone info` | Your drones: upgrades, health, ammo, whether one is out | `ironroost.arsenal.drone.use` (everyone) |
 | `/ars drone target <players\|monsters\|animals\|others> <on\|off> [type]` | Choose what your drone shoots | `ironroost.arsenal.drone.use`; players also need `ironroost.arsenal.drone.target.players` (everyone) |
 | `/ars drone menu` | Your drones' menu page | `ironroost.arsenal.drone.use` (everyone) |
-| `/ars drone buy <type>` | Buy a drone type | `ironroost.arsenal.drone.use` and `ironroost.arsenal.drone.shop.<type>` or `ironroost.arsenal.drone.shop.all` (everyone) |
+| `/ars drone buy <type>` | Buy a drone type | `ironroost.arsenal.drone.use` and `ironroost.arsenal.drone.shop.<type>` or `ironroost.arsenal.drone.shop.all`, and the shop's drones tab (everyone) |
 | `/ars drone upgrade [type] [item]` | Pay for the next level of one upgrade; without an item, open the page with all of them | `ironroost.arsenal.drone.upgrade` (everyone) |
 | `/ars drone repair [type]` | Pay to repair your drone (when turned on) | `ironroost.arsenal.drone.repair` (everyone) |
 | `/ars drone move` | Bring your parked drone to you | `ironroost.arsenal.drone.use` (everyone) |
 | `/ars drone mode [type] <alert\|guard\|hold>` | Set a drone's attack mode (`alert`, `guard` or `hold`) | `ironroost.arsenal.drone.use` (everyone) |
 | `/ars gun list` | List the guns on this server | `ironroost.arsenal.gun.command.list` (everyone) |
-| `/ars gun shop` | Open the gun shop (guns, ammo, repairs) | `ironroost.arsenal.gun.shop` (everyone) |
+| `/ars gun shop` | Open the shop on the guns tab | `ironroost.arsenal.shop.use` and `ironroost.arsenal.shop.tab.guns` (everyone) |
 | `/ars gun repair` | Repair the worn gun in your hand | `ironroost.arsenal.gun.repair` (everyone) |
 | `/ars gun give <player> <gun> [amount]` | Give guns (with a full magazine) | `ironroost.arsenal.gun.command.give` (OP) |
 | `/ars gun ammo <player> <ammo> [amount]` | Give ammo items | `ironroost.arsenal.gun.command.giveammo` (OP) |
@@ -1146,12 +1193,19 @@ its plugin.yml even if that plugin starts after Ironroost-Arsenal) stays that pl
 | `ironroost.arsenal.gun.use` | Use guns | everyone |
 | `ironroost.arsenal.gun.type.all` | Use every gun type | everyone |
 | `ironroost.arsenal.gun.type.<gun>` | Use one gun type (set it to false to forbid one) | follows `type.all` |
-| `ironroost.arsenal.gun.shop` | Buy on the guns and ammo tabs of the shop (and `/ars gun shop`) | everyone |
 | `ironroost.arsenal.gun.shop.all` | Buy every gun in the gun shop | everyone |
 | `ironroost.arsenal.gun.shop.<gun>` | Buy one gun (set it to false to keep one out of the shop for someone) | follows `shop.all` |
 | `ironroost.arsenal.gun.ammo.infinite` | Your guns use no rounds from their magazine | nobody |
 | `ironroost.arsenal.gun.repair` | Pay to repair worn guns | everyone |
 | `ironroost.arsenal.gun.repair.free` | Repair guns without paying | nobody |
+| `ironroost.arsenal.shop.use` | Use the shop at all, stores included | everyone |
+| `ironroost.arsenal.shop.tab.guns` / `.turrets` / `.drones` / `.ammo` | See and buy on that tab (the drones tab includes repairing broken drones) | everyone |
+| `ironroost.arsenal.shop.store.all` | Use every store | everyone |
+| `ironroost.arsenal.shop.store.<id>` | Use one store (set it to false to keep someone out) | follows `store.all` |
+| `ironroost.arsenal.shop.anywhere` | Use the whole shop anywhere although `shop.open-anywhere` is false | OP |
+| `ironroost.arsenal.command.shop.open` | Open a store for a player (`/ars shop open`) | OP |
+| `ironroost.arsenal.ammo.shop.all` | Buy every ammo kind and ammo bag sold | everyone |
+| `ironroost.arsenal.ammo.shop.<kind>` | Buy one ammo kind or bag (set it to false and it isn't listed for them) | follows `shop.all` |
 | `ironroost.arsenal.command.status` | Use `/ars status` | OP |
 | `ironroost.arsenal.admin` | Admin: open any turret's menu, change locked options, remove or repair any turret, use every command | OP |
 

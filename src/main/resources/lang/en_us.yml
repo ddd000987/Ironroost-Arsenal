@@ -1544,6 +1544,7 @@ root-help:
   header: "<aqua>Ironroost-Arsenal commands:"
   menu: "<yellow>/<label></yellow> <white>open the main menu"
   shop-tabs: "<yellow>/<label> shop</yellow> <white>open the shop"
+  shop-open: "<yellow>/<label> shop open <store> <player></yellow> <white>open a store for a player"
   turret-mine: "<yellow>/<label> turret</yellow> <white>view your turrets"
   drone-mine: "<yellow>/drone</yellow> <white>open the drone menu"
   help: "<yellow>/<label> help</yellow> <white>show this help"
@@ -1573,6 +1574,14 @@ help:
 give:
   given: "<white><green>Gave</green> <yellow><amount></yellow> × <yellow><type></yellow> to <yellow><player></yellow>"
   received: "<white><green>Received</green> <yellow><amount></yellow> × <yellow><type></yellow>"
+
+# The shop: where it can be used, and /ars shop open
+shop:
+  closed: "<white><red>There is nothing in the shop for you</red> here"
+  store-only: "<white><red>You can't buy here</red>. Go to a store."
+  usage-open: "<white>Usage: <yellow>/<label> shop open <store> <player></yellow>"
+  unknown-store: "<white><red>Unknown store</red>: <yellow><store></yellow>. Stores: <yellow><list></yellow>"
+  refused: "<white><yellow><player></yellow> <red>may not use</red> the store <yellow><store></yellow>"
 
 # /ars voucher
 voucher:
@@ -2018,6 +2027,7 @@ drone:
   shop:
     not-sold: "<white><yellow><type></yellow> <red>isn't for sale</red>"
     no-permission: "<white><red>You don't have permission</red> to buy <yellow><type></yellow>"
+    store-only: "<white><red>Go to a store</red> to buy <yellow><type></yellow>"
     bought-item: "<white><green>Bought</green> <yellow><type></yellow>. Your bay already has one, so it is in your inventory."
     payment-unavailable: "<white><red>Can't buy</red> <yellow><type></yellow> right now: payments are unavailable"
     cant-afford: "<white><red>You can't afford</red> <yellow><type></yellow>. Price: <yellow><price></yellow>"
@@ -2065,6 +2075,7 @@ drone:
     disabled: "<white><red>Drone repairs are turned off</red> on this server"
     full: "<white><yellow><type></yellow> has full health, no repair needed"
     no-permission: "<white><red>You don't have permission</red> to repair drones"
+    store-only: "<white><red>Go to a store</red> to repair broken drones"
     recently-hit: "<white><red>Can't repair yet</red>: your drone was just hit. Wait <yellow><seconds></yellow>s."
     payment-unavailable: "<white><red>Can't repair</red> right now: payments are unavailable"
     cant-afford: "<white><red>You can't afford</red> the repair. Price: <yellow><price></yellow>"
@@ -2296,6 +2307,7 @@ gun:
     unknown: "<white><red>The shop doesn't sell</red> '<item>'"
     not-sold: "<white><yellow><item></yellow> <red>isn't for sale</red>"
     no-permission: "<white><red>You don't have permission</red> to buy <yellow><item></yellow>"
+    store-only: "<white><red>Go to a store</red> to buy <yellow><item></yellow>"
     payment-unavailable: "<white><red>Can't buy</red> <yellow><item></yellow> right now: payments are unavailable"
     cant-afford: "<white><red>You can't afford</red> <yellow><item></yellow>. Price: <yellow><price></yellow>"
     failed: "<white><red>Purchase failed</red>: <yellow><item></yellow> couldn't be made. You weren't charged."
@@ -2356,6 +2368,7 @@ turret-shop:
   unknown: "<white><red>The shop doesn't sell</red> '<item>'"
   not-sold: "<white><yellow><item></yellow> <red>isn't for sale</red>"
   no-permission: "<white><red>You don't have permission</red> to buy <yellow><item></yellow>"
+  store-only: "<white><red>Go to a store</red> to buy <yellow><item></yellow>"
   payment-unavailable: "<white><red>Can't buy</red> <yellow><item></yellow> right now: payments are unavailable"
   cant-afford: "<white><red>You can't afford</red> <yellow><item></yellow>. Price: <yellow><price></yellow>"
   failed: "<white><red>Purchase failed</red>: <yellow><item></yellow> couldn't be made. You weren't charged."

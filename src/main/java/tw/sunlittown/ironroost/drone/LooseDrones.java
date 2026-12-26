@@ -8,6 +8,7 @@ import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import tw.sunlittown.ironroost.core.UnitKind;
+import tw.sunlittown.ironroost.shop.ShopMenus;
 import tw.sunlittown.ironroost.store.StorageService;
 import tw.sunlittown.ironroost.store.UnitRecord;
 import tw.sunlittown.ironroost.store.WriteQueue;
@@ -881,13 +882,18 @@ public final class LooseDrones {
         return busy.contains(p.getUniqueId());
     }
 
-    /** Why the player can't have this broken drone repaired now, or null. */
-    DronesCore.Answer mendDenial(Player p, DroneItems.Mark mark, double price) {
+    /** Why the player can't have this broken drone repaired now (in {@code store}, or null outside one), or null. */
+    DronesCore.Answer mendDenial(Player p, DroneItems.Mark mark, double price, String store) {
         if (!p.hasPermission(DroneTrade.PERM_REPAIR)) {
             return DronesCore.Answer.no("repair.no-permission");
         }
         if (core.type(mark.type()) == null) {
             return DronesCore.Answer.no("unknown-type", "type", mark.type());
+        }
+        // repairing a broken drone is part of the shop's drones tab
+        String shut = core.turrets().shopAccess().refusal(p, ShopMenus.Tab.DRONES, store);
+        if (shut != null) {
+            return DronesCore.Answer.no(shut.equals("store-only") ? "repair.store-only" : "repair.no-permission");
         }
         if (price > 0) {
             Purse purse = core.turrets().purse();
@@ -926,7 +932,7 @@ public final class LooseDrones {
     }
 
     /** Repairs the broken drone in an inventory slot for money. Whoever pays gets it back whole, as an item. */
-    DronesCore.Answer mend(Player p, int slot, UUID unit, Runnable after) {
+    DronesCore.Answer mend(Player p, int slot, UUID unit, String store, Runnable after) {
         ItemStack item = core.platform().inventories().item(p, slot);
         DroneItems.Mark mark = mark(item);
         if (mark == null || !mark.broken() || !mark.unit().equals(unit)) {
@@ -936,7 +942,7 @@ public final class LooseDrones {
             return no("wait");
         }
         double price = mendPrice(p, mark);
-        DronesCore.Answer denied = mendDenial(p, mark, price);
+        DronesCore.Answer denied = mendDenial(p, mark, price, store);
         if (denied != null) {
             return denied;
         }
