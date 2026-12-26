@@ -117,6 +117,25 @@ class ListenerTest {
     }
 
     @Test
+    void aPermissionNamedInTheTypeFileMustBeHeld() throws Exception {
+        Path file = dir.resolve("turrets/burst.yml");
+        String text = Files.readString(file);
+        String named = text.replaceFirst("(?m)^permission: \"\"", "permission: \"myserver.vip\"");
+        assertNotEquals(text, named);
+        Files.writeString(file, named);
+        t.core.reload();
+        assertEquals("myserver.vip", t.burst().permission());
+
+        assertTrue(bob.permissions.contains("ironroost.arsenal.turret.place.all"));
+        assertTrue(placeTurret(bob, at).isCancelled(), "place.all doesn't stand in for the named permission");
+        assertEquals(0, t.core.turrets().size());
+        bob.permissions.add("myserver.vip");
+        bob.permissions.remove("ironroost.arsenal.turret.place.all");
+        assertFalse(placeTurret(bob, at).isCancelled(), "the named permission is enough");
+        assertNotNull(t.core.turrets().at(at));
+    }
+
+    @Test
     void customPlacementRulesCanSayNo() {
         t.core.service().placementRules.add(new tw.sunlittown.turrets.rule.PlacementRule() {
             public String id() { return "test"; }

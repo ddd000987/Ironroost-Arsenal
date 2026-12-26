@@ -28,6 +28,8 @@ public final class TurretService {
     public static final String PERM_ADMIN = "ironroost.arsenal.admin";
     public static final String PERM_USE = "ironroost.arsenal.turret.use";
     public static final String PERM_PLACE = "ironroost.arsenal.turret.place";
+    /** With the type's id: the permission of a type whose file names none. */
+    public static final String PERM_PLACE_TYPE = "ironroost.arsenal.turret.place.";
     public static final String PERM_PLACE_ALL = "ironroost.arsenal.turret.place.all";
 
     private final Platform platform;
@@ -133,11 +135,16 @@ public final class TurretService {
         return types;
     }
 
+    /**
+     * True if the player may place this type. A permission named in the type's file must really be held; the type's
+     * usual one follows place.all unless it is set for the player.
+     */
     public static boolean mayPlaceType(Player p, TurretType type) {
         if (!p.hasPermission(PERM_PLACE)) {
             return false;
         }
-        if (p.isPermissionSet(type.permission())) {
+        boolean named = !type.permission().equals(PERM_PLACE_TYPE + type.id());
+        if (named || p.isPermissionSet(type.permission())) {
             return p.hasPermission(type.permission());
         }
         return p.hasPermission(PERM_PLACE_ALL);

@@ -1255,7 +1255,7 @@ levels:
 | `block`、`item-model` | 外觀：方塊、資源包模型 |
 | `display-name`、`lore` | 選填。寫了的話所有人都看到這段文字，不分語言；不寫就用語言檔的 `turret-types.<id>` |
 | `weapon` | 用 `weapons/` 裡的哪種武器：`machine_gun`（瞬間命中）、`rapid`（會爆炸的小砲彈）、`siege`（拋物線炸彈）、`freeze`（會爆開的冰凍束）、`healing`（補血），或你自己做的武器 |
-| `permission` | 放這種砲塔要的權限（留空 = `ironroost.arsenal.turret.place.<id>`） |
+| `permission` | 放這種砲塔要的權限；填了就一定要有這個權限，`place.all` 不能代替（留空 = `ironroost.arsenal.turret.place.<id>`，照 `place.all`） |
 | `damage-type` | 傷害種類，影響護甲和死亡訊息（例如 `minecraft:magic` 會無視護甲）。沒寫就用武器的 |
 | `defaults`、`player-can-change`、`allowed-priorities` | 剛放下時打誰、玩家能不能自己改 |
 | `ammo` | 剛放下附幾發；要不要彈藥、吃哪些、每發用幾發沒寫就用武器的 |

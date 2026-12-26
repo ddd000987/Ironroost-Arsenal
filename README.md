@@ -1475,7 +1475,7 @@ them the amount shown in the console.
 | `block`, `item-model` | Looks: block and resource pack model |
 | `display-name`, `lore` | Optional. If set, everyone sees this text whatever their language; if not, the language files' `turret-types.<id>` is used |
 | `weapon` | The weapon from `weapons/` it fires: `machine_gun` (instant hit), `rapid` (small exploding shell), `siege` (lobbed shell), `freeze` (a beam that bursts and freezes), `healing` (heals), or one of your own |
-| `permission` | Permission needed to place it (empty = `ironroost.arsenal.turret.place.<id>`) |
+| `permission` | Permission needed to place it; `place.all` doesn't replace one named here (empty = `ironroost.arsenal.turret.place.<id>`, which follows `place.all`) |
 | `damage-type` | Damage type, which affects armor and death messages (for example `minecraft:magic` ignores armor). Comes from the weapon unless set here |
 | `defaults`, `player-can-change`, `allowed-priorities` | Who it targets when placed and whether players can change that |
 | `ammo` | Starting ammo; whether it needs ammo, which kinds and shots used per attack come from the weapon unless set here |
