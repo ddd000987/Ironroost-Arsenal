@@ -1726,6 +1726,7 @@ repair:
   payment-unavailable: "<white><red>目前無法付款</red>，暫時不能修理，請通知管理員"
   cant-afford: "<white><red>餘額不足</red>，修理需要 <yellow><amount></yellow>"
   unknown-type: "<white><red>無法修理</red>，這種砲塔已不存在"
+  cancelled: "<white><red>修理已取消</red>"
   price: "<white>修滿費用：<yellow><amount></yellow>"
   price-partial: "<white>餘額只夠修理 <yellow><repair></yellow> 點血量：<yellow><amount></yellow>"
   price-free: "<white>修理 <yellow><repair></yellow> 點血量：<green>免費</green>"
@@ -2075,6 +2076,7 @@ drone:
     full: "<white><yellow><type></yellow> 血量已滿，不需要修理"
     no-permission: "<white><red>沒有權限</red>修理無人機"
     store-only: "<white><red>請到店鋪</red>修理損壞的無人機"
+    cancelled: "<white><red>修理已取消</red>"
     recently-hit: "<white><red>暫時無法修理</red>，無人機剛受到攻擊，請等待 <yellow><seconds></yellow> 秒"
     payment-unavailable: "<white><red>目前無法修理</red>，付款功能暫時無法使用"
     cant-afford: "<white><red>餘額或材料不足</red>，修理需要：<yellow><price></yellow>"
@@ -2311,10 +2313,12 @@ gun:
     payment-unavailable: "<white><red>目前無法購買</red> <yellow><item></yellow>，付款功能暫時無法使用"
     cant-afford: "<white><red>餘額或材料不足</red>，購買 <yellow><item></yellow> 需要：<yellow><price></yellow>"
     failed: "<white><red>購買失敗</red>，無法取得 <yellow><item></yellow>，未扣除任何費用"
+    cancelled: "<white><red>購買已取消</red>：<yellow><item></yellow>"
     bought: "<white><green>購買成功</green>：<yellow><amount></yellow> 個 <yellow><item></yellow>"
   repair:
     disabled: "<white><red>無法使用</red>，伺服器未開放武器"
     wear-disabled: "<white>伺服器未開放武器磨損，不需要修理"
+    cancelled: "<white><red>修理已取消</red>：<yellow><gun></yellow>"
     no-gun: "<white><red>無法修理</red>，請將武器拿在主手"
     never-wears: "<white><yellow><gun></yellow> 不會磨損"
     switched-off: "<white><red>無法修理</red> <yellow><gun></yellow>，伺服器未開放"
@@ -2372,6 +2376,7 @@ turret-shop:
   payment-unavailable: "<white><red>目前無法購買</red> <yellow><item></yellow>，付款功能暫時無法使用"
   cant-afford: "<white><red>餘額或材料不足</red>，購買 <yellow><item></yellow> 需要：<yellow><price></yellow>"
   failed: "<white><red>購買失敗</red>，無法取得 <yellow><item></yellow>，未扣除任何費用"
+  cancelled: "<white><red>購買已取消</red>：<yellow><item></yellow>"
   bought: "<white><green>購買成功</green>：<yellow><item></yellow>"
 # 武器、砲塔與無人機說明下方的即時數值區塊（數字皆從目前設定讀取）
 unit-stats:

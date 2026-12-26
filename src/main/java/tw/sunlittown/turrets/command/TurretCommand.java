@@ -169,6 +169,7 @@ public final class TurretCommand implements TabExecutor {
             core.service().give(target, core.service().newTurretItem(type, stack, level, target), true, null);
             left -= stack;
         }
+        core.tradeLog().gave(s, target, "turret", type.id(), amount, level);
         lang(s).send(s, "give.given", "player", target.getName(), "amount", amount, "type", Lang.typeLabel(type));
         if (s != target) {
             lang(s).send(target, "give.received", "amount", amount, "type", Lang.typeLabel(type));
@@ -215,6 +216,7 @@ public final class TurretCommand implements TabExecutor {
             core.service().give(target, core.ammo().make(a, n, target), true, null);
             left -= n;
         }
+        core.tradeLog().gave(s, target, "ammo", a.id(), amount, 0);
         lang(s).send(s, "giveammo.given", "player", target.getName(), "amount", amount, "ammo", core.ammo().name(a));
         if (s != target) {
             lang(s).send(target, "giveammo.received", "amount", amount, "ammo", core.ammo().name(a));
@@ -236,6 +238,7 @@ public final class TurretCommand implements TabExecutor {
             return;
         }
         core.upgrades().setLevel(t, level);
+        core.tradeLog().gave(s, t.owner(), t.ownerName(), "turret-level", t.typeId(), 1, t.level());
         lang(s).send(s, "setlevel.done", "id", t.shortId(), "level", t.level());
     }
 
@@ -266,6 +269,7 @@ public final class TurretCommand implements TabExecutor {
             lang(s).send(s, "ammo.busy");
             return;
         }
+        core.tradeLog().gave(s, t.owner(), t.ownerName(), "turret-ammo", t.typeId(), rounds, 0);
         lang(s).send(s, "setammo.done", "id", t.shortId(), "ammo", t.ammo(), "max", cap);
     }
 

@@ -95,7 +95,7 @@ public final class GunMenus {
                 GunShop.Offer offer = e.getValue();
                 GunShop.Answer denied = shop.gunDenial(viewer, type, store);
                 String state = denied == null ? null : "denied";
-                List<Component> extra = new ArrayList<>(shop.describe(viewer, offer.cost()));
+                List<Component> extra = new ArrayList<>(shop.describe(viewer, shop.price(viewer, offer)));
                 if (denied != null) {
                     extra.add(Lang.noItalic(lang().get("gun.shop." + denied.key(), denied.placeholders())));
                 }
@@ -202,7 +202,7 @@ public final class GunMenus {
                 GunShop.Answer denied = shop.ammoDenial(viewer, kind.id(), store);
                 var bag = core.turrets().ammo().catalog().bags().get(kind.id());
                 String state = denied == null ? bag == null ? null : "bag" : bag == null ? "denied" : "bag-denied";
-                List<Component> extra = new ArrayList<>(shop.describe(viewer, offer.cost()));
+                List<Component> extra = new ArrayList<>(shop.describe(viewer, shop.price(viewer, offer)));
                 if (denied != null) {
                     extra.add(Lang.noItalic(lang().get("gun.shop." + denied.key(), denied.placeholders())));
                 }

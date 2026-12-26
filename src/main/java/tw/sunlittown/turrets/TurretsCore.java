@@ -4,6 +4,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.configuration.file.YamlConfiguration;
 import tw.sunlittown.ironroost.config.ConfigProblems;
 import tw.sunlittown.ironroost.shop.ShopAccess;
+import tw.sunlittown.ironroost.shop.TradeLog;
 import tw.sunlittown.turrets.ammo.HeldHandOvers;
 import tw.sunlittown.ironroost.store.WriteQueue;
 import tw.sunlittown.ironroost.store.StorageException;
@@ -119,7 +120,8 @@ public final class TurretsCore {
     private StorageSettings storageSettings;
     private final TurretService service;
     private final Menus menus;
-    private final ShopAccess shopAccess = new ShopAccess(this::lang);
+    private final ShopAccess shopAccess;
+    private final TradeLog tradeLog;
     private final RuleBook rules;
     private final TrustEdits trustEdits;
     private final AmmoService ammo;
@@ -214,6 +216,8 @@ public final class TurretsCore {
         this.clock = clock;
         this.ownsClock = ownsClock;
         this.platform = platform;
+        this.shopAccess = new ShopAccess(platform, this::lang);
+        this.tradeLog = new TradeLog(platform);
         this.random = random;
         this.protection = tw.sunlittown.ironroost.hooks.ProtectionHooks.none(platform.logger());
         this.service = new TurretService(platform, turrets, types, this::requestSave);
@@ -272,7 +276,7 @@ public final class TurretsCore {
                 : Long.MAX_VALUE);
         this.purse = new Purse(platform, ammo, this::money, this::lang);
         AmmoButtons.registerAll(menus, service, ammo, platform);
-        this.upgrades = new UpgradeService(platform, types, service, this::lang);
+        this.upgrades = new UpgradeService(platform, types, service, this::lang, tradeLog);
         upgrades.registerCostKind(ItemCost.kind(platform, service, ammo));
         upgrades.registerCostKind(MoneyCost.kind(purse, this::money));
         UpgradeButtons.registerAll(menus, service, upgrades, ammo);
@@ -285,7 +289,7 @@ public final class TurretsCore {
                 return !health.enabled(type) || health.current(t, type) > 0;
             }
         });
-        this.repair = new RepairService(platform, types, service, health, purse, this::money, this::lang);
+        this.repair = new RepairService(platform, types, service, health, purse, this::money, this::lang, tradeLog);
         RepairButtons.registerAll(menus, service, repair, health, platform);
         this.displays = new TurretDisplays(platform, turrets, types, service, ammo, health, this::lang);
         // the order matters: a critical hit is worked out before armour takes its share
@@ -348,6 +352,8 @@ public final class TurretsCore {
     public Menus menus() { return menus; }
     /** Who may use which part of the shop. */
     public ShopAccess shopAccess() { return shopAccess; }
+    /** What players pay for and what admins hand out, written to logs/ when config.yml {@code log:} says so. */
+    public TradeLog tradeLog() { return tradeLog; }
     public RuleBook rules() { return rules; }
     /** Whom each player trusts: their one list, for turrets, drones and guns. */
     public TrustBook trust() { return rules.trust(); }
@@ -633,6 +639,7 @@ public final class TurretsCore {
         }
         // after the last writes went to the database (or to data/pending-writes.dat): hand over what still waits
         handOvers.finish(platform.logger());
+        tradeLog.close();
     }
 
     private void startTasks() {
@@ -826,6 +833,7 @@ public final class TurretsCore {
     /** Ammo, upgrades and the floating text (read after the types, which they look at). */
     private void loadFeatures(YamlConfiguration config, List<String> found) {
         shopAccess.load(config, found);
+        tradeLog.load(config);
         money = MoneyConfig.read(config, found);
         purse.load(VoucherConfig.read(config, found));
         upgrades.load(config, types.all(), found);

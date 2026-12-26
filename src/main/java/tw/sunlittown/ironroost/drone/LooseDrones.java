@@ -8,6 +8,7 @@ import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import tw.sunlittown.ironroost.core.UnitKind;
+import tw.sunlittown.ironroost.api.event.RepairEvent;
 import tw.sunlittown.ironroost.shop.ShopMenus;
 import tw.sunlittown.ironroost.store.StorageService;
 import tw.sunlittown.ironroost.store.UnitRecord;
@@ -18,7 +19,8 @@ import tw.sunlittown.turrets.ammo.HeldHandOvers;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.platform.Visuals;
 import tw.sunlittown.turrets.money.Purse;
-import tw.sunlittown.turrets.upgrade.MoneyCost;
+import tw.sunlittown.turrets.upgrade.Payments;
+import tw.sunlittown.turrets.upgrade.Receipt;
 import tw.sunlittown.turrets.upgrade.Cost;
 
 import java.sql.SQLException;
@@ -359,18 +361,14 @@ public final class LooseDrones {
             return 0;
         }
         DronePrices prices = core.prices(type);
-        double sum = money(prices.shop());
+        double sum = Payments.money(prices.shop());
         var up = type.def().upgrades(null);
         for (UpgradeTrack t : up.tracks()) {
             for (int level = 2; level <= up.clamp(t, d.level(t)); level++) {
-                sum += money(prices.level(null, t, level).cost());
+                sum += Payments.money(prices.level(null, t, level).cost());
             }
         }
         return core.turrets().money().round(sum * settings().repairShare());
-    }
-
-    private static double money(List<Cost> parts) {
-        return parts.stream().mapToDouble(c -> c instanceof MoneyCost m ? m.amount() : 0).sum();
     }
 
     // ------------------------------------------------------------------ breaking down
@@ -946,6 +944,9 @@ public final class LooseDrones {
         if (denied != null) {
             return denied;
         }
+        if (core.platform().callEvent(new RepairEvent(p, RepairEvent.Kind.DRONE, mark.type(), price)).isCancelled()) {
+            return DronesCore.Answer.no("repair.cancelled");
+        }
         Purse purse = core.turrets().purse();
         Purse.Paid cost = price > 0 ? purse.take(p, price) : Purse.Paid.NOTHING;
         if (!cost.ok()) {
@@ -975,6 +976,9 @@ public final class LooseDrones {
                 tell(who, done.refused());
             } else {
                 purse.collect(cost);
+                if (cost.any()) {
+                    core.turrets().tradeLog().bought(p, "drone-repair", mark.type(), 1, 0, Receipt.of(cost), store);
+                }
                 hand(who, item(done.record()), where);
                 var sound = core.trade().repairRules(core.type(mark.type()));
                 core.platform().effects().sound(DronesCore.pos(where), sound.sound(), sound.volume(), sound.pitch());

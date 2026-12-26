@@ -171,6 +171,7 @@
 | `guns/*.yml` | 一個檔案一種手持武器：物品、射擊模式、擴散、後座力、彈匣和換彈、瞄準鏡、傷害、爆炸、音效、商店價格。見[槍械](#槍械) |
 | `resourcepack/` | Ironroost-Arsenal 產生的資源包，每種風格一個（`Ironroost-Arsenal-pack-<風格>.zip`）、放你自己檔案的 `overrides/`，以及放自訂風格的 `styles/` |
 | `turrets/*.yml` | 一個檔案一種砲塔：方塊、名字、用哪種武器、每級數值、升級價錢；武器的任何數值都能在這裡另外改 |
+| `logs/YYYY-MM-DD.log` | [交易紀錄](#交易紀錄)，一天一個檔案，開啟後才有 |
 | `data/ironroost.db` | 已經放下的砲塔和其他資料（SQLite，見[資料儲存與多台伺服器](#資料儲存與多台伺服器)）。**不要手動改** |
 
 改完任何一個檔案，在遊戲裡打 `/ars reload` 就會生效，不用重開伺服器。已經放下的砲塔會照新設定跑。
@@ -425,8 +426,11 @@ damage-scale:
 附近的地形，所以 `EVERY_SHOT` 對配備較弱的電腦負擔最大；`view-distance` 和 `max-at-once` 用來限制數量。
 
 ### `shop`：賣什麼、在哪裡賣
-商店有哪些分頁（`tabs`）、是到處都能開還是只能在店鋪開（`open-anywhere`），以及有哪些店鋪（`stores`）。見
-[店鋪和誰能買](#店鋪和誰能買)。
+商店有哪些分頁（`tabs`）、是到處都能開還是只能在店鋪開（`open-anywhere`）、有哪些店鋪（`stores`），以及各階級的折扣
+（`discounts`）。見[店鋪和誰能買](#店鋪和誰能買)和[折扣](#折扣)。
+
+### `log`：交易紀錄
+購買（`purchases`）和管理員發放（`gives`）要不要寫進 `logs/`，兩個預設都是關的。見[交易紀錄](#交易紀錄)。
 
 ### `drones`：這台伺服器的無人機
 這台伺服器能不能叫出無人機（`enabled`；關掉時玩家的無人機在其他伺服器照常能用）、哪些世界可以放出無人機、
@@ -538,6 +542,41 @@ shop:
 # 讓管理員幫玩家開店鋪
 /lp user Steve permission set ironroost.arsenal.command.shop.open true
 ```
+
+### 折扣
+
+```yaml
+shop:
+  discounts:        # 打折掉幾 %，0 到 100
+    vip: 10
+    mvp: 25
+```
+
+```
+/lp group vip permission set ironroost.arsenal.shop.discount.vip true
+```
+
+有 `ironroost.arsenal.shop.discount.<名稱>` 的玩家享有那個折扣；有好幾個時取最高的。沒給就沒有人有，OP 也一樣。折扣只降低
+商店裡購買的**金錢**部分：槍、砲塔、無人機、無人機控制器、彈藥和彈藥包。選單顯示的是折扣後的價錢，扣的也是這個價錢。
+價錢裡的物品、升級和所有修理（包括依商店價格算出來的修理費）每個人都一樣。
+
+### 交易紀錄
+
+```yaml
+log:
+  purchases: true   # 商店購買、升級和付費修理
+  gives: true       # 管理員發放的槍、砲塔、彈藥、無人機、控制器、兌換券、等級和彈藥數
+```
+
+每件完成的事在 `plugins/Ironroost-Arsenal/logs/YYYY-MM-DD.log` 寫一行（UTF-8，伺服器的時區）；退款或被取消的不會寫。
+欄位用 Tab 分隔，沒有內容的填 `-`：
+
+時間、`BUY` 或 `GIVE`、誰做的（名稱和 UUID，或 `CONSOLE`）、誰拿到（只有 `GIVE`）、類別、物品 id、數量、等級、
+實付價錢（只有 `BUY`：`money=… vouchers=… items=…`，或 `free`）、店鋪 id。
+
+`BUY` 的類別有 `gun`、`turret`、`drone`、`controller`、`ammo`、`turret-upgrade`、`drone-upgrade`、`turret-repair`、
+`drone-repair`、`gun-repair`；`GIVE` 的類別有 `gun`、`turret`、`ammo`、`drone`、`drone-unlock`、`controller`、
+`vouchers`、`turret-level`、`turret-ammo`、`drone-level`。例如 `grep "Steve" logs/*.log` 可以列出和 Steve 有關的所有紀錄。
 
 ---
 
@@ -1039,6 +1078,7 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 | `ironroost.arsenal.shop.tab.guns` / `.turrets` / `.drones` / `.ammo` | 看到並在那個分頁購買（無人機分頁包含修理損壞的無人機） | 所有人 |
 | `ironroost.arsenal.shop.store.all` | 使用每一間店鋪 | 所有人 |
 | `ironroost.arsenal.shop.store.<id>` | 使用某一間店鋪（設成 false 可以不讓某人進） | 跟著 `store.all` |
+| `ironroost.arsenal.shop.discount.<名稱>` | `shop.discounts` 裡那個名稱的[折扣](#折扣) | 沒有人 |
 | `ironroost.arsenal.shop.anywhere` | `shop.open-anywhere` 是 false 時，仍可在任何地方用完整商店 | OP |
 | `ironroost.arsenal.command.shop.open` | 幫玩家打開店鋪（`/ars shop open`） | OP |
 | `ironroost.arsenal.ammo.shop.all` | 購買販售中的每一種彈藥和彈藥包 | 所有人 |
@@ -1258,8 +1298,8 @@ levels:
 其他插件可以透過 `tw.sunlittown.ironroost.api.IronroostApi.get()` 使用 Ironroost-Arsenal（把 Ironroost-Arsenal 加進 `softdepend`）：讀取
 玩家的無人機、砲塔和槍、加入自己的無人機武器（`registerDroneWeapon`，實作 `tw.sunlittown.ironroost.api.weapon.CustomDroneWeapon`；
 目標由 Ironroost-Arsenal 挑，武器用 `shot.fired()` 回報的每一次動作由 Ironroost-Arsenal 扣彈，傷害透過 `shot.strike` 以主人的名義造成），
-以及監聽 `tw.sunlittown.ironroost.api.event` 裡的事件：放置和拆除砲塔、開火、命中、擊殺、購買無人機、升級無人機和砲塔
-（購買和升級可以取消，取消就不會扣任何東西）、玩家的無人機資料載入完成，以及槍的開火、命中、擊殺和換彈（`GunShootEvent`、
+以及監聽 `tw.sunlittown.ironroost.api.event` 裡的事件：放置和拆除砲塔、開火、命中、擊殺、購買無人機、升級無人機和砲塔、
+商店購買（`ShopPurchaseEvent`）、修理（`RepairEvent`）（購買、升級和修理都可以取消，取消就不會扣任何東西）、玩家的無人機資料載入完成，以及槍的開火、命中、擊殺和換彈（`GunShootEvent`、
 `GunHitEvent`、`GunKillEvent`、`GunReloadEvent`）。外掛需要的東西都在 `tw.sunlittown.ironroost.api`
 底下；其他套件是 Ironroost-Arsenal 自己的，任何版本都可能變。API 有自己的版本（`IronroostApi.VERSION`，目前 1.1，槍械是 1.1 加的）；小版本只會新增東西。
 目前還沒有新增砲塔武器的 API。完整說明和範例在 [docs/API.md](docs/API.md)（英文）。

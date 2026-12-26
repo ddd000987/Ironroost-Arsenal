@@ -2,11 +2,13 @@ package tw.sunlittown.ironroost.gun;
 
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
+import tw.sunlittown.ironroost.api.event.RepairEvent;
 import tw.sunlittown.turrets.config.Merge;
 import tw.sunlittown.turrets.money.MoneyConfig;
 import tw.sunlittown.turrets.money.Purse;
 import tw.sunlittown.turrets.money.RepairRules;
 import tw.sunlittown.turrets.money.RepairService;
+import tw.sunlittown.turrets.upgrade.Receipt;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -206,6 +208,9 @@ public final class GunRepair {
         }
         int max = core.maxDurability(type);
         RepairService.Quote q = quote(p, type, stack);
+        if (core.platform().callEvent(new RepairEvent(p, RepairEvent.Kind.GUN, type.id(), q.price())).isCancelled()) {
+            return Answer.no("cancelled", "gun", core.name(type));
+        }
         Purse.Paid paid = Purse.Paid.NOTHING;
         if (!q.free() && q.price() > 0) {
             paid = purse().take(p, q.price());
@@ -222,6 +227,9 @@ public final class GunRepair {
         }
         held.holder().remember(repaired, false);
         purse().collect(paid);
+        if (paid.any()) {
+            core.turrets().tradeLog().bought(p, "gun-repair", type.id(), 1, 0, Receipt.of(paid), null);
+        }
         RepairRules rules = rules(type);
         if (rules.sound() != null && !rules.sound().isBlank()) {
             core.platform().visuals().sound(p.getLocation(), rules.sound(), rules.volume(), rules.pitch());

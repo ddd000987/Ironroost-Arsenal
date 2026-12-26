@@ -6,6 +6,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import tw.sunlittown.ironroost.drone.weapon.DroneWeapon;
+import tw.sunlittown.ironroost.api.event.ShopPurchaseEvent;
 import tw.sunlittown.ironroost.shop.ShopMenus;
 import tw.sunlittown.ironroost.target.Purpose;
 import tw.sunlittown.ironroost.target.TargetPolicy;
@@ -13,6 +14,7 @@ import tw.sunlittown.ironroost.weapon.ResolvedStats;
 import tw.sunlittown.turrets.platform.OrderMark;
 import tw.sunlittown.turrets.platform.Visuals;
 import tw.sunlittown.turrets.upgrade.Cost;
+import tw.sunlittown.turrets.upgrade.Payments;
 
 import java.util.List;
 
@@ -274,6 +276,11 @@ public final class DroneControl {
         return settings().sold();
     }
 
+    /** What a controller costs this player (their discount taken off). */
+    List<Cost> price(Player p) {
+        return core.turrets().shopAccess().price(p, core.controllerPrice());
+    }
+
     /** Why the player can't buy a controller now (in {@code store}, or null outside one), or null. */
     DronesCore.Answer buyDenial(Player p, String store) {
         Component name = core.lang().get("drone.controller-item.name");
@@ -287,7 +294,7 @@ public final class DroneControl {
         if (shut != null) {
             return DronesCore.Answer.no("shop." + shut, "type", name);
         }
-        List<Cost> price = core.controllerPrice();
+        List<Cost> price = price(p);
         String why = DroneTrade.denial(p, price);
         return why == null ? null : DronesCore.Answer.no("shop." + why, "type", name, "price", core.trade().line(p, price));
     }
@@ -299,7 +306,11 @@ public final class DroneControl {
             return no;
         }
         Component name = core.lang().get("drone.controller-item.name");
-        List<Cost> price = core.controllerPrice();
+        List<Cost> price = price(p);
+        if (core.platform().callEvent(new ShopPurchaseEvent(p, ShopPurchaseEvent.Kind.CONTROLLER, "controller", 1,
+                Payments.money(price), store)).isCancelled()) {
+            return DronesCore.Answer.no("shop.cancelled", "type", name);
+        }
         if (!DroneTrade.pay(p, price)) {
             return DronesCore.Answer.no("shop.cant-afford", "type", name, "price", core.trade().line(p, price));
         }
@@ -307,7 +318,7 @@ public final class DroneControl {
             DroneTrade.refund(p, price);
             return DronesCore.Answer.no("shop.cancelled", "type", name);
         }
-        DroneTrade.settle(p, price);
+        core.turrets().tradeLog().bought(p, "controller", "controller", 1, 0, DroneTrade.settle(p, price), store);
         core.turrets().menus().sounds().purchase(p);
         return DronesCore.Answer.ok("shop.bought-controller", "type", name);
     }

@@ -129,6 +129,21 @@ shop:
   #     drone-depot:
   #       tabs: [drones, ammo]
   stores: {}
+  # Discounts for ranks, in percent (0 to 100). A player with ironroost.arsenal.shop.discount.<name> gets the highest of
+  # theirs (nobody has one unless given, operators included). It lowers the money part of what is bought in the shop:
+  # guns, turrets, drones, the drone controller, ammo and ammo bags. Item parts of a price, upgrades and repairs cost the
+  # same for everybody. For example:
+  #   discounts:
+  #     vip: 10
+  discounts: {}
+
+# The trade log: one line for each event, in logs/<year-month-day>.log in this folder (the server's time zone). Columns,
+# tab-separated: time, BUY or GIVE, who did it, who got it (GIVE), kind, item, amount, level, price paid, store.
+log:
+  # What players buy in the shop, upgrade, and pay to repair
+  purchases: false
+  # What admin commands and admin menus hand out: guns, turrets, ammo, drones, controllers, vouchers, levels, rounds
+  gives: false
 
 # Drones (drones/ has one file per drone type). Every setting here may differ from server to server.
 drones:

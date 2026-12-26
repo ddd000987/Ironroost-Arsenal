@@ -3,6 +3,7 @@ package tw.sunlittown.turrets.upgrade;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import tw.sunlittown.ironroost.shop.TradeLog;
 import tw.sunlittown.turrets.TurretService;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.model.Turret;
@@ -56,17 +57,19 @@ public final class UpgradeService {
     private final TypeRegistry types;
     private final TurretService service;
     private final Supplier<Lang> lang;
+    private final TradeLog log;
     private final Map<String, CostKind> kinds = new LinkedHashMap<>();
     private UpgradeConfig config;
     private Map<String, List<LevelCost>> costs = Map.of();
     /** Asked just before an upgrade is paid for (the API's cancellable event); false = nothing happens. */
     public java.util.function.BiPredicate<Player, Turret> beforeUpgrade = (p, t) -> true;
 
-    public UpgradeService(Platform platform, TypeRegistry types, TurretService service, Supplier<Lang> lang) {
+    public UpgradeService(Platform platform, TypeRegistry types, TurretService service, Supplier<Lang> lang, TradeLog log) {
         this.platform = platform;
         this.types = types;
         this.service = service;
         this.lang = lang;
+        this.log = log;
     }
 
     public UpgradeConfig config() { return config; }
@@ -205,23 +208,17 @@ public final class UpgradeService {
             lang.get().send(p, "upgrade.cancelled", "level", next, "max_level", type.maxLevel());
             return false;
         }
+        Receipt paid = Receipt.NOTHING;
         if (!isFree(p)) {
-            List<Cost> paid = new ArrayList<>();
-            for (Cost c : costOf(type, next).parts()) {
-                if (!c.pay(p)) {
-                    for (Cost done : paid) {
-                        done.refund(p);
-                    }
-                    lang.get().send(p, Denial.CANT_AFFORD.langKey);
-                    return false;
-                }
-                paid.add(c);
+            List<Cost> price = costOf(type, next).parts();
+            if (!Payments.pay(p, price)) {
+                lang.get().send(p, Denial.CANT_AFFORD.langKey);
+                return false;
             }
-            for (Cost c : paid) {
-                c.settled(p);
-            }
+            paid = Payments.settle(p, price);
         }
         t.setLevel(next);
+        log.bought(p, "turret-upgrade", type.id(), 1, next, paid, null);
         service.turrets().markDirty();
         platform.effects().sound(t.pos(), config.sound(), config.volume(), config.pitch());
         lang.get().send(p, "upgrade.done", "level", next, "max_level", type.maxLevel(), "id", t.shortId());

@@ -2,9 +2,11 @@ package tw.sunlittown.turrets.upgrade;
 
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
+import tw.sunlittown.turrets.money.Purse;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -52,11 +54,30 @@ public final class Payments {
         return true;
     }
 
-    /** Settles paid parts once the thing paid for really happened (money goes to the income account). */
-    public static void settle(Player p, List<Cost> parts) {
+    /**
+     * Settles paid parts once the thing paid for really happened (money goes to the income account). Returns what was
+     * paid.
+     */
+    public static Receipt settle(Player p, List<Cost> parts) {
+        double money = 0;
+        int vouchers = 0;
+        Map<String, Integer> items = new LinkedHashMap<>();
         for (Cost c : parts) {
+            if (c instanceof MoneyCost m) {
+                Purse.Paid paid = m.taken(p);
+                money += paid.money();
+                vouchers += paid.vouchers();
+            } else if (c instanceof ItemCost i) {
+                i.named().forEach((item, n) -> items.merge(item, n, Integer::sum));
+            }
             c.settled(p);
         }
+        return new Receipt(money, vouchers, items);
+    }
+
+    /** The money a price asks for (before vouchers stand in for any of it). */
+    public static double money(List<Cost> parts) {
+        return parts.stream().mapToDouble(c -> c instanceof MoneyCost m ? m.amount() : 0).sum();
     }
 
     /** Gives back paid parts when the thing paid for didn't happen after all. */

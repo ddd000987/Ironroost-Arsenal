@@ -4,6 +4,9 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import tw.sunlittown.ironroost.shop.ShopMenus.Tab;
 import tw.sunlittown.turrets.config.Lang;
+import tw.sunlittown.turrets.platform.Platform;
+import tw.sunlittown.turrets.upgrade.Cost;
+import tw.sunlittown.turrets.upgrade.MoneyCost;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -11,14 +14,15 @@ import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /**
- * Who may use which part of the shop, and from where: config.yml's {@code shop:} section and the shop permissions.
- * Menus, commands and purchases all ask here. A store is a named set of tabs that {@code /ars shop open} opens for a
+ * Who may use which part of the shop, from where and at what discount: config.yml's {@code shop:} section and the shop
+ * permissions. Menus, commands and purchases all ask here. A store is a named set of tabs that {@code /ars shop open} opens for a
  * player (from an NPC, say); wherever a method takes a {@code store}, null means not in a store. Main thread only.
  */
 public final class ShopAccess {
@@ -31,14 +35,19 @@ public final class ShopAccess {
     public static final String PERM_OPEN = "ironroost.arsenal.command.shop.open";
     public static final String PERM_AMMO = "ironroost.arsenal.ammo.shop.";
     public static final String PERM_AMMO_ALL = "ironroost.arsenal.ammo.shop.all";
+    public static final String PERM_DISCOUNT = "ironroost.arsenal.shop.discount.";
 
+    private final Platform platform;
     private final Supplier<Lang> lang;
     private final Map<Tab, BooleanSupplier> features = new EnumMap<>(Tab.class);
     private Set<Tab> tabs = EnumSet.allOf(Tab.class);
     private Map<String, Set<Tab>> stores = Map.of();
     private boolean openAnywhere = true;
+    /** The percent off by discount name. */
+    private Map<String, Double> discounts = Map.of();
 
-    public ShopAccess(Supplier<Lang> lang) {
+    public ShopAccess(Platform platform, Supplier<Lang> lang) {
+        this.platform = platform;
         this.lang = lang;
     }
 
@@ -83,12 +92,39 @@ public final class ShopAccess {
                 }
             }
         }
+        discounts = readDiscounts(shop, problems);
+        // names made up in the file: nobody's unless given, not every operator's
+        discounts.keySet().forEach(n -> platform.declarePermission(PERM_DISCOUNT + n, "Shop discount " + n));
         tabs = on;
         stores = Collections.unmodifiableMap(found);
         openAnywhere = shop == null || shop.getBoolean("open-anywhere", true);
         if (!openAnywhere && stores.isEmpty()) {
             problems.add("config.yml shop.open-anywhere: false, but shop.stores has no store, so there is nowhere to shop");
         }
+    }
+
+    private static Map<String, Double> readDiscounts(ConfigurationSection shop, List<String> problems) {
+        Map<String, Double> out = new LinkedHashMap<>();
+        ConfigurationSection list = shop == null ? null : shop.getConfigurationSection("discounts");
+        if (list == null) {
+            if (shop != null && shop.contains("discounts")) {
+                problems.add("config.yml shop.discounts: write a name and a percent on each line, for example vip: 10");
+            }
+            return out;
+        }
+        for (String name : list.getKeys(false)) {
+            String where = "config.yml shop.discounts." + name;
+            if (!name.matches("[a-zA-Z0-9_-]+")) {
+                problems.add(where + ": names may only use letters, digits, _ and -; skipped");
+                continue;
+            }
+            if (!(list.get(name) instanceof Number n) || !(n.doubleValue() >= 0 && n.doubleValue() <= 100)) {
+                problems.add(where + ": '" + list.get(name) + "' must be a percent from 0 to 100; skipped");
+                continue;
+            }
+            out.put(name.toLowerCase(Locale.ROOT), n.doubleValue());
+        }
+        return out;
     }
 
     private static Tab tab(String word, String where, List<String> problems) {
@@ -158,6 +194,30 @@ public final class ShopAccess {
             lang.get().send(p, why.equals("store-only") ? "shop.store-only" : "shop.closed");
         }
         return why == null;
+    }
+
+    /** The percent off this player's shop prices: the highest of their discounts, 0 without one. */
+    public double discount(Player p) {
+        double best = 0;
+        for (Map.Entry<String, Double> e : discounts.entrySet()) {
+            if (e.getValue() > best && p.hasPermission(PERM_DISCOUNT + e.getKey())) {
+                best = e.getValue();
+            }
+        }
+        return best;
+    }
+
+    /**
+     * A shop price as this player pays it: the money less their discount, items as listed. Pay, settle and refund
+     * with the same list.
+     */
+    public List<Cost> price(Player p, List<Cost> listed) {
+        double off = discount(p);
+        if (off <= 0) {
+            return listed;
+        }
+        return listed.stream().map(c -> c instanceof MoneyCost m ? m.discounted(off) : c)
+                .filter(c -> !(c instanceof MoneyCost m && m.amount() <= 0)).toList();
     }
 
     /** True if this player may buy this ammo kind or bag (explicitly denying it wins over shop.all). */

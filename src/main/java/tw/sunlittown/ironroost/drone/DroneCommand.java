@@ -292,7 +292,40 @@ public final class DroneCommand implements TabExecutor {
                 edit = new DroneAdmin.Edit(DroneAdmin.Edit.Kind.GROUP, null, g);
             }
         }
-        drones.admin().apply(rest[0], edit, a -> lang().send(sender, "drone." + a.key(), a.placeholders()));
+        drones.admin().apply(rest[0], edit, a -> {
+            if (a.ok()) {
+                logAdmin(sender, rest[0], edit, a);
+            }
+            lang().send(sender, "drone." + a.key(), a.placeholders());
+        });
+    }
+
+    /** The trade log's line for a change that hands something out: a drone unlocked or a level set. */
+    private void logAdmin(CommandSender sender, String name, DroneAdmin.Edit edit, DronesCore.Answer done) {
+        if (edit.kind() != DroneAdmin.Edit.Kind.UNLOCK && edit.kind() != DroneAdmin.Edit.Kind.SET_LEVEL) {
+            return;
+        }
+        Player online = drones.platform().player(name);
+        var known = online != null ? null : drones.platform().knownPlayer(name);
+        if (online == null && known == null) {
+            return;
+        }
+        java.util.UUID id = online != null ? online.getUniqueId() : known.id();
+        String to = online != null ? online.getName() : known.name();
+        String type = edit.type().toLowerCase(Locale.ROOT);
+        var log = drones.turrets().tradeLog();
+        if (edit.kind() == DroneAdmin.Edit.Kind.UNLOCK) {
+            log.gave(sender, id, to, "drone-unlock", type, 1, 0);
+            return;
+        }
+        int level = Integer.parseInt(edit.value());
+        Object[] ph = done.placeholders();
+        for (int i = 0; i + 1 < ph.length; i += 2) {
+            if (ph[i].equals("level")) {
+                level = (Integer) ph[i + 1]; // the level really set, kept within the type's levels
+            }
+        }
+        log.gave(sender, id, to, "drone-level", edit.track() == null ? type : type + ":" + edit.track().id(), 1, level);
     }
 
     /** /ars drone item &lt;player&gt; &lt;type&gt; [level]: gives a drone as an item, every upgrade at that level. */
@@ -312,9 +345,14 @@ public final class DroneCommand implements TabExecutor {
         } else if (type == null) {
             lang().send(sender, "drone.unknown-type", "type", rest[1]);
         } else {
-            drones.loose().make(target, type, rest.length == 3 ? Integer.parseInt(rest[2]) : 1, made ->
-                    lang().send(sender, made ? "drone.loose.item-given" : "drone.storage-busy", "player", target.getName(),
-                            "type", drones.typeName(type)));
+            int level = rest.length == 3 ? Integer.parseInt(rest[2]) : 1;
+            drones.loose().make(target, type, level, made -> {
+                if (made) {
+                    drones.turrets().tradeLog().gave(sender, target, "drone", type.id(), 1, level);
+                }
+                lang().send(sender, made ? "drone.loose.item-given" : "drone.storage-busy", "player", target.getName(),
+                        "type", drones.typeName(type));
+            });
         }
     }
 
@@ -336,6 +374,7 @@ public final class DroneCommand implements TabExecutor {
             lang().send(sender, "drone.cant-spawn");
             return;
         }
+        drones.turrets().tradeLog().gave(sender, target, "controller", "controller", 1, 0);
         lang().send(sender, "drone.controller-given", "player", target.getName());
     }
 

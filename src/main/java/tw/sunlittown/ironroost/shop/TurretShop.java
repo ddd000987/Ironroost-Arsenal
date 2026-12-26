@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import tw.sunlittown.ironroost.api.event.ShopPurchaseEvent;
 import tw.sunlittown.turrets.TurretsCore;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.type.TurretType;
@@ -72,6 +73,11 @@ public final class TurretShop {
         return offers;
     }
 
+    /** What a type for sale costs this player (their discount taken off). */
+    public List<Cost> price(Player p, String typeId) {
+        return core.shopAccess().price(p, offers.get(typeId));
+    }
+
     /** True if this player may buy this type (explicitly denying the type wins over shop.all). */
     public static boolean mayBuy(Player p, String typeId) {
         String own = PERM_SHOP_TYPE + typeId;
@@ -83,8 +89,7 @@ public final class TurretShop {
 
     /** Why this player can't buy this type now (in {@code store}, or null outside one), or null. */
     public Answer denial(Player p, TurretType type, String store) {
-        List<Cost> price = type == null ? null : offers.get(type.id());
-        if (price == null) {
+        if (type == null || !offers.containsKey(type.id())) {
             return Answer.no("not-sold", "item", type == null ? "?" : Lang.typeLabel(type));
         }
         String shut = core.shopAccess().refusal(p, ShopMenus.Tab.TURRETS, store);
@@ -94,6 +99,7 @@ public final class TurretShop {
         if (!mayBuy(p, type.id())) {
             return Answer.no("no-permission", "item", Lang.typeLabel(type));
         }
+        List<Cost> price = price(p, type.id());
         String why = Payments.denial(p, price);
         if (why != null) {
             return Answer.no(why, "item", Lang.typeLabel(type), "price", line(p, price));
@@ -119,7 +125,11 @@ public final class TurretShop {
         if (no != null) {
             return no;
         }
-        List<Cost> price = offers.get(type.id());
+        List<Cost> price = price(p, type.id());
+        if (core.platform().callEvent(new ShopPurchaseEvent(p, ShopPurchaseEvent.Kind.TURRET, type.id(), 1,
+                Payments.money(price), store)).isCancelled()) {
+            return Answer.no("cancelled", "item", Lang.typeLabel(type));
+        }
         if (!Payments.pay(p, price)) {
             return Answer.no("cant-afford", "item", Lang.typeLabel(type), "price", line(p, price));
         }
@@ -134,7 +144,7 @@ public final class TurretShop {
             return Answer.no("failed", "item", Lang.typeLabel(type));
         }
         core.service().give(p, item, true, null);
-        Payments.settle(p, price);
+        core.tradeLog().bought(p, "turret", type.id(), 1, 0, Payments.settle(p, price), store);
         core.menus().sounds().purchase(p);
         return Answer.yes("bought", "item", Lang.typeLabel(type), "price", line(p, price));
     }

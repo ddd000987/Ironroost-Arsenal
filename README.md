@@ -198,6 +198,7 @@ Everything is in `plugins/Ironroost-Arsenal/`:
 | `drones/*.yml` | One file per drone type: look, flight, the weapon it uses, targets it never shoots, health, what can be upgraded |
 | `guns/*.yml` | One file per hand-held weapon: item, fire modes, spread, recoil, magazine and reload, scope, damage, explosion, sounds, shop price. See [Guns](#guns) |
 | `resourcepack/` | The resource packs Ironroost-Arsenal builds, one per style (`Ironroost-Arsenal-pack-<style>.zip`), `overrides/` for your own files and `styles/` for styles of your own |
+| `logs/YYYY-MM-DD.log` | The [trade log](#the-trade-log), one file a day, when it is switched on |
 | `data/ironroost.db` | Placed turrets and other data (SQLite; see [Storage and several servers](#storage-and-several-servers)). **Don't edit by hand** |
 
 After editing any file, run `/ars reload` in game. There is no need to restart. Turrets already placed
@@ -497,8 +498,13 @@ flash with every shot of the others), `PULSE` (automatic guns blink about three 
 so `EVERY_SHOT` costs weak ones the most; `view-distance` and `max-at-once` keep it down.
 
 ### `shop`: what is sold, and where
-Which tabs the shop has (`tabs`), whether it opens anywhere or only at stores (`open-anywhere`), and the stores
-themselves (`stores`). See [Stores and who may shop](#stores-and-who-may-shop).
+Which tabs the shop has (`tabs`), whether it opens anywhere or only at stores (`open-anywhere`), the stores
+themselves (`stores`) and discounts for ranks (`discounts`). See [Stores and who may shop](#stores-and-who-may-shop)
+and [Discounts](#discounts).
+
+### `log`: the trade log
+Whether purchases (`purchases`) and what admins hand out (`gives`) are written to `logs/`. Both are off by default. See
+[The trade log](#the-trade-log).
 
 ### `drones`: drones on this server
 Whether drones can be summoned here (`enabled`; players keep their drones on other servers either way), which worlds
@@ -625,6 +631,43 @@ Players with `ironroost.arsenal.shop.anywhere` (operators) still have the whole 
 # let a moderator open stores for players
 /lp user Steve permission set ironroost.arsenal.command.shop.open true
 ```
+
+### Discounts
+
+```yaml
+shop:
+  discounts:        # percent off, 0 to 100
+    vip: 10
+    mvp: 25
+```
+
+```
+/lp group vip permission set ironroost.arsenal.shop.discount.vip true
+```
+
+A player with `ironroost.arsenal.shop.discount.<name>` gets that discount; with several, the highest one. Nobody has one
+unless given, operators included. It lowers the **money** part of everything bought in the shop: guns, turrets, drones,
+the drone controller, ammo and ammo bags. The menus show the discounted price, and that is what is charged. Items in a
+price, upgrades and every repair (also repair prices worked out from shop prices) cost the same for everybody.
+
+### The trade log
+
+```yaml
+log:
+  purchases: true   # shop purchases, upgrades and paid repairs
+  gives: true       # guns, turrets, ammo, drones, controllers, vouchers, levels and rounds handed out by admins
+```
+
+Each completed event is one line in `plugins/Ironroost-Arsenal/logs/YYYY-MM-DD.log` (UTF-8, the server's time zone); what was
+refunded or cancelled isn't written. The columns are separated by tabs, with `-` where there is nothing:
+
+time, `BUY` or `GIVE`, who did it (name and UUID, or `CONSOLE`), who got it (`GIVE` only), kind, item id, amount, level,
+price paid (`BUY` only: `money=… vouchers=… items=…`, or `free`), store id.
+
+The kinds are `gun`, `turret`, `drone`, `controller`, `ammo`, `turret-upgrade`, `drone-upgrade`, `turret-repair`,
+`drone-repair` and `gun-repair` for `BUY`, and `gun`, `turret`, `ammo`, `drone`, `drone-unlock`, `controller`,
+`vouchers`, `turret-level`, `turret-ammo` and `drone-level` for `GIVE`. For example, `grep "Steve" logs/*.log` shows
+everything about Steve.
 
 ---
 
@@ -1228,6 +1271,7 @@ its plugin.yml even if that plugin starts after Ironroost-Arsenal) stays that pl
 | `ironroost.arsenal.shop.tab.guns` / `.turrets` / `.drones` / `.ammo` | See and buy on that tab (the drones tab includes repairing broken drones) | everyone |
 | `ironroost.arsenal.shop.store.all` | Use every store | everyone |
 | `ironroost.arsenal.shop.store.<id>` | Use one store (set it to false to keep someone out) | follows `store.all` |
+| `ironroost.arsenal.shop.discount.<name>` | The [discount](#discounts) of that name in `shop.discounts` | nobody |
 | `ironroost.arsenal.shop.anywhere` | Use the whole shop anywhere although `shop.open-anywhere` is false | OP |
 | `ironroost.arsenal.command.shop.open` | Open a store for a player (`/ars shop open`) | OP |
 | `ironroost.arsenal.ammo.shop.all` | Buy every ammo kind and ammo bag sold | everyone |
@@ -1476,7 +1520,8 @@ Other plugins can use Ironroost-Arsenal through `tw.sunlittown.ironroost.api.Iro
 `tw.sunlittown.ironroost.api.weapon.CustomDroneWeapon`; Ironroost-Arsenal picks the targets, pays for each action the weapon
 reports with `shot.fired()` and deals damage in the owner's name through `shot.strike`), and listen to events in
 `tw.sunlittown.ironroost.api.event`: turrets placed and removed, units firing, hitting and killing, drone purchases and
-upgrades of drones and turrets (both can be cancelled; nothing is paid then), a player's drone data being loaded, and
+upgrades of drones and turrets, shop purchases (`ShopPurchaseEvent`) and repairs (`RepairEvent`) (all of these can be
+cancelled; nothing is paid then), a player's drone data being loaded, and
 guns firing, hitting, killing and reloading (`GunShootEvent`, `GunHitEvent`, `GunKillEvent`, `GunReloadEvent`).
 Everything an addon needs is in the `tw.sunlittown.ironroost.api` packages; other packages are Ironroost-Arsenal's own and can
 change in any version. The API has its own version (`IronroostApi.VERSION`, now 1.1; the guns were added in 1.1); a new minor version only adds

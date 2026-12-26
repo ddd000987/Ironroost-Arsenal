@@ -6,6 +6,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import tw.sunlittown.ironroost.ammo.AmmoItem;
+import tw.sunlittown.ironroost.api.event.ShopPurchaseEvent;
 import tw.sunlittown.ironroost.shop.ShopAccess;
 import tw.sunlittown.ironroost.shop.ShopMenus;
 import tw.sunlittown.turrets.config.Lang;
@@ -155,6 +156,11 @@ public final class GunShop {
                 || ammo.values().stream().anyMatch(o -> Payments.usesMoney(o.cost()));
     }
 
+    /** What an offer costs this player (their discount taken off). */
+    List<Cost> price(Player p, Offer o) {
+        return core.turrets().shopAccess().price(p, o.cost());
+    }
+
     /** The money part of buying one gun of this type in the shop (0 if not sold or no money cost). */
     public double moneyPricePerGun(String typeId) {
         Offer o = guns.get(typeId);
@@ -199,9 +205,10 @@ public final class GunShop {
         if (!mayBuy(p, type.id())) {
             return Answer.no("no-permission", "item", core.name(type));
         }
-        String why = Payments.denial(p, o.cost());
+        List<Cost> price = price(p, o);
+        String why = Payments.denial(p, price);
         if (why != null) {
-            return Answer.no(why, "item", core.name(type), "price", line(p, o.cost()));
+            return Answer.no(why, "item", core.name(type), "price", line(p, price));
         }
         return null;
     }
@@ -226,14 +233,18 @@ public final class GunShop {
             return no;
         }
         Offer o = guns.get(type.id());
-        if (!Payments.pay(p, o.cost())) {
-            return Answer.no("cant-afford", "item", core.name(type), "price", line(p, o.cost()));
+        List<Cost> price = price(p, o);
+        if (cancelled(p, ShopPurchaseEvent.Kind.GUN, type.id(), o.amount(), price, store)) {
+            return Answer.no("cancelled", "item", core.name(type));
+        }
+        if (!Payments.pay(p, price)) {
+            return Answer.no("cant-afford", "item", core.name(type), "price", line(p, price));
         }
         List<ItemStack> made = new ArrayList<>();
         for (int i = 0; i < o.amount(); i++) {
             ItemStack item = core.newItem(type);
             if (item == null) {
-                Payments.refund(p, o.cost());
+                Payments.refund(p, price);
                 return Answer.no("failed", "item", core.name(type));
             }
             made.add(item);
@@ -241,9 +252,9 @@ public final class GunShop {
         for (ItemStack item : made) {
             core.port().give(p, item);
         }
-        Payments.settle(p, o.cost());
+        core.turrets().tradeLog().bought(p, "gun", type.id(), o.amount(), 0, Payments.settle(p, price), store);
         core.turrets().menus().sounds().purchase(p);
-        return Answer.yes("bought", "amount", o.amount(), "item", core.name(type), "price", line(p, o.cost()));
+        return Answer.yes("bought", "amount", o.amount(), "item", core.name(type), "price", line(p, price));
     }
 
     /** Why this player can't buy this ammo kind now (in {@code store}, or null outside one), or null. */
@@ -262,9 +273,10 @@ public final class GunShop {
         if (!access.mayBuyAmmo(p, kind.id())) {
             return Answer.no("no-permission", "item", ammoName(kind));
         }
-        String why = Payments.denial(p, o.cost());
+        List<Cost> price = price(p, o);
+        String why = Payments.denial(p, price);
         if (why != null) {
-            return Answer.no(why, "item", ammoName(kind), "price", line(p, o.cost()));
+            return Answer.no(why, "item", ammoName(kind), "price", line(p, price));
         }
         return null;
     }
@@ -282,13 +294,22 @@ public final class GunShop {
         }
         AmmoItem kind = core.turrets().ammo().catalog().sellable(kindId);
         Offer o = ammo.get(kind.id());
-        if (!Payments.pay(p, o.cost())) {
-            return Answer.no("cant-afford", "item", ammoName(kind), "price", line(p, o.cost()));
+        List<Cost> price = price(p, o);
+        if (cancelled(p, ShopPurchaseEvent.Kind.AMMO, kind.id(), o.amount(), price, store)) {
+            return Answer.no("cancelled", "item", ammoName(kind));
+        }
+        if (!Payments.pay(p, price)) {
+            return Answer.no("cant-afford", "item", ammoName(kind), "price", line(p, price));
         }
         core.reloading().pouch().give(p, kind, o.amount());
-        Payments.settle(p, o.cost());
+        core.turrets().tradeLog().bought(p, "ammo", kind.id(), o.amount(), 0, Payments.settle(p, price), store);
         core.turrets().menus().sounds().purchase(p);
-        return Answer.yes("bought", "amount", o.amount(), "item", ammoName(kind), "price", line(p, o.cost()));
+        return Answer.yes("bought", "amount", o.amount(), "item", ammoName(kind), "price", line(p, price));
+    }
+
+    /** Asks other plugins about a purchase; true if one stopped it. */
+    private boolean cancelled(Player p, ShopPurchaseEvent.Kind kind, String item, int amount, List<Cost> price, String store) {
+        return core.platform().callEvent(new ShopPurchaseEvent(p, kind, item, amount, Payments.money(price), store)).isCancelled();
     }
 
     // ------------------------------------------------------------------ texts

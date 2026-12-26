@@ -90,11 +90,13 @@ or changed.
 | `UnitHitEvent` | Damage from a turret or drone really reached a target, after every plugin had its say | no | `unit()`, `target()`, `damage()` |
 | `UnitKillEvent` | A turret or drone killed something, decided once at the hit that killed it | no | `unit()`, `victim()` |
 | `DroneBuyEvent` | A player is about to buy (unlock) a drone type | **yes** | `player()`, `type()` |
+| `ShopPurchaseEvent` (API 1.2) | A player is about to buy something in the shop; a drone purchase calls `DroneBuyEvent` first | **yes** | `player()`, `kind()` (`GUN`, `TURRET`, `DRONE`, `CONTROLLER` or `AMMO`), `item()` (the type id; `controller` for a drone controller), `amount()` (items given), `price()` (the money part after the player's discount, `0` if none), `store()` (the store id, `null` outside a store) |
+| `RepairEvent` (API 1.2) | A player is about to repair a turret, a drone (hurt or broken) or a gun | **yes** | `player()`, `kind()` (`TURRET`, `DRONE` or `GUN`), `type()` (the type id), `price()` (the money it costs them, `0` if free) |
 | `UnitUpgradeEvent` | A player is about to upgrade a turret or a drone | **yes** | `player()`, `unit()`, `upgrade()` (`level` for a turret; `power`, `fire-rate`, `range`, `speed`, `durability` or `ammo` for a drone), `toLevel()` |
 | `DroneDataLoadedEvent` | A player's drone data is loaded on this server (after joining, or after moving from another server) | no | `player()`, `drones()` |
 
-When `DroneBuyEvent` or `UnitUpgradeEvent` is cancelled the player is told the purchase or upgrade was stopped, and
-nothing is paid.
+When `DroneBuyEvent`, `ShopPurchaseEvent`, `RepairEvent` or `UnitUpgradeEvent` is cancelled the player is told the
+purchase, repair or upgrade was stopped, and nothing is paid, given or written to the trade log.
 
 ```java
 import org.bukkit.event.EventHandler;

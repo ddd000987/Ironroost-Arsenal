@@ -269,6 +269,7 @@ public final class IronroostCommand implements TabExecutor {
             return;
         }
         purse.give(to, amount);
+        core.turrets().tradeLog().gave(s, to, "vouchers", "voucher", amount, 0);
         lang().send(s, "voucher.given", "player", to.getName(), "amount", amount);
         if (s != to) {
             lang().send(to, "voucher.received", "amount", amount);

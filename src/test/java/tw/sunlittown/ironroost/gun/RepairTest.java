@@ -3,12 +3,14 @@ package tw.sunlittown.ironroost.gun;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tw.sunlittown.ironroost.api.event.RepairEvent;
 import tw.sunlittown.ironroost.api.event.GunShootEvent;
 import tw.sunlittown.turrets.menu.Button;
 import tw.sunlittown.turrets.menu.MenuClick;
 import tw.sunlittown.turrets.menu.MenuView;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -165,6 +167,41 @@ class RepairTest {
         assertEquals(99.85, wallet.balance(ann.player), 1e-9, "nothing paid for an unworn gun");
         fire(1);
         assertEquals(2, memory().durability(), "it fires again");
+    }
+
+    @Test
+    void aGunRepairCallsAnEventCostsTheSameWithADiscountAndIsLogged() throws IOException {
+        world();
+        GunShopTest.edit(dir, "config.yml", "  discounts: {}", "  discounts: {vip: 50}");
+        GunShopTest.edit(dir, "config.yml", "  purchases: false\n", "  purchases: true\n");
+        w.core.turrets().reload();
+        ann.with(tw.sunlittown.ironroost.shop.ShopAccess.PERM_DISCOUNT + "vip");
+        w.platform.wallet.set(ann.player, 100);
+        w.hold(ann, "fixed", 0);
+        fire(5);
+        java.util.function.Consumer<org.bukkit.event.Event> stop = e -> {
+            if (e instanceof RepairEvent r) {
+                r.setCancelled(true);
+            }
+        };
+        w.platform.eventListeners.add(stop);
+        assertEquals("cancelled", w.guns().repair().repairInHand(ann.player).key());
+        assertEquals(5, memory().durability());
+        assertEquals(100, w.platform.wallet.balance(ann.player), 1e-9);
+        w.platform.eventListeners.remove(stop);
+        assertTrue(w.guns().repair().repairInHand(ann.player).ok());
+        assertEquals(90, w.platform.wallet.balance(ann.player), 1e-9, "half of the fixed price of 20, discount or not");
+        RepairEvent e = w.platform.events(RepairEvent.class).getLast();
+        assertEquals(RepairEvent.Kind.GUN, e.kind());
+        assertEquals("fixed", e.type());
+        assertEquals(10, e.price(), 1e-9);
+
+        w.core.turrets().tradeLog().close();
+        try (var files = Files.list(dir.resolve("logs"))) {
+            List<String> lines = Files.readAllLines(files.findFirst().orElseThrow());
+            assertEquals(1, lines.size(), lines.toString()); // the cancelled one isn't there
+            assertTrue(lines.getFirst().endsWith("\tgun-repair\tfixed\t1\t-\tmoney=10 vouchers=0\t-"), lines.getFirst());
+        }
     }
 
     @Test

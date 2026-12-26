@@ -3,6 +3,8 @@ package tw.sunlittown.turrets.money;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import tw.sunlittown.ironroost.api.event.RepairEvent;
+import tw.sunlittown.ironroost.shop.TradeLog;
 import tw.sunlittown.turrets.TurretService;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.config.LocalText;
@@ -12,6 +14,7 @@ import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.platform.Platform;
 import tw.sunlittown.turrets.type.TurretType;
 import tw.sunlittown.turrets.type.TypeRegistry;
+import tw.sunlittown.turrets.upgrade.Receipt;
 
 import java.util.Collection;
 import java.util.HashMap;
@@ -62,11 +65,12 @@ public final class RepairService {
     private final Purse purse;
     private final Supplier<MoneyConfig> money;
     private final Supplier<Lang> lang;
+    private final TradeLog log;
     private RepairRules global;
     private Map<String, RepairRules> perType = Map.of();
 
     public RepairService(Platform platform, TypeRegistry types, TurretService service, TurretHealth health, Purse purse,
-                         Supplier<MoneyConfig> money, Supplier<Lang> lang) {
+                         Supplier<MoneyConfig> money, Supplier<Lang> lang, TradeLog log) {
         this.platform = platform;
         this.types = types;
         this.service = service;
@@ -74,6 +78,7 @@ public final class RepairService {
         this.purse = purse;
         this.money = money;
         this.lang = lang;
+        this.log = log;
     }
 
     public void load(YamlConfiguration config, Collection<TurretType> all, List<String> problems) {
@@ -206,7 +211,12 @@ public final class RepairService {
         TurretType type = types.get(t.typeId());
         RepairRules r = rules(type);
         Quote q = quote(p, t, cap);
+        if (platform.callEvent(new RepairEvent(p, RepairEvent.Kind.TURRET, t.typeId(), q.price())).isCancelled()) {
+            lang.get().send(p, "repair.cancelled");
+            return false;
+        }
         LocalText cost = LocalText.key("repair.free-word");
+        Purse.Paid taken = Purse.Paid.NOTHING;
         if (!q.free() && q.price() > 0) {
             Purse.Paid paid = purse.take(p, q.price());
             if (!paid.ok()) {
@@ -215,9 +225,13 @@ public final class RepairService {
             }
             cost = purse.text(paid);
             purse.collect(paid);
+            taken = paid;
         }
         double now = health.current(t, type);
         double after = health.set(t, now + q.health());
+        if (taken.any()) {
+            log.bought(p, "turret-repair", t.typeId(), 1, 0, Receipt.of(taken), null);
+        }
         platform.effects().sound(t.pos(), r.sound(), r.volume(), r.pitch());
         double max = health.max(t, type);
         lang.get().send(p, q.partial() ? "repair.done-partial" : "repair.done",

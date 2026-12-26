@@ -191,6 +191,7 @@ public final class GunCommand {
             }
         }
         guns.reloading().pouch().give(target, kind, amount);
+        guns.turrets().tradeLog().gave(s, target, "ammo", kind.id(), amount, 0);
         Component name = guns.shop().ammoName(kind);
         lang().send(s, "gun.ammo.given", "amount", amount, "ammo", name, "player", target.getName());
         if (target != s) {
@@ -260,6 +261,7 @@ public final class GunCommand {
             }
             guns.port().give(target, item);
         }
+        guns.turrets().tradeLog().gave(s, target, "gun", type.id(), amount, 0);
         Component name = guns.name(type);
         lang().send(s, "gun.give.given", "amount", amount, "gun", name, "player", target.getName());
         if (target != s) {

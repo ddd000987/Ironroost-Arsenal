@@ -3,6 +3,8 @@ package tw.sunlittown.ironroost.drone;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import tw.sunlittown.ironroost.api.event.DroneBuyEvent;
+import tw.sunlittown.ironroost.api.event.RepairEvent;
+import tw.sunlittown.ironroost.api.event.ShopPurchaseEvent;
 import tw.sunlittown.ironroost.api.event.UnitUpgradeEvent;
 import tw.sunlittown.ironroost.shop.ShopMenus;
 import tw.sunlittown.ironroost.weapon.UpgradeTrack;
@@ -13,6 +15,7 @@ import tw.sunlittown.turrets.money.RepairRules;
 import tw.sunlittown.turrets.money.RepairService;
 import tw.sunlittown.turrets.upgrade.Cost;
 import tw.sunlittown.turrets.upgrade.Payments;
+import tw.sunlittown.turrets.upgrade.Receipt;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -53,8 +56,8 @@ final class DroneTrade {
     }
 
     /** Settles paid parts once the thing paid for really happened (money goes to the income account). */
-    static void settle(Player p, List<Cost> parts) {
-        Payments.settle(p, parts);
+    static Receipt settle(Player p, List<Cost> parts) {
+        return Payments.settle(p, parts);
     }
 
     /** Gives back paid parts when the thing paid for didn't happen after all. */
@@ -99,6 +102,11 @@ final class DroneTrade {
         return p.hasPermission(PERM_SHOP_ALL);
     }
 
+    /** What buying this type costs this player (their discount taken off). */
+    List<Cost> buyPrice(Player p, DroneType type) {
+        return core.turrets().shopAccess().price(p, core.prices(type).shop());
+    }
+
     /** Why the player can't buy this type now (in {@code store}, or null outside one), or null. */
     DronesCore.Answer buyDenial(Player p, PlayerDrones s, DroneType type, String store) {
         DronePrices prices = core.prices(type);
@@ -115,9 +123,10 @@ final class DroneTrade {
         if (LooseDrones.has(s, type) && core.platform().inventories().emptySlots(p) == 0) { // it would be an item
             return DronesCore.Answer.no("inventory-full");
         }
-        String why = denial(p, prices.shop());
+        List<Cost> price = buyPrice(p, type);
+        String why = denial(p, price);
         if (why != null) {
-            return DronesCore.Answer.no("shop." + why, "type", core.typeName(type), "price", line(p, prices.shop()));
+            return DronesCore.Answer.no("shop." + why, "type", core.typeName(type), "price", line(p, price));
         }
         return null;
     }
@@ -141,19 +150,23 @@ final class DroneTrade {
         if (core.platform().callEvent(new DroneBuyEvent(p, type.id())).isCancelled()) {
             return DronesCore.Answer.no("shop.cancelled", "type", core.typeName(type));
         }
-        List<Cost> price = core.prices(type).shop();
+        List<Cost> price = buyPrice(p, type);
+        if (core.platform().callEvent(new ShopPurchaseEvent(p, ShopPurchaseEvent.Kind.DRONE, type.id(), 1,
+                Payments.money(price), store)).isCancelled()) {
+            return DronesCore.Answer.no("shop.cancelled", "type", core.typeName(type));
+        }
         if (!pay(p, price)) {
             return DronesCore.Answer.no("shop.cant-afford", "type", core.typeName(type), "price", line(p, price));
         }
         if (!LooseDrones.has(s, type)) {
-            settle(p, price);
+            core.turrets().tradeLog().bought(p, "drone", type.id(), 1, 0, settle(p, price), store);
             core.turrets().menus().sounds().purchase(p);
             core.grant(s, p.getUniqueId(), p.getName(), type);
             return DronesCore.Answer.ok("shop.bought", "type", core.typeName(type));
         }
         core.loose().make(p, type, 1, made -> {
             if (made) {
-                settle(p, price);
+                core.turrets().tradeLog().bought(p, "drone", type.id(), 1, 0, settle(p, price), store);
                 core.turrets().menus().sounds().purchase(p);
             } else {
                 refund(p, price);
@@ -235,8 +248,10 @@ final class DroneTrade {
             return DronesCore.Answer.no("upgrade.cant-afford", "type", core.typeName(type), "what", upgradeName(track), "level", to,
                     "price", line(p, price));
         }
-        settle(p, price);
+        Receipt paid = settle(p, price);
         core.setLevel(s, d, track, to);
+        core.turrets().tradeLog().bought(p, "drone-upgrade",
+                track == UpgradeTrack.LEVEL ? d.typeId() : d.typeId() + ":" + track.id(), 1, to, paid, null);
         var sound = core.turrets().upgrades().config();
         core.platform().effects().sound(DronesCore.pos(p.getLocation()), sound.sound(), sound.volume(), sound.pitch());
         core.turrets().menus().sounds().own();
@@ -313,6 +328,9 @@ final class DroneTrade {
         }
         DroneType type = core.type(d.typeId());
         RepairService.Quote q = quote(p, s, d);
+        if (core.platform().callEvent(new RepairEvent(p, RepairEvent.Kind.DRONE, d.typeId(), q.price())).isCancelled()) {
+            return DronesCore.Answer.no("repair.cancelled");
+        }
         Purse.Paid paid = Purse.Paid.NOTHING;
         if (!q.free() && q.price() > 0) {
             paid = purse().take(p, q.price());
@@ -323,6 +341,9 @@ final class DroneTrade {
         }
         d.setDamageTaken(d.damageTaken() - q.health());
         core.capture(s);
+        if (paid.any()) {
+            core.turrets().tradeLog().bought(p, "drone-repair", d.typeId(), 1, 0, Receipt.of(paid), null);
+        }
         RepairRules rules = repairRules(type);
         if (s.active() != null && s.active().drone() == d) {
             core.platform().effects().sound(DronesCore.pos(s.active().body().location()), rules.sound(), rules.volume(), rules.pitch());

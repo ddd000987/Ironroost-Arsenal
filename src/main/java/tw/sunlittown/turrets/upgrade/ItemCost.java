@@ -85,6 +85,13 @@ public final class ItemCost implements Cost {
         return m;
     }
 
+    /** The price's items as written in the files: a material, or {@code ammo:<id>}. */
+    Map<String, Integer> named() {
+        Map<String, Integer> m = new LinkedHashMap<>();
+        parts.forEach((p, n) -> m.put(p.ammo() != null ? "ammo:" + p.ammo().id() : p.match().material(), n));
+        return m;
+    }
+
     @Override
     public boolean canPay(Player p) {
         for (Map.Entry<Part, Integer> e : parts.entrySet()) {

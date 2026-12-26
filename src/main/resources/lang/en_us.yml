@@ -1729,6 +1729,7 @@ repair:
   payment-unavailable: "<white><red>Payments are unavailable</red>, so you can't repair right now. Please tell an admin."
   cant-afford: "<white><red>You can't afford</red> the repair: it costs <yellow><amount></yellow>"
   unknown-type: "<white><red>Can't repair this</red>: this turret type no longer exists"
+  cancelled: "<white><red>Repair canceled</red>"
   price: "<white>Full repair: <yellow><amount></yellow>"
   price-partial: "<white>You can afford <yellow><repair></yellow> health: <yellow><amount></yellow>"
   price-free: "<white>Repair <yellow><repair></yellow> health: <green>free</green>"
@@ -2079,6 +2080,7 @@ drone:
     full: "<white><yellow><type></yellow> has full health, no repair needed"
     no-permission: "<white><red>You don't have permission</red> to repair drones"
     store-only: "<white><red>Go to a store</red> to repair broken drones"
+    cancelled: "<white><red>Repair canceled</red>"
     recently-hit: "<white><red>Can't repair yet</red>: your drone was just hit. Wait <yellow><seconds></yellow>s."
     payment-unavailable: "<white><red>Can't repair</red> right now: payments are unavailable"
     cant-afford: "<white><red>You can't afford</red> the repair. Price: <yellow><price></yellow>"
@@ -2316,10 +2318,12 @@ gun:
     payment-unavailable: "<white><red>Can't buy</red> <yellow><item></yellow> right now: payments are unavailable"
     cant-afford: "<white><red>You can't afford</red> <yellow><item></yellow>. Price: <yellow><price></yellow>"
     failed: "<white><red>Purchase failed</red>: <yellow><item></yellow> couldn't be made. You weren't charged."
+    cancelled: "<white><red>Purchase canceled</red>: <yellow><item></yellow>"
     bought: "<white><green>Bought</green> <yellow><amount></yellow> × <yellow><item></yellow>"
   repair:
     disabled: "<white><red>Weapons are turned off</red> on this server"
     wear-disabled: "<white>Weapons don't wear out on this server, no repair needed"
+    cancelled: "<white><red>Repair canceled</red>: <yellow><gun></yellow>"
     no-gun: "<white><red>Nothing to repair</red>: hold the weapon in your main hand"
     never-wears: "<white><yellow><gun></yellow> never wears out"
     switched-off: "<white><red>Can't repair</red> <yellow><gun></yellow> on this server"
@@ -2377,6 +2381,7 @@ turret-shop:
   payment-unavailable: "<white><red>Can't buy</red> <yellow><item></yellow> right now: payments are unavailable"
   cant-afford: "<white><red>You can't afford</red> <yellow><item></yellow>. Price: <yellow><price></yellow>"
   failed: "<white><red>Purchase failed</red>: <yellow><item></yellow> couldn't be made. You weren't charged."
+  cancelled: "<white><red>Purchase canceled</red>: <yellow><item></yellow>"
   bought: "<white><green>Bought</green> <yellow><item></yellow>"
 # Live stat lines appended under weapon, turret and drone descriptions (numbers come from the loaded config)
 unit-stats:

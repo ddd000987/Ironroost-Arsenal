@@ -56,6 +56,16 @@ public final class MoneyCost implements Cost {
         return config.get().round(written);
     }
 
+    /** This price with {@code percent} taken off (0 to 100). */
+    public MoneyCost discounted(double percent) {
+        return new MoneyCost(purse, config, amount() * (100 - percent) / 100);
+    }
+
+    /** What {@link #pay} took from this player and hasn't been settled or given back yet. */
+    Purse.Paid taken(Player p) {
+        return taken.getOrDefault(p.getUniqueId(), Purse.Paid.NOTHING);
+    }
+
     @Override
     public boolean available() {
         return purse.active();

@@ -195,7 +195,7 @@ public final class ShopMenus {
             }
             TurretShop.Answer denied = turretShop.denial(viewer, type, store);
             String state = denied == null ? null : "denied";
-            List<Component> extra = new ArrayList<>(turretShop.describe(viewer, e.getValue()));
+            List<Component> extra = new ArrayList<>(turretShop.describe(viewer, turretShop.price(viewer, type.id())));
             if (denied != null) {
                 extra.add(Lang.noItalic(turrets.lang().get("turret-shop." + denied.key(), denied.placeholders())));
             }

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tw.sunlittown.ironroost.api.event.RepairEvent;
 import tw.sunlittown.turrets.menu.MenuClick;
 import tw.sunlittown.turrets.menu.MenuView;
 import tw.sunlittown.turrets.testkit.Mocks;
@@ -78,6 +79,35 @@ class StoreRepairTest {
         click(open(), 45);
         assertEquals("drone-shop", open().page());
         assertEquals("depot", open().context());
+    }
+
+    @Test
+    void repairingABrokenDroneCallsAnEventAndIsLogged() throws java.io.IOException {
+        w.edit("config.yml", "  purchases: false\n", "  purchases: true\n");
+        DroneItems.Mark mark = broken();
+        java.util.function.Consumer<org.bukkit.event.Event> stop = e -> {
+            if (e instanceof RepairEvent r) {
+                r.setCancelled(true);
+            }
+        };
+        w.platform.eventListeners.add(stop);
+        assertEquals("repair.cancelled", w.drones().loose().mend(pilot.player, 3, mark.unit(), null, () -> { }).key());
+        assertEquals(100_000, w.platform.wallet.balance(pilot.player), 1e-9);
+        assertNotNull(w.drones().loose().carried(pilot.player).get(3), "still broken");
+        w.platform.eventListeners.remove(stop);
+
+        w.drones().loose().mend(pilot.player, 3, mark.unit(), null, () -> { });
+        double paid = 100_000 - w.platform.wallet.balance(pilot.player);
+        RepairEvent e = w.platform.events(RepairEvent.class).getLast();
+        assertEquals(RepairEvent.Kind.DRONE, e.kind());
+        assertEquals("machine_gun", e.type());
+        assertEquals(paid, e.price(), 1e-9);
+        w.core.turrets().tradeLog().close();
+        try (var files = java.nio.file.Files.list(dir.resolve("logs"))) {
+            var lines = java.nio.file.Files.readAllLines(files.findFirst().orElseThrow());
+            assertEquals(1, lines.size(), lines.toString());
+            assertTrue(lines.getFirst().contains("\tdrone-repair\tmachine_gun\t1\t-\tmoney="), lines.getFirst());
+        }
     }
 
     @Test

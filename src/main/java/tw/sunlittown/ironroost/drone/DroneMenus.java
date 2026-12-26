@@ -842,8 +842,9 @@ public final class DroneMenus {
             boolean owned = d != null && d.unlocked();
             DronesCore.Answer denied = core.trade().buyDenial(viewer, p, type, store);
             String state = denied != null ? "denied" : owned ? "owned" : null;
-            List<Component> extra = new ArrayList<>(core.trade().describe(viewer, prices.shop()));
-            if (prices.shop().isEmpty()) {
+            var price = core.trade().buyPrice(viewer, type);
+            List<Component> extra = new ArrayList<>(core.trade().describe(viewer, price));
+            if (price.isEmpty()) {
                 extra.add(Lang.noItalic(lang().get("drone.price-free")));
             }
             if (denied != null) {
@@ -871,7 +872,7 @@ public final class DroneMenus {
         if (!core.control().sold() || !access().visible(s.viewer(), ShopMenus.Tab.DRONES, s.context())) {
             return null;
         }
-        List<tw.sunlittown.turrets.upgrade.Cost> price = core.controllerPrice();
+        List<tw.sunlittown.turrets.upgrade.Cost> price = core.control().price(s.viewer());
         ItemStack icon = s.icon(spec, null, "price", core.trade().line(s.viewer(), price));
         return new Button() {
             public ItemStack icon() { return icon; }
