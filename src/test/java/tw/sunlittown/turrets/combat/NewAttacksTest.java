@@ -165,6 +165,20 @@ class NewAttacksTest {
     }
 
     @Test
+    void aSiegeShellBreaksNothingWhereNoChunkIsLoaded() {
+        accurate("siege");
+        t.edit("weapons/siege.yml", "  break-blocks: false", "  break-blocks: true");
+        t.edit("weapons/siege.yml", "  set-fire: false", "  set-fire: true");
+        t.placeType(owner, "siege", TestCore.pos(0, 64, 0));
+        t.platform.entities.add(Mocks.mob(Zombie.class, EntityType.ZOMBIE, 17, 64, 0, 20));
+        t.fire();
+        assertFalse(t.platform.visuals.lobs.isEmpty());
+        t.platform.unloadedChunks.add("world:1:0"); // while it is in the air
+        t.platform.visuals.landAll();
+        assertTrue(t.platform.visuals.explosions.isEmpty(), "a real explosion would load the chunk");
+    }
+
+    @Test
     void siegeMissesLandBesideTheTarget() {
         t.edit("weapons/siege.yml", "accuracy: 0.85\n", "accuracy: 0.0\n");
         t.edit("weapons/siege.yml", "  miss-distance: 3", "  miss-distance: 16");

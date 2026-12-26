@@ -156,6 +156,20 @@ class AntiAirTest {
         assertTrue(t.platform.hits.stream().anyMatch(h -> h.amount() == 12));
     }
 
+    @Test
+    void aMissileThatComesToAnUnloadedChunkIsGoneWithoutABlast() {
+        phantom(40, 90);
+        t.platform.unloadedChunks.add("world:1:0");
+        for (int i = 0; i < 100 && t.core.antiAir().flying() == 0; i++) {
+            ticks(1);
+        }
+        assertTrue(t.core.antiAir().flying() > 0, "it left its tube");
+        ticks(60);
+        assertTrue(t.platform.visuals.seen.getFirst().gone, "the first one; more may follow it");
+        assertTrue(t.platform.visuals.blasts.isEmpty());
+        assertTrue(t.platform.hits.isEmpty());
+    }
+
     /** Runs until a missile leaves its tube, and has its target die in the same tick. */
     private Phantom diesAtLaunch() {
         Phantom p = phantom(40, 90);

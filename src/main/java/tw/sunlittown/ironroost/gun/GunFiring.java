@@ -572,7 +572,7 @@ public final class GunFiring {
         java.util.Set<UUID> passed = new java.util.HashSet<>();
         for (int guard = 0; left > 0 && guard < 64; guard++) {
             BulletHit hit = world().trace(world, from, dir, left, spec.size(), shot.shooter(), passed);
-            double distance = hit == null ? left : Math.max(0, Math.min(left, hit.along()));
+            double distance = hit == null ? world().reach(world, from, dir, left) : Math.max(0, Math.min(left, hit.along()));
             Vector segmentEnd = from.clone().add(dir.clone().multiply(distance));
             boolean through = hit != null && hit.isEntity() && !blast.enabled() && pierced < spec.pierce() && left > distance;
             if (!through && GunVisualEffects.trailEnabled(spec.trail())) { // one line through all it pierces

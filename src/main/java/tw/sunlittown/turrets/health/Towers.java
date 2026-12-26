@@ -8,6 +8,7 @@ import tw.sunlittown.turrets.display.TurretHeads;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.platform.Visuals;
+import tw.sunlittown.turrets.platform.WorldBridge;
 import tw.sunlittown.turrets.store.TurretRegistry;
 import tw.sunlittown.turrets.type.TurretType;
 import tw.sunlittown.turrets.type.TypeRegistry;
@@ -25,8 +26,10 @@ public final class Towers {
     private final TurretRegistry turrets;
     private final TypeRegistry types;
     private final TurretHeads heads;
+    private final WorldBridge worlds;
 
-    public Towers(TurretRegistry turrets, TypeRegistry types, TurretHeads heads) {
+    public Towers(TurretRegistry turrets, TypeRegistry types, TurretHeads heads, WorldBridge worlds) {
+        this.worlds = worlds;
         this.turrets = turrets;
         this.types = types;
         this.heads = heads;
@@ -45,7 +48,7 @@ public final class Towers {
 
     /**
      * The first tower on the straight segment from {@code from} along {@code way} (a unit vector), or null. One the
-     * segment starts in is left out, so somebody who stands on a turret can shoot.
+     * segment starts in is left out, so somebody who stands on a turret can shoot; so is one whose chunk isn't loaded.
      */
     public Hit hit(String world, Vector from, Vector way, double distance) {
         if (!(distance > 0)) {
@@ -56,7 +59,7 @@ public final class Towers {
         Hit first = null;
         for (Turret t : turrets.near(at, distance / 2 + 4)) {
             BoundingBox box = box(t);
-            if (box == null || box.contains(from)) {
+            if (box == null || box.contains(from) || !worlds.isLoaded(t.pos())) {
                 continue;
             }
             RayTraceResult r = box.rayTrace(from, way, first == null ? distance : first.along());

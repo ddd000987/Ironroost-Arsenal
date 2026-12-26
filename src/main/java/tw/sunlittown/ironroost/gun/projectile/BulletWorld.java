@@ -34,5 +34,13 @@ public interface BulletWorld {
         return null;
     }
 
+    /**
+     * How far the segment goes before it comes to a chunk that isn't loaded ({@code distance} if it doesn't). Nothing
+     * beyond is hit, and whatever flies is gone there: the server would take the hills in such a chunk for air.
+     */
+    default double reach(World world, Vector from, Vector direction, double distance) {
+        return distance;
+    }
+
     BulletWorld EMPTY = (w, f, d, dist, s, i) -> null;
 }

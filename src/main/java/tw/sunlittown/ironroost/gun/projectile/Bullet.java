@@ -76,7 +76,7 @@ public final class Bullet<S> {
     /**
      * One tick: gravity and drag change the motion, the path of the tick is traced, and the bullet moves to the end of
      * it or to what it hit. {@link Step#over} is true when the bullet is done (it hit something, flew its range or its
-     * time, or stopped with no gravity to bring it down).
+     * time, came to a chunk that isn't loaded, or stopped with no gravity to bring it down).
      */
     public Step tick(BulletWorld trace) {
         Vector from = position.clone();
@@ -98,8 +98,12 @@ public final class Bullet<S> {
             Vector dir = motion.clone().normalize();
             BulletHit hit = trace.trace(world, position, dir, left, spec.size(), shooter, passed);
             if (hit == null) {
-                travelled += left;
-                position.add(dir.multiply(left));
+                double reach = trace.reach(world, position, dir, left);
+                travelled += reach;
+                position.add(dir.multiply(reach));
+                if (reach < left) {
+                    return new Step(from, position.clone(), null, true, java.util.List.copyOf(through));
+                }
                 break;
             }
             double along = Math.max(0, Math.min(left, hit.along()));

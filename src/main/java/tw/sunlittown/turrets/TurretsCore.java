@@ -319,7 +319,7 @@ public final class TurretsCore {
         this.outages = new tw.sunlittown.turrets.combat.Outages(platform, turrets, runtimes, clock);
         service.secondsWithoutPower = outages::secondsLeft;
         this.heads = new TurretHeads(platform, turrets, types, service);
-        this.towers = new Towers(turrets, types, heads);
+        this.towers = new Towers(turrets, types, heads, platform.worlds());
         this.handOvers = new HeldHandOvers(platform);
         heads.register(hooks);
         heads.follow((t, preferred) -> {
@@ -967,7 +967,7 @@ public final class TurretsCore {
         tw.sunlittown.turrets.model.BlockPos at = new tw.sunlittown.turrets.model.BlockPos(world, (int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
         for (Turret t : turrets.near(at, radius + 2)) {
             TurretType type = types.get(t.typeId());
-            if (health.enabled(type)) {
+            if (health.enabled(type) && platform.worlds().isLoaded(t.pos())) { // breaking one would load its chunk
                 health.exploded(t, towers.distance(t, x, y, z), cause, damage);
             }
         }

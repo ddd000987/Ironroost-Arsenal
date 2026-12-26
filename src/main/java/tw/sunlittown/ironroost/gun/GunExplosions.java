@@ -307,7 +307,7 @@ public final class GunExplosions {
                     blasts.add(new Blast(e, e.position()));
                     continue;
                 }
-                case GONE -> {
+                case GONE, LOST -> {
                     flying.remove(e);
                     hide(e);
                     continue;

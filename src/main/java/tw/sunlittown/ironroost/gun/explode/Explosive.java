@@ -29,7 +29,9 @@ public final class Explosive<S> {
         /** Its fuse ran out: it explodes where it is now. */
         BLAST,
         /** It flew its range or its time with no fuse running: it is gone without exploding. */
-        GONE
+        GONE,
+        /** It came to a chunk that isn't loaded: it is gone without exploding, whatever it is. */
+        LOST
     }
 
     /** Backs a stopped projectile this far off the face it hit, so the blast isn't inside the block. */
@@ -171,8 +173,12 @@ public final class Explosive<S> {
                     : trace.traceBlocks(world, position, dir, step);
         }
         if (hit == null) {
-            travelled += step;
-            position.add(dir.clone().multiply(step));
+            double reach = trace.reach(world, position, dir, step);
+            travelled += reach;
+            position.add(dir.clone().multiply(reach));
+            if (reach < step) {
+                return Event.LOST;
+            }
             return over() ? Event.GONE : Event.NONE;
         }
         double along = Math.max(0, Math.min(step, hit.along()));

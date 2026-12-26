@@ -9,6 +9,7 @@ import tw.sunlittown.ironroost.target.Categorizer;
 import tw.sunlittown.ironroost.target.AirThreat;
 import tw.sunlittown.ironroost.target.Friends;
 import tw.sunlittown.turrets.config.Merge;
+import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.platform.ProjectileLook;
 import tw.sunlittown.turrets.platform.Visuals;
 import tw.sunlittown.turrets.platform.WorldBridge;
@@ -273,7 +274,8 @@ public final class SiegeAttack implements AttackBehavior {
         if (missed && aimedAt.isValid()) {
             ctx.miss(aimedAt);
         }
-        if (r.breakBlocks() || r.setFire()) {
+        if ((r.breakBlocks() || r.setFire()) && at.getWorld() != null && worlds.isLoaded(new BlockPos(at.getWorld().getName(),
+                at.getBlockX(), at.getBlockY(), at.getBlockZ()))) { // an explosion there would load the chunk
             TurretExplosion.run(r.damageTurrets(), () -> visuals.breakBlocks(at, r.blockPower(), r.breakBlocks(), r.setFire()));
         }
     }
