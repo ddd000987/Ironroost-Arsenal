@@ -50,9 +50,9 @@ effects:
 # Missile settings. A level can change each number
 homing_missile:
   # Flying speed (blocks per tick). A target that is faster gets away
-  speed: 0.8
+  speed: 1.4
   # How sharply it turns after its target (degrees per tick). Lower is easier to dodge; below about 10 it may circle
-  turn-degrees: 25
+  turn-degrees: 44
   # When its target dies on the way: EXPLODE (where it is then) or FADE (it is just gone)
   when-target-dies: EXPLODE
   # false = the blast is only seen and heard and hurts nobody
