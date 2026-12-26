@@ -386,7 +386,7 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
 砲塔要等砲口對準目標才開火，無人機也要面向目標才開火；轉過去之前不會消耗彈藥。
 整個關掉的話砲塔上面就沒有頭，也沒有裝甲，並且會直接開火。
 `shots` 決定開火時看得到什麼：槍口火焰（`muzzle-flash`，大小是 `weapons/*.yml` 的 `effects.muzzle-flash`；沒裝材質包的玩家會看到
-幾個原版的小火苗），以及彈殼：機槍、速射、攻城砲塔和機槍無人機會彈出彈殼（`casings`）。
+幾個原版的小火苗，用 `vanilla` 材質包的看不到火焰），以及彈殼：機槍、速射、攻城砲塔和機槍無人機會彈出彈殼（`casings`）。
 只有裝了 `modern` 材質包的玩家看得到。`max-casings-per-unit`、`max-in-air` 和 `view-distance` 用來限制數量。
 機槍每一發都有一道從槍管飛到目標的光點，沒裝材質包也看得到；在 `weapons/machine_gun.yml` 的 `effects.particle` 改
 （`tracer`、換顏色的 `"tracer #RRGGBB"`、一般粒子，或 `NONE`）。

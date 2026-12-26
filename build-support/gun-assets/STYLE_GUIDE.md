@@ -106,7 +106,7 @@ all three to `{"type": "minecraft:empty"}`, which shows nothing. `display` isn't
 `flash_1` to `flash_6` are the fire at the muzzle of a turret or drone, seen for two ticks and always at full brightness. Each shot
 shows one at random, never the last one again, so they should differ clearly in outline. They point up: the root is at 8, 8, 8
 and the tip up to 16 units above. They are drawn as long as `muzzle-flash` in `weapons/*.yml` says (0.17 to 1.7 blocks, give or take a fifth) and
-turned about their middle at random. `flash.py` draws them for both styles.
+turned about their middle at random. `flash.py` draws them; `vanilla` shows none, as with the cases.
 
 `barrier_1` to `barrier_3` are the shield seen where somebody protected by a shield drone is hit: one see-through sheet, a block
 wide and high around 8, 8, 8, facing north and south, shown for two ticks each from bright to faint. `barrier.py` draws them for both styles.

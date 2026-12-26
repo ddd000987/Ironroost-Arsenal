@@ -1039,7 +1039,7 @@ animations:
   # What is seen of a shot of a turret or drone. It does nothing
   shots:
     # Fire at the muzzle (its size is muzzle-flash in weapons/*.yml). Players without the resource pack see a few of the
-    # game's own flames instead
+    # game's own flames instead, those with its vanilla style none
     muzzle-flash: true
     # Empty cases that fly out of the machine-gun, rapid-fire and siege turrets and the machine-gun drone. Only players
     # with the resource pack see them, in a style that has them

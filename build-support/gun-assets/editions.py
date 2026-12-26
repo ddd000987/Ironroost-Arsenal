@@ -793,7 +793,7 @@ def models():
         m=Mesh()
         shot(m,n)
         m.save("projectile",name,dict(gui=transform((24,145,-35))),sheet="casing")
-    for name,image in (flash.sheets("modern")|barrier.sheets("modern")|wave.sheets("modern")|heal.sheets("modern")).items():
+    for name,image in (flash.sheets()|barrier.sheets("modern")|wave.sheets("modern")|heal.sheets("modern")).items():
         png(root/("assets/ironroost/textures/item/projectile/"+name+".png"),image)
     for name,data in heal.animations().items():
         write(root/("assets/ironroost/textures/item/projectile/"+name+".png.mcmeta"),data)

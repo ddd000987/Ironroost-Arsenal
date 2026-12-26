@@ -451,7 +451,7 @@ placed with an open block above. Another height or size shows only the gun and i
 without the pack see the block with the head's item on top.
 
 `shots` sets what is seen around the guns: fire at the muzzle (`muzzle-flash`; its size is `effects.muzzle-flash` in
-`weapons/*.yml`, and players without the pack see a few of the game's flames), and empty cases flying out of the machine-gun, rapid-fire and siege turrets and the
+`weapons/*.yml`, players without the pack see a few of the game's flames, those with the `vanilla` pack none), and empty cases flying out of the machine-gun, rapid-fire and siege turrets and the
 machine-gun drone (`casings`). Only players
 with the `modern` resource pack see them. `max-casings-per-unit`, `max-in-air` and `view-distance` keep their number down.
 Every machine-gun shot is a streak of light from the barrel to the target, with or without the pack: set

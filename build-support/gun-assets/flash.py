@@ -1,15 +1,12 @@
-"""The fires at a gun's muzzle: tongues ahead of it (up) and a star around it. Both styles share the shapes."""
+"""The fires at a gun's muzzle: tongues ahead of it (up) and a star around it. Only the modern style has them."""
 from math import atan2, cos, hypot
 
 from PIL import Image
 
 # From the hot middle to the edge
-COLOURS = {
-    'modern': ('fffbe6', 'ffe58a', 'ffb02e', 'f2661a'),
-    'vanilla': ('ffffff', 'fff27a', 'ffa61f', 'd9480f'),
-}
+COLOURS = ('fffbe6', 'ffe58a', 'ffb02e', 'f2661a')
 # Pixels along a tongue or a star
-SIZE = {'modern': 32, 'vanilla': 16}
+SIZE = 32
 # Each shot shows one of these. They differ in outline, so that a fast gun's fire flickers; ShotDisplays.FLASHES counts them.
 #   tongues: (lean to the side, length, width) of each, from the root
 #   second: the tongues of the picture that crosses the first one, if they differ
@@ -37,8 +34,8 @@ def names():
     return ['flash_%d' % (n+1) for n in range(len(KINDS))]
 
 
-def tongue(style, tongues):
-    n = SIZE[style]
+def tongue(tongues):
+    n = SIZE
     image = Image.new('RGBA', (n, n))
     for y in range(n):
         for x in range(n):
@@ -51,35 +48,35 @@ def tongue(style, tongues):
                     off = abs(u-lean*v)/half
                     if off < 1:
                         depth = min(depth, off*(.55+.45*t))
-            dot(image, style, x, y, depth)
+            dot(image, x, y, depth)
     return image
 
 
-def star(style, rays, thin, notch):
-    n = SIZE[style]
+def star(rays, thin, notch):
+    n = SIZE
     image = Image.new('RGBA', (n, n))
     for y in range(n):
         for x in range(n):
             u, v = (x+.5)/n*2-1, (y+.5)/n*2-1
             ray = abs(cos(atan2(v, u)*rays/2))
-            dot(image, style, x, y, hypot(u, v)/(notch+(.96-notch)*ray**thin))
+            dot(image, x, y, hypot(u, v)/(notch+(.96-notch)*ray**thin))
     return image
 
 
-def dot(image, style, x, y, depth):
+def dot(image, x, y, depth):
     """depth: 0 in the middle of the fire, 1 at its edge."""
     if depth < 1:
-        image.putpixel((x, y), tuple(bytes.fromhex(COLOURS[style][min(3, int(depth*4))]))+(255,))
+        image.putpixel((x, y), tuple(bytes.fromhex(COLOURS[min(3, int(depth*4))]))+(255,))
 
 
-def sheets(style):
+def sheets():
     """The pictures of all flashes by name."""
     made = {}
     for name, kind in zip(names(), KINDS):
-        made[name] = tongue(style, kind['tongues'])
+        made[name] = tongue(kind['tongues'])
         if 'second' in kind:
-            made[name+'_side'] = tongue(style, kind['second'])
-        made[name+'_star'] = star(style, *kind['star'])
+            made[name+'_side'] = tongue(kind['second'])
+        made[name+'_star'] = star(*kind['star'])
     return made
 
 

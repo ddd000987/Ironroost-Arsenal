@@ -21,7 +21,6 @@ sys.path.insert(0, str(HERE.parent))
 import menus
 from pulse import pulse_sheet, rotor_sheet
 import barrier
-import flash
 import heal
 import hold
 import wave
@@ -166,7 +165,7 @@ def models():
     model(MODELS+'drone/machine_gun_rotor.json', rotor, [16,156,0], 'units')
     for name in ('rapid','siege','mortar','rocket','missile','airstrike','bomblet'):
         model(MODELS+'projectile/'+name+'.json', projectile(name), [18,150,0], 'units')
-    for source in (flash, barrier, wave, heal):
+    for source in (barrier, wave, heal):
         origin = source.__name__+'.py / original '
         for name, data in source.models().items():
             emit(MODELS+'projectile/'+name+'.json', data, origin+'block model')
@@ -183,10 +182,10 @@ def main():
         if path.startswith(('assets/minecraft/items/', ART+'items/')):
             data = (SOURCE/path).read_bytes()
             if path.endswith('/air.json'):
-                # Bows, dispensers and magic leave no brass behind: this style keeps the marks and shows nothing.
+                # Bows, dispensers and magic leave no brass and no fire behind: this style keeps the marks and shows nothing.
                 item = json.loads(data)
                 for case in item['model']['cases']:
-                    if case['when'].startswith('ironroost:projectile/casing_'):
+                    if case['when'].startswith(('ironroost:projectile/casing_', 'ironroost:projectile/flash_')):
                         case['model'] = {'type': 'minecraft:empty'}
                 data = item
             emit(path, data, 'Ironroost-Arsenal / shared selectors and original fallbacks')
