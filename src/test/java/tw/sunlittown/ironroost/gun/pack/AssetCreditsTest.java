@@ -65,7 +65,7 @@ class AssetCreditsTest {
             }
         }
         assertEquals(List.of(), missing, "add a row to resourcepack/CREDITS.md for each new file (source and license)");
-        assertTrue(credits.contains("GPL-3.0"));
+        assertTrue(credits.contains("GPL-3.0-or-later"));
         assertTrue(credits.contains("Third-party files"));
     }
 

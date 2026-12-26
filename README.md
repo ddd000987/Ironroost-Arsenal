@@ -9,7 +9,6 @@ English | [繁體中文](README.zh-TW.md)
 > - No usage statistics are sent anywhere and there is no update check (BattleDrones had both).
 > - Drones are paid for with Vault money or items instead of BattleDrones' own coins.
 > - Data from BattleDrones is not imported: servers start fresh.
-> - Licensed under GPL-3.0. See [NOTICE](NOTICE).
 >
 > **The guns (1.1.0) are merged from [WeaponMechanics](https://github.com/WeaponMechanics/WeaponMechanics)** by DeeCaaD
 > and CJCrafter (version 4.3.1, MIT; see [NOTICE](NOTICE)). Differences from WeaponMechanics:
@@ -63,6 +62,7 @@ This guide is written for server owners and needs no programming.
 17. [For plugin developers](#for-plugin-developers)
 18. [Coming from BattleDrones](#coming-from-battledrones)
 19. [Known limits](#known-limits)
+20. [License](#license)
 
 ---
 
@@ -1633,6 +1633,18 @@ things. There is no API for adding turret weapons yet. The full reference, with 
   game yet.
 - Turning heads, holograms and damage numbers use the game's display entities, and haven't been seen
   with different resource packs.
+
+---
+
+## License
+
+Ironroost-Arsenal, its companion mod and its resource packs are free software under the [GPL-3.0 or later](LICENSE). You may use,
+change and share them; if you share a modified version, share its source code under the same license. The
+[NOTICE](NOTICE) file adds three terms:
+
+- Keep the credit to Ironroost-Arsenal and its authors.
+- Don't use the Ironroost-Arsenal name or logo for your own version.
+- Addons that only use the [public API](docs/API.md) may have any license.
 
 ---
 

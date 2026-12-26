@@ -219,7 +219,8 @@ def main():
         AUTHORS[ART+"textures/block/rotor"+ext]="pulse.py / animated rotor"
     language()
     credits = ['# Ironroost-Arsenal | Vanilla', '',
-               'Original Ironroost-Arsenal artwork and text, GPL-3.0. See LICENSE in the plugin.',
+               "Original Ironroost-Arsenal artwork and text, GPL-3.0-or-later with the additional terms in the plugin's NOTICE.",
+               'Source: https://github.com/SunlitTown/Ironroost-Arsenal',
                'Minecraft block textures and sounds are referenced by name only and supplied by the client.',
                'Generated with build-support/gun-assets/vanilla/generate.py and menus.py.', '',
                '| File | Source |', '| --- | --- |']

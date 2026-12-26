@@ -143,6 +143,23 @@ class PackagingTest {
         assertNotNull(PackagingTest.class.getClassLoader().getResource("NOTICE"), "NOTICE is packed in the jar");
     }
 
+    /** The code, the packs and the companion mod are under one license, with the same additional terms. */
+    @Test
+    void everyPartNamesTheSameLicense() throws Exception {
+        String notice = Files.readString(Path.of("NOTICE"));
+        assertTrue(notice.contains("SPDX: GPL-3.0-or-later"));
+        for (String term : List.of("1. Attribution", "2. Names", "3. Addons")) {
+            assertTrue(notice.contains(term), term);
+        }
+        assertTrue(Files.readString(Path.of("companion-fabric/src/main/resources/fabric.mod.json"))
+                .contains("\"license\": \"GPL-3.0-or-later\""));
+        for (String pack : List.of("resourcepack", "resourcepack-vanilla")) {
+            String credits = Files.readString(Path.of("src/main/resources", pack, "CREDITS.md"));
+            assertTrue(credits.contains("GPL-3.0-or-later"), pack);
+            assertFalse(credits.contains("All rights reserved"), pack);
+        }
+    }
+
     /** WeaponMechanics and MechanicsCore are MIT: their copyright and license text must travel with the code. */
     @Test
     void theMitLicensesOfTheGunSourcesAreThere() throws Exception {

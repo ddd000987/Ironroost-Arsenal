@@ -5,6 +5,26 @@ Ironroost-Arsenal is free software: you can redistribute it and/or modify it und
 GNU General Public License as published by the Free Software Foundation, either version 3 of the
 License, or (at your option) any later version. See the LICENSE file for the full text.
 
+This covers the plugin, the companion mod and the resource packs with their models, textures and sounds
+(SPDX: GPL-3.0-or-later). The additional terms below apply to all of them.
+
+Additional terms (section 7 of the GNU GPL version 3)
+-----------------------------------------------------
+
+1. Attribution (section 7(b)). Copies and modified versions must keep this NOTICE file, including this line:
+   "Based on Ironroost-Arsenal by SunlitTown contributors, https://github.com/SunlitTown/Ironroost-Arsenal".
+
+2. Names (section 7(e)). This license gives no right to use the name "Ironroost-Arsenal" or its logo as the name
+   or logo of a modified version, or in a way that suggests SunlitTown made or endorses it. Saying truthfully that
+   something is based on or works with Ironroost-Arsenal is fine, and so are the names inside the code and files
+   (packages, commands, permissions, folders).
+
+3. Addons (additional permission). A separate plugin that uses Ironroost-Arsenal only through the packages
+   tw.sunlittown.ironroost.api, tw.sunlittown.ironroost.api.event and tw.sunlittown.ironroost.api.weapon, and that
+   contains no other part of Ironroost-Arsenal, may be distributed under any license you choose. Ironroost-Arsenal
+   itself and modified versions of it stay under the GNU GPL. This permission is given for Ironroost-Arsenal only;
+   it changes nothing about the licenses of Paper, Bukkit or other software the addon uses.
+
 Drones
 ------
 

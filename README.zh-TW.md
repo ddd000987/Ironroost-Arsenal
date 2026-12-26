@@ -9,7 +9,6 @@
 > - 不會把任何使用統計送出去，也沒有更新檢查（BattleDrones 原本兩者都有）。
 > - 無人機改用 Vault 的錢或物品付費，不再用 BattleDrones 自己的 coins。
 > - 不匯入 BattleDrones 的資料，伺服器從頭開始。
-> - 採用 GPL-3.0 授權，詳見 [NOTICE](NOTICE)。
 >
 > **槍械（1.1.0）是從 DeeCaaD 和 CJCrafter 的 [WeaponMechanics](https://github.com/WeaponMechanics/WeaponMechanics)
 > 合併而來**（4.3.1 版，MIT 授權，詳見 [NOTICE](NOTICE)）。和 WeaponMechanics 的差異：
@@ -59,6 +58,7 @@
 17. [給插件開發者](#給插件開發者)
 18. [從 BattleDrones 換過來](#從-battledrones-換過來)
 19. [已知限制](#已知限制)
+20. [授權](#授權)
 
 ---
 
@@ -1392,6 +1392,17 @@ levels:
 - 攻擊有沒有被其他插件取消，是從伺服器的傷害事件讀出來的，這部分還沒在真的伺服器上確認過。
 - 無人機的樣子（戴著材質頭顱的隱形小盔甲座）和飛行還沒在遊戲裡實際看過。
 - 轉頭動畫、頭頂文字、飄字用的是遊戲內建的顯示實體，在不同材質包下的樣子沒有實際看過。
+
+---
+
+## 授權
+
+Ironroost-Arsenal、它的 Fabric 模組和資源包都是自由軟體，採用 [GPL-3.0 或更新版本](LICENSE)。你可以使用、修改和分享；
+如果要分享修改過的版本，必須用同樣的授權公開原始碼。[NOTICE](NOTICE) 另外加了三項條款（以英文版為準）：
+
+- 保留 Ironroost-Arsenal 和作者的標示。
+- 不能用 Ironroost-Arsenal 的名稱或 logo 當作你自己版本的名稱或 logo。
+- 只使用[公開 API](docs/API.md) 的附加插件，可以自選授權。
 
 ---
 

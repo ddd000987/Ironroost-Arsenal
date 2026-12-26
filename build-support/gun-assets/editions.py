@@ -855,9 +855,10 @@ def register():
     title="Field Operations (modern)"
     text=f"""# Ironroost-Arsenal / {title}
 
-New artwork and audio created exclusively for Ironroost-Arsenal. All rights reserved to the project owner.
+New artwork and audio created exclusively for Ironroost-Arsenal.
 No stock media, sampled recordings, extracted game files or third-party art were used.
-The existing plugin code retains its own GPL-3.0 notice. This inventory does not change existing rights.
+Licensed under GPL-3.0-or-later with the additional terms in the plugin's NOTICE.
+Source: https://github.com/SunlitTown/Ironroost-Arsenal
 
 The paths below are relative to 'resourcepack/'.
 'pack.mcmeta', inventory and gun selectors and the optional event mute list are build-time metadata.

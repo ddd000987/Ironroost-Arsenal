@@ -38,6 +38,9 @@ In your `plugin.yml`, add Ironroost-Arsenal to `depend` (your plugin needs it) o
 softdepend: [ Ironroost-Arsenal ]
 ```
 
+Ironroost-Arsenal is licensed under GPL-3.0-or-later, but a plugin that uses it only through the three API packages above
+may have any license you choose (see the additional terms in [NOTICE](../NOTICE)).
+
 ## Getting the API
 
 ```java
