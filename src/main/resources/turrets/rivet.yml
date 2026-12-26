@@ -94,6 +94,3 @@ shop:
   enabled: true
   cost:
     items: {IRON_INGOT: 24, COPPER_INGOT: 16}
-
-# Which version of this file the plugin wrote; leave it alone
-config-version: 2

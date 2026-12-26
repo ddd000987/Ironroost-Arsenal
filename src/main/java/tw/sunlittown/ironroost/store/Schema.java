@@ -23,7 +23,7 @@ import java.util.List;
 public final class Schema {
 
     /** The newest version this plugin knows. */
-    public static final int CURRENT = 4;
+    public static final int CURRENT = 1;
 
     private Schema() {
     }
@@ -39,7 +39,9 @@ public final class Schema {
                             + " last_seen BIGINT NOT NULL, plugin_version VARCHAR(32) NOT NULL, config_fingerprint VARCHAR(64) NOT NULL,"
                             + " config_files " + t + " NOT NULL, enabled_features VARCHAR(255) NOT NULL)" + o,
                     "CREATE TABLE {p}profiles (owner_uuid VARCHAR(36) NOT NULL PRIMARY KEY, group_id VARCHAR(64),"
-                            + " last_drone_type VARCHAR(64), resume_requested " + b + " NOT NULL, revision BIGINT NOT NULL)" + o,
+                            + " last_drone_type VARCHAR(64), resume_requested " + b + " NOT NULL, revision BIGINT NOT NULL,"
+                            // whether a player installed the resource pack themselves (PackChoice)
+                            + " pack_choice VARCHAR(16))" + o,
                     "CREATE TABLE {p}player_leases (owner_uuid VARCHAR(36) NOT NULL PRIMARY KEY, server_id VARCHAR(64) NOT NULL,"
                             + " session_id VARCHAR(36) NOT NULL, expires_at BIGINT NOT NULL, revision BIGINT NOT NULL)" + o,
                     "CREATE TABLE {p}units (unit_uuid VARCHAR(36) NOT NULL PRIMARY KEY, kind VARCHAR(16) NOT NULL,"
@@ -56,29 +58,16 @@ public final class Schema {
                             + " CONSTRAINT {p}drone_owner_type UNIQUE (owner_uuid, type_id))" + o,
                     "CREATE TABLE {p}target_settings (unit_uuid VARCHAR(36) NOT NULL, setting_key VARCHAR(64) NOT NULL,"
                             + " setting_value VARCHAR(255) NOT NULL, PRIMARY KEY (unit_uuid, setting_key))" + o,
-                    "CREATE TABLE {p}trust (unit_uuid VARCHAR(36) NOT NULL, member_uuid VARCHAR(36) NOT NULL,"
-                            + " member_name VARCHAR(64) NOT NULL, position INT NOT NULL, permissions VARCHAR(255) NOT NULL,"
-                            + " PRIMARY KEY (unit_uuid, member_uuid))" + o,
                     "CREATE TABLE {p}player_trust (owner_uuid VARCHAR(36) NOT NULL, member_uuid VARCHAR(36) NOT NULL,"
                             + " member_name VARCHAR(64) NOT NULL, permissions VARCHAR(255) NOT NULL, PRIMARY KEY (owner_uuid, member_uuid))" + o,
                     "CREATE TABLE {p}ammo_balances (unit_uuid VARCHAR(36) NOT NULL, source_id VARCHAR(64) NOT NULL,"
                             + " position INT NOT NULL, rounds BIGINT NOT NULL, withdrawable " + b + " NOT NULL,"
                             + " PRIMARY KEY (unit_uuid, source_id))" + o,
                     "CREATE TABLE {p}unit_extras (unit_uuid VARCHAR(36) NOT NULL, extra_key VARCHAR(64) NOT NULL,"
-                            + " extra_value " + t + " NOT NULL, PRIMARY KEY (unit_uuid, extra_key))" + o);
-        }
-        if (version == 2) {
-            // what one item of each ammo kind was worth at the last start (AmmoRates)
-            return List.of("CREATE TABLE {p}ammo_rates (source_id VARCHAR(64) NOT NULL PRIMARY KEY, rounds BIGINT NOT NULL,"
-                    + " material VARCHAR(64) NOT NULL, updated_at BIGINT NOT NULL)" + o);
-        }
-        if (version == 3) {
-            // whether a player installed the resource pack themselves (PackChoice)
-            return List.of("ALTER TABLE {p}profiles ADD COLUMN pack_choice VARCHAR(16)");
-        }
-        if (version == 4) {
-            // turrets have no trusted list of their own any more: a player's one list (player_trust) counts for all of them
-            return List.of("DROP TABLE IF EXISTS {p}trust");
+                            + " extra_value " + t + " NOT NULL, PRIMARY KEY (unit_uuid, extra_key))" + o,
+                    // what one item of each ammo kind was worth at the last start (AmmoRates)
+                    "CREATE TABLE {p}ammo_rates (source_id VARCHAR(64) NOT NULL PRIMARY KEY, rounds BIGINT NOT NULL,"
+                            + " material VARCHAR(64) NOT NULL, updated_at BIGINT NOT NULL)" + o);
         }
         throw new IllegalArgumentException("no schema step " + version);
     }

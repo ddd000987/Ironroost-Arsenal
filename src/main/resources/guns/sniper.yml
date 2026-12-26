@@ -1,6 +1,6 @@
 # Sniper rifle (Ironroost-Arsenal, bundled). Numbers from WeaponMechanics' AX-50 (MIT, see NOTICE). The name and the line of
 # description come from the language file (gun-types.sniper); set display-name and item.lore here to use your own.
-config-version: 3
+config-version: 1
 item:
   material: diamond_spear   # what players without the resource pack see. A spear makes every player see the gun arm raised
   model: sniper       # model id in Ironroost-Arsenal's resource pack; "" = no model

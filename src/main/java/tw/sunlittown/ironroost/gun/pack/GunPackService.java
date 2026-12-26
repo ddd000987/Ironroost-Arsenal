@@ -41,8 +41,6 @@ public final class GunPackService {
     public static final UUID PACK_ID = UUID.nameUUIDFromBytes("ironroost:guns-resource-pack".getBytes(StandardCharsets.UTF_8));
     public static final String FOLDER = "resourcepack";
     public static final String OVERRIDES = "overrides";
-    /** The one zip of versions before styles had their own; it is removed so nobody uploads it by mistake. */
-    private static final String OLD_ZIP = "Ironroost-Arsenal-pack.zip";
 
     /** What {@link #prepare} worked out, put in use by {@link #apply}: the pack of each style, none when off. */
     public record Prepared(PackSettings settings, ModelMode mode, List<PackModel> models,
@@ -212,13 +210,6 @@ public final class GunPackService {
                 platform.logger().warning("Could not write " + zip + " (" + e.getMessage() + "); the pack is still served from memory");
             }
         });
-        if (!styles.isEmpty()) {
-            try {
-                java.nio.file.Files.deleteIfExists(folder().resolve(OLD_ZIP));
-            } catch (IOException e) {
-                platform.logger().warning("Could not remove the old " + OLD_ZIP + " (" + e.getMessage() + ")");
-            }
-        }
     }
 
     /** {@code /ars gun pack rebuild}: builds again from the files (the overrides may have changed). Returns the warnings. */

@@ -79,20 +79,14 @@ abstract class RepositoryContractTest {
         assertEquals(WriteResult.DONE, units.save(r, 0, "survival"), "every table is there and works");
     }
 
+    /** For later versions: a step that adds a column must be able to go on after it was cut off. */
     @Test
-    void aProfileFromBeforeThePackChoiceIsKeptAndTheColumnIsAddedOnce() throws Exception {
-        UUID p = UUID.randomUUID();
-        assertEquals(WriteResult.DONE, units.saveProfile(new ProfileRecord(p, "pvp", null, false, 1), 0));
-        // the column was added, but the start was cut off before the version was recorded
-        db.read(c -> {
-            try (java.sql.Statement st = c.createStatement()) {
-                st.execute("UPDATE " + db.table("profiles") + " SET pack_choice = NULL");
-                return st.executeUpdate("DELETE FROM " + db.table("schema_history") + " WHERE version >= 3");
-            }
-        });
-        assertEquals(2, Schema.upgrade(db, "test"));
-        assertEquals(Schema.CURRENT, Schema.version(db));
-        assertEquals(new ProfileRecord(p, "pvp", null, false, List.of(), PackChoice.UNASKED, 1), units.loadProfile(p).orElseThrow());
+    void aColumnThatIsAlreadyThereIsNotAddedAgain() throws Exception {
+        String add = "ALTER TABLE " + db.table("profiles") + " ADD COLUMN ";
+        boolean there = db.read(c -> Schema.alreadyMade(c, db, add + "pack_choice VARCHAR(16)"));
+        boolean missing = db.read(c -> Schema.alreadyMade(c, db, add + "something_new VARCHAR(16)"));
+        assertTrue(there);
+        assertFalse(missing);
     }
 
     @Test
@@ -144,7 +138,7 @@ abstract class RepositoryContractTest {
         db.read(c -> {
             try (java.sql.Statement st = c.createStatement()) {
                 for (String t : List.of("schema_history", "servers", "profiles", "player_leases", "units", "turret_locations",
-                        "drone_ownership", "target_settings", "trust", "player_trust", "ammo_balances", "unit_extras")) {
+                        "drone_ownership", "target_settings", "player_trust", "ammo_balances", "unit_extras")) {
                     st.execute("DROP TABLE IF EXISTS " + db.table(t));
                 }
             }

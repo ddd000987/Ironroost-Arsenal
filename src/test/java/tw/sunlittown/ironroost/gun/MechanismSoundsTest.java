@@ -143,7 +143,7 @@ class MechanismSoundsTest {
     void equipSoundDoesNotRepeatOnTickReloadJoinWriteBackOrSameSlotAndSkipsNonFirearmsAndCustomIds() {
         tw.sunlittown.turrets.testkit.RetiredUnits.guns(dir.resolve("norepeat"));
         GunWorld w = startWithGuns(dir.resolve("norepeat"), List.<String[]>of(new String[] {"custom-rifle.yml", """
-                config-version: 2
+                config-version: 1
                 shoot:
                   mode: semi
                 reload:
@@ -254,7 +254,7 @@ class MechanismSoundsTest {
     void preservesExplicitEmptyCustomOverridesUnconfiguredBundledVanillaAndBothMuting() {
         GunWorld w = startWithGuns(dir.resolve("preserve"), List.of(
                 new String[] {"shotgun.yml", """
-                        config-version: 2
+                        config-version: 1
                         shoot:
                           mode: semi
                         reload:
@@ -273,7 +273,7 @@ class MechanismSoundsTest {
                             sounds: []
                         """},
                 new String[] {"sniper.yml", """
-                        config-version: 2
+                        config-version: 1
                         shoot:
                           mode: semi
                         reload:
@@ -291,7 +291,7 @@ class MechanismSoundsTest {
                             sounds: ["block.piston.extend 0.5 1.4"]
                         """},
                 new String[] {"custom-shotgun.yml", """
-                        config-version: 2
+                        config-version: 1
                         shoot:
                           mode: semi
                         reload:

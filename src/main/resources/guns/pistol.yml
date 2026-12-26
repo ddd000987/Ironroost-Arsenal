@@ -1,6 +1,6 @@
 # Pistol (Ironroost-Arsenal, bundled). Numbers from WeaponMechanics' .50 GS (MIT, see NOTICE). The name and the line of
 # description come from the language file (gun-types.pistol); set display-name and item.lore here to use your own.
-config-version: 3
+config-version: 1
 item:
   material: wooden_spear   # what players without the resource pack see. A spear makes every player see the gun arm raised
   model: pistol

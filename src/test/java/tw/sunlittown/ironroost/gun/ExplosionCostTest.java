@@ -35,7 +35,7 @@ class ExplosionCostTest {
 
     /** An airstrike whose one wave drops 20 bombs that all land in the same tick. */
     static final String BIG_STRIKE = """
-            config-version: 2
+            config-version: 1
             item:
               material: red_dye
             shoot:

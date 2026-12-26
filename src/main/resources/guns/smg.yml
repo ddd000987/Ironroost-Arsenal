@@ -1,6 +1,6 @@
 # Submachine gun (Ironroost-Arsenal, bundled). Numbers from WeaponMechanics' Uzi (MIT, see NOTICE), with a burst mode added.
 # The name and the line of description come from the language file (gun-types.smg).
-config-version: 3
+config-version: 1
 item:
   material: golden_spear   # what players without the resource pack see. A spear makes every player see the gun arm raised
   model: smg

@@ -329,7 +329,7 @@ class GunShopTest {
         bundled.set("shop.cost.money", 120);
         bundled.set("repair.money-per-health", 2);
         YamlConfiguration own = new YamlConfiguration();
-        own.set("config-version", 2);
+        own.set("config-version", 1);
         own.set("shop.cost.items.IRON_INGOT", 8);
         own.set("repair.enabled", false);
         GunFiles.upgrade("rifle.yml", own, bundled, new java.util.ArrayList<>());
@@ -338,9 +338,9 @@ class GunShopTest {
         assertTrue(own.getBoolean("shop.enabled"), "the rest of a section is still filled in");
 
         YamlConfiguration old = new YamlConfiguration();
-        old.set("config-version", 2);
+        old.set("config-version", 1);
         GunFiles.upgrade("rifle.yml", old, bundled, new java.util.ArrayList<>());
-        assertEquals(120, old.getInt("shop.cost.money"), "a file from before the shop gets the bundled price");
+        assertEquals(120, old.getInt("shop.cost.money"), "a file without a shop gets the bundled price");
     }
 
     @Test

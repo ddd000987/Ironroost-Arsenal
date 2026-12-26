@@ -6,8 +6,6 @@ import tw.sunlittown.ironroost.config.ConfigProblems;
 import tw.sunlittown.ironroost.config.ConfigUpgrader;
 import tw.sunlittown.turrets.config.Languages;
 import tw.sunlittown.turrets.config.Settings;
-import tw.sunlittown.turrets.menu.ButtonSpec;
-import tw.sunlittown.turrets.menu.Menus;
 import tw.sunlittown.turrets.platform.Platform;
 
 import java.io.IOException;
@@ -33,14 +31,6 @@ final class DataFiles implements TurretsCore.FileAccess {
      */
     static final Map<String, List<String>> OWN_LISTS = Map.of("config.yml",
             List.of("limits.tiers", "trusted.tiers"), "ammo.yml", List.of("items"));
-
-    /**
-     * Settings a newer version added under the bundled entries of one of {@link #OWN_LISTS} (file, then list, then the
-     * setting under each entry). An entry the owner already has gets such a setting once, when it is missing (for
-     * example the gun ammo kinds' {@code shop:} prices, added in 0.11 to kinds a 0.11 test build had already written);
-     * a setting the owner deleted afterwards stays deleted, and a value the owner wrote is never touched.
-     */
-    static final Map<String, Map<String, List<String>>> OWN_LIST_SETTINGS = Map.of("ammo.yml", Map.of("items", List.of("shop")));
 
     private final Platform platform;
 
@@ -142,26 +132,14 @@ final class DataFiles implements TurretsCore.FileAccess {
         Path file = platform.dataFolder().resolve(name);
         YamlConfiguration y = read(file, found);
         YamlConfiguration defaults = bundled(name);
-        if (name.equals("menus.yml") && y.isConfigurationSection(Menus.MAIN) && !y.contains(ButtonSpec.ICONS)) {
-            // a layout from before the shared icons: its slots and the new buttons would lie on top of each other
-            Path aside = file.resolveSibling("menus-old.yml");
-            for (int i = 2; Files.exists(aside); i++) {
-                aside = file.resolveSibling("menus-old-" + i + ".yml");
-            }
-            Files.move(file, aside);
-            copyIfMissing(name);
-            y = read(file, found);
-            platform.logger().warning("menus.yml has a new layout. Yours was kept as " + aside.getFileName()
-                    + "; make your changes again in the new menus.yml.");
-        }
-        if (name.equals("config.yml") && ConfigUpgrader.upgrade(platform.dataFolder(), y, found, platform.logger()::info)) {
+        if (name.equals("config.yml") && ConfigUpgrader.upgrade(y, found)) {
             if (defaults != null) {
                 y.setComments(ConfigUpgrader.KEY, defaults.getComments(ConfigUpgrader.KEY));
             }
             try {
                 y.save(file.toFile());
             } catch (IOException e) {
-                found.add("config.yml could not be saved after updating its layout: " + e.getMessage());
+                found.add("config.yml could not be saved after updating its version: " + e.getMessage());
             }
         }
         addMissing(y, defaults, file, found);
@@ -256,31 +234,6 @@ final class DataFiles implements TurretsCore.FileAccess {
                 }
                 markerChanged = true;
                 if (y.isConfigurationSection(list) && !y.contains(key, true)) {
-                    if (defaults.isConfigurationSection(key)) {
-                        for (String leaf : defaults.getConfigurationSection(key).getKeys(true)) {
-                            String full = key + "." + leaf;
-                            if (!defaults.isConfigurationSection(full)) {
-                                y.set(full, defaults.get(full));
-                            }
-                        }
-                    } else {
-                        y.set(key, defaults.get(key));
-                    }
-                    y.setComments(key, defaults.getComments(key));
-                    changed = true;
-                }
-            }
-            // settings a newer version added to entries the owner already has (remembered as "list.entry.setting")
-            for (String setting : OWN_LIST_SETTINGS.getOrDefault(name, Map.of()).getOrDefault(list, List.of())) {
-                for (String entry : d.getKeys(false)) {
-                    String key = list + "." + entry + "." + setting;
-                    if (!defaults.contains(key, true) || !offered.add(prefix + key)) {
-                        continue;
-                    }
-                    markerChanged = true;
-                    if (!y.isConfigurationSection(list + "." + entry) || y.contains(key, true)) {
-                        continue; // the owner deleted the entry, or already has the setting: theirs either way
-                    }
                     if (defaults.isConfigurationSection(key)) {
                         for (String leaf : defaults.getConfigurationSection(key).getKeys(true)) {
                             String full = key + "." + leaf;

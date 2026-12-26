@@ -12,6 +12,7 @@ import tw.sunlittown.ironroost.drone.DronesCore;
 import tw.sunlittown.ironroost.drone.PlayerDrones;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.testkit.FakePlatform;
+import tw.sunlittown.turrets.testkit.LegacyAmmo;
 import tw.sunlittown.turrets.testkit.Mocks;
 import tw.sunlittown.turrets.testkit.TestCore;
 
@@ -49,6 +50,7 @@ class MysqlDroneNetworkTest {
     }
 
     void useMysql(Path dir, String serverId, int leaseSeconds) throws Exception {
+        LegacyAmmo.install(dir);
         new TestCore(dir).core.stop();
         StorageSettings m = Fixtures.mysql(prefix, serverId);
         Path config = dir.resolve("config.yml");

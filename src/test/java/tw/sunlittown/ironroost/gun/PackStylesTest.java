@@ -70,13 +70,11 @@ class PackStylesTest {
     }
 
     @Test
-    void eachStyleHasItsOwnZipAndTheSingleOldOneGoes() throws IOException {
-        put("Ironroost-Arsenal-pack.zip", "from an older version");
+    void eachStyleHasItsOwnZip() throws IOException {
         neon();
         GunPackService pack = start("delivery: none");
         Map<String, String> modern = zip("modern");
         Map<String, String> neon = zip("neon");
-        assertFalse(Files.exists(dir.resolve("resourcepack/Ironroost-Arsenal-pack.zip")));
         assertTrue(modern.get("pack.mcmeta").contains("Ironroost-Arsenal | Field Operations"), modern.get("pack.mcmeta"));
         assertTrue(neon.get("pack.mcmeta").contains("Neon"), neon.get("pack.mcmeta"));
         for (Map<String, String> files : List.of(modern, neon)) {

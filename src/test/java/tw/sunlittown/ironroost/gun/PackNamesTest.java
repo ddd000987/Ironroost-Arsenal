@@ -75,7 +75,7 @@ class PackNamesTest {
     @Test
     void aNameOrLoreTheOwnerSetsStaysFixed() throws IOException {
         w = new GunWorld(dir, List.of(), true);
-        add("guns/rifle.yml", "config-version: 3", "display-name: \"<gold>My Rifle\"");
+        add("guns/rifle.yml", "config-version: 1", "display-name: \"<gold>My Rifle\"");
         add("turrets/rapid.yml", "id: rapid", "display-name: \"My Turret\"\nlore: [\"Mine\"]");
         add("drones/laser.yml", "id: laser", "display-name: \"My Drone\"\nlore: [\"Mine\"]");
         add("ammo.yml", "  rifle-round:", "    display-name: \"My Ammo\"");

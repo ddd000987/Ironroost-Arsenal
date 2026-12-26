@@ -180,6 +180,3 @@ shop:
   # items: material: amount (a custom ammo item is written "ammo:<code>"). Both may be used together.
   cost:
     money: 150
-
-# Which version of this file the plugin wrote; leave it alone
-config-version: 2

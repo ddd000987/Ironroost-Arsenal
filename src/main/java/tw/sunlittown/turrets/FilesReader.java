@@ -20,7 +20,6 @@ import tw.sunlittown.turrets.config.Languages;
 import tw.sunlittown.turrets.config.Settings;
 import tw.sunlittown.turrets.platform.Platform;
 import tw.sunlittown.turrets.type.TurretType;
-import tw.sunlittown.turrets.type.TurretFiles;
 import tw.sunlittown.turrets.type.TypeLoader;
 
 import java.io.IOException;
@@ -102,12 +101,6 @@ final class FilesReader {
             readWeapons = new WeaponLoader(weapons).load(files.folder("weapons", found), found);
             Map<String, WeaponDef> w = readWeapons;
             Map<String, YamlConfiguration> turretFiles = files.folder("turrets", found);
-            for (Map.Entry<String, YamlConfiguration> e : turretFiles.entrySet()) {
-                YamlConfiguration jar = TurretsCore.BUNDLED_TURRETS.contains(e.getKey()) ? files.bundled("turrets/" + e.getKey()) : null;
-                if (TurretFiles.upgrade(e.getKey(), e.getValue(), jar, found)) {
-                    TurretFiles.save(dir, e.getKey(), e.getValue(), found);
-                }
-            }
             readTypes = new TypeLoader(platform::isPlaceableBlock, w::get, weapons::behavior, globals)
                     .load(turretFiles, readSettings.targeting(), found);
             if (readTypes.isEmpty()) {

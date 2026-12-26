@@ -1,6 +1,5 @@
 package tw.sunlittown.ironroost.gun;
 
-import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -15,24 +14,12 @@ import java.util.List;
 import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.mock;
 
-/**
- * A server that ran a 0.11 test build with the old base items keeps its gun files, and they still get the new base items
- * and rare fallback sounds wherever the owner left the old defaults (gun files' config-version 2); the pack never
- * silences a common vanilla sound; blocks waiting to regenerate come back when their world is unloaded, and one that
- * can't be put back doesn't stop the others.
- */
+/** A bundled gun's file gets the settings a newer version added; what the owner set or made themselves stays. */
 class GunFileUpdateTest {
 
     @TempDir
     Path dir;
-
-    static String resource(String path) throws Exception {
-        try (InputStream in = Objects.requireNonNull(GunFileUpdateTest.class.getResourceAsStream(path), path)) {
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
-        }
-    }
 
     static YamlConfiguration bundled(String file) throws Exception {
         try (InputStream in = Objects.requireNonNull(GunsCore.class.getResourceAsStream("/guns/" + file), file)) {
@@ -46,141 +33,53 @@ class GunFileUpdateTest {
         return y;
     }
 
-    // ------------------------------------------------------------------ gun files from before the new base items
-
     @Test
-    void aV1BundledFileGetsTheNewBaseItemAndSoundsWhereItStillHasTheOldDefaults() throws Exception {
-        YamlConfiguration old = yaml(resource("/guns-v1/rifle.yml"));
-        assertEquals("feather", old.getString("item.material"), "the test file is the old rifle");
-        List<String> problems = new ArrayList<>();
-        assertTrue(GunFiles.upgrade("rifle.yml", old, bundled("rifle.yml"), problems));
-        assertEquals(3, old.getInt("config-version"));
-        assertEquals(List.of("swimming"), old.getStringList("shoot.deny-when"), "version 3: guns fire while sprinting");
-        assertEquals(1.5, old.getDouble("shoot.spread.sprinting"));
-        assertEquals("iron_spear", old.getString("item.material"));
-        assertEquals(List.of("entity.zombie.attack_iron_door 1.0 1.3"), old.getStringList("effects.shoot.sounds"));
-        assertEquals(List.of("block.vault.insert_item_fail 0.6 1.6"), old.getStringList("effects.empty.sounds"));
-        assertEquals(List.of("block.vault.open_shutter 0.5 1.4"), old.getStringList("effects.reload-start.sounds"),
-                "a sound the old file didn't have is added as before");
-        assertTrue(String.join(" ", old.getInlineComments("item.material")).contains("without the resource pack"),
-                "the bundled line's comment comes with it");
-        assertTrue(problems.isEmpty(), problems.toString());
-        assertFalse(GunFiles.upgrade("rifle.yml", old, bundled("rifle.yml"), problems), "nothing more the second time");
+    void theBundledFilesAreUpToDate() throws Exception {
+        for (String file : GunsCore.BUNDLED_GUNS) {
+            List<String> problems = new ArrayList<>();
+            assertFalse(GunFiles.upgrade(file, bundled(file), bundled(file), problems), file);
+            assertEquals(List.of(), problems, file);
+        }
     }
 
     @Test
-    void aV2FileOnlyLosesTheOldSprintRuleWhereTheOwnerLeftIt() throws Exception {
-        YamlConfiguration v2 = yaml("config-version: 2\nshoot:\n  deny-when: [swimming, sprinting]\n");
-        assertTrue(GunFiles.upgrade("rifle.yml", v2, bundled("rifle.yml"), new ArrayList<>()));
-        assertEquals(List.of("swimming"), v2.getStringList("shoot.deny-when"));
-
-        YamlConfiguration mine = yaml("config-version: 2\nshoot:\n  deny-when: [sprinting]\n");
+    void missingSettingsAreAddedWithTheirCommentsAndTheOwnersValuesStay() throws Exception {
+        YamlConfiguration mine = bundled("rifle.yml");
+        mine.set("item.material", "BLAZE_ROD");
+        mine.set("effects.reload-start", null);
         assertTrue(GunFiles.upgrade("rifle.yml", mine, bundled("rifle.yml"), new ArrayList<>()));
-        assertEquals(List.of("sprinting"), mine.getStringList("shoot.deny-when"), "the owner's own rule");
+        assertEquals("BLAZE_ROD", mine.getString("item.material"));
+        assertEquals(bundled("rifle.yml").getStringList("effects.reload-start.sounds"), mine.getStringList("effects.reload-start.sounds"));
+        assertFalse(GunFiles.upgrade("rifle.yml", mine, bundled("rifle.yml"), new ArrayList<>()), "nothing more the second time");
     }
 
     @Test
-    void valuesTheOwnerChangedStayAndOnlyTheUntouchedOldDefaultsAreReplaced() throws Exception {
-        String text = resource("/guns-v1/shotgun.yml")
-                .replace("material: feather", "material: BLAZE_ROD")
-                .replace("entity.generic.explode 0.8 1.6", "entity.generic.explode 0.9 1.0");
-        YamlConfiguration mine = yaml(text);
-        assertTrue(GunFiles.upgrade("shotgun.yml", mine, bundled("shotgun.yml"), new ArrayList<>()));
-        assertEquals("BLAZE_ROD", mine.getString("item.material"), "the owner's base item");
-        assertEquals(List.of("entity.generic.explode 0.9 1.0"), mine.getStringList("effects.shoot.sounds"),
-                "the owner's gun sound");
-        assertEquals(List.of("block.vault.insert_item_fail 0.6 1.6"), mine.getStringList("effects.empty.sounds"));
-        assertEquals(List.of("block.vault.close_shutter 0.5 1.4"), mine.getStringList("effects.reload-finish.sounds"));
-    }
-
-    @Test
-    void oldDefaultsAreMatchedLooselyButOnlyInBundledFilesBelowVersion2() throws Exception {
-        assertTrue(GunFiles.same("minecraft:FEATHER", "feather"));
-        assertTrue(GunFiles.same(List.of("  block.dispenser.fail   0.6 1.6 "), List.of("block.dispenser.fail 0.6 1.6")));
-        assertTrue(GunFiles.same("block.dispenser.fail 0.6 1.6", List.of("block.dispenser.fail 0.6 1.6")));
-        assertFalse(GunFiles.same(List.of("block.dispenser.fail 0.6 1.6", "x 1 1"), List.of("block.dispenser.fail 0.6 1.6")));
-
-        // a file already at version 2: a feather there is the owner's choice
-        YamlConfiguration v2 = yaml("config-version: 2\nitem:\n  material: feather\n");
-        assertFalse(GunFiles.upgrade("rifle.yml", v2, bundled("rifle.yml"), new ArrayList<>()) && "iron_spear".equals(v2.getString("item.material")));
-        assertEquals("feather", v2.getString("item.material"));
-
-        // the owner's own gun file only gets its version
-        YamlConfiguration own = yaml("config-version: 1\nitem:\n  material: feather\n");
+    void theOwnersOwnGunFileOnlyGetsItsVersion() throws Exception {
+        YamlConfiguration own = yaml("item:\n  material: feather\n");
         assertTrue(GunFiles.upgrade("own.yml", own, null, new ArrayList<>()));
-        assertEquals(3, own.getInt("config-version"));
-        assertEquals("feather", own.getString("item.material"));
+        assertEquals(java.util.Set.of("item", GunFiles.KEY), own.getKeys(false));
+        assertEquals(GunFiles.CURRENT, own.getInt(GunFiles.KEY));
     }
 
     @Test
-    void aServerUpgradedFromAG04BuildGetsTheNewLook() throws Exception {
-        GunWorld w = PackSoundsTest.PackWorldWith.gun(dir, "rifle.yml", resource("/guns-v1/rifle.yml"));
-        GunWorld.write(dir, "shotgun.yml", resource("/guns-v1/shotgun.yml"));
-        w.core.turrets().reload();
-        assertEquals("IRON_SPEAR", w.type("rifle").item().material());
-        assertEquals("COPPER_SPEAR", w.type("shotgun").item().material());
-        assertTrue(Files.readString(dir.resolve("guns/rifle.yml")).contains("config-version: 3"), "saved");
-        assertTrue(Files.readString(dir.resolve("guns/shotgun.yml")).contains("material: copper_spear"), "saved");
-    }
-
-    // ------------------------------------------------------------------ regeneration
-
-    GunExplosions.Report breakTheWall(BlastWorld b) {
-        b.stoneWall(10);
-        b.hold("rocket-launcher", 1);
-        b.w.port().look(b.ann.player, 0, 3);
-        b.pull();
-        assertTrue(b.untilBlast(40) > 0, "the rocket went off");
-        GunExplosions.Report r = b.blasts().getLast();
-        assertTrue(r.blocksBroken() > 0);
-        return r;
+    void aNewerOrBrokenVersionIsReported() throws Exception {
+        List<String> problems = new ArrayList<>();
+        YamlConfiguration newer = yaml("config-version: 99\n");
+        assertFalse(GunFiles.upgrade("own.yml", newer, null, problems));
+        assertTrue(problems.getFirst().contains("newer Ironroost-Arsenal"), problems.toString());
+        assertEquals(99, newer.getInt(GunFiles.KEY), "not lowered");
+        problems.clear();
+        YamlConfiguration broken = yaml("config-version: latest\n");
+        assertTrue(GunFiles.upgrade("own.yml", broken, null, problems));
+        assertEquals(1, problems.size(), problems.toString());
+        assertEquals(GunFiles.CURRENT, broken.getInt(GunFiles.KEY));
     }
 
     @Test
-    void unloadingTheWorldPutsItsBrokenBlocksBackAtOnce() {
-        BlastWorld b = new BlastWorld(dir, List.of("block-damage: true"));
-        GunExplosions.Report r = breakTheWall(b);
-        b.guns().explosions().worldUnloading(mock(World.class));
-        assertEquals(r.blocksBroken(), b.guns().explosions().waitingToRegenerate(), "another world's unload changes nothing");
-        b.guns().explosions().worldUnloading(b.ann.player.getWorld());
-        assertEquals(0, b.guns().explosions().waitingToRegenerate());
-        assertEquals(r.blocksBroken(), b.w.port().blocksRestored.size(), "all came back before the world went");
-    }
-
-    @Test
-    void aBlockThatCantBePutBackDoesntStopTheOthers() {
-        BlastWorld b = new BlastWorld(dir, List.of("block-damage: true"));
-        GunExplosions.Report r = breakTheWall(b);
-        b.w.port().restoreFailures = 1;
-        assertDoesNotThrow(() -> b.ticks(400));
-        assertEquals(0, b.guns().explosions().waitingToRegenerate());
-        assertEquals(r.blocksBroken() - 1, b.w.port().blocksRestored.size(), "every other block came back");
-        assertTrue(b.w.platform.warnings.stream().anyMatch(m -> m.contains("could not be put back")),
-                b.w.platform.warnings.toString());
-    }
-
-    // ------------------------------------------------------------------ tool base items
-
-    @Test
-    void onlyPlayersPickUpGuns() {
-        GunWorld w = new GunWorld(dir);
-        org.bukkit.inventory.ItemStack gun = w.guns().newItem(w.type("rifle"));
-        GunListener l = new GunListener(w.guns());
-
-        org.bukkit.entity.Item dropped = org.mockito.Mockito.mock(org.bukkit.entity.Item.class);
-        org.mockito.Mockito.when(dropped.getItemStack()).thenReturn(gun);
-        var piglin = new org.bukkit.event.entity.EntityPickupItemEvent(mock(org.bukkit.entity.Piglin.class), dropped, 0);
-        l.onMobPickup(piglin);
-        assertTrue(piglin.isCancelled(), "a piglin would keep a golden-hoe gun");
-
-        var player = new org.bukkit.event.entity.EntityPickupItemEvent(w.join("Ann").player, dropped, 0);
-        l.onMobPickup(player);
-        assertFalse(player.isCancelled());
-
-        org.bukkit.entity.Item plain = org.mockito.Mockito.mock(org.bukkit.entity.Item.class);
-        org.mockito.Mockito.when(plain.getItemStack()).thenReturn(w.port().plainItem("gold_ingot"));
-        var gold = new org.bukkit.event.entity.EntityPickupItemEvent(mock(org.bukkit.entity.Piglin.class), plain, 0);
-        l.onMobPickup(gold);
-        assertFalse(gold.isCancelled(), "other items are left to the game");
+    void whatWasAddedIsSaved() throws Exception {
+        String text = bundled("rifle.yml").saveToString().replaceFirst("(?m)^config-version: \\d+\n", "");
+        GunWorld w = PackSoundsTest.PackWorldWith.gun(dir, "rifle.yml", text);
+        assertNotNull(w.type("rifle"));
+        assertTrue(Files.readString(dir.resolve("guns/rifle.yml")).contains("config-version: " + GunFiles.CURRENT));
     }
 }

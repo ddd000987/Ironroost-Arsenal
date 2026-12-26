@@ -16,11 +16,9 @@ public final class BurstTurret {
     private BurstTurret() {
     }
 
-    /** Puts the two files in the plugin's folder unless it has them (or the turret's old one in types/) already. */
+    /** Puts the two files in the plugin's folder unless it has them already. */
     public static void install(Path folder) {
-        if (!Files.exists(folder.resolve("types/burst.yml"))) {
-            write(folder, "turrets/burst.yml");
-        }
+        write(folder, "turrets/burst.yml");
         write(folder, "weapons/burst.yml");
     }
 

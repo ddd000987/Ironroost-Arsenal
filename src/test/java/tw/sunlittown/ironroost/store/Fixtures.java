@@ -49,7 +49,7 @@ final class Fixtures {
             db.read(c -> {
                 try (Statement st = c.createStatement()) {
                     for (String t : List.of("schema_history", "servers", "profiles", "player_leases", "units", "turret_locations",
-                            "drone_ownership", "target_settings", "trust", "player_trust", "ammo_balances", "unit_extras", "ammo_rates")) {
+                            "drone_ownership", "target_settings", "player_trust", "ammo_balances", "unit_extras", "ammo_rates")) {
                         st.execute("DROP TABLE IF EXISTS " + s.tablePrefix() + t);
                     }
                 }

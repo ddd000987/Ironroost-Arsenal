@@ -2,7 +2,7 @@
 # and locks on; left click once the lock is there to fire. Letting go calls it off. F switches between flying there
 # in a low arc and coming down from above. The name and the line of description come from the language file (gun-types.guided-launcher); set display-name and
 # item.lore here to use your own.
-config-version: 3
+config-version: 1
 item:
   material: breeze_rod    # what players without the resource pack see. No spear: the arm hangs down until it is aimed
   model: guided-launcher     # model id in Ironroost-Arsenal's resource pack; "" = no model

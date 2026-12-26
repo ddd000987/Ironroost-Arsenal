@@ -106,6 +106,3 @@ shop:
   enabled: true
   cost:
     money: 500
-
-# Which version of this file the plugin wrote; leave it alone
-config-version: 2

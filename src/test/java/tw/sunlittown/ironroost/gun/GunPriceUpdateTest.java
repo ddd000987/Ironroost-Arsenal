@@ -19,9 +19,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Gun shop prices and wear when files or settings change.
  * <ul>
- *   <li>A server that already has the gun ammo kinds in ammo.yml (written by a 0.11 test build without prices) gets their
- *   bundled {@code shop:} prices once on update, by the same step that adds new ammo kinds once. A price the owner wrote
- *   is never touched, and a price the owner deleted afterwards stays deleted.</li>
+ *   <li>An ammo kind a newer version added comes with its bundled {@code shop:} price. A price the owner wrote is never
+ *   touched, and one they deleted stays deleted.</li>
  *   <li>A gun made while its type didn't wear out starts full, not worn out, when the owner later gives the type a
  *   durability.</li>
  * </ul>
@@ -43,18 +42,17 @@ class GunPriceUpdateTest {
         return y;
     }
 
-    /** data/bundled-list-entries.txt as a 0.11 test build without prices left it: every ammo kind, no shop prices. */
-    void markKindsOffered(List<String> alsoSettings) throws IOException {
+    /** data/bundled-list-entries.txt with every ammo kind: they were all offered before. */
+    void markKindsOffered() throws IOException {
         List<String> lines = new ArrayList<>();
         for (String kind : bundledAmmo().getConfigurationSection("items").getKeys(false)) {
             lines.add("ammo.yml:items." + kind);
         }
-        lines.addAll(alsoSettings);
         Files.createDirectories(dir.resolve("data"));
         Files.write(dir.resolve("data/bundled-list-entries.txt"), lines);
     }
 
-    /** The bundled ammo.yml without the gun kinds' shop prices, as such a build wrote it. */
+    /** The bundled ammo.yml without the gun kinds' shop prices: the owner deleted them. */
     static YamlConfiguration ammoWithoutPrices() {
         YamlConfiguration y = bundledAmmo();
         for (String kind : GUN_KINDS) {
@@ -69,37 +67,12 @@ class GunPriceUpdateTest {
     }
 
     @Test
-    void kindsTheServerAlreadyHasGetTheirBundledPricesOnUpdate() throws Exception {
-        YamlConfiguration ammo = ammoWithoutPrices();
-        ammo.set("items.rifle-round.glow", true); // the owner's own change
-        Files.writeString(dir.resolve("ammo.yml"), ammo.saveToString());
-        markKindsOffered(List.of());
-
-        GunWorld w = new GunWorld(dir, List.of(), true);
-        assertEquals(List.of(), w.core.turrets().reloadErrors());
-        YamlConfiguration disk = onDisk();
-        YamlConfiguration bundled = bundledAmmo();
-        for (String kind : GUN_KINDS) {
-            String key = "items." + kind + ".shop";
-            assertEquals(bundled.getInt(key + ".amount"), disk.getInt(key + ".amount"), kind);
-            assertEquals(bundled.getDouble(key + ".cost.money"), disk.getDouble(key + ".cost.money"), 1e-9, kind);
-            assertTrue(w.guns().shop().ammo().containsKey(kind), kind + " is on sale at once");
-        }
-        assertTrue(disk.getBoolean("items.rifle-round.glow"), "the owner's change stays");
-        assertEquals("GOLD_NUGGET", disk.getString("items.rifle-round.material"));
-        assertEquals(bundled.getInt("items.light.shop.cost.money"), disk.getInt("items.light.shop.cost.money"),
-                "turret and drone ammo too");
-        String marker = Files.readString(dir.resolve("data/bundled-list-entries.txt"));
-        assertTrue(marker.contains("ammo.yml:items.rifle-round.shop"), marker);
-    }
-
-    @Test
     void aPriceTheOwnerWroteOrDeletedIsTheirs() throws Exception {
         YamlConfiguration ammo = ammoWithoutPrices();
         ammo.set("items.rifle-round.shop.amount", 10);
         ammo.set("items.rifle-round.shop.cost.items.IRON_INGOT", 2); // items only: no money may be added to it
         Files.writeString(dir.resolve("ammo.yml"), ammo.saveToString());
-        markKindsOffered(List.of("ammo.yml:items.pistol-round.shop")); // offered before, then deleted by the owner
+        markKindsOffered();
 
         GunWorld w = new GunWorld(dir, List.of(), true);
         YamlConfiguration disk = onDisk();
@@ -109,12 +82,8 @@ class GunPriceUpdateTest {
         assertTrue(w.guns().shop().ammo().get("rifle-round").cost().stream().noneMatch(MoneyCost.class::isInstance));
         assertFalse(disk.contains("items.pistol-round.shop"), "a price they deleted isn't put back");
         assertFalse(w.guns().shop().ammo().containsKey("pistol-round"));
-        assertTrue(disk.isConfigurationSection("items.shotgun-shell.shop"));
 
-        // they stop selling shotgun shells: the price stays gone through reloads
-        YamlConfiguration edited = onDisk();
-        edited.set("items.shotgun-shell.shop", null);
-        Files.writeString(dir.resolve("ammo.yml"), edited.saveToString());
+        // it stays gone through reloads
         w.core.turrets().reload();
         assertEquals(List.of(), w.core.turrets().reloadErrors());
         assertFalse(onDisk().contains("items.shotgun-shell.shop"));
@@ -123,7 +92,7 @@ class GunPriceUpdateTest {
     }
 
     @Test
-    void aServerUpdatingFromOneZeroGetsTheKindsWithTheirPrices() throws Exception {
+    void newAmmoKindsComeWithTheirPrices() throws Exception {
         Files.writeString(dir.resolve("ammo.yml"), AmmoUpgradeTest.ammoWithout(GUN_KINDS));
         List<String> lines = new ArrayList<>();
         for (String kind : bundledAmmo().getConfigurationSection("items").getKeys(false)) {

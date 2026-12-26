@@ -139,8 +139,8 @@ Source: `src/main/java/`.
     (hit zones and `GunDamage`, through the same protection filters and `DamageSource` as units), `explode/`
     (explosion shape, exposure, throwables, sticky and bouncing things, block damage and regeneration) and `pack/`.
   - Gun file sections: `GunType` holds the parsed specs (`ShootSpec`, `ReloadSpec`, `ScopeSpec`, `MeleeSpec`,
-    `InjectionSpec`, `DualWieldSpec`...). Bundled gun files have their own `config-version` (`GunFiles` upgrades a
-    bundled file only where the old value was unchanged) and are written once (`data/bundled-guns.txt`).
+    `InjectionSpec`, `DualWieldSpec`...). Bundled gun files have their own `config-version` (`GunFiles` adds
+    the settings a newer version brought and leaves every value there) and are written once (`data/bundled-guns.txt`).
   - State on the item: the magazine is kept in `GunHolder` while firing and written onto the item
     (`write-back-idle-ticks`, slot change, inventory, drop, death, quit). The quit listener runs at `LOWEST` and
     `plugin.yml` has `loadbefore: [HuskSync]`, so the rounds are written before an inventory sync plugin saves.
@@ -185,12 +185,10 @@ Source: `src/main/java/`.
   `DroneTypeLoader` reads the numbers in `drones/*.yml`; `drone/DroneType` reads the rest (look, flight, dead rules). Nothing here may use turret or server
   classes other than `org.bukkit.configuration` (`CoreIndependenceTest`).
 - `tw/sunlittown/ironroost/config/`: `ConfigProblems` (problems, some of them errors: a reload with an error is
-  refused and nothing changes) and `ConfigUpgrader` (`config-version`: each step moves what changed, then the
-  usual pass adds new settings without touching set ones; the step to 1 moved `types/` to `turrets/` and
-  `attack:` to `weapon:`, and gave a type without `attack:` the burst weapon it used to mean). Add a step and
-  raise `CURRENT` when the layout changes. A step must only act on what it finds and never overwrite: an
-  unreadable version runs every step from the start, and a step that fails part way keeps the old version so
-  the next start tries again.
+  refused and nothing changes) and `ConfigUpgrader` (`config-version`: reports a file from a newer version; the usual
+  pass in `DataFiles` adds new settings without touching set ones). There are no steps yet: development versions before
+  1.0.0 aren't upgraded. When the layout changes, raise `CURRENT` and add a step that only acts on what it finds and
+  never overwrites.
 - `tw/sunlittown/ironroost/combat/Hitscan` (M07): the one hitscan algorithm, used by turrets
   (`turrets/combat/BurstAttack` adapts a `FireContext`) and drones (`drone/DroneTicker`). A caller gives it a
   `Hitscan.Shot` (targets, accuracy, random, damage roll, effects, `fired()` to pay, `strike()` to deal damage, `miss()`);
@@ -267,7 +265,7 @@ Source: `src/main/java/`.
   levels in `UpgradeService.load`, drone prices in `DronePrices.costs`), so a mistake never makes something free.
 - Permissions made from file names (`ironroost.arsenal.drone.ammo.infinite.<type>`, `ironroost.arsenal.drone.group.<group>`) are
   declared at load as nobody's (`Platform.declarePermission`); Bukkit gives undeclared permissions to operators.
-- Ammo rates (M09), `store/AmmoRates` and schema version 2 (`ammo_rates`): what one item of each kind was worth at
+- Ammo rates (M09), `store/AmmoRates` (table `ammo_rates`): what one item of each kind was worth at
   the last start. A changed `rounds` in `ammo.yml` rescales stored balances to the same number of items (rounded
   down) and bumps those units' revisions before anything is loaded. A withdrawal whose save is refused as `STALE`
   hands nothing over (`TurretStore.refusals`, checked by the hand-over in `TurretsCore.saveUnitThen`).
@@ -439,12 +437,12 @@ Source: `src/main/java/`.
   target tracking, idle return and sweep); the entities are in `platform/Visuals` (`BukkitVisuals` uses `TextDisplay` and
   `ItemDisplay`, not saved to the world). Actions on mobs are in `platform/EntityActions`. Rich item and shop
   descriptions with live config stats are built in `ironroost/text/UnitDescriptions`.
-- Bundled types and list entries: `data/bundled-types.txt` and `data/bundled-list-entries.txt` remember
+- Bundled types and list entries: `data/bundled-turrets.txt` (and one for each other folder) and `data/bundled-list-entries.txt` remember
   which bundled type files, ammo kinds and limit tiers were already added, so later versions add new
   ones once and ones the server owner deleted don't come back.
 - Gun tests live in `src/test/java/tw/sunlittown/ironroost/gun/` (and `gun/pack/`), one class per feature
   (`ShootModeTest`, `ReloadTest`, `ScopeTest`, `ExplosionShapeTest`, `GunShopTest`, `StateModelTest`...) plus one
-  class per topic (`GunFileUpdateTest`, `InjectionAndDropKeyEdgeCasesTest`...) for the defects the reviews found. `WeaponMatrixGunTest`
+  class per topic (`BlockReturnAndPickupTest`, `InjectionAndDropKeyEdgeCasesTest`...) for the defects the reviews found. `WeaponMatrixGunTest`
   runs every bundled weapon through the same checks. `GunAcceptanceTest` and the older tests together cover the 0.11
   acceptance matrix; `docs/acceptance-guns.md` maps each case (V01 to V16) to its tests and says which can only be
   checked on a real server (`docs/real-server-test-g04.md` to `-g08.md`). `GunInventoryDocTest` keeps
