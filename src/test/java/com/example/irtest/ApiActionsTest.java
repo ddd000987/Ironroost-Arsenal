@@ -53,7 +53,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** What API 1.2 added, used as another plugin would: the new events, a protection provider and the actions. */
+/** Used as another plugin would: the new events, a protection provider and the actions. */
 class ApiActionsTest {
 
     @TempDir

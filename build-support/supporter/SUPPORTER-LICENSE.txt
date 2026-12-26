@@ -1,0 +1,41 @@
+Ironroost-Arsenal Supporter License
+
+Version of the plugin: ${project.version}
+Open date: ${open.date}
+
+Copyright (C) 2026 SunlitTown contributors
+
+1. What this covers
+   This license covers the code and the settings files of this supporter build of the Ironroost-Arsenal plugin
+   ("the plugin"). It does not cover:
+   - the resource packs inside it and the companion mod, which are under the GNU General Public License,
+     version 3 or later, with the additional terms in NOTICE, from the day they are released;
+   - the parts taken from WeaponMechanics and MechanicsCore, which stay under the MIT License (see NOTICE and the
+     licenses folder).
+
+2. What you may do
+   If you received this build from SunlitTown as a supporter, you may:
+   - use it on every server you run yourself, including all servers of one network and your test servers;
+   - let your staff and your hosting company handle copies as far as running those servers needs it;
+   - keep backups, and change the plugin for your own servers;
+   - write addons that use its public API, and distribute those under any license you choose.
+
+3. What you may not do before the open date
+   You may not give, sell, rent, publish or upload this build, or a changed version of it, to anybody else.
+
+4. When your support ends
+   You may keep using the versions you received. New supporter builds are only for current supporters.
+
+5. The open date
+   On the open date above (0:00 UTC) this version of the plugin becomes available to everyone, you included, under
+   the GNU General Public License, version 3 or later, with the additional terms in NOTICE. From then on you may use
+   it under that license instead of this one. SunlitTown can't move the open date of a released version to a later
+   day. The full text of the GNU General Public License is in the LICENSE file; until the open date that file applies
+   only to the parts named in section 1.
+
+6. Breaking this license
+   Your rights under section 2 end if you break section 3. They come back on the open date, under section 5.
+
+7. No warranty
+   The plugin comes as it is, without any warranty, and SunlitTown is not liable for damage from using it, as far as
+   the law allows.

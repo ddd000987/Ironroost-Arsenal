@@ -6,7 +6,7 @@ import org.bukkit.event.HandlerList;
 import tw.sunlittown.ironroost.api.UnitView;
 
 /**
- * A turret or drone is about to hurt a target (API 1.2), after Ironroost-Arsenal's own scaling and before armour and the
+ * A turret or drone is about to hurt a target, after Ironroost-Arsenal's own scaling and before armour and the
  * server's damage event. Cancel it, or set the damage to 0, and the hit does nothing: no damage, no hit effects, no kill
  * credit (its ammo stays paid). Healing isn't damage.
  */

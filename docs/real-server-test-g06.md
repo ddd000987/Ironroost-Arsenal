@@ -7,11 +7,11 @@ to look for; write down anything that feels wrong and what happened.
 
 ## Setup
 
-- Paper 26.4.1, Java 25, the Ironroost 1.1 test jar, SQLite. Vault and an economy plugin (EssentialsX Economy, or the
+- Paper 26.4.1, Java 25, the Ironroost 0.11 test jar, SQLite. Vault and an economy plugin (EssentialsX Economy, or the
   server's own) for steps 1 to 6; PlaceholderAPI for step 8. Two accounts: P (operator) and Q (a normal player).
-- Put `Ironroost-pack-1.1.0-SNAPSHOT.zip` in P's `resourcepacks` folder; leave Q without it.
+- Put `Ironroost-pack-0.11.0-SNAPSHOT.zip` in P's `resourcepacks` folder; leave Q without it.
 - Give Q some money (`/eco give Q 2000` or your economy's command).
-- A server that ran an earlier 1.1 test build gets the gun prices added to its gun files on start (`shop:` at the end
+- A server that ran an earlier 0.11 test build gets the gun prices added to its gun files on start (`shop:` at the end
   of each bundled gun file), and the ammo prices to the gun ammo kinds in `ammo.yml` that have no `shop:` yet (once:
   a `shop:` you delete afterwards isn't added back).
 

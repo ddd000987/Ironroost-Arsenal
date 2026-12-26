@@ -1,4 +1,4 @@
-# Ironroost-Arsenal 1.1.0
+# Ironroost-Arsenal 0.11.0
 
 English | [繁體中文](README.zh-TW.md)
 
@@ -10,7 +10,7 @@ English | [繁體中文](README.zh-TW.md)
 > - Drones are paid for with Vault money or items instead of BattleDrones' own coins.
 > - Data from BattleDrones is not imported: servers start fresh.
 >
-> **The guns (1.1.0) are merged from [WeaponMechanics](https://github.com/WeaponMechanics/WeaponMechanics)** by DeeCaaD
+> **The guns are merged from [WeaponMechanics](https://github.com/WeaponMechanics/WeaponMechanics)** by DeeCaaD
 > and CJCrafter (version 4.3.1, MIT; see [NOTICE](NOTICE)). Differences from WeaponMechanics:
 > - Part of Ironroost-Arsenal, not a separate plugin: guns share the ammo list, protection hooks, shop, money settings and
 >   language files with turrets and drones, and use `/ars gun` and `ironroost.arsenal.gun.` permissions.
@@ -26,12 +26,11 @@ A turret and drone plugin for Paper 26.4 servers. Players place a turret block a
 targets in range on its own. Right-clicking a turret opens its menu, where the owner chooses whether it
 attacks players, monsters, animals or other mobs, who it attacks first, turns peacekeeping on or off,
 manages the trusted list, loads ammo, upgrades and repairs it. Drones fly beside their owner and shoot
-nearby targets with the same ammo and targeting rules. Since 1.1.0, players can also carry guns, grenades and
+nearby targets with the same ammo and targeting rules. Players can also carry guns, grenades and
 stims that use the same ammo and protection rules.
 
-**Status: 1.1.0, adds guns.** Everything of 1.0.0 is still there, with 1,796 automated tests. Only part
-of it has been tried on a real server so far, and the guns not yet (see [Known limits](#known-limits)), so try it on a
-test server before a live one.
+**Status: 0.11.0, a test version before the first public release (1.0.0).** It has about 1,800 automated tests, but not
+everything has been tried on a real server yet (see [Known limits](#known-limits)), so try it on a test server before a live one.
 
 ![The /ars status page on a Paper 26.4 test server](docs/images/status.png)
 
@@ -70,7 +69,7 @@ This guide is written for server owners and needs no programming.
 
 - **Seven drone types** (`drones/*.yml`): rivet (for beginners), machine gun, laser, healing, mortar, F&F missile and shield generator. A drone follows its owner and, by default, attacks monsters in range;
   with a drone controller you lock it onto a target, send it to a place or call it back. See [Drones](#drones).
-- **Sixteen hand-held weapons** (`guns/*.yml`, new in 1.1.0): rivet gun, assault rifle, pistol, revolver, submachine gun, shotgun,
+- **Sixteen hand-held weapons** (`guns/*.yml`): rivet gun, assault rifle, pistol, revolver, submachine gun, shotgun,
   marksman rifle, sniper rifle, machine gun, rocket launcher, guided missile launcher, three kinds of grenade, an airstrike marker and a
   stim. Fire modes, recoil, scopes, reloading, head and leg hits, pistols in both hands, a gun shop and a resource pack
   with original models. See [Guns](#guns).
@@ -146,12 +145,12 @@ This guide is written for server owners and needs no programming.
 ## Installing
 
 1. Check that the server runs **Paper 26.4** on **Java 25**.
-2. Put `Ironroost-Arsenal-1.1.0.jar` in the server's `plugins/` folder.
+2. Put `Ironroost-Arsenal-0.11.0.jar` in the server's `plugins/` folder.
 3. (Only to charge money for upgrades or repairs) install Vault and an economy plugin too. See the next section.
 4. Restart the server. The first start creates `plugins/Ironroost-Arsenal/` with every config file.
 5. Give yourself a turret to try: `/ars give <your name> turret rapid`, place it and right-click it. For a gun:
    `/ars give <your name> gun rifle` and `/ars give <your name> ammo rifle-round 60`.
-6. (Optional) Give players `Ironroost-Arsenal-pack-1.1.0.zip` for the gun models and sounds. See
+6. (Optional) Give players `Ironroost-Arsenal-pack-0.11.0.zip` for the gun models and sounds. See
    [The resource pack](#the-resource-pack-gun-models-and-sounds).
 
 If a config file has a mistake, the console lists it at startup and the plugin carries on with the
@@ -174,7 +173,7 @@ default value rather than failing.
 | PacketEvents | No | Only for scopes that zoom further than about 1.8x without slowing the player down |
 | HuskSync (or another inventory sync plugin) | No | Carries guns and their rounds between servers with the inventory |
 
-Don't install WeaponMechanics on the same server as Ironroost-Arsenal 1.1.0: both would react to the same clicks and keys.
+Don't install WeaponMechanics on the same server as Ironroost-Arsenal: both would react to the same clicks and keys.
 
 The plugin works with none of them. Without Vault or an economy plugin, what costs money is paid with
 [arsenal vouchers](#arsenal-vouchers); with those off too, it shows as unavailable in the menu. Nothing breaks and nobody upgrades for free.
@@ -848,7 +847,7 @@ drones** in the drone shop. That costs half of what the drone cost so far, its p
 
 ## Guns
 
-New in 1.1.0. Players can carry hand-held guns, grenades and stim injections. Each one is an item with its
+Players can carry hand-held guns, grenades and stim injections. Each one is an item with its
 own file in `guns/`, and its rounds are kept on the item itself, so nothing about guns is stored in the database. The
 guns use the same ammo list (`ammo.yml`), protection rules, shop menu and money settings as turrets and drones.
 
@@ -1099,9 +1098,7 @@ server: the plugin notices the mod when a player joins and writes a line to the 
 - **Don't install WeaponMechanics on the same server**: both would react to the same clicks and keys. `/ars status` warns when it is
   there.
 - `guns.enabled: false` switches guns off for the server; gun items stay as they are and work again when it's back on.
-- **Fresh install for 1.1.0**: because the ammo kinds were consolidated to six, 1.1.0 is meant to be installed with
-  fresh data (back up, delete `plugins/Ironroost-Arsenal` and start anew; see `docs/release-notes/1.1.0.md`). A bundled gun
-  file you delete afterwards isn't put back.
+- A bundled gun file you delete isn't put back.
 
 ---
 
@@ -1546,7 +1543,7 @@ cancelled; nothing is paid then), a player's drone data being loaded, and
 guns firing, hitting, killing and reloading (`GunShootEvent`, `GunHitEvent`, `GunKillEvent`, `GunReloadEvent`).
 Placing a turret, bringing out a drone, the damage of a turret's or drone's hit and the damage a turret takes can be changed or stopped too.
 Everything an addon needs is in the `tw.sunlittown.ironroost.api` packages; other packages are Ironroost-Arsenal's own and can
-change in any version. The API has its own version (`IronroostApi.VERSION`, now 1.3; the guns were added in 1.1, protection providers and actions in 1.2, hits on turrets, removing and repairing in 1.3); a new minor version only adds
+change in any version. The API has its own version (`IronroostApi.VERSION`, now 1.0); a new minor version only adds
 things. There is no API for adding turret weapons yet. The full reference, with examples, is in
 [docs/API.md](docs/API.md).
 
@@ -1597,22 +1594,12 @@ things. There is no API for adding turret weapons yet. The full reference, with 
 
 ## Known limits
 
-- The 1.1.0 fixes to turrets, drones and storage and the new drone hit and destruction effects were only tested
-  automatically, not yet on a real server.
-- The guns (1.1.0) were only tested automatically on a simulated server, not yet on a real one: how they look, sound
-  and feel in the game, the resource pack on real clients, PacketEvents zooming, HuskSync between servers and the
-  server's speed with many players firing. The checklists are in `docs/real-server-test-g04.md` to `-g08.md`, and
-  `docs/acceptance-1.1.md` lists what each test covers. The `walkspeed` zoom method hasn't been tried on a real client.
+- Much of the plugin has so far only been tested automatically: on a simulated server, and against real MySQL 8.0 and
+  MariaDB 10.11 databases. That includes the resource pack on many different clients, PacketEvents and `walkspeed`
+  zooming, HuskSync between servers, and the server's speed with many players firing. Try a new version on a test server
+  first; the checklists are the `docs/real-server-test-*.md` files.
 - Slow bullets don't count the grenades and rockets in the air against `max-projectiles-in-air`, so with both in the
   air at once there can be up to twice that many.
-- Version 0.7.0 (turrets and the machine-gun drone) was tried on a real Paper 26.4 test server. The nine drone types
-  added in 0.8.0, the shop, levels, menus, placeholders and API added in 0.9.0, and the changes of 1.0.0 were only
-  tested automatically on a simulated server (all 841 tests pass) and against real MySQL 8.0.46 and MariaDB 10.11.14
-  databases (898 tests each, two or three plugin copies sharing one database), not yet on a real server. Try a new
-  version on a test server first; the checklists are in `docs/real-server-test-m07.md`, `-m08.md` and `-m09.md`.
-- A server that already has `drones/` files from 0.7.0 or 0.8.0 keeps them as they are, so it has no drone levels,
-  head per level or shop prices. The console names each such file at start and on `/ars reload`; rename it (keep your
-  own edits) and reload to get the new one.
 - BattleDrones' `ability-commands` and `chance-commands` were not brought over; only commands on a kill
   (`commands: on-kill:` in a drone file) are.
 - A turret's health and damage don't count as its owner's attack (drones' do), so protection plugins without a hook
@@ -1645,6 +1632,12 @@ change and share them; if you share a modified version, share its source code un
 - Keep the credit to Ironroost-Arsenal and its authors.
 - Don't use the Ironroost-Arsenal name or logo for your own version.
 - Addons that only use the [public API](docs/API.md) may have any license.
+
+**Supporters get new versions first.** 1.0.0 is free for everybody. From 1.1.0 on, a new version of the plugin goes to supporters on the day it is
+released, under a [license of its own](build-support/supporter/SUPPORTER-LICENSE.txt): use it on all your servers, but
+don't pass it on. 90 days later the same version becomes free for everybody under the GPL; the exact day is written in
+the jar and shown in the console. No feature stays supporters-only. The companion mod and the resource packs are free
+from the first day, and fixes for security holes, item duplication and data loss come to the free version right away.
 
 ---
 

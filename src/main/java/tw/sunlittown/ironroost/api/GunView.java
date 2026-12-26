@@ -3,7 +3,7 @@ package tw.sunlittown.ironroost.api;
 import java.util.UUID;
 
 /**
- * A read-only picture of one gun at the moment it was taken (API 1.1). Nothing changes when the gun changes later; ask
+ * A read-only picture of one gun at the moment it was taken. Nothing changes when the gun changes later; ask
  * {@link IronroostApi} again for a fresh one.
  *
  * @param type          its gun type id (a file name in guns/, for example {@code rifle})

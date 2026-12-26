@@ -1,4 +1,4 @@
-# Ironroost 1.1 acceptance matrix (guns)
+# Ironroost 0.11 acceptance matrix (guns)
 
 This is the guns' acceptance matrix (merge plan for the WeaponMechanics guns, section 10, cases V01 to V16). For each
 case it lists the automated tests that cover it and what can only be seen on a real server. Unless a line says
@@ -6,7 +6,7 @@ otherwise, every test runs on the simulated server (`testkit/FakePlatform`, `tes
 and fixed random numbers, in every `mvn -B clean verify`. Test classes are under `src/test/java/tw/sunlittown/ironroost/gun/`.
 
 "Not verified" means no automated test can show it and nobody has tried it on a real server yet; the steps for trying
-it are in [`real-server-test-g08.md`](real-server-test-g08.md). The 1.0.0 matrix (turrets and drones) is
+it are in [`real-server-test-g08.md`](real-server-test-g08.md). The 0.10.0 matrix (turrets and drones) is
 [`acceptance-report.md`](acceptance-report.md).
 
 ## Test runs
@@ -21,7 +21,7 @@ it are in [`real-server-test-g08.md`](real-server-test-g08.md). The 1.0.0 matrix
 | ID | Case | Covered by | Real server |
 | --- | --- | --- | --- |
 | V01 | The first playable scene (plan 1.1) on a clean Paper server, SQLite, no optional plugins | `FirstPlayableTest` step1 to step7 (`/ir gun give` for every bundled gun through the command; right click, held key, Q reloads, left click scopes, the sniper's steps; the aim climbs and comes back, spread follows sneaking, aiming and jumping; walls, distance and head shots; an empty magazine asks for a reload that needs `ammo.yml` rounds; the magazine after switching, rejoining and restarting; the shotgun's shell by shell loading stopped by a shot). Also `RecoilControllerTest`, `SpreadTest`, `ScopeTest`, `BallisticsTest`, `DamageTest`, `HitboxTest`, `ShootModeTest`, `ReloadTest`, `AmmoSharedCatalogTest` | How a held key and the recoil feel in a real client (step 1 of the real-server script). Magazines live on the item, so the database plays no part |
-| V02 | WorldGuard area with PvP off: players spared, mobs hit, explosions spare players | `FirstPlayableTest.step8WithWorldGuardsNoPvpAreaPlayersAreSparedAndMobsAreNot`; `ProtectionGunTest.worldGuardsNoPvpAreaSparesPlayersOnly`, `aNoPvpAreaWhereTheShooterStandsCountsToo`, `aSparedPlayerStopsTheBulletAndWearsNothing`; `ThrowableTest.aRocketExplodesWhereItHitsAWallAndSparesPlayersWhereTheRulesSaySo` (a WorldGuard area); `ExplosionEventsTest.aPlayerTheProtectionRulesSpareNeverReachesTheEvent`; `SpecialWeaponsTest.aFlashbangSparesPlayersWherePlayersMayNotFight` | With the real WorldGuard plugin: not verified (the tests use the bridge's stand-in, the same one the 1.0.0 turret tests use) |
+| V02 | WorldGuard area with PvP off: players spared, mobs hit, explosions spare players | `FirstPlayableTest.step8WithWorldGuardsNoPvpAreaPlayersAreSparedAndMobsAreNot`; `ProtectionGunTest.worldGuardsNoPvpAreaSparesPlayersOnly`, `aNoPvpAreaWhereTheShooterStandsCountsToo`, `aSparedPlayerStopsTheBulletAndWearsNothing`; `ThrowableTest.aRocketExplodesWhereItHitsAWallAndSparesPlayersWhereTheRulesSaySo` (a WorldGuard area); `ExplosionEventsTest.aPlayerTheProtectionRulesSpareNeverReachesTheEvent`; `SpecialWeaponsTest.aFlashbangSparesPlayersWherePlayersMayNotFight` | With the real WorldGuard plugin: not verified (the tests use the bridge's stand-in, the same one the 0.10.0 turret tests use) |
 | V03 | Towny town with PvP off; members of one town don't hurt each other with friendly fire off | `ProtectionGunTest.townysPvpOffTownSparesPlayers`, `friendlyFireOffSparesTheShootersTownAndFriends`, `friendlyFireOffSparesTheShootersPetsAndTheirFriendsPets`; `GunDroneHitTest.aFriendsBulletsDontCountWithFriendlyFireOff` | With the real Towny plugin: not verified |
 | V04 | One ammo item loaded into a machine gun drone and a rifle; each takes its own | `AmmoSharedCatalogTest.oneStackOfRoundsFeedsADroneAndAGunEachTakingItsOwn`; `AmmoUpgradeTest.aServerUpdatingFromOneZeroGetsTheGunAmmoKindsAndCanReload` | |
 | V05 | Switching slots during a reload: the rounds not loaded stay with the player, the magazine is right | `ReloadTest.switchingSlotsStopsTheReloadAndTakesNothing`, `ammoTakenOutDuringTheReloadIsNotLoaded`; `DupeTest.startingAndStoppingAReloadOverAndOverTakesNothingAndGivesNothing`, `aShotgunStoppedOverAndOverOnlyKeepsTheShellsReallyLoaded`, `aGunDroppedDuringAReloadCarriesOnlyWhatFinishedLoading`; `ReloadInterruptTest.movingTheGunInTheInventoryDuringAReloadStopsItAndTakesNothing`. Rounds are taken only when a loading step finishes, so nothing has to be given back | |

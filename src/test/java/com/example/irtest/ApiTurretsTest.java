@@ -34,7 +34,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
-/** What API 1.3 added: hits on turrets, how a turret was removed, removing and repairing. */
+/** Hits on turrets, how a turret was removed, removing and repairing. */
 class ApiTurretsTest {
 
     @TempDir

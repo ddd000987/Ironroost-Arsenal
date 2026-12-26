@@ -132,7 +132,7 @@ class MysqlNetworkTest {
         Server sa = start(a);
         FakePlatform platform = new FakePlatform(c);
         IronroostCore twin = new IronroostCore(platform, new SplittableRandom(1));
-        // since 1.0.0 a start finding its server-id in use watches the row (a crashed copy of itself stops renewing
+        // since 0.10.0 a start finding its server-id in use watches the row (a crashed copy of itself stops renewing
         // it); lobby keeps renewing, as a running server does every renew-seconds
         StorageService la = sa.core().storage();
         java.util.concurrent.ScheduledExecutorService beat = java.util.concurrent.Executors.newSingleThreadScheduledExecutor();

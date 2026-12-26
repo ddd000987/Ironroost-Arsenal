@@ -1,6 +1,6 @@
 # Gun merge G00: baseline and API probes
 
-Date: 2026-12-21. Branch `feature/guns`, started from `main` at `5f6aa1b` (Ironroost 1.0.0).
+Date: 2026-12-21. Branch `feature/guns`, started from `main` at `5f6aa1b` (Ironroost 0.10.0).
 
 ## Sources
 
@@ -50,7 +50,7 @@ Done by a separate session that did not write G00, from a fresh clone of `featur
 - **Baseline re-run.** `5f6aa1b`: `mvn -B clean verify` 841/0/0/0. `634da68`: 851/0/0/0, and `-Pmysql` against
   MariaDB 10.11.14: 908/0/0/0. Apart from `NOTICE`, the two license files and the three new `gun/` classes (used by
   nothing yet), the jar built from `634da68` has the same class files, byte for byte, as the one from `5f6aa1b`:
-  1.0.0 behaviour is unchanged.
+  0.10.0 behaviour is unchanged.
 - **MIT notice.** Both `licenses/*-MIT.txt` files are identical to the upstream `LICENSE` files at the pinned commits,
   `NOTICE` names both copyright holders, and both texts are in the jar. Complete for what G00 adds.
 - **Inventory.** The 189 WeaponMechanics rows match the upstream file list and line counts exactly. The MechanicsCore

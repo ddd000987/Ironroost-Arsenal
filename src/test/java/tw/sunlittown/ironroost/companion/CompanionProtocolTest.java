@@ -25,7 +25,7 @@ class CompanionProtocolTest {
 
     @Test
     void roundTripsAllPacketsAndRejectsMalformedPayloads() {
-        var hello = new CompanionProtocol.Hello(1, "1.1.0", "modern", "0123456789abcdef");
+        var hello = new CompanionProtocol.Hello(1, "0.11.0", "modern", "0123456789abcdef");
         assertEquals(hello, CompanionProtocol.decodeC2S(CompanionProtocol.encodeHello(hello)));
 
         var action = new CompanionProtocol.Action(CompanionProtocol.ACTION_SCOPE_SET, 2);
@@ -86,7 +86,7 @@ class CompanionProtocolTest {
             String sha1 = core.guns().pack().built().sha1Hex();
 
             core.companion().onMessage(p, CompanionProtocol.encodeHello(
-                    new CompanionProtocol.Hello(CompanionProtocol.PROTOCOL_VERSION, "1.1.0", "modern", sha1)));
+                    new CompanionProtocol.Hello(CompanionProtocol.PROTOCOL_VERSION, "0.11.0", "modern", sha1)));
 
             assertTrue(core.companion().connected(p.getUniqueId()));
             assertTrue(core.guns().pack().usesPackSounds(p.getUniqueId()));

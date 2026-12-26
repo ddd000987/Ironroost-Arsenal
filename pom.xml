@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Ironroost-Arsenal: turrets and drones for Paper servers. Paper 26.4, Java 25. GPL-3.0. -->
+<!-- Ironroost-Arsenal: turrets and drones for Paper servers. Paper 26.4, Java 25. GPL-3.0-or-later. -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -7,7 +7,7 @@
 
     <groupId>tw.sunlittown</groupId>
     <artifactId>Ironroost-Arsenal</artifactId>
-    <version>1.1.0</version>
+    <version>0.11.0</version>
     <packaging>jar</packaging>
     <name>Ironroost-Arsenal</name>
 
@@ -21,6 +21,8 @@
         <mockito.version>5.25.0</mockito.version>
         <test.excludedGroups>mysql</test.excludedGroups>
         <test.groups></test.groups>
+        <!-- the version in plugin.yml and the jar's name; a supporter build adds a suffix -->
+        <release.version>${project.version}</release.version>
     </properties>
 
     <profiles>
@@ -30,6 +32,22 @@
             <properties>
                 <test.excludedGroups></test.excludedGroups>
             </properties>
+        </profile>
+        <!-- mvn -Psupporter -Dopen.date=YYYY-MM-DD package: the early build for supporters, with its own license.
+             Use build-support/release.py, which works the date out (see CONTRIBUTING.md) -->
+        <profile>
+            <id>supporter</id>
+            <properties>
+                <release.version>${project.version}-supporter</release.version>
+            </properties>
+            <build>
+                <resources>
+                    <resource>
+                        <directory>build-support/supporter</directory>
+                        <filtering>true</filtering>
+                    </resource>
+                </resources>
+            </build>
         </profile>
     </profiles>
 
@@ -50,7 +68,7 @@
     </dependencies>
 
     <build>
-        <finalName>Ironroost-Arsenal-${project.version}</finalName>
+        <finalName>Ironroost-Arsenal-${release.version}</finalName>
         <resources>
             <resource>
                 <directory>src/main/resources</directory>

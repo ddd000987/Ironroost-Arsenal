@@ -8,11 +8,11 @@ wrong and what happened.
 
 ## Setup
 
-- Paper 26.4.1, Java 25, the Ironroost 1.1 test jar in `plugins/`, SQLite, no other plugins (WorldGuard is added in
+- Paper 26.4.1, Java 25, the Ironroost 0.11 test jar in `plugins/`, SQLite, no other plugins (WorldGuard is added in
   step 9). Two accounts: P (operator) and Q.
-- For the models and sounds, put `Ironroost-pack-1.1.0-SNAPSHOT.zip` in P's `resourcepacks` folder and switch it on.
+- For the models and sounds, put `Ironroost-pack-0.11.0-SNAPSHOT.zip` in P's `resourcepacks` folder and switch it on.
   Leave Q **without** the pack: Q shows what players without it get.
-- A server that ran an earlier 1.1 test build doesn't need to delete anything: on start each old gun file goes to
+- A server that ran an earlier 0.11 test build doesn't need to delete anything: on start each old gun file goes to
   `config-version: 2`, and a base item or sound still at the old default (a feather, a firework blast…) becomes the new
   one; a value you changed stays yours. Check that `guns/rifle.yml` now says `material: iron_hoe`.
 - `/ir turret giveammo P rocket 16`.

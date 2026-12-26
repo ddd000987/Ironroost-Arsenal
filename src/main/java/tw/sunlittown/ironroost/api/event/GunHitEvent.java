@@ -6,7 +6,7 @@ import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
 
 /**
- * A gun's bullet or explosion is about to hurt a creature or player (API 1.1), after the protection rules let it (no-PvP
+ * A gun's bullet or explosion is about to hurt a creature or player, after the protection rules let it (no-PvP
  * areas, friendly fire and claims never get this far). The damage can still be changed or the hit cancelled here; the
  * server's own damage event comes after it, where armour and other plugins have their say.
  */

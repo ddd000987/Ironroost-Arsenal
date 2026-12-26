@@ -59,7 +59,7 @@ export IR_TEST_MYSQL_HOST=127.0.0.1 IR_TEST_MYSQL_PORT=3306 IR_TEST_MYSQL_DATABA
 mvn -Pmysql test
 ```
 
-For 1.0.0 they were run against MariaDB 10.11.14 (Ubuntu package) and MySQL 8.0.46 (the Ubuntu
+For 0.10.0 they were run against MariaDB 10.11.14 (Ubuntu package) and MySQL 8.0.46 (the Ubuntu
 `mysql-server-core-8.0` package unpacked into a folder and started on port 3307 next to MariaDB). The database
 drivers are not packed in the jar: Paper ships sqlite-jdbc and mysql-connector-j (see the `paper-server` build file);
 the tests use the same versions.
@@ -81,9 +81,9 @@ own tests:
 | M07 | Machine gun drone, end to end |
 | M08 | The other nine drones of the original (laser, healing, mortar, F&F missile and shield; flamethrower, lightning, rocket and teleport were removed later) |
 | M09 | Shop, upgrades, menus, commands, Vault costs, PlaceholderAPI, public API |
-| M10 | Integration, documentation and the 1.0 release |
+| M10 | Integration, documentation and the 0.10.0 release |
 
-Version 1.1 adds hand-held guns, merged from WeaponMechanics 4.3.1 (MIT), in phases with their own tests and an
+Version 0.11 adds hand-held guns, merged from WeaponMechanics 4.3.1 (MIT), in phases with their own tests and an
 independent review after each one:
 
 | Phase | Content |
@@ -95,9 +95,9 @@ independent review after each one:
 | G04 | Recoil, view kick, scopes (attribute, walk speed or PacketEvents zoom), night vision |
 | G04R | The resource pack: original models, item definitions, pack sounds, three ways of delivery, pack state |
 | G05 | Explosions, throwables, block damage with regeneration, rockets |
-| G06 | Gun shop, money and item prices, durability and repair, placeholders, API 1.1 and the four gun events |
+| G06 | Gun shop, money and item prices, durability and repair, placeholders, the gun part of the API and the four gun events |
 | G07a / G07b | Knife, stim, flashbang, cluster grenade, airstrike, sticky grenade, piercing and glancing bullets, guns hitting drones; dual wielding and state models |
-| G08 | Leftovers from the reviews, the 1.1 acceptance matrix, documentation, the 1.1.0 release |
+| G08 | Leftovers from the reviews, the 0.11 acceptance matrix, documentation, the 0.11.0 release |
 
 ## Project structure
 
@@ -119,7 +119,7 @@ Source: `src/main/java/`.
   Values with a feature of their own (health, ammo stock, trusted list…) are never traits. Drones are a `UnitPort`
   too since M09 (`drone/DroneAdapter`: the drones of players loaded on this server; a player leaving takes theirs
   away). `UnitPortContractTest` runs every case against turrets, `testkit/FakeDronePort` and the real drones.
-- `tw/sunlittown/ironroost/gun/`: hand-held guns (1.1, rewritten from WeaponMechanics, see NOTICE and the gun plan's
+- `tw/sunlittown/ironroost/gun/`: hand-held guns (0.11, rewritten from WeaponMechanics, see NOTICE and the gun plan's
   phases G01 to G08). A gun is an item, not a unit. `GunsCore` owns the gun types (`GunRegistry`, read from `guns/*.yml`
   by `GunTypeLoader` together with every other file through `TurretsCore.extraFiles`, so a broken gun file refuses the
   reload like any other) and each player's `GunHolder`; `GunHands` takes guns in hand and writes them back to their items,
@@ -445,8 +445,8 @@ Source: `src/main/java/`.
 - Gun tests live in `src/test/java/tw/sunlittown/ironroost/gun/` (and `gun/pack/`), one class per feature
   (`ShootModeTest`, `ReloadTest`, `ScopeTest`, `ExplosionShapeTest`, `GunShopTest`, `StateModelTest`...) plus one
   class per topic (`GunFileUpdateTest`, `InjectionAndDropKeyEdgeCasesTest`...) for the defects the reviews found. `WeaponMatrixGunTest`
-  runs every bundled weapon through the same checks. `GunAcceptanceTest` and the older tests together cover the 1.1
-  acceptance matrix; `docs/acceptance-1.1.md` maps each case (V01 to V16) to its tests and says which can only be
+  runs every bundled weapon through the same checks. `GunAcceptanceTest` and the older tests together cover the 0.11
+  acceptance matrix; `docs/acceptance-guns.md` maps each case (V01 to V16) to its tests and says which can only be
   checked on a real server (`docs/real-server-test-g04.md` to `-g08.md`). `GunInventoryDocTest` keeps
   `docs/gun-inventory.md` adding up.
 - Release checks: `ReleaseChecksTest` checks that every command has English and Chinese help and a
@@ -466,15 +466,47 @@ Source: `src/main/java/`.
 3. Check the jar (`target/Ironroost-Arsenal-<version>.jar`): one `plugin.yml` with the right version, only
    `tw/sunlittown/**` classes (no Paper API, PlaceholderAPI, database drivers, bStats, test classes or stand-ins;
    `PackagingTest` checks part of this), and the bundled files (`config.yml`, `ammo.yml`, `menus.yml`, `lang/`,
-   `weapons/`, `turrets/`, `drones/`, `guns/`, `resourcepack/`). Since 1.1 also: no Kotlin, NMS or PacketEvents
+   `weapons/`, `turrets/`, `drones/`, `guns/`, `resourcepack/`). Since 0.11 also: no Kotlin, NMS or PacketEvents
    classes in it, the MIT licence text of WeaponMechanics and MechanicsCore under `licenses/`, and every resource pack
    file credited in `CREDITS.md`.
 4. Try the jar on a test server with the checklists in `docs/real-server-test-*.md`.
-5. Tag `v<version>` and create a GitHub release with the jar and the resource packs (`Ironroost-Arsenal-pack-<style>-<version>.zip`,
-   the zips the plugin builds with the default settings) attached. Write the changes in the release notes
+5. Tag the version and publish it as described in the next section. The GitHub release gets the jar and the resource packs (`Ironroost-Arsenal-pack-<style>-<version>.zip`,
+   the zips the plugin builds with the default settings). Write the changes in the release notes
    themselves, not only a link: English in the top half, Traditional Chinese in the bottom half
    (`docs/release-notes/` keeps each version's notes).
 6. `docs/release-checklist.md` is the plan's pre-release checklist (section 11.1), filled in for the last release.
+
+### Supporters first, then everybody
+
+A new version goes to supporters on the day of its tag, under `build-support/supporter/SUPPORTER-LICENSE.txt`, and
+becomes GPL-3.0-or-later for everybody 90 days later. 1.0.0 is free from the start. Development happens in a private repository;
+the public one, `SunlitTown/Ironroost-Arsenal`, gets one commit for each open version. `build-support/release.py` (Python
+3.12 or newer) prepares everything and never pushes or uploads.
+
+1. Set the version in `pom.xml` and `mod_version` in `companion-fabric/gradle.properties` (they must be the same), commit,
+   and tag it: `git tag -a v1.1.0 -m "Ironroost-Arsenal 1.1.0"`. The open date is the tag's day (UTC) plus 90 days.
+2. `python3 build-support/release.py supporter 1.1.0` builds `target/Ironroost-Arsenal-1.1.0-supporter.jar` with the open date in
+   its license (Maven profile `supporter`). Arguments for Maven go after `--`; `MAVEN` names another Maven. Only
+   supporters get this jar.
+3. The same day, export the packs (`companion-fabric/sync-packs.ps1`) and build the mod, then
+   `release.py companion 1.1.0 --public <clone of the public repository>` commits the mod's source and packs to the
+   branch `companion` there. Players on supporters' servers need them, and they must match the plugin's packs.
+4. When the version opens (`release.py status` lists the dates), `release.py open 1.1.0 --public <clone>` commits exactly
+   the tag's files to `main` there. Build the free jar from the tag without the profile.
+5. Look at the commits, then push them with the command the script prints.
+
+Fixes for security holes, item duplication and data loss don't wait: make a patch
+of the open version from its own tag (1.0.0 becomes 1.0.1, with the fix only), add that version to `FREE_FROM_THE_START`
+in the script and open it at once.
+Never fetch this repository into the public clone; the script refuses to go on when it finds private commits there.
+Pull requests merged in the public repository must be brought into the private one before the next version opens.
+The script's tests: `python3 -m unittest discover build-support`.
+
+### Contributions
+
+By opening a pull request you confirm that you wrote the change, and you agree that SunlitTown may distribute it under
+GPL-3.0-or-later and also under other licenses, such as the supporter license. You keep the copyright in your work.
+Pull requests without this agreement can't be merged.
 
 ## Conventions
 

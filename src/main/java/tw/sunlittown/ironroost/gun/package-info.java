@@ -1,5 +1,5 @@
 /**
- * Hand-held guns (Ironroost-Arsenal 1.1.0), rewritten from WeaponMechanics 4.3.1 (MIT, see NOTICE).
+ * Hand-held guns (Ironroost-Arsenal 0.11.0), rewritten from WeaponMechanics 4.3.1 (MIT, see NOTICE).
  * <p>
  * {@link tw.sunlittown.ironroost.gun.GunsCore} is the entry point: gun types from {@code guns/*.yml}
  * ({@link tw.sunlittown.ironroost.gun.GunTypeLoader}), the key routing ({@link tw.sunlittown.ironroost.gun.GunKeys}),

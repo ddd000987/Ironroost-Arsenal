@@ -23,12 +23,9 @@ import java.util.concurrent.CompletableFuture;
 public interface IronroostApi {
 
     /**
-     * The API version, MAJOR.MINOR. 1.1 added the guns: {@link #gun}, {@link #heldGun}, {@link #gunTypes} and the gun
-     * events. 1.2 added {@link #registerProtection}, the item, turret and drone actions and the events before a turret
-     * is placed, a drone comes out and a unit's damage. 1.3 added {@link #removeTurret}, {@link #putAwayDrone},
-     * {@link #repair}, the event of damage to a turret and how a turret was removed.
+     * The API version, MAJOR.MINOR. A new minor version only adds things.
      */
-    String VERSION = "1.3";
+    String VERSION = "1.0";
 
     /** The API, or empty when Ironroost-Arsenal isn't enabled. */
     static Optional<IronroostApi> get() {
@@ -81,22 +78,22 @@ public interface IronroostApi {
     boolean ready(Player player);
 
     /**
-     * The gun an item is, as the item says (API 1.1): empty for anything that isn't a gun of a type this server knows.
+     * The gun an item is, as the item says: empty for anything that isn't a gun of a type this server knows.
      * The gun a player is firing may have used rounds not yet written onto its item; {@link #heldGun} has those.
      */
     Optional<GunView> gun(ItemStack item);
 
     /**
      * The gun in an online player's main hand as Ironroost-Arsenal has it now, with rounds fired since its item was last
-     * written and whether it is being reloaded (API 1.1). Empty when they hold no gun.
+     * written and whether it is being reloaded. Empty when they hold no gun.
      */
     Optional<GunView> heldGun(Player player);
 
-    /** The gun types in use (the file names in guns/), API 1.1. */
+    /** The gun types in use (the file names in guns/). */
     List<String> gunTypes();
 
     /**
-     * Adds another plugin's protection rules (API 1.2). They stay over {@code /ars reload} and are gone when
+     * Adds another plugin's protection rules. They stay over {@code /ars reload} and are gone when
      * {@code plugin} is disabled.
      *
      * @return false if the name is already used, ignoring case (WorldGuard, Towny, Lands and GriefPrevention always
@@ -105,7 +102,7 @@ public interface IronroostApi {
      */
     boolean registerProtection(Plugin plugin, ProtectionProvider provider);
 
-    // The actions below (API 1.2) check no permission, take no payment and send no message. Each throws
+    // The actions below check no permission, take no payment and send no message. Each throws
     // IllegalStateException off the main thread.
 
     /** A new gun as {@code /ars gun give} makes it; empty for an unknown type or with guns switched off. */
@@ -136,7 +133,7 @@ public interface IronroostApi {
     boolean addAmmo(UUID unitId, String kind, long rounds);
 
     /**
-     * Removes a turret of this server and its block (API 1.3). Nothing is given back: neither its item nor its ammo. Its
+     * Removes a turret of this server and its block. Nothing is given back: neither its item nor its ammo. Its
      * chunk is loaded if it isn't. {@code TurretRemoveEvent} is called, with the cause {@code API}.
      *
      * @return false for an unknown turret
@@ -144,14 +141,14 @@ public interface IronroostApi {
     boolean removeTurret(UUID unitId);
 
     /**
-     * Puts away the drone a player has out (API 1.3); it stays away until they ask for it.
+     * Puts away the drone a player has out; it stays away until they ask for it.
      *
      * @return false if they have none out here, or it is breaking down
      */
     boolean putAwayDrone(UUID owner);
 
     /**
-     * Gives a turret or drone this server holds all its health back (API 1.3). No {@code RepairEvent} is called. A
+     * Gives a turret or drone this server holds all its health back. No {@code RepairEvent} is called. A
      * drone that broke down and lies on the ground, or is an item, isn't one this server holds.
      *
      * @return false if nothing changed: an unknown unit, one that isn't hurt or is breaking down, or a turret without

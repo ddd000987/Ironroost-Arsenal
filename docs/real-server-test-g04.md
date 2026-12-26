@@ -7,9 +7,9 @@ Each step says what to look for; write down anything that feels wrong and what h
 
 ## Setup
 
-- Paper 26.4.1, Java 25, the Ironroost 1.1 test jar in `plugins/`, SQLite, no other plugins (PacketEvents is added in
+- Paper 26.4.1, Java 25, the Ironroost 0.11 test jar in `plugins/`, SQLite, no other plugins (PacketEvents is added in
   step 7, WorldGuard in step 10). Two accounts: P (operator) and Q.
-- For the gun models, put `Ironroost-pack-1.1.0-SNAPSHOT.zip` in the client's `resourcepacks` folder and switch it on
+- For the gun models, put `Ironroost-pack-0.11.0-SNAPSHOT.zip` in the client's `resourcepacks` folder and switch it on
   (Options → Resource Packs). Without it the guns are feathers and everything below works the same.
 - Give P ammo: `/ir turret giveammo P rifle-round 64` (and `pistol-round`, `shotgun-shell`), or buy it in the
   shop (the sniper rifle uses 4 `rifle-round` items per round).

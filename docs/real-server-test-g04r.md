@@ -8,7 +8,7 @@ happened (a screenshot helps for the model angles).
 
 ## Setup
 
-- Paper 26.4.1, Java 25, the Ironroost 1.1 test jar in `plugins/`. Two accounts, P (operator) and Q.
+- Paper 26.4.1, Java 25, the Ironroost 0.11 test jar in `plugins/`. Two accounts, P (operator) and Q.
 - The shipped default is `guns.resource-pack.delivery: none` (Ironroost sends nothing and opens no port). For this
   test set `delivery: self-host` in `config.yml` and open TCP port 8163 on the host (or pick another with
   `self-host.port`). If players join through a proxy (Velocity) or a DDoS-protection address, set

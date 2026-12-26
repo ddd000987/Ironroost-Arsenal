@@ -6,7 +6,7 @@ import org.bukkit.event.HandlerList;
 import tw.sunlittown.ironroost.api.GunView;
 
 /**
- * A player is about to start reloading a gun (API 1.1): the magazine has room and they have ammo (or money) for it.
+ * A player is about to start reloading a gun: the magazine has room and they have ammo (or money) for it.
  * Cancel it and the reload doesn't start: nothing is taken or loaded.
  */
 public final class GunReloadEvent extends IronroostEvent implements Cancellable {

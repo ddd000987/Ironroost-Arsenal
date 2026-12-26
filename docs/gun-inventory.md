@@ -1,6 +1,6 @@
 # WeaponMechanics inventory (gun merge, G00)
 
-Every source file of WeaponMechanics 4.3.1 (`weaponmechanics-core`, commit `f9d2c42`, MIT) and what Ironroost 1.1.0
+Every source file of WeaponMechanics 4.3.1 (`weaponmechanics-core`, commit `f9d2c42`, MIT) and what Ironroost 0.11.0
 does with it. Phases follow the gun plan (G01 to G08, plus G04R for the resource pack). The WeaponMechanics and
 MechanicsCore sources are read only; nothing is copied in as is.
 
@@ -10,7 +10,7 @@ MechanicsCore sources are read only; nothing is copied in as is.
   instead of WeaponMechanics' own).
 - **Defer**: planned for G07, after the core weapons work on a real server. (G07 settled them all; the rows now show
   what was done.)
-- **Skip**: not in 1.1.0 (plan sections 1.2 and 1.3).
+- **Skip**: not in 0.11.0 (plan sections 1.2 and 1.3).
 
 Line counts are `wc -l` of each file, comments included.
 
@@ -153,7 +153,7 @@ platform modules (`mechanicscore-platforms`, 6,503 lines) and hooks (`mechanicsc
 | `weapon/reload/ammo/Ammo.java` | 137 | Port | G03 |  |
 | `weapon/reload/ammo/AmmoConfig.java` | 168 | Port | G03 |  |
 | `weapon/reload/ammo/AmmoConverter.java` | 43 | Skip | — |  |
-| `weapon/reload/ammo/ExperienceAmmo.java` | 60 | Skip | — | not in 1.1.0: ammo is shop items or Vault money |
+| `weapon/reload/ammo/ExperienceAmmo.java` | 60 | Skip | — | not in 0.11.0: ammo is shop items or Vault money |
 | `weapon/reload/ammo/IAmmoType.java` | 14 | Port | G03 |  |
 | `weapon/reload/ammo/ItemAmmo.java` | 268 | Rewrite | G03 | uses Ironroost's `AmmoCatalog` |
 | `weapon/reload/ammo/MoneyAmmo.java` | 68 | Rewrite | G03 | through Vault (`MoneyCost`) |
@@ -168,10 +168,10 @@ platform modules (`mechanicscore-platforms`, 6,503 lines) and hooks (`mechanicsc
 | `weapon/shoot/recoil/RecoilProfile.java` | 137 | Port | G04 | view turned with `ViewRotation` (G00 probe) |
 | `weapon/shoot/spread/ChangingSpread.java` | 135 | Port | G02 |  |
 | `weapon/shoot/spread/ModifySpreadWhen.java` | 77 | Port | G02 |  |
-| `weapon/shoot/spread/Point.java` | 31 | Skip | — | image spread patterns are not in 1.1.0 |
-| `weapon/shoot/spread/Spread.java` | 139 | Port | G02 | random spread only; its image-pattern branch (`SpreadImage`, `Point`, `Sprite`) is not in 1.1.0 |
-| `weapon/shoot/spread/SpreadImage.java` | 151 | Skip | — | image-based spread patterns are not in 1.1.0; the shotgun uses random spread |
-| `weapon/shoot/spread/Sprite.java` | 44 | Skip | — | image spread patterns are not in 1.1.0 |
+| `weapon/shoot/spread/Point.java` | 31 | Skip | — | image spread patterns are not in 0.11.0 |
+| `weapon/shoot/spread/Spread.java` | 139 | Port | G02 | random spread only; its image-pattern branch (`SpreadImage`, `Point`, `Sprite`) is not in 0.11.0 |
+| `weapon/shoot/spread/SpreadImage.java` | 151 | Skip | — | image-based spread patterns are not in 0.11.0; the shotgun uses random spread |
+| `weapon/shoot/spread/Sprite.java` | 44 | Skip | — | image spread patterns are not in 0.11.0 |
 | `weapon/skin/BaseSkin.java` | 103 | Rewrite | G04R, G07 | model per gun in G04R; models per state (aiming, reloading, sprinting) in G07 |
 | `weapon/skin/BaseSkinSelector.java` | 168 | Rewrite | G04R, G07 | model per gun in G04R; models per state (aiming, reloading, sprinting) in G07 |
 | `weapon/skin/RelativeSkin.java` | 128 | Rewrite | G04R, G07 | model per gun in G04R; models per state (aiming, reloading, sprinting) in G07 |

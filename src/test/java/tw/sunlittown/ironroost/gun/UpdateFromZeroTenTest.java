@@ -20,12 +20,12 @@ import java.util.TreeSet;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Updating from 1.0.0: a plugin folder exactly as 1.0.0 leaves it (its config.yml,
- * ammo.yml, menus.yml and language files, src/test/resources/upgrade/1.0.0, and the data/ markers it writes) starts
- * under 1.1.0 like a new install: no extra problems, every gun, every new setting with its explanation, the owner's own
+ * Updating from 0.10.0: a plugin folder exactly as 0.10.0 leaves it (its config.yml,
+ * ammo.yml, menus.yml and language files, src/test/resources/upgrade/0.10.0, and the data/ markers it writes) starts
+ * under 0.11.0 like a new install: no extra problems, every gun, every new setting with its explanation, the owner's own
  * texts kept, the home menu's buttons spaced for the gun shop, and the turrets' health settings applying to guns.
  */
-class UpdateFromOneZeroTest {
+class UpdateFromZeroTenTest {
 
     static final List<String> FILES = List.of("config.yml", "ammo.yml", "menus.yml", "lang/en_us.yml", "lang/zh_tw.yml");
 
@@ -33,7 +33,7 @@ class UpdateFromOneZeroTest {
     Path dir;
 
     static YamlConfiguration resource(String path) throws Exception {
-        try (InputStream in = UpdateFromOneZeroTest.class.getClassLoader().getResourceAsStream(path)) {
+        try (InputStream in = UpdateFromZeroTenTest.class.getClassLoader().getResourceAsStream(path)) {
             assertNotNull(in, path);
             YamlConfiguration y = new YamlConfiguration();
             y.loadFromString(new String(in.readAllBytes(), StandardCharsets.UTF_8));
@@ -41,21 +41,21 @@ class UpdateFromOneZeroTest {
         }
     }
 
-    /** The plugin folder as 1.0.0 left it, with data/bundled-list-entries.txt listing the entries it had offered. */
+    /** The plugin folder as 0.10.0 left it, with data/bundled-list-entries.txt listing the entries it had offered. */
     static void oneZeroFolder(Path folder) throws Exception {
         for (String f : FILES) {
             Path to = folder.resolve(f);
             Files.createDirectories(to.getParent());
-            try (InputStream in = UpdateFromOneZeroTest.class.getClassLoader().getResourceAsStream("upgrade/1.0.0/" + f)) {
+            try (InputStream in = UpdateFromZeroTenTest.class.getClassLoader().getResourceAsStream("upgrade/0.10.0/" + f)) {
                 assertNotNull(in, f);
                 Files.write(to, in.readAllBytes());
             }
         }
         List<String> offered = new ArrayList<>();
-        for (String tier : resource("upgrade/1.0.0/config.yml").getConfigurationSection("limits.tiers").getKeys(false)) {
+        for (String tier : resource("upgrade/0.10.0/config.yml").getConfigurationSection("limits.tiers").getKeys(false)) {
             offered.add("limits.tiers." + tier);
         }
-        for (String kind : resource("upgrade/1.0.0/ammo.yml").getConfigurationSection("items").getKeys(false)) {
+        for (String kind : resource("upgrade/0.10.0/ammo.yml").getConfigurationSection("items").getKeys(false)) {
             offered.add("ammo.yml:items." + kind);
         }
         Files.createDirectories(folder.resolve("data"));
@@ -99,13 +99,13 @@ class UpdateFromOneZeroTest {
         for (String lang : List.of("en_us", "zh_tw")) {
             YamlConfiguration file = onDisk(dir, "lang/" + lang + ".yml");
             YamlConfiguration now = resource("lang/" + lang + ".yml");
-            YamlConfiguration before = resource("upgrade/1.0.0/lang/" + lang + ".yml");
+            YamlConfiguration before = resource("upgrade/0.10.0/lang/" + lang + ".yml");
             for (String key : now.getKeys(true)) {
                 assertTrue(file.contains(key, true), lang + ": " + key);
             }
             for (String key : before.getKeys(true)) {
                 if (!before.isConfigurationSection(key)) {
-                    assertEquals(before.get(key), file.get(key), lang + ": 1.0.0's text of " + key + " is kept");
+                    assertEquals(before.get(key), file.get(key), lang + ": 0.10.0's text of " + key + " is kept");
                 }
             }
         }
@@ -125,10 +125,10 @@ class UpdateFromOneZeroTest {
         String text = Files.readString(dir.resolve("config.yml"));
         assertTrue(text.contains("Hand-held guns (guns/ has one file per gun)"), "the block's heading is written");
         // the owner's own sections keep their comments
-        assertEquals(resource("upgrade/1.0.0/config.yml").getComments("drones"), config.getComments("drones"));
+        assertEquals(resource("upgrade/0.10.0/config.yml").getComments("drones"), config.getComments("drones"));
     }
 
-    /** 1.0.0's slots and the new buttons would lie on top of each other, so the old file is put aside whole. */
+    /** 0.10.0's slots and the new buttons would lie on top of each other, so the old file is put aside whole. */
     @Test
     void anOldMenuLayoutIsPutAsideAndTheNewOneUsed() throws Exception {
         oneZeroFolder(dir);
@@ -164,15 +164,15 @@ class UpdateFromOneZeroTest {
         w.hold(ann, "rifle", 0);
         w.guns().keys().input(ann.player, GunTrigger.Key.RIGHT_CLICK);
         w.ticks(2);
-        assertTrue(w.core.turrets().health().damageTaken(t) > 0, "health.from-projectiles of 1.0.0's config.yml");
+        assertTrue(w.core.turrets().health().damageTaken(t) > 0, "health.from-projectiles of 0.10.0's config.yml");
     }
 
-    /** Guards the fixture: it is 1.0.0's files, not 1.1.0's (no gun settings, no gun ammo, no gun shop button). */
+    /** Guards the fixture: it is 0.10.0's files, not 0.11.0's (no gun settings, no gun ammo, no gun shop button). */
     @Test
     void theFixtureIsTheOneZeroFolder() throws Exception {
-        assertFalse(resource("upgrade/1.0.0/config.yml").contains("guns"));
-        assertFalse(resource("upgrade/1.0.0/ammo.yml").contains("items.rifle-round"));
-        assertFalse(resource("upgrade/1.0.0/menus.yml").contains("home.buttons.guns"));
-        assertFalse(resource("upgrade/1.0.0/lang/en_us.yml").contains("gun"));
+        assertFalse(resource("upgrade/0.10.0/config.yml").contains("guns"));
+        assertFalse(resource("upgrade/0.10.0/ammo.yml").contains("items.rifle-round"));
+        assertFalse(resource("upgrade/0.10.0/menus.yml").contains("home.buttons.guns"));
+        assertFalse(resource("upgrade/0.10.0/lang/en_us.yml").contains("gun"));
     }
 }

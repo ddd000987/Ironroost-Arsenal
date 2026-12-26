@@ -7,10 +7,10 @@ anything that feels wrong and what happened.
 
 ## Setup
 
-- Paper 26.4.1, Java 25, the Ironroost 1.1 test jar, SQLite. Two accounts: P (operator) and Q (a normal player), and a
+- Paper 26.4.1, Java 25, the Ironroost 0.11 test jar, SQLite. Two accounts: P (operator) and Q (a normal player), and a
   few zombies or armour stands to shoot at (`/summon zombie ~ ~ ~5 {NoAI:1b}` keeps one still).
-- Put `Ironroost-pack-1.1.0-SNAPSHOT.zip` in P's `resourcepacks` folder; leave Q without it.
-- A server that ran an earlier 1.1 test build gets the six new weapon files written into `guns/` on start (once:
+- Put `Ironroost-pack-0.11.0-SNAPSHOT.zip` in P's `resourcepacks` folder; leave Q without it.
+- A server that ran an earlier 0.11 test build gets the six new weapon files written into `guns/` on start (once:
   a file you delete afterwards isn't written again). `/ir gun list` shows 14 weapons.
 - Give each weapon: `/ir gun give P stim 4`, `flashbang 4`, `cluster-grenade 4`, `airstrike 2`,
   `revolver`, `marksman-rifle`, and the same to Q. Give ammo: `/ir gun ammo P pistol-round 64`,

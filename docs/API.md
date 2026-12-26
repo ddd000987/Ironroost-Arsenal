@@ -3,10 +3,7 @@
 This is the reference for plugins that use Ironroost-Arsenal: reading turrets, drones and guns, listening to what they do,
 changing them, adding protection rules and adding drone weapons of their own. Server owners don't need it; see [README.md](../README.md).
 
-- API version: **1.3** (`IronroostApi.VERSION`). Version 1.2 had no `TurretDamageEvent`, no `TurretRemoveEvent.cause()`
-  and none of the actions `removeTurret`, `putAwayDrone` and `repair`. Version 1.1 (Ironroost-Arsenal 1.1.0) had no
-  [protection providers](#protection-providers-api-12), no [actions](#actions-api-12) and none of the events marked 1.2;
-  version 1.0 (Ironroost-Arsenal 1.0.0) had no [guns](#guns-api-11) either.
+- API version: **1.0** (`IronroostApi.VERSION`). Until Ironroost-Arsenal 1.0.0 is released it can still change.
 - Everything an addon needs is in the packages `tw.sunlittown.ironroost.api`, `tw.sunlittown.ironroost.api.event`
   and `tw.sunlittown.ironroost.api.weapon`. Every other package is Ironroost-Arsenal's own and can change in any version.
 - A new minor version (1.1, 1.2...) only adds things, so code written for 1.0 keeps working with every 1.x. Check
@@ -19,15 +16,15 @@ Ironroost-Arsenal isn't published to a Maven repository. Install the jar into yo
 `provided` (it must never be shaded into your plugin):
 
 ```
-mvn install:install-file -Dfile=Ironroost-Arsenal-1.1.0.jar -DgroupId=tw.sunlittown -DartifactId=Ironroost-Arsenal \
-    -Dversion=1.1.0 -Dpackaging=jar
+mvn install:install-file -Dfile=Ironroost-Arsenal-0.11.0.jar -DgroupId=tw.sunlittown -DartifactId=Ironroost-Arsenal \
+    -Dversion=0.11.0 -Dpackaging=jar
 ```
 
 ```xml
 <dependency>
     <groupId>tw.sunlittown</groupId>
     <artifactId>Ironroost-Arsenal</artifactId>
-    <version>1.1.0</version>
+    <version>0.11.0</version>
     <scope>provided</scope>
 </dependency>
 ```
@@ -90,18 +87,18 @@ or changed (a refused `UnitDamageEvent` is the exception: the shot was fired, so
 | Event | When | Cancellable | Values |
 | --- | --- | --- | --- |
 | `TurretPlaceEvent` | A turret was placed (registered and saved) | no (protection plugins cancel the block placing) | `player()`, `turret()` |
-| `TurretRemoveEvent` | A turret was removed (see below) | no | `player()` (null when nobody did it, and for an admin's command), `turret()` (as it was, with the ammo it held), `cause()` (1.3) |
-| `TurretDamageEvent` (1.3) | A turret is about to lose health to a hit (see below) | **yes**; `setDamage(double)` changes the damage | `turret()`, `damager()` (null when no player is known), `cause()` (`MELEE`, `PROJECTILE`, `EXPLOSION` or `OTHER`), `damage()` |
+| `TurretRemoveEvent` | A turret was removed (see below) | no | `player()` (null when nobody did it, and for an admin's command), `turret()` (as it was, with the ammo it held), `cause()` |
+| `TurretDamageEvent` | A turret is about to lose health to a hit (see below) | **yes**; `setDamage(double)` changes the damage | `turret()`, `damager()` (null when no player is known), `cause()` (`MELEE`, `PROJECTILE`, `EXPLOSION` or `OTHER`), `damage()` |
 | `UnitFireEvent` | A turret or drone fired; its rounds are paid for | no | `unit()`, `targets()` (empty when somebody who flies a drone by hand fires at nobody in particular, or when an anti-air turret fires at a missile, a shell or a drone) |
 | `UnitHitEvent` | Damage from a turret or drone really reached a target, after every plugin had its say | no | `unit()`, `target()`, `damage()` |
 | `UnitKillEvent` | A turret or drone killed something, decided once at the hit that killed it | no | `unit()`, `victim()` |
 | `DroneBuyEvent` | A player is about to buy (unlock) a drone type | **yes** | `player()`, `type()` |
-| `ShopPurchaseEvent` (API 1.2) | A player is about to buy something in the shop; a drone purchase calls `DroneBuyEvent` first | **yes** | `player()`, `kind()` (`GUN`, `TURRET`, `DRONE`, `CONTROLLER` or `AMMO`), `item()` (the type id; `controller` for a drone controller), `amount()` (items given), `price()` (the money part after the player's discount, `0` if none), `store()` (the store id, `null` outside a store) |
-| `RepairEvent` (API 1.2) | A player is about to repair a turret, a drone (hurt or broken) or a gun | **yes** | `player()`, `kind()` (`TURRET`, `DRONE` or `GUN`), `type()` (the type id), `price()` (the money it costs them, `0` if free) |
+| `ShopPurchaseEvent` | A player is about to buy something in the shop; a drone purchase calls `DroneBuyEvent` first | **yes** | `player()`, `kind()` (`GUN`, `TURRET`, `DRONE`, `CONTROLLER` or `AMMO`), `item()` (the type id; `controller` for a drone controller), `amount()` (items given), `price()` (the money part after the player's discount, `0` if none), `store()` (the store id, `null` outside a store) |
+| `RepairEvent` | A player is about to repair a turret, a drone (hurt or broken) or a gun | **yes** | `player()`, `kind()` (`TURRET`, `DRONE` or `GUN`), `type()` (the type id), `price()` (the money it costs them, `0` if free) |
 | `UnitUpgradeEvent` | A player is about to upgrade a turret or a drone | **yes** | `player()`, `unit()`, `upgrade()` (`level` for a turret; `power`, `fire-rate`, `range`, `speed`, `durability` or `ammo` for a drone), `toLevel()` |
-| `TurretPrePlaceEvent` (1.2) | A player is about to place a turret, after every Ironroost-Arsenal rule allowed it | **yes**: the block isn't placed, the item is kept, the player is told | `player()`, `type()`, `level()`, `location()` |
-| `DroneSummonEvent` (1.2) | A drone is about to come out | **yes**: a drone already out stays out and no cooldown starts; the player is told only when they asked | `player()`, `drone()`, `reason()` (`ASKED`: menu, command or hotkey; `RETURNED`: it comes back by itself to a player who arrives) |
-| `UnitDamageEvent` (1.2) | A turret or drone is about to hurt a target (see below) | **yes**; `setDamage(double)` changes the damage | `unit()`, `target()`, `damage()` |
+| `TurretPrePlaceEvent` | A player is about to place a turret, after every Ironroost-Arsenal rule allowed it | **yes**: the block isn't placed, the item is kept, the player is told | `player()`, `type()`, `level()`, `location()` |
+| `DroneSummonEvent` | A drone is about to come out | **yes**: a drone already out stays out and no cooldown starts; the player is told only when they asked | `player()`, `drone()`, `reason()` (`ASKED`: menu, command or hotkey; `RETURNED`: it comes back by itself to a player who arrives) |
+| `UnitDamageEvent` | A turret or drone is about to hurt a target (see below) | **yes**; `setDamage(double)` changes the damage | `unit()`, `target()`, `damage()` |
 | `DroneDataLoadedEvent` | A player's drone data is loaded on this server (after joining, or after moving from another server) | no | `player()`, `drones()` |
 
 When `DroneBuyEvent`, `ShopPurchaseEvent`, `RepairEvent` or `UnitUpgradeEvent` is cancelled the player is told the
@@ -133,8 +130,8 @@ without health, or for `/ars turret sethealth`.
 | `BROKEN` | A player broke its block |
 | `DESTROYED` | Its health ran out, or an explosion took it |
 | `ADMIN` | `/ars turret remove` |
-| `API` | A plugin called [`removeTurret`](#actions-api-12) |
-| `BLOCK_GONE` | Its block was gone (WorldEdit, for example), so Ironroost-Arsenal removed it too. Versions before API 1.3 called no event then |
+| `API` | A plugin called [`removeTurret`](#actions) |
+| `BLOCK_GONE` | Its block was gone (WorldEdit, for example), so Ironroost-Arsenal removed it too. |
 
 ```java
 import org.bukkit.event.EventHandler;
@@ -160,11 +157,10 @@ public final class IronroostListener implements Listener {
 }
 ```
 
-## Guns (API 1.1)
+## Guns
 
 Guns are items in a player's hand, not units: they have no owner record, no level and nothing in the database. Their
-state (type, magazine, ammo kind, fire mode, wear) is stored on the item. Check `api.version()` is at least `1.1`
-before using these on a server that may still run Ironroost-Arsenal 1.0.
+state (type, magazine, ammo kind, fire mode, wear) is stored on the item.
 
 | Method | Returns |
 | --- | --- |
@@ -238,7 +234,7 @@ public final class ArenaGuns implements Listener {
 The gun shop, prices, repairs and placeholders are set up in Ironroost-Arsenal's files (see the README); the API doesn't
 change them.
 
-## Actions (API 1.2)
+## Actions
 
 These check no permission, take no payment and send no message to anybody: your plugin decides who may do what. Each
 throws `IllegalStateException` off the main thread.
@@ -250,9 +246,9 @@ throws `IllegalStateException` off the main thread.
 | `Optional<ItemStack> createAmmo(String kind, int amount)` | A stack of an ammo kind, or an ammo bag or the infinite ammo box, as `/ars turret giveammo` makes it, in the default language. Empty for an unknown code or an amount that isn't 1 up to what one stack holds |
 | `boolean setTurretLevel(UUID unitId, int level)` | As `/ars turret setlevel`. False for a turret this server doesn't hold or a level its type doesn't have |
 | `boolean addAmmo(UUID unitId, String kind, long rounds)` | Adds rounds to a turret or drone this server holds, up to its capacity; `kind` is an ammo code from `ammo.yml` that it takes. They are free rounds, as set by command: they are fired but never come out as items. True if any were added (false while it is firing) |
-| `boolean removeTurret(UUID unitId)` (1.3) | Removes a turret this server holds and its block, loading its chunk if needed. Nothing is given back, neither its item nor its ammo; make a new one with `createTurret` if you want to. False for an unknown turret |
-| `boolean putAwayDrone(UUID owner)` (1.3) | Puts away the drone a player has out here; it stays away until they ask for it. To take it from them, use `lockDrone`. False if none is out, or it is breaking down |
-| `boolean repair(UUID unitId)` (1.3) | Gives a turret or drone this server holds all its health back, without a `RepairEvent`. False if nothing changed: it isn't hurt, it is breaking down, or the turret has no health or its block is gone. Drones that broke down (on the ground, or as items) can't be repaired this way |
+| `boolean removeTurret(UUID unitId)` | Removes a turret this server holds and its block, loading its chunk if needed. Nothing is given back, neither its item nor its ammo; make a new one with `createTurret` if you want to. False for an unknown turret |
+| `boolean putAwayDrone(UUID owner)` | Puts away the drone a player has out here; it stays away until they ask for it. To take it from them, use `lockDrone`. False if none is out, or it is breaking down |
+| `boolean repair(UUID unitId)` | Gives a turret or drone this server holds all its health back, without a `RepairEvent`. False if nothing changed: it isn't hurt, it is breaking down, or the turret has no health or its block is gone. Drones that broke down (on the ground, or as items) can't be repaired this way |
 | `CompletableFuture<Boolean> unlockDrone(UUID player, String type)` | As `/ars drone unlock` |
 | `CompletableFuture<Boolean> lockDrone(UUID player, String type)` | As `/ars drone lock` (a drone that is out is put away) |
 | `CompletableFuture<Boolean> setDroneLevel(UUID player, String type, int level)` | As `/ars drone setlevel`: every upgrade at that level. A level above the highest sets the highest; below 1 is refused |
@@ -273,7 +269,7 @@ api.unlockDrone(player.getUniqueId(), "laser").thenAccept(done -> {
 });
 ```
 
-## Protection providers (API 1.2)
+## Protection providers
 
 A claim, town or arena plugin can have turrets, drones and guns follow its rules, as they follow WorldGuard's and
 Towny's: they don't aim where it says no, so no ammo is spent on a shot it would stop.

@@ -6,7 +6,7 @@ import org.bukkit.event.HandlerList;
 import tw.sunlittown.ironroost.api.GunView;
 
 /**
- * A player is about to fire a gun (API 1.1): it has a round (or the grenade to throw) and may fire. Cancel it and
+ * A player is about to fire a gun: it has a round (or the grenade to throw) and may fire. Cancel it and
  * nothing is fired or used up (no round, no wear, no grenade). An automatic gun calls it for every shot and stops
  * firing at the first cancelled one, until the key is pressed again.
  */

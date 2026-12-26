@@ -8,7 +8,7 @@ import java.util.UUID;
 
 /**
  * Another plugin's protection rules (claims, towns, arenas), followed by turrets, drones and guns like those of the
- * plugins Ironroost-Arsenal knows itself (API 1.2). Add it with {@link IronroostApi#registerProtection}. Every method is
+ * plugins Ironroost-Arsenal knows itself. Add it with {@link IronroostApi#registerProtection}. Every method is
  * called on the main thread, often, so it should answer from memory. An exception thrown by one counts as
  * {@link Answer#UNKNOWN} and is logged now and then.
  */

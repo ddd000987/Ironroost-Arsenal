@@ -6,7 +6,7 @@ import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
 
 /**
- * A player is about to place a turret, after every rule of Ironroost-Arsenal allowed it (API 1.2). Cancel it and the
+ * A player is about to place a turret, after every rule of Ironroost-Arsenal allowed it. Cancel it and the
  * block isn't placed and the item is kept.
  */
 public final class TurretPrePlaceEvent extends IronroostEvent implements Cancellable {

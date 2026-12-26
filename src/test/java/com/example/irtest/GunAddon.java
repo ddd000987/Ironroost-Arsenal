@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * An outside plugin's listener for the gun events (API 1.1). It only knows the public API; {@link ApiGunTest} starts
+ * An outside plugin's listener for the gun events. It only knows the public API; {@link ApiGunTest} starts
  * the server around it.
  */
 public final class GunAddon implements Listener {

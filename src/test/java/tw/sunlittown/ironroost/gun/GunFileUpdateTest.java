@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
 /**
- * A server that ran a 1.1 test build with the old base items keeps its gun files, and they still get the new base items
+ * A server that ran a 0.11 test build with the old base items keeps its gun files, and they still get the new base items
  * and rare fallback sounds wherever the owner left the old defaults (gun files' config-version 2); the pack never
  * silences a common vanilla sound; blocks waiting to regenerate come back when their world is unloaded, and one that
  * can't be put back doesn't stop the others.

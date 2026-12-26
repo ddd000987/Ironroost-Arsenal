@@ -7,8 +7,6 @@ import org.bukkit.event.HandlerList;
 /**
  * A player is about to buy something in the shop. Cancel it and nothing is paid or given. A drone purchase calls
  * {@link DroneBuyEvent} first.
- *
- * @since API 1.2
  */
 public final class ShopPurchaseEvent extends IronroostEvent implements Cancellable {
 

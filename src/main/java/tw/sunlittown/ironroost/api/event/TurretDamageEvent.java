@@ -6,7 +6,7 @@ import org.bukkit.event.HandlerList;
 import tw.sunlittown.ironroost.api.UnitView;
 
 /**
- * A turret with health is about to be hurt (API 1.3), after the settings said whose hits count and scaled them. Cancel it,
+ * A turret with health is about to be hurt, after the settings said whose hits count and scaled them. Cancel it,
  * or set the damage to 0, and the hit does nothing: no health is lost, there is no hit sound and the owner isn't told. The
  * turrets still remember the player as an attacker. Changing a turret's health by command calls no event.
  */

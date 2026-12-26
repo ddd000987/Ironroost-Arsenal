@@ -15,7 +15,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A server updating from 1.0.0 already has an ammo.yml without the gun
+ * A server updating from 0.10.0 already has an ammo.yml without the gun
  * ammo kinds. It gets them on update (the "new list entries" step every ammo kind already used). A gun whose ammo kind
  * is missing anyway (the owner deleted it) is an error that names the gun and the kind, as for turrets and drones, and
  * never loads for free, also at start, when the files are used in spite of errors.
@@ -50,7 +50,7 @@ class AmmoUpgradeTest {
         return sb.toString();
     }
 
-    /** data/bundled-list-entries.txt as 1.0.0 left it: every ammo kind it had, offered once. */
+    /** data/bundled-list-entries.txt as 0.10.0 left it: every ammo kind it had, offered once. */
     private void markOffered(List<String> leftOut, boolean includeLeftOut) throws IOException {
         YamlConfiguration y = new YamlConfiguration();
         try (InputStream in = AmmoUpgradeTest.class.getClassLoader().getResourceAsStream("ammo.yml")) {

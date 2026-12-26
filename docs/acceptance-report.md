@@ -1,18 +1,18 @@
-# Ironroost 1.0.0 acceptance report
+# Ironroost 0.10.0 acceptance report
 
 This is the report the merge plan asks for at release (plan section 10, "acceptance matrix"). It lists every required
 case, the automated tests that cover it, and what still has to be seen on a real server. "Real server" means a Paper
 26.4 server with real players; everything else ran on the simulated server (`testkit/FakePlatform`) with a fixed clock
 and fixed random numbers, and, for the storage cases, against real databases.
 
-## Builds and test runs for 1.0.0
+## Builds and test runs for 0.10.0
 
 | Run | Result |
 | --- | --- |
 | `mvn -B clean verify` (JDK 25, Paper API 26.4 built from Paper `b714792`, PlaceholderAPI 2.12.4 `27ec162`) | exit 0, 841 tests, 0 failures, 0 errors, 0 skipped |
 | `mvn -B -Pmysql test` against MariaDB 10.11.14 | exit 0, 898 tests, 0 failures, 0 errors, 0 skipped |
 | `mvn -B -Pmysql test` against MySQL 8.0.46 | exit 0, 898 tests, 0 failures, 0 errors, 0 skipped |
-| Real Paper 26.4 server | 0.7.0 started and ran on the owner's test server (`/ir status` shown in the README). 0.8.0, 0.9.0 and 1.0.0 have not been started on a real server yet |
+| Real Paper 26.4 server | 0.7.0 started and ran on the owner's test server (`/ir status` shown in the README). 0.8.0, 0.9.0 and 0.10.0 have not been started on a real server yet |
 
 No test was removed or weakened to get these results. The 57 tests that need a database run only with `-Pmysql`; the
 other 841 run in every build.
@@ -52,7 +52,7 @@ paragraph) runs 30 random sequences of 100 steps each with one player, one turre
 putting in, taking out, firing, restarting the server, leaving and rejoining, and picking up a turret. After every step
 it counts the rounds the player owns (inventory, items handed over or dropped, the turret and the drone): only firing
 lowers the count (by at least one round per hit) and picking up a turret loses at most the part of an item it held.
-A failure prints the seed and every step. Before 1.0.0 it was also run with 240 seeds of 150 steps: no failure.
+A failure prints the seed and every step. Before 0.10.0 it was also run with 240 seeds of 150 steps: no failure.
 
 ## Several servers (plan 10.3)
 
@@ -71,7 +71,7 @@ own simulated server.
 | X08 | The database gone for a while | `LeaseTest`, `StaleWriteTest`, `WriteSpoolTest` (no dedicated 30-second outage test) |
 | X09 | A clean server with no optional plugins | `StorageCommandTest`; seen on the owner's test server with 0.7.0 |
 | X10 | Moving from SQLite to MySQL | `MigrateStorageTest` |
-| new in 1.0.0 | A crashed server restarted at once with the same `server-id` | `ServerIdentityTest`, `MysqlNetworkTest.aServerRestartedRightAfterACrashStartsOnceItsOldRowRunsOut`, `.oneServerIdCantBeUsedByTwoRunningServers` |
+| new in 0.10.0 | A crashed server restarted at once with the same `server-id` | `ServerIdentityTest`, `MysqlNetworkTest.aServerRestartedRightAfterACrashStartsOnceItsOldRowRunsOut`, `.oneServerIdCantBeUsedByTwoRunningServers` |
 
 None of X01 to X10 has been run on two real Paper servers behind a proxy yet.
 

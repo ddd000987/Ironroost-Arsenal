@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Gun shop prices and wear when files or settings change.
  * <ul>
- *   <li>A server that already has the gun ammo kinds in ammo.yml (written by a 1.1 test build without prices) gets their
+ *   <li>A server that already has the gun ammo kinds in ammo.yml (written by a 0.11 test build without prices) gets their
  *   bundled {@code shop:} prices once on update, by the same step that adds new ammo kinds once. A price the owner wrote
  *   is never touched, and a price the owner deleted afterwards stays deleted.</li>
  *   <li>A gun made while its type didn't wear out starts full, not worn out, when the owner later gives the type a
@@ -43,7 +43,7 @@ class GunPriceUpdateTest {
         return y;
     }
 
-    /** data/bundled-list-entries.txt as a 1.1 test build without prices left it: every ammo kind, no shop prices. */
+    /** data/bundled-list-entries.txt as a 0.11 test build without prices left it: every ammo kind, no shop prices. */
     void markKindsOffered(List<String> alsoSettings) throws IOException {
         List<String> lines = new ArrayList<>();
         for (String kind : bundledAmmo().getConfigurationSection("items").getKeys(false)) {

@@ -5,12 +5,12 @@ import org.bukkit.event.HandlerList;
 import tw.sunlittown.ironroost.api.UnitView;
 
 /**
- * A turret was removed; {@link #cause} says how (API 1.3). {@code player} is null when nobody did it, and for an admin's
+ * A turret was removed; {@link #cause} says how. {@code player} is null when nobody did it, and for an admin's
  * command.
  */
 public final class TurretRemoveEvent extends IronroostEvent {
 
-    /** How a turret was removed (API 1.3). A later version may add more. */
+    /** How a turret was removed. A later version may add more. */
     public enum Cause {
         /** Taken down with its menu. */
         PICKED_UP,
@@ -47,7 +47,6 @@ public final class TurretRemoveEvent extends IronroostEvent {
         return turret;
     }
 
-    /** @since API 1.3 */
     public Cause cause() {
         return cause;
     }

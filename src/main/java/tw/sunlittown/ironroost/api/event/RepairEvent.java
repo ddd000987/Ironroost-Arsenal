@@ -6,8 +6,6 @@ import org.bukkit.event.HandlerList;
 
 /**
  * A player is about to repair a turret, a drone (hurt or broken) or a gun. Cancel it and nothing is paid or repaired.
- *
- * @since API 1.2
  */
 public final class RepairEvent extends IronroostEvent implements Cancellable {
 

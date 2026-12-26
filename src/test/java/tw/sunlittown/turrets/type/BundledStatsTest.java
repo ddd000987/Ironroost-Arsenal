@@ -70,7 +70,7 @@ class BundledStatsTest {
                 continue; // the balance has changed since (ReleaseChecksTest)
             }
             if (f.length > 1 && f[1].equals("fx")) {
-                line = line.substring(0, line.lastIndexOf('|')) + "|1.65"; // the muzzle of the large turrets (1.2)
+                line = line.substring(0, line.lastIndexOf('|')) + "|1.65"; // the muzzle of the large turrets
                 line = line.replaceFirst("]", f[0].equals("siege") ? ", flash=1.7, light=15, smoke=0]" : ", flash=0.0, light=0, smoke=0]");
             }
             // the sounds the resource pack may silence (gun/pack/UnitSounds): the looks and numbers are the same
@@ -84,7 +84,7 @@ class BundledStatsTest {
             if (f[0].equals("burst")) {
                 line = line.replace("hitPitch=1.2", "hitPitch=1.5");
             }
-            if (f[0].equals("siege")) { // its shells fly faster since 1.1
+            if (f[0].equals("siege")) { // its shells fly faster now
                 line = line.replace("speed=0.8, minFlightTicks=10", "speed=1.3, minFlightTicks=8")
                         .replace("item=FIRE_CHARGE", "item=LIGHTNING_ROD") // and nose first
                         .replace("shootVolume=0.5", "shootVolume=0.75").replace(" volume=1.0", " volume=1.4"); // and louder

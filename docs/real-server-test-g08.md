@@ -1,6 +1,6 @@
-# Real-server test script: the 1.1 acceptance cases that need a real server (G08b)
+# Real-server test script: the 0.11 acceptance cases that need a real server (G08b)
 
-[`acceptance-1.1.md`](acceptance-1.1.md) maps every gun acceptance case (V01 to V16) to its automated tests. A few
+[`acceptance-guns.md`](acceptance-guns.md) maps every gun acceptance case (V01 to V16) to its automated tests. A few
 things no simulated test can show: how a real client feels and looks, real protection plugins, real TPS, and setups
 with several servers. This script lists them. None of it is required before release; each step says what to look for.
 Write down anything that feels wrong and what happened. Steps 4 and 8 need several servers and are only for owners
@@ -8,7 +8,7 @@ who have them.
 
 ## Setup
 
-- Paper 26.4.1, Java 25, the Ironroost 1.1 test jar, SQLite. Two accounts: P (operator) and Q (a normal player).
+- Paper 26.4.1, Java 25, the Ironroost 0.11 test jar, SQLite. Two accounts: P (operator) and Q (a normal player).
 - Put the Ironroost pack zip in P's `resourcepacks` folder; leave Q without it. The shipped default
   `guns.resource-pack.delivery: none` sends nothing, as on SunlitTown, where players install the pack themselves.
 - Give: `/ir gun give P rifle`, `pistol`, `shotgun`, `sniper`, `rocket-launcher`; rounds with

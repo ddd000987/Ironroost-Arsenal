@@ -7,10 +7,10 @@ write down anything that feels wrong and what happened.
 
 ## Setup
 
-- Paper 26.4.1, Java 25, the Ironroost 1.1 test jar, SQLite. Two accounts: P (operator) and Q (a normal player), and a
+- Paper 26.4.1, Java 25, the Ironroost 0.11 test jar, SQLite. Two accounts: P (operator) and Q (a normal player), and a
   few zombies to shoot at (`/summon zombie ~ ~ ~5 {NoAI:1b}` keeps one still).
-- Put the new `Ironroost-pack-1.1.0-SNAPSHOT.zip` (89 files) in P's `resourcepacks` folder; leave Q without it.
-- A server that ran an earlier 1.1 test build gets `dual-wield: true` added to `guns/pistol.yml` and
+- Put the new `Ironroost-pack-0.11.0-SNAPSHOT.zip` (89 files) in P's `resourcepacks` folder; leave Q without it.
+- A server that ran an earlier 0.11 test build gets `dual-wield: true` added to `guns/pistol.yml` and
   `guns/revolver.yml`, and `guns.dual-wield.enabled: true` and `guns.resource-pack.state-models: false` added to
   config.yml, on start.
 - Give: `/ir gun give P pistol 2`, `/ir gun give P revolver`, `/ir gun give P rifle`, `/ir gun ammo P pistol-round 64`,

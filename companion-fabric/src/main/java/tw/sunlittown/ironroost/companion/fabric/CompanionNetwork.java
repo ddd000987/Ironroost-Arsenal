@@ -133,7 +133,7 @@ public final class CompanionNetwork {
         String modVersion = FabricLoader.getInstance()
                 .getModContainer(IronroostCompanionClient.MOD_ID)
                 .map(c -> c.getMetadata().getVersion().getFriendlyString())
-                .orElse("1.1.0");
+                .orElse("0.11.0");
         ClientPlayNetworking.send(new CompanionPayload(CompanionProtocol.encodeHello(
                 new CompanionProtocol.Hello(CompanionProtocol.PROTOCOL_VERSION, modVersion, style, sha1))));
     }

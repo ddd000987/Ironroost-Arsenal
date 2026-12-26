@@ -6,7 +6,7 @@ import org.bukkit.event.HandlerList;
 import tw.sunlittown.ironroost.api.UnitView;
 
 /**
- * A drone is about to come out (API 1.2). Cancel it and nothing changes: no cooldown starts, and a drone already out
+ * A drone is about to come out. Cancel it and nothing changes: no cooldown starts, and a drone already out
  * stays out. The player is told only when they asked for it.
  */
 public final class DroneSummonEvent extends IronroostEvent implements Cancellable {

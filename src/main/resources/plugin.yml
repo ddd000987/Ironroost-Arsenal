@@ -1,5 +1,5 @@
 name: Ironroost-Arsenal
-version: ${project.version}
+version: ${release.version}
 main: tw.sunlittown.ironroost.IronroostPlugin
 description: "Turrets, drones and guns: place turrets that defend an area, have drones follow you and carry guns, sharing one ammo and targeting system."
 authors: [ SunlitTown contributors ]

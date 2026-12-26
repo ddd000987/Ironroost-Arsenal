@@ -8,6 +8,10 @@ License, or (at your option) any later version. See the LICENSE file for the ful
 This covers the plugin, the companion mod and the resource packs with their models, textures and sounds
 (SPDX: GPL-3.0-or-later). The additional terms below apply to all of them.
 
+Exception: a supporter build is a plugin jar that contains the file SUPPORTER-LICENSE.txt. Until the open date in
+that file, the plugin in it is under the Ironroost-Arsenal Supporter License in that file and not under the GPL; its
+resource packs are under the GPL from the start. From the open date on, all of it is under the GPL as said above.
+
 Additional terms (section 7 of the GNU GPL version 3)
 -----------------------------------------------------
 
@@ -32,8 +36,8 @@ The idea of the drones and many of their features come from BattleDrones, by Mat
 https://github.com/MathiasMC/BattleDrones. Ironroost-Arsenal's drone code is written anew and no BattleDrones
 source file is part of it. MathiasMC did not take part in Ironroost-Arsenal and does not endorse it.
 
-Guns (from Ironroost-Arsenal 1.1.0)
----------------------------
+Guns
+----
 
 Ironroost-Arsenal's hand-held guns contain code rewritten from WeaponMechanics and MechanicsCore,
 licensed under the MIT License:

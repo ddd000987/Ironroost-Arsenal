@@ -37,7 +37,7 @@ final class DataFiles implements TurretsCore.FileAccess {
     /**
      * Settings a newer version added under the bundled entries of one of {@link #OWN_LISTS} (file, then list, then the
      * setting under each entry). An entry the owner already has gets such a setting once, when it is missing (for
-     * example the gun ammo kinds' {@code shop:} prices, added in 1.1 to kinds a 1.1 test build had already written);
+     * example the gun ammo kinds' {@code shop:} prices, added in 0.11 to kinds a 0.11 test build had already written);
      * a setting the owner deleted afterwards stays deleted, and a value the owner wrote is never touched.
      */
     static final Map<String, Map<String, List<String>>> OWN_LIST_SETTINGS = Map.of("ammo.yml", Map.of("items", List.of("shop")));

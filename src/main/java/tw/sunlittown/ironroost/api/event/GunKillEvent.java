@@ -5,7 +5,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 
 /**
- * A gun's bullet or explosion killed a creature or player (API 1.1), decided once, at the hit that killed it. Not
+ * A gun's bullet or explosion killed a creature or player, decided once, at the hit that killed it. Not
  * cancellable: it tells what happened.
  */
 public final class GunKillEvent extends IronroostEvent {
