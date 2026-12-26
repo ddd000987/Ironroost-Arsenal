@@ -80,8 +80,8 @@ storage:
 # Prints more to the console, for finding problems.
 debug: false
 
-# Sounds of the menus, the shop and the drones. Players without the resource pack hear vanilla sounds for them, but no
-# rotors. volume: from 0 to 1
+# Sounds of the menus, the shop and the drones. Players without the resource pack hear vanilla sounds for them.
+# volume: from 0 to 1
 sounds:
   # Opening and closing the menus and clicks on their buttons; only the player who does it hears them
   menu:
@@ -95,7 +95,8 @@ sounds:
   drone-out-and-away:
     enabled: true
     volume: 1.0
-  # The hum of the rotors for a player who flies a drone by hand; only they hear it
+  # The hum of the rotors for a player who flies a drone by hand; only they hear it. The vanilla
+  # style of the resource pack and players without a pack have the hum of a beacon for it
   rotors:
     enabled: true
     volume: 1.0

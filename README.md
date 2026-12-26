@@ -674,8 +674,9 @@ right-click. You look out from the drone and steer it yourself; a figure with yo
 The settings are under `drones.pilot` in `config.yml`; `pilot:` in a file in `drones/` switches it off for one type, and sets
 the damage, range and spread of its shots by hand. The permission is `ironroost.arsenal.drone.pilot`.
 
-**Sounds.** A drone is heard within 16 blocks when it is brought out or put away. With the resource pack you
-hear the rotors hum while you fly a drone by hand, higher the faster it goes. The menus sound like a tablet when they open, close and are clicked, and buying in the shop has a chime. Everything is under `sounds`
+**Sounds.** A drone is heard within 16 blocks when it is brought out or put away. While you
+fly a drone by hand you hear its rotors: with the `modern` pack they hum higher the faster it goes, with `vanilla` or no pack
+it is the soft hum of a beacon. With the pack the menus sound like a tablet when they open, close and are clicked, and buying in the shop has a chime. Everything is under `sounds`
 in `config.yml`.
 
 **What can hurt it.**

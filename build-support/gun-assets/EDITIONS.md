@@ -129,7 +129,9 @@ players without a hum; a style that has one leaves it all but silent, and the ot
 
 The hum that the pilot of a drone hears (`rotor.pilot`, played by `RotorHum`) is made of pieces of 0.6 seconds with
 equal-power fades of 0.2 at both ends, one every 0.4 seconds and sooner at a higher pitch, so that it follows the flight; all
-need the same pitch and loudness. `sounds.py` cuts them from longer clips. A style without such a hum leaves it silent. The
+need the same pitch and loudness. `sounds.py` cuts them from longer clips. A style without such a hum leaves it silent and
+may have one long hum instead, `rotor.hum`: `RotorHum` starts it every 2.5 seconds, always the same. Players without a pack hear
+that one as `vanilla` has it, a beacon. A style leaves one of the two silent. The
 `menu.*` and `drone.*` events belong to `MenuSounds`.
 
 The modern style's menu sounds come from `tablet_sounds.py`, which `sounds.py` runs. Its head has the recipe (notes, timing, loudness): build new menu

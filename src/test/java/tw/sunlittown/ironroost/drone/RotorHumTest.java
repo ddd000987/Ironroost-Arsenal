@@ -20,7 +20,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
-/** The hum of the rotors: only for the pilot of a drone, with the pack. */
+/** The hum of the rotors: only for the pilot of a drone, in pieces and as one long sound. */
 class RotorHumTest {
 
     @TempDir
@@ -52,6 +52,56 @@ class RotorHumTest {
         ArgumentCaptor<Float> pitch = ArgumentCaptor.forClass(Float.class);
         verify(ann.player, atLeast(0)).playSound(eq((Entity) ann.player), eq(RotorHum.SOUND), eq(SoundCategory.NEUTRAL), anyFloat(), pitch.capture());
         return pitch.getAllValues();
+    }
+
+    /** How often a long hum was started. */
+    private int hums(String sound, float volume, float pitch) {
+        ArgumentCaptor<Float> all = ArgumentCaptor.forClass(Float.class);
+        verify(ann.player, atLeast(0)).playSound(eq((Entity) ann.player), eq(sound), eq(SoundCategory.NEUTRAL), all.capture(), all.capture());
+        for (int i = 0; i < all.getAllValues().size(); i += 2) {
+            assertEquals(volume, all.getAllValues().get(i), 1e-6f);
+            assertEquals(pitch, all.getAllValues().get(i + 1), 1e-6f);
+        }
+        return all.getAllValues().size() / 2;
+    }
+
+    @Test
+    void theLongHumStartsAgainBeforeItEndsAndStopsWithTheFlight() {
+        fly();
+        w.ticks(3 * RotorHum.LONG_TICKS);
+        assertEquals(3, hums(RotorHum.LONG, 1, 1));
+        assertEquals(0, hums(RotorHum.PLAIN, 0, 0), "that is for players without the pack");
+        w.drones().pilots().stop(ann.player, "ended");
+        verify(ann.player).stopSound(RotorHum.LONG, SoundCategory.NEUTRAL);
+        w.ticks(100);
+        assertEquals(3, hums(RotorHum.LONG, 1, 1));
+    }
+
+    @Test
+    void withoutThePackThePilotHearsABeaconsHum() {
+        when(router.hasPack(ann.player)).thenReturn(false);
+        fly();
+        w.ticks(2 * RotorHum.LONG_TICKS);
+        assertEquals(2, hums(RotorHum.PLAIN, 0.55f, 1.35f));
+        assertEquals(0, hums(RotorHum.LONG, 0, 0));
+        w.drones().pilots().stop(ann.player, "ended");
+        verify(ann.player).stopSound(RotorHum.PLAIN, SoundCategory.NEUTRAL);
+    }
+
+    /** Else a pilot would hear both hums at once. */
+    @Test
+    void eachPackLeavesOneOfTheTwoSilent() throws java.io.IOException {
+        for (String pack : List.of("resourcepack", "resourcepack-vanilla")) {
+            var sounds = com.google.gson.JsonParser.parseString(Files.readString(
+                    Path.of("src/main/resources", pack, "assets/ironroost/sounds.json"))).getAsJsonObject();
+            boolean pieces = pack.equals("resourcepack");
+            assertEquals(pieces, loud(sounds, "rotor.pilot"), pack);
+            assertEquals(!pieces, loud(sounds, "rotor.hum"), pack);
+        }
+    }
+
+    private static boolean loud(com.google.gson.JsonObject sounds, String event) {
+        return sounds.getAsJsonObject(event).getAsJsonArray("sounds").get(0).getAsJsonObject().get("volume").getAsDouble() > 0.01;
     }
 
     @Test
@@ -96,6 +146,7 @@ class RotorHumTest {
         w.edit("config.yml", "  rotors:\n    enabled: true", "  rotors:\n    enabled: false");
         w.ticks(40);
         assertEquals(had, pieces().size());
+        assertEquals(1, hums(RotorHum.LONG, 1, 1), "none after it was switched off");
     }
 
     @Test
@@ -104,7 +155,7 @@ class RotorHumTest {
             String sounds = Files.readString(Path.of("src/main/resources", pack, "assets/ironroost/sounds.json"));
             for (String event : List.of("menu.open", "menu.close", "menu.click", "menu.back", "menu.on", "menu.off", "menu.refused", "menu.purchase",
                     "controller.mark", "controller.recall", "controller.lock", "controller.return",
-                    "controller.refused", "drone.out", "drone.away", "rotor.pilot")) {
+                    "controller.refused", "drone.out", "drone.away", "rotor.pilot", "rotor.hum")) {
                 assertTrue(sounds.contains('"' + event + '"'), pack + ": " + event);
             }
         }

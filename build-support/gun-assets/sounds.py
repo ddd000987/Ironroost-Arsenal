@@ -23,6 +23,8 @@ def levels(table):
         table["unit.healing.loop.%d" % n]["sounds"][0]["volume"] = .667
     # The chime every 3 seconds is for players without the pack: here the hum takes its place.
     table["unit.healing.hit"] = {"sounds": [dict(type="file", name="ironroost:unit-healing-stop", volume=SILENT, pitch=1)]}
+    # The hum of the rotors is in pieces here (rotor.pilot), not one long sound.
+    table["rotor.hum"] = {"sounds": [dict(type="file", name="ironroost:unit-healing-stop", volume=SILENT, pitch=1)]}
     for kind in ("light", "medium", "heavy"):   # drones are only heard by those who fly them
         table.pop("rotor."+kind, None)
 
