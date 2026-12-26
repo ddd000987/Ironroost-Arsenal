@@ -7,8 +7,11 @@ import tw.sunlittown.ironroost.api.IronroostApi;
 import tw.sunlittown.ironroost.api.UnitView;
 import tw.sunlittown.ironroost.api.event.DroneBuyEvent;
 import tw.sunlittown.ironroost.api.event.DroneDataLoadedEvent;
+import tw.sunlittown.ironroost.api.event.DroneSummonEvent;
 import tw.sunlittown.ironroost.api.event.TurretPlaceEvent;
+import tw.sunlittown.ironroost.api.event.TurretPrePlaceEvent;
 import tw.sunlittown.ironroost.api.event.TurretRemoveEvent;
+import tw.sunlittown.ironroost.api.event.UnitDamageEvent;
 import tw.sunlittown.ironroost.api.event.UnitFireEvent;
 import tw.sunlittown.ironroost.api.event.UnitHitEvent;
 import tw.sunlittown.ironroost.api.event.UnitKillEvent;
@@ -29,6 +32,11 @@ public final class ExampleAddon implements Listener {
     /** Drone types this addon won't let anyone buy (to show a cancelled event). */
     final List<String> banned = new ArrayList<>();
     int maxLevel = Integer.MAX_VALUE;
+    /** No turrets or drones come out here while set. */
+    boolean closed;
+    /** What turret and drone hits are multiplied by; 0 spares everyone. */
+    double damageFactor = 1;
+    final List<UnitDamageEvent> damage = new ArrayList<>();
 
     public ExampleAddon(IronroostApi api) {
         this.api = api;
@@ -69,6 +77,27 @@ public final class ExampleAddon implements Listener {
     @EventHandler
     public void onKill(UnitKillEvent e) {
         heard.add("kill " + e.unit().type());
+    }
+
+    @EventHandler
+    public void onPrePlace(TurretPrePlaceEvent e) {
+        if (closed) {
+            e.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onSummon(DroneSummonEvent e) {
+        heard.add("summon " + e.drone().type() + " " + e.reason());
+        if (closed) {
+            e.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onDamage(UnitDamageEvent e) {
+        damage.add(e);
+        e.setDamage(e.damage() * damageFactor);
     }
 
     @EventHandler

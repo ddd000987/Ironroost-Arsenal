@@ -190,6 +190,27 @@ class PilotGunTest {
     }
 
     @Test
+    void anotherPluginCanRefuseAHitOnADroneFlownAgainst() {
+        fly("machine_gun");
+        Mocks.TestPlayer bob = w.join("Bob");
+        w.unlock(bob);
+        ActiveDrone b = w.summon(bob);
+        body(b, drone.clone().add(0, -0.9, 3));
+        w.ticks(4);
+        List<tw.sunlittown.ironroost.api.event.UnitDamageEvent> asked = new java.util.ArrayList<>();
+        w.platform.eventListeners.add(e -> {
+            if (e instanceof tw.sunlittown.ironroost.api.event.UnitDamageEvent d) {
+                asked.add(d);
+                d.setCancelled(true);
+            }
+        });
+        hold(1);
+        assertEquals(1, asked.size(), "asked once for the one bullet");
+        assertEquals(a.drone().id(), asked.getFirst().unit().unitId());
+        assertEquals(0, b.drone().damageTaken());
+    }
+
+    @Test
     void aMissileFliesStraightOrAfterWhomItIsLockedOnto() {
         fly("faf_missile");
         Zombie aside = ahead(8, 4);

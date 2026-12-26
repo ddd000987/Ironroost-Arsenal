@@ -23,6 +23,7 @@ place:
   storage-busy: "<white><red>Can't place turrets right now</red>: the server is busy. Try again in a moment."
   blocked-world: "<white><red>Can't place this</red>: turrets aren't allowed in <yellow><world></yellow>"
   blocked-region: "<white><red>Can't place this</red>: turrets aren't allowed in this region"
+  stopped: "<white><red>Placing stopped</red> by another plugin"
   towny-own-town: "<white><red>Can't place this</red>: turrets only go in your own town"
   towny-other-town: "<white><red>Can't place this</red>: this is someone else's town"
   towny-any-town: "<white><red>Can't place this</red>: turrets only go inside a town"
@@ -1672,6 +1673,7 @@ status:
   plugins: "<white>Optional plugins: <yellow><plugins>"
   plugin-found: "<green><name>"
   plugin-missing: "<white><name> (not found)"
+  protection-addons: "<white>Protection added by other plugins: <green><plugins>"
   protection-required: "<white><red>Required protection plugins are missing</red>: <yellow><plugins></yellow>. Until then turrets and drones won't attack players."
 migrate:
   usage: "<white>Usage: <yellow>/<label> migrate-storage sqlite mysql <server-id></yellow>"
@@ -1951,6 +1953,7 @@ drone:
   cant-spawn: "<white><red>Can't deploy</red> your drone here"
   summoned: "<white><yellow><type></yellow> <green>deployed</green>"
   summon-cooldown: "<white><red>Can't deploy yet</red>: wait <yellow><seconds></yellow>s"
+  summon-stopped: "<white><red>Deploying stopped</red> by another plugin"
   deactivated: "<white>Drone <green>put away</green>"
   none-out: "<white>You have no drone deployed"
   parked: "<white>Drone <green>parked</green> here"

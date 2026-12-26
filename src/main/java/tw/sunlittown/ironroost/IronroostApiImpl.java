@@ -1,19 +1,27 @@
 package tw.sunlittown.ironroost;
 
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
+import tw.sunlittown.ironroost.ammo.AmmoItem;
 import tw.sunlittown.ironroost.api.IronroostApi;
+import tw.sunlittown.ironroost.api.ProtectionProvider;
 import tw.sunlittown.ironroost.api.UnitView;
 import tw.sunlittown.ironroost.drone.Drone;
 import tw.sunlittown.ironroost.drone.PlayerDrones;
+import tw.sunlittown.ironroost.gun.GunType;
 import tw.sunlittown.ironroost.api.weapon.CustomDroneWeapon;
 import tw.sunlittown.turrets.TurretsCore;
+import tw.sunlittown.turrets.ammo.AmmoService;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.type.TurretType;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 /** The public API on top of the plugin's own parts (main thread, memory only). */
 public final class IronroostApiImpl implements IronroostApi {
@@ -147,6 +155,94 @@ public final class IronroostApiImpl implements IronroostApi {
     @Override
     public List<String> gunTypes() {
         return List.copyOf(core.guns().registry().all().keySet());
+    }
+
+    private void mainThread() {
+        if (!core.platform().isMainThread()) {
+            throw new IllegalStateException("Ironroost-Arsenal's API is for the server's main thread");
+        }
+    }
+
+    @Override
+    public boolean registerProtection(Plugin plugin, ProtectionProvider provider) {
+        mainThread();
+        return plugin != null && provider != null && core.turrets().addProtection(plugin, provider);
+    }
+
+    @Override
+    public Optional<ItemStack> createGun(String type) {
+        mainThread();
+        var guns = core.guns();
+        GunType t = type == null || !guns.settings().enabled() ? null : guns.registry().get(type);
+        return t == null ? Optional.empty() : Optional.ofNullable(guns.newItem(t));
+    }
+
+    @Override
+    public Optional<ItemStack> createTurret(String type, int level) {
+        mainThread();
+        TurretType t = type == null ? null : core.turrets().types().get(type);
+        return t == null || level < 1 || level > t.maxLevel() ? Optional.empty()
+                : Optional.ofNullable(core.turrets().service().newTurretItem(t, 1, level, null));
+    }
+
+    @Override
+    public Optional<ItemStack> createAmmo(String kind, int amount) {
+        mainThread();
+        AmmoService ammo = core.turrets().ammo();
+        AmmoItem a = kind == null ? null : ammo.catalog().sellable(kind.toLowerCase(Locale.ROOT));
+        return a == null || amount < 1 || amount > ammo.stackSize(a) ? Optional.empty()
+                : Optional.ofNullable(ammo.make(a, amount, null));
+    }
+
+    @Override
+    public boolean setTurretLevel(UUID unitId, int level) {
+        mainThread();
+        Turret t = core.turrets().turrets().byId(unitId);
+        TurretType type = t == null ? null : core.turrets().types().get(t.typeId());
+        if (type == null || level < 1 || level > type.maxLevel()) {
+            return false;
+        }
+        core.turrets().upgrades().setLevel(t, level);
+        return true;
+    }
+
+    @Override
+    public boolean addAmmo(UUID unitId, String kind, long rounds) {
+        mainThread();
+        AmmoService ammo = core.turrets().ammo();
+        String code = kind == null ? "" : kind.toLowerCase(Locale.ROOT);
+        if (rounds <= 0 || ammo.catalog().get(code) == null) {
+            return false;
+        }
+        Turret t = core.turrets().turrets().byId(unitId);
+        if (t != null) {
+            TurretType type = core.turrets().types().get(t.typeId());
+            if (type == null || !ammo.needsAmmo(type) || !ammo.rules(type).accepts(code, ammo.catalog())) {
+                return false;
+            }
+            long total = t.ammoAccount().total();
+            long add = Math.min(rounds, ammo.capacity(t, type) - total);
+            return add > 0 && ammo.setByCommand(t, total + add);
+        }
+        return core.drones().addAmmo(unitId, code, rounds);
+    }
+
+    @Override
+    public CompletableFuture<Boolean> unlockDrone(UUID player, String type) {
+        mainThread();
+        return core.drones().adminUnlock(player, type);
+    }
+
+    @Override
+    public CompletableFuture<Boolean> lockDrone(UUID player, String type) {
+        mainThread();
+        return core.drones().adminLock(player, type);
+    }
+
+    @Override
+    public CompletableFuture<Boolean> setDroneLevel(UUID player, String type, int level) {
+        mainThread();
+        return core.drones().adminSetLevel(player, type, level);
     }
 
     @Override

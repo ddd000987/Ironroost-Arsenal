@@ -25,6 +25,7 @@ place:
   storage-busy: "<white><red>暫時無法放置</red>，伺服器忙碌中，請稍後再試"
   blocked-world: "<white><red>無法放置</red>，世界 <yellow><world></yellow> 不開放砲塔"
   blocked-region: "<white><red>無法放置</red>，這個區域不開放砲塔"
+  stopped: "<white><red>無法放置</red>，被其他插件阻止"
   towny-own-town: "<white><red>無法放置</red>，砲塔只能放在自己的城鎮"
   towny-other-town: "<white><red>無法放置</red>，這裡是別人的城鎮"
   towny-any-town: "<white><red>無法放置</red>，砲塔只能放在城鎮內"
@@ -1673,6 +1674,7 @@ status:
   plugins: "<white>選配插件：<yellow><plugins>"
   plugin-found: "<green><name>"
   plugin-missing: "<white><name>（未偵測到）"
+  protection-addons: "<white>其他插件提供的保護：<green><plugins>"
   protection-required: "<white><red>缺少必要的保護插件</red>：<yellow><plugins></yellow>，安裝前砲塔和無人機不會攻擊玩家"
 migrate:
   usage: "<white>用法：<yellow>/<label> migrate-storage sqlite mysql <伺服器名稱></yellow>"
@@ -1947,6 +1949,7 @@ drone:
   cant-spawn: "<white><red>無法在這裡出動無人機</red>"
   summoned: "<white><yellow><type></yellow> <green>已出動</green>"
   summon-cooldown: "<white><red>還不能出動無人機</red>，請等 <yellow><seconds></yellow> 秒"
+  summon-stopped: "<white><red>無法出動無人機</red>，被其他插件阻止"
   deactivated: "<white>無人機<green>已收回</green>"
   none-out: "<white>沒有出動中的無人機"
   parked: "<white>無人機<green>已停泊</green>在這裡"

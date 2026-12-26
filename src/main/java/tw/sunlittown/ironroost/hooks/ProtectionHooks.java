@@ -77,6 +77,9 @@ public final class ProtectionHooks implements Friends.Relations {
     /** How often the same warning may be logged. */
     public static final long WARN_EVERY_MILLIS = 60_000;
 
+    /** A plugin added through the API has no section in config.yml: every relation protects. */
+    private static final RelationRules ALL_RELATIONS = new RelationRules(true, true, true);
+
     private final List<ProtectionHook> hooks;
     private final Settings settings;
     private final Predicate<String> worldPvp;
@@ -164,6 +167,11 @@ public final class ProtectionHooks implements Friends.Relations {
         return false;
     }
 
+    /** True if the plugin is among those switched on, or was added through the API (those always are). */
+    private static boolean counts(ProtectionHook h, Set<String> switchedOn) {
+        return h instanceof AddonHook || switchedOn.contains(key(h));
+    }
+
     private void warn(String key, String message) {
         long now = clock.getAsLong();
         Long last = lastWarned.get(key);
@@ -200,7 +208,7 @@ public final class ProtectionHooks implements Friends.Relations {
                 return "world-pvp";
             }
             for (ProtectionHook h : hooks) {
-                if (!settings.pvpFrom().contains(key(h)) || !installed(h)) {
+                if (!counts(h, settings.pvpFrom()) || !installed(h)) {
                     continue;
                 }
                 ProtectionHook.Answer a = answer(h, () -> h.pvp(owner, at));
@@ -219,7 +227,7 @@ public final class ProtectionHooks implements Friends.Relations {
     /** Why a unit of {@code owner} can't hurt this animal where it stands (claimed land), or null if it can. */
     public String animalRefusal(UUID owner, LivingEntity animal) {
         for (ProtectionHook h : hooks) {
-            if (!settings.animalsFrom().contains(key(h)) || !installed(h)) {
+            if (!counts(h, settings.animalsFrom()) || !installed(h)) {
                 continue;
             }
             ProtectionHook.Answer a = answer(h, () -> h.harmAnimal(owner, animal));
@@ -256,12 +264,17 @@ public final class ProtectionHooks implements Friends.Relations {
         return out;
     }
 
+    /** True if something can know regions: WorldGuard, or a plugin added through the API. */
+    public boolean hasRegions() {
+        return has("WorldGuard") || hooks.stream().anyMatch(h -> h instanceof AddonHook && installed(h));
+    }
+
     /**
-     * True if the spot is in one of these WorldGuard regions ({@code __global__} = everywhere). False without WorldGuard
+     * True if the spot is in one of these regions ({@code __global__} = everywhere). False without {@link #hasRegions}
      * and while the regions can't be told. An empty list costs nothing.
      */
     public boolean inRegion(Set<String> regions, Location at) {
-        if (regions.isEmpty() || !has("WorldGuard")) {
+        if (regions.isEmpty() || !hasRegions()) {
             return false;
         }
         if (regions.contains("__global__")) {
@@ -324,12 +337,32 @@ public final class ProtectionHooks implements Friends.Relations {
     }
 
     /**
+     * True if a plugin added through the API knows the two as friends, or can't tell (for hits on a turret; the other
+     * plugins' towns are asked there directly).
+     */
+    public boolean addonFriends(UUID owner, UUID player) {
+        for (ProtectionHook h : hooks) {
+            if (h instanceof AddonHook && installed(h)) {
+                try {
+                    if (h.relation(owner, player) != Relation.NONE) {
+                        return true;
+                    }
+                } catch (RuntimeException | LinkageError e) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
      * Why a unit of {@code owner} must spare this player as a town or land friend, or null. A plugin whose calls fail
      * can't tell who is a friend, so the player is spared until it can.
      */
     public String relationRefusal(UUID owner, UUID player) {
         for (ProtectionHook h : hooks) {
-            RelationRules rules = settings.relations().getOrDefault(key(h), RelationRules.NONE);
+            RelationRules rules = h instanceof AddonHook ? ALL_RELATIONS
+                    : settings.relations().getOrDefault(key(h), RelationRules.NONE);
             if (!(rules.sameTown() || rules.sameNation() || rules.allies()) || !installed(h)) {
                 continue;
             }

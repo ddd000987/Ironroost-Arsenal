@@ -1,5 +1,7 @@
 package tw.sunlittown.ironroost.drone;
 
+import tw.sunlittown.ironroost.IronroostApiImpl;
+import tw.sunlittown.ironroost.UnitDamage;
 import org.bukkit.Location;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -152,8 +154,14 @@ public final class DroneHits {
 
         public void hit(tw.sunlittown.turrets.model.Turret by, double damage) {
             var tag = new DroneBodies.Tag(a.drone().id(), a.generation(), s.player());
-            if (damage > 0 && open(by) && there(tag, a, s)) {
-                hurt(s, a, null, damage);
+            if (!(damage > 0) || !open(by) || !there(tag, a, s)) {
+                return;
+            }
+            LivingEntity body = core.platform().living(a.body().entityId());
+            double dealt = body == null ? damage : UnitDamage.ask(core.platform(),
+                    () -> IronroostApiImpl.view(core.turrets(), by), body, damage);
+            if (!Double.isNaN(dealt) && there(tag, a, s)) {
+                hurt(s, a, null, dealt);
             }
         }
     }

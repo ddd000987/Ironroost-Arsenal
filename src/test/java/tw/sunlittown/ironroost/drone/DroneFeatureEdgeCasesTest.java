@@ -183,7 +183,7 @@ class DroneFeatureEdgeCasesTest {
         try (Stream<Path> files = Stream.concat(Files.walk(Path.of("src/main/java/tw/sunlittown/ironroost/api")),
                 Files.walk(Path.of("src/test/java/com/example/irtest")))) {
             for (Path f : files.filter(x -> x.toString().endsWith(".java")).toList()) {
-                if (List.of("ExternalApiTest.java", "ApiGunTest.java").contains(f.getFileName().toString())) {
+                if (List.of("ExternalApiTest.java", "ApiGunTest.java", "ApiActionsTest.java").contains(f.getFileName().toString())) {
                     continue; // the tests that start the server around the addons
                 }
                 for (String line : Files.readAllLines(f)) {

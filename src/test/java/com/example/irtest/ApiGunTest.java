@@ -97,8 +97,8 @@ class ApiGunTest {
     }
 
     @Test
-    void theApiIsVersionOneOneAndDescribesGuns() {
-        assertEquals("1.1", api.version());
+    void theApiDescribesGuns() {
+        assertEquals("1.2", api.version());
         assertTrue(api.gunTypes().containsAll(List.of("aim", "rifle", "grenade")), api.gunTypes().toString());
         ItemStack item = hold("rifle");
         GunView fromItem = api.gun(item).orElseThrow();

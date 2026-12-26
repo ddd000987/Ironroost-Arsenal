@@ -561,7 +561,8 @@ targeting:
   keep-target: false
   # Only shoot what is in the air, whatever kind of creature it is (weapons/anti_air.yml switches this on for itself)
   airborne-only: false
-  # WorldGuard region ids where a group is never shot (needs WorldGuard; __global__ means everywhere).
+  # WorldGuard region ids where a group is never shot (needs WorldGuard, or a plugin that adds regions through the API;
+  # __global__ means everywhere).
   # For example players: [spawn, market]
   excluded-regions:
     players: []
@@ -688,7 +689,8 @@ no-pvp-areas:
   griefprevention: true
   # Plugins that must be installed and working before units and guns hurt players at all, for example [WorldGuard].
   # While one is missing, or calling it fails, units and guns leave players alone (mobs are still shot), gun explosions
-  # break no blocks and the console is warned.
+  # break no blocks and the console is warned. A plugin that adds its own protection through the API is listed by the
+  # name it gives there.
   required-plugins: []
 
 # ---------------------------------------------------------------- Lands (optional)
@@ -718,7 +720,8 @@ worlds:
   # Players with ironroost.arsenal.turret.bypass.world can place in any world
 
 # ---------------------------------------------------------------- No-use regions
-# WorldGuard region ids where each kind can't be used (__global__ = everywhere). Without WorldGuard these do nothing
+# WorldGuard region ids where each kind can't be used (__global__ = everywhere). Without WorldGuard (or a plugin that
+# adds regions through the API) these do nothing
 no-use-regions:
   # Turrets can't be placed there. Bypass: ironroost.arsenal.turret.bypass.region
   turrets: []
@@ -974,7 +977,7 @@ health:
     owner: false
     # Players on the trusted list
     trusted: false
-    # Same town, same nation, allies (needs Towny)
+    # Same town, same nation, allies (needs Towny, or a plugin added through the API)
     town-friends: false
   # Health regeneration
   regen:

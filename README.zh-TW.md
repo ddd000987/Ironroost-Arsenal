@@ -113,7 +113,8 @@
 - **保護插件都是選配**：一個都沒裝也能用。WorldGuard、Towny、Lands、GriefPrevention 有裝會自動接上，
   開火前就先照它們的規則判斷，不會把子彈浪費在會被擋下的射擊上。無人機和槍的傷害仍然以擁有者或開槍者的名義
   走伺服器正常的傷害事件，其他保護插件也能取消；被取消的攻擊不會有任何附帶效果（緩速、擊退、指令、傷害飄字都不會發生）。
-  砲塔的傷害不帶玩家（擁有者離線時砲塔照樣運作），所以砲塔只看 Ironroost-Arsenal 自己的判斷。
+  砲塔的傷害不帶玩家（擁有者離線時砲塔照樣運作），所以砲塔只看 Ironroost-Arsenal 自己的判斷。其他保護、領地或競技場插件也可以透過
+  附加插件用 [API](docs/API.md#protection-providers-api-12)（英文）接上。
 - **語言檔**：選單、訊息、頭頂資訊、飄字、物品名字等所有文字都在語言檔裡，可以自己改。
   全伺服器用同一種語言，在 `config.yml` 選（內建英文和繁體中文）。想讓每位玩家看自己的語言，
   請搭配 Triton 這類翻譯插件。見[語言](#語言)。
@@ -232,7 +233,7 @@ health……）照這個順序找，後面的蓋過前面的：內建預設 → 
 有取名字的生物、永遠不打的生物種類（預設盔甲座），以及把某種生物改算成別的類別。
 `keep-target` 打開後，只要目標還能打、還看得到，就一直打同一個（預設關閉：每發都重新挑最好的目標）。
 `airborne-only` 打開後只打空中的目標（防空砲塔預設打開）。
-`excluded-regions` 列出 WorldGuard 區域 ID，某一類目標（玩家、怪物、動物、其他）在這些區域裡不打；`__global__` 表示到處都不打。
+`excluded-regions` 列出 WorldGuard 區域 ID（或透過 API 加入的插件的區域），某一類目標（玩家、怪物、動物、其他）在這些區域裡不打；`__global__` 表示到處都不打。
 
 砲塔能往上、往下瞄幾度，在各自的設定檔用 `aim-up-degrees` 和 `aim-down-degrees` 設定（90 = 不限制），超出角度的目標不打。
 機槍上 60／下 45，速射和冰凍上 45／下 40，攻城上 30／下 30；醫療和防空砲塔不限制。架在高處的砲塔打不到塔腳邊的敵人。
@@ -268,6 +269,10 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
 只要其中一個沒裝，或任何保護插件呼叫失敗，設備和槍就先不打玩家、照樣打怪物，槍的爆炸也不破壞方塊，並不時在主控台警告；
 `/ars status` 會顯示缺哪一個。
 
+其他插件可以透過 [API](docs/API.md#protection-providers-api-12)（英文）加入自己的保護規則：它的禁止 PvP 區域、領地動物、
+建築限制、區域和友方關係會和上面那些插件一樣生效，`required-plugins` 可以用它的名稱列出，`/ars status` 也會顯示。
+它在 `config.yml` 沒有自己的開關；這裡的 `enabled: false` 會連同其他插件一起關掉它的禁止 PvP 區域。
+
 ### `lands`：Lands 領地（有裝 Lands 才有作用）
 主人有信任的領地裡被信任的玩家、同國家的玩家要不要不打；主人角色不能打動物的領地裡，動物要不要不打。
 
@@ -281,7 +286,8 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
 依 WorldGuard 區域 id 設定哪裡不能放砲塔（`turrets`）、不能叫出無人機（`drones`）、不能用武器（`guns`）；
 `__global__` 代表所有地方，大小寫不分。無人機主人走進或傳送進這種區域時，叫出的無人機會收回；手動駕駛時看身體所在的位置。
 武器看開槍的人站在哪裡：在裡面不能開火、投擲、刺擊、注射、換彈和瞄準，武器物品不會有任何變化。
-清單留空（預設）就完全沒有影響。區域來自 WorldGuard，沒裝的話這些清單不會生效，重新載入時會提醒。
+清單留空（預設）就完全沒有影響。區域來自 WorldGuard 或透過 [API](docs/API.md#protection-providers-api-12) 加入的插件，
+兩者都沒有的話這些清單不會生效，重新載入時會提醒。
 有 `bypass.region` 權限的人不受限制（見[權限](#權限)）。
 
 ### `damage-scale`：傷害倍率（可依種類設定）
@@ -1296,12 +1302,13 @@ levels:
 ## 給插件開發者
 
 其他插件可以透過 `tw.sunlittown.ironroost.api.IronroostApi.get()` 使用 Ironroost-Arsenal（把 Ironroost-Arsenal 加進 `softdepend`）：讀取
-玩家的無人機、砲塔和槍、加入自己的無人機武器（`registerDroneWeapon`，實作 `tw.sunlittown.ironroost.api.weapon.CustomDroneWeapon`；
+玩家的無人機、砲塔和槍、產生它們的物品、設定砲塔和無人機等級、補彈藥和解鎖無人機、
+加入自己的保護規則（領地、城鎮、競技場）、加入自己的無人機武器（`registerDroneWeapon`，實作 `tw.sunlittown.ironroost.api.weapon.CustomDroneWeapon`；
 目標由 Ironroost-Arsenal 挑，武器用 `shot.fired()` 回報的每一次動作由 Ironroost-Arsenal 扣彈，傷害透過 `shot.strike` 以主人的名義造成），
 以及監聽 `tw.sunlittown.ironroost.api.event` 裡的事件：放置和拆除砲塔、開火、命中、擊殺、購買無人機、升級無人機和砲塔、
 商店購買（`ShopPurchaseEvent`）、修理（`RepairEvent`）（購買、升級和修理都可以取消，取消就不會扣任何東西）、玩家的無人機資料載入完成，以及槍的開火、命中、擊殺和換彈（`GunShootEvent`、
-`GunHitEvent`、`GunKillEvent`、`GunReloadEvent`）。外掛需要的東西都在 `tw.sunlittown.ironroost.api`
-底下；其他套件是 Ironroost-Arsenal 自己的，任何版本都可能變。API 有自己的版本（`IronroostApi.VERSION`，目前 1.1，槍械是 1.1 加的）；小版本只會新增東西。
+`GunHitEvent`、`GunKillEvent`、`GunReloadEvent`）。放置砲塔、出動無人機，以及砲塔和無人機命中的傷害也可以修改或阻止。外掛需要的東西都在 `tw.sunlittown.ironroost.api`
+底下；其他套件是 Ironroost-Arsenal 自己的，任何版本都可能變。API 有自己的版本（`IronroostApi.VERSION`，目前 1.2；槍械是 1.1 加的，保護規則和操作是 1.2 加的）；小版本只會新增東西。
 目前還沒有新增砲塔武器的 API。完整說明和範例在 [docs/API.md](docs/API.md)（英文）。
 
 ---

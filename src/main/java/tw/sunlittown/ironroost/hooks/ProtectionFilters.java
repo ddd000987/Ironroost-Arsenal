@@ -14,7 +14,7 @@ import java.util.function.Supplier;
 /**
  * The target rules that come from protection plugins and the world's own pvp setting, for turrets and drones alike:
  * no-PvP areas (checked where the unit fires from, where the shot lands and where the player stands), claimed
- * animals, WorldGuard regions a target group is kept out of, and town or land friends.
+ * animals, regions a target group is kept out of, and town or land friends.
  */
 public final class ProtectionFilters {
 
@@ -61,8 +61,8 @@ public final class ProtectionFilters {
                 if (excluded.isEmpty()) {
                     return true;
                 }
-                if (!hooks.get().has("WorldGuard")) {
-                    return true; // regions only exist with WorldGuard
+                if (!hooks.get().hasRegions()) {
+                    return true; // no plugin here knows regions
                 }
                 if (excluded.contains("__global__")) {
                     return false;

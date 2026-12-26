@@ -95,9 +95,10 @@ public final class IronroostPlugin extends JavaPlugin {
                 core.turrets().purse().serverStarted();
             }
         }, 100);
-        // plugins that add drone weapons do it in their own onEnable, after ours: read the files again once all are on
+        // plugins that add drone weapons or protection do it in their own onEnable, after ours: read the files again once
+        // all are on
         getServer().getScheduler().runTask(this, () -> {
-            if (core != null && api.addedWeapons() > 0) {
+            if (core != null && (api.addedWeapons() > 0 || !core.turrets().protectionAddons().isEmpty())) {
                 core.turrets().reload().forEach(getLogger()::warning);
             }
         });

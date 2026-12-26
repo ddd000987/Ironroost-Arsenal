@@ -53,9 +53,25 @@ final class DroneAdmin {
             done.accept(online(online, edit));
             return;
         }
-        Platform.KnownPlayer k = platform.knownPlayer(playerName);
+        away(platform.knownPlayer(playerName), playerName, edit, done);
+    }
+
+    /** The same by id. */
+    void apply(UUID player, Edit edit, Consumer<DronesCore.Answer> done) {
+        Platform platform = core.platform();
+        Player online = platform.player(player);
+        if (online != null) {
+            done.accept(online(online, edit));
+            return;
+        }
+        away(platform.knownPlayer(player), player.toString(), edit, done);
+    }
+
+    /** For a player who isn't online here; {@code k} is null if this server has never seen them. */
+    private void away(Platform.KnownPlayer k, String asked, Edit edit, Consumer<DronesCore.Answer> done) {
+        Platform platform = core.platform();
         if (k == null) {
-            done.accept(DronesCore.Answer.no("unknown-player", "player", playerName));
+            done.accept(DronesCore.Answer.no("unknown-player", "player", asked));
             return;
         }
         if (edit.type() != null && core.type(edit.type()) == null) {

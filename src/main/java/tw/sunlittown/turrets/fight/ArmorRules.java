@@ -84,7 +84,7 @@ public final class ArmorRules {
 
     /** The damage left after shield and armour (PLUGIN mode only; the other modes leave it as it is). */
     double reduce(Rules r, LivingEntity target, double damage, Location from) {
-        if (r.mode() != Mode.PLUGIN || damage <= 0) {
+        if (r.mode() != Mode.PLUGIN || !(damage > 0)) { // NaN: a refused hit wears nothing
             return damage;
         }
         if (r.shield() && r.shieldReduction() > 0 && actions.blockingFrom(target, from)) {

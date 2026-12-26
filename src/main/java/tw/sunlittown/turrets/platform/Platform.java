@@ -100,6 +100,11 @@ public interface Platform {
         return event;
     }
 
+    /** True if some plugin listens to this event, so that an event costly to make is only made when it is heard. */
+    default boolean listening(org.bukkit.event.HandlerList handlers) {
+        return handlers.getRegisteredListeners().length > 0;
+    }
+
     /**
      * Declares a permission that is made from a name in the files (a drone type, a group), so nobody has it unless it
      * is given: a permission no plugin declared is true for every operator. Does nothing when it is declared already.
@@ -138,6 +143,11 @@ public interface Platform {
     }
 
     KnownPlayer knownPlayer(String name);
+
+    /** The same by id: null if this server has never seen them. */
+    default KnownPlayer knownPlayer(UUID id) {
+        return null;
+    }
 
     /** The item name (e.g. FLINT_AND_STEEL) in a player's main hand or off hand, or null if empty. */
     String heldItem(Player player, boolean offHand);

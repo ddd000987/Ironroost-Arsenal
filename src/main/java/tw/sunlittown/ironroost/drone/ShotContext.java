@@ -7,6 +7,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 import tw.sunlittown.ironroost.combat.DamageResult;
+import tw.sunlittown.ironroost.UnitDamage;
 import tw.sunlittown.ironroost.drone.weapon.DroneShot;
 import tw.sunlittown.ironroost.target.Categorizer;
 import tw.sunlittown.ironroost.target.Friends;
@@ -158,8 +159,12 @@ class ShotContext implements DroneShot {
         if (scaled <= 0) {
             return DamageResult.NONE;
         }
+        double asked = UnitDamage.ask(core.platform(), () -> core.view(pilot, drone.drone()), target, scaled);
+        if (Double.isNaN(asked)) {
+            return DamageResult.CANCELLED;
+        }
         Damager damager = core.platform().damager();
-        java.util.function.Supplier<DamageResult> hit = () -> damager.damageBy(target, scaled, now, from, type.damageType());
+        java.util.function.Supplier<DamageResult> hit = () -> damager.damageBy(target, asked, now, from, type.damageType());
         boolean always = type.def().settings().getBoolean(Damager.IGNORE_HURT_COOLDOWN, false);
         DamageResult r = DroneDamage.run(source, () -> always ? damager.ignoringHurtCooldown(target, hit) : hit.get());
         if (r == null) {

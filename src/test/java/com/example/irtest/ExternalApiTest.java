@@ -82,7 +82,7 @@ class ExternalApiTest {
     void theAddonOnlyUsesThePublicApi() throws Exception {
         Path src = Path.of("src/test/java/com/example/irtest");
         List<String> bad = new ArrayList<>();
-        for (String file : List.of("ExampleAddon.java", "SparklerWeapon.java")) {
+        for (String file : List.of("ExampleAddon.java", "SparklerWeapon.java", "ArenaProtection.java")) {
             for (String line : Files.readAllLines(src.resolve(file))) {
                 if (line.startsWith("import tw.sunlittown.") && !line.startsWith("import tw.sunlittown.ironroost.api.")) {
                     bad.add(file + ": " + line);
@@ -125,7 +125,7 @@ class ExternalApiTest {
         assertTrue(core.turrets().service().pickUp(p.player, turret));
 
         assertEquals(List.of("loaded 0", "buy-refused mortar", "buy machine_gun", "upgrade machine_gun 2", "upgrade machine_gun 2",
-                "place healing", "remove healing"), addon.heard, "a cancelled upgrade is heard by later handlers only when they ask");
+                "summon machine_gun ASKED", "place healing", "remove healing"), addon.heard, "a cancelled upgrade is heard by later handlers only when they ask");
     }
 
     @Test

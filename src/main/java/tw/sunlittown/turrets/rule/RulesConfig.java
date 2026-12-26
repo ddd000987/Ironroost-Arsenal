@@ -267,15 +267,9 @@ public record RulesConfig(
         ConfigurationSection np = sec(c, "no-pvp-areas");
         Set<String> required = new LinkedHashSet<>();
         for (String name : np.getStringList("required-plugins")) {
-            String plugin = name.trim().toLowerCase(Locale.ROOT);
-            if (plugin.isEmpty()) {
-                continue;
+            if (!name.isBlank()) {
+                required.add(name.trim()); // names no built-in hook has are checked once the hooks are made
             }
-            if (!KNOWN_PROTECTION.contains(plugin)) {
-                problems.add("config.yml no-pvp-areas.required-plugins: '" + name + "' is not one of WorldGuard, Towny, "
-                        + "Lands, GriefPrevention; it is still required, so units won't hurt players until a plugin of that name is found");
-            }
-            required.add(plugin);
         }
         return new NoPvp(np.getBoolean("enabled", true), np.getBoolean("world", true),
                 np.getBoolean("towny", true), np.getBoolean("worldguard", true), np.getBoolean("lands", true),

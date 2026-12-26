@@ -219,6 +219,12 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
     }
 
     @Override
+    public KnownPlayer knownPlayer(UUID id) {
+        org.bukkit.OfflinePlayer off = Bukkit.getOfflinePlayer(id);
+        return off.getName() == null || !off.isOnline() && !off.hasPlayedBefore() ? null : new KnownPlayer(id, off.getName());
+    }
+
+    @Override
     public String heldItem(Player player, boolean offHand) {
         ItemStack item = offHand ? player.getInventory().getItemInOffHand() : player.getInventory().getItemInMainHand();
         return item == null || item.getType().isAir() ? null : item.getType().name();

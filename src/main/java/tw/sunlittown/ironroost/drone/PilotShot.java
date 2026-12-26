@@ -8,6 +8,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 import tw.sunlittown.ironroost.combat.DamageResult;
+import tw.sunlittown.ironroost.UnitDamage;
 import tw.sunlittown.ironroost.drone.weapon.DroneShot;
 import tw.sunlittown.ironroost.gun.projectile.BulletHit;
 import tw.sunlittown.ironroost.gun.projectile.TowerWorld;
@@ -164,11 +165,7 @@ final class PilotShot extends ShotContext {
     @Override
     public DamageResult strike(LivingEntity target, double damage, Location from) {
         DroneBodies.Tag body = core.platform().droneBodies().tagOf(target);
-        if (body == null) {
-            return super.strike(target, damage * power, from);
-        }
-        Player me = owner();
-        return current() && me != null && core.hits().bodyHit(body, me, damage * power) ? DamageResult.dealt(damage * power) : DamageResult.NONE;
+        return body == null ? super.strike(target, damage * power, from) : strikeDrone(target, body, damage * power, false);
     }
 
     @Override
@@ -177,9 +174,22 @@ final class PilotShot extends ShotContext {
         if (body == null) {
             return strike(target, damage, from);
         }
+        return strikeDrone(target, body, damage * power * core.settings().bulletDamage(), true);
+    }
+
+    /** A hit on somebody's drone: a bullet or direct hit ({@code shot}), else a blow or blast. */
+    private DamageResult strikeDrone(LivingEntity target, DroneBodies.Tag body, double damage, boolean shot) {
         Player me = owner();
-        double dealt = damage * power * core.settings().bulletDamage();
-        return current() && me != null && core.hits().shot(body, me, dealt) ? DamageResult.dealt(dealt) : DamageResult.NONE;
+        if (!current() || me == null
+                || !(shot ? core.hits().shotWouldCount(body, me) : core.hits().bodyHitWouldCount(body, me))) {
+            return DamageResult.NONE;
+        }
+        double dealt = UnitDamage.ask(core.platform(), () -> core.view(pilot, drone.drone()), target, damage);
+        if (Double.isNaN(dealt)) {
+            return DamageResult.CANCELLED;
+        }
+        boolean counted = shot ? core.hits().shot(body, me, dealt) : core.hits().bodyHit(body, me, dealt);
+        return counted ? DamageResult.dealt(dealt) : DamageResult.NONE;
     }
 
     /** Other players' drones, too, but not the body its pilot left. */

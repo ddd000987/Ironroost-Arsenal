@@ -421,6 +421,10 @@ public final class IronroostCommand implements TabExecutor {
             out.add(l.get("status.guns-zoom-capped", "guns", String.join(", ", capped)));
         }
         out.add(l.get("status.plugins", "plugins", plugins));
+        java.util.List<String> addons = core.turrets().protectionAddons();
+        if (!addons.isEmpty()) {
+            out.add(l.get("status.protection-addons", "plugins", String.join(", ", addons)));
+        }
         for (String clash : CLASHING_GUN_PLUGINS) {
             if (platform.hasPlugin(clash)) {
                 out.add(l.get("status.gun-plugin-clash", "name", clash));

@@ -113,6 +113,11 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     public final List<java.util.function.Consumer<org.bukkit.event.Event>> eventListeners = new ArrayList<>();
 
     @Override
+    public boolean listening(org.bukkit.event.HandlerList handlers) {
+        return !eventListeners.isEmpty();
+    }
+
+    @Override
     public <E extends org.bukkit.event.Event> E callEvent(E event) {
         events.add(event);
         for (var l : List.copyOf(eventListeners)) {
@@ -328,6 +333,10 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     public KnownPlayer knownPlayer(String name) {
         for (Player p : players.values()) if (p.getName().equalsIgnoreCase(name)) return new KnownPlayer(p.getUniqueId(), p.getName());
         return known.get(name.toLowerCase(java.util.Locale.ROOT));
+    }
+    @Override
+    public KnownPlayer knownPlayer(UUID id) {
+        return known.values().stream().filter(k -> k.id().equals(id)).findFirst().orElse(null);
     }
     public String heldItem(Player p, boolean offHand) { return held.get(p.getUniqueId() + (offHand ? ":off" : ":main")); }
     public TownBridge towns() { return townyInstalled ? towns : TownBridge.NONE; }

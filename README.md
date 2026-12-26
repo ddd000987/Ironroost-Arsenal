@@ -137,7 +137,8 @@ This guide is written for server owners and needs no programming.
   they would stop. Drone and gun damage still goes through the server's normal damage events in the owner's or
   shooter's name, so other protection plugins can cancel it too; a cancelled hit has no side effects (no slowness,
   knockback, commands or damage numbers). Turret damage carries no player (turrets keep working while their owner is
-  offline), so for turrets only Ironroost-Arsenal's own checks apply.
+  offline), so for turrets only Ironroost-Arsenal's own checks apply. Other protection, claim or arena plugins can
+  also hook in with an addon through the [API](docs/API.md#protection-providers-api-12).
 - **Language files**: all text (menus, messages, holograms, damage numbers, item names) is in a language
   file you can edit. The whole server uses one language, chosen in `config.yml` (English and Traditional
   Chinese are bundled). To show each player their own language, use a translation plugin such as Triton.
@@ -267,7 +268,7 @@ Whether to shoot through walls, whether to attack invisible or vanished players,
 players, the owner and their pets, named mobs, mob types never to attack (armor stands by default), and
 moving a mob type into another category. `keep-target` keeps shooting the same target while it is still allowed and
 in sight (off by default: the best target is picked for every shot). `airborne-only` only shoots what is in the air (on for the
-anti-air turret). `excluded-regions` lists WorldGuard region ids
+anti-air turret). `excluded-regions` lists WorldGuard region ids (or those of a plugin added through the API)
 where a group (players, monsters, animals, others) is never shot; `__global__` means everywhere.
 
 How far a turret's gun can tilt is set in its own file with `aim-up-degrees` and `aim-down-degrees` (90 = no limit); it
@@ -309,6 +310,11 @@ all (for example `[WorldGuard]`). While one is missing, or calling any protectio
 players alone, keep shooting mobs, gun explosions break no blocks, and the console is warned now and then;
 `/ars status` shows a missing one.
 
+Another plugin can add its own protection through the [API](docs/API.md#protection-providers-api-12). Its no-PvP areas,
+claimed animals, building rules, regions and friends then count like those of the plugins above, `required-plugins` can
+list it by its name, and `/ars status` shows it. It has no switches of its own in `config.yml`; `enabled: false` here
+switches off its no-PvP areas with the others'.
+
 ### `lands` (only with Lands installed)
 Whether players trusted in a land the owner is trusted in, and players of the owner's nation, are spared, and whether
 animals in land where the owner's role may not attack animals are spared.
@@ -325,8 +331,8 @@ WorldGuard region ids where turrets can't be placed (`turrets`), drones can't be
 be used (`guns`); `__global__` means everywhere, and capitals don't matter. A drone that is out goes away when its owner
 walks or teleports into such a region, and whoever flies a drone by hand counts where their body is. Guns are judged by
 where the shooter stands: there they can't be fired, thrown, stabbed with, injected, reloaded or aimed, and the item
-stays as it is. Empty lists (the default) change nothing. The regions come from WorldGuard: without it the lists do
-nothing and a reload says so. The `bypass.region` permissions are exempt (see [Permissions](#permissions)).
+stays as it is. Empty lists (the default) change nothing. The regions come from WorldGuard or a plugin added through the
+[API](docs/API.md#protection-providers-api-12): without either the lists do nothing and a reload says so. The `bypass.region` permissions are exempt (see [Permissions](#permissions)).
 
 ### `damage-scale`: how hard turrets, drones and guns hit (per type)
 Multiplies their damage, set apart for `turrets`, `drones` and `guns`, and for `players` and `mobs` (every other living
@@ -1516,15 +1522,17 @@ waits.
 ## For plugin developers
 
 Other plugins can use Ironroost-Arsenal through `tw.sunlittown.ironroost.api.IronroostApi.get()` (add Ironroost-Arsenal to
-`softdepend`): read players' drones, turrets and guns, add drone weapons of their own (`registerDroneWeapon` with a
+`softdepend`): read players' drones, turrets and guns, make their items, set turret and drone levels, add ammo and
+unlock drones, add their protection rules (claims, towns, arenas), add drone weapons of their own (`registerDroneWeapon` with a
 `tw.sunlittown.ironroost.api.weapon.CustomDroneWeapon`; Ironroost-Arsenal picks the targets, pays for each action the weapon
 reports with `shot.fired()` and deals damage in the owner's name through `shot.strike`), and listen to events in
 `tw.sunlittown.ironroost.api.event`: turrets placed and removed, units firing, hitting and killing, drone purchases and
 upgrades of drones and turrets, shop purchases (`ShopPurchaseEvent`) and repairs (`RepairEvent`) (all of these can be
 cancelled; nothing is paid then), a player's drone data being loaded, and
 guns firing, hitting, killing and reloading (`GunShootEvent`, `GunHitEvent`, `GunKillEvent`, `GunReloadEvent`).
+Placing a turret, bringing out a drone and the damage of a turret's or drone's hit can be changed or stopped too.
 Everything an addon needs is in the `tw.sunlittown.ironroost.api` packages; other packages are Ironroost-Arsenal's own and can
-change in any version. The API has its own version (`IronroostApi.VERSION`, now 1.1; the guns were added in 1.1); a new minor version only adds
+change in any version. The API has its own version (`IronroostApi.VERSION`, now 1.2; the guns were added in 1.1, protection providers and actions in 1.2); a new minor version only adds
 things. There is no API for adding turret weapons yet. The full reference, with examples, is in
 [docs/API.md](docs/API.md).
 

@@ -37,6 +37,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.ToIntFunction;
 import java.util.random.RandomGenerator;
 
@@ -228,6 +229,29 @@ public final class DronesCore {
         ResolvedStats s = stats(owner, d);
         long fallback = turrets.ammo().config() == null ? 576 : turrets.ammo().config().defaultCapacity();
         return s == null ? fallback : Math.max(0, s.maxAmmo(fallback));
+    }
+
+    /**
+     * Free rounds for a drone held here (the API's addAmmo): a kind it takes, up to its capacity; they never come out
+     * as items. True if any were added.
+     */
+    public boolean addAmmo(UUID unitId, String kind, long rounds) {
+        for (PlayerDrones s : players()) {
+            for (Drone d : s.ready() ? s.drones() : List.<Drone>of()) {
+                if (d.id().equals(unitId)) {
+                    AmmoRules r = ammoRules(d);
+                    long total = d.ammo().total();
+                    long add = Math.min(rounds, capacity(s, d) - total);
+                    if (!r.accepts(kind, turrets.ammo().catalog()) || add <= 0
+                            || !tw.sunlittown.ironroost.ammo.AmmoLedger.setTotal(d.ammo(), total + add, r, turrets.ammo().catalog())) {
+                        return false;
+                    }
+                    capture(s);
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public AmmoRules ammoRules(Drone d) {
@@ -537,6 +561,11 @@ public final class DronesCore {
         long wait = asked && !p.hasPermission(PERM_BYPASS_COOLDOWN) ? cooldownSeconds(p.getUniqueId()) : 0;
         if (wait > 0) {
             return Answer.no("summon-cooldown", "seconds", wait);
+        }
+        if (platform.callEvent(new tw.sunlittown.ironroost.api.event.DroneSummonEvent(p, view(s, d),
+                asked ? tw.sunlittown.ironroost.api.event.DroneSummonEvent.Reason.ASKED
+                        : tw.sunlittown.ironroost.api.event.DroneSummonEvent.Reason.RETURNED)).isCancelled()) {
+            return Answer.no(asked ? "summon-stopped" : "none", "type", typeName(type)); // told only if they asked
         }
         // a new generation for the new body; the old drone stays out until the new one is really there
         forgetRuntime(d.id());
@@ -1052,6 +1081,32 @@ public final class DronesCore {
 
     DroneAdmin admin() {
         return admin;
+    }
+
+    // the admin commands' changes for the API, for players online or not; true if made, told on the main thread
+
+    public CompletableFuture<Boolean> adminUnlock(UUID player, String type) {
+        return adminEdit(player, DroneAdmin.Edit.Kind.UNLOCK, type, null);
+    }
+
+    public CompletableFuture<Boolean> adminLock(UUID player, String type) {
+        return adminEdit(player, DroneAdmin.Edit.Kind.LOCK, type, null);
+    }
+
+    /** A level below 1 is refused; one above the type's highest is set to that. */
+    public CompletableFuture<Boolean> adminSetLevel(UUID player, String type, int level) {
+        return level < 1 ? CompletableFuture.completedFuture(false)
+                : adminEdit(player, DroneAdmin.Edit.Kind.SET_LEVEL, type, Integer.toString(level));
+    }
+
+    private CompletableFuture<Boolean> adminEdit(UUID player, DroneAdmin.Edit.Kind kind, String type, String value) {
+        CompletableFuture<Boolean> done = new CompletableFuture<>();
+        if (!running || player == null || type(type) == null) {
+            done.complete(false);
+        } else {
+            admin.apply(player, new DroneAdmin.Edit(kind, type(type).id(), value), a -> done.complete(a.ok()));
+        }
+        return done;
     }
 
     /** The drone menus (the list of a player's drones, one drone's page, the shop). */

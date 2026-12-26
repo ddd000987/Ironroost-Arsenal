@@ -149,6 +149,9 @@ public final class TurretHealth {
         }
     }
 
+    /** Friends by the plugins added through the API (owner, player); set by the core. */
+    public java.util.function.BiPredicate<UUID, UUID> addonFriends = (owner, player) -> false;
+
     /** True if this player's hits hurt this turret (owner, trusted and town friends are spared unless allowed). */
     public boolean mayHurt(Player p, Turret t, TurretType type) {
         HealthRules r = rules(type);
@@ -159,7 +162,8 @@ public final class TurretHealth {
         if (!r.trustedCanDamage() && rules.trust().trusts(t.owner(), id)) {
             return false;
         }
-        if (!r.friendsCanDamage() && platform.towns().relation(t.owner(), id) != TownBridge.Relation.NONE) {
+        if (!r.friendsCanDamage() && (platform.towns().relation(t.owner(), id) != TownBridge.Relation.NONE
+                || addonFriends.test(t.owner(), id))) {
             return false;
         }
         return r.creativeCanDamage() || p.getGameMode() != org.bukkit.GameMode.CREATIVE

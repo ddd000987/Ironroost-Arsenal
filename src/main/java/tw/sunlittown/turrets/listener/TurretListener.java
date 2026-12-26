@@ -102,6 +102,14 @@ public final class TurretListener implements Listener {
         if (denial != null) {
             e.setCancelled(true);
             lang().send(p, denial.langKey(), denial.placeholders());
+            return;
+        }
+        int level = Math.max(1, Math.min(core.service().levelOf(e.getItemInHand(), type), type.maxLevel()));
+        var at = new org.bukkit.Location(e.getBlockPlaced().getWorld(), pos.x(), pos.y(), pos.z());
+        if (core.platform().callEvent(new tw.sunlittown.ironroost.api.event.TurretPrePlaceEvent(p, type.id(), level, at))
+                .isCancelled()) {
+            e.setCancelled(true);
+            lang().send(p, "place.stopped");
         }
     }
 

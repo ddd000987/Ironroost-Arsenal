@@ -200,6 +200,9 @@ public final class TurretsCore {
         default UnitCatalog unitCatalog() { return UnitCatalog.EMPTY; }
     }
 
+    /** Protection providers other plugins added through the API; kept over reloads. */
+    private final List<tw.sunlittown.ironroost.hooks.AddonHook> addonProtection = new java.util.concurrent.CopyOnWriteArrayList<>();
+
     /** Parts with files of their own, in the order they were added. */
     public final List<ExtraFiles> extraFiles = new java.util.concurrent.CopyOnWriteArrayList<>();
 
@@ -289,6 +292,7 @@ public final class TurretsCore {
                 return !health.enabled(type) || health.current(t, type) > 0;
             }
         });
+        health.addonFriends = (owner, player) -> protection.addonFriends(owner, player);
         this.repair = new RepairService(platform, types, service, health, purse, this::money, this::lang, tradeLog);
         RepairButtons.registerAll(menus, service, repair, health, platform);
         this.displays = new TurretDisplays(platform, turrets, types, service, ammo, health, this::lang);
@@ -297,6 +301,13 @@ public final class TurretsCore {
         critical.register(hooks);
         this.damageScales = new DamageScaleRules(platform);
         damageScales.register(hooks); // before armour: it works on the scaled hit, as on a weapon of that damage
+        hooks.damageModifiers.add(new CombatHooks.DamageModifier() { // other plugins see the scaled hit
+            public String id() { return "api"; }
+            public double modify(tw.sunlittown.turrets.combat.FireContext ctx, org.bukkit.entity.LivingEntity target, double damage) {
+                return tw.sunlittown.ironroost.UnitDamage.ask(TurretsCore.this.platform,
+                        () -> tw.sunlittown.ironroost.IronroostApiImpl.view(TurretsCore.this, ctx.turret()), target, damage);
+            }
+        });
         this.armor = new ArmorRules(platform.actions());
         armor.register(hooks);
         this.killDrops = new KillDrops(platform, types);
@@ -345,6 +356,43 @@ public final class TurretsCore {
     public RuntimeTable runtimes() { return runtimes; }
     /** The installed protection plugins (WorldGuard, Towny, Lands, GriefPrevention) and their settings in use. */
     public tw.sunlittown.ironroost.hooks.ProtectionHooks protection() { return protection; }
+
+    /**
+     * Adds another plugin's protection provider. False if it has no name or the name is taken (by a built-in one or
+     * another whose plugin is still enabled).
+     */
+    public boolean addProtection(org.bukkit.plugin.Plugin plugin, tw.sunlittown.ironroost.api.ProtectionProvider provider) {
+        String name = provider.name() == null ? "" : provider.name().trim();
+        addonProtection.removeIf(h -> !h.installed());
+        if (name.isEmpty() || !plugin.isEnabled()
+                || tw.sunlittown.turrets.rule.RulesConfig.KNOWN_PROTECTION.contains(name.toLowerCase(java.util.Locale.ROOT))
+                || addonProtection.stream().anyMatch(h -> h.name().equalsIgnoreCase(name))) {
+            return false;
+        }
+        addonProtection.add(new tw.sunlittown.ironroost.hooks.AddonHook(plugin, provider, name, platform::nowMillis));
+        makeProtection();
+        return true;
+    }
+
+    /** A plugin was disabled: its protection providers go. */
+    public void removeProtection(org.bukkit.plugin.Plugin plugin) {
+        if (addonProtection.removeIf(h -> h.plugin() == plugin)) {
+            makeProtection();
+        }
+    }
+
+    /** The names of the protection providers other plugins added, those of enabled plugins only. */
+    public List<String> protectionAddons() {
+        return addonProtection.stream().filter(tw.sunlittown.ironroost.hooks.AddonHook::installed)
+                .map(tw.sunlittown.ironroost.hooks.AddonHook::name).toList();
+    }
+
+    private void makeProtection() {
+        List<tw.sunlittown.ironroost.hooks.ProtectionHook> all = new ArrayList<>(tw.sunlittown.turrets.platform.BridgeHooks.of(platform));
+        all.addAll(addonProtection);
+        protection = new tw.sunlittown.ironroost.hooks.ProtectionHooks(all, rules.config().protection(), platform::worldPvp,
+                platform.logger(), platform::nowMillis);
+    }
     /** Finds targets for turrets (the shared target rules). */
     public TargetSelector selector() { return selector; }
     public CombatHooks hooks() { return hooks; }
@@ -805,8 +853,8 @@ public final class TurretsCore {
         }
         catalog = new UnitCatalog(catalog.version() + 1, l.weapons(), units);
         rules.load(l.config(), types.all(), found);
-        protection = new tw.sunlittown.ironroost.hooks.ProtectionHooks(tw.sunlittown.turrets.platform.BridgeHooks.of(platform),
-                rules.config().protection(), platform::worldPvp, platform.logger(), platform::nowMillis);
+        makeProtection();
+        warnUnknownRequired(found);
         warnNoRegions(found);
         ammo.load(l.ammoConfig(), l.ammoCatalog(), l.turretAmmo());
         droneAmmo = l.droneAmmo();
@@ -817,15 +865,27 @@ public final class TurretsCore {
         problems = List.copyOf(found);
     }
 
-    /** The no-use regions are WorldGuard's: without it they do nothing, which the owner should know. */
+    /** A required name that no built-in hook has and no plugin added is probably a typing mistake. */
+    private void warnUnknownRequired(List<String> found) {
+        for (String name : rules.config().noPvp().requiredPlugins()) {
+            if (!tw.sunlittown.turrets.rule.RulesConfig.KNOWN_PROTECTION.contains(name.toLowerCase(java.util.Locale.ROOT))
+                    && !protection.has(name)) {
+                found.add("config.yml no-pvp-areas.required-plugins: '" + name + "' is not one of WorldGuard, Towny, "
+                        + "Lands, GriefPrevention, nor added by a plugin; it is still required, so units won't hurt players "
+                        + "until a plugin of that name is found");
+            }
+        }
+    }
+
+    /** The no-use regions come from WorldGuard or a plugin: without one they do nothing, which the owner should know. */
     private void warnNoRegions(List<String> found) {
-        if (protection.has("WorldGuard")) {
+        if (protection.hasRegions()) {
             return;
         }
         rules.config().noUse().listed().forEach((key, regions) -> {
             if (!regions.isEmpty()) {
                 found.add(ConfigProblems.format("config.yml", "no-use-regions." + key, null,
-                        "does nothing: regions need WorldGuard"));
+                        "does nothing: regions need WorldGuard or a plugin that adds them"));
             }
         });
     }

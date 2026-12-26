@@ -1,10 +1,11 @@
 # Ironroost-Arsenal API
 
 This is the reference for plugins that use Ironroost-Arsenal: reading turrets, drones and guns, listening to what they do,
-and adding drone weapons of their own. Server owners don't need it; see [README.md](../README.md).
+changing them, adding protection rules and adding drone weapons of their own. Server owners don't need it; see [README.md](../README.md).
 
-- API version: **1.1** (`IronroostApi.VERSION`), shipped with Ironroost-Arsenal 1.1.0. Version 1.0 (Ironroost-Arsenal 1.0.0) had
-  everything below except [the guns](#guns-api-11).
+- API version: **1.2** (`IronroostApi.VERSION`). Version 1.1 (Ironroost-Arsenal 1.1.0) had no
+  [protection providers](#protection-providers-api-12), no [actions](#actions-api-12) and not the events marked 1.2;
+  version 1.0 (Ironroost-Arsenal 1.0.0) had no [guns](#guns-api-11) either.
 - Everything an addon needs is in the packages `tw.sunlittown.ironroost.api`, `tw.sunlittown.ironroost.api.event`
   and `tw.sunlittown.ironroost.api.weapon`. Every other package is Ironroost-Arsenal's own and can change in any version.
 - A new minor version (1.1, 1.2...) only adds things, so code written for 1.0 keeps working with every 1.x. Check
@@ -80,7 +81,7 @@ Queries read what the server holds in memory and never wait for the database.
 
 All events are in `tw.sunlittown.ironroost.api.event`, extend `IronroostEvent` (a Bukkit `Event`) and are called on
 the main thread. Listen to them as to any Bukkit event. A cancelled event has no other effect: nothing is paid, given
-or changed.
+or changed (a refused `UnitDamageEvent` is the exception: the shot was fired, so its ammo stays paid).
 
 | Event | When | Cancellable | Values |
 | --- | --- | --- | --- |
@@ -93,10 +94,25 @@ or changed.
 | `ShopPurchaseEvent` (API 1.2) | A player is about to buy something in the shop; a drone purchase calls `DroneBuyEvent` first | **yes** | `player()`, `kind()` (`GUN`, `TURRET`, `DRONE`, `CONTROLLER` or `AMMO`), `item()` (the type id; `controller` for a drone controller), `amount()` (items given), `price()` (the money part after the player's discount, `0` if none), `store()` (the store id, `null` outside a store) |
 | `RepairEvent` (API 1.2) | A player is about to repair a turret, a drone (hurt or broken) or a gun | **yes** | `player()`, `kind()` (`TURRET`, `DRONE` or `GUN`), `type()` (the type id), `price()` (the money it costs them, `0` if free) |
 | `UnitUpgradeEvent` | A player is about to upgrade a turret or a drone | **yes** | `player()`, `unit()`, `upgrade()` (`level` for a turret; `power`, `fire-rate`, `range`, `speed`, `durability` or `ammo` for a drone), `toLevel()` |
+| `TurretPrePlaceEvent` (1.2) | A player is about to place a turret, after every Ironroost-Arsenal rule allowed it | **yes**: the block isn't placed, the item is kept, the player is told | `player()`, `type()`, `level()`, `location()` |
+| `DroneSummonEvent` (1.2) | A drone is about to come out | **yes**: a drone already out stays out and no cooldown starts; the player is told only when they asked | `player()`, `drone()`, `reason()` (`ASKED`: menu, command or hotkey; `RETURNED`: it comes back by itself to a player who arrives) |
+| `UnitDamageEvent` (1.2) | A turret or drone is about to hurt a target (see below) | **yes**; `setDamage(double)` changes the damage | `unit()`, `target()`, `damage()` |
 | `DroneDataLoadedEvent` | A player's drone data is loaded on this server (after joining, or after moving from another server) | no | `player()`, `drones()` |
 
 When `DroneBuyEvent`, `ShopPurchaseEvent`, `RepairEvent` or `UnitUpgradeEvent` is cancelled the player is told the
 purchase, repair or upgrade was stopped, and nothing is paid, given or written to the trade log.
+
+`TurretPrePlaceEvent` comes while the server's block placing is still open, so another plugin can still cancel that;
+`TurretPlaceEvent` says the turret is really there. A drone that is already out and only gets a new body (its owner
+teleports or changes world) isn't coming out, and calls no `DroneSummonEvent`. A drone stopped from returning stays put
+away until it is asked for.
+
+`UnitDamageEvent` is called once for every hit that would do damage, of every weapon of turrets and drones (bullets,
+blasts, missiles, lasers, mortars, drones flown by hand and addon weapons), after `damage-scale` (and a turret's critical
+hit) and before armour and the server's own damage event. Cancelled, or with the damage set to 0, the hit does nothing:
+no damage, no effects, no kill; its ammo stays paid. Negative numbers and NaN are ignored. It also comes for hits on
+somebody's drone (`target()` is its armour stand). It isn't called for healing, or for hits on turrets (a turret is a
+block). `UnitHitEvent` still tells what really reached its target.
 
 ```java
 import org.bukkit.event.EventHandler;
@@ -200,6 +216,96 @@ public final class ArenaGuns implements Listener {
 The gun shop, prices, repairs and placeholders are set up in Ironroost-Arsenal's files (see the README); the API doesn't
 change them.
 
+## Actions (API 1.2)
+
+These check no permission, take no payment and send no message to anybody: your plugin decides who may do what. Each
+throws `IllegalStateException` off the main thread.
+
+| Method | What it does |
+| --- | --- |
+| `Optional<ItemStack> createGun(String type)` | A new gun as `/ars gun give` makes it (its own id, a full magazine). Empty for an unknown type or with guns switched off |
+| `Optional<ItemStack> createTurret(String type, int level)` | A new turret item as `/ars turret give` makes it (it gets its starting ammo when placed). Empty for an unknown type or a level the type doesn't have |
+| `Optional<ItemStack> createAmmo(String kind, int amount)` | A stack of an ammo kind, or an ammo bag or the infinite ammo box, as `/ars turret giveammo` makes it, in the default language. Empty for an unknown code or an amount that isn't 1 up to what one stack holds |
+| `boolean setTurretLevel(UUID unitId, int level)` | As `/ars turret setlevel`. False for a turret this server doesn't hold or a level its type doesn't have |
+| `boolean addAmmo(UUID unitId, String kind, long rounds)` | Adds rounds to a turret or drone this server holds, up to its capacity; `kind` is an ammo code from `ammo.yml` that it takes. They are free rounds, as set by command: they are fired but never come out as items. True if any were added (false while it is firing) |
+| `CompletableFuture<Boolean> unlockDrone(UUID player, String type)` | As `/ars drone unlock` |
+| `CompletableFuture<Boolean> lockDrone(UUID player, String type)` | As `/ars drone lock` (a drone that is out is put away) |
+| `CompletableFuture<Boolean> setDroneLevel(UUID player, String type, int level)` | As `/ars drone setlevel`: every upgrade at that level. A level above the highest sets the highest; below 1 is refused |
+
+The three drone actions work like the admin commands, for players online or offline. The future completes on the main
+thread (at once for a player online here, after the database work otherwise), so never wait for it there with `join()`.
+It is false when nothing changed: an unknown type, a player this server has never seen, nothing to do (already unlocked,
+not unlocked), a player who is online on another server of a shared database or whose data is still loading, or a
+database that failed.
+
+```java
+api.createTurret("rapid", 2).ifPresent(item -> player.getInventory().addItem(item));
+
+api.unlockDrone(player.getUniqueId(), "laser").thenAccept(done -> {
+    if (done) {
+        player.sendMessage("You unlocked the laser drone!");
+    }
+});
+```
+
+## Protection providers (API 1.2)
+
+A claim, town or arena plugin can have turrets, drones and guns follow its rules, as they follow WorldGuard's and
+Towny's: they don't aim where it says no, so no ammo is spent on a shot it would stop.
+
+```java
+import java.util.UUID;
+import org.bukkit.Location;
+import tw.sunlittown.ironroost.api.ProtectionProvider;
+
+public final class ArenaProtection implements ProtectionProvider {
+
+    @Override
+    public String name() {
+        return "MyArena";
+    }
+
+    @Override
+    public Answer pvp(UUID owner, Location at) {
+        return inArena(at) ? Answer.DENY : Answer.ALLOW;
+    }
+
+    @Override
+    public Answer build(UUID player, Location at) {
+        return inArena(at) ? Answer.DENY : Answer.ALLOW;
+    }
+}
+```
+
+Add it in your `onEnable`:
+
+```java
+IronroostApi.get().ifPresent(api -> {
+    if (!api.registerProtection(this, new ArenaProtection())) {
+        getLogger().warning("The protection name MyArena is already in use");
+    }
+});
+```
+
+| Method | Asked for | Default |
+| --- | --- | --- |
+| `String name()` | Its name in `required-plugins` and `/ars status` | |
+| `Answer pvp(UUID owner, Location at)` | Whether players may be hurt at a spot: where the shot comes from, where it lands, where the player stands | |
+| `Answer harmAnimal(UUID owner, LivingEntity animal)` | Claimed animals | `ALLOW` |
+| `Answer build(UUID player, Location at)` | Whether this player's gun explosions may break a block there, and their drone item may be set down there | `ALLOW` |
+| `Set<String> regionIds(Location at)` | The regions at a spot, for `no-use-regions` and `excluded-regions` (case ignored); they work without WorldGuard | none |
+| `Relation relation(UUID a, UUID b)` | `SAME_TOWN`, `SAME_NATION` and `ALLY` are friends: not shot, and not hurting each other's turrets unless `health.who-can-damage.town-friends` allows it. Overriding it also shows the town switches of healing and shield menus | `NONE` |
+
+- `Answer` is `ALLOW`, `DENY` or `UNKNOWN` (you can't tell now: players aren't hurt and nothing is broken). An exception
+  thrown by a provider counts as `UNKNOWN`, is logged now and then and never breaks a shot.
+- With several protection plugins, any one that refuses refuses.
+- The names of WorldGuard, Towny, Lands and GriefPrevention are taken, and so are other providers' names (case ignored):
+  `registerProtection` returns false then.
+- A provider stays over `/ars reload` and is gone when its plugin is disabled. It has no switches of its own in
+  `config.yml`: all its relations protect, and `no-pvp-areas.enabled: false` switches its no-PvP areas off with the
+  others'.
+- To make players unhurtable until your plugin works, the owner lists its name in `no-pvp-areas.required-plugins`.
+
 ## Adding a drone weapon
 
 An addon can add a drone weapon **behavior**. A weapon file in `weapons/` that says `behavior: <your id>` then uses it,
@@ -299,8 +405,8 @@ Rules for a weapon:
 
 - There is no API for adding **turret** weapons or turret behaviors; turrets use the bundled behaviors (`hitscan`,
   `siege`, `freeze`, `healing`) and anything a weapon file can set.
-- There is no API for making or changing guns (giving a gun, refilling a magazine, repairing). Use `/ars gun give`,
-  `/ars gun ammo` and the gun shop.
-- There is no API for changing units (giving ammo, setting levels, unlocking drones). Use the commands from the console
-  (`/ars drone unlock`, `/ars turret setlevel` and so on), which handle offline players and other servers safely.
-- Queries only see this server. In a shared database, a player's drones are only listed by the server they are on.
+- There is no API for changing a gun that already exists (refilling its magazine, repairing it); use the gun shop.
+- Units can't be removed, moved or repaired, their ammo can't be taken out, and a single drone upgrade can't be set;
+  use the commands and menus.
+- Hits on turrets, by players or by drones flown by hand, call no event.
+- Queries and the turret actions only see this server. In a shared database, a player's drones are only listed by the server they are on.
