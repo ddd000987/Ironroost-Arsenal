@@ -58,16 +58,16 @@ final class BukkitDroneSeats implements DroneSeats {
     private Method setPos;
     private final NamespacedKey homeKey;
     private final NamespacedKey smallKey;
-    private final ShotDisplays shots;
+    private final BukkitVisuals visuals;
     private final Set<UUID> moving = new HashSet<>();
     /** The figures that stand for players, by entity id. */
     private final Map<UUID, UUID> figures = new HashMap<>();
     /** How many bodies stand in each chunk that is kept loaded for them. */
     private final Map<List<Object>, Integer> kept = new HashMap<>();
 
-    BukkitDroneSeats(JavaPlugin plugin, ShotDisplays shots) {
+    BukkitDroneSeats(JavaPlugin plugin, BukkitVisuals visuals) {
         this.plugin = plugin;
-        this.shots = shots;
+        this.visuals = visuals;
         this.homeKey = new NamespacedKey(plugin, "pilot_home");
         this.smallKey = new NamespacedKey(plugin, "pilot_small");
     }
@@ -144,9 +144,9 @@ final class BukkitDroneSeats implements DroneSeats {
         private final DroneBodies.Body drone;
         private final Location home;
         private ItemDisplay display;
-        /** The fire of the drone in their view, and ticks until it is over. */
-        private ItemDisplay fire;
-        private int fires;
+        /** The fire and the healing beam of the drone in their view, and ticks until each is over. */
+        private ItemDisplay fire, beam;
+        private int fires, shines;
         private Mannequin figure;
         private boolean left;
         private int age;
@@ -192,6 +192,7 @@ final class BukkitDroneSeats implements DroneSeats {
             }
             // once for the whole flight: every new passenger seats the player anew
             fire = inView();
+            beam = inView();
             return true;
         }
 
@@ -209,8 +210,18 @@ final class BukkitDroneSeats implements DroneSeats {
         }
 
         @Override
+        public boolean healBeam(float pitch, double far) {
+            if (beam == null || !beam.isValid() || !visuals.hasPack(p)) {
+                return false;
+            }
+            visuals.heals().inView(beam, pitch, far, EYES, shines == 0);
+            shines = 2;
+            return true;
+        }
+
+        @Override
         public void flash(UUID unit, Location seen, double size) {
-            if (fire != null && fire.isValid() && shots.flashInView(p, unit, fire, seen, size, EYES)) {
+            if (fire != null && fire.isValid() && visuals.shots().flashInView(p, unit, fire, seen, size, EYES)) {
                 fires = ShotDisplays.FLASH_TICKS + 1;
             }
         }
@@ -245,6 +256,9 @@ final class BukkitDroneSeats implements DroneSeats {
             setPlace(display, eyes.getX(), eyes.getY() - EYES, eyes.getZ());
             if (fires > 0 && --fires == 0) {
                 ShotDisplays.endView(fire);
+            }
+            if (shines > 0 && --shines == 0) {
+                ShotDisplays.endView(beam);
             }
             if (!p.isInvisible()) {
                 p.setInvisible(true); // a potion effect that ended turned it off
@@ -296,6 +310,9 @@ final class BukkitDroneSeats implements DroneSeats {
                 moving.remove(p.getUniqueId());
                 if (fire != null) {
                     fire.remove();
+                }
+                if (beam != null) {
+                    beam.remove();
                 }
                 if (display != null) {
                     display.remove();

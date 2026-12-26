@@ -69,6 +69,7 @@ final class BukkitVisuals implements EntityActions, Visuals {
 
     /** Empty cases and flashes, the light of the flashes, and the task that moves them while there are any. */
     private final ShotDisplays shots;
+    private final HealDisplays heals;
     private final MuzzleLights lights = new MuzzleLights(Bukkit::getCurrentTick, BukkitVisuals::lightBlock);
     private BukkitTask shotTask;
     /** What the ring of a pulse is made of without the resource pack. */
@@ -85,14 +86,17 @@ final class BukkitVisuals implements EntityActions, Visuals {
     BukkitVisuals(JavaPlugin plugin, TurretEntities entities) {
         this.plugin = plugin;
         this.entities = entities;
-        this.shots = new ShotDisplays(mark -> {
+        java.util.function.Function<String, ItemStack> items = mark -> {
             if (mark.equals(ShotDisplays.PANE)) {
                 return new ItemStack(Material.LIGHT_BLUE_STAINED_GLASS_PANE);
             }
             ItemStack stack = item(BASE_ITEM, "", mark);
             stack.editMeta(meta -> meta.setItemModel(NamespacedKey.fromString(NO_LOOK)));
             return stack;
-        }, p -> unitSoundRouter != null && unitSoundRouter.hasPack(p), (p, d) -> p.showEntity(plugin, d),
+        };
+        this.heals = new HealDisplays(items, this::hasPack, (p, d) -> p.showEntity(plugin, d), Bukkit::getCurrentTick,
+                new java.util.SplittableRandom());
+        this.shots = new ShotDisplays(items, this::hasPack, (p, d) -> p.showEntity(plugin, d),
                 this::flames, Bukkit::getCurrentTick, new java.util.SplittableRandom());
         shots.dots((viewers, at) -> {
             for (Player v : viewers) {
@@ -151,6 +155,29 @@ final class BukkitVisuals implements EntityActions, Visuals {
     }
 
     @Override
+    public List<Player> healBeam(UUID unit, UUID patient, Location from, Location to, Collection<? extends Player> viewers) {
+        List<Player> rest = heals.beam(unit, patient, from, to, viewers);
+        moveShots();
+        return rest;
+    }
+
+    @Override
+    public List<Player> healRing(UUID unit, UUID patient, Location feet, double radius, boolean healed,
+                                 Collection<? extends Player> viewers) {
+        List<Player> rest = heals.ring(unit, patient, feet, radius, healed, viewers);
+        moveShots();
+        return rest;
+    }
+
+    HealDisplays heals() {
+        return heals;
+    }
+
+    boolean hasPack(Player p) {
+        return unitSoundRouter != null && unitSoundRouter.hasPack(p);
+    }
+
+    @Override
     public void lightStyle(LightStyle style) {
         lights.style(style);
     }
@@ -169,13 +196,14 @@ final class BukkitVisuals implements EntityActions, Visuals {
 
     /** One task moves all of them, and only while there are any. */
     private void moveShots() {
-        if (shotTask != null || !shots.busy() && !lights.busy()) {
+        if (shotTask != null || !shots.busy() && !heals.busy() && !lights.busy()) {
             return;
         }
         shotTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             shots.tick();
+            heals.tick();
             lights.tick();
-            if (!shots.busy() && !lights.busy()) {
+            if (!shots.busy() && !heals.busy() && !lights.busy()) {
                 shotTask.cancel();
                 shotTask = null;
             }
@@ -933,6 +961,7 @@ final class BukkitVisuals implements EntityActions, Visuals {
         tubes.clear();
         poses.clear();
         shots.clear();
+        heals.clear();
         lights.clear();
         for (UUID id : Set.copyOf(temporary)) {
             Entity e = Bukkit.getEntity(id);

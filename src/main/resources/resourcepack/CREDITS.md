@@ -156,6 +156,9 @@ None added.
 | `assets/ironroost/models/item/projectile/flash_4.json` | flash.py / original pixel art |
 | `assets/ironroost/models/item/projectile/flash_5.json` | flash.py / original pixel art |
 | `assets/ironroost/models/item/projectile/flash_6.json` | flash.py / original pixel art |
+| `assets/ironroost/models/item/projectile/heal_beam.json` | heal.py / original pixel art |
+| `assets/ironroost/models/item/projectile/heal_plus.json` | heal.py / original pixel art |
+| `assets/ironroost/models/item/projectile/heal_ring.json` | heal.py / original pixel art |
 | `assets/ironroost/models/item/projectile/missile.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/projectile/mortar.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/projectile/rapid.json` | editions.py / original geometry and pixel art |
@@ -669,6 +672,10 @@ None added.
 | `assets/ironroost/textures/item/projectile/flash_6.png` | flash.py / original pixel art |
 | `assets/ironroost/textures/item/projectile/flash_6_side.png` | flash.py / original pixel art |
 | `assets/ironroost/textures/item/projectile/flash_6_star.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/heal_beam.png` | heal.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/heal_beam.png.mcmeta` | heal.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/heal_plus.png` | heal.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/heal_ring.png` | heal.py / original pixel art |
 | `assets/ironroost/textures/item/projectile/missile.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/projectile/mortar.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/projectile/rapid.png` | editions.py / original geometry and pixel art |

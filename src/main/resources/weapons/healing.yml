@@ -27,7 +27,8 @@ ammo:
 
 effects:
   # The beam and its circle: tracer (dots of light that flow to the friend; "tracer #RRGGBB" sets the color), the name of
-  # another particle, or NONE
+  # another particle, or NONE. With the resource pack, "tracer #5CFF8A" is a soft beam of light, a ring at the friend's feet
+  # and small plus signs instead; anything else is seen as it is written here
   particle: "tracer #5CFF8A"
   particle-spacing: 0.5
   # When the beam comes on. The resource pack's modern style has one for going out too, as loud

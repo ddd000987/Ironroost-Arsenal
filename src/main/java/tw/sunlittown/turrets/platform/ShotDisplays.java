@@ -230,8 +230,13 @@ final class ShotDisplays {
 
     /** Where that is for a display that faces them: its x is to their right, y up on their screen, and z towards them. */
     static Vector3f inView(float pitch, double eyes) {
-        double down = Math.toRadians(pitch); // the way from the display up to their eyes, as it is on their screen
-        return new Vector3f(0, (float) (eyes * Math.cos(down)) - VIEW_DOWN, (float) (eyes * Math.sin(down)) - VIEW_AHEAD);
+        return up(pitch, eyes).sub(0, VIEW_DOWN, VIEW_AHEAD);
+    }
+
+    /** The way from that display up to their eyes, as it is on their screen. */
+    static Vector3f up(float pitch, double eyes) {
+        double down = Math.toRadians(pitch);
+        return new Vector3f(0, (float) (eyes * Math.cos(down)), (float) (eyes * Math.sin(down)));
     }
 
     static void endView(ItemDisplay view) {

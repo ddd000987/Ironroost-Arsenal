@@ -39,6 +39,14 @@ public interface DroneSeats {
         default void flash(UUID unit, Location seen, double size) {
         }
 
+        /**
+         * Their healing beam is on in this tick, up to {@code far} blocks along their crosshair; it keeps its place in their view,
+         * too. False if they have no resource pack to see it with.
+         */
+        default boolean healBeam(float pitch, double far) {
+            return false;
+        }
+
         Keys keys();
 
         /** Where their own body stands. */

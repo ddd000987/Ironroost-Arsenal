@@ -399,4 +399,22 @@ class PilotGunTest {
         assertTrue(w.platform.seats.eyes.getX() < seen.getX() - 0.5, "where their view is, not where the drone is");
         assertEquals(1, w.platform.visuals.flashes.size(), "the others see it at the drone");
     }
+
+    @Test
+    void thePilotSeesTheirOwnHealingBeamAndNotTheOneTheOthersSee() {
+        fly("healing");
+        when(Mocks.WORLD.getPlayers()).thenReturn(List.of(ann.player));
+        try {
+            double range = 2 * w.drones().stats(w.drones().player(ann.id), a.drone()).range();
+            hold(20);
+            assertTrue(w.platform.seats.beams.size() >= 18, "on every tick: " + w.platform.seats.beams.size());
+            assertEquals(range, w.platform.seats.beams.getLast(), 1e-6);
+            assertTrue(w.platform.visuals.shots.isEmpty(), "no dots in front of their eyes");
+            int seen = w.platform.seats.beams.size();
+            w.ticks(20);
+            assertTrue(w.platform.seats.beams.size() <= seen + 6, "it goes out");
+        } finally {
+            when(Mocks.WORLD.getPlayers()).thenReturn(List.of());
+        }
+    }
 }

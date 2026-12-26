@@ -205,6 +205,13 @@ class HealingWeaponTest {
         }
     }
 
+    @Test
+    void onlyTheBundledLookIsABeamOfLight() {
+        assertTrue(HealBeams.modelled("tracer #5CFF8A") && HealBeams.modelled(" TRACER #5cff8a"));
+        assertFalse(HealBeams.modelled("tracer") || HealBeams.modelled("tracer #00FF00") || HealBeams.modelled("NONE")
+                || HealBeams.modelled(null));
+    }
+
     /** Fires every ten ticks for so long, then lets the beam go out. */
     private void shine(int ticks) {
         for (int i = 0; i < ticks; i++) {

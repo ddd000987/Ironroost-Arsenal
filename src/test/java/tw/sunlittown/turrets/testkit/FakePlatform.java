@@ -534,6 +534,8 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     /** Players at the controls of their drone: a test presses the keys. */
     public static final class FakeSeats implements tw.sunlittown.ironroost.drone.DroneSeats {
         public Keys keys = Keys.NONE;
+        /** How far the healing beams in a pilot's view reached, one for each tick. */
+        public final List<Double> beams = new ArrayList<>();
         /** The fires a pilot saw in their view. */
         public final List<Location> flashes = new ArrayList<>();
         public Location eyes;
@@ -552,6 +554,7 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
                 public boolean taken() { return taken; }
                 public void move(Location to) { eyes = to; }
                 public Keys keys() { return keys; }
+                public boolean healBeam(float pitch, double far) { beams.add(far); return true; }
                 public void flash(UUID unit, Location seen, double size) { flashes.add(seen); }
                 public Location home() { return home.clone(); }
                 public void leave() { left++; }

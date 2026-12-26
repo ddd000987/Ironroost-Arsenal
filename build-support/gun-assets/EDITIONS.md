@@ -73,7 +73,7 @@ A player who flies a drone by hand looks through `textures/misc/drone_view.png`,
 danger (`pilot.py`): half-transparent pictures that the game stretches over the whole screen, whatever its shape. Keep the
 middle and the bottom middle clear, and don't draw a crosshair: the game has its own. `items/gear/controller_view.json` is the
 controller meanwhile: in the inventory as always, unseen in the hands. The sounds are `pilot.start`, `.stop`, `.lock`, `.unlock`,
-`.alert` (once a second) and `.empty`. The ring of the EMP grenade is `wave.py`, and units without power are `no_power.py`.
+`.alert` (once a second) and `.empty`. The ring of the EMP grenade is `wave.py`, the healing beam `heal.py`, and units without power are `no_power.py`.
 
 ## Menus
 

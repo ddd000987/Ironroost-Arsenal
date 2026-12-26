@@ -131,7 +131,11 @@ public final class HealingWeapon implements DroneWeapon {
     @Override
     public void held(DroneShot shot) {
         BulletHit hit = met(shot);
-        beams.point(shot.unitId(), end(shot, hit), hit == null ? null : hit.entity());
+        Location end = end(shot, hit);
+        beams.point(shot.unitId(), end, hit == null ? null : hit.entity());
+        if (beams.on(shot.unitId())) {
+            shot.healBeam(end);
+        }
     }
 
     /** One portion of the beam the pilot points: anybody it meets is healed, foes too, but none of those around them. */
@@ -173,6 +177,7 @@ public final class HealingWeapon implements DroneWeapon {
         public UUID unit() { return shot.unitId(); }
         public boolean there() { return shot.current(); }
         public Location front() { return shot.front(); }
+        public UUID pilot() { return shot.pilot(); }
         public Collection<LivingEntity> nearby(Location at, double radius) { return shot.nearby(at, radius); }
         public boolean friend(LivingEntity e) { return who == null ? e.equals(shot.patient(e, false)) : shot.friend(e, who); }
         public boolean clear(LivingEntity from, LivingEntity to) { return shot.clear(Aim.point(from), Aim.point(to)); }

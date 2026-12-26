@@ -109,6 +109,15 @@ public interface DroneShot {
     default void beam(Location to) {
     }
 
+    /** The healing beam that the pilot of this drone sees in this tick, up to a point; {@link #pilot} sees no other. */
+    default void healBeam(Location to) {
+    }
+
+    /** Who flies the drone by hand, or null. */
+    default UUID pilot() {
+        return null;
+    }
+
     /** A shot along {@code along} hit a block: a turret there takes the damage. */
     default void strikeBlock(BulletHit hit, Vector along, double damage) {
     }

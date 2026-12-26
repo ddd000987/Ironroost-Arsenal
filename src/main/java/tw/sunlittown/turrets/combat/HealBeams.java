@@ -46,11 +46,13 @@ public final class HealBeams {
     /** A round begun is forgotten after this many ticks without a beam. */
     private static final int FORGET_TICKS = 1200;
 
-    /** Dots leaving the muzzle each tick, and blocks a tick they fly. */
-    private static final int DOTS = 2;
+    /** What the bundled files write as the beam's look: with the resource pack it is a beam of light instead. */
+    static final String BUNDLED = "tracer #5CFF8A";
+
+    /** Blocks a tick the dots fly; one leaves the muzzle on every tick. */
     private static final double SPEED = 1;
     /** Blocks between two dots of the circle, and ticks each stays. */
-    private static final double RING_GAP = 0.7;
+    private static final double RING_GAP = 1.1;
     private static final int RING_TICKS = 8;
     /** The same for a line of any other particle: blocks between them, and ticks between two lines. */
     private static final double LINE_GAP = 0.5;
@@ -65,6 +67,11 @@ public final class HealBeams {
 
         /** Where the beam is seen to leave from now. */
         Location front();
+
+        /** The player who sees this beam from where it comes from, and is shown it by others; or null. */
+        default UUID pilot() {
+            return null;
+        }
 
         Collection<LivingEntity> nearby(Location at, double radius);
 
@@ -349,6 +356,11 @@ public final class HealBeams {
         }
     }
 
+    /** True if this look of a beam is a beam of light for players with the resource pack. */
+    public static boolean modelled(String particle) {
+        return particle != null && particle.trim().equalsIgnoreCase(BUNDLED);
+    }
+
     /** The beam to a point, and the circle around whoever ({@code on}, or null) stands there. */
     private void beam(State s, Location from, Location to, LivingEntity on) {
         Vector way = to.toVector().subtract(from.toVector());
@@ -356,38 +368,49 @@ public final class HealBeams {
         if (length < 1e-6 || from.getWorld() == null) {
             return;
         }
-        List<Player> viewers = Tracer.near(from.getWorld().getPlayers(), from, way.clone().multiply(1 / length), length);
+        List<Player> viewers = Tracer.near(from.getWorld().getPlayers(), from, way.multiply(1 / length), length);
         if (viewers.isEmpty()) {
             return;
         }
-        int color = Tracer.color(s.beam.particle());
-        if (color >= 0) {
-            flow(viewers, from, to, way, length, Color.fromRGB(color));
-        } else if (s.age % LINE_TICKS == 0) {
-            for (double d = 0; d < length; d += LINE_GAP) {
-                visuals.particle(viewers, from.clone().add(way.clone().multiply(d / length)), s.beam.particle(), 1, 0);
+        UUID unit = s.source.unit(), pilot = s.source.pilot();
+        String particle = s.beam.particle();
+        boolean modelled = modelled(particle);
+        if (on != null && s.beam.radius() > 0 && s.beam.share() > 0) {
+            Location feet = on.getLocation();
+            List<Player> plain = !modelled ? viewers
+                    : visuals.healRing(unit, on.getUniqueId(), feet, s.beam.radius(), s.patients.contains(on), viewers);
+            if (!plain.isEmpty()) {
+                ring(plain, feet, s);
             }
         }
-        if (on != null) {
-            ring(viewers, on.getLocation(), s, color);
+        if (pilot != null) {
+            viewers.removeIf(p -> pilot.equals(p.getUniqueId()));
+        }
+        List<Player> plain = !modelled ? viewers
+                : visuals.healBeam(unit, s.end == null && on != null ? on.getUniqueId() : null, from, to, viewers);
+        if (!plain.isEmpty()) {
+            dots(visuals, plain, from, to, particle, s.age);
         }
     }
 
-    /** Dots that leave the muzzle on every tick and fly to the friend one behind the other. */
-    private void flow(List<Player> viewers, Location from, Location to, Vector way, double length, Color color) {
-        int ticks = (int) Math.max(1, Math.ceil(length / SPEED));
-        for (int i = 0; i < DOTS; i++) {
-            double ahead = Math.min(SPEED * i / DOTS, length / 2);
-            visuals.tracer(viewers, from.clone().add(way.clone().multiply(ahead / length)), to, color, ticks);
+    /** One tick of a beam made of particles: dots that fly to its end one behind the other, or now and then a line. */
+    public static void dots(Visuals visuals, List<Player> viewers, Location from, Location to, String particle, long age) {
+        Vector way = to.toVector().subtract(from.toVector());
+        double length = way.length();
+        int color = Tracer.color(particle);
+        if (color >= 0) {
+            visuals.tracer(viewers, from, to, Color.fromRGB(color), (int) Math.max(1, Math.ceil(length / SPEED)));
+        } else if (length > 1e-6 && age % LINE_TICKS == 0) {
+            for (double d = 0; d < length; d += LINE_GAP) {
+                visuals.particle(viewers, from.clone().add(way.clone().multiply(d / length)), particle, 1, 0);
+            }
         }
     }
 
-    /** The circle at the friend's feet, as wide as it heals. A part of its dots is renewed every tick. */
-    private void ring(List<Player> viewers, Location feet, State s, int color) {
+    /** The circle at the friend's feet, as wide as it heals, made of dots. A part of them is renewed every tick. */
+    private void ring(List<Player> viewers, Location feet, State s) {
         double radius = s.beam.radius();
-        if (radius <= 0 || s.beam.share() <= 0) {
-            return;
-        }
+        int color = Tracer.color(s.beam.particle());
         int dots = (int) Math.max(8, Math.round(Math.PI * 2 * radius / RING_GAP));
         for (int i = s.age % RING_TICKS; i < dots; i += RING_TICKS) {
             double angle = Math.PI * 2 * i / dots;

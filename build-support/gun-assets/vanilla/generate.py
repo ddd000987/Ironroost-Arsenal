@@ -22,6 +22,7 @@ import menus
 from pulse import pulse_sheet, rotor_sheet
 import barrier
 import flash
+import heal
 import wave
 import pilot
 import no_power
@@ -157,12 +158,14 @@ def models():
     model(MODELS+'drone/machine_gun_rotor.json', rotor, [16,156,0], 'units')
     for name in ('rapid','siege','mortar','rocket','missile','airstrike','bomblet'):
         model(MODELS+'projectile/'+name+'.json', projectile(name), [18,150,0], 'units')
-    for source in (flash, barrier, wave):
+    for source in (flash, barrier, wave, heal):
         origin = source.__name__+'.py / original '
         for name, data in source.models().items():
             emit(MODELS+'projectile/'+name+'.json', data, origin+'block model')
         for name, image in source.sheets('vanilla').items():
             emit(ART+'textures/item/projectile/'+name+'.png', image, origin+'pixel art')
+    for name, data in heal.animations().items():
+        emit(ART+'textures/item/projectile/'+name+'.png.mcmeta', data, 'heal.py / original pixel art')
     for name, image in pilot.sheets('vanilla').items():
         emit(ART+'textures/misc/'+name+'.png', image, 'pilot.py / original copper lens frame')
 

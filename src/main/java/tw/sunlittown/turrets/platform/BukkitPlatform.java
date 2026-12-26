@@ -550,7 +550,7 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
     @Override
     public tw.sunlittown.ironroost.drone.DroneSeats droneSeats() {
         if (droneSeats == null) {
-            droneSeats = new BukkitDroneSeats(plugin, visuals.shots());
+            droneSeats = new BukkitDroneSeats(plugin, visuals);
         }
         return droneSeats;
     }

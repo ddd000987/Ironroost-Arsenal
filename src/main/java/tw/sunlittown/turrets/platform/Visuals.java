@@ -145,6 +145,20 @@ public interface Visuals {
     default void tracer(Collection<? extends Player> viewers, Location from, Location to, org.bukkit.Color color, int ticks) {
     }
 
+    /**
+     * A healing beam on this tick, for players with the resource pack. {@code patient}: whom it is on, or null for one
+     * fired by hand. Returns those of {@code viewers} who don't see it: they are to be shown something else.
+     */
+    default java.util.List<Player> healBeam(UUID unit, UUID patient, Location from, Location to, Collection<? extends Player> viewers) {
+        return java.util.List.copyOf(viewers);
+    }
+
+    /** The same for the ring around whoever a beam is on; {@code healed}: they get health back. */
+    default java.util.List<Player> healRing(UUID unit, UUID patient, Location feet, double radius, boolean healed,
+                                            Collection<? extends Player> viewers) {
+        return java.util.List.copyOf(viewers);
+    }
+
     void sound(Location at, String sound, float volume, float pitch);
 
     record NumberStyle(int lifetimeTicks, double rise, double spread, float scale, boolean seeThrough,

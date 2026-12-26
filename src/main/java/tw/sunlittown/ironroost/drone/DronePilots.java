@@ -336,6 +336,12 @@ public final class DronePilots {
         }
     }
 
+    /** Shows a pilot their healing beam in this tick. False if they don't see it. */
+    boolean healBeam(Player p, Location seen, double far) {
+        Flown f = p == null ? null : flown.get(p.getUniqueId());
+        return f != null && f.seat.healBeam(seen.getPitch(), far);
+    }
+
     /** The way the keys ask for, at most one block long. */
     static Vector wanted(DroneSeats.Keys k, float yaw, boolean mayRise, boolean maySink) {
         double ahead = (k.forward() ? 1 : 0) - (k.backward() ? 1 : 0), right = (k.right() ? 1 : 0) - (k.left() ? 1 : 0);

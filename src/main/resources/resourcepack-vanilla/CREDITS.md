@@ -142,6 +142,9 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost/models/item/projectile/flash_4.json` | flash.py / original block model |
 | `assets/ironroost/models/item/projectile/flash_5.json` | flash.py / original block model |
 | `assets/ironroost/models/item/projectile/flash_6.json` | flash.py / original block model |
+| `assets/ironroost/models/item/projectile/heal_beam.json` | heal.py / original block model |
+| `assets/ironroost/models/item/projectile/heal_plus.json` | heal.py / original block model |
+| `assets/ironroost/models/item/projectile/heal_ring.json` | heal.py / original block model |
 | `assets/ironroost/models/item/projectile/missile.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/projectile/mortar.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/projectile/rapid.json` | vanilla/units.py / original block model, shared poses |
@@ -330,6 +333,10 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost/textures/item/projectile/flash_6.png` | flash.py / original pixel art |
 | `assets/ironroost/textures/item/projectile/flash_6_side.png` | flash.py / original pixel art |
 | `assets/ironroost/textures/item/projectile/flash_6_star.png` | flash.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/heal_beam.png` | heal.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/heal_beam.png.mcmeta` | heal.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/heal_plus.png` | heal.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/heal_ring.png` | heal.py / original pixel art |
 | `assets/ironroost/textures/item/projectile/wave_1.png` | wave.py / original pixel art |
 | `assets/ironroost/textures/item/projectile/wave_1_wall.png` | wave.py / original pixel art |
 | `assets/ironroost/textures/item/projectile/wave_2.png` | wave.py / original pixel art |

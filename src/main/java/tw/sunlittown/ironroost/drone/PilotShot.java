@@ -14,6 +14,7 @@ import tw.sunlittown.ironroost.target.Categorizer;
 import tw.sunlittown.ironroost.target.Friends;
 import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.ironroost.weapon.ResolvedStats;
+import tw.sunlittown.turrets.combat.HealBeams;
 import tw.sunlittown.turrets.combat.SiegeAttack;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Turret;
@@ -95,6 +96,20 @@ final class PilotShot extends ShotContext {
         others.removeIf(p -> p.getUniqueId().equals(me.getUniqueId()));
         Tracer.fly(visuals(), others, world, front().toVector(), to.toVector(), color, Tracer.DOTS);
         Tracer.fly(visuals(), List.of(me), world, gun().toVector(), to.toVector(), color, Tracer.DOTS);
+    }
+
+    @Override
+    public UUID pilot() {
+        return pilot.player();
+    }
+
+    @Override
+    public void healBeam(Location to) {
+        Player me = owner();
+        String particle = type.effects().particle();
+        if (me != null && !(HealBeams.modelled(particle) && core.pilots().healBeam(me, muzzle, to.distance(muzzle)))) {
+            HealBeams.dots(visuals(), List.of(me), gun(), to, particle, core.clock().now());
+        }
     }
 
     @Override
