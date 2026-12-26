@@ -20,6 +20,7 @@ import rivet
 import controller
 import ammo
 import guns
+import hold
 import tools
 
 RES = Path(__file__).resolve().parents[2] / "src/main/resources"
@@ -258,10 +259,8 @@ def hand_pose(size, state="", tool=False, name=None):
     first = {"aim":((0,0,0),(-8.96,4.8,-1)), "raised":((0,0,0),(-1,2.2,-1.8)),
              "empty":((10,0,2),(-1,2,-1)), "reload":((8,28,32),(-2,2,-1)),
              "sprint":((16,40,-12),(-1,1,-2))}.get(state, ((0,0,0),(-1,2.2,-1.8)))
-    # The game holds the guns' base item, a spear, with the arm .8 radians short of level and .1 inwards
-    # (SpearAnimations.thirdPersonHandUse, 26.4.1); undoing both points the barrel ahead.
-    level, turn = round(math.degrees(.8),2), -round(math.degrees(.1),2)
-    third = (68,0,0) if tool else (round(level+{"sprint":-20,"reload":27,"empty":-11}.get(state,0),2),turn,0)
+    third = (hold.THROWN_VIEW if name in hold.THROWN else transform((68,0,0),(0,2.8,-.7),.54) if tool
+             else hold.gun(state,hold.GRIPS.get(name,hold.GRIP)))
     if state=="aim":
         height=guns.SIGHT[name]
         first=((0,0,0),(-8.96,round(8.32-.68*height,4),-1))
@@ -270,11 +269,7 @@ def hand_pose(size, state="", tool=False, name=None):
                  fixed=transform((0,90,0),scale=size),ground=transform(at=(0,2,0),scale=.4))
     for hand in ("righthand","lefthand"):
         views["firstperson_"+hand]=transform(*first,.68 if not tool else .58)
-        views["thirdperson_"+hand]=transform(third,(0,2.8,-.7),.54)
-    if state=="raised":
-        # Counter the outstretched arm's yaw in the two-handed pose.
-        for hand in ("righthand","lefthand"):
-            views["thirdperson_"+hand]=transform((4,-34.38,0),(1.6,1.6,-2.6),.54)
+        views["thirdperson_"+hand]=third
     return views
 
 
@@ -751,7 +746,7 @@ def models():
     for name in TOOLS:
         m=Mesh()
         tools.build(m,name)
-        views=hand_pose(1,tool=True)
+        views=hand_pose(1,tool=True,name=name)
         if name in ("airstrike","stim"):
             views["gui"]=transform((22,150,32))
         m.save("gun",name,views,art=tools.paint(name))

@@ -14,7 +14,7 @@ import java.util.List;
  * for everyone else (the gun in the player model's raised hand), so each group gets its own {@link View}.
  *
  * <p>The numbers were measured on the bundled models of both pack styles; a gun only sets how far its muzzle is from
- * the shooter ({@code effects.shoot.muzzle}, as the others see it). All of this is looks: nothing here changes a hit.
+ * the shooter ({@code effects.shoot.muzzle}; the others see it a little nearer). All of this is looks: nothing here changes a hit.
  */
 final class Muzzle {
 
@@ -30,10 +30,12 @@ final class Muzzle {
 
     /** Third person: the shoulder the arm turns about, and the muzzle over it with the arm as a spear or aimed holds it. */
     private static final double SHOULDER_UP = -0.33;
-    private static final double HIP_RIGHT = 0.29;
-    private static final double HIP_UP = -0.21;
-    private static final double RAISED_UP = 0.20;
-    private static final double RAISED_FARTHER = 0.06;
+    private static final double HIP_RIGHT = 0.32;
+    private static final double HIP_UP = -0.20;
+    private static final double HIP_NEARER = 0.13;
+    private static final double RAISED_RIGHT = 0.04;
+    private static final double RAISED_UP = 0.17;
+    private static final double RAISED_NEARER = 0.06;
 
     /** From a muzzle that is behind something the line starts just below the eyes. */
     private static final double BLOCKED_UP = -0.15;
@@ -88,8 +90,8 @@ final class Muzzle {
 
     /** Where the others see the muzzle of the gun in the player's hand: the arm turns up and down with the head. */
     static Vector others(Location eye, double reach, Hold hold) {
-        Vector v = hold.raised() ? at(eye, 0, RAISED_UP, reach + RAISED_FARTHER)
-                : at(eye, HIP_RIGHT * hold.side(), HIP_UP, reach);
+        Vector v = hold.raised() ? at(eye, RAISED_RIGHT * hold.side(), RAISED_UP, reach - RAISED_NEARER)
+                : at(eye, HIP_RIGHT * hold.side(), HIP_UP, reach - HIP_NEARER);
         return v.setY(v.getY() + SHOULDER_UP);
     }
 

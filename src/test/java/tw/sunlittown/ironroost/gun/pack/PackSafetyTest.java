@@ -165,8 +165,8 @@ class PackSafetyTest {
                 }
             }
         }
-        assertEquals(3 + 3 + 16 + 7 * 3 + 9 + 7 + 3 + 6 + 7 + 7 + 2, models - stateModels - withoutPower,
-                "sixteen handheld models, seven turrets of three parts each, their nine moving parts, seven projectiles, three empty cases, six flashes, three barriers, three waves, seven drone bodies, whole and broken, and the two parts of the machine-gun drone");
+        assertEquals(3 + 3 + 3 + 16 + 7 * 3 + 9 + 7 + 3 + 6 + 7 + 7 + 2, models - stateModels - withoutPower,
+                "sixteen handheld models, seven turrets of three parts each, their nine moving parts, seven projectiles, three empty cases, six flashes, three barriers, three waves, three healing parts, seven drone bodies, whole and broken, and the two parts of the machine-gun drone");
         assertEquals(7, withoutPower, "every drone without power");
         assertEquals(50, stateModels, "five states for each of the ten guns that stay in the hand");
     }

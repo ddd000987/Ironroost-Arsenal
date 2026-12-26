@@ -44,7 +44,7 @@ stay light behind the title and "Inventory", which the game writes in dark grey.
 
 - `elements` stay within -16 to 32 on every axis.
 - `_aim`, `_empty`, `_raised`, `_reload`, `_sprint` are the same gun with other `display` values: `parent` is the plain gun.
-  Start from `modern`'s values, which fit how the game holds a spear, the guns' base item (`_raised`: a loaded crossbow). In `_aim` the sight must be in the
+  Start from `modern`'s values, which fit how the game holds a spear, the guns' base item (`_raised`: a loaded crossbow); `hold.py` puts the grip in the fist. In `_aim` the sight must be in the
   middle of the screen, and nothing may cover it.
 - Guns point to -Z (north).
 

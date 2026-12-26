@@ -889,7 +889,7 @@ down. The game does this for spears, so the bundled guns are spears underneath, 
 flies from the muzzle to the hit, and a rocket starts there too. The shooter sees it leave the gun on their screen (at the
 game's default field of view, and also in F5), the others the gun in the shooter's hand. `shoot.projectile.trail` in a
 gun's file is `tracer`, `"tracer #RRGGBB"` for another color, a particle such as `crit`, or `""` for nothing;
-`effects.shoot.muzzle` is how many blocks the muzzle is from the shooter.
+`effects.shoot.muzzle` is about how many blocks the muzzle is from the shooter.
 
 **Aiming pose** (`guns.aim-pose`, on by default). While you aim, others (and you in F5) see you hold the gun out in
 front with both hands, like a loaded crossbow. Your own first person view stays the same, and an item in your off hand

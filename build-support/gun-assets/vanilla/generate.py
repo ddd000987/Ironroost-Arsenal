@@ -23,6 +23,7 @@ from pulse import pulse_sheet, rotor_sheet
 import barrier
 import flash
 import heal
+import hold
 import wave
 import pilot
 import no_power
@@ -53,8 +54,15 @@ def emit(path, content, origin):
     AUTHORS[path] = origin
 
 
-def model(path, mesh, rotation, source):
+def in_hand(display, state=''):
+    """These guns all have the same grip, so they don't share the other style's third person poses."""
+    return {**display, 'thirdperson_righthand': hold.gun(state), 'thirdperson_lefthand': hold.gun(state)}
+
+
+def model(path, mesh, rotation, source, gun=False):
     display = read(path)['display']
+    if gun:
+        display = in_hand(display)
     script = 'rivet' if '/rivet' in path else 'vanilla/'+source
     emit(path, mesh.model(display, rotation), script+'.py / original block model, shared poses')
 
@@ -110,11 +118,11 @@ def models():
     for name in [*SHOTS, 'rivet-gun']:
         path = MODELS+'gun/'+name
         angle = [48,146,0] if name in BOWS else [34,135,-23]
-        model(path+'.json', firearm(name), angle, 'weapons')
+        model(path+'.json', firearm(name), angle, 'weapons', True)
         gui = json.loads((ROOT/(path+'.json')).read_bytes())['display']['gui']
         for state in ('aim','empty','raised','reload','sprint'):
             child = path+'_'+state+'.json'
-            pose = read(child)['display']
+            pose = in_hand(read(child)['display'], state)
             pose['gui'] = gui
             if state == 'aim' and name != 'rivet-gun':
                 height = SIGHT if name in ('sniper','marksman-rifle') else NOTCH

@@ -62,16 +62,16 @@ class MuzzleTest {
     @Test
     void theMuzzleIsBesideTheEyesAndTurnsWithTheLook() {
         Location eye = new Location(Mocks.WORLD, 0, 0, 0, 0, 0); // along +z: right is -x
-        near(-0.29, -0.54, 1, Muzzle.others(eye, 1, HIP));
-        near(0.29, -0.54, 1, Muzzle.others(eye, 1, new Muzzle.Hold(-1, 1, false, false)));
+        near(-0.32, -0.53, 0.87, Muzzle.others(eye, 1, HIP));
+        near(0.32, -0.53, 0.87, Muzzle.others(eye, 1, new Muzzle.Hold(-1, 1, false, false)));
         near(-0.5, -0.33, 1.31, Muzzle.own(eye, 1, HIP));
         near(-0.25, -0.165, 1.31, Muzzle.own(eye, 1, new Muzzle.Hold(1, 2, false, false))); // the gun isn't magnified
         near(0, -0.12, 1.31, Muzzle.own(eye, 1, new Muzzle.Hold(1, 1, true, false)));
-        near(0, -0.13, 1.06, Muzzle.others(eye, 1, new Muzzle.Hold(1, 1, false, true)));
-        near(-1, -0.54, -0.29, Muzzle.others(new Location(Mocks.WORLD, 0, 0, 0, 90, 0), 1, HIP)); // along -x
+        near(-0.04, -0.16, 0.94, Muzzle.others(eye, 1, new Muzzle.Hold(1, 1, false, true)));
+        near(-0.87, -0.53, -0.32, Muzzle.others(new Location(Mocks.WORLD, 0, 0, 0, 90, 0), 1, HIP)); // along -x
         // measured on the bundled rifle's model, looking 45 degrees up and down
-        near(-0.29, 0.29, 0.92, Muzzle.others(new Location(Mocks.WORLD, 0, 0, 0, 0, -45), 1.09, HIP));
-        near(-0.29, -1.25, 0.62, Muzzle.others(new Location(Mocks.WORLD, 0, 0, 0, 0, 45), 1.09, HIP));
+        near(-0.32, 0.21, 0.82, Muzzle.others(new Location(Mocks.WORLD, 0, 0, 0, 0, -45), 1.09, HIP));
+        near(-0.32, -1.15, 0.54, Muzzle.others(new Location(Mocks.WORLD, 0, 0, 0, 0, 45), 1.09, HIP));
     }
 
     // ------------------------------------------------------------------ tracers
@@ -95,7 +95,7 @@ class MuzzleTest {
         assertEquals(Tracer.DOTS, others.size());
         assertTrue(visuals().tracers(far.id).isEmpty());
         near(-0.5, 65.29, 1.31, own.getFirst().from().toVector());
-        near(-0.29, 65.08, 1, others.getFirst().from().toVector());
+        near(-0.32, 65.09, 0.87, others.getFirst().from().toVector());
         near(0, 65.62, 20, own.getLast().to().toVector());
         near(0, 65.62, 20, others.getLast().to().toVector());
         assertEquals(4, own.getFirst().ticks());
@@ -217,7 +217,7 @@ class MuzzleTest {
         s.pull();
         s.ticks(10);
         List<Vector> way = s.w.port().bulletWay;
-        near(-0.395, 65.185, 1.155, way.getFirst()); // midway between what the shooter and the others see
+        near(-0.41, 65.19, 1.09, way.getFirst()); // midway between what the shooter and the others see
         assertTrue(way.get(1).getX() < 0 && way.get(1).getX() > way.getFirst().getX());
         assertEquals(0, way.getLast().getX(), 1e-9);
         assertEquals(65.62, way.getLast().getY(), 1e-9);
