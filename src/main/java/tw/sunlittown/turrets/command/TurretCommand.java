@@ -335,7 +335,9 @@ public final class TurretCommand implements TabExecutor {
             shown = new ArrayList<>(core.turrets().ownedBy(p.getUniqueId()));
             ownerLabel = p.getName();
         } else {
-            boolean self = s instanceof Player p && p.getName().equalsIgnoreCase(who);
+            // a player may have one of these names: the words still mean everybody's turrets
+            boolean everybody = who.equalsIgnoreCase("all") || who.equalsIgnoreCase("network");
+            boolean self = !everybody && s instanceof Player p && p.getName().equalsIgnoreCase(who);
             if (!self && !s.hasPermission(P + "list.others")) {
                 lang(s).send(s, "command.no-permission");
                 return;

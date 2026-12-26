@@ -290,4 +290,17 @@ class ShootModeTest {
     void anExplosiveWhoseGunFileIsGoneStillFlies() {
         assertEquals(tw.sunlittown.ironroost.gun.explode.ThrowSpec.NONE, GunExplosions.flight(null));
     }
+
+    @Test
+    void automaticFireEndsWhenThePermissionIsTakenAway() {
+        ShotWorld s = new ShotWorld(dir);
+        s.hold("rifle");
+        s.pull();
+        assertTrue(s.holder().firing());
+        s.ann.denied.add("ironroost.arsenal.gun.type.rifle");
+        int left = s.rounds();
+        s.tick();
+        assertFalse(s.holder().firing());
+        assertEquals(left, s.rounds());
+    }
 }

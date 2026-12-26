@@ -153,4 +153,12 @@ class TypeLoaderTest {
         Map<String, TurretType> types = load(problems, "id: off\nenabled: false\nblock: LODESTONE\nweapon: burst\nlevels: {1: {range: 5}}\n");
         assertTrue(types.isEmpty());
     }
+
+    @Test
+    void aMuzzleHeightThatIsNoNumberIsReported() {
+        List<String> problems = new ArrayList<>();
+        TurretType t = load(problems, "id: odd\nblock: LODESTONE\nweapon: burst\nmuzzle-height: .nan\nlevels: {1: {range: 5}}\n").get("odd");
+        assertEquals(1.2, t.muzzleHeight());
+        assertTrue(problems.stream().anyMatch(x -> x.contains("muzzle-height")), problems.toString());
+    }
 }

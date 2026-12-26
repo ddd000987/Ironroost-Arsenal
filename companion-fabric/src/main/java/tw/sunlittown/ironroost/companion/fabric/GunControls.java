@@ -317,6 +317,10 @@ public final class GunControls {
 
     /** Called from {@code MouseHandlerMixin.onScroll}: steps multi-stage sniper zoom instead of changing hotbar slot. */
     public static boolean handleScopeScroll(double verticalDelta) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.gui.screen() != null || client.gui.overlay() != null) {
+            return false; // the wheel is the screen's
+        }
         if (!CompanionConfig.get().scrollZoom || !CompanionState.get().connected() || verticalDelta == 0) {
             return false;
         }

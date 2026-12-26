@@ -3,6 +3,7 @@ package com.sk89q.worldguard.protection.regions;
 import com.sk89q.worldedit.util.Location;
 import com.sk89q.worldguard.LocalPlayer;
 import com.sk89q.worldguard.protection.ApplicableRegionSet;
+import com.sk89q.worldguard.protection.flags.Flags;
 import com.sk89q.worldguard.protection.flags.StateFlag;
 
 import java.util.ArrayList;
@@ -20,24 +21,38 @@ public class RegionQuery {
     public static RuntimeException failure;
     /** Test state: "x|player uuid" pairs where that player may not build (any player when the uuid is "*"). */
     public static final Set<String> NO_BUILD = new HashSet<>();
-    /** Test state: the flags the last build check was asked about. */
-    public static StateFlag[] lastBuildFlags;
+    /** Test state: the x values where other-explosion is denied. */
+    public static final Set<Integer> NO_EXPLOSION = new HashSet<>();
 
     public boolean testBuild(Location location, com.sk89q.worldguard.protection.association.RegionAssociable who,
                              StateFlag... flags) {
         if (failure != null) {
             throw failure;
         }
-        lastBuildFlags = flags;
         String id = who instanceof LocalPlayer lp ? lp.id().toString() : "?";
-        return !NO_BUILD.contains(location.x() + "|" + id) && !NO_BUILD.contains(location.x() + "|*");
+        // as WorldGuard: who may not build has no say of their own, so any flag that is allowed lets them
+        boolean allowed = !NO_BUILD.contains(location.x() + "|" + id) && !NO_BUILD.contains(location.x() + "|*");
+        StateFlag.State state = queryState(location, null, flags);
+        return state != StateFlag.State.DENY && (allowed || state == StateFlag.State.ALLOW);
     }
 
-    public boolean testState(Location location, LocalPlayer player, StateFlag... flags) {
+    /** DENY wins over ALLOW, and null means that no region set the flag and it has no default. */
+    public StateFlag.State queryState(Location location, LocalPlayer player, StateFlag... flags) {
         if (failure != null) {
             throw failure;
         }
-        return !NO_PVP.contains(location.x());
+        StateFlag.State out = null;
+        for (StateFlag f : flags) {
+            if (f == Flags.PVP && NO_PVP.contains(location.x()) || f == Flags.OTHER_EXPLOSION && NO_EXPLOSION.contains(location.x())) {
+                return StateFlag.State.DENY;
+            }
+            out = out == null ? f.getDefault() : out;
+        }
+        return out;
+    }
+
+    public boolean testState(Location location, LocalPlayer player, StateFlag... flags) {
+        return queryState(location, player, flags) == StateFlag.State.ALLOW;
     }
 
     public ApplicableRegionSet getApplicableRegions(Location location) {

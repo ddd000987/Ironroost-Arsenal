@@ -22,7 +22,7 @@ import java.util.logging.Logger;
  * PvP off for a minute (turrets leave players alone), and then it tries again.
  *
  * <p>Uses these public methods: WorldGuard.getInstance(), getPlatform(); WorldGuardPlatform.getRegionContainer();
- * RegionContainer.createQuery(); RegionQuery.testState(Location, LocalPlayer, StateFlag...),
+ * RegionContainer.createQuery(); RegionQuery.queryState(Location, LocalPlayer, StateFlag...),
  * getApplicableRegions(Location); ProtectedRegion.getId() (an ApplicableRegionSet is iterated as the regions it
  * holds); BukkitAdapter.adapt(org.bukkit.Location); the field Flags.PVP.
  */
@@ -33,8 +33,8 @@ public final class WorldGuardBridge implements RegionBridge {
     private final Logger logger;
     private final RetryGate gate;
     private java.util.function.Function<java.util.UUID, org.bukkit.entity.Player> players = org.bukkit.Bukkit::getPlayer;
-    private Object container, pvpFlags, buildFlags, wgPlugin;
-    private Method createQuery, testState, applicableRegions, regionId, adapt, testBuild, wrapPlayer;
+    private Object container, pvpFlags, breakFlags, explosionFlags, wgPlugin;
+    private Method createQuery, queryState, applicableRegions, regionId, adapt, testBuild, wrapPlayer;
 
     private WorldGuardBridge(Logger logger, LongSupplier clock) {
         this.logger = logger;
@@ -83,14 +83,11 @@ public final class WorldGuardBridge implements RegionBridge {
             b.container = platformClass.getMethod("getRegionContainer").invoke(platform);
             b.createQuery = containerClass.getMethod("createQuery");
             Class<?> flagArray = stateFlag.arrayType();
-            b.testState = queryClass.getMethod("testState", weLocation, localPlayer, flagArray);
+            b.queryState = queryClass.getMethod("queryState", weLocation, localPlayer, flagArray);
             b.applicableRegions = queryClass.getMethod("getApplicableRegions", weLocation);
             b.regionId = regionClass.getMethod("getId");
             b.adapt = adapter.getMethod("adapt", Location.class);
-            Object pvp = flags.getField("PVP").get(null);
-            Object array = Array.newInstance(stateFlag, 1);
-            Array.set(array, 0, pvp);
-            b.pvpFlags = array;
+            b.pvpFlags = flagArray(stateFlag, flags, "PVP");
             if (b.container == null) {
                 throw new IllegalStateException("WorldGuard has no region container yet");
             }
@@ -105,7 +102,9 @@ public final class WorldGuardBridge implements RegionBridge {
 
     /**
      * The build check for gun explosions: {@code WorldGuardPlugin.inst().wrapPlayer(Player)} and
-     * {@code RegionQuery.testBuild(Location, RegionAssociable, StateFlag...)} with the flag {@code Flags.OTHER_EXPLOSION}.
+     * {@code RegionQuery.testBuild(Location, RegionAssociable, StateFlag...)} with the flag {@code Flags.BLOCK_BREAK}, as
+     * WorldGuard itself asks when a player breaks a block. {@code Flags.OTHER_EXPLOSION} is asked on its own: it is
+     * allowed unless a region denies it, so inside the build check it would let everybody build everywhere.
      * Missing in an older WorldGuard: then gun explosions break no blocks (pvp checks still work).
      */
     private void findBuildCheck(ClassLoader cl, Class<?> queryClass, Class<?> stateFlag, Class<?> flags) {
@@ -123,13 +122,23 @@ public final class WorldGuardBridge implements RegionBridge {
             if (testBuild == null) {
                 throw new NoSuchMethodException("RegionQuery.testBuild(Location, RegionAssociable, StateFlag...)");
             }
-            Object array = Array.newInstance(stateFlag, 1);
-            Array.set(array, 0, flags.getField("OTHER_EXPLOSION").get(null));
-            buildFlags = array;
+            breakFlags = flagArray(stateFlag, flags, "BLOCK_BREAK");
+            explosionFlags = flagArray(stateFlag, flags, "OTHER_EXPLOSION");
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             testBuild = null;
             logger.warning("WorldGuard's build check isn't there in this version; gun explosions won't break blocks: " + e);
         }
+    }
+
+    private static Object flagArray(Class<?> stateFlag, Class<?> flags, String name) throws ReflectiveOperationException {
+        Object array = Array.newInstance(stateFlag, 1);
+        Array.set(array, 0, flags.getField(name).get(null));
+        return array;
+    }
+
+    /** True if a flag is set to deny at the spot. A flag nobody set has no state (or its default), which is no refusal. */
+    private boolean denied(Object query, Object at, Object player, Object flags) throws ReflectiveOperationException {
+        return "DENY".equals(String.valueOf(queryState.invoke(query, at, player, flags)));
     }
 
     @Override
@@ -152,9 +161,11 @@ public final class WorldGuardBridge implements RegionBridge {
         try {
             Object local = wrapPlayer.invoke(wgPlugin, p);
             Object query = createQuery.invoke(container);
-            Object allowed = testBuild.invoke(query, adapt.invoke(null, at), local, buildFlags);
+            Object spot = adapt.invoke(null, at);
+            boolean allowed = Boolean.TRUE.equals(testBuild.invoke(query, spot, local, breakFlags))
+                    && !denied(query, spot, local, explosionFlags);
             worked();
-            return Boolean.TRUE.equals(allowed);
+            return allowed;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             failed(e);
             return null;
@@ -195,9 +206,9 @@ public final class WorldGuardBridge implements RegionBridge {
         }
         try {
             Object query = createQuery.invoke(container);
-            Object allowed = testState.invoke(query, adapt.invoke(null, at), null, pvpFlags);
+            boolean off = denied(query, adapt.invoke(null, at), null, pvpFlags);
             worked();
-            return Boolean.FALSE.equals(allowed);
+            return off;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             failed(e);
             return true;

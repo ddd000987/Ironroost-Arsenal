@@ -358,7 +358,8 @@ class ProtectionHookTest {
         com.sk89q.worldguard.protection.regions.RegionQuery.REGIONS.put(5, List.of("Spawn", "market"));
         assertEquals(Set.of("spawn", "market"), bridge.regionIds(spawn), "ids in lower case");
         assertEquals(Set.of(), bridge.regionIds(wild));
-        assertFalse(bridge.pvpOff(spawn));
+        assertFalse(bridge.pvpOff(spawn), "nobody set the pvp flag: that is no refusal");
+        assertFalse(bridge.pvpOff(wild));
         com.sk89q.worldguard.protection.regions.RegionQuery.NO_PVP.add(5);
         assertTrue(bridge.pvpOff(spawn));
         assertFalse(bridge.failing());
@@ -404,10 +405,9 @@ class ProtectionHookTest {
         assertEquals(Boolean.TRUE, bridge.canBuild(builder, spot));
         assertEquals(Boolean.FALSE, bridge.canBuild(stranger, spot), "not a member of the region");
         assertNull(bridge.canBuild(offline, spot), "WorldGuard judges the online player: unknown, nothing breaks");
-        assertEquals(1, com.sk89q.worldguard.protection.regions.RegionQuery.lastBuildFlags.length);
-        assertSame(com.sk89q.worldguard.protection.flags.Flags.OTHER_EXPLOSION,
-                com.sk89q.worldguard.protection.regions.RegionQuery.lastBuildFlags[0],
-                "the region's other-explosion flag counts too");
+        com.sk89q.worldguard.protection.regions.RegionQuery.NO_EXPLOSION.add(5);
+        assertEquals(Boolean.FALSE, bridge.canBuild(builder, spot), "the region's other-explosion flag counts too");
+        com.sk89q.worldguard.protection.regions.RegionQuery.NO_EXPLOSION.clear();
         ProtectionHook hook = tw.sunlittown.turrets.platform.BridgeHooks.worldGuard(() -> bridge);
         assertEquals(ProtectionHook.Answer.DENY, hook.build(stranger, spot));
         assertEquals(ProtectionHook.Answer.UNKNOWN, hook.build(offline, spot));

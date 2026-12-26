@@ -421,7 +421,7 @@ public final class TurretListener implements Listener {
             return;
         }
         e.setCancelled(true);
-        if (!(e.getWhoClicked() instanceof Player p) || e.getRawSlot() < 0) {
+        if (!(e.getWhoClicked() instanceof Player p) || e.getRawSlot() < 0 || !plain(e.getClick()) && !shift(e.getClick())) {
             return;
         }
         if (e.getRawSlot() >= holder.view().size()) {
@@ -438,6 +438,14 @@ public final class TurretListener implements Listener {
         }
     }
 
+    private static boolean plain(ClickType click) {
+        return click == ClickType.LEFT || click == ClickType.RIGHT;
+    }
+
+    private static boolean shift(ClickType click) {
+        return click == ClickType.SHIFT_LEFT || click == ClickType.SHIFT_RIGHT;
+    }
+
     /**
      * A click while a bay page is open. Only a plain left or right click in the player's own inventory goes through (to
      * pick ammo up and put it down); everything else is cancelled, so nothing moves into, out of or is collected from
@@ -445,8 +453,8 @@ public final class TurretListener implements Listener {
      */
     private void onBayClick(InventoryClickEvent e, MenuView view) {
         ClickType click = e.getClick();
-        boolean plain = click == ClickType.LEFT || click == ClickType.RIGHT;
-        boolean shift = click == ClickType.SHIFT_LEFT || click == ClickType.SHIFT_RIGHT;
+        boolean plain = plain(click);
+        boolean shift = shift(click);
         int raw = e.getRawSlot();
         boolean own = raw >= view.size() && e.getWhoClicked() instanceof Player who
                 && e.getClickedInventory() == who.getInventory();

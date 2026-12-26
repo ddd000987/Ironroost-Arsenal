@@ -1459,6 +1459,7 @@ upgrade:
   level-permission: "<white><red>You don't have permission</red> for the next level"
   cant-afford: "<white><red>You can't afford</red> this upgrade"
   unknown-type: "<white><red>Can't upgrade</red>: this turret type no longer exists"
+  block-gone: "<white><red>Can't upgrade</red>: the turret's block is missing, so it no longer works"
   cancelled: "<white><red>Upgrade canceled</red>"
   cost-header: "<white>Needs:"
   cost-free: "<green>Free"

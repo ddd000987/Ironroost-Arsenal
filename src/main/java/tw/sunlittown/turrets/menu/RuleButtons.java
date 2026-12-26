@@ -44,7 +44,8 @@ public final class RuleButtons {
                 if (!stillThere(s, c.player())) {
                     return;
                 }
-                if (!service.isAdmin(c.player()) && !pk.playerCanToggle()) {
+                Peacekeeping now = rules.rules(t.typeId()).peacekeeping(); // a reload may have locked it since
+                if (!now.enabled() || !service.isAdmin(c.player()) && !now.playerCanToggle()) {
                     menus.sounds().refused();
                     menus.lang().send(c.player(), "menu.locked");
                     return;

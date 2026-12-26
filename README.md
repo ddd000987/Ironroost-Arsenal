@@ -209,7 +209,8 @@ A reload is all or nothing. Every file is read and checked first; if one can't b
 missing weapon, two types with one id…), nothing changes, turrets keep working with the settings they had,
 and the problems are listed with the file, the setting, the wrong value and how to fix it. Fix them and
 reload again. Values that are only out of range (a range of 500, for example) are fixed to a safe value,
-reported, and the reload goes ahead.
+reported, and the reload goes ahead. When the server starts with a `config.yml` that can't be read, the plugin stays off
+and says why: it can't tell which database your data is in.
 
 **How a value is chosen.** Each number (range, damage, cooldown-ticks, max-targets, accuracy, max-ammo,
 health…) is looked up in this order, the later one winning: built-in default → `unit-defaults` in

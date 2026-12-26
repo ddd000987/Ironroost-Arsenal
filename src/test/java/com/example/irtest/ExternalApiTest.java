@@ -174,4 +174,87 @@ class ExternalApiTest {
         assertTrue(addon.heard.contains("fire DRONE sparkler"), addon.heard.toString());
         assertTrue(addon.heard.contains("hit sparkler"), addon.heard.toString());
     }
+
+    /** Keeps its shot and hits later, as a weapon with a projectile of its own would. */
+    static final class LateWeapon implements tw.sunlittown.ironroost.api.weapon.CustomDroneWeapon {
+        tw.sunlittown.ironroost.api.weapon.WeaponShot shot;
+
+        public String id() { return "late"; }
+
+        public int fire(tw.sunlittown.ironroost.api.weapon.WeaponShot s) {
+            shot = s;
+            return 0;
+        }
+    }
+
+    @Test
+    void aLateHitOfAnAddonWeaponFollowsTheRulesOfThatMoment() throws Exception {
+        LateWeapon late = new LateWeapon();
+        assertTrue(addon.enable());
+        assertTrue(addon.api.registerDroneWeapon("late", late));
+        Path data = platform.dataFolder;
+        Files.writeString(data.resolve("weapons/late.yml"),
+                Files.readString(data.resolve("weapons/machine_gun.yml")).replaceFirst("(?m)^id: .*$", "id: late")
+                        .replaceFirst("(?m)^behavior: .*$", "behavior: late"));
+        String mg = Files.readString(data.resolve("drones/machine_gun.yml"));
+        Files.writeString(data.resolve("drones/late.yml"),
+                mg.replace("id: machine_gun", "id: late").replace("weapon: machine_gun", "weapon: late"));
+        core.turrets().reload();
+        Mocks.TestPlayer p = join("Pilot");
+        assertTrue(core.drones().unlock(p.player, "late").ok());
+        var drone = core.drones().player(p.id).drone("late");
+        for (var item : core.turrets().ammo().catalog().items().values()) {
+            AmmoLedger.credit(drone.ammo(), item, 1);
+        }
+        assertTrue(core.drones().summon(p.player, "late").ok());
+        Zombie z = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 5, 64, 0, 20);
+        when(z.isValid()).thenReturn(true);
+        platform.entities.add(z);
+        platform.damageOutcome = e -> DamageOutcome.DEALT;
+        for (int i = 0; i < 40 && late.shot == null; i++) {
+            platform.runRepeating();
+        }
+        assertNotNull(late.shot);
+        assertTrue(late.shot.strike(z, 1));
+        Mocks.TestPlayer victim = join("Victim");
+        when(victim.player.isValid()).thenReturn(true);
+        assertTrue(core.drones().orders().setTarget(p.player, null,
+                tw.sunlittown.ironroost.target.TargetCategory.PLAYERS, true).ok());
+        assertTrue(late.shot.strike(victim.player, 1));
+        platform.noPvpWorlds.add("world");
+        int hits = platform.hits.size();
+        assertFalse(late.shot.strike(victim.player, 1), "players can't be hurt there any more");
+        assertEquals(hits, platform.hits.size());
+    }
+
+    @Test
+    void shootingDownAMissileIsAShotToo() {
+        Mocks.TestPlayer p = join("Owner");
+        BlockPos at = new BlockPos("world", 0, 64, 0);
+        var type = core.turrets().types().get("anti_air");
+        platform.putBlock(at, type.block());
+        var turret = core.turrets().service().place(p.player, type, at);
+        core.turrets().ammo().setByCommand(turret, core.turrets().ammo().capacity(turret, type));
+        boolean[] down = {false};
+        java.util.UUID enemy = java.util.UUID.randomUUID();
+        core.turrets().threats().add(to -> {
+            if (!down[0]) {
+                to.accept(new tw.sunlittown.ironroost.target.AirThreat() {
+                    public Kind kind() { return Kind.ROCKET; }
+                    public Object key() { return down; }
+                    public java.util.UUID owner() { return enemy; }
+                    public org.bukkit.Location at() { return new org.bukkit.Location(Mocks.WORLD, 12, 68, 0.5); }
+                    public boolean comesNear(org.bukkit.Location place, double radius) { return true; }
+                    public void shotDown() { down[0] = true; }
+                });
+            }
+        });
+        for (int i = 0; i < 80 && !down[0]; i++) {
+            platform.runRepeating();
+        }
+        assertTrue(down[0]);
+        var fired = platform.events(tw.sunlittown.ironroost.api.event.UnitFireEvent.class);
+        assertFalse(fired.isEmpty(), "one for every shot it took");
+        assertTrue(fired.stream().allMatch(e -> e.targets().isEmpty()));
+    }
 }

@@ -39,6 +39,7 @@ public final class UpgradeService {
         CANT_AFFORD("upgrade.cant-afford"),
         PAYMENT_UNAVAILABLE("upgrade.payment-unavailable"),
         UNKNOWN_TYPE("upgrade.unknown-type"),
+        BLOCK_GONE("upgrade.block-gone"),
         BUSY("ammo.busy");
 
         public final String langKey;
@@ -104,36 +105,9 @@ public final class UpgradeService {
             for (int level = 2; level <= t.maxLevel(); level++) {
                 String where = "turrets/" + t.id() + ".levels." + level;
                 ConfigurationSection ls = t.section() == null ? null : t.section().getConfigurationSection("levels." + level);
-                List<Cost> parts = new ArrayList<>();
-                String perm = "";
-                if (ls != null) {
-                    perm = ls.getString("permission", "");
-                    ConfigurationSection c = ls.getConfigurationSection("cost");
-                    if (c != null) {
-                        boolean broken = false;
-                        for (String key : c.getKeys(false)) {
-                            CostKind kind = kinds.get(key);
-                            if (kind == null) {
-                                problems.add(where + ".cost." + key + ": this kind of cost isn't supported (supported: " + String.join(", ", kinds.keySet())
-                                        + "); this level can't be bought until it is fixed");
-                                broken = true;
-                                continue;
-                            }
-                            int before = problems.size();
-                            Cost cost = kind.read(c, problems, where + ".cost");
-                            if (cost != null) {
-                                parts.add(cost);
-                            }
-                            broken |= cost == null || problems.size() > before;
-                        }
-                        if (broken) {
-                            // never free (or cheaper than written) because of a mistake in the file
-                            parts.add(UnreadableCost.INSTANCE);
-                        }
-                    }
-                }
-                parts.sort(java.util.Comparator.comparingInt(Cost::order));
-                list.add(new LevelCost(List.copyOf(parts), perm == null ? "" : perm.trim()));
+                List<Cost> parts = ls == null ? List.of() : Payments.read(ls, "cost", kinds, problems, where + ".cost");
+                String perm = ls == null ? "" : ls.getString("permission", "");
+                list.add(new LevelCost(parts, perm == null ? "" : perm.trim()));
             }
             m.put(t.id(), List.copyOf(list));
         }
@@ -158,6 +132,9 @@ public final class UpgradeService {
         TurretType type = types.get(t.typeId());
         if (type == null) {
             return Denial.UNKNOWN_TYPE;
+        }
+        if (TurretService.blockWasGone(t)) {
+            return Denial.BLOCK_GONE; // it never works again
         }
         if (!config.enabled()) {
             return Denial.DISABLED;
@@ -197,6 +174,7 @@ public final class UpgradeService {
 
     /** Buys the next level. Tells the player what happened. */
     public boolean upgrade(Player p, Turret t) {
+        service.checkBlockGone(t); // the turret loop doesn't look at one that is switched off
         Denial d = check(p, t);
         TurretType type = types.get(t.typeId());
         if (d != null) {

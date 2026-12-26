@@ -452,7 +452,7 @@ public final class TurretsCore {
 
     /**
      * Reads the files, opens the database and places the stored turrets. Throws {@link IllegalStateException} (with a
-     * message for the server owner) when the storage settings are wrong or the database can't be used: the plugin then
+     * message for the server owner) when config.yml can't be read, the storage settings are wrong or the database can't be used: the plugin then
      * stays off rather than run without its data.
      */
     public void start() {

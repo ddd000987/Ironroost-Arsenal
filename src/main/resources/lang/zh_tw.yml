@@ -1456,6 +1456,7 @@ upgrade:
   level-permission: "<white><red>沒有權限</red>升到下一級"
   cant-afford: "<white><red>餘額或材料不足</red>，無法升級"
   unknown-type: "<white><red>無法升級</red>，這種砲塔已不存在"
+  block-gone: "<white><red>無法升級</red>，方塊遺失，砲塔已停止運作"
   cancelled: "<white><red>升級已取消</red>"
   cost-header: "<white>需要："
   cost-free: "<green>免費"

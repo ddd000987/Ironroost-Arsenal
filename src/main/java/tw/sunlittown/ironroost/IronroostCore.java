@@ -124,7 +124,7 @@ public final class IronroostCore {
         turrets.hooks().afterFire.add(new tw.sunlittown.turrets.combat.CombatHooks.AfterFire() {
             public String id() { return "api-events"; }
             public void afterFire(tw.sunlittown.turrets.combat.FireContext ctx, int shots, int hits) {
-                if (shots > 0 && !ctx.targets().isEmpty()) {
+                if (shots > 0) {
                     platform.callEvent(new tw.sunlittown.ironroost.api.event.UnitFireEvent(IronroostApiImpl.view(turrets, ctx.turret()),
                             List.copyOf(ctx.targets().subList(0, Math.min(shots, ctx.targets().size())))));
                 }

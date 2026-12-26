@@ -83,6 +83,10 @@ final class FilesReader {
         try {
             Files.createDirectories(dir);
             config = files.loadMerged("config.yml", found);
+            if (found.hasErrors()) {
+                // the bundled settings stand in for it, but not for where the data is: that would be another database
+                ConfigProblems.error(storageFound, String.join(" / ", found.errors()));
+            }
             readSettings = Settings.read(config, found);
             readStorage = StorageSettings.read(config.getConfigurationSection("storage"), storageFound);
             readLanguages = files.loadLanguages(config, found);
@@ -138,6 +142,9 @@ final class FilesReader {
             }
         } catch (IOException e) {
             ConfigProblems.error(found, "Reading the settings failed: " + e.getMessage());
+            if (readSettings == null) {
+                ConfigProblems.error(storageFound, "config.yml could not be read: " + e.getMessage());
+            }
         }
         if (readSettings == null) {
             readSettings = now.settings() != null ? now.settings() : Settings.read(new YamlConfiguration(), found);

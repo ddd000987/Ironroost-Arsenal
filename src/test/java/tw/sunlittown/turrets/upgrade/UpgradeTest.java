@@ -316,4 +316,47 @@ class UpgradeTest {
         t.core.health().damage(turret, 10_000, tw.sunlittown.turrets.health.TurretHealth.Cause.values()[0], null);
         assertEquals(3, t.platform.levelOf(t.platform.drops.getFirst().item()), "health.on-destroy.keep-level");
     }
+
+    @Test
+    void aPriceThatIsNoListOfPartsIsNeverFree() throws Exception {
+        java.nio.file.Path file = dir.resolve("turrets/burst.yml");
+        var yaml = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file.toFile());
+        yaml.set("levels.2.cost", 150);
+        yaml.save(file.toFile());
+        List<String> problems = t.core.reload();
+        assertTrue(problems.stream().anyMatch(p -> p.contains("levels.2.cost")), problems.toString());
+        assertFalse(upgrades().upgrade(bob.player, turret));
+        assertEquals(1, turret.level());
+    }
+
+    @Test
+    void aPriceChangedWhileConfirmingIsShownBeforeItIsPaid() throws Exception {
+        t.platform.putItem(bob.player, 0, "IRON_INGOT", null, 64);
+        t.platform.putItem(bob.player, 1, "REDSTONE", null, 64);
+        open(bob, "upgrade-confirm");
+        MenuView stale = view(bob);
+        java.nio.file.Path file = dir.resolve("turrets/burst.yml");
+        var yaml = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file.toFile());
+        yaml.set("levels.2.cost", null);
+        yaml.set("levels.2.cost.items.IRON_INGOT", 40);
+        yaml.save(file.toFile());
+        t.core.reload();
+        stale.at(CONFIRM).click(new MenuClick(bob.player, stale, CONFIRM, false, false));
+        assertEquals(1, turret.level());
+        assertEquals("upgrade-confirm", view(bob).page());
+        click(bob, CONFIRM);
+        assertEquals(2, turret.level());
+        assertEquals(24, t.platform.carried(bob.player, "IRON_INGOT", null));
+    }
+
+    @Test
+    void aTurretWithoutItsBlockCantBeUpgraded() {
+        giveLevel2Price(bob);
+        turret.settings().setEnabled(false); // the turret loop doesn't notice the block is gone
+        t.platform.blocks.clear();
+        assertFalse(upgrades().upgrade(bob.player, turret));
+        assertEquals(1, turret.level());
+        assertEquals(16, t.platform.carried(bob.player, "IRON_INGOT", null), "nothing taken");
+        assertEquals(UpgradeService.Denial.BLOCK_GONE, upgrades().check(bob.player, turret));
+    }
 }

@@ -125,9 +125,9 @@ public final class TypeLoader {
         }
         String itemModel = y.getString("item-model", "");
         double muzzle = y.getDouble("muzzle-height", 1.2);
-        if (muzzle < 1.05 || muzzle > 3) {
+        if (!(muzzle >= 1.05 && muzzle <= 3)) { // nor NaN
             problems.add(where + ".muzzle-height: " + muzzle + " must be between 1.05 and 3 (from the bottom of the block, above the turret block itself)");
-            muzzle = Math.max(1.05, Math.min(3, muzzle));
+            muzzle = Double.isNaN(muzzle) ? 1.2 : Math.max(1.05, Math.min(3, muzzle));
         }
 
         return new TurretType(

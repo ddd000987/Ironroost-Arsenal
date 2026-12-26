@@ -188,4 +188,16 @@ class ApiGunTest {
         guns().keys().input(ann.player, GunTrigger.Key.DROP);
         assertTrue(api.heldGun(ann.player).orElseThrow().reloading(), "the next one goes ahead");
     }
+
+    @Test
+    void askingForTheHeldGunChangesNothing() {
+        ItemStack item = guns().newItem(guns().registry().get("rifle"));
+        platform.guns.put(ann.player, 0, item);
+        platform.guns.select(ann.player, 0); // the server hasn't heard of the new slot yet
+        assertEquals("rifle", api.heldGun(ann.player).orElseThrow().type());
+        assertFalse(guns().holder(ann.player).holding(), "it isn't taken in hand by looking");
+        hold("aim");
+        pull();
+        assertEquals(9, magazine(), "the rounds as they are now, not as last written on the item");
+    }
 }

@@ -44,7 +44,11 @@ public interface WeaponShot {
     /** One action really happened: it is paid for. Never more than the targets this shot was given. */
     void fired();
 
-    /** Damage in the owner's name. True if the server really dealt it (not cancelled, not blocked, still current). */
+    /**
+     * Damage in the owner's name. True if the server really dealt it (not cancelled, not blocked, still current). The
+     * drone's rules for whom it may hurt are asked again now, so a hit that comes later than the shot is refused when the
+     * target can't be hurt any more (it reached an area without PvP).
+     */
     boolean strike(LivingEntity target, double damage);
 
     /** Heals up to the maximum health; returns how much it really healed. Nothing once the drone is gone. */

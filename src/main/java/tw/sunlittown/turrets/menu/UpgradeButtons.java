@@ -162,10 +162,17 @@ public final class UpgradeButtons {
         }
         ItemStack icon = s.icon(spec, null, null, priceLines(s.viewer(), s.lang(), type, t.level() + 1), numbers(t, type));
         int from = t.level();
+        UpgradeService.LevelCost shown = upgrades.costOf(type, from + 1);
         return new Button() {
             public ItemStack icon() { return icon; }
             public void click(MenuClick c) {
                 if (!stillThere(s, c.player())) {
+                    return;
+                }
+                TurretType now = service.types().get(t.typeId());
+                if (t.level() == from && now != null && upgrades.costOf(now, from + 1) != shown) {
+                    menus.sounds().refused();
+                    s.open(CONFIRM); // the files were read again since: show the price as it is now first
                     return;
                 }
                 if (t.level() == from) {

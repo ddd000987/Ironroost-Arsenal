@@ -25,6 +25,7 @@ public final class UnitFireEvent extends IronroostEvent {
         return unit;
     }
 
+    /** Whom it shot at; empty when an anti-air turret fired at a missile, a shell or a drone. */
     public List<LivingEntity> targets() {
         return List.copyOf(targets);
     }

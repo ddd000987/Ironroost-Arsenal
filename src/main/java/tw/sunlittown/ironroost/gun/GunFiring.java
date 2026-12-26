@@ -252,7 +252,7 @@ public final class GunFiring {
             for (GunHolder h : mainHand.hands()) { // both hands while dual wielding
             if (h.firing() || h.burstLeft() > 0) {
                 GunType type = h.holding() ? core.registry().get(h.typeId()) : null;
-                if (type == null || h.reloading() || out(p)
+                if (type == null || h.reloading() || out(p) || !core.hands().mayUse(p, type)
                         || type.shoot().circumstances().blockedBy(h.situations(p, h.current())) != null) {
                     stop(h);
                     continue;

@@ -758,4 +758,14 @@ class RulesTest {
         config("limits:\n  enabled: true", "limits:\n  enabled: false");
         assertNull(deny(owner, TestCore.pos(300, 64, 300)));
     }
+
+    @Test
+    void anOpenMenuDoesntGetAroundALockedPeacekeepingSwitch() throws Exception {
+        t.core.menus().open(owner.player, turret, "main");
+        var v = t.platform.openMenus.get(owner.player);
+        boolean before = rules.isPeacekeeping(turret);
+        config("player-can-toggle: true", "player-can-toggle: false");
+        v.at(34).click(new tw.sunlittown.turrets.menu.MenuClick(owner.player, v, 34, false, false));
+        assertEquals(before, rules.isPeacekeeping(turret));
+    }
 }

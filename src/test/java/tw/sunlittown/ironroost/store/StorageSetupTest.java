@@ -119,4 +119,12 @@ class StorageSetupTest {
         assertEquals(StorageType.SQLITE, t.core.storageSettings().type());
         assertTrue(Files.readString(config).contains("storage:"), "the missing section was added with its defaults");
     }
+
+    @Test
+    void aConfigFileThatCantBeReadRefusesToStart() throws Exception {
+        setStorage("type: sqlite", "type: mysql");
+        setStorage("scan-interval-ticks: 5", "scan-interval-ticks: [5");
+        IllegalStateException e = startFails();
+        assertTrue(e.getMessage().contains("config.yml has a format error"), e.getMessage());
+    }
 }

@@ -360,4 +360,15 @@ class CommandTest {
         run(admin, "remove " + turret.shortId());
         assertEquals(java.util.Map.of("ARROW", 5), t.platform.droppedTotals());
     }
+
+    @Test
+    void aPlayerNamedLikeAListWordSeesNobodyElsesTurrets() {
+        Turret hidden = t.place(bob, TestCore.pos(1, 64, 1));
+        for (String name : List.of("All", "Network")) {
+            Mocks.TestPlayer p = Mocks.player(t.platform, name);
+            run(p, "list " + name);
+            assertEquals(t.msg("command.no-permission"), p.lastMessage());
+            assertFalse(String.join("\n", p.messages).contains(hidden.shortId()));
+        }
+    }
 }

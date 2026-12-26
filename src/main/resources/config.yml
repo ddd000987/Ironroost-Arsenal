@@ -104,7 +104,7 @@ sounds:
 # Numbers every weapon and unit type starts from when its own files leave them out. Each layer after this one
 # can change them, in this order: weapons/ (the weapon), turrets/ or drones/ (the type), the type's group, then
 # its levels, each level starting from the one below. Keys: range, damage, cooldown-ticks, max-targets, accuracy,
-# max-ammo, health, scan-interval-ticks. For example:
+# max-ammo, health, scan-interval-ticks (drones only; turrets use the one at the top of this file). For example:
 #   unit-defaults:
 #     health: 40
 unit-defaults: {}

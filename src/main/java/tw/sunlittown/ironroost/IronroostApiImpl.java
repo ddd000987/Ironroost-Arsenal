@@ -147,9 +147,16 @@ public final class IronroostApiImpl implements IronroostApi {
         if (player == null || !guns.settings().enabled()) {
             return Optional.empty();
         }
-        var held = guns.hands().inHand(player);
-        return held == null ? Optional.empty()
-                : Optional.of(guns.view(held.type(), held.stack(), held.holder().reloading()));
+        // only looked at: taking it in hand could write the item, end a zoom or let the off hand's gun go
+        return guns.port().held(player, tw.sunlittown.ironroost.gun.Hand.MAIN).flatMap(item -> {
+            var type = guns.registry().get(item.typeId());
+            if (type == null) {
+                return Optional.empty();
+            }
+            var holder = guns.holderIfAny(player.getUniqueId());
+            boolean known = holder != null && holder.current() != null && holder.current().gunId().equals(item.gunId());
+            return Optional.of(guns.view(type, known ? holder.current() : item, known && holder.reloading()));
+        });
     }
 
     @Override

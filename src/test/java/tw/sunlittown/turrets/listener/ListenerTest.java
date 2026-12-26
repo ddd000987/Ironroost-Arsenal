@@ -316,6 +316,7 @@ class ListenerTest {
         when(click.getView()).thenReturn(iv);
         when(click.getWhoClicked()).thenReturn(bob.player);
         when(click.getRawSlot()).thenReturn(46); // main menu button
+        when(click.getClick()).thenReturn(ClickType.LEFT);
         t.listener.onMenuClick(click);
         verify(click).setCancelled(true);
         assertEquals("home", t.platform.openMenus.get(bob.player).page());
@@ -517,5 +518,19 @@ class ListenerTest {
         BlockBreakEvent byAdmin = new BlockBreakEvent(Mocks.block(at, Material.LODESTONE), Mocks.admin(t.platform, "Admin").player);
         t.breakBlock(byAdmin);
         assertFalse(byAdmin.isCancelled());
+    }
+
+    @Test
+    void onlyRealClicksPressAMenuButton() {
+        placeTurret(bob, at);
+        t.listener.onInteract(rightClick(bob, at, EquipmentSlot.HAND));
+        for (ClickType type : ClickType.values()) {
+            if (!type.isMouseClick() || type == ClickType.DOUBLE_CLICK || type == ClickType.MIDDLE) {
+                assertTrue(events().click(46, type), type + " is cancelled");
+                assertEquals("main", t.platform.openMenus.get(bob.player).page(), type + " presses nothing");
+            }
+        }
+        events().click(46, ClickType.SHIFT_LEFT);
+        assertEquals("home", t.platform.openMenus.get(bob.player).page());
     }
 }

@@ -342,14 +342,12 @@ public final class GunPackService {
             return false;
         }
         UUID id = p.getUniqueId();
+        CompanionPack had = companionPacks.get(id);
+        boolean covered = had != null && companionCoversServer(had.style(), had.bundledSha1());
         if (styleId == null || styleId.isBlank()) {
-            CompanionPack had = companionPacks.get(id);
             companionLeft(id);
-            if (had != null && companionCoversServer(had.style(), had.bundledSha1())) {
-                states.put(id, PackState.NOT_SENT); // it was the mod's own pack that counted as loaded
-                if (sending()) {
-                    due.put(id, now.getAsLong() + settings.sendDelayTicks());
-                }
+            if (covered) {
+                sendInstead(id);
             }
             return false;
         }
@@ -361,8 +359,18 @@ public final class GunPackService {
         if (matched) {
             due.remove(id);
             states.put(id, PackState.LOADED);
+        } else if (covered) {
+            sendInstead(id);
         }
         return matched;
+    }
+
+    /** It was the mod's own pack that counted as loaded, and it no longer covers the server's: that one is sent. */
+    private void sendInstead(UUID id) {
+        states.put(id, PackState.NOT_SENT);
+        if (sending()) {
+            due.put(id, now.getAsLong() + settings.sendDelayTicks());
+        }
     }
 
     public void companionLeft(UUID player) {

@@ -47,7 +47,8 @@ final class AddonWeapon implements DroneWeapon {
         public double number(String key, double fallback) { return inner.number(weaponId, key, fallback); }
         public void fired() { inner.fired(); }
         public boolean strike(LivingEntity target, double damage) {
-            return inner.strike(target, damage, inner.muzzle()).landed();
+            // the hit may come long after the shot: the target may have walked to where it can't be hurt since
+            return target != null && inner.stillTarget(target, target.getLocation()) && inner.strike(target, damage, inner.muzzle()).landed();
         }
         public double heal(LivingEntity target, double amount) { return inner.heal(target, amount); }
         public boolean current() { return inner.current(); }

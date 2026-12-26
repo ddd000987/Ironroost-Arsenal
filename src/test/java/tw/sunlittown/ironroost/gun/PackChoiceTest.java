@@ -206,4 +206,17 @@ class PackChoiceTest {
         assertTrue(ann.lastMessage().contains("permission"), ann.lastMessage());
         assertFalse(w.guns().pack().usesPackSounds(ann.id));
     }
+
+    @Test
+    void theServersPackComesWhenTheModsOwnNoLongerCoversIt() {
+        GunWorld w = start("delivery: url", "url: https://example.com/pack.zip", "send-delay-ticks: 0");
+        Mocks.TestPlayer p = w.join("Modded");
+        var pack = w.guns().pack();
+        assertTrue(pack.companionJoined(p.player, "modern", pack.built().sha1Hex()));
+        w.ticks(2);
+        assertEquals(tw.sunlittown.ironroost.gun.pack.PackState.LOADED, pack.state(p.id));
+        assertFalse(pack.companionJoined(p.player, "vanilla", "0000"));
+        w.ticks(2);
+        assertEquals(tw.sunlittown.ironroost.gun.pack.PackState.SENT, pack.state(p.id));
+    }
 }
