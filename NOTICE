@@ -5,22 +5,12 @@ Ironroost-Arsenal is free software: you can redistribute it and/or modify it und
 GNU General Public License as published by the Free Software Foundation, either version 3 of the
 License, or (at your option) any later version. See the LICENSE file for the full text.
 
-Ironroost-Arsenal is the merge of two plugins:
+Drones
+------
 
-- SunlitTurrets, by SunlitTown contributors
-  Source: https://github.com/SunlitTown/SunlitTurrets (version 1.3.0,
-  commit ed119ae1db2c27ca0c38396496c9b1f8a33eac53). Ironroost-Arsenal starts from its code.
-
-- BattleDrones, by MathiasMC, licensed under the GNU General Public License v3.0
-  Original project: https://github.com/MathiasMC/BattleDrones
-  Ironroost-Arsenal's drones are based on the Paper 26.4 port of BattleDrones
-  (https://github.com/SunlitTown/BattleDrones-Paper26.4, version 1.3.10-paper26.4,
-  commit 10e93064be311c760fd48c5146e304cc41de7efb), which is based on BattleDrones 1.3.7.
-  Files taken from BattleDrones keep the original author's copyright notice.
-
-Because Ironroost-Arsenal contains code from BattleDrones, the whole of Ironroost-Arsenal is distributed under the
-GNU General Public License v3.0. Anyone who receives a copy of the plugin must also be able to get
-its source code.
+The idea of the drones and many of their features come from BattleDrones, by MathiasMC:
+https://github.com/MathiasMC/BattleDrones. Ironroost-Arsenal's drone code is written anew and no BattleDrones
+source file is part of it. MathiasMC did not take part in Ironroost-Arsenal and does not endorse it.
 
 Guns (from Ironroost-Arsenal 1.1.0)
 ---------------------------
@@ -38,5 +28,5 @@ licensed under the MIT License:
 Their full license texts are in licenses/WeaponMechanics-MIT.txt and licenses/MechanicsCore-MIT.txt,
 which are also packed inside the plugin jar. Classes rewritten from them say so in their Javadoc.
 Ironroost-Arsenal does not use the WeaponMechanics resource pack or any of its art; the gun models, textures
-and sounds in Ironroost-Arsenal's own resource pack are made for Ironroost-Arsenal (sources are listed in
-resourcepack/CREDITS.md once the pack exists).
+and sounds in Ironroost-Arsenal's own resource packs are made for Ironroost-Arsenal (every file is listed in
+resourcepack/CREDITS.md and resourcepack-vanilla/CREDITS.md).

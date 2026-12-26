@@ -66,7 +66,7 @@ the tests use the same versions.
 
 ## Where Ironroost-Arsenal is going
 
-Ironroost-Arsenal merges SunlitTurrets and BattleDrones into one plugin. The work goes in milestones, each with its
+Ironroost-Arsenal began as a merge of SunlitTurrets and BattleDrones; the drone code has since been written anew. The work goes in milestones, each with its
 own tests:
 
 | Milestone | Content |
@@ -104,7 +104,7 @@ independent review after each one:
 Source: `src/main/java/`.
 
 - `tw/sunlittown/ironroost/`: new code. `IronroostPlugin` is the only entry point (the only class that
-  extends `JavaPlugin`) and refuses to start while SunlitTurrets or BattleDrones is installed (enabled or
+  extends `JavaPlugin`) and refuses to start while BattleDrones is installed (enabled or
   not); `IronroostCore` starts and stops everything and owns the one `core/GameClock`; `command/IronroostCommand` is `/arsenal`
   (`/ars`), which hands `/ars turret ...` to the turret commands. New shared code goes under this package.
 - `tw/sunlittown/ironroost/core/`: the unit contract shared by turrets and drones. `UnitRef` is a unit's

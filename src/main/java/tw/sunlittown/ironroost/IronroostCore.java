@@ -27,8 +27,8 @@ import java.util.random.RandomGenerator;
  */
 public final class IronroostCore {
 
-    /** Plugins Ironroost-Arsenal replaces. Running one of them next to Ironroost-Arsenal would place turrets or drones twice. */
-    public static final List<String> REPLACED_PLUGINS = List.of("SunlitTurrets", "BattleDrones");
+    /** Plugins Ironroost-Arsenal replaces. Running one of them next to Ironroost-Arsenal would give players drones twice. */
+    public static final List<String> REPLACED_PLUGINS = List.of("BattleDrones");
 
     private final Platform platform;
     private final GameClock clock = new GameClock();

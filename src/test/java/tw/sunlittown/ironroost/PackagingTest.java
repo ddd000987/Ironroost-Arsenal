@@ -138,8 +138,7 @@ class PackagingTest {
     void theLicenseAndNoticeAreThere() throws Exception {
         assertTrue(Files.readString(Path.of("LICENSE")).contains("GNU GENERAL PUBLIC LICENSE"));
         String notice = Files.readString(Path.of("NOTICE"));
-        assertTrue(notice.contains("MathiasMC"), "the original BattleDrones author is credited");
-        assertTrue(notice.contains("SunlitTurrets"));
+        assertTrue(notice.contains("MathiasMC"), "the author of BattleDrones, which inspired the drones, is credited");
         assertNotNull(PackagingTest.class.getClassLoader().getResource("LICENSE"), "LICENSE is packed in the jar");
         assertNotNull(PackagingTest.class.getClassLoader().getResource("NOTICE"), "NOTICE is packed in the jar");
     }

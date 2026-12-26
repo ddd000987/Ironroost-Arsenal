@@ -15,7 +15,7 @@ import java.util.random.RandomGenerator;
 public record StatValues(double range, double damage, double damageMax, double bonusRollChance, int cooldownTicks,
                          int maxTargets, double accuracy, Map<String, Double> extra) {
 
-    /** Used when no layer sets a value. The same numbers SunlitTurrets used for a level that set nothing. */
+    /** Used when no layer sets a value. */
     public static final StatValues BUILT_IN = new StatValues(10, 3, 3, 0, 20, 1, 1.0, Map.of());
 
     public StatValues {

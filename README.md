@@ -2,17 +2,14 @@
 
 English | [繁體中文](README.zh-TW.md)
 
-> **Ironroost-Arsenal is the merge of two plugins: [SunlitTurrets](https://github.com/SunlitTown/SunlitTurrets) and
-> [BattleDrones](https://github.com/MathiasMC/BattleDrones) by MathiasMC** (through its
-> [Paper 26.4 port](https://github.com/SunlitTown/BattleDrones-Paper26.4)).
->
-> Differences from the originals:
-> - One plugin instead of two: turrets and drones share one ammo system, one set of targeting rules and one menu.
+> **The drones are inspired by [BattleDrones](https://github.com/MathiasMC/BattleDrones) by MathiasMC**, with their code
+> written anew. Differences from BattleDrones:
+> - Not only drones: turrets and drones share one ammo system, one set of targeting rules and one menu.
 > - One command, `/arsenal` (short `/ars`), and one permission prefix, `ironroost.arsenal.`.
 > - No usage statistics are sent anywhere and there is no update check (BattleDrones had both).
-> - Drones will pay with Vault money or items instead of BattleDrones' own coins.
-> - Data from SunlitTurrets or BattleDrones is not imported: servers start fresh.
-> - Licensed under GPL-3.0, like BattleDrones. See [NOTICE](NOTICE).
+> - Drones are paid for with Vault money or items instead of BattleDrones' own coins.
+> - Data from BattleDrones is not imported: servers start fresh.
+> - Licensed under GPL-3.0. See [NOTICE](NOTICE).
 >
 > **The guns (1.1.0) are merged from [WeaponMechanics](https://github.com/WeaponMechanics/WeaponMechanics)** by DeeCaaD
 > and CJCrafter (version 4.3.1, MIT; see [NOTICE](NOTICE)). Differences from WeaponMechanics:
@@ -64,7 +61,7 @@ This guide is written for server owners and needs no programming.
 15. [Making your own turret types](#making-your-own-turret-types)
 16. [Placeholders (PlaceholderAPI)](#placeholders-placeholderapi)
 17. [For plugin developers](#for-plugin-developers)
-18. [Coming from SunlitTurrets or BattleDrones](#coming-from-sunlitturrets-or-battledrones)
+18. [Coming from BattleDrones](#coming-from-battledrones)
 19. [Known limits](#known-limits)
 
 ---
@@ -1555,13 +1552,10 @@ things. There is no API for adding turret weapons yet. The full reference, with 
 
 ---
 
-## Coming from SunlitTurrets or BattleDrones
+## Coming from BattleDrones
 
-- Remove `SunlitTurrets` and `BattleDrones` from the `plugins/` folder. Ironroost-Arsenal refuses to start while either is installed.
-- Nothing is imported: turrets, drones, coins and items from those plugins don't carry over.
-- The command is now `/ars turret ...` instead of `/st ...`, and `/ars reload` reloads everything.
-- Permissions are renamed: `sunlitturrets.admin` → `ironroost.arsenal.admin`, `sunlitturrets.bypass` → `ironroost.arsenal.bypass`,
-  and every other `sunlitturrets.<name>` → `ironroost.arsenal.turret.<name>`. Update your permissions plugin.
+- Remove `BattleDrones` from the `plugins/` folder. Ironroost-Arsenal refuses to start while it is installed.
+- Nothing is imported: drones, coins and items from BattleDrones don't carry over.
 - BattleDrones permissions don't carry over either. The table below lists the closest Ironroost-Arsenal permission for each.
 
 **What changes for players and server owners coming from BattleDrones**

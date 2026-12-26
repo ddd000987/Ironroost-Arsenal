@@ -2,17 +2,14 @@
 
 [English](README.md) | 繁體中文
 
-> **Ironroost-Arsenal 是兩個插件合併而成：[SunlitTurrets](https://github.com/SunlitTown/SunlitTurrets) 和 MathiasMC 的
-> [BattleDrones](https://github.com/MathiasMC/BattleDrones)**（經由它的
-> [Paper 26.4 移植版](https://github.com/SunlitTown/BattleDrones-Paper26.4)）。
->
-> 和原版的差異：
-> - 兩個插件合成一個：砲塔和無人機共用同一套彈藥、同一套目標規則和同一套選單。
+> **無人機的構想來自 MathiasMC 的 [BattleDrones](https://github.com/MathiasMC/BattleDrones)**，程式碼已重新撰寫。
+> 和 BattleDrones 的差異：
+> - 不只有無人機：砲塔和無人機共用同一套彈藥、同一套目標規則和同一套選單。
 > - 只有一個指令 `/arsenal`（簡寫 `/ars`），權限都以 `ironroost.arsenal.` 開頭。
 > - 不會把任何使用統計送出去，也沒有更新檢查（BattleDrones 原本兩者都有）。
 > - 無人機改用 Vault 的錢或物品付費，不再用 BattleDrones 自己的 coins。
-> - 不匯入 SunlitTurrets 或 BattleDrones 的資料，伺服器從頭開始。
-> - 和 BattleDrones 一樣採用 GPL-3.0 授權，詳見 [NOTICE](NOTICE)。
+> - 不匯入 BattleDrones 的資料，伺服器從頭開始。
+> - 採用 GPL-3.0 授權，詳見 [NOTICE](NOTICE)。
 >
 > **槍械（1.1.0）是從 DeeCaaD 和 CJCrafter 的 [WeaponMechanics](https://github.com/WeaponMechanics/WeaponMechanics)
 > 合併而來**（4.3.1 版，MIT 授權，詳見 [NOTICE](NOTICE)）。和 WeaponMechanics 的差異：
@@ -60,7 +57,7 @@
 15. [怎麼自訂砲塔種類](#怎麼自訂砲塔種類)
 16. [Placeholder（PlaceholderAPI）](#placeholderplaceholderapi)
 17. [給插件開發者](#給插件開發者)
-18. [從 SunlitTurrets 或 BattleDrones 換過來](#從-sunlitturrets-或-battledrones-換過來)
+18. [從 BattleDrones 換過來](#從-battledrones-換過來)
 19. [已知限制](#已知限制)
 
 ---
@@ -1328,13 +1325,10 @@ levels:
 
 ---
 
-## 從 SunlitTurrets 或 BattleDrones 換過來
+## 從 BattleDrones 換過來
 
-- 把 `SunlitTurrets` 和 `BattleDrones` 從 `plugins/` 資料夾移走。只要還裝著其中一個，Ironroost-Arsenal 就不會啟動。
-- 不會匯入任何資料：那兩個插件的砲塔、無人機、coins 和物品都不會帶過來。
-- 指令從 `/st ...` 改成 `/ars turret ...`，`/ars reload` 會重新載入全部設定。
-- 權限改名：`sunlitturrets.admin` → `ironroost.arsenal.admin`、`sunlitturrets.bypass` → `ironroost.arsenal.bypass`，
-  其他的 `sunlitturrets.<名稱>` 都改成 `ironroost.arsenal.turret.<名稱>`。請更新權限插件的設定。
+- 把 `BattleDrones` 從 `plugins/` 資料夾移走。只要還裝著它，Ironroost-Arsenal 就不會啟動。
+- 不會匯入任何資料：BattleDrones 的無人機、coins 和物品都不會帶過來。
 - BattleDrones 的權限也不會沿用。下表列出每個權限在 Ironroost-Arsenal 最接近的對應。
 
 **從 BattleDrones 換過來，玩家和服主會看到的差異**
