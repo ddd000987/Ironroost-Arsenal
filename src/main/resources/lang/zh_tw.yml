@@ -24,6 +24,7 @@ place:
   no-room: "<white><red>空間不足</red>，砲塔有兩格高，上方需要留空"
   storage-busy: "<white><red>暫時無法放置</red>，伺服器忙碌中，請稍後再試"
   blocked-world: "<white><red>無法放置</red>，世界 <yellow><world></yellow> 不開放砲塔"
+  blocked-region: "<white><red>無法放置</red>，這個區域不開放砲塔"
   towny-own-town: "<white><red>無法放置</red>，砲塔只能放在自己的城鎮"
   towny-other-town: "<white><red>無法放置</red>，這裡是別人的城鎮"
   towny-any-town: "<white><red>無法放置</red>，砲塔只能放在城鎮內"
@@ -1938,6 +1939,7 @@ drone:
   no-permission: "<white><red>沒有權限</red>進行這個操作"
   locked: "<white><red>尚未解鎖</red>這台無人機"
   world-not-allowed: "<white><red>無法使用</red>，這個世界不開放無人機"
+  region-not-allowed: "<white><red>無法使用</red>，這個區域不開放無人機"
   broken: "<white><red>無人機已損壞</red>，請先修理"
   storage-busy: "<white><red>伺服器忙碌中</red>，請稍後再試"
   already-out: "<white>這台無人機已經出動"
@@ -1949,6 +1951,7 @@ drone:
   parked: "<white>無人機<green>已停泊</green>在這裡"
   unparked: "<white>無人機<green>恢復跟隨</green>"
   left-world: "<white>無人機已收回，這個世界不開放無人機"
+  left-region: "<white>無人機已收回，這個區域不開放無人機"
   owner-died: "<white>你已死亡，無人機自動收回"
   type-gone: "<white>無人機已收回，這個種類已不存在"
   no-power: "<white><red>無人機斷電中</red>，<yellow><seconds></yellow> 秒後恢復"
@@ -2241,6 +2244,8 @@ drone:
 gun:
   disabled: "<white><red>無法使用</red>，伺服器未開放武器"
   no-permission: "<white><red>沒有權限</red>使用 <yellow><gun></yellow>"
+  blocked-world: "<white><red>無法使用</red>，這個世界不開放武器"
+  blocked-region: "<white><red>無法使用</red>，這個區域不開放武器"
   player-offline: "<white><red>找不到玩家</red> <yellow><player></yellow>，對方不在線上"
   unknown: "<white><red>沒有這件武器</red>：<gun>，可用武器：<guns>"
   help:

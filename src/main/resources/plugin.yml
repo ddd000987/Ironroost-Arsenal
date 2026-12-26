@@ -115,6 +115,9 @@ permissions:
   ironroost.arsenal.turret.bypass.area:
     description: Place and break blocks near other players' turrets
     default: op
+  ironroost.arsenal.turret.bypass.region:
+    description: Place turrets in regions of no-use-regions.turrets
+    default: op
   ironroost.arsenal.turret.limit.vip:
     description: Turret limit from limits.tiers.vip in config.yml
     default: false
@@ -162,6 +165,9 @@ permissions:
     default: op
   ironroost.arsenal.drone.bypass.cooldown:
     description: Summon drones without waiting for drones.summon-cooldown-seconds
+    default: op
+  ironroost.arsenal.drone.bypass.region:
+    description: Use drones in regions of no-use-regions.drones
     default: op
   ironroost.arsenal.drone.command.unlock:
     description: Unlock or lock drone types for players (online or offline)
@@ -229,6 +235,12 @@ permissions:
   ironroost.arsenal.gun.repair.free:
     description: Repair guns for free
     default: false
+  ironroost.arsenal.gun.bypass.world:
+    description: Use guns in worlds where they are not allowed
+    default: op
+  ironroost.arsenal.gun.bypass.region:
+    description: Use guns in regions of no-use-regions.guns
+    default: op
   ironroost.arsenal.gun.command.list:
     description: List the guns (/ars gun list)
     default: true
@@ -276,6 +288,7 @@ permissions:
       ironroost.arsenal.turret.bypass.spacing: true
       ironroost.arsenal.turret.bypass.towny: true
       ironroost.arsenal.turret.bypass.area: true
+      ironroost.arsenal.turret.bypass.region: true
       ironroost.arsenal.drone.use: true
       ironroost.arsenal.drone.pilot: true
       ironroost.arsenal.drone.type.all: true
@@ -285,6 +298,7 @@ permissions:
       ironroost.arsenal.drone.repair: true
       ironroost.arsenal.drone.bypass.limit: true
       ironroost.arsenal.drone.bypass.cooldown: true
+      ironroost.arsenal.drone.bypass.region: true
       ironroost.arsenal.drone.command.unlock: true
       ironroost.arsenal.drone.command.setlevel: true
       ironroost.arsenal.drone.command.group: true
@@ -305,6 +319,8 @@ permissions:
       ironroost.arsenal.command.shop.open: true
       ironroost.arsenal.gun.shop.all: true
       ironroost.arsenal.gun.repair: true
+      ironroost.arsenal.gun.bypass.world: true
+      ironroost.arsenal.gun.bypass.region: true
       ironroost.arsenal.gun.command.list: true
       ironroost.arsenal.gun.command.give: true
       ironroost.arsenal.gun.command.giveammo: true

@@ -181,8 +181,9 @@ public final class GunReloading {
                     continue;
                 }
                 GunType type = h.holding() && h.job().gunId().equals(h.gunId()) ? core.registry().get(h.typeId()) : null;
-                if (type == null) {
-                    end(h);
+                if (type == null
+                        || h.job().kind() == ReloadJob.Kind.RELOAD && core.hands().placeRefusal(p) != null) {
+                    end(h); // walked into a place without guns: nothing more is loaded
                     continue;
                 }
                 advance(p, h, type, now);

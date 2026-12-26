@@ -7,6 +7,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import tw.sunlittown.ironroost.ammo.AmmoRules;
+import tw.sunlittown.ironroost.combat.DamageScale;
 import tw.sunlittown.ironroost.combat.RuntimeTable;
 import tw.sunlittown.ironroost.combat.UnitRuntime;
 import tw.sunlittown.ironroost.core.GameClock;
@@ -34,6 +35,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.ToIntFunction;
 import java.util.random.RandomGenerator;
@@ -63,6 +65,7 @@ public final class DronesCore {
     public static final String PERM_GROUP = "ironroost.arsenal.drone.group.";
     public static final String PERM_BYPASS_LIMIT = "ironroost.arsenal.drone.bypass.limit";
     public static final String PERM_BYPASS_COOLDOWN = "ironroost.arsenal.drone.bypass.cooldown";
+    public static final String PERM_BYPASS_REGION = "ironroost.arsenal.drone.bypass.region";
 
     private final Platform platform;
     private final TurretsCore turrets;
@@ -98,6 +101,8 @@ public final class DronesCore {
     private volatile DroneSettings settings = DroneSettings.DEFAULTS;
     private volatile Map<String, DroneType> types = Map.of();
     private volatile Map<String, DronePrices> prices = Map.of();
+    private DamageScale damageScale = DamageScale.NONE;
+    private Map<String, DamageScale> damageScales = Map.of();
     private final DroneTrade trade = new DroneTrade(this);
     private final DroneControl control = new DroneControl(this);
     private List<tw.sunlittown.turrets.upgrade.Cost> controllerPrice = List.of();
@@ -248,11 +253,43 @@ public final class DronesCore {
         return !(config.infinitePermission() && owner != null && owner.hasPermission(PERM_INFINITE + d.typeId()));
     }
 
+    /** What the hits of this drone type are multiplied by (config.yml {@code damage-scale.drones}, its file can change it). */
+    DamageScale damageScale(String typeId) {
+        return damageScales.getOrDefault(typeId, damageScale);
+    }
+
+    /**
+     * True if this player's drone may not be out where they are (config.yml {@code no-use-regions.drones}); while they fly
+     * it, their body counts.
+     */
+    private boolean noDronesAt(Player p) {
+        Set<String> regions = turrets.rules().config().noUse().drones();
+        return !regions.isEmpty() && !p.hasPermission(PERM_BYPASS_REGION)
+                && turrets.protection().inRegion(regions, pilots.bodyOf(p));
+    }
+
+    /** Puts the drone of a player who is now in a no-use region away, as in a world drones may not be in. */
+    boolean leaveNoUseRegion(Player p, PlayerDrones s) {
+        if (!noDronesAt(p)) {
+            return false;
+        }
+        putAway(s, "left-region");
+        return true;
+    }
+
+    /** The drone goes away and stays away: it doesn't come back by itself on the next join. */
+    private void putAway(PlayerDrones s, String messageKey) {
+        retract(s, messageKey);
+        s.setResumeRequested(false);
+        capture(s);
+    }
+
     // ------------------------------------------------------------------ files
 
     private void configLoaded(YamlConfiguration config, List<String> problems) {
         ConfigurationSection section = config.getConfigurationSection("drones");
         settings = DroneSettings.read(section, problems);
+        damageScale = DamageScale.read(config, "damage-scale.drones", DamageScale.NONE, "config.yml", problems);
         rotors.load(config.getConfigurationSection("sounds"), problems);
         ConfigurationSection sale = section == null ? null : section.getConfigurationSection("controller.shop");
         controllerPrice = sale == null ? List.of() : tw.sunlittown.turrets.upgrade.Payments.read(sale, "cost",
@@ -265,13 +302,16 @@ public final class DronesCore {
         var targeting = turrets.settings() == null ? tw.sunlittown.ironroost.target.Targeting.DEFAULTS : turrets.settings().targeting();
         Map<String, DroneType> out = new LinkedHashMap<>();
         Map<String, DronePrices> price = new LinkedHashMap<>();
+        Map<String, DamageScale> scales = new LinkedHashMap<>();
         for (UnitTypeDef def : c.types(UnitKind.DRONE)) {
             DroneType t = DroneType.read(def, targeting, problems);
             out.put(def.id(), t);
             price.put(def.id(), DronePrices.read(t, turrets.upgrades().costKinds(), settings.players().repair(), problems));
+            scales.put(def.id(), DamageScale.read(def.settings(), "damage-scale", damageScale, def.file(), problems));
         }
         types = Map.copyOf(out);
         prices = Map.copyOf(price);
+        damageScales = Map.copyOf(scales);
         typesVersion = c.version();
         declarePermissions(out.keySet());
         if (problems != null && !out.isEmpty()) {
@@ -472,6 +512,9 @@ public final class DronesCore {
         String world = at.getWorld() == null ? null : at.getWorld().getName();
         if (!settings.allows(world)) {
             return Answer.no("world-not-allowed", "world", String.valueOf(world));
+        }
+        if (noDronesAt(p)) {
+            return Answer.no("region-not-allowed");
         }
         if (d.health(maxHealth(s, d)) <= 0) {
             return Answer.no("broken", "type", type.id());
@@ -688,6 +731,9 @@ public final class DronesCore {
         if (!settings.allows(world)) {
             return Answer.no("world-not-allowed", "world", String.valueOf(world));
         }
+        if (noDronesAt(p)) {
+            return Answer.no("region-not-allowed");
+        }
         if (!relocate(s, a, p)) {
             return Answer.no("cant-spawn");
         }
@@ -766,7 +812,7 @@ public final class DronesCore {
 
     /**
      * The owner teleported or changed world (and it went through): the drone comes along as a new body by them, or
-     * goes away in a world drones may not be in. The old body and everything tied to it ends.
+     * goes away in a world or region drones may not be in. The old body and everything tied to it ends.
      */
     public void ownerMoved(Player p) {
         PlayerDrones s = sessions.get(p.getUniqueId());
@@ -777,9 +823,10 @@ public final class DronesCore {
         Location to = p.getLocation();
         String world = to.getWorld() == null ? null : to.getWorld().getName();
         if (!settings.allows(world)) {
-            retract(s, "left-world");
-            s.setResumeRequested(false);
-            capture(s);
+            putAway(s, "left-world");
+            return;
+        }
+        if (leaveNoUseRegion(p, s)) {
             return;
         }
         Location head = a.body().location();

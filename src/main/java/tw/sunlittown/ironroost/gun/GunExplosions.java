@@ -666,15 +666,16 @@ public final class GunExplosions {
         if (refusal != null) {
             return new Hurt(target, exposure, 0, refusal, DamageResult.NONE);
         }
-        if (base <= 0 && !kills) {
-            // a blast that does no damage at all (a flashbang): only its effects, where the protection rules let
-            // this player hurt this target, by how much of the blast reached them
+        double scale = core.damageScale(gunType, target);
+        if (base <= 0 && !kills || scale == 0) {
+            // a blast that does no damage at all (a flashbang, or damage-scale 0): only its effects, where the protection
+            // rules let this player hurt this target, by how much of the blast reached them
             if (exposure > 0) {
                 giveEffects(ex, target, exposure);
             }
             return new Hurt(target, exposure, 0, null, DamageResult.NONE);
         }
-        double amount = kills ? Pulses.DEADLY : base * exposure;
+        double amount = (kills ? Pulses.DEADLY : base * exposure) * scale;
         if (amount > 0) {
             var event = core.platform().callEvent(new tw.sunlittown.ironroost.api.event.GunHitEvent(shooter, gunType, target,
                     amount, "explosion", true));

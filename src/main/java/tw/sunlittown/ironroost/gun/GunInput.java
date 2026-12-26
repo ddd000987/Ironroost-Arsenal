@@ -107,6 +107,14 @@ public final class GunInput {
             }
             return GunsCore.Input.HANDLED;
         }
+        String refused = core.hands().placeRefusal(p);
+        if (refused != null) {
+            core.scoping().zoomOut(p, core.holder(p)); // no aiming here: the scope key only ends a zoom brought along
+            if (h.mayTellDenied(tick)) {
+                core.lang().send(p, refused);
+            }
+            return GunsCore.Input.HANDLED;
+        }
         if (circumstances(held.type(), action).blockedBy(h.situations(p, held.stack())) != null) {
             return GunsCore.Input.HANDLED;
         }

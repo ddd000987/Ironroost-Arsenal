@@ -369,6 +369,13 @@ guns:
   # both, and neither can be aimed. false = a gun in the off hand never does anything
   dual-wield:
     enabled: true
+  # Worlds guns work in, written like worlds: at the bottom of this file. In a world that isn't allowed a player can't
+  # fire, throw, stab, inject, reload or start aiming; the gun itself stays as it is
+  #   BLACKLIST = no guns in the worlds below; WHITELIST = guns only in the worlds below
+  # Players with ironroost.arsenal.gun.bypass.world can use guns in any world
+  worlds:
+    mode: BLACKLIST
+    list: []
   # A player who aims is shown holding the gun out in front with both hands (others see it, and the player in F5; the
   # first person view stays the same). An item in the off hand isn't shown while aiming. Needs the resource pack to
   # look right: a gun model of your own also needs a models/item/gun/<model>_raised.json (see the bundled ones)
@@ -694,6 +701,28 @@ worlds:
   # Turrets already in a world that isn't allowed stop firing too
   stop-existing-turrets: true
   # Players with ironroost.arsenal.turret.bypass.world can place in any world
+
+# ---------------------------------------------------------------- No-use regions
+# WorldGuard region ids where each kind can't be used (__global__ = everywhere). Without WorldGuard these do nothing
+no-use-regions:
+  # Turrets can't be placed there. Bypass: ironroost.arsenal.turret.bypass.region
+  turrets: []
+  # Drones can't be brought out there, and one that is out goes away when its owner walks or teleports in (who flies a
+  # drone by hand counts where their body is). Bypass: ironroost.arsenal.drone.bypass.region
+  drones: []
+  # Guns can't be used by somebody who stands there (the same as in a world that isn't in guns.worlds).
+  # Bypass: ironroost.arsenal.gun.bypass.region
+  guns: []
+
+# ---------------------------------------------------------------- Damage scale
+# Multiplies the damage that turrets, drones and guns do: players = to players, mobs = to every other living creature.
+# 1 = as the files say, 0.5 = half, 0 = none (at most 100). Healing, shields and damage to turrets and drones are not
+# changed. A type's file can set its own with the same damage-scale: {players: .., mobs: ..}; what it leaves out follows
+# this file
+damage-scale:
+  turrets: {players: 1.0, mobs: 1.0}
+  drones: {players: 1.0, mobs: 1.0}
+  guns: {players: 1.0, mobs: 1.0}
 
 # ---------------------------------------------------------------- Limits
 limits:

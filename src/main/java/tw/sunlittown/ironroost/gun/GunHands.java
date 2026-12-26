@@ -1,18 +1,32 @@
 package tw.sunlittown.ironroost.gun;
 
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import tw.sunlittown.turrets.rule.RulesConfig;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /** The guns players hold: taking one in hand, keeping its rounds in memory and writing them back to its item. */
 public final class GunHands {
 
+    /** Ticks a region lookup stays good for a player who stays put (a region may be edited meanwhile). */
+    private static final int REGION_TICKS = 10;
+
+    /** What the last region lookup for a player said. */
+    private record RegionSeen(Set<String> regions, Location at, long until, boolean inside) {
+    }
+
     private final GunsCore core;
     private final GunIdentities identities = new GunIdentities();
+    private final Map<UUID, RegionSeen> regionSeen = new HashMap<>();
 
     GunHands(GunsCore core) {
         this.core = core;
@@ -21,6 +35,7 @@ public final class GunHands {
     /** The player left: their claims on gun ids are dropped. */
     void forget(UUID player) {
         identities.forget(player);
+        regionSeen.remove(player);
     }
 
     /**
@@ -188,6 +203,38 @@ public final class GunHands {
         String own = type.permission();
         return p.hasPermission(GunsCore.PERM_USE) && (p.hasPermission(own) || p.hasPermission(GunsCore.PERM_TYPE_ALL))
                 && !(p.isPermissionSet(own) && !p.hasPermission(own));
+    }
+
+    /**
+     * Why this player can't use any gun where they stand (the message to send), or null if they can: config.yml
+     * {@code guns.worlds} and {@code no-use-regions.guns}.
+     */
+    String placeRefusal(Player p) {
+        RulesConfig rules = core.turrets().rules().config();
+        Location at = p.getLocation();
+        if (at.getWorld() != null && !rules.gunWorlds().allows(at.getWorld().getName())
+                && !p.hasPermission(GunsCore.PERM_BYPASS_WORLD)) {
+            return "gun.blocked-world";
+        }
+        Set<String> regions = rules.noUse().guns();
+        return !regions.isEmpty() && !p.hasPermission(GunsCore.PERM_BYPASS_REGION) && inRegion(p.getUniqueId(), regions, at)
+                ? "gun.blocked-region" : null;
+    }
+
+    /** A region lookup, kept while the player stays on the block: automatic fire asks many times a second. */
+    private boolean inRegion(UUID player, Set<String> regions, Location at) {
+        long now = core.clock().now();
+        RegionSeen last = regionSeen.get(player);
+        if (last == null || last.regions() != regions || now >= last.until() || !sameBlock(last.at(), at)) {
+            last = new RegionSeen(regions, at, now + REGION_TICKS, core.turrets().protection().inRegion(regions, at));
+            regionSeen.put(player, last);
+        }
+        return last.inside();
+    }
+
+    private static boolean sameBlock(Location a, Location b) {
+        return a.getBlockX() == b.getBlockX() && a.getBlockY() == b.getBlockY() && a.getBlockZ() == b.getBlockZ()
+                && Objects.equals(a.getWorld(), b.getWorld());
     }
 
     /** A gun item leaves the player (dropped, put in a chest): the newest magazine goes onto it, and memory forgets it. */

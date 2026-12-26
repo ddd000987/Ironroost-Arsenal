@@ -91,6 +91,12 @@ public final class DronePilots {
         return e instanceof Player && flown.containsKey(e.getUniqueId());
     }
 
+    /** Where this player's body is: what they left behind while they fly a drone. */
+    Location bodyOf(Player p) {
+        Flown f = flown.get(p.getUniqueId());
+        return f == null ? p.getLocation() : f.seat.home();
+    }
+
     /** The mark of the drone a player flies, or null. */
     DroneBodies.Tag tagOf(Player p) {
         Flown f = flown.get(p.getUniqueId());

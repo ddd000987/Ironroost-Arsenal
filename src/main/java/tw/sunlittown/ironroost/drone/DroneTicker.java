@@ -37,6 +37,8 @@ import java.util.UUID;
 public final class DroneTicker implements Runnable {
 
     static final int EMPTY_SCANS_BEFORE_IDLE = 4;
+    /** Ticks between two looks at whether an owner walked into a no-use region. */
+    private static final int REGION_CHECK_TICKS = 10;
 
     /** Told when a target the owner locked a drone onto is let go (it died, left, became a friend …). */
     @FunctionalInterface
@@ -108,6 +110,9 @@ public final class DroneTicker implements Runnable {
         if (type == null || stats == null) {
             core.retract(s, "type-gone");
             s.setResumeRequested(false);
+            return;
+        }
+        if (now % REGION_CHECK_TICKS == 0 && core.leaveNoUseRegion(owner, s)) {
             return;
         }
         if (!a.body().valid() || !Worlds.same(a.body().location(), owner.getLocation())) {

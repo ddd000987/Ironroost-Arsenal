@@ -337,8 +337,8 @@ public final class GunFiring {
      */
     boolean fireShot(Player p, GunHolder h, GunType type, long now) {
         GunStack stack = h.current();
-        if (stack == null || h.job() != null) {
-            return false; // no gun, or its action is being worked after the last shot
+        if (stack == null || h.job() != null || core.hands().placeRefusal(p) != null) {
+            return false; // no gun, its action is being worked after the last shot, or no guns where they stand now
         }
         boolean infinite = p.hasPermission(GunsCore.PERM_INFINITE);
         ShotKind kind = shotKind(type);
@@ -697,8 +697,9 @@ public final class GunFiring {
             report(new HitReport(target, zone, 0, distance, refusal, DamageResult.NONE));
             return;
         }
+        double scale = core.damageScale(shot.gunType(), target);
         double amount = GunDamage.of(shot.damage(), settings.damage(), zone, distance,
-                core.port().targetSituations(target)) * shot.scale();
+                core.port().targetSituations(target)) * shot.scale() * scale;
         var event = core.platform().callEvent(new tw.sunlittown.ironroost.api.event.GunHitEvent(shooter, shot.gunType(), target,
                 amount, zone.configName(), false));
         if (event.isCancelled()) {
@@ -706,6 +707,10 @@ public final class GunFiring {
             return; // another plugin said no
         }
         amount = event.damage();
+        if (scale == 0 && !(amount > 0)) { // switched off for this target: the server isn't asked to hurt it at all
+            report(new HitReport(target, zone, 0, distance, null, DamageResult.NONE));
+            return;
+        }
         GunPort port = core.port();
         port.clearHurtCooldown(target);
         double dealt = amount;

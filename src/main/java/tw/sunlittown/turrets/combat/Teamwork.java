@@ -35,7 +35,7 @@ public final class Teamwork {
     static final int SECONDS = 10;
 
     /** One turret shooting at a target. */
-    private record Claim(UUID turret, UUID owner, boolean freezes, double perSecond) {
+    private record Claim(UUID turret, UUID owner, TurretType type, boolean freezes, double perSecond) {
     }
 
     /** Smaller groups first: 0 close, 1 needs somebody, 2 dealt with. */
@@ -54,15 +54,17 @@ public final class Teamwork {
     private final TypeRegistry types;
     private final WeaponRegistry weapons;
     private final RuntimeTable runtimes;
+    private final CombatHooks hooks;
     private final Map<UUID, List<Claim>> claims = new HashMap<>();
     private final Map<UUID, List<UUID>> targetsOf = new HashMap<>();
     private long countedAt = Long.MIN_VALUE;
 
-    Teamwork(TurretRegistry turrets, TypeRegistry types, WeaponRegistry weapons, RuntimeTable runtimes) {
+    Teamwork(TurretRegistry turrets, TypeRegistry types, WeaponRegistry weapons, RuntimeTable runtimes, CombatHooks hooks) {
         this.turrets = turrets;
         this.types = types;
         this.weapons = weapons;
         this.runtimes = runtimes;
+        this.hooks = hooks;
     }
 
     /** Whether this turret leaves alone what others deal with. */
@@ -104,7 +106,7 @@ public final class Teamwork {
         for (Claim c : claims.getOrDefault(e.getUniqueId(), List.of())) {
             if (!c.turret.equals(t.id()) && c.owner.equals(t.owner()) && c.freezes == attack.freezes()) {
                 others++;
-                damage += c.perSecond * SECONDS;
+                damage += c.perSecond * SECONDS * hooks.damageScale.applyAsDouble(c.type, e);
             }
         }
         double health = health(e);
@@ -150,7 +152,7 @@ public final class Teamwork {
         if (attack == null || !attack.purpose().hurts()) {
             return;
         }
-        Claim claim = new Claim(t.id(), t.owner(), attack.freezes(), attack.damagePerSecond(type.stats(t.level())));
+        Claim claim = new Claim(t.id(), t.owner(), type, attack.freezes(), attack.damagePerSecond(type.stats(t.level())));
         List<UUID> mine = new ArrayList<>();
         for (LivingEntity e : rt.lock().targets()) {
             claims.computeIfAbsent(e.getUniqueId(), id -> new ArrayList<>()).add(claim);

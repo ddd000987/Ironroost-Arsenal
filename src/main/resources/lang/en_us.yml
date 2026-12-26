@@ -22,6 +22,7 @@ place:
   no-room: "<white><red>Not enough room</red>: the turret is two blocks tall, so leave the block above empty"
   storage-busy: "<white><red>Can't place turrets right now</red>: the server is busy. Try again in a moment."
   blocked-world: "<white><red>Can't place this</red>: turrets aren't allowed in <yellow><world></yellow>"
+  blocked-region: "<white><red>Can't place this</red>: turrets aren't allowed in this region"
   towny-own-town: "<white><red>Can't place this</red>: turrets only go in your own town"
   towny-other-town: "<white><red>Can't place this</red>: this is someone else's town"
   towny-any-town: "<white><red>Can't place this</red>: turrets only go inside a town"
@@ -1942,6 +1943,7 @@ drone:
   no-permission: "<white><red>You don't have permission</red> to do that"
   locked: "<white><red>You haven't unlocked</red> this drone"
   world-not-allowed: "<white><red>Can't do that</red>: drones aren't allowed in this world"
+  region-not-allowed: "<white><red>Can't do that</red>: drones aren't allowed in this region"
   broken: "<white><red>This drone is broken</red>. Repair it first."
   storage-busy: "<white><red>The server is busy</red>. Try again in a moment."
   already-out: "<white>This drone is already deployed"
@@ -1953,6 +1955,7 @@ drone:
   parked: "<white>Drone <green>parked</green> here"
   unparked: "<white>Drone <green>following you</green> again"
   left-world: "<white>Your drone was put away: drones aren't allowed in this world"
+  left-region: "<white>Your drone was put away: drones aren't allowed in this region"
   owner-died: "<white>You died, so your drone was put away"
   type-gone: "<white>Your drone was put away: its type no longer exists"
   no-power: "<white><red>Your drone has no power</red>. It restarts in <yellow><seconds></yellow>s."
@@ -2246,6 +2249,8 @@ drone:
 gun:
   disabled: "<white><red>Weapons are turned off</red> on this server"
   no-permission: "<white><red>You don't have permission</red> to use <yellow><gun></yellow>"
+  blocked-world: "<white><red>Can't use this</red>: weapons aren't allowed in this world"
+  blocked-region: "<white><red>Can't use this</red>: weapons aren't allowed in this region"
   player-offline: "<white><red>Player not found</red>: <yellow><player></yellow> isn't online"
   unknown: "<white><red>Unknown weapon</red>: <gun>. Available: <guns>"
   help:

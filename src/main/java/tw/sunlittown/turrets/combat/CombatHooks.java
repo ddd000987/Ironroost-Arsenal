@@ -121,6 +121,8 @@ public final class CombatHooks {
     public final List<MissListener> missListeners = new CopyOnWriteArrayList<>();
     public final List<RefusedListener> refusedListeners = new CopyOnWriteArrayList<>();
     public volatile DamageTypeChooser damageType = TurretType::damageType;
+    /** What the damage of this type's shots at this creature is multiplied by ({@code damage-scale}). */
+    public volatile java.util.function.ToDoubleBiFunction<TurretType, LivingEntity> damageScale = (type, target) -> 1;
     /** Asked on every tick a turret could fire, with the first of its targets; it only fires once this is true. */
     public volatile Pointing pointed = (turret, type, muzzle, target) -> true;
     public volatile PointingAt pointedAt = (turret, type, muzzle, key, target) -> true;

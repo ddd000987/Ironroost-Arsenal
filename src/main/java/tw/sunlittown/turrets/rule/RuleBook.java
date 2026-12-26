@@ -8,6 +8,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Tameable;
 import tw.sunlittown.turrets.TurretService;
+import tw.sunlittown.ironroost.hooks.ProtectionHooks;
 import tw.sunlittown.turrets.combat.CombatHooks;
 import tw.sunlittown.ironroost.target.FilterChain;
 import tw.sunlittown.ironroost.target.TargetContext;
@@ -26,10 +27,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Who turrets may shoot and where they may stand: peacekeeping mode, trusted players, owner offline,
- * Towny towns, blocked worlds, per-player limits, spacing and the protected area around a turret.
+ * Towny towns, blocked worlds and regions, per-player limits, spacing and the protected area around a turret.
  * Each rule plugs into the hooks the core already has (target filters, fire gates, placement and access
  * rules), so the attack code doesn't know about any of them.
  */
@@ -42,6 +44,7 @@ public final class RuleBook {
     public static final String PERM_BYPASS_SPACING = "ironroost.arsenal.turret.bypass.spacing";
     public static final String PERM_BYPASS_TOWNY = "ironroost.arsenal.turret.bypass.towny";
     public static final String PERM_BYPASS_AREA = "ironroost.arsenal.turret.bypass.area";
+    public static final String PERM_BYPASS_REGION = "ironroost.arsenal.turret.bypass.region";
     public static final String PERM_LIMIT_PREFIX = "ironroost.arsenal.turret.limit.";
     /** Trusted list sizes (config.yml {@code trusted.tiers}). */
     public static final String PERM_TRUST_PREFIX = "ironroost.arsenal.trust.limit.";
@@ -118,7 +121,7 @@ public final class RuleBook {
     // ------------------------------------------------------------------ wiring
 
     /** Plugs every rule into the core's hooks. Called once. */
-    public void register(FilterChain filters, CombatHooks hooks) {
+    public void register(FilterChain filters, CombatHooks hooks, Supplier<ProtectionHooks> protection) {
         filters.register(simple("trusted", ORDER_TRUSTED, false, this::allowsTrusted));
         filters.register(simple("peacekeeping", ORDER_PEACE, true, this::allowsPeacekeeping));
         hooks.gates.add(new CombatHooks.FireGate() {
@@ -133,6 +136,9 @@ public final class RuleBook {
         });
         service.placementRules.add(rule("world", (p, type, pos) -> !config.worlds().allows(pos.world())
                 && !p.hasPermission(PERM_BYPASS_WORLD) ? new PlacementRule.Denial("place.blocked-world", "world", pos.world()) : null));
+        service.placementRules.add(rule("region", (p, type, pos) -> !p.hasPermission(PERM_BYPASS_REGION)
+                && protection.get().inRegion(config.noUse().turrets(), platform.worlds().muzzle(pos, 0.5))
+                ? new PlacementRule.Denial("place.blocked-region") : null));
         service.placementRules.add(rule("towny", this::checkTowny));
         service.placementRules.add(rule("limit", this::checkLimit));
         service.placementRules.add(rule("spacing", this::checkSpacing));

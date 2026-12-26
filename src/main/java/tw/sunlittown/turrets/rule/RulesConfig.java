@@ -11,7 +11,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/** The rules part of config.yml: peacekeeping, trusted players, owner offline, Towny, worlds, limits, spacing, near-turret protection. */
+/** The rules part of config.yml: peacekeeping, trusted players, owner offline, Towny, worlds, no-use regions, limits, spacing, near-turret protection. */
 public record RulesConfig(
         Peacekeeping peacekeeping,
         int retaliationWindowSeconds,
@@ -24,7 +24,17 @@ public record RulesConfig(
         NearTurret nearTurret,
         NoPvp noPvp,
         Lands lands,
-        GriefPrevention griefPrevention) {
+        GriefPrevention griefPrevention,
+        Worlds gunWorlds,
+        NoUse noUse) {
+
+    /** {@code no-use-regions}: WorldGuard region ids (lower case) where each kind can't be used. */
+    public record NoUse(Set<String> turrets, Set<String> drones, Set<String> guns) {
+        /** The three lists by their key in the file. */
+        public Map<String, Set<String>> listed() {
+            return Map.of("turrets", turrets, "drones", drones, "guns", guns);
+        }
+    }
 
     /** {@code tiers}: list sizes by permission name, which take the place of {@code maxEntries}; -1 means no limit. */
     public record Trusted(boolean enabled, int maxEntries, Map<String, Integer> tiers, boolean canOpenMenu,
@@ -139,9 +149,22 @@ public record RulesConfig(
         Trusted trusted = readTrusted(c, problems);
         OwnerOffline oo = OwnerOffline.read(c.getConfigurationSection("owner-offline"), new OwnerOffline(false, 0),
                 problems, "config.yml");
-        return new RulesConfig(pk, window, trusted, oo, readTowny(c, problems), readWorlds(c, problems),
+        return new RulesConfig(pk, window, trusted, oo, readTowny(c, problems), readWorlds(c, "worlds", problems),
                 readLimits(c, problems), readSpacing(c, problems), readNearTurret(c, problems), readNoPvp(c, problems),
-                readLands(c), readGriefPrevention(c));
+                readLands(c), readGriefPrevention(c), readWorlds(c, "guns.worlds", problems), readNoUse(c));
+    }
+
+    private static NoUse readNoUse(YamlConfiguration c) {
+        ConfigurationSection n = sec(c, "no-use-regions");
+        return new NoUse(lower(n, "turrets"), lower(n, "drones"), lower(n, "guns"));
+    }
+
+    private static Set<String> lower(ConfigurationSection s, String key) {
+        Set<String> out = new LinkedHashSet<>();
+        for (String v : s.getStringList(key)) {
+            out.add(v.trim().toLowerCase(Locale.ROOT));
+        }
+        return Set.copyOf(out);
     }
 
     private static Trusted readTrusted(YamlConfiguration c, List<String> problems) {
@@ -203,18 +226,14 @@ public record RulesConfig(
                 tw.getBoolean("protect-allies", true));
     }
 
-    private static Worlds readWorlds(YamlConfiguration c, List<String> problems) {
-        ConfigurationSection w = sec(c, "worlds");
+    private static Worlds readWorlds(YamlConfiguration c, String key, List<String> problems) {
+        ConfigurationSection w = sec(c, key);
         String wm = w.getString("mode", "BLACKLIST").trim().toUpperCase(Locale.ROOT);
         if (!wm.equals("BLACKLIST") && !wm.equals("WHITELIST")) {
-            problems.add("config.yml worlds.mode: '" + wm + "' is not BLACKLIST/WHITELIST, using BLACKLIST");
+            problems.add("config.yml " + key + ".mode: '" + wm + "' is not BLACKLIST/WHITELIST, using BLACKLIST");
             wm = "BLACKLIST";
         }
-        Set<String> worldList = new LinkedHashSet<>();
-        for (String s : w.getStringList("list")) {
-            worldList.add(s.trim().toLowerCase(Locale.ROOT));
-        }
-        return new Worlds(wm.equals("WHITELIST"), Set.copyOf(worldList), w.getBoolean("stop-existing-turrets", true));
+        return new Worlds(wm.equals("WHITELIST"), lower(w, "list"), w.getBoolean("stop-existing-turrets", true));
     }
 
     private static Limits readLimits(YamlConfiguration c, List<String> problems) {

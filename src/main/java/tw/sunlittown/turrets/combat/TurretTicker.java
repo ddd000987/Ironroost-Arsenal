@@ -94,7 +94,7 @@ public final class TurretTicker implements Runnable {
         this.clock = clock;
         this.ownsClock = ownsClock;
         this.runtimes = runtimes;
-        this.teamwork = new Teamwork(turrets, types, weapons, runtimes);
+        this.teamwork = new Teamwork(turrets, types, weapons, runtimes, hooks);
     }
 
     /** The current tick of the plugin's clock. */

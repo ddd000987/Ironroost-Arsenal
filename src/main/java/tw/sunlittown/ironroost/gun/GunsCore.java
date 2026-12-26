@@ -5,6 +5,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import tw.sunlittown.ironroost.ammo.AmmoCatalog;
+import tw.sunlittown.ironroost.combat.DamageScale;
 import tw.sunlittown.ironroost.config.ConfigProblems;
 import tw.sunlittown.ironroost.core.GameClock;
 import tw.sunlittown.turrets.TurretsCore;
@@ -36,6 +37,8 @@ public final class GunsCore {
     public static final String PERM_GIVE = "ironroost.arsenal.gun.command.give";
     public static final String PERM_LIST = "ironroost.arsenal.gun.command.list";
     public static final String PERM_INFINITE = "ironroost.arsenal.gun.ammo.infinite";
+    public static final String PERM_BYPASS_WORLD = "ironroost.arsenal.gun.bypass.world";
+    public static final String PERM_BYPASS_REGION = "ironroost.arsenal.gun.bypass.region";
 
     /**
      * The gun files bundled in the jar, written to {@code guns/} once (one the owner deleted is not written again).
@@ -85,6 +88,8 @@ public final class GunsCore {
     private final Map<UUID, GunHolder> holders = new HashMap<>();
     private final List<GunPart<?>> parts = new ArrayList<>();
     private GunSettings settings = GunSettings.DEFAULTS;
+    private DamageScale damageScale = DamageScale.NONE;
+    private Map<String, DamageScale> damageScales = Map.of();
     private final GunFiring firing;
     private final GunReloading reloading;
     private final GunScoping scoping;
@@ -221,6 +226,11 @@ public final class GunsCore {
         return droneHits;
     }
 
+    /** What a hit of this gun on {@code target} is multiplied by (config.yml {@code damage-scale.guns}, its file). */
+    double damageScale(String gunType, org.bukkit.entity.LivingEntity target) {
+        return damageScales.getOrDefault(gunType, damageScale).of(target, platform.droneSeats());
+    }
+
     /** What bullets fly through: the server's world, with the upper halves of turrets. */
     tw.sunlittown.ironroost.gun.projectile.BulletWorld bulletWorld() {
         return new tw.sunlittown.ironroost.gun.projectile.TowerWorld(port().bulletWorld(), turrets);
@@ -327,6 +337,11 @@ public final class GunsCore {
         GunFileChecks.warnAmmoTooBig(types, ammo, found);
         GunFileChecks.warnUnknownEffects(types, port()::knownEffect, found);
         GunSettings next = GunSettings.read(config.getConfigurationSection("guns"), found);
+        DamageScale scale = DamageScale.read(config, "damage-scale.guns", DamageScale.NONE, "config.yml", found);
+        Map<String, DamageScale> typeScales = new HashMap<>();
+        for (GunType t : types.values()) {
+            typeScales.put(t.id(), DamageScale.read(t.settings(), "damage-scale", scale, t.file(), found));
+        }
         GunCombatSettings combat = GunCombatSettings.read(config.getConfigurationSection("guns"), bundledHitboxes(), found);
         var packNext = pack.prepare(config.getConfigurationSection("guns.resource-pack"), next.modelMode(), packModels(types),
                 found);
@@ -339,6 +354,8 @@ public final class GunsCore {
                 ? YamlConfiguration.loadConfiguration(ammoPath.toFile()) : null);
         return () -> {
             explosions.apply(blockDamage);
+            damageScale = scale;
+            damageScales = Map.copyOf(typeScales);
             apply(types, next, combat);
             pack.active(next.enabled());
             pack.apply(packNext);

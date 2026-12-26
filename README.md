@@ -169,7 +169,7 @@ default value rather than failing.
 | Vault | No | Only for paying money for shop prices, upgrades or repairs ([arsenal vouchers](#arsenal-vouchers) work without it) |
 | An economy plugin that works with Vault | No | Installed with Vault so there is money to take |
 | Towny | No | Hooked in automatically: limits where turrets go, and spares town, nation and ally members |
-| WorldGuard | No | Hooked in automatically: turrets don't shoot players in regions where PvP is denied, and a region list can keep a target group out |
+| WorldGuard | No | Hooked in automatically: turrets don't shoot players in regions where PvP is denied, a region list can keep a target group out, and `no-use-regions` closes regions to turrets, drones or guns |
 | Lands | No | Hooked in automatically: follows the owner's role in a land (attacking players, attacking animals) and spares land and nation members |
 | GriefPrevention | No | Hooked in automatically: spares players in claims kept free of PvP and animals in claims where the owner has no container trust |
 | Triton (or another translation plugin) | No | Only if you want each player to see their own language |
@@ -318,6 +318,28 @@ Whether animals in claims where the owner has no container trust are spared (as 
 ### `worlds`
 A blacklist (listed worlds can't have turrets) or whitelist (only listed worlds can), and whether
 turrets already in a disallowed world hold fire.
+
+### `no-use-regions`
+WorldGuard region ids where turrets can't be placed (`turrets`), drones can't be brought out (`drones`) and guns can't
+be used (`guns`); `__global__` means everywhere, and capitals don't matter. A drone that is out goes away when its owner
+walks or teleports into such a region, and whoever flies a drone by hand counts where their body is. Guns are judged by
+where the shooter stands: there they can't be fired, thrown, stabbed with, injected, reloaded or aimed, and the item
+stays as it is. Empty lists (the default) change nothing. The regions come from WorldGuard: without it the lists do
+nothing and a reload says so. The `bypass.region` permissions are exempt (see [Permissions](#permissions)).
+
+### `damage-scale`: how hard turrets, drones and guns hit (per type)
+Multiplies their damage, set apart for `turrets`, `drones` and `guns`, and for `players` and `mobs` (every other living
+creature): `1` leaves it as the files say (the default), `0.5` halves it, `0` turns it off, `100` is the most. It goes
+for every way they hurt: direct hits, splash and blasts, missiles, mortar and laser, airstrikes, gun melee and flying a
+drone by hand; damage numbers show the scaled values. It doesn't change healing, shields, or damage to turrets and
+drones, and not the burning or potions an effect leaves behind. A file in `turrets/`, `drones/` or `guns/` can set its
+own; what it leaves out follows `config.yml`:
+
+```yaml
+damage-scale:
+  players: 0.5
+  mobs: 1.0
+```
 
 ### `limits`
 10 turrets per player by default. Permissions raise it in tiers (bundled: VIP 20, MVP 40, unlimited);
@@ -497,7 +519,9 @@ sound. See [Drones](#drones).
 Guns on or off, friendly fire, the sound shooters hear on a hit (`hit-sounds`, on by default), explosions breaking
 blocks, the most slow projectiles in the air, how hits hurt by body part, the magazine ammo bar (`ammo-bar`), the
 wear master switch (`durability.enabled`), repairs (`repair.price-share`), holding two guns, how scopes zoom,
-and the resource pack. See [Guns](#guns).
+and the resource pack. `guns.worlds` lists the worlds guns work in, as a blacklist or a whitelist like
+[`worlds`](#worlds): elsewhere they can't be fired, reloaded or aimed (`ironroost.arsenal.gun.bypass.world` is exempt).
+See [Guns](#guns).
 
 ### `menus.yml`
 Every page has the same parts: the thing it is about (or tabs) on top, the buttons or the list in the middle, and the
@@ -1176,6 +1200,7 @@ its plugin.yml even if that plugin starts after Ironroost-Arsenal) stays that pl
 | `ironroost.arsenal.turret.bypass.spacing` | Ignore turret spacing | OP |
 | `ironroost.arsenal.turret.bypass.towny` | Ignore Towny placement rules | OP |
 | `ironroost.arsenal.turret.bypass.area` | Build next to other players' turrets | OP |
+| `ironroost.arsenal.turret.bypass.region` | Place turrets in regions of `no-use-regions.turrets` | OP |
 | `ironroost.arsenal.drone.use` | Summon, park and put away your drones, load ammo | everyone |
 | `ironroost.arsenal.drone.pilot` | Fly your drone by hand | everyone |
 | `ironroost.arsenal.drone.type.all` | Use every drone type you unlocked | everyone |
@@ -1190,6 +1215,7 @@ its plugin.yml even if that plugin starts after Ironroost-Arsenal) stays that pl
 | `ironroost.arsenal.drone.group.<group>` | Be in a group listed in `drones.permission-groups` | nobody |
 | `ironroost.arsenal.drone.bypass.limit` | Summon a drone when `drones.max-out` is reached | OP |
 | `ironroost.arsenal.drone.bypass.cooldown` | Summon a drone without waiting for `drones.summon-cooldown-seconds` | OP |
+| `ironroost.arsenal.drone.bypass.region` | Use drones in regions of `no-use-regions.drones` | OP |
 | `ironroost.arsenal.gun.use` | Use guns | everyone |
 | `ironroost.arsenal.gun.type.all` | Use every gun type | everyone |
 | `ironroost.arsenal.gun.type.<gun>` | Use one gun type (set it to false to forbid one) | follows `type.all` |
@@ -1206,6 +1232,8 @@ its plugin.yml even if that plugin starts after Ironroost-Arsenal) stays that pl
 | `ironroost.arsenal.command.shop.open` | Open a store for a player (`/ars shop open`) | OP |
 | `ironroost.arsenal.ammo.shop.all` | Buy every ammo kind and ammo bag sold | everyone |
 | `ironroost.arsenal.ammo.shop.<kind>` | Buy one ammo kind or bag (set it to false and it isn't listed for them) | follows `shop.all` |
+| `ironroost.arsenal.gun.bypass.world` | Use guns in worlds `guns.worlds` doesn't allow | OP |
+| `ironroost.arsenal.gun.bypass.region` | Use guns in regions of `no-use-regions.guns` | OP |
 | `ironroost.arsenal.command.status` | Use `/ars status` | OP |
 | `ironroost.arsenal.admin` | Admin: open any turret's menu, change locked options, remove or repair any turret, use every command | OP |
 
@@ -1391,6 +1419,7 @@ them the amount shown in the console.
 | `on-hit` | Effects on hit (potions, fire, freezing, knockback, pulling, commands) |
 | `head` | The head's item, size and height |
 | `targeting`, `peacekeeping`, `owner-offline`, `health`, `critical`, `armor`, `kills`, `repair` | Override the `config.yml` section of the same name for this type only |
+| `damage-scale` | Multiplies this type's damage, to `players` and to `mobs` (files in `drones/` and `guns/` can have it too); see [`damage-scale`](#damage-scale-how-hard-turrets-drones-and-guns-hit-per-type) |
 | `placement` | Most turrets of this type per player, and the fewest blocks from other turrets |
 
 You can also change the six bundled types by editing their files. To drop one, set its `enabled` to

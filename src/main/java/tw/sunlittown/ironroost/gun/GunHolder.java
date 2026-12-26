@@ -433,7 +433,7 @@ public final class GunHolder {
     /** True right after the drop key was used on a gun: the client then also sends a left click, which is not one. */
     boolean justDroppedGun(long tick) { return lastGunDrop != Long.MIN_VALUE && tick - lastGunDrop <= 1; }
 
-    /** True at most once a second: for "you may not use this gun", which every click would repeat. */
+    /** True at most once a second: for "you may not use this gun (here)", which every click would repeat. */
     boolean mayTellDenied(long tick) {
         if (lastDeniedMessage != Long.MIN_VALUE && tick - lastDeniedMessage < 20) {
             return false;

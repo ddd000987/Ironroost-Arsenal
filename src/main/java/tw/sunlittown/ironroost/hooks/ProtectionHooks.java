@@ -6,6 +6,7 @@ import tw.sunlittown.ironroost.target.Friends;
 import tw.sunlittown.ironroost.target.Relation;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -247,12 +248,27 @@ public final class ProtectionHooks implements Friends.Relations {
                 ids = null;
             }
             if (ids == null) {
-                warn(key(h) + "-regions", h.name() + " regions can't be read right now; units leave the excluded groups alone.");
+                warn(key(h) + "-regions", h.name() + " regions can't be read right now; region rules can't be applied as usual.");
                 return null;
             }
             out.addAll(ids);
         }
         return out;
+    }
+
+    /**
+     * True if the spot is in one of these WorldGuard regions ({@code __global__} = everywhere). False without WorldGuard
+     * and while the regions can't be told. An empty list costs nothing.
+     */
+    public boolean inRegion(Set<String> regions, Location at) {
+        if (regions.isEmpty() || !has("WorldGuard")) {
+            return false;
+        }
+        if (regions.contains("__global__")) {
+            return true;
+        }
+        Set<String> here = regionIds(at);
+        return here != null && !Collections.disjoint(here, regions);
     }
 
     /**

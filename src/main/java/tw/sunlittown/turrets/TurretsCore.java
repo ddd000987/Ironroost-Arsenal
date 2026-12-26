@@ -30,6 +30,7 @@ import tw.sunlittown.turrets.display.DamageNumbers;
 import tw.sunlittown.turrets.display.TurretHeads;
 import tw.sunlittown.turrets.fight.ArmorRules;
 import tw.sunlittown.turrets.fight.CriticalHits;
+import tw.sunlittown.turrets.fight.DamageScaleRules;
 import tw.sunlittown.turrets.fight.HitEffects;
 import tw.sunlittown.turrets.fight.KillDrops;
 import tw.sunlittown.turrets.health.Towers;
@@ -135,6 +136,7 @@ public final class TurretsCore {
     private final HealBeams healBeams;
     private final CriticalHits critical;
     private final ArmorRules armor;
+    private final DamageScaleRules damageScales;
     private final HitEffects hitEffects;
     private final KillDrops killDrops;
     private final TurretHealth health;
@@ -259,7 +261,7 @@ public final class TurretsCore {
         tw.sunlittown.ironroost.drone.weapon.DroneWeapons.registerAll(weapons, healBeams);
         DefaultButtons.registerAll(menus, service, healing, () -> protection.hasTowns());
         this.rules = new RuleBook(platform, turrets, types, service);
-        rules.register(filters, hooks);
+        rules.register(filters, hooks, () -> protection);
         RuleButtons.registerAll(menus, service, rules);
         this.trustEdits = new TrustEdits(rules.trust(), platform, this::lang, () -> rules.config().trusted());
         TrustButtons.registerAll(menus, trustEdits, platform, Menus.HOME);
@@ -289,6 +291,8 @@ public final class TurretsCore {
         // the order matters: a critical hit is worked out before armour takes its share
         this.critical = new CriticalHits(platform.visuals());
         critical.register(hooks);
+        this.damageScales = new DamageScaleRules(platform);
+        damageScales.register(hooks); // before armour: it works on the scaled hit, as on a weapon of that damage
         this.armor = new ArmorRules(platform.actions());
         armor.register(hooks);
         this.killDrops = new KillDrops(platform, types);
@@ -796,6 +800,7 @@ public final class TurretsCore {
         rules.load(l.config(), types.all(), found);
         protection = new tw.sunlittown.ironroost.hooks.ProtectionHooks(tw.sunlittown.turrets.platform.BridgeHooks.of(platform),
                 rules.config().protection(), platform::worldPvp, platform.logger(), platform::nowMillis);
+        warnNoRegions(found);
         ammo.load(l.ammoConfig(), l.ammoCatalog(), l.turretAmmo());
         droneAmmo = l.droneAmmo();
         loadFeatures(l.config(), found);
@@ -803,6 +808,19 @@ public final class TurretsCore {
             extra.run();
         }
         problems = List.copyOf(found);
+    }
+
+    /** The no-use regions are WorldGuard's: without it they do nothing, which the owner should know. */
+    private void warnNoRegions(List<String> found) {
+        if (protection.has("WorldGuard")) {
+            return;
+        }
+        rules.config().noUse().listed().forEach((key, regions) -> {
+            if (!regions.isEmpty()) {
+                found.add(ConfigProblems.format("config.yml", "no-use-regions." + key, null,
+                        "does nothing: regions need WorldGuard"));
+            }
+        });
     }
 
     /** Ammo, upgrades and the floating text (read after the types, which they look at). */
@@ -818,6 +836,7 @@ public final class TurretsCore {
         healing.load(types.all(), found);
         health.load(config, types.all(), found);
         critical.load(config, types.all(), found);
+        damageScales.load(config, types.all(), found);
         armor.load(config, types.all(), found);
         hitEffects.load(config, types.all(), found);
         killDrops.load(config, types.all(), found);

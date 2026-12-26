@@ -142,7 +142,7 @@
 | Vault | 不用 | 要用錢買東西、升級或修理才需要（用[軍備券](#軍備券)付就不用） |
 | 支援 Vault 的經濟插件 | 不用 | 和 Vault 一起裝，才有錢可以扣 |
 | Towny | 不用 | 有裝會自動接上：限制砲塔放哪裡、不打同城鎮／同國家／盟友 |
-| WorldGuard | 不用 | 有裝會自動接上：禁止 PvP 的區域裡砲塔不打玩家，也可以列出某類目標不打的區域 |
+| WorldGuard | 不用 | 有裝會自動接上：禁止 PvP 的區域裡砲塔不打玩家，也可以列出某類目標不打的區域，或用 `no-use-regions` 禁用砲塔、無人機或武器 |
 | Lands | 不用 | 有裝會自動接上：照主人在領地裡的角色權限（能不能打玩家、打動物），同領地、同國家的人不打 |
 | GriefPrevention | 不用 | 有裝會自動接上：設成禁止 PvP 的領地不打玩家，主人沒有容器權限的領地裡不打動物 |
 | Triton（或其他翻譯插件） | 不用 | 想讓每位玩家看自己的語言才需要 |
@@ -275,6 +275,26 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
 
 ### `worlds`：世界
 黑名單（列出的世界不能放）或白名單（只有列出的世界能放），以及不允許的世界裡已經放的砲塔要不要停火。
+
+### `no-use-regions`：禁用區域
+依 WorldGuard 區域 id 設定哪裡不能放砲塔（`turrets`）、不能叫出無人機（`drones`）、不能用武器（`guns`）；
+`__global__` 代表所有地方，大小寫不分。無人機主人走進或傳送進這種區域時，叫出的無人機會收回；手動駕駛時看身體所在的位置。
+武器看開槍的人站在哪裡：在裡面不能開火、投擲、刺擊、注射、換彈和瞄準，武器物品不會有任何變化。
+清單留空（預設）就完全沒有影響。區域來自 WorldGuard，沒裝的話這些清單不會生效，重新載入時會提醒。
+有 `bypass.region` 權限的人不受限制（見[權限](#權限)）。
+
+### `damage-scale`：傷害倍率（可依種類設定）
+調整砲塔（`turrets`）、無人機（`drones`）、武器（`guns`）的傷害倍率，玩家（`players`）和其他生物（`mobs`）分開算：
+`1` 是照設定檔原本的傷害（預設），`0.5` 減半，`0` 不造成傷害，最多 `100`。直接命中、濺射和爆炸、飛彈、迫擊砲、
+雷射、空襲、武器近戰、手動駕駛無人機都算在內，傷害數字顯示的是調整後的值。治療、護盾、對砲塔和無人機的傷害不受影響，
+效果留下的燃燒和藥水傷害也不受影響。`turrets/`、`drones/`、`guns/` 裡的檔案可以另外設定自己的倍率，沒寫的項目照
+`config.yml`：
+
+```yaml
+damage-scale:
+  players: 0.5
+  mobs: 1.0
+```
 
 ### `limits`：數量上限
 每人預設最多 10 座。可以用權限分級提高（內建 VIP 20 座、MVP 40 座、不限），
@@ -421,7 +441,8 @@ Lands 裡主人角色不能打玩家的領地、GriefPrevention 設成禁止 PvP
 
 槍械開關、友軍傷害、射手打中時聽到的提示音（`hit-sounds`，預設開啟）、爆炸破壞方塊、空中慢速投射物上限、
 打到不同部位的傷害、彈匣耐久條（`ammo-bar`）、磨損總開關（`durability.enabled`）、修理（`repair.price-share`）、
-雙持、瞄準鏡怎麼放大，以及資源包。
+雙持、瞄準鏡怎麼放大，以及資源包。`guns.worlds` 用黑名單或白名單設定哪些世界能用武器（寫法和 [`worlds`](#worlds世界) 一樣）：
+不開放的世界裡不能開火、換彈和瞄準（有 `ironroost.arsenal.gun.bypass.world` 權限的人不受限制）。
 見[槍械](#槍械)。
 
 ### `menus.yml`
@@ -990,6 +1011,7 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 | `ironroost.arsenal.turret.bypass.spacing` | 不受砲塔間距 | OP |
 | `ironroost.arsenal.turret.bypass.towny` | 不受 Towny 放置規則 | OP |
 | `ironroost.arsenal.turret.bypass.area` | 可以在別人砲塔旁邊放方塊、改地形 | OP |
+| `ironroost.arsenal.turret.bypass.region` | 可以在 `no-use-regions.turrets` 的區域放砲塔 | OP |
 | `ironroost.arsenal.drone.use` | 叫出、停放、收起自己的無人機，放彈藥 | 所有人 |
 | `ironroost.arsenal.drone.pilot` | 手動駕駛自己的無人機 | 所有人 |
 | `ironroost.arsenal.drone.type.all` | 使用所有已解鎖的無人機種類 | 所有人 |
@@ -1004,6 +1026,7 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 | `ironroost.arsenal.drone.group.<群組>` | 屬於 `drones.permission-groups` 列出的群組 | 沒有人 |
 | `ironroost.arsenal.drone.bypass.limit` | 到了 `drones.max-out` 還是能叫出無人機 | OP |
 | `ironroost.arsenal.drone.bypass.cooldown` | 叫出無人機不用等 `drones.summon-cooldown-seconds` | OP |
+| `ironroost.arsenal.drone.bypass.region` | 可以在 `no-use-regions.drones` 的區域使用無人機 | OP |
 | `ironroost.arsenal.gun.use` | 使用槍械 | 所有人 |
 | `ironroost.arsenal.gun.type.all` | 使用每一種槍 | 所有人 |
 | `ironroost.arsenal.gun.type.<槍>` | 使用某一種槍（設成 false 可以禁止某一種） | 跟著 `type.all` |
@@ -1020,6 +1043,8 @@ Vault 付錢；沒有經濟插件時只有物品價格能用）。管理員也�
 | `ironroost.arsenal.command.shop.open` | 幫玩家打開店鋪（`/ars shop open`） | OP |
 | `ironroost.arsenal.ammo.shop.all` | 購買販售中的每一種彈藥和彈藥包 | 所有人 |
 | `ironroost.arsenal.ammo.shop.<彈藥>` | 買某一種彈藥或彈藥包（設成 false 就不會列出來） | 跟著 `shop.all` |
+| `ironroost.arsenal.gun.bypass.world` | 可以在 `guns.worlds` 不開放的世界使用武器 | OP |
+| `ironroost.arsenal.gun.bypass.region` | 可以在 `no-use-regions.guns` 的區域使用武器 | OP |
 | `ironroost.arsenal.command.status` | 使用 `/ars status` | OP |
 | `ironroost.arsenal.admin` | 管理員：開任何砲塔的選單、改鎖住的選項、拆任何砲塔、修任何砲塔、用所有指令 | OP |
 
@@ -1180,6 +1205,7 @@ levels:
 | `on-hit` | 打中時的效果（藥水、著火、凍傷、擊退、拉過來、指令） |
 | `head` | 砲塔頭用什麼物品、多大、多高 |
 | `targeting`、`peacekeeping`、`owner-offline`、`health`、`critical`、`armor`、`kills`、`repair` | 只對這種砲塔覆寫 `config.yml` 的同名設定 |
+| `damage-scale` | 這種砲塔對 `players` 和 `mobs` 的傷害倍率（`drones/`、`guns/` 的檔案也能寫），見 [`damage-scale`](#damage-scale傷害倍率可依種類設定) |
 | `placement` | 每人最多幾座這種砲塔、和別的砲塔至少隔幾格 |
 
 改內建的七種砲塔也可以，直接改那個檔案就好。不想要某一種，把它的 `enabled` 改成 `false`

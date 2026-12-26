@@ -154,8 +154,12 @@ class ShotContext implements DroneShot {
         if (now == null) {
             return DamageResult.CANCELLED;
         }
+        double scaled = damage * core.damageScale(type.id()).of(target, core.platform().droneSeats());
+        if (scaled <= 0) {
+            return DamageResult.NONE;
+        }
         Damager damager = core.platform().damager();
-        java.util.function.Supplier<DamageResult> hit = () -> damager.damageBy(target, damage, now, from, type.damageType());
+        java.util.function.Supplier<DamageResult> hit = () -> damager.damageBy(target, scaled, now, from, type.damageType());
         boolean always = type.def().settings().getBoolean(Damager.IGNORE_HURT_COOLDOWN, false);
         DamageResult r = DroneDamage.run(source, () -> always ? damager.ignoringHurtCooldown(target, hit) : hit.get());
         if (r == null) {

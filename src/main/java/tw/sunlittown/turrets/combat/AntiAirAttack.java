@@ -253,7 +253,8 @@ public final class AntiAirAttack implements Interceptor {
         double damage = 0;
         for (Missile f : flying) {
             if (f.target == target && f.ctx.turret().owner().equals(turret.owner())) {
-                damage += f.ctx.stats().extra("missile-damage", 12);
+                damage += f.ctx.stats().extra("missile-damage", 12)
+                        * f.ctx.hooks().damageScale.applyAsDouble(f.ctx.type(), target);
             }
         }
         return damage;

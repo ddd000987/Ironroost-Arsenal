@@ -164,6 +164,10 @@ head:
   scale: 0.45
 
 # ---- Sections that change config.yml (write only the settings to change) ----
+# This type's hits, to players and to every other creature, multiplied (0 to 100; see damage-scale: in config.yml)
+damage-scale:
+  players: 0.5
+  mobs: 1.0
 health:
   # This type is weaker against explosions
   from-explosions:
