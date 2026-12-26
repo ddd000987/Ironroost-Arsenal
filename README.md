@@ -1058,6 +1058,18 @@ slows the player down a little to zoom (at most about 1.8x, so the sniper rifle'
 `/ars status` lists the scopes the current method can't reach. Scopes that ask for night vision get it while zoomed
 (`guns.zoom.night-vision: false` turns that off).
 
+### The companion mod for players
+
+Players can install the optional Fabric mod [Ironroost-Arsenal Companion](companion-fabric/README.md). It has the resource
+pack built in and adds a reload key, FPS controls, smooth zoom and recoil and a HUD. There is nothing to set up on the
+server: the plugin notices the mod when a player joins and writes a line to the log. Good to know:
+
+- Everybody else plays as before. Damage, ammo and hits are always worked out by the server.
+- For players with the mod, their own game carries out the recoil and the zoom, so a changed client could leave the
+  recoil out. Their scopes reach every step and don't slow them down, with or without PacketEvents.
+- With the mod's FPS controls a right click on a door or a chest opens it, even where a gun's `cancel.block-interactions`
+  stops shots from doing so. Protection plugins still decide.
+
 ### Things to know
 
 - **Stims and healing plugins.** A stim that heals calls the server's healing event (`EntityRegainHealthEvent`) before

@@ -18,6 +18,32 @@ your local Maven repository; then run `mvn package`. All three are `provided` de
 Some machines default to an older JDK: point `JAVA_HOME` at JDK 25 before running the script and Maven. The result is
 `target/Ironroost-Arsenal-<version>.jar`.
 
+## The companion mod
+
+`companion-fabric/` is the optional client mod, a separate Gradle project (JDK 25 or newer, Gradle 9.8 or newer). It embeds
+the resource packs exactly as the plugin builds them, so build the plugin first, then export the packs, then the mod:
+
+```
+mvn package
+powershell -File companion-fabric/sync-packs.ps1
+cd companion-fabric
+gradle build
+```
+
+The result is `companion-fabric/build/libs/ironroost-companion-<version>.jar`. `sync-packs.ps1` writes to
+`src/main/generated/`, which isn't in Git; run it again after every change to the packs, or their SHA-1 no longer matches
+the server's and players download the pack after all.
+
+- The two sides talk over the plugin channel `ironroost:companion`. The format is `CompanionProtocol` in the plugin, and
+  the mod compiles that same file, so it may only use the JDK. Raise `PROTOCOL_VERSION` with every change of the layout;
+  the sides then refuse each other and tell the player which one is too old.
+- Server side: `companion/CompanionService` keeps one session per player with the mod, reads their actions (limited per
+  second) and sends the HUD when it changed.
+- Client side: `CompanionNetwork` shakes hands from the client tick, not from the join event: the server names its
+  channels only after the login packet.
+- Code outside the mixin package may not name a mixin class. Private methods are called through the interface
+  `MinecraftInvoker`.
+
 ## Tests
 
 `mvn test` runs only the tests (1,796 at the time of writing). They run on a simulated server
@@ -146,6 +172,7 @@ Source: `src/main/java/`.
   around the block (`<type>_shell`), which stands still. An Interaction entity takes clicks on the upper half. Left hand poses have the same numbers as right hand
   ones, because the game mirrors them itself. Add a new weapon's model there, list every new file in `index.txt` and credit it in
   `resourcepack/CREDITS.md`; `AssetCreditsTest` checks all three agree.
+- `tw/sunlittown/ironroost/companion/`: the server's side of the companion mod, see [above](#the-companion-mod).
 - `tw/sunlittown/ironroost/weapon/`: weapons and unit types, shared by turrets and drones. `WeaponRegistry`
   holds the behaviors (registered once: `hitscan`, `siege`, `freeze`, `healing`) and the weapons read from
   `weapons/*.yml` by `WeaponLoader`. A behavior says which kinds of unit may carry it (`WeaponBehavior.kinds()`);

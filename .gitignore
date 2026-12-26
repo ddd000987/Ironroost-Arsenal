@@ -1,3 +1,7 @@
 /target/
 *.iml
 .idea/
+/companion-fabric/build/
+/companion-fabric/.gradle/
+/companion-fabric/run/
+/companion-fabric/src/main/generated/
