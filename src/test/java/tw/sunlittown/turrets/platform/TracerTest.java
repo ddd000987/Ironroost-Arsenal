@@ -94,9 +94,12 @@ class TracerTest {
 
     @Test
     void otherWeaponsKeepTheirLineOfParticles() {
+        Player near = player(5);
+        when(world.getPlayers()).thenReturn(List.of(near));
         platform.beam(new TurretType.Effects("CRIT", 0.5, "", 1, 1, "", 1, 1), "drones/laser.yml", barrel, target, true);
         verify(world, atLeast(20)).spawnParticle(eq(Particle.CRIT), any(Location.class), eq(1), eq(0.0), eq(0.0), eq(0.0),
                 eq(0.0));
-        verify(world, never()).getPlayers();
+        verify(near, never()).spawnParticle(any(Particle.class), any(Location.class), anyInt(), anyDouble(), anyDouble(),
+                anyDouble(), anyDouble(), any(), anyBoolean()); // the server shows it to those nearby
     }
 }

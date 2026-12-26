@@ -496,7 +496,7 @@ final class BukkitVisuals implements EntityActions, Visuals {
             Location at = p.toLocation(w);
             shell.move(at);
             if (trail != null) {
-                w.spawnParticle(trail, at, 1, 0, 0, 0, 0);
+                FarParticles.show(w, trail, at, 1, 0, 0, 0, 0, null, FarParticles.FAR);
             }
             if (s >= 1) {
                 task[0].cancel();
@@ -531,7 +531,7 @@ final class BukkitVisuals implements EntityActions, Visuals {
         Particle p = particle(style.particle());
         if (p != null && style.particleCount() > 0) {
             double spread = Math.max(0, radius / 3);
-            w.spawnParticle(p, at, style.particleCount(), spread, spread / 2, spread, 0);
+            FarParticles.show(w, p, at, style.particleCount(), spread, spread / 2, spread, 0, null, FarParticles.FAR);
         }
         tw.sunlittown.ironroost.gun.pack.PackSoundRouter.Cue packed =
                 tw.sunlittown.ironroost.gun.pack.UnitSounds.blastCue(weaponId, style);
@@ -558,6 +558,14 @@ final class BukkitVisuals implements EntityActions, Visuals {
         Particle p = particle(particle);
         if (p != null && at.getWorld() != null && count > 0) {
             at.getWorld().spawnParticle(p, at, count, spread, spread, spread, 0);
+        }
+    }
+
+    @Override
+    public void farParticle(Location at, String particle, int count, double spread) {
+        Particle p = particle(particle);
+        if (p != null && at.getWorld() != null && count > 0) {
+            FarParticles.show(at.getWorld(), p, at, count, spread, spread, spread, 0, null, FarParticles.FAR);
         }
     }
 
@@ -716,6 +724,9 @@ final class BukkitVisuals implements EntityActions, Visuals {
         return head == null || !head.getTrackedBy().isEmpty();
     }
 
+    /** How far away the parts of a turret are seen, in steps of 64 blocks: guns reach them from there. */
+    static final float TURRET_SEEN = 2;
+
     void showHead(UUID turret, BlockPos pos, Location at, HeadStyle style, ItemStack stack, ItemStack baseStack,
                   ItemStack shellStack, float facing) {
         World w = at.getWorld();
@@ -724,6 +735,7 @@ final class BukkitVisuals implements EntityActions, Visuals {
             d.setPersistent(false);
             d.setItemStack(stack);
             d.setBillboard(Display.Billboard.FIXED);
+            d.setViewRange(TURRET_SEEN);
             entities.mark(d, turret, TurretEntities.Part.HEAD);
             d.setTransformation(headTransformation(facing, 0f, style.scale(), 0f));
         });
@@ -759,6 +771,7 @@ final class BukkitVisuals implements EntityActions, Visuals {
             d.setPersistent(false);
             d.setItemStack(stack);
             d.setBillboard(Display.Billboard.FIXED);
+            d.setViewRange(TURRET_SEEN);
             entities.mark(d, turret, part);
             d.setTransformation(headTransformation(facing, 0f, style.scale(), 0f));
         });
@@ -773,6 +786,7 @@ final class BukkitVisuals implements EntityActions, Visuals {
             d.setItemStack(stack);
             d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
             d.setBillboard(Display.Billboard.FIXED);
+            d.setViewRange(TURRET_SEEN);
             entities.mark(d, turret, part);
             d.setTransformation(baseTransformation(facing, style.scale()));
         });

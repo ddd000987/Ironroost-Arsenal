@@ -733,6 +733,9 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
         }
     }
 
+    /** How far away a line of particles is seen (blocks): the pilot of a drone sees all of its beam. */
+    private static final double BEAM_SEEN = 64;
+
     /** What is seen of a shot between its two ends. */
     private void line(TurretType.Effects e, String where, Location from, Location to, boolean hit) {
         World w = from.getWorld();
@@ -760,7 +763,7 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
             step.normalize().multiply(e.particleSpacing());
             Location at = from.clone();
             for (double d = 0; d < len; d += e.particleSpacing()) {
-                w.spawnParticle(particle, at, 1, 0, 0, 0, 0);
+                FarParticles.show(w, particle, at, 1, 0, 0, 0, 0, null, BEAM_SEEN);
                 at.add(step);
             }
         }

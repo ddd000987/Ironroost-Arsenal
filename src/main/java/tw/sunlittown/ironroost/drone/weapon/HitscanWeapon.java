@@ -37,7 +37,7 @@ public class HitscanWeapon implements DroneWeapon {
         shot.fired();
         shot.beam(end);
         if (hit == null) {
-            shot.visuals().particle(end, "ELECTRIC_SPARK", 3, 0.05); // so that one can see how far it reaches
+            shot.visuals().farParticle(end, "ELECTRIC_SPARK", 3, 0.05); // so that one can see how far it reaches
             return 0;
         }
         double damage = shot.values().rollDamage(shot.random());

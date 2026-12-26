@@ -26,6 +26,9 @@ public final class ProjectileDisplay {
     /** How far off the ground a landed explosive is stopped, about. */
     private static final float OFF_GROUND = 0.02f;
 
+    /** How far away what flies is seen, in steps of 64 blocks (less for players who set their entity distance lower). */
+    private static final float SEEN = 4;
+
     /** Where the flame of a motor starts behind the model's middle, and its size (the fire stands 1.4 blocks high). */
     private static final float TAIL = 0.38f;
     private static final float FLAME_WIDTH = 0.55f;
@@ -85,6 +88,7 @@ public final class ProjectileDisplay {
         flame = entity.getWorld().spawn(entity.getLocation(), BlockDisplay.class, d -> {
             d.setPersistent(false);
             d.setTeleportDuration(1);
+            d.setViewRange(SEEN);
             d.setBlock(Material.FIRE.createBlockData());
             d.setBrightness(new Display.Brightness(15, 15));
             d.setTransformation(flame(entity.getTransformation().getScale().y));
@@ -116,6 +120,7 @@ public final class ProjectileDisplay {
         return new ProjectileDisplay(world.spawn(at, ItemDisplay.class, d -> {
             d.setPersistent(false);
             d.setTeleportDuration(1);
+            d.setViewRange(SEEN);
             setup.accept(d);
         }), pointed);
     }

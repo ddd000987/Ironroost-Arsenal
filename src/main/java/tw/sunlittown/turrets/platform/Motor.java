@@ -29,7 +29,7 @@ public final class Motor {
         if (is(trail)) {
             smoke(visuals, at, step, flown);
         } else {
-            visuals.particle(at, trail, 1, 0.02);
+            visuals.farParticle(at, trail, 1, 0.02);
         }
     }
 
@@ -44,7 +44,7 @@ public final class Motor {
         }
         int puffs = Math.max(1, (int) Math.round(length / PUFFS));
         for (int i = 0; i < puffs; i++) {
-            visuals.particle(at.clone().subtract(step.clone().multiply(1 + BEHIND / length + i / (double) puffs)), "CAMPFIRE_COSY_SMOKE", 1, 0.04);
+            visuals.farParticle(at.clone().subtract(step.clone().multiply(1 + BEHIND / length + i / (double) puffs)), "CAMPFIRE_COSY_SMOKE", 1, 0.04);
         }
     }
 }

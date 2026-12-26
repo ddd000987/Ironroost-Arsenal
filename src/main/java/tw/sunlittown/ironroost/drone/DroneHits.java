@@ -185,7 +185,7 @@ public final class DroneHits {
             Location at = a.body().middle();
             core.platform().visuals().blast(at, 1.5, new Visuals.BlastStyle("EXPLOSION", 1, f.destroySound(), 1f, 1f));
             if (at != null) {
-                core.platform().visuals().particle(at, DESTROY_SPARK_PARTICLE, DESTROY_SPARK_COUNT, DESTROY_SPARK_SPREAD);
+                core.platform().visuals().farParticle(at, DESTROY_SPARK_PARTICLE, DESTROY_SPARK_COUNT, DESTROY_SPARK_SPREAD);
             }
         }
         if (!a.drone().ammo().busy()) {

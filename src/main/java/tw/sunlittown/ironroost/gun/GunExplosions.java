@@ -349,7 +349,7 @@ public final class GunExplosions {
         var visuals = core.platform().visuals();
         Location at = GunFiring.beside(e.position(), e.shot().offset(), e.travelled()).toLocation(e.world());
         if (!e.guidance().lit()) {
-            visuals.particle(at, "WHITE_SMOKE", 1, 0.02);
+            visuals.farParticle(at, "WHITE_SMOKE", 1, 0.02);
             return;
         }
         if (lights) {
@@ -359,7 +359,7 @@ public final class GunExplosions {
                 core.sounds().sound(type, "ignite", at, spec.sounds().get("ignite"));
             }
             core.port().burnBullet(e.id());
-            visuals.particle(at, "LARGE_SMOKE", 8, 0.15);
+            visuals.farParticle(at, "LARGE_SMOKE", 8, 0.15);
             visuals.light(UUID.randomUUID(), at, 14, LIGHT_TICKS);
         }
         Motor.smoke(visuals, at, e.position().subtract(from), e.travelled());
@@ -436,7 +436,7 @@ public final class GunExplosions {
         ExplosionSpec.Airstrike a = ex.airstrike();
         Location where = at.toLocation(world);
         for (ShotEffects.Particle p : a.particles()) {
-            core.platform().visuals().particle(where, p.name(), p.count(), p.spread());
+            core.platform().visuals().farParticle(where, p.name(), p.count(), p.spread());
         }
         GunType type = core.registry().get(shot.gunType());
         if (type != null) {
@@ -582,7 +582,7 @@ public final class GunExplosions {
         Location where = at.toLocation(world);
         GunType type = core.registry().get(shot.gunType());
         for (ShotEffects.Particle p : ex.particles()) {
-            core.platform().visuals().particle(where, p.name(), p.count(), p.spread());
+            core.platform().visuals().farParticle(where, p.name(), p.count(), p.spread());
         }
         if (ex.light() > 0) {
             core.platform().visuals().light(java.util.UUID.randomUUID(), where, ex.light(), LIGHT_TICKS);

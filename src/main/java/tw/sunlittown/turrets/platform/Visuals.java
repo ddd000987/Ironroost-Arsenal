@@ -134,6 +134,11 @@ public interface Visuals {
 
     void particle(Location at, String particle, int count, double spread);
 
+    /** The same, also seen by players far away ({@link FarParticles}). */
+    default void farParticle(Location at, String particle, int count, double spread) {
+        particle(at, particle, count, spread);
+    }
+
     /** Puffs of white smoke at the muzzle of something that fires with compressed air (0 = none). */
     default void puff(Location at, int count) {
         if (count > 0) {

@@ -12,6 +12,7 @@ import org.bukkit.util.Vector;
 import tw.sunlittown.ironroost.gun.explode.ExplosionSpec;
 import tw.sunlittown.ironroost.gun.projectile.BulletHit;
 import tw.sunlittown.ironroost.gun.reload.ActionType;
+import tw.sunlittown.turrets.platform.FarParticles;
 import tw.sunlittown.turrets.platform.Tracer;
 import tw.sunlittown.turrets.platform.Visuals;
 
@@ -127,9 +128,9 @@ final class GunVisualEffects {
                 }
                 BlockData data = blockData(materialName);
                 if (data != null) {
-                    at.getWorld().spawnParticle(Particle.BLOCK, at, count, spread, spread, spread, speed, data);
+                    FarParticles.show(at.getWorld(), Particle.BLOCK, at, count, spread, spread, spread, speed, data, FarParticles.FAR);
                 } else if (visuals != null) {
-                    visuals.particle(at, FALLBACK_IMPACT_PARTICLE, 1, spread);
+                    visuals.farParticle(at, FALLBACK_IMPACT_PARTICLE, 1, spread);
                 }
             }
         };

@@ -291,7 +291,7 @@ public final class TurretHealth {
             platform.visuals().blast(at, 1.5,
                     new Visuals.BlastStyle("EXPLOSION", 1, r.destroySound(), 1f, 1f));
             if (at != null) {
-                platform.visuals().particle(at, DESTROY_SPARK_PARTICLE, DESTROY_SPARK_COUNT, DESTROY_SPARK_SPREAD);
+                platform.visuals().farParticle(at, DESTROY_SPARK_PARTICLE, DESTROY_SPARK_COUNT, DESTROY_SPARK_SPREAD);
             }
         }
         if (type != null && !gone && r.dropItem() && (r.dropChance() >= 1 || random.nextDouble() < r.dropChance())) {

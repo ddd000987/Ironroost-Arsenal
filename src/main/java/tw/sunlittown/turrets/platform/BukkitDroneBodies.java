@@ -262,6 +262,9 @@ public final class BukkitDroneBodies implements DroneBodies {
         entity.setCustomNameVisible(name != null);
     }
 
+    /** How far away a drone is seen, in steps of 64 blocks: its pilot flies it twice as far as the game shows a display. */
+    static final float SEEN = 4;
+
     /**
      * The head, with the name over it: a display is as high as the stand's eyes, so the name is where the stand's was.
      * {@code rotor}: it is the part that turns.
@@ -280,6 +283,7 @@ public final class BukkitDroneBodies implements DroneBodies {
                 d.setPersistent(false);
                 d.setItemStack(headItem);
                 d.setItemDisplayTransform(DISPLAY_TRANSFORM);
+                d.setViewRange(SEEN);
                 d.setBillboard(Display.Billboard.FIXED);
                 d.setTeleportDuration(DISPLAY_TELEPORT_DURATION);
                 d.setInterpolationDelay(0);
@@ -521,6 +525,7 @@ public final class BukkitDroneBodies implements DroneBodies {
             d.setPersistent(false);
             d.setItemStack(head);
             d.setItemDisplayTransform(DISPLAY_TRANSFORM);
+            d.setViewRange(SEEN);
             d.setTeleportDuration(DISPLAY_TELEPORT_DURATION);
             d.setTransformation(new Transformation(
                     new Vector3f(0f, (broken ? LIES_BROKEN : LIES_WHOLE) - (float) LIES_NAME, 0f),

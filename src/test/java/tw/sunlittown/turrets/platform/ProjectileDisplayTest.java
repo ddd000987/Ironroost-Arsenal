@@ -63,6 +63,7 @@ class ProjectileDisplayTest {
         Vector way = new Vector(3, 2, -1);
         ProjectileDisplay missile = show(ProjectileLook.MISSILE, way);
         verify(entity).setBillboard(Display.Billboard.FIXED);
+        verify(entity).setViewRange(4); // seen to the end of its flight
         verify(marks).setStrings(List.of("ironroost:projectile/missile"));
         assertEquals(0, top().distance(way.clone().normalize()), 1e-3);
         missile.move(new Location(world, -4, 63, 2)); // it turned after its target
