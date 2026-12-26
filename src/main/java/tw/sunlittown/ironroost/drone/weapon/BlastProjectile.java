@@ -8,6 +8,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 import tw.sunlittown.ironroost.combat.Impact;
+import tw.sunlittown.turrets.platform.Motor;
 import tw.sunlittown.turrets.platform.ProjectileLook;
 import tw.sunlittown.turrets.platform.Visuals;
 
@@ -100,11 +101,14 @@ abstract class BlastProjectile implements DroneShot.Projectile {
         Location seen = shot.seenAt(at, age);
         if (shown == null) {
             shown = shot.visuals().show(seen, motion, style);
+            if (Motor.is(trail)) {
+                shown.burn();
+            }
         } else {
             shown.move(seen);
         }
         if (trail != null) {
-            shot.visuals().particle(seen, trail, 1, 0.02);
+            Motor.trail(shot.visuals(), trail, seen, motion, at.distance(shot.muzzle()));
         }
         return false;
     }

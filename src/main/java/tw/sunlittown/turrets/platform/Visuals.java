@@ -31,6 +31,10 @@ public interface Visuals {
         void move(Location to);
 
         void remove();
+
+        /** Puts the flame of a motor behind it, which goes where it goes. */
+        default void burn() {
+        }
     }
 
     /**

@@ -513,6 +513,14 @@ public final class BukkitGunPort implements GunPort {
     }
 
     @Override
+    public void burnBullet(long id) {
+        ProjectileDisplay d = bullets.get(id);
+        if (d != null) {
+            d.burn();
+        }
+    }
+
+    @Override
     public void hideBullet(long id) {
         ProjectileDisplay d = bullets.remove(id);
         if (d != null) {

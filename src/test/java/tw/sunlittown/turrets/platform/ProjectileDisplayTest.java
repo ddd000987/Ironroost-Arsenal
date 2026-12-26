@@ -122,4 +122,17 @@ class ProjectileDisplayTest {
             assertEquals(0, middle.distance(0, 0.08f, 0), 1e-5);
         }
     }
+
+    @Test
+    void theFlameStartsAtTheTailAndPointsBack() {
+        Transformation t = ProjectileDisplay.flame(1);
+        // the entity looks along +z; the fire stands on the middle of its block's floor
+        Vector3f foot = placed(t, 0.5f, 0, 0.5f), tip = placed(t, 0.5f, 1, 0.5f);
+        assertEquals(0, foot.distance(0, 0, -0.38f), 1e-5);
+        assertEquals(0, tip.distance(0, 0, -1.18f), 1e-5);
+    }
+
+    private static Vector3f placed(Transformation t, float x, float y, float z) {
+        return t.getLeftRotation().transform(new Vector3f(x, y, z).mul(t.getScale())).add(t.getTranslation());
+    }
 }

@@ -67,8 +67,8 @@ homing_missile:
     item: LIGHTNING_ROD
     item-model: ""
     scale: 0.6
-  # Particle it leaves behind (NONE = none)
-  trail-particle: SMOKE
+  # What it leaves behind: motor = a flame and a line of smoke, or a particle such as SMOKE (NONE = none)
+  trail-particle: motor
   # Radius of the blast (blocks). Everyone the blast hurts takes the full damage
   splash-radius: 3
   # Who the blast hurts:

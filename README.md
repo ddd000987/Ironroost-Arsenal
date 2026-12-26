@@ -902,7 +902,7 @@ down. The game does this for spears, so the bundled guns are spears underneath, 
 **Shots leave the muzzle.** What a bullet hits is decided from the shooter's eyes, but it is seen as a dot of light that
 flies from the muzzle to the hit, and a rocket starts there too. The shooter sees it leave the gun on their screen (at the
 game's default field of view, and also in F5), the others the gun in the shooter's hand. `shoot.projectile.trail` in a
-gun's file is `tracer`, `"tracer #RRGGBB"` for another color, a particle such as `crit`, or `""` for nothing;
+gun's file is `tracer`, `"tracer #RRGGBB"` for another color, a particle such as `crit`, or `""` for nothing; a rocket's is `motor`, a flame and a line of smoke;
 `effects.shoot.muzzle` is about how many blocks the muzzle is from the shooter.
 
 **Aiming pose** (`guns.aim-pose`, on by default). While you aim, others (and you in F5) see you hold the gun out in

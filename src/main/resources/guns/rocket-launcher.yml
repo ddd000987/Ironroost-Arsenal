@@ -18,7 +18,7 @@ shoot:
     size: 0.5
     range: 128
     max-ticks: 600
-    trail: smoke
+    trail: motor                # motor = a flame and a line of smoke, "" = nothing
     look: item
     look-item: lightning_rod   # points where it flies; the resource pack makes it a rocket. Another item is shown as it is
   spread:

@@ -19,6 +19,7 @@ import tw.sunlittown.ironroost.gun.explode.Tumble;
 import tw.sunlittown.ironroost.gun.projectile.BulletHit;
 import tw.sunlittown.ironroost.gun.projectile.ProjectileSpec;
 import tw.sunlittown.ironroost.hooks.ProtectionHooks;
+import tw.sunlittown.turrets.platform.Motor;
 import tw.sunlittown.turrets.platform.ProjectileLook;
 
 import java.util.ArrayList;
@@ -211,9 +212,14 @@ public final class GunExplosions {
                 tumbles.put(e.id(), t);
                 core.port().showBulletItem(e.id(), e.world(), e.position(), core.newItem(type), t.turn(), t.radius());
             }
-            case ITEM -> core.port().showBullet(e.id(), e.world(),
-                    GunFiring.beside(e.position(), e.shot().offset(), 0), e.motion(), spec.lookItem(),
-                    look.unlessChanged(spec.lookItem(), null));
+            case ITEM -> {
+                core.port().showBullet(e.id(), e.world(),
+                        GunFiring.beside(e.position(), e.shot().offset(), 0), e.motion(), spec.lookItem(),
+                        look.unlessChanged(spec.lookItem(), null));
+                if (Motor.is(spec.trail())) {
+                    core.port().burnBullet(e.id());
+                }
+            }
             case NONE -> { }
         }
     }
@@ -263,6 +269,9 @@ public final class GunExplosions {
                     event = Explosive.Event.BLAST; // out of fuel
                 }
                 burn(e, from, !lit && guided.lit());
+            } else if (event == Explosive.Event.NONE && Motor.is(trail(e))) {
+                Motor.smoke(core.platform().visuals(), GunFiring.beside(e.position(), e.shot().offset(), e.travelled())
+                        .toLocation(e.world()), e.position().subtract(from), e.travelled());
             }
             ExplosionSpec.Detonation d = e.shot().explosion().detonation();
             switch (event) {
@@ -326,6 +335,11 @@ public final class GunExplosions {
         }
     }
 
+    private String trail(Explosive<Throw> e) {
+        GunType type = core.registry().get(e.shot().shot().gunType());
+        return type == null ? "" : type.shoot().fire().projectile().trail();
+    }
+
     /** What is seen and heard of a guided missile's motor on this tick: nothing but a wisp of smoke until it lights. */
     private void burn(Explosive<Throw> e, Vector from, boolean lights) {
         var visuals = core.platform().visuals();
@@ -340,13 +354,11 @@ public final class GunExplosions {
             if (spec != null) {
                 core.sounds().sound(type, "ignite", at, spec.sounds().get("ignite"));
             }
-            visuals.particle(at, "FLAME", 14, 0.15);
+            core.port().burnBullet(e.id());
             visuals.particle(at, "LARGE_SMOKE", 8, 0.15);
             visuals.light(UUID.randomUUID(), at, 14, LIGHT_TICKS);
         }
-        visuals.particle(at, "FLAME", 3, 0.06);
-        visuals.particle(at, "CAMPFIRE_COSY_SMOKE", 1, 0.04);
-        visuals.particle(at.clone().add(from.clone().subtract(e.position()).multiply(0.5)), "CAMPFIRE_COSY_SMOKE", 1, 0.04);
+        Motor.smoke(visuals, at, e.position().subtract(from), e.travelled());
     }
 
     private boolean loaded(Broken b) {

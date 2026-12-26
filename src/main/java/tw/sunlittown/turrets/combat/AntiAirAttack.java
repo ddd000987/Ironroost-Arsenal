@@ -15,6 +15,7 @@ import tw.sunlittown.ironroost.target.TargetPolicy;
 import tw.sunlittown.turrets.config.Merge;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Turret;
+import tw.sunlittown.turrets.platform.Motor;
 import tw.sunlittown.turrets.platform.ProjectileLook;
 import tw.sunlittown.turrets.platform.Visuals;
 import tw.sunlittown.turrets.platform.WorldBridge;
@@ -483,10 +484,14 @@ public final class AntiAirAttack implements Interceptor {
             Location seen = at.clone().add(beside.clone().multiply(Math.max(0, 1 - age / (double) JOIN_STEPS)));
             if (shown == null) {
                 shown = visuals.show(seen, heading, m.shell());
+                if (Motor.is(m.trail())) {
+                    shown.burn();
+                }
             } else {
                 shown.move(seen);
             }
-            visuals.particle(seen, m.trail(), 1, 0.02);
+            Motor.trail(visuals, m.trail(), seen, heading.clone().multiply(Math.min(m.speed(), left)),
+                    at.distance(ctx.muzzle()));
             return false;
         }
 

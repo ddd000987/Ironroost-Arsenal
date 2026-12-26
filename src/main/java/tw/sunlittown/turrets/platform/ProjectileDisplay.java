@@ -1,7 +1,9 @@
 package tw.sunlittown.turrets.platform;
 
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.inventory.ItemStack;
@@ -24,9 +26,16 @@ public final class ProjectileDisplay {
     /** How far off the ground a landed explosive is stopped, about. */
     private static final float OFF_GROUND = 0.02f;
 
+    /** Where the flame of a motor starts behind the model's middle, and its size (the fire stands 1.4 blocks high). */
+    private static final float TAIL = 0.38f;
+    private static final float FLAME_WIDTH = 0.55f;
+    private static final float FLAME_LENGTH = 0.8f;
+
     private final ItemDisplay entity;
     private final boolean pointed;
     private float radius;
+    /** The flame of its motor, or null. */
+    private BlockDisplay flame;
 
     private ProjectileDisplay(ItemDisplay entity, boolean pointed) {
         this.entity = entity;
@@ -63,6 +72,32 @@ public final class ProjectileDisplay {
         shown.radius = radius;
         shown.turn(turn);
         return shown;
+    }
+
+    /**
+     * Puts a flame behind one whose top points ahead: the game's own fire, lying on its side.
+     * Returns it, or null for one that can't have any.
+     */
+    public BlockDisplay burn() {
+        if (flame != null || !pointed || !entity.isValid()) {
+            return flame;
+        }
+        flame = entity.getWorld().spawn(entity.getLocation(), BlockDisplay.class, d -> {
+            d.setPersistent(false);
+            d.setTeleportDuration(1);
+            d.setBlock(Material.FIRE.createBlockData());
+            d.setBrightness(new Display.Brightness(15, 15));
+            d.setTransformation(flame(entity.getTransformation().getScale().y));
+        });
+        return flame;
+    }
+
+    /** The turn and size of the flame of a model this large: from its tail straight back. */
+    static Transformation flame(float scale) {
+        Quaternionf back = new Quaternionf().rotateX((float) -Math.PI / 2);
+        Vector3f size = new Vector3f(FLAME_WIDTH, FLAME_LENGTH, FLAME_WIDTH).mul(scale);
+        Vector3f foot = back.transform(new Vector3f(0.5f, 0, 0.5f).mul(size));
+        return new Transformation(new Vector3f(0, 0, -TAIL * scale).sub(foot), back, size, new Quaternionf());
     }
 
     /** Turns a thrown weapon around its middle, which stays where it is: so high that it lies on the ground on its side. */
@@ -110,6 +145,9 @@ public final class ProjectileDisplay {
             }
         }
         entity.teleport(next);
+        if (flame != null) {
+            flame.teleport(next);
+        }
     }
 
     public ItemDisplay entity() {
@@ -118,5 +156,8 @@ public final class ProjectileDisplay {
 
     public void remove() {
         entity.remove();
+        if (flame != null) {
+            flame.remove();
+        }
     }
 }

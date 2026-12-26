@@ -653,6 +653,11 @@ public final class FakeGunPort implements GunPort {
         bulletEvents.add("move " + id);
     }
 
+    @Override
+    public void burnBullet(long id) {
+        bulletEvents.add("burn " + id);
+    }
+
     /** Every turn a thrown weapon was shown in. */
     public final List<org.joml.Quaternionf> bulletTurns = new ArrayList<>();
 

@@ -447,14 +447,28 @@ final class BukkitVisuals implements EntityActions, Visuals {
         UUID id = shown.entity().getUniqueId();
         temporary.add(id);
         return new Shown() {
+            private UUID flame;
+
             @Override
             public void move(Location to) {
                 shown.move(to);
             }
 
             @Override
+            public void burn() {
+                Entity made = shown.burn();
+                if (made != null) {
+                    flame = made.getUniqueId();
+                    temporary.add(flame);
+                }
+            }
+
+            @Override
             public void remove() {
                 temporary.remove(id);
+                if (flame != null) {
+                    temporary.remove(flame);
+                }
                 shown.remove();
             }
         };

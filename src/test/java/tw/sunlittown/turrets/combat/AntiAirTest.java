@@ -141,6 +141,7 @@ class AntiAirTest {
         assertEquals(12, t.platform.hits.getFirst().amount(), 1e-9);
         assertTrue(t.platform.visuals.explosions.isEmpty(), "no blocks are broken");
         assertTrue(t.platform.visuals.radars.get(turret.id()) > 10, "the radar turns");
+        assertTrue(t.platform.visuals.seen.stream().allMatch(s -> s.burning), "their motors burn");
     }
 
     @Test

@@ -131,6 +131,10 @@ public interface GunPort {
     default void moveBullet(long id, org.bukkit.util.Vector to) {
     }
 
+    /** Puts the flame of a motor behind the item showing a bullet. */
+    default void burnBullet(long id) {
+    }
+
     /** Removes the item showing a bullet. */
     default void hideBullet(long id) {
     }

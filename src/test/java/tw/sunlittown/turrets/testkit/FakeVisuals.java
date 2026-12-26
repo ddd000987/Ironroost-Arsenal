@@ -81,6 +81,11 @@ public final class FakeVisuals implements Visuals {
         public final ShellStyle style;
         public final List<Location> way = new ArrayList<>();
         public boolean gone;
+        public boolean burning;
+
+        public void burn() {
+            burning = true;
+        }
 
         Seen(Location at, ShellStyle style) {
             this.style = style;
