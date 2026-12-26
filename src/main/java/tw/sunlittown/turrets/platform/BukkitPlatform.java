@@ -384,6 +384,14 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
     }
 
     @Override
+    public void load(BlockPos pos) {
+        World w = Bukkit.getWorld(pos.world());
+        if (w != null) {
+            w.getChunkAt(pos.chunkX(), pos.chunkZ());
+        }
+    }
+
+    @Override
     public boolean isBlock(BlockPos pos, String material) {
         World w = Bukkit.getWorld(pos.world());
         return w != null && w.getBlockAt(pos.x(), pos.y(), pos.z()).getType().name().equals(material);
@@ -449,6 +457,7 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
 
     @Override
     public void drop(BlockPos pos, ItemStack item) {
+        load(pos); // it may have unloaded again while the items waited for the database
         World w = Bukkit.getWorld(pos.world());
         if (w != null) {
             w.dropItemNaturally(new Location(w, pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5), item);

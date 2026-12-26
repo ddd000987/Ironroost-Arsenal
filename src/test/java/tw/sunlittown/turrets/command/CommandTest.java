@@ -128,6 +128,24 @@ class CommandTest {
     }
 
     @Test
+    void removingATurretFarAwayLoadsItsChunkAndDropsItsAmmo() {
+        var at = TestCore.pos(100, 64, 0);
+        Turret turret = t.placeNew(bob, at);
+        t.platform.putItem(bob.player, 0, "ARROW", null, 70);
+        t.core.ammo().depositAll(bob.player, turret);
+        List<Turret> told = new java.util.ArrayList<>();
+        t.core.service().removalHooks.add((gone, how, by) -> told.add(gone));
+        t.platform.unloadedChunks.add("world:6:0");
+        run(admin, "remove " + turret.shortId());
+        t.platform.runRepeating();
+        assertNull(t.core.turrets().byId(turret.id()));
+        assertTrue(t.platform.isLoaded(at));
+        assertFalse(t.platform.blocks.containsKey(at), "its block is cleared");
+        assertEquals(java.util.Map.of("ARROW", 70), t.platform.droppedTotals());
+        assertEquals(List.of(turret), told);
+    }
+
+    @Test
     void normalPlayersCannotGiveOrReload() {
         run(bob, "give Bob burst");
         assertEquals(t.msg("command.no-permission"), bob.lastMessage());

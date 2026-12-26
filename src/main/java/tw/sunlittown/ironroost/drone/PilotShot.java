@@ -232,7 +232,8 @@ final class PilotShot extends ShotContext {
             return;
         }
         for (Turret t : core.turrets().turrets().near(block(at), radius + 2)) {
-            if (core.turrets().towers().distance(t, at) <= radius) {
+            // (breaking one in a chunk that isn't loaded would load it)
+            if (core.turrets().towers().distance(t, at) <= radius && core.platform().worlds().isLoaded(t.pos())) {
                 core.turrets().blownAt(t.pos(), me, damage.getAsDouble() * power);
             }
         }

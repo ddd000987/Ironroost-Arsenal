@@ -259,6 +259,23 @@ class PilotGunTest {
     }
 
     @Test
+    void aBlastSparesATurretInAnUnloadedChunk() {
+        fly("faf_missile");
+        Turret t = w.burst(w.join("Bob"), new BlockPos("world", drone.getBlockX(), drone.getBlockY(), 16));
+        w.platform.bodies.blocked = (x, y) -> y.getZ() > 14.4;
+        w.platform.unloadedChunks.add("world:" + t.pos().chunkX() + ":1");
+        hold(1);
+        w.ticks(40);
+        assertEquals(1, w.platform.visuals.blasts.size(), "right in front of it");
+        assertEquals(0, w.core.turrets().health().damageTaken(t));
+        w.platform.unloadedChunks.clear();
+        w.ticks(200); // loaded again
+        hold(1);
+        w.ticks(40);
+        assertTrue(w.core.turrets().health().damageTaken(t) > 0);
+    }
+
+    @Test
     void aShellFallsWhereThePilotLooksOrAtTheEndOfItsRange() {
         fly("mortar");
         Zombie far = ahead(20, 2);

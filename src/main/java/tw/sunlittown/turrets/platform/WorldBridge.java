@@ -23,6 +23,9 @@ public interface WorldBridge {
     /** True if the world exists and the chunk holding this block is loaded. */
     boolean isLoaded(BlockPos pos);
 
+    /** Loads the chunk holding this block, if its world exists. */
+    void load(BlockPos pos);
+
     /** True if the block at this position is the given material (by name, e.g. LODESTONE). */
     boolean isBlock(BlockPos pos, String material);
 
