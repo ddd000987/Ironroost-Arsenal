@@ -388,6 +388,36 @@ public final class DronePilots {
 
     // ------------------------------------------------------------------ what only the pilot sees and hears
 
+    /** Live snapshot for a companion client HUD while piloting a drone. */
+    public record PilotTelemetry(double health, double maxHealth, int ammo, int capacity,
+                                 double distance, double maxDistance, boolean alert, String lockedTarget) {
+    }
+
+    /** Returns live pilot telemetry for {@code player}, or null when they are not piloting a drone. */
+    public PilotTelemetry telemetry(UUID player) {
+        Flown f = player == null ? null : flown.get(player);
+        if (f == null) {
+            return null;
+        }
+        PlayerDrones s = core.player(player);
+        if (s == null) {
+            return null;
+        }
+        ActiveDrone a = f.drone;
+        Drone d = a.drone();
+        double max = core.maxHealth(s, d);
+        double health = d.health(max);
+        long cap = core.capacity(s, d);
+        boolean inf = d.ammo().hasBox() || !core.ammo().takesAmmo(d);
+        int ammo = inf ? -1 : (int) Math.min(Integer.MAX_VALUE, d.ammo().total());
+        int capacity = inf ? -1 : (int) Math.min(Integer.MAX_VALUE, cap);
+        double dist = a.body().location().distance(f.seat.home());
+        double maxDist = settings().maxDistance();
+        boolean alert = dist > maxDist - settings().warnWithin() || health <= max * LOW_HEALTH;
+        String lock = a.chosen() == null ? "" : nameOf(a.chosen());
+        return new PilotTelemetry(health, max, ammo, capacity, dist, maxDist, alert, lock);
+    }
+
     /** {@code sounds}: who hears the resource pack's sounds, and so sees its frame. */
     public void sounds(PackSoundRouter sounds) {
         this.sounds = sounds;

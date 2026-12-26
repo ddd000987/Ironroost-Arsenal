@@ -36,9 +36,11 @@ public final class IronroostCore {
     private final tw.sunlittown.ironroost.shop.ShopMenus shopMenus;
     private final tw.sunlittown.ironroost.menu.MainMenus mainMenus;
     private final tw.sunlittown.ironroost.gun.GunHitFeedback gunHitFeedback;
+    private final tw.sunlittown.ironroost.companion.CompanionService companion;
     private final UnitPorts units = new UnitPorts();
     private Runnable clockTask;
     private Runnable feedbackTask;
+    private Runnable companionTask;
     private boolean running;
     private long joins;
 
@@ -49,6 +51,11 @@ public final class IronroostCore {
         this.guns = new tw.sunlittown.ironroost.gun.GunsCore(platform, turrets, clock, random);
         this.gunHitFeedback = new tw.sunlittown.ironroost.gun.GunHitFeedback(platform, guns.soundRouter(),
                 () -> guns.settings().hitSounds());
+        this.companion = new tw.sunlittown.ironroost.companion.CompanionService(this);
+        guns.scoping().clientZoom(companion::connected);
+        guns.firing().companionRecoil(companion::sendRecoil);
+        guns.onReload(companion::onReload);
+        gunHitFeedback.onConfirmed(companion::sendHitmarker);
         if (platform instanceof tw.sunlittown.turrets.platform.BukkitPlatform bp) {
             bp.unitSounds(guns.soundRouter(), this::catalog);
             bp.inventoryArt(() -> guns.pack().settings().enabled() ? guns.settings().modelMode() : null);
@@ -72,7 +79,11 @@ public final class IronroostCore {
         turrets.menus().sounds().router(guns.soundRouter());
         guns.droneHits(new tw.sunlittown.ironroost.gun.GunsCore.DroneHits() {
             public boolean hit(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, org.bukkit.entity.Player shooter, double damage, boolean shot) {
-                return shot ? drones.hits().shot(body, shooter, damage) : drones.hits().bodyHit(body, shooter, damage);
+                boolean counted = shot ? drones.hits().shot(body, shooter, damage) : drones.hits().bodyHit(body, shooter, damage);
+                if (counted) {
+                    gunHitFeedback.onDroneHit(shooter.getUniqueId());
+                }
+                return counted;
             }
 
             public boolean wouldCount(tw.sunlittown.ironroost.drone.DroneBodies.Tag body, org.bukkit.entity.Player shooter, boolean shot) {
@@ -144,6 +155,11 @@ public final class IronroostCore {
             startRest();
         } catch (RuntimeException | Error e) {
             running = false;
+            if (companionTask != null) {
+                cleanUp(companionTask);
+                companionTask = null;
+            }
+            companion.clear();
             if (feedbackTask != null) {
                 cleanUp(feedbackTask);
                 feedbackTask = null;
@@ -173,6 +189,7 @@ public final class IronroostCore {
         shopMenus.register();
         mainMenus.register();
         feedbackTask = platform.repeat(gunHitFeedback::flush, 1);
+        companionTask = platform.repeat(companion::tick, 1);
         running = true;
         StorageService storage = turrets.storage();
         storage.leases().addListener(new PlayerLeases.Listener() {
@@ -231,6 +248,7 @@ public final class IronroostCore {
      * until it runs out, so the next server waits for them as long as it can.
      */
     public void playerLeft(UUID player) {
+        companion.playerLeft(player);
         gunHitFeedback.playerLeft(player);
         StorageService storage = turrets.storage();
         if (running && storage != null) {
@@ -261,6 +279,11 @@ public final class IronroostCore {
             return;
         }
         running = false;
+        if (companionTask != null) {
+            companionTask.run();
+            companionTask = null;
+        }
+        companion.clear();
         if (feedbackTask != null) {
             feedbackTask.run();
             feedbackTask = null;
@@ -316,6 +339,11 @@ public final class IronroostCore {
     /** Private attacker hit, headshot, and kill feedback for hand-held guns. */
     public tw.sunlittown.ironroost.gun.GunHitFeedback gunHitFeedback() {
         return gunHitFeedback;
+    }
+
+    /** Optional Fabric companion mod integration (pack handshake, smooth recoil, native zoom, HUD). */
+    public tw.sunlittown.ironroost.companion.CompanionService companion() {
+        return companion;
     }
 
     /** Every kind of unit through one contract (turrets; drones reach the shared services directly). */

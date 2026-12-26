@@ -103,6 +103,7 @@ public final class GunsCore {
     private final GunRepair repair = new GunRepair(this);
     private final GunMenus menus = new GunMenus(this);
     private Runnable stopTick = () -> { };
+    private Runnable onReload = () -> { };
     private String lastZoomLog = "";
     private boolean running;
     private long ticks;
@@ -294,6 +295,10 @@ public final class GunsCore {
     /** What the keys do with a gun in hand. */
     public GunInput keys() { return keys; }
     GunStates states() { return states; }
+    /** Current visual state of a held gun ({@code reload}, {@code aim}, {@code raised}, {@code empty}, {@code sprint}, or {@code ""}). */
+    public String stateOf(Player p, GunHolder h, GunType type) { return states.stateOf(p, h, type); }
+    /** Called after gun files and pack settings have been applied during start or reload. */
+    public void onReload(Runnable onReload) { this.onReload = onReload == null ? () -> { } : onReload; }
     GunSounds sounds() { return sounds; }
     public GunShop shop() { return shop; }
     public GunRepair repair() { return repair; }
@@ -364,6 +369,7 @@ public final class GunsCore {
             repair.apply(repairSection, repairRules, found);
             shop.load(shopRaw, turrets.upgrades().costKinds(), turrets.ammo().catalog(), found);
             checkMoney(found);
+            onReload.run();
         };
     }
 

@@ -49,7 +49,7 @@ public record GuidedSpec(int lockTicks, double range, double minRange, double an
     };
 
     /** The gun's guided part, or null if it isn't such a launcher. */
-    static GuidedSpec of(GunType type) {
+    public static GuidedSpec of(GunType type) {
         GuidedSpec s = type.part(GuidedSpec.class);
         return s == null || s == NONE ? null : s;
     }

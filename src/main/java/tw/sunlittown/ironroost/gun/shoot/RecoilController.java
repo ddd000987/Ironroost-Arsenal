@@ -36,9 +36,26 @@ public final class RecoilController {
         if (spec.none()) {
             return;
         }
-        smoothing = spec.smoothing();
-        leftX += variance(spec.meanX(), spec.varianceX(), random);
-        leftY += variance(spec.meanY(), spec.varianceY(), random);
+        float[] rolled = roll(spec, random);
+        add(rolled[0], rolled[1], spec.smoothing());
+    }
+
+    /** Adds an already-rolled kick {yaw right, pitch up} in degrees to server-side easing state. */
+    public void add(float yaw, float pitchUp, float smoothing) {
+        this.smoothing = smoothing;
+        this.leftX += yaw;
+        this.leftY += pitchUp;
+    }
+
+    /** Rolls one shot's kick {yaw right, pitch up} in degrees without mutating server-side easing state. */
+    public static float[] roll(RecoilSpec spec, RandomGenerator random) {
+        if (spec == null || spec.none()) {
+            return new float[] {0f, 0f};
+        }
+        return new float[] {
+                variance(spec.meanX(), spec.varianceX(), random),
+                variance(spec.meanY(), spec.varianceY(), random)
+        };
     }
 
     /** {@code RandomUtil.variance}: the mean plus or minus up to the variance. */

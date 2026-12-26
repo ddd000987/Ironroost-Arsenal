@@ -21,9 +21,15 @@ public final class GunScoping {
     private final GunsCore core;
     private ZoomSettings settings = ZoomSettings.DEFAULTS;
     private ZoomMethod method = ZoomMethod.ATTRIBUTE;
+    private java.util.function.Predicate<java.util.UUID> clientZoom = id -> false;
 
     GunScoping(GunsCore core) {
         this.core = core;
+    }
+
+    /** Players whose companion mod renders scope FOV zoom natively on the client (no slowdown or PacketEvents needed). */
+    public void clientZoom(java.util.function.Predicate<java.util.UUID> clientZoom) {
+        this.clientZoom = clientZoom == null ? id -> false : clientZoom;
     }
 
     /** The zoom method really used (after falling back when PacketEvents is missing). */
@@ -125,6 +131,62 @@ public final class GunScoping {
 
     // ------------------------------------------------------------------ the view
 
+    /** Direct scope command from a companion client: {@code 0} unscope, {@code 1..N} jump to step, {@code -1} cycle. */
+    public void companionScope(Player p, int targetStep) {
+        if (!core.running() || !core.settings().enabled() || p.isDead() || p.getGameMode() == GameMode.SPECTATOR) {
+            return;
+        }
+        GunsCore.Held held = core.hands().inHand(p);
+        if (held == null || core.hands().dualWielding(p)) {
+            return;
+        }
+        GunHolder h = held.holder();
+        GunType type = held.type();
+        ScopeSpec s = type.scope();
+        if (!s.hasScope()) {
+            return;
+        }
+        long now = core.clock().now();
+        if (targetStep < 0) {
+            scope(new GunUse(p, h, type, held.stack(), held.slot(), GunAction.SCOPE, GunTrigger.Key.LEFT_CLICK, now));
+            return;
+        }
+        if (targetStep == 0) {
+            if (!core.locks().cancel(new GunUse(p, h, type, held.stack(), held.slot(), GunAction.SCOPE,
+                    GunTrigger.Key.LEFT_CLICK, now))) { // like the scope key while a lock is under way
+                zoomOut(p, h);
+            }
+            return;
+        }
+        if (!core.hands().mayUse(p, type) || core.hands().placeRefusal(p) != null
+                || s.circumstances().blockedBy(h.situations(p, held.stack())) != null) {
+            return;
+        }
+        if (h.reloading() || h.job() != null) {
+            return;
+        }
+        if (!h.zooming() && s.unscopeAfterShot()
+                && !h.ready(GunFiring.delay(type.shoot().fire(), held.stack().mode()), now)) {
+            return;
+        }
+        int clamped = Math.clamp(targetStep, 1, s.zoom().size());
+        if (clamped == h.zoomStep()) {
+            return;
+        }
+        boolean entering = !h.zooming();
+        h.setZoomStep(clamped);
+        if (entering) {
+            h.setLastScopeTick(now);
+        }
+        sync(p, h);
+        play(p, type, true);
+    }
+
+    /** Current wanted zoom magnification for {@code h} (0 when not scoped). */
+    public double wantedLevel(Player p, GunHolder h) {
+        return wanted(p, h);
+    }
+
     /** The zoom level the view should show for this holder now (0 = none). */
     double wanted(Player p, GunHolder h) {
         if (!h.zooming() || !h.holding() || !core.running() || !core.settings().enabled()) {
@@ -148,7 +210,13 @@ public final class GunScoping {
         boolean night = level > 0 && settings.nightVision() && type != null && type.scope().nightVision();
         GunPort port = core.port();
         if (Double.compare(level, h.shownZoom()) != 0) {
-            port.setZoom(p, level);
+            if (clientZoom.test(p.getUniqueId())) {
+                if (h.shownZoom() != 0) {
+                    port.setZoom(p, 0); // clear any prior server zoom when companion takes over
+                }
+            } else {
+                port.setZoom(p, level);
+            }
         }
         if (night != h.shownNight()) {
             port.nightVision(p, night);

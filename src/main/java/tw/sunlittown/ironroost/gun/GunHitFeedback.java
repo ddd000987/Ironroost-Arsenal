@@ -22,7 +22,7 @@ import java.util.function.BooleanSupplier;
  * (protection plugins, invulnerability) play nothing. Multiple hits for the same attacker within a single tick
  * (shotgun pellets, multi-target blasts, or a headshot that also kills) coalesce to a single cue in priority order
  * {@link Kind#KILL} &gt; {@link Kind#HEADSHOT} &gt; {@link Kind#HIT}. Drone hits ({@code zone == "drone"}) and
- * self-damage are ignored to respect existing feedback. config.yml {@code guns.hit-sounds: false} switches it all off.
+ * self-damage play nothing here to respect existing feedback (drone hits still reach {@link #onConfirmed}). config.yml {@code guns.hit-sounds: false} switches it all off.
  */
 public final class GunHitFeedback {
 
@@ -61,11 +61,19 @@ public final class GunHitFeedback {
     private final Map<Pair, Boolean> prepared = new HashMap<>();
     /** Confirmed highest-priority feedback per attacker for the current tick. */
     private final Map<UUID, Kind> pending = new LinkedHashMap<>();
+    /** Hits on drones this tick: they have their own sounds, so only the listener hears of them. */
+    private final Map<UUID, Kind> silent = new LinkedHashMap<>();
+    private java.util.function.BiConsumer<Player, Kind> confirmedListener = (p, k) -> { };
 
     public GunHitFeedback(Platform platform, PackSoundRouter soundRouter, BooleanSupplier enabled) {
         this.platform = Objects.requireNonNull(platform, "platform");
         this.soundRouter = Objects.requireNonNull(soundRouter, "soundRouter");
         this.enabled = Objects.requireNonNull(enabled, "enabled");
+    }
+
+    /** Invoked once per confirmed hit/headshot/kill, also while the sounds are off (the companion's hitmarker). */
+    public void onConfirmed(java.util.function.BiConsumer<Player, Kind> listener) {
+        this.confirmedListener = listener == null ? (p, k) -> { } : listener;
     }
 
     /** Records an uncancelled {@link GunHitEvent} so the immediately following damage outcome can confirm it. */
@@ -116,6 +124,11 @@ public final class GunHitFeedback {
         record(shooter, Kind.KILL);
     }
 
+    /** A gun's hit on a drone counted. */
+    public void onDroneHit(UUID shooter) {
+        silent.merge(shooter, Kind.HIT, Kind::higher);
+    }
+
     private void record(UUID shooter, Kind kind) {
         pending.merge(shooter, kind, Kind::higher);
     }
@@ -123,19 +136,23 @@ public final class GunHitFeedback {
     /** Plays at most one private feedback cue per attacker for the current tick and clears stale state. */
     public void flush() {
         prepared.clear();
-        if (pending.isEmpty()) {
+        Map<UUID, Kind> marks = new LinkedHashMap<>(silent);
+        silent.clear();
+        pending.forEach((id, kind) -> marks.merge(id, kind, Kind::higher));
+        if (marks.isEmpty()) {
             return;
         }
-        Map<UUID, Kind> snapshot = Map.copyOf(pending);
+        Map<UUID, Kind> heard = Map.copyOf(pending);
         pending.clear();
-        if (!enabled.getAsBoolean()) {
-            return;
-        }
-        for (Map.Entry<UUID, Kind> entry : snapshot.entrySet()) {
+        boolean sounds = enabled.getAsBoolean();
+        for (Map.Entry<UUID, Kind> entry : marks.entrySet()) {
             Player shooter = platform.player(entry.getKey());
             if (shooter != null && shooter.isValid()) {
-                Kind kind = entry.getValue();
-                soundRouter.playPrivate(shooter, vanillaCue(kind), packCue(kind));
+                Kind cue = heard.get(entry.getKey());
+                if (sounds && cue != null) {
+                    soundRouter.playPrivate(shooter, vanillaCue(cue), packCue(cue));
+                }
+                confirmedListener.accept(shooter, entry.getValue());
             }
         }
     }
@@ -146,6 +163,7 @@ public final class GunHitFeedback {
             return;
         }
         pending.remove(player);
+        silent.remove(player);
         prepared.keySet().removeIf(k -> k.attacker().equals(player));
     }
 
@@ -153,6 +171,7 @@ public final class GunHitFeedback {
     public void clear() {
         prepared.clear();
         pending.clear();
+        silent.clear();
     }
 
     static PackSoundRouter.Cue packCue(Kind kind) {

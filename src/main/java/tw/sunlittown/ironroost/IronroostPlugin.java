@@ -61,6 +61,7 @@ public final class IronroostPlugin extends JavaPlugin {
         pm.registerEvents(new tw.sunlittown.ironroost.gun.GunListener(core.guns()), this);
         pm.registerEvents(core.guns().daze(), this);
         pm.registerEvents(new tw.sunlittown.ironroost.gun.GunHitFeedbackListener(core.gunHitFeedback()), this);
+        registerCompanionChannel();
         pm.registerEvents(new tw.sunlittown.turrets.listener.AmmoBoxListener(this), this);
         pm.registerEvents(new tw.sunlittown.turrets.listener.AmmoBagListener(core.platform(), core.turrets().ammo().bags()), this);
         if (core.platform() instanceof BukkitPlatform bp) {
@@ -151,8 +152,26 @@ public final class IronroostPlugin extends JavaPlugin {
         }
     }
 
+    private void registerCompanionChannel() {
+        var messenger = getServer().getMessenger();
+        String channel = tw.sunlittown.ironroost.companion.CompanionProtocol.CHANNEL;
+        messenger.registerOutgoingPluginChannel(this, channel);
+        messenger.registerIncomingPluginChannel(this, channel, (ch, player, message) -> {
+            if (core != null) {
+                core.companion().onMessage(player, message);
+            }
+        });
+        core.companion().transport((player, payload) -> {
+            if (player != null && player.isOnline()) {
+                player.sendPluginMessage(this, channel, payload);
+            }
+        });
+    }
+
     @Override
     public void onDisable() {
+        getServer().getMessenger().unregisterIncomingPluginChannel(this);
+        getServer().getMessenger().unregisterOutgoingPluginChannel(this);
         closeMenus(); // nothing protects an open menu once the plugin is off, and its icons look like real items
         getServer().getServicesManager().unregisterAll(this);
         // it stays registered across /papi reload (persist), so it would answer for a plugin that is off

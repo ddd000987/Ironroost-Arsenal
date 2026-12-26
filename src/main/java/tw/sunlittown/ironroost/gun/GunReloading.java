@@ -116,7 +116,7 @@ public final class GunReloading {
         h.setFiring(false);
         h.setBurst(0, 0);
         core.scoping().zoomOut(p, h); // a reload ends the zoom (WeaponMechanics' ReloadHandler)
-        h.setReloading(true, now + estimate(r, room));
+        h.setReloading(true, now, now + estimate(r, room));
         play(p, type, "reload-start", effects(type).start());
         if (stack.magazine() == 0) {
             p.sendActionBar(Component.empty()); // "it is empty" goes away; the item's bar shows the rest
@@ -472,7 +472,7 @@ public final class GunReloading {
         ReloadJob job = new ReloadJob(s.gunId(), ReloadJob.Kind.CYCLE, phases, s.ammoId(), false);
         h.setJob(job);
         ActionSpec a = type.reload().action();
-        h.setReloading(true, now + a.openTicks() + a.closeTicks());
+        h.setReloading(true, now, now + a.openTicks() + a.closeTicks());
         begin(p, h, type, job, now);
     }
 
@@ -565,5 +565,47 @@ public final class GunReloading {
             }
         }
         return out;
+    }
+
+    /** The name of the ammo kind this gun is set to, or empty for a gun that takes no ammo items. */
+    public Component ammoInUse(GunType type, GunStack stack) {
+        ReloadSpec r = type.reload();
+        if (r.magazine() <= 0 || !r.needsAmmo() || r.ammo().isEmpty()) {
+            return Component.empty();
+        }
+        AmmoItem kind = catalog().get(r.ammo().contains(stack.ammoId()) ? stack.ammoId() : r.ammo().getFirst());
+        return kind == null ? Component.empty() : ammoName(kind);
+    }
+
+    /**
+     * Reserve rounds the player carries for {@code type}/{@code stack} (loose items plus ammo bags).
+     * Returns {@code -1} when reloads are free, paid with money, or backed by infinite ammo / infinite ammo box.
+     */
+    public int reserveRounds(Player p, GunType type, GunStack stack) {
+        if (p == null || type == null || stack == null) {
+            return 0;
+        }
+        ReloadSpec r = type.reload();
+        if (r.magazine() <= 0 || !r.needsAmmo() || p.hasPermission(GunsCore.PERM_INFINITE) || pouch.infiniteBox(p)) {
+            return -1;
+        }
+        long total = 0;
+        if (r.mixAmmo()) {
+            for (String id : r.ammo()) {
+                AmmoItem kind = catalog().get(id);
+                if (kind != null) {
+                    AmmoLot lot = AmmoLot.of(r, kind);
+                    total += (pouch.count(p, kind) / lot.items()) * lot.rounds();
+                }
+            }
+        } else {
+            String chosen = r.ammo().contains(stack.ammoId()) ? stack.ammoId() : (r.ammo().isEmpty() ? "" : r.ammo().getFirst());
+            AmmoItem kind = catalog().get(chosen);
+            if (kind != null) {
+                AmmoLot lot = AmmoLot.of(r, kind);
+                total = (pouch.count(p, kind) / lot.items()) * lot.rounds();
+            }
+        }
+        return (int) Math.min(Integer.MAX_VALUE, Math.max(0, total));
     }
 }

@@ -75,13 +75,15 @@ public final class GunListener implements Listener {
             return;
         }
         boolean right = action == Action.RIGHT_CLICK_AIR || action == Action.RIGHT_CLICK_BLOCK;
-        if (!guns.keys().input(p, right ? GunTrigger.Key.RIGHT_CLICK : GunTrigger.Key.LEFT_CLICK).handled()) {
+        boolean usesBlock = right && guns.holder(p).takeBlockUse(guns.clock().now());
+        if (!usesBlock && !guns.keys().input(p, right ? GunTrigger.Key.RIGHT_CLICK : GunTrigger.Key.LEFT_CLICK).handled()) {
             if (action == Action.RIGHT_CLICK_BLOCK) {
                 guns.hands().writeBack(p); // the block may take the gun (a decorated pot, a shelf): with its magazine as it is
             }
             return;
         }
-        if (action == Action.RIGHT_CLICK_BLOCK && !type.cancel().blockInteractions()) {
+        // cancel.block-interactions keeps shots from opening chests; a click announced as using the block is no shot
+        if (action == Action.RIGHT_CLICK_BLOCK && (usesBlock || !type.cancel().blockInteractions())) {
             e.setUseItemInHand(Event.Result.DENY); // the block (a door, a button) still works
             if (e.getClickedBlock() != null && takesItems(e.getClickedBlock().getType())) {
                 guns.hands().writeBack(p); // and may take the gun

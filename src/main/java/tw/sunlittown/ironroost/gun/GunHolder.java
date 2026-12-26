@@ -37,7 +37,9 @@ public final class GunHolder {
     private double shownZoom;        // the zoom level the player's view shows now (0 = none)
     private boolean shownNight;      // the scope's night vision is shown now
     private boolean shownPose;       // the two-handed aiming pose is shown now
+    private long usesBlockAt = Long.MIN_VALUE; // a companion client announced a right click on a block
     private boolean reloading;
+    private long reloadStartedAt;
     private long reloadEndsAt;
     private tw.sunlittown.ironroost.gun.reload.ReloadJob job; // the reload or action work under way
     private int actionShots;         // shots since the pump or lever was last worked
@@ -282,9 +284,14 @@ public final class GunHolder {
     }
 
     public boolean reloading() { return reloading; }
+    public long reloadStartedAt() { return reloadStartedAt; }
     public long reloadEndsAt() { return reloadEndsAt; }
     public void setReloading(boolean on, long endsAt) {
+        setReloading(on, 0, endsAt);
+    }
+    public void setReloading(boolean on, long startedAt, long endsAt) {
         this.reloading = on;
+        this.reloadStartedAt = on ? startedAt : 0;
         this.reloadEndsAt = on ? endsAt : 0;
     }
 
@@ -423,6 +430,14 @@ public final class GunHolder {
     void answered(GunTrigger.Key key, long tick, boolean handled) {
         lastInput.put(key, tick);
         lastAnswer.put(key, handled);
+    }
+
+    void usesBlock(long tick) { usesBlockAt = tick; }
+    /** True for the right click that was announced as using a block (once, and only just after it was). */
+    boolean takeBlockUse(long tick) {
+        boolean now = usesBlockAt != Long.MIN_VALUE && tick - usesBlockAt <= 3;
+        usesBlockAt = Long.MIN_VALUE;
+        return now;
     }
 
     void inventoryClicked(long tick) { lastInventoryClick = tick; }

@@ -72,7 +72,12 @@ public final class GunPackService {
     private final Supplier<Lang> lang;
     private final LongSupplier now;
     private final Map<UUID, PackState> states = new ConcurrentHashMap<>();
+    private final Set<UUID> companions = ConcurrentHashMap.newKeySet();
+    private final Map<UUID, CompanionPack> companionPacks = new ConcurrentHashMap<>();
     private PackChoices choices = PackChoices.NONE;
+
+    private record CompanionPack(String style, String bundledSha1) {
+    }
     private final Map<UUID, Long> due = new LinkedHashMap<>();
     private final Set<UUID> told = new HashSet<>();
     private volatile PackSettings settings = PackSettings.defaults();
@@ -181,9 +186,16 @@ public final class GunPackService {
         }
         boolean changed = before != null && built != null && !before.equals(built.sha1Hex());
         for (Player pl : platform.onlinePlayers()) {
-            PackState st = states.getOrDefault(pl.getUniqueId(), PackState.NOT_SENT);
+            UUID pid = pl.getUniqueId();
+            CompanionPack cp = companionPacks.get(pid);
+            if (cp != null && companionCoversServer(cp.style(), cp.bundledSha1())) {
+                due.remove(pid);
+                states.put(pid, PackState.LOADED);
+                continue;
+            }
+            PackState st = states.getOrDefault(pid, PackState.NOT_SENT);
             if (st == PackState.NOT_SENT || beforeDelivery == Delivery.NONE) {
-                due.putIfAbsent(pl.getUniqueId(), now.getAsLong() + settings.sendDelayTicks());
+                due.putIfAbsent(pid, now.getAsLong() + settings.sendDelayTicks());
             } else if (st == PackState.FAILED || st == PackState.DISCARDED
                     || changed && (st == PackState.LOADED || st == PackState.SENT)) {
                 send(pl); // a reload is how an owner fixes a wrong address or a broken pack: try those again
@@ -313,8 +325,74 @@ public final class GunPackService {
 
     public void playerLeft(UUID player) {
         states.remove(player);
+        companions.remove(player);
+        companionPacks.remove(player);
         due.remove(player);
         told.remove(player);
+    }
+
+    /**
+     * Called when a player's Fabric companion mod completes its handshake. Returns true if the mod's built-in resource
+     * pack already covers this server's pack (so the server skips pushing the zip). Either way, the player hears pack
+     * sounds and is never prompted in chat. A blank style means that none of the mod's packs is switched on: they are
+     * then treated like a player without the mod.
+     */
+    public boolean companionJoined(Player p, String styleId, String bundledSha1) {
+        if (p == null) {
+            return false;
+        }
+        UUID id = p.getUniqueId();
+        if (styleId == null || styleId.isBlank()) {
+            CompanionPack had = companionPacks.get(id);
+            companionLeft(id);
+            if (had != null && companionCoversServer(had.style(), had.bundledSha1())) {
+                states.put(id, PackState.NOT_SENT); // it was the mod's own pack that counted as loaded
+                if (sending()) {
+                    due.put(id, now.getAsLong() + settings.sendDelayTicks());
+                }
+            }
+            return false;
+        }
+        String normStyle = styleId.toLowerCase(java.util.Locale.ROOT);
+        String normSha1 = bundledSha1 == null ? "" : bundledSha1.trim();
+        companions.add(id);
+        companionPacks.put(id, new CompanionPack(normStyle, normSha1));
+        boolean matched = companionCoversServer(normStyle, normSha1);
+        if (matched) {
+            due.remove(id);
+            states.put(id, PackState.LOADED);
+        }
+        return matched;
+    }
+
+    public void companionLeft(UUID player) {
+        if (player != null) {
+            companions.remove(player);
+            companionPacks.remove(player);
+        }
+    }
+
+    /** True if {@code player} has the Fabric companion mod connected. */
+    public boolean hasCompanion(UUID player) {
+        return player != null && companions.contains(player);
+    }
+
+    /**
+     * True when a companion mod's bundled assets match the server pack without missing server-side overrides or custom
+     * gun models. When {@code delivery == NONE} the companion always replaces manual pack installation.
+     */
+    private boolean companionCoversServer(String companionStyle, String bundledSha1) {
+        if (!sending()) {
+            return true;
+        }
+        if (bundledSha1 == null || bundledSha1.isEmpty()) {
+            return false;
+        }
+        if (built != null && built.sha1Hex().equalsIgnoreCase(bundledSha1)) {
+            return true;
+        }
+        PackBuilder.Result chosen = styles.get(companionStyle);
+        return chosen != null && chosen.sha1Hex().equalsIgnoreCase(bundledSha1);
     }
 
     /** Sends the pack to players whose delay ran out. Called every tick by the guns' tick. */
@@ -454,7 +532,8 @@ public final class GunPackService {
      * {@code assume-loaded: true} everyone has it already.
      */
     boolean mayAsk(UUID player) {
-        return playersChoose() && !settings.assumeLoaded() && choices.of(player) == PackChoice.UNASKED;
+        return playersChoose() && !settings.assumeLoaded() && !companions.contains(player)
+                && choices.of(player) == PackChoice.UNASKED;
     }
 
     /** Asks a player, once ever, whether they installed the pack; a click on an answer in the chat is saved. */
@@ -492,6 +571,9 @@ public final class GunPackService {
     public boolean usesPackSounds(UUID player) {
         if (player == null || !settings.enabled() || built == null) {
             return false;
+        }
+        if (companions.contains(player)) {
+            return true;
         }
         if (settings.delivery() != Delivery.NONE) {
             return states.get(player) == PackState.LOADED;

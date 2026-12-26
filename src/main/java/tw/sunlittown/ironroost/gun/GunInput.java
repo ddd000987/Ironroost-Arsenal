@@ -65,6 +65,48 @@ public final class GunInput {
         return answer;
     }
 
+    /**
+     * Direct action triggered by a companion client (e.g. pressing R to reload without synthesizing a drop event).
+     * Respects permissions, region rules, circumstances, and dual-wield reloading.
+     */
+    public GunsCore.Input companionAction(Player p, GunAction action) {
+        if (!core.running() || !core.settings().enabled() || p.getGameMode() == GameMode.SPECTATOR || p.isDead()) {
+            return GunsCore.Input.PASS;
+        }
+        GunsCore.Held held = core.hands().inHand(p);
+        if (held == null) {
+            return GunsCore.Input.PASS;
+        }
+        long tick = core.clock().now();
+        GunTrigger.Key key = switch (action) {
+            case RELOAD -> GunTrigger.Key.DROP;
+            case SWITCH_MODE, SWITCH_AMMO -> GunTrigger.Key.SWAP_HANDS;
+            case SCOPE -> GunTrigger.Key.LEFT_CLICK;
+            case SHOOT -> GunTrigger.Key.RIGHT_CLICK;
+        };
+        if (action == GunAction.RELOAD) {
+            GunsCore.Held off = dualPartner(p, held);
+            if (off != null && off.type().reload().magazine() > 0 && !GunsCore.consumed(off.type())) {
+                use(p, off, GunAction.RELOAD, key, tick);
+            }
+            if (held.type().reload().magazine() <= 0 || GunsCore.consumed(held.type())) {
+                return off != null ? GunsCore.Input.HANDLED : GunsCore.Input.PASS;
+            }
+        }
+        if (action == GunAction.SWITCH_MODE && held.type().shoot().modes().size() <= 1) {
+            return GunsCore.Input.PASS;
+        }
+        if (action == GunAction.SWITCH_AMMO && held.type().reload().ammo().size() <= 1) {
+            return GunsCore.Input.PASS;
+        }
+        return use(p, held, action, key, tick);
+    }
+
+    /** A companion client is about to use the block it looks at: that right click doesn't shoot. */
+    public void usesBlockNext(Player p) {
+        core.holder(p).usesBlock(core.clock().now());
+    }
+
     private GunsCore.Input decide(Player p, GunTrigger.Key key, GunsCore.Held held, long tick) {
         GunHolder h = held.holder();
         if (key == GunTrigger.Key.LEFT_CLICK && h.justDroppedGun(tick)) {

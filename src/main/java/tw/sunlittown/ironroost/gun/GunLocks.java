@@ -154,6 +154,19 @@ public final class GunLocks {
         return locks.containsKey(player);
     }
 
+    /** Lock progress in {@code [0, 1]} ({@code >= 1} when locked), or {@code -1} if not currently locking. */
+    public float lockProgress(UUID player, GunType type) {
+        Lock l = locks.get(player);
+        if (l == null || type == null) {
+            return -1f;
+        }
+        GuidedSpec spec = GuidedSpec.of(type);
+        if (spec == null || spec.lockTicks() <= 0) {
+            return -1f;
+        }
+        return Math.min(1f, (float) l.held / (float) spec.lockTicks());
+    }
+
     void forget(UUID player) {
         locks.remove(player);
         raised.remove(player);

@@ -79,12 +79,19 @@ public final class GunFiring {
     /** Blocks from the start on which what flies is drawn from the muzzle's side back onto its real path. */
     private static final double JOINS_PATH = 10;
 
+    /** Receives a per-shot recoil kick for a companion client; returns true when the client handles smoothing itself. */
+    @FunctionalInterface
+    public interface RecoilConsumer {
+        boolean accept(Player player, float yaw, float pitchUp, float smoothing);
+    }
+
     private final GunsCore core;
     private final RandomGenerator random;
     private final BulletFlights<Shot> flights = new BulletFlights<>(GunCombatSettings.DEFAULTS.maxProjectiles());
     private final List<HitReport> recent = new ArrayList<>();
     private GunCombatSettings settings = GunCombatSettings.DEFAULTS;
     private BiPredicate<UUID, UUID> friends = (a, b) -> false;
+    private RecoilConsumer companionRecoil = (p, yaw, pitchUp, smoothing) -> false;
     /** Who sees each flying bullet where: the start of each view is how far beside the real path it is drawn at first. */
     private final java.util.Map<Long, List<Muzzle.View>> bulletViews = new java.util.HashMap<>();
     /** The tracers of bullets that glanced off a block, waiting for the one that flies there. */
@@ -150,6 +157,11 @@ public final class GunFiring {
     /** Who counts as a player's friend besides towns (the drone friends list). */
     void friends(BiPredicate<UUID, UUID> friends) {
         this.friends = friends == null ? (a, b) -> false : friends;
+    }
+
+    /** Delivers smooth client-side recoil vectors to connected companion clients. */
+    public void companionRecoil(RecoilConsumer consumer) {
+        this.companionRecoil = consumer == null ? (p, yaw, pitchUp, smoothing) -> false : consumer;
     }
 
     /** Bullets in the air and waiting. */
@@ -363,8 +375,11 @@ public final class GunFiring {
         h.shot(now, delay(fire, stack.mode()));
         core.reloading().afterShot(p, h, type, now); // a pump or bolt is worked, a slide locks open on the last round
         tw.sunlittown.ironroost.gun.shoot.RecoilSpec kick = type.part(tw.sunlittown.ironroost.gun.shoot.RecoilSpec.class);
-        if (kick != null) {
-            h.recoil.shot(kick, random); // the view is turned over the next ticks
+        if (kick != null && !kick.none()) {
+            float[] rolled = tw.sunlittown.ironroost.gun.shoot.RecoilController.roll(kick, random);
+            if (!companionRecoil.accept(p, rolled[0], rolled[1], kick.smoothing())) {
+                h.recoil.add(rolled[0], rolled[1], kick.smoothing()); // the view is turned over the next ticks
+            }
         }
         Location eye = core.port().eye(p);
         if (eye == null || eye.getWorld() == null) {
