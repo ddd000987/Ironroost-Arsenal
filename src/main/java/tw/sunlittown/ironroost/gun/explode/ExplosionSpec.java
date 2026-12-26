@@ -140,7 +140,7 @@ public record ExplosionSpec(boolean enabled, ExplosionShape shape, Exposure expo
 
     /**
      * Bomblets a cluster grenade throws out when it goes off (WeaponMechanics' {@code Cluster_Bomb}, MIT): each
-     * flies off in a random direction upwards, bounces like its parent and goes off after its own fuse, as a smaller
+     * flies off upwards, all of them spread evenly around, bounces like its parent and goes off after its own fuse, as a smaller
      * explosion of the same kind (same exposure, damage type, protection and block rules; no bomblets of its own).
      *
      * @param count      bomblets thrown out (0 = none)

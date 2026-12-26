@@ -155,7 +155,7 @@ def models():
     rotor = Mesh()
     golem_rotor(rotor)
     model(MODELS+'drone/machine_gun_rotor.json', rotor, [16,156,0], 'units')
-    for name in ('rapid','siege','mortar','rocket','missile','airstrike'):
+    for name in ('rapid','siege','mortar','rocket','missile','airstrike','bomblet'):
         model(MODELS+'projectile/'+name+'.json', projectile(name), [18,150,0], 'units')
     for source in (flash, barrier, wave):
         origin = source.__name__+'.py / original '

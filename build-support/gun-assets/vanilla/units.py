@@ -1,7 +1,7 @@
 """World units, compact inventory kits and visible projectiles."""
 from math import cos, sin, pi
 from mesh import (Mesh, WOOD, IRON, STEEL, DARK, VOID, STONE, COPPER, PATINA, GOLD, RED,
-                  FIRE, LIGHT, ICE, SNOW, GREEN, SEA, TEAL, ENDER, ROPE, TNT, SIDES,
+                  FIRE, LIGHT, ICE, SNOW, GREEN, SEA, TEAL, ENDER, ROPE, TNT, LEATHER, SIDES,
                   EMBER, HEART, FROST, ARCANE, SUN, GEM)
 
 # Foundation, bearing, signal
@@ -397,7 +397,14 @@ def projectile(name):
     if name in ('rocket','missile'):
         return rocket(name == 'missile')
     m = Mesh()
-    if name == 'airstrike':
+    if name == 'bomblet':
+        # One stick of the bundle, with its strap.
+        m.box(TNT, 0,-.6,0, 6,9.6,6)
+        m.box(LEATHER, 0,-2.6,0, 6.5,1.3,6.5)
+        m.box(LEATHER, 0,1.6,0, 6.5,1.3,6.5)
+        m.box(STEEL, 0,4.6,0, 4.2,.9,4.2)
+        m.box(SUN, 0,5.7,0, 1.6,1.4,1.6)
+    elif name == 'airstrike':
         m.box(TNT, 0,0,0, 14,14,14)
         m.box(STEEL, 0,-6.7,0, 14.5,1.8,14.5)
         m.box(SUN, 0,7.6,0, 3,2,3)

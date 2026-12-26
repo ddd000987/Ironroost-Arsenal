@@ -43,11 +43,11 @@ explosion:
     on-spawn: true
     delay-ticks: 50
   cluster:                    # bomblets thrown out when it goes off
-    count: 5
-    speed: 7                  # blocks a second
+    count: 8                  # thrown out evenly all around
+    speed: 8                  # blocks a second
     delay-ticks: 20           # each bomblet's fuse
     radius: 2.5               # each bomblet's blast
-    damage: 7                 # each bomblet's damage at full exposure
+    damage: 5                 # each bomblet's damage at full exposure
   block-damage:               # only when config.yml guns.block-damage is true, and only where the thrower may build
     default-mode: break
     blocks: ["BEDROCK cancel", "OBSIDIAN cancel", "CRYING_OBSIDIAN cancel", "REINFORCED_DEEPSLATE cancel"]

@@ -146,6 +146,7 @@ None added.
 | `assets/ironroost/models/item/projectile/barrier_1.json` | barrier.py / original pixel art |
 | `assets/ironroost/models/item/projectile/barrier_2.json` | barrier.py / original pixel art |
 | `assets/ironroost/models/item/projectile/barrier_3.json` | barrier.py / original pixel art |
+| `assets/ironroost/models/item/projectile/bomblet.json` | tools.py / original geometry and pixel art |
 | `assets/ironroost/models/item/projectile/casing_heavy.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/projectile/casing_light.json` | editions.py / original geometry and pixel art |
 | `assets/ironroost/models/item/projectile/casing_rifle.json` | editions.py / original geometry and pixel art |
@@ -576,7 +577,6 @@ None added.
 | `assets/ironroost/textures/item/menu/fire_rate_on.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/flight_speed.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/flight_speed_on.png` | menus.py / original pixel art |
-| `assets/ironroost/textures/item/menu/friends.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/gauge_0.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/gauge_1.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/gauge_2.png` | menus.py / original pixel art |
@@ -648,6 +648,7 @@ None added.
 | `assets/ironroost/textures/item/projectile/barrier_1.png` | barrier.py / original pixel art |
 | `assets/ironroost/textures/item/projectile/barrier_2.png` | barrier.py / original pixel art |
 | `assets/ironroost/textures/item/projectile/barrier_3.png` | barrier.py / original pixel art |
+| `assets/ironroost/textures/item/projectile/bomblet.png` | tools.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/projectile/casing.png` | editions.py / original geometry and pixel art |
 | `assets/ironroost/textures/item/projectile/flash_1.png` | flash.py / original pixel art |
 | `assets/ironroost/textures/item/projectile/flash_1_star.png` | flash.py / original pixel art |

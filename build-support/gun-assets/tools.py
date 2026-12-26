@@ -103,6 +103,19 @@ def cluster(t):
     t.fuse(2.7, 4.75, 5.6)
 
 
+def bomblet(t):
+    """One of the small charges of the cluster grenade on its own, seen flying: nose up, filling the model's space."""
+    t.drum(GUN, -6.2, -5.5, 2.3)
+    t.drum(STEEL, -5.5, -4.6, 2.95)
+    t.drum(OLIVE, -4.6, 3, 2.7)
+    for y in (-3, 1.6):
+        t.drum(ORANGE, y-.55, y+.55, 2.9)
+    for i, (x, z) in enumerate(t.around(2.62, 4)):
+        t.box(x, -.7, z, *((.5, 2.2, 1.5) if i % 2 == 0 else (1.5, 2.2, .5)), MOSS)
+    t.drum(GUN, 3, 4.4, 2.1)
+    t.drum(STEEL, 4.4, 5.1, 1.5)
+
+
 def flashbang(t):
     t.drum(GUN, -7.6, -7.1, 2.6)
     t.drum(STEEL, -7.1, -5.4, 3)

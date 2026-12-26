@@ -19,7 +19,9 @@ public enum ProjectileLook {
     /** The rocket of a gun such as the rocket launcher. */
     ROCKET("lightning_rod", Way.POINTED, 0.8f),
     /** The bombs of an airstrike. */
-    AIRSTRIKE("tnt", Way.UPRIGHT, 1);
+    AIRSTRIKE("tnt", Way.UPRIGHT, 1),
+    /** The bomblets a cluster grenade throws out. */
+    BOMBLET("tnt", Way.POINTED, 0.3f, 0.06f);
 
     /** How a projectile is turned while it flies. */
     public enum Way {
@@ -32,11 +34,17 @@ public enum ProjectileLook {
     private final String item;
     private final Way way;
     private final float scale;
+    private final float lift;
 
     ProjectileLook(String item, Way way, float scale) {
+        this(item, way, scale, 0);
+    }
+
+    ProjectileLook(String item, Way way, float scale, float lift) {
         this.item = item;
         this.way = way;
         this.scale = scale;
+        this.lift = lift;
     }
 
     /** The plain item (a material id). */
@@ -51,6 +59,11 @@ public enum ProjectileLook {
     /** Its size where the server's files don't give one. */
     public float scale() {
         return scale;
+    }
+
+    /** Blocks it is shown above its place: half its thickness for one that comes to lie on the ground. */
+    public float lift() {
+        return lift;
     }
 
     /** The custom model data string the pack knows it by. */

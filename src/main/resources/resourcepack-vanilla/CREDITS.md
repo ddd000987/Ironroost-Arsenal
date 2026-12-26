@@ -135,6 +135,7 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost/models/item/projectile/barrier_1.json` | barrier.py / original block model |
 | `assets/ironroost/models/item/projectile/barrier_2.json` | barrier.py / original block model |
 | `assets/ironroost/models/item/projectile/barrier_3.json` | barrier.py / original block model |
+| `assets/ironroost/models/item/projectile/bomblet.json` | vanilla/units.py / original block model, shared poses |
 | `assets/ironroost/models/item/projectile/flash_1.json` | flash.py / original block model |
 | `assets/ironroost/models/item/projectile/flash_2.json` | flash.py / original block model |
 | `assets/ironroost/models/item/projectile/flash_3.json` | flash.py / original block model |
@@ -244,7 +245,6 @@ Generated with build-support/gun-assets/vanilla/generate.py and menus.py.
 | `assets/ironroost/textures/item/menu/fire_rate_on.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/flight_speed.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/flight_speed_on.png` | menus.py / original pixel art |
-| `assets/ironroost/textures/item/menu/friends.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/gauge_0.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/gauge_1.png` | menus.py / original pixel art |
 | `assets/ironroost/textures/item/menu/gauge_2.png` | menus.py / original pixel art |

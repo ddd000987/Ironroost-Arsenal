@@ -42,7 +42,7 @@ public final class ProjectileDisplay {
         return spawn(turned(at, pointed ? motion : null), pointed, d -> {
             d.setItemStack(item);
             d.setBillboard(look == null ? Display.Billboard.CENTER : Display.Billboard.FIXED);
-            d.setTransformation(new Transformation(new Vector3f(), pointed ? new Quaternionf(TOP_AHEAD) : new Quaternionf(),
+            d.setTransformation(new Transformation(new Vector3f(0, look == null ? 0 : look.lift(), 0), pointed ? new Quaternionf(TOP_AHEAD) : new Quaternionf(),
                     new Vector3f(scale), new Quaternionf()));
         });
     }

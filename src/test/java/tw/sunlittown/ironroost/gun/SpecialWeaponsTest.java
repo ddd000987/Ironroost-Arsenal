@@ -187,21 +187,39 @@ class SpecialWeaponsTest {
     // ------------------------------------------------------------------ the cluster grenade
 
     @Test
-    void aClusterGrenadeThrowsOutFiveBombletsThatEachGoOff() {
+    void aClusterGrenadeThrowsOutEightBombletsThatEachGoOff() {
         BlastWorld b = world();
         b.hold("cluster-grenade", 1);
         b.w.port().look(b.ann.player, 0, 90);
         b.pull();
         assertEquals(50, b.untilBlast(70));
-        assertEquals(5, b.guns().explosions().flying().size(), "cluster.count: 5");
+        assertEquals(8, b.guns().explosions().flying().size(), "cluster.count: 8");
         b.ticks(30);
         List<GunExplosions.Report> all = b.blasts();
-        assertEquals(6, all.size(), "the grenade and its five bomblets");
+        assertEquals(9, all.size(), "the grenade and its eight bomblets");
         assertTrue(b.guns().explosions().flying().isEmpty(), "bomblets throw out no bomblets of their own");
         GunType type = b.w.type("cluster-grenade");
         var bomblet = type.part(tw.sunlittown.ironroost.gun.explode.ExplosionSpec.class).bomblet();
-        assertEquals(7, bomblet.damage(), 1e-9, "cluster.damage");
+        assertEquals(5, bomblet.damage(), 1e-9, "cluster.damage");
         assertFalse(bomblet.cluster().enabled());
+    }
+
+    @Test
+    void bombletsFlyOffAllAroundAndLookLikeTheChargesInTheGrenade() {
+        BlastWorld b = world();
+        b.hold("cluster-grenade", 1);
+        b.w.port().look(b.ann.player, 0, 90);
+        b.pull();
+        b.untilBlast(70);
+        assertEquals(8, b.w.port().bulletEvents.stream().filter(e -> e.endsWith(" tnt as BOMBLET")).count());
+        assertEquals(1, b.w.port().bulletEvents.stream().filter(e -> e.endsWith(" gun:cluster-grenade")).count(),
+                "only the grenade itself looks like one");
+        double[] ways = b.guns().explosions().flying().stream()
+                .mapToDouble(e -> Math.toDegrees(Math.atan2(e.motion().getZ(), e.motion().getX()))).sorted().toArray();
+        for (int i = 0; i < ways.length; i++) {
+            double gap = i == 0 ? ways[0] + 360 - ways[ways.length - 1] : ways[i] - ways[i - 1];
+            assertTrue(gap > 22 && gap < 68, "a gap of " + gap + " degrees");
+        }
     }
 
     @Test

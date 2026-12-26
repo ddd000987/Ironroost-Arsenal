@@ -183,22 +183,21 @@ public final class GunExplosions {
         if (explosion.detonation().on(ExplosionSpec.Trigger.SPAWN)) {
             e.light(explosion.detonation().delayTicks());
         }
-        add(e, spec, type);
+        add(e, spec, type, ProjectileLook.ROCKET);
         return true;
     }
 
-    /** Puts an explosive in the air and shows it as its projectile says. {@code type} is null for an airstrike's bomb. */
-    private void add(Explosive<Throw> e, ProjectileSpec spec, GunType type) {
+    /**
+     * Puts an explosive in the air and shows it as its projectile says: as the {@code type} itself, or as an item with
+     * the pack's {@code look} if it is still that look's own item.
+     */
+    private void add(Explosive<Throw> e, ProjectileSpec spec, GunType type, ProjectileLook look) {
         flying.add(e);
         switch (spec.look()) {
-            case GUN -> {
-                if (type != null) {
-                    core.port().showBulletItem(e.id(), e.world(), e.position(), core.newItem(type));
-                }
-            }
+            case GUN -> core.port().showBulletItem(e.id(), e.world(), e.position(), core.newItem(type));
             case ITEM -> core.port().showBullet(e.id(), e.world(),
                     GunFiring.beside(e.position(), e.shot().offset(), 0), e.motion(), spec.lookItem(),
-                    (type == null ? ProjectileLook.AIRSTRIKE : ProjectileLook.ROCKET).unlessChanged(spec.lookItem(), null));
+                    look.unlessChanged(spec.lookItem(), null));
             case NONE -> { }
         }
     }
@@ -317,9 +316,10 @@ public final class GunExplosions {
     }
 
     /**
-     * The bomblets of a cluster grenade (WeaponMechanics' {@code ClusterBomb}): each flies off upwards in a random
-     * direction with its own fuse. They count against the server's projectile limit like anything else in the air: the
-     * ones there's no room for are never thrown (fewer, never more).
+     * The bomblets of a cluster grenade (WeaponMechanics' {@code ClusterBomb}): they fly off upwards, spread
+     * evenly all around, each with its own fuse. A thrown weapon's look like the small charges in it. They count
+     * against the server's projectile limit like anything else in the air: the ones there's no room for are never
+     * thrown (fewer, never more).
      */
     private void throwBomblets(GunFiring.Shot shot, ExplosionSpec ex, World world, Vector at) {
         GunType type = core.registry().get(shot.gunType());
@@ -329,22 +329,28 @@ public final class GunExplosions {
         ExplosionSpec.Cluster c = ex.cluster();
         ExplosionSpec child = ex.bomblet();
         ProjectileSpec spec = type.shoot().fire().projectile().withSpeed(c.speed());
+        boolean thrown = spec.look() == ProjectileSpec.Look.GUN;
+        if (thrown) {
+            spec = spec.shownAs(ProjectileLook.BOMBLET.item());
+        }
         ThrowSpec flight = flight(type);
         ThrowSpec childFlight = new ThrowSpec(false, 1, false, flight.bounce(), false);
         int limit = core.firing().settings().maxProjectiles();
         Vector start = at.clone().add(new Vector(0, 0.2, 0));
+        double turn = random.nextDouble();
         for (int i = 0; i < c.count(); i++) {
             if (flying.size() + core.firing().flights().flying() >= limit) {
                 return;
             }
-            double angle = random.nextDouble() * Math.PI * 2;
-            double up = 0.4 + random.nextDouble() * 0.6;
+            // each in its own share of the circle, up to a quarter of a share off its middle, and never straight up
+            double angle = (turn + i + (random.nextDouble() - 0.5) * 0.5) * Math.PI * 2 / c.count();
+            double up = 0.4 + random.nextDouble() * 0.45;
             double side = Math.sqrt(1 - up * up);
             Vector dir = new Vector(Math.cos(angle) * side, up, Math.sin(angle) * side);
             Explosive<Throw> b = new Explosive<>(core.firing().flights().nextId(), world, shot.shooter(), start, dir, spec,
                     childFlight, new Throw(shot, child));
             b.light(child.detonation().delayTicks());
-            add(b, spec, type);
+            add(b, spec, type, thrown ? ProjectileLook.BOMBLET : ProjectileLook.ROCKET);
         }
     }
 
@@ -391,7 +397,7 @@ public final class GunExplosions {
                 Vector start = w.center().clone().add(new Vector(Math.cos(angle) * r, a.height(), Math.sin(angle) * r));
                 Explosive<Throw> b = new Explosive<>(core.firing().flights().nextId(), w.world(), w.shot().shooter(), start,
                         new Vector(0, -1, 0), spec, ThrowSpec.NONE, new Throw(w.shot(), bomb));
-                add(b, spec, null);
+                add(b, spec, null, ProjectileLook.AIRSTRIKE);
             }
         }
     }

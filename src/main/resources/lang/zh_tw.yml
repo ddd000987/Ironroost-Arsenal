@@ -2431,7 +2431,7 @@ gun-types:
   cluster-grenade:
     name: "<aqua>分裂爆裂球"
     lore:
-      - "<white>丟出彈跳引爆後再散出五顆小爆裂球。"
+      - "<white>丟出彈跳引爆後再散出八顆小爆裂球。"
       - "<white>連續二次爆炸涵蓋大片區域。"
       - "<white>適合：<yellow>大範圍清場與封鎖走位"
   airstrike:

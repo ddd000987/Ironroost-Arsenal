@@ -2437,7 +2437,7 @@ gun-types:
     name: "<aqua>Split Blast Orb"
     lore:
       - "<white>Thrown orb that bounces and blasts."
-      - "<white>Scatters five smaller orbs across the area."
+      - "<white>Scatters eight smaller orbs across the area."
       - "<white>Good for: <yellow>blanketing wide open areas"
   airstrike:
     name: "<aqua>Barrage Marker"

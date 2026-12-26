@@ -91,6 +91,16 @@ class ProjectileDisplayTest {
     }
 
     @Test
+    void aBombletLiesOnTheGroundAndNotHalfInIt() {
+        show(ProjectileLook.BOMBLET, new Vector(1, 0, 0));
+        verify(marks).setStrings(List.of("ironroost:projectile/bomblet"));
+        assertEquals(0, top().distance(new Vector(1, 0, 0)), 1e-3);
+        ArgumentCaptor<Transformation> t = ArgumentCaptor.forClass(Transformation.class);
+        verify(entity).setTransformation(t.capture());
+        assertEquals(ProjectileLook.BOMBLET.lift(), t.getValue().getTranslation().y(), 1e-6);
+    }
+
+    @Test
     void anItemTheOwnerChoseIsShownAsItIs() {
         show(null, new Vector(1, 0, 0));
         verify(entity).setBillboard(Display.Billboard.CENTER);

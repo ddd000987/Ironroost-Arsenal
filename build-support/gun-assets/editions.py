@@ -732,7 +732,7 @@ def selectors():
     unit("blue_ice",["freeze"]+[k+"_"+p for k in TOWERS for p in ("base","shell")],model_ref("minecraft:block/blue_ice"))
     unit("air",["rapid_left","rapid_right","machine_gun_rotor"]+["projectile/"+k for k in SHOTS+flash.names()+barrier.names()+wave.names()]+["drone/machine_gun_rotor"]+["anti_air_"+p for p in anti_air.MOVING],dict(type="minecraft:empty"))
     unit("lightning_rod",PROJECTILES[:5],model_ref("minecraft:block/lightning_rod"),"projectile")
-    unit("tnt",PROJECTILES[5:],model_ref("minecraft:block/tnt"),"projectile")
+    unit("tnt",PROJECTILES[5:]+["bomblet"],model_ref("minecraft:block/tnt"),"projectile")
     unit("dispenser",["siege","anti_air"],model_ref("minecraft:block/dispenser"))
     unit("golden_apple",["healing"],model_ref("minecraft:item/golden_apple"))
 
@@ -790,6 +790,9 @@ def models():
         m=Mesh()
         projectile(m,n)
         m.save("projectile",name,dict(fixed=transform((-20,-30,40)),gui=transform((24,145,0))))
+    m=Mesh()
+    tools.bomblet(tools.Tool(m))
+    m.save("projectile","bomblet",dict(gui=transform((22,150,32))),art=tools.paint("cluster-grenade"))
     for n,name in enumerate(SHOTS):
         m=Mesh()
         shot(m,n)
@@ -867,6 +870,8 @@ None added.
             origin="controller.py / original geometry and pixel art"
         elif path.startswith("assets/ironroost_gear/") and "/item/ammo/" in path:
             origin="ammo.py / original geometry and pixel art"
+        elif "projectile/bomblet" in path:
+            origin="tools.py / original geometry and pixel art"
         elif "projectile/flash" in path:
             origin="flash.py / original pixel art"
         elif "projectile/barrier" in path:

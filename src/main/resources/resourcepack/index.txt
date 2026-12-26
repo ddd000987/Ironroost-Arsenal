@@ -128,6 +128,7 @@ assets/ironroost/models/item/projectile/airstrike.json
 assets/ironroost/models/item/projectile/barrier_1.json
 assets/ironroost/models/item/projectile/barrier_2.json
 assets/ironroost/models/item/projectile/barrier_3.json
+assets/ironroost/models/item/projectile/bomblet.json
 assets/ironroost/models/item/projectile/casing_heavy.json
 assets/ironroost/models/item/projectile/casing_light.json
 assets/ironroost/models/item/projectile/casing_rifle.json
@@ -558,7 +559,6 @@ assets/ironroost/textures/item/menu/fire_rate.png
 assets/ironroost/textures/item/menu/fire_rate_on.png
 assets/ironroost/textures/item/menu/flight_speed.png
 assets/ironroost/textures/item/menu/flight_speed_on.png
-assets/ironroost/textures/item/menu/friends.png
 assets/ironroost/textures/item/menu/gauge_0.png
 assets/ironroost/textures/item/menu/gauge_1.png
 assets/ironroost/textures/item/menu/gauge_2.png
@@ -630,6 +630,7 @@ assets/ironroost/textures/item/projectile/airstrike.png
 assets/ironroost/textures/item/projectile/barrier_1.png
 assets/ironroost/textures/item/projectile/barrier_2.png
 assets/ironroost/textures/item/projectile/barrier_3.png
+assets/ironroost/textures/item/projectile/bomblet.png
 assets/ironroost/textures/item/projectile/casing.png
 assets/ironroost/textures/item/projectile/flash_1.png
 assets/ironroost/textures/item/projectile/flash_1_star.png

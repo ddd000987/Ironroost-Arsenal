@@ -76,6 +76,12 @@ public record ProjectileSpec(double speed, double gravity, double drag, double s
                 pierceDamage, ricochet, ricochetSpeed);
     }
 
+    /** This projectile, shown as an item. */
+    public ProjectileSpec shownAs(String item) {
+        return new ProjectileSpec(speed, gravity, drag, size, range, maxTicks, trail, Look.ITEM, item, pierce,
+                pierceDamage, ricochet, ricochetSpeed);
+    }
+
     /** Vertical blocks a tick taken away each tick. */
     public double gravityPerTick() {
         return gravity / 200.0;
