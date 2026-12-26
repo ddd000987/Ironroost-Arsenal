@@ -254,6 +254,33 @@ public final class DronesCore {
         return false;
     }
 
+    /** Puts away the drone a player has out, as in a world drones may not be in (the API's putAwayDrone). False if none is. */
+    public boolean putAway(UUID owner) {
+        PlayerDrones s = player(owner);
+        if (s == null || !s.ready() || s.active() == null || s.active().dying()) {
+            return false;
+        }
+        putAway(s, null);
+        return true;
+    }
+
+    /** Gives a drone held here all its health back for free (the API's repair). False if it isn't hurt or is breaking down. */
+    public boolean mend(UUID unitId) {
+        for (PlayerDrones s : players()) {
+            for (Drone d : s.ready() ? s.drones() : List.<Drone>of()) {
+                if (d.id().equals(unitId)) {
+                    if (d.damageTaken() <= 0.0001 || s.active() != null && s.active().drone() == d && s.active().dying()) {
+                        return false;
+                    }
+                    d.setDamageTaken(0);
+                    capture(s);
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public AmmoRules ammoRules(Drone d) {
         return turrets.droneAmmo().getOrDefault(d.typeId(), AmmoRules.NONE);
     }

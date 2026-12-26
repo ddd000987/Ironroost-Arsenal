@@ -8,6 +8,7 @@ import tw.sunlittown.ironroost.api.UnitView;
 import tw.sunlittown.ironroost.api.event.DroneBuyEvent;
 import tw.sunlittown.ironroost.api.event.DroneDataLoadedEvent;
 import tw.sunlittown.ironroost.api.event.DroneSummonEvent;
+import tw.sunlittown.ironroost.api.event.TurretDamageEvent;
 import tw.sunlittown.ironroost.api.event.TurretPlaceEvent;
 import tw.sunlittown.ironroost.api.event.TurretPrePlaceEvent;
 import tw.sunlittown.ironroost.api.event.TurretRemoveEvent;
@@ -19,6 +20,7 @@ import tw.sunlittown.ironroost.api.event.UnitUpgradeEvent;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * A stand-in for another server's plugin that uses Ironroost-Arsenal: it may only use the public API (the api packages and
@@ -37,6 +39,10 @@ public final class ExampleAddon implements Listener {
     /** What turret and drone hits are multiplied by; 0 spares everyone. */
     double damageFactor = 1;
     final List<UnitDamageEvent> damage = new ArrayList<>();
+    final List<TurretDamageEvent> turretHits = new ArrayList<>();
+    final List<TurretRemoveEvent> removed = new ArrayList<>();
+    /** What is done about a hit on a turret. */
+    Consumer<TurretDamageEvent> onTurretHit = e -> { };
 
     public ExampleAddon(IronroostApi api) {
         this.api = api;
@@ -101,6 +107,12 @@ public final class ExampleAddon implements Listener {
     }
 
     @EventHandler
+    public void onTurretDamage(TurretDamageEvent e) {
+        turretHits.add(e);
+        onTurretHit.accept(e);
+    }
+
+    @EventHandler
     public void onLoaded(DroneDataLoadedEvent e) {
         heard.add("loaded " + e.drones().size());
     }
@@ -113,6 +125,7 @@ public final class ExampleAddon implements Listener {
     @EventHandler
     public void onRemove(TurretRemoveEvent e) {
         heard.add("remove " + e.turret().type());
+        removed.add(e);
     }
 
     /** What a scoreboard plugin might show. */

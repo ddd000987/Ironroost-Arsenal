@@ -525,7 +525,7 @@ public final class TurretCommand implements TabExecutor {
         }
         if (loaded) {
             // what was put in comes out at the block, as when it is broken
-            core.service().removed(t, tw.sunlittown.turrets.TurretService.Removal.BROKEN, null);
+            core.service().removed(t, tw.sunlittown.turrets.TurretService.Removal.ADMIN, null);
         }
         lang(s).send(s, "remove.removed", "id", t.shortId(), "owner", t.ownerName());
         if (!(s instanceof Player p && p.getUniqueId().equals(t.owner()))) {

@@ -235,6 +235,35 @@ public final class IronroostApiImpl implements IronroostApi {
     }
 
     @Override
+    public boolean removeTurret(UUID unitId) {
+        mainThread();
+        Turret t = core.turrets().turrets().byId(unitId);
+        return t != null && core.turrets().service().discard(t);
+    }
+
+    @Override
+    public boolean putAwayDrone(UUID owner) {
+        mainThread();
+        return core.drones().putAway(owner);
+    }
+
+    @Override
+    public boolean repair(UUID unitId) {
+        mainThread();
+        Turret t = core.turrets().turrets().byId(unitId);
+        if (t == null) {
+            return core.drones().mend(unitId);
+        }
+        TurretType type = core.turrets().types().get(t.typeId());
+        var health = core.turrets().health();
+        if (!health.enabled(type) || health.damageTaken(t) <= 0 || tw.sunlittown.turrets.TurretService.blockWasGone(t)) {
+            return false;
+        }
+        health.set(t, health.max(t, type));
+        return true;
+    }
+
+    @Override
     public CompletableFuture<Boolean> unlockDrone(UUID player, String type) {
         mainThread();
         return core.drones().adminUnlock(player, type);

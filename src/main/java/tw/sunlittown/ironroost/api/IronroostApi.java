@@ -25,9 +25,10 @@ public interface IronroostApi {
     /**
      * The API version, MAJOR.MINOR. 1.1 added the guns: {@link #gun}, {@link #heldGun}, {@link #gunTypes} and the gun
      * events. 1.2 added {@link #registerProtection}, the item, turret and drone actions and the events before a turret
-     * is placed, a drone comes out and a unit's damage.
+     * is placed, a drone comes out and a unit's damage. 1.3 added {@link #removeTurret}, {@link #putAwayDrone},
+     * {@link #repair}, the event of damage to a turret and how a turret was removed.
      */
-    String VERSION = "1.2";
+    String VERSION = "1.3";
 
     /** The API, or empty when Ironroost-Arsenal isn't enabled. */
     static Optional<IronroostApi> get() {
@@ -133,6 +134,30 @@ public interface IronroostApi {
      * @return true if any were added
      */
     boolean addAmmo(UUID unitId, String kind, long rounds);
+
+    /**
+     * Removes a turret of this server and its block (API 1.3). Nothing is given back: neither its item nor its ammo. Its
+     * chunk is loaded if it isn't. {@code TurretRemoveEvent} is called, with the cause {@code API}.
+     *
+     * @return false for an unknown turret
+     */
+    boolean removeTurret(UUID unitId);
+
+    /**
+     * Puts away the drone a player has out (API 1.3); it stays away until they ask for it.
+     *
+     * @return false if they have none out here, or it is breaking down
+     */
+    boolean putAwayDrone(UUID owner);
+
+    /**
+     * Gives a turret or drone this server holds all its health back (API 1.3). No {@code RepairEvent} is called. A
+     * drone that broke down and lies on the ground, or is an item, isn't one this server holds.
+     *
+     * @return false if nothing changed: an unknown unit, one that isn't hurt or is breaking down, or a turret without
+     * health or without its block
+     */
+    boolean repair(UUID unitId);
 
     /**
      * Unlocks a drone type for a player, online or not, as {@code /ars drone unlock} does. The future completes on the

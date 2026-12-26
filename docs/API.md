@@ -3,8 +3,9 @@
 This is the reference for plugins that use Ironroost-Arsenal: reading turrets, drones and guns, listening to what they do,
 changing them, adding protection rules and adding drone weapons of their own. Server owners don't need it; see [README.md](../README.md).
 
-- API version: **1.2** (`IronroostApi.VERSION`). Version 1.1 (Ironroost-Arsenal 1.1.0) had no
-  [protection providers](#protection-providers-api-12), no [actions](#actions-api-12) and not the events marked 1.2;
+- API version: **1.3** (`IronroostApi.VERSION`). Version 1.2 had no `TurretDamageEvent`, no `TurretRemoveEvent.cause()`
+  and none of the actions `removeTurret`, `putAwayDrone` and `repair`. Version 1.1 (Ironroost-Arsenal 1.1.0) had no
+  [protection providers](#protection-providers-api-12), no [actions](#actions-api-12) and none of the events marked 1.2;
   version 1.0 (Ironroost-Arsenal 1.0.0) had no [guns](#guns-api-11) either.
 - Everything an addon needs is in the packages `tw.sunlittown.ironroost.api`, `tw.sunlittown.ironroost.api.event`
   and `tw.sunlittown.ironroost.api.weapon`. Every other package is Ironroost-Arsenal's own and can change in any version.
@@ -86,7 +87,8 @@ or changed (a refused `UnitDamageEvent` is the exception: the shot was fired, so
 | Event | When | Cancellable | Values |
 | --- | --- | --- | --- |
 | `TurretPlaceEvent` | A turret was placed (registered and saved) | no (protection plugins cancel the block placing) | `player()`, `turret()` |
-| `TurretRemoveEvent` | A turret was removed: picked up, broken, destroyed or removed by an admin | no | `player()` (null when nobody did it), `turret()` |
+| `TurretRemoveEvent` | A turret was removed (see below) | no | `player()` (null when nobody did it, and for an admin's command), `turret()` (as it was, with the ammo it held), `cause()` (1.3) |
+| `TurretDamageEvent` (1.3) | A turret is about to lose health to a hit (see below) | **yes**; `setDamage(double)` changes the damage | `turret()`, `damager()` (null when no player is known), `cause()` (`MELEE`, `PROJECTILE`, `EXPLOSION` or `OTHER`), `damage()` |
 | `UnitFireEvent` | A turret or drone fired; its rounds are paid for | no | `unit()`, `targets()` (empty when somebody who flies a drone by hand fires at nobody in particular, or when an anti-air turret fires at a missile, a shell or a drone) |
 | `UnitHitEvent` | Damage from a turret or drone really reached a target, after every plugin had its say | no | `unit()`, `target()`, `damage()` |
 | `UnitKillEvent` | A turret or drone killed something, decided once at the hit that killed it | no | `unit()`, `victim()` |
@@ -112,7 +114,24 @@ blasts, missiles, lasers, mortars, drones flown by hand and addon weapons), afte
 hit) and before armour and the server's own damage event. Cancelled, or with the damage set to 0, the hit does nothing:
 no damage, no effects, no kill; its ammo stays paid. Negative numbers and NaN are ignored. It also comes for hits on
 somebody's drone (`target()` is its armour stand). It isn't called for healing, or for hits on turrets (a turret is a
-block). `UnitHitEvent` still tells what really reached its target.
+block; those call `TurretDamageEvent`). `UnitHitEvent` still tells what really reached its target.
+
+`TurretDamageEvent` is called for every hit that would take health off a turret: blows, arrows, gun bullets (`PROJECTILE`),
+the shots of drones flown by hand, rockets and explosions, after the `health` settings said whose hits count and
+multiplied them. Cancelled, or with the damage set to 0, the turret loses nothing, there is no hit sound and its owner
+isn't told; its peacekeeping turrets still remember the attacker. Negative numbers and NaN are ignored. It isn't called for turrets
+without health, or for `/ars turret sethealth`.
+
+`TurretRemoveEvent.cause()` is one of these; a later version may add more, so give a `switch` a `default`:
+
+| Cause | How the turret was removed |
+| --- | --- |
+| `PICKED_UP` | Taken down with its menu |
+| `BROKEN` | A player broke its block |
+| `DESTROYED` | Its health ran out, or an explosion took it |
+| `ADMIN` | `/ars turret remove` |
+| `API` | A plugin called [`removeTurret`](#actions-api-12) |
+| `BLOCK_GONE` | Its block was gone (WorldEdit, for example), so Ironroost-Arsenal removed it too. Versions before API 1.3 called no event then |
 
 ```java
 import org.bukkit.event.EventHandler;
@@ -228,11 +247,14 @@ throws `IllegalStateException` off the main thread.
 | `Optional<ItemStack> createAmmo(String kind, int amount)` | A stack of an ammo kind, or an ammo bag or the infinite ammo box, as `/ars turret giveammo` makes it, in the default language. Empty for an unknown code or an amount that isn't 1 up to what one stack holds |
 | `boolean setTurretLevel(UUID unitId, int level)` | As `/ars turret setlevel`. False for a turret this server doesn't hold or a level its type doesn't have |
 | `boolean addAmmo(UUID unitId, String kind, long rounds)` | Adds rounds to a turret or drone this server holds, up to its capacity; `kind` is an ammo code from `ammo.yml` that it takes. They are free rounds, as set by command: they are fired but never come out as items. True if any were added (false while it is firing) |
+| `boolean removeTurret(UUID unitId)` (1.3) | Removes a turret this server holds and its block, loading its chunk if needed. Nothing is given back, neither its item nor its ammo; make a new one with `createTurret` if you want to. False for an unknown turret |
+| `boolean putAwayDrone(UUID owner)` (1.3) | Puts away the drone a player has out here; it stays away until they ask for it. To take it from them, use `lockDrone`. False if none is out, or it is breaking down |
+| `boolean repair(UUID unitId)` (1.3) | Gives a turret or drone this server holds all its health back, without a `RepairEvent`. False if nothing changed: it isn't hurt, it is breaking down, or the turret has no health or its block is gone. Drones that broke down (on the ground, or as items) can't be repaired this way |
 | `CompletableFuture<Boolean> unlockDrone(UUID player, String type)` | As `/ars drone unlock` |
 | `CompletableFuture<Boolean> lockDrone(UUID player, String type)` | As `/ars drone lock` (a drone that is out is put away) |
 | `CompletableFuture<Boolean> setDroneLevel(UUID player, String type, int level)` | As `/ars drone setlevel`: every upgrade at that level. A level above the highest sets the highest; below 1 is refused |
 
-The three drone actions work like the admin commands, for players online or offline. The future completes on the main
+`unlockDrone`, `lockDrone` and `setDroneLevel` work like the admin commands, for players online or offline. The future completes on the main
 thread (at once for a player online here, after the database work otherwise), so never wait for it there with `join()`.
 It is false when nothing changed: an unknown type, a player this server has never seen, nothing to do (already unlocked,
 not unlocked), a player who is online on another server of a shared database or whose data is still loading, or a
@@ -406,7 +428,7 @@ Rules for a weapon:
 - There is no API for adding **turret** weapons or turret behaviors; turrets use the bundled behaviors (`hitscan`,
   `siege`, `freeze`, `healing`) and anything a weapon file can set.
 - There is no API for changing a gun that already exists (refilling its magazine, repairing it); use the gun shop.
-- Units can't be removed, moved or repaired, their ammo can't be taken out, and a single drone upgrade can't be set;
-  use the commands and menus.
-- Hits on turrets, by players or by drones flown by hand, call no event.
+- Units can't be moved, their ammo can't be taken out, and a single drone upgrade can't be set; use the commands and
+  menus.
+- Drones that lie on the ground or are items can't be read, removed or repaired.
 - Queries and the turret actions only see this server. In a shared database, a player's drones are only listed by the server they are on.

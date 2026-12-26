@@ -8,7 +8,10 @@ import tw.sunlittown.ironroost.store.PlayerLeases;
 import tw.sunlittown.ironroost.store.StorageService;
 import tw.sunlittown.ironroost.turret.TurretAdapter;
 import tw.sunlittown.ironroost.weapon.UnitCatalog;
+import tw.sunlittown.ironroost.api.event.TurretDamageEvent;
+import tw.sunlittown.ironroost.api.event.TurretRemoveEvent;
 import tw.sunlittown.turrets.TurretsCore;
+import tw.sunlittown.turrets.health.TurretHealth;
 import tw.sunlittown.turrets.platform.Platform;
 
 import java.util.Collection;
@@ -119,8 +122,17 @@ public final class IronroostCore {
     private void apiEvents() {
         turrets.service().placeListeners.add(t -> platform.callEvent(new tw.sunlittown.ironroost.api.event.TurretPlaceEvent(
                 platform.player(t.owner()), IronroostApiImpl.view(turrets, t))));
-        turrets.service().removalHooks.add((t, how, by) -> platform.callEvent(
-                new tw.sunlittown.ironroost.api.event.TurretRemoveEvent(by, IronroostApiImpl.view(turrets, t))));
+        // first of all, while the turret still has the ammo it held
+        turrets.service().removalHooks.addFirst((t, how, by) -> platform.callEvent(
+                new TurretRemoveEvent(by, IronroostApiImpl.view(turrets, t), switch (how) {
+                    case PICKED_UP -> TurretRemoveEvent.Cause.PICKED_UP;
+                    case BROKEN -> TurretRemoveEvent.Cause.BROKEN;
+                    case DESTROYED -> TurretRemoveEvent.Cause.DESTROYED;
+                    case ADMIN -> TurretRemoveEvent.Cause.ADMIN;
+                    case API -> TurretRemoveEvent.Cause.API;
+                    case BLOCK_GONE -> TurretRemoveEvent.Cause.BLOCK_GONE;
+                })));
+        turrets.health().beforeDamage = this::askDamage;
         turrets.hooks().afterFire.add(new tw.sunlittown.turrets.combat.CombatHooks.AfterFire() {
             public String id() { return "api-events"; }
             public void afterFire(tw.sunlittown.turrets.combat.FireContext ctx, int shots, int hits) {
@@ -139,6 +151,20 @@ public final class IronroostCore {
                 platform.callEvent(new tw.sunlittown.ironroost.api.event.UnitKillEvent(view, target));
             }
         });
+    }
+
+    /** Another plugin's say on a hit on a turret ({@link TurretDamageEvent}): the damage to deal, or NaN if refused. */
+    private double askDamage(tw.sunlittown.turrets.model.Turret t, double amount, TurretHealth.Cause cause, org.bukkit.entity.Player by) {
+        if (!platform.listening(TurretDamageEvent.getHandlerList())) {
+            return amount;
+        }
+        TurretDamageEvent e = platform.callEvent(new TurretDamageEvent(IronroostApiImpl.view(turrets, t), by, switch (cause) {
+            case PLAYER -> TurretDamageEvent.Cause.MELEE;
+            case PROJECTILE -> TurretDamageEvent.Cause.PROJECTILE;
+            case EXPLOSION -> TurretDamageEvent.Cause.EXPLOSION;
+            case OTHER -> TurretDamageEvent.Cause.OTHER;
+        }, amount));
+        return e.isCancelled() ? Double.NaN : e.damage();
     }
 
     /**

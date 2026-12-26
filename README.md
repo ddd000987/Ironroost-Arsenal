@@ -1538,17 +1538,17 @@ waits.
 ## For plugin developers
 
 Other plugins can use Ironroost-Arsenal through `tw.sunlittown.ironroost.api.IronroostApi.get()` (add Ironroost-Arsenal to
-`softdepend`): read players' drones, turrets and guns, make their items, set turret and drone levels, add ammo and
-unlock drones, add their protection rules (claims, towns, arenas), add drone weapons of their own (`registerDroneWeapon` with a
+`softdepend`): read players' drones, turrets and guns, make their items, set turret and drone levels, add ammo,
+unlock drones, repair both, remove turrets and put drones away, add their protection rules (claims, towns, arenas), add drone weapons of their own (`registerDroneWeapon` with a
 `tw.sunlittown.ironroost.api.weapon.CustomDroneWeapon`; Ironroost-Arsenal picks the targets, pays for each action the weapon
 reports with `shot.fired()` and deals damage in the owner's name through `shot.strike`), and listen to events in
 `tw.sunlittown.ironroost.api.event`: turrets placed and removed, units firing, hitting and killing, drone purchases and
 upgrades of drones and turrets, shop purchases (`ShopPurchaseEvent`) and repairs (`RepairEvent`) (all of these can be
 cancelled; nothing is paid then), a player's drone data being loaded, and
 guns firing, hitting, killing and reloading (`GunShootEvent`, `GunHitEvent`, `GunKillEvent`, `GunReloadEvent`).
-Placing a turret, bringing out a drone and the damage of a turret's or drone's hit can be changed or stopped too.
+Placing a turret, bringing out a drone, the damage of a turret's or drone's hit and the damage a turret takes can be changed or stopped too.
 Everything an addon needs is in the `tw.sunlittown.ironroost.api` packages; other packages are Ironroost-Arsenal's own and can
-change in any version. The API has its own version (`IronroostApi.VERSION`, now 1.2; the guns were added in 1.1, protection providers and actions in 1.2); a new minor version only adds
+change in any version. The API has its own version (`IronroostApi.VERSION`, now 1.3; the guns were added in 1.1, protection providers and actions in 1.2, hits on turrets, removing and repairing in 1.3); a new minor version only adds
 things. There is no API for adding turret weapons yet. The full reference, with examples, is in
 [docs/API.md](docs/API.md).
 

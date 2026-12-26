@@ -50,6 +50,15 @@ public final class TurretHealth {
         void damaged(Turret t, double amount);
     }
 
+    /** Asked before a turret loses health: the damage to deal, or NaN when the hit is refused. */
+    @FunctionalInterface
+    public interface HitCheck {
+        double ask(Turret t, double amount, Cause cause, Player by);
+    }
+
+    /** Other plugins' say on a hit; set by the core. */
+    public HitCheck beforeDamage = (t, amount, cause, by) -> amount;
+
     private final Platform platform;
     private final TurretRegistry turrets;
     private final TypeRegistry types;
@@ -249,6 +258,10 @@ public final class TurretHealth {
     public double damage(Turret t, double amount, Cause cause, Player by) {
         TurretType type = types.get(t.typeId());
         if (!(amount > 0) || !rules(type).enabled() || turrets.byId(t.id()) == null) { // NaN too
+            return 0;
+        }
+        amount = beforeDamage.ask(t, amount, cause, by);
+        if (!(amount > 0) || turrets.byId(t.id()) == null) { // refused, or a plugin took the turret away meanwhile
             return 0;
         }
         HealthRules r = rules(type);

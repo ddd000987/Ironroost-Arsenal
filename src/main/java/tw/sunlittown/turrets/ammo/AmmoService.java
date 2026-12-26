@@ -787,8 +787,9 @@ public final class AmmoService {
     private void giveBack(Turret t, TurretService.Removal how, Player by) {
         boolean give = !TurretService.blockWasGone(t) && switch (how) {
             case PICKED_UP -> config.returnOnPickUp();
-            case BROKEN -> config.returnOnBreak();
+            case BROKEN, ADMIN -> config.returnOnBreak();
             case DESTROYED -> config.dropOnDestroy();
+            case API, BLOCK_GONE -> false;
         };
         List<AmmoAccount.Entry> held = AmmoLedger.close(t.ammoAccount());
         lastNotice.remove(t.id());

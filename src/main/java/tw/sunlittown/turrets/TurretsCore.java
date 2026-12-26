@@ -748,6 +748,9 @@ public final class TurretsCore {
     }
 
     private void blockMissing(Turret t) {
+        if (turrets.byId(t.id()) == null) {
+            return; // a plugin told of another one's removal took it away meanwhile
+        }
         if (TurretService.blockWasGone(t) && !settings.removeWhenBlockMissing()) {
             platform.logger().warning("The block of turret " + t.shortId() + " (" + t.pos() + ") is gone. The turret is kept"
                     + " (remove-when-block-missing: false) but never fires again, even if the block is put back, and gives"
@@ -757,6 +760,7 @@ public final class TurretsCore {
         }
         platform.logger().info("The block of turret " + t.shortId() + " (" + t.pos() + ") is gone; the turret was removed.");
         service.forget(t);
+        service.removed(t, TurretService.Removal.BLOCK_GONE, null);
     }
 
     /**

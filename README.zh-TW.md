@@ -1316,13 +1316,13 @@ levels:
 ## 給插件開發者
 
 其他插件可以透過 `tw.sunlittown.ironroost.api.IronroostApi.get()` 使用 Ironroost-Arsenal（把 Ironroost-Arsenal 加進 `softdepend`）：讀取
-玩家的無人機、砲塔和槍、產生它們的物品、設定砲塔和無人機等級、補彈藥和解鎖無人機、
+玩家的無人機、砲塔和槍、產生它們的物品、設定砲塔和無人機等級、補彈藥、解鎖無人機、維修兩者、移除砲塔和收起無人機、
 加入自己的保護規則（領地、城鎮、競技場）、加入自己的無人機武器（`registerDroneWeapon`，實作 `tw.sunlittown.ironroost.api.weapon.CustomDroneWeapon`；
 目標由 Ironroost-Arsenal 挑，武器用 `shot.fired()` 回報的每一次動作由 Ironroost-Arsenal 扣彈，傷害透過 `shot.strike` 以主人的名義造成），
 以及監聽 `tw.sunlittown.ironroost.api.event` 裡的事件：放置和拆除砲塔、開火、命中、擊殺、購買無人機、升級無人機和砲塔、
 商店購買（`ShopPurchaseEvent`）、修理（`RepairEvent`）（購買、升級和修理都可以取消，取消就不會扣任何東西）、玩家的無人機資料載入完成，以及槍的開火、命中、擊殺和換彈（`GunShootEvent`、
-`GunHitEvent`、`GunKillEvent`、`GunReloadEvent`）。放置砲塔、出動無人機，以及砲塔和無人機命中的傷害也可以修改或阻止。外掛需要的東西都在 `tw.sunlittown.ironroost.api`
-底下；其他套件是 Ironroost-Arsenal 自己的，任何版本都可能變。API 有自己的版本（`IronroostApi.VERSION`，目前 1.2；槍械是 1.1 加的，保護規則和操作是 1.2 加的）；小版本只會新增東西。
+`GunHitEvent`、`GunKillEvent`、`GunReloadEvent`）。放置砲塔、出動無人機、砲塔和無人機命中的傷害，以及砲塔受到的傷害也可以修改或阻止。外掛需要的東西都在 `tw.sunlittown.ironroost.api`
+底下；其他套件是 Ironroost-Arsenal 自己的，任何版本都可能變。API 有自己的版本（`IronroostApi.VERSION`，目前 1.3；槍械是 1.1 加的，保護規則和操作是 1.2 加的，砲塔受擊事件、移除和維修是 1.3 加的）；小版本只會新增東西。
 目前還沒有新增砲塔武器的 API。完整說明和範例在 [docs/API.md](docs/API.md)（英文）。
 
 ---

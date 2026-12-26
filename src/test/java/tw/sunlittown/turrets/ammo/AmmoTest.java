@@ -428,7 +428,7 @@ class AmmoTest {
         ammo().depositAll(bob.player, turret);
         t.core.service().pickUp(bob.player, turret);
         assertEquals(Map.of(), t.platform.receivedTotals(bob));
-        assertEquals(TurretService.Removal.values().length, 3);
+        assertEquals(6, TurretService.Removal.values().length, "a new reason needs its own answer in AmmoService.giveBack");
     }
 
     // ------------------------------------------------------------------ the ledger and its rules

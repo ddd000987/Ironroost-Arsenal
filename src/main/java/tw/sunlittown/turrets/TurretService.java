@@ -95,7 +95,13 @@ public final class TurretService {
         /** The owner (or someone allowed) broke the block: things drop at the block. */
         BROKEN,
         /** Blown up: things drop at the block if the server allows it. */
-        DESTROYED
+        DESTROYED,
+        /** An admin's command: what was put in drops at the block, as when it is broken. */
+        ADMIN,
+        /** Another plugin through the API: nothing is given back. */
+        API,
+        /** Its block was found missing: nothing is given back. */
+        BLOCK_GONE
     }
 
     @FunctionalInterface
@@ -297,6 +303,24 @@ public final class TurretService {
             give(p, item, settings.dropIfInventoryFull(), t.pos());
         }
         removed(t, Removal.PICKED_UP, p);
+        return true;
+    }
+
+    /**
+     * Removes a turret and its block and gives nothing back (for the API). Loads its chunk if needed. Returns false if
+     * the turret was already gone.
+     */
+    public boolean discard(Turret t) {
+        if (turrets.byId(t.id()) == null) {
+            return false;
+        }
+        platform.worlds().load(t.pos());
+        boolean gone = checkBlockGone(t);
+        forget(t);
+        if (!gone && platform.worlds().isLoaded(t.pos())) {
+            platform.worlds().setAir(t.pos());
+        }
+        removed(t, Removal.API, null);
         return true;
     }
 

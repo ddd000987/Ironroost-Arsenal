@@ -29,8 +29,12 @@ public final class CombatListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPunch(BlockDamageEvent e) {
         Turret t = core.turrets().at(TurretListener.pos(e.getBlock()));
-        if (t != null && core.health().punched(e.getPlayer(), t) > 0 && core.turrets().byId(t.id()) == null) {
-            e.setCancelled(true); // it was destroyed
+        if (t == null) {
+            return;
+        }
+        core.health().punched(e.getPlayer(), t);
+        if (core.turrets().byId(t.id()) == null) {
+            e.setCancelled(true); // it was destroyed, or a plugin told of the hit removed it
         }
     }
 
