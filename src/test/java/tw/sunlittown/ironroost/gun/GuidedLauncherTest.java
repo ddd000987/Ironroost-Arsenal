@@ -7,7 +7,6 @@ import org.bukkit.util.Vector;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tw.sunlittown.ironroost.gun.explode.Explosive;
 import tw.sunlittown.ironroost.target.AirThreat;
 import tw.sunlittown.turrets.platform.OrderMark;
 import tw.sunlittown.turrets.testkit.Mocks;

@@ -10,7 +10,6 @@ import tw.sunlittown.turrets.health.TurretHealth;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.platform.EntityActions;
-import tw.sunlittown.turrets.platform.TownBridge;
 import tw.sunlittown.turrets.testkit.Mocks;
 import tw.sunlittown.turrets.testkit.TestCore;
 
@@ -18,8 +17,6 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 /** Armour wear only for real hits, the grace for a hidden target, NaN damage and who counts as a turret's attacker. */
 class CombatRulesTurretTest {

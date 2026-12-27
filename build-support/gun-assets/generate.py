@@ -27,10 +27,10 @@ PALETTES = {
     "shotgun": {"barrel": (44, 44, 48), "receiver": (66, 66, 72), "furniture": (122, 72, 36), "accent": (84, 52, 30), "highlight": (152, 152, 152)},
     "sniper":  {"barrel": (52, 56, 44), "receiver": (82, 90, 64), "furniture": (70, 78, 56), "accent": (38, 38, 40), "highlight": (150, 150, 150)},
     "lmg":     {"barrel": (40, 40, 44), "receiver": (64, 64, 68), "furniture": (32, 32, 34), "accent": (88, 82, 60), "highlight": (150, 150, 150)},
-    # G05: barrel = fuze and tube metal, receiver = body, furniture = grips, accent = warhead or lever, highlight = pin
+    # barrel = fuze and tube metal, receiver = body, furniture = grips, accent = warhead or lever, highlight = pin
     "grenade": {"barrel": (60, 62, 58), "receiver": (78, 92, 54), "furniture": (64, 76, 44), "accent": (120, 120, 112), "highlight": (196, 172, 84)},
     "rocket-launcher": {"barrel": (70, 84, 56), "receiver": (58, 70, 46), "furniture": (90, 60, 36), "accent": (104, 110, 98), "highlight": (170, 170, 170)},
-    # G07: melee, injection, the other throwables and two more guns
+    # melee, injection, the other throwables and two more guns
     "stim":    {"barrel": (150, 150, 156), "receiver": (196, 210, 214), "furniture": (58, 120, 160), "accent": (190, 48, 48), "highlight": (230, 230, 236)},
     "flashbang": {"barrel": (74, 76, 80), "receiver": (150, 152, 140), "furniture": (96, 98, 92), "accent": (60, 62, 66), "highlight": (214, 196, 92)},
     "cluster-grenade": {"barrel": (64, 66, 60), "receiver": (110, 70, 40), "furniture": (88, 56, 32), "accent": (150, 104, 52), "highlight": (196, 172, 84)},
@@ -147,7 +147,7 @@ SHAPES = {
         box([6.8, 5.5, -6], [7.2, 9.3, -5.5], "highlight"),
         box([8.8, 5.5, -6], [9.2, 9.3, -5.5], "highlight"),
     ],
-    # G05: a round fragmentation grenade (stacked boxes for the body), its fuze, lever and pin ring
+    # a round fragmentation grenade (stacked boxes for the body), its fuze, lever and pin ring
     "grenade": [
         box([6, 3, 6], [10, 9, 10], "receiver"),
         box([5.5, 4, 6.5], [10.5, 8, 9.5], "receiver"),
@@ -158,7 +158,7 @@ SHAPES = {
         box([7.25, 10.5, 7.5], [9.5, 11, 8.5], "accent"),
         box([5.75, 9.75, 7.75], [7, 11, 8.25], "highlight"),
     ],
-    # G05: a shoulder-fired tube with its warhead at the front, two grips and a sight
+    # a shoulder-fired tube with its warhead at the front, two grips and a sight
     "rocket-launcher": [
         box([7, 9, -4], [9, 11, 22], "barrel"),
         box([6.75, 8.75, 19], [9.25, 11.25, 22], "receiver"),
@@ -169,7 +169,7 @@ SHAPES = {
         box([6.5, 11, 4], [7, 12.5, 6], "highlight"),
         box([6.25, 12, 3.5], [7, 13, 4.5], "highlight"),
     ],
-    # G07: a syringe: needle, a glass barrel with the dose inside, finger flange and plunger
+    # a syringe: needle, a glass barrel with the dose inside, finger flange and plunger
     "stim": [
         box([7.9, 9.15, -5], [8.1, 9.35, 0], "highlight"),
         box([7.25, 8.5, 0], [8.75, 10, 2], "receiver"),
@@ -181,7 +181,7 @@ SHAPES = {
         box([7.75, 9, 10], [8.25, 9.5, 13], "barrel"),
         box([7, 8.25, 13], [9, 10.25, 13.75], "furniture"),
     ],
-    # G07: a canister grenade with two rings of holes, its fuze, lever and pin
+    # a canister grenade with two rings of holes, its fuze, lever and pin
     "flashbang": [
         box([6.5, 3, 6.5], [9.5, 9, 9.5], "receiver"),
         box([6.25, 4, 6.25], [9.75, 4.75, 9.75], "accent"),
@@ -190,7 +190,7 @@ SHAPES = {
         box([9.5, 6, 7.5], [10, 10, 8.5], "highlight"),
         box([6, 9.75, 7.75], [7, 10.75, 8.25], "highlight"),
     ],
-    # G07: a fat grenade with four bomblets clipped round it
+    # a fat grenade with four bomblets clipped round it
     "cluster-grenade": [
         box([5.5, 3, 5.5], [10.5, 8, 10.5], "receiver"),
         box([4.75, 4.5, 7], [5.5, 6.5, 9], "accent"),
@@ -200,7 +200,7 @@ SHAPES = {
         box([7, 8, 7], [9, 9.5, 9], "barrel"),
         box([8.75, 7, 7.5], [9.25, 10, 8.5], "highlight"),
     ],
-    # G07: a red signal canister with a white band and a small antenna
+    # a red signal canister with a white band and a small antenna
     "airstrike": [
         box([6.75, 3, 6.75], [9.25, 10, 9.25], "receiver"),
         box([6.5, 6, 6.5], [9.5, 7, 9.5], "highlight"),
@@ -208,7 +208,7 @@ SHAPES = {
         box([7.5, 11, 7.5], [8.5, 11.5, 8.5], "accent"),
         box([8.6, 11, 7.6], [8.9, 15, 7.9], "barrel"),
     ],
-    # G07: a revolver: barrel, cylinder, frame, a slanted grip, hammer and sight
+    # a revolver: barrel, cylinder, frame, a slanted grip, hammer and sight
     "revolver": [
         box([7.6, 9.7, -1], [8.4, 10.5, 4], "barrel"),
         box([7.1, 9, 4], [8.9, 11, 7], "accent"),
@@ -219,7 +219,7 @@ SHAPES = {
         box([7.85, 10.5, -0.5], [8.15, 11, 0.5], "highlight"),
         box([7.8, 7.5, 7.5], [8.2, 8.25, 9.5], "barrel"),
     ],
-    # G07: a marksman rifle: long barrel with a muzzle brake, handguard, scope, magazine and a high stock
+    # a marksman rifle: long barrel with a muzzle brake, handguard, scope, magazine and a high stock
     "marksman-rifle": [
         box([7.6, 9.6, -9], [8.4, 10.4, 4], "barrel"),
         box([7.35, 9.35, -10], [8.65, 10.65, -8.5], "receiver"),
@@ -351,7 +351,7 @@ def model(name):
     }
 
 
-# ---- state models (G07b) ---------------------------------------------------------------------------------
+# ---- state models ---------------------------------------------------------------------------------
 # With guns.resource-pack.state-models the gun in hand shows <model>_<state> while it is reloaded, aimed, empty or
 # carried sprinting. A state model is the gun's own model (same shape and texture, by "parent") held another way: only
 # the hand poses change, so the inventory icon, a dropped gun and an item frame look the same in every state.

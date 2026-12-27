@@ -8,7 +8,6 @@ import tw.sunlittown.ironroost.target.Shooter;
 import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.ironroost.target.Targeting;
 
-import java.util.UUID;
 
 /**
  * A drone as the shared target rules see it. Its trusted players are its owner's own friends list (friends

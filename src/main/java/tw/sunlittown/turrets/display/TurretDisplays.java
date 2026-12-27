@@ -9,7 +9,6 @@ import tw.sunlittown.turrets.ammo.AmmoService;
 import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Turret;
-import tw.sunlittown.turrets.platform.Holograms;
 import tw.sunlittown.turrets.platform.Platform;
 import tw.sunlittown.turrets.store.TurretRegistry;
 import tw.sunlittown.turrets.type.TurretType;

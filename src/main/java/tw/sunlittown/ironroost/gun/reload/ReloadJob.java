@@ -25,7 +25,7 @@ public final class ReloadJob {
     private final Kind kind;
     private final boolean stepwise;
     private final Deque<ReloadPhase> left;
-    private String ammoId;
+    private final String ammoId;
     private ReloadPhase current;
     private long phaseEnds;
     private int loaded;
@@ -49,7 +49,6 @@ public final class ReloadJob {
     public Kind kind() { return kind; }
     public boolean stepwise() { return stepwise; }
     public String ammoId() { return ammoId; }
-    public void setAmmoId(String id) { this.ammoId = id == null ? "" : id; }
     public ReloadPhase current() { return current; }
     public long phaseEnds() { return phaseEnds; }
     /** Rounds this job has put in so far. */

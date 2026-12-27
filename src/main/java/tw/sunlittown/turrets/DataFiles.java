@@ -5,7 +5,6 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import tw.sunlittown.ironroost.config.ConfigProblems;
 import tw.sunlittown.ironroost.config.ConfigUpgrader;
 import tw.sunlittown.turrets.config.Languages;
-import tw.sunlittown.turrets.config.Settings;
 import tw.sunlittown.turrets.platform.Platform;
 
 import java.io.IOException;

@@ -11,7 +11,6 @@ import tw.sunlittown.turrets.platform.Platform;
 import tw.sunlittown.turrets.platform.PlayerItems;
 import tw.sunlittown.turrets.type.TurretType;
 
-import java.util.List;
 
 /**
  * The ammo button (main menu) and the ammo page: how many rounds the turret holds, as a number and a bar. Ammo on the

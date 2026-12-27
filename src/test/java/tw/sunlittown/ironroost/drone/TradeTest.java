@@ -17,7 +17,6 @@ import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.menu.MenuView;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Turret;
-import tw.sunlittown.turrets.testkit.FakePlatform;
 import tw.sunlittown.turrets.testkit.Mocks;
 
 import java.io.IOException;

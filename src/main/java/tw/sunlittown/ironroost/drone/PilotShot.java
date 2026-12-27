@@ -9,7 +9,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 import tw.sunlittown.ironroost.combat.DamageResult;
 import tw.sunlittown.ironroost.UnitDamage;
-import tw.sunlittown.ironroost.drone.weapon.DroneShot;
 import tw.sunlittown.ironroost.gun.projectile.BulletHit;
 import tw.sunlittown.ironroost.gun.projectile.TowerWorld;
 import tw.sunlittown.ironroost.target.Categorizer;

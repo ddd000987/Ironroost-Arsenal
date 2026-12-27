@@ -23,9 +23,6 @@ public final class DroneCommand implements TabExecutor {
     public static final List<String> SUBCOMMANDS = List.of("help", "menu", "activate", "deactivate", "park", "move", "load",
             "unload", "info", "target", "mode", "shop", "buy", "upgrade", "repair",
             "unlock", "lock", "setlevel", "group", "list", "prune", "controller", "item");
-    /** Subcommands for players' own drones (each needs ironroost.arsenal.drone.use). */
-    static final List<String> PLAYER_SUBS = List.of("menu", "activate", "deactivate", "park", "move", "load", "unload", "info",
-            "target", "mode", "shop", "buy", "upgrade", "repair");
     /** The subcommands help and tab completion offer (to those who may use them); menus do the rest for players. */
     static final List<String> SHOWN = List.of("lock", "setlevel", "group", "list", "prune", "controller", "item");
     public static final String PERM_UNLOCK = "ironroost.arsenal.drone.command.unlock";

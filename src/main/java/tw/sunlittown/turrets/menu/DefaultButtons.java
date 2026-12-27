@@ -5,7 +5,6 @@ import org.bukkit.inventory.ItemStack;
 import tw.sunlittown.turrets.TurretService;
 import tw.sunlittown.turrets.combat.HealingAttack;
 import tw.sunlittown.turrets.combat.Teamwork;
-import tw.sunlittown.turrets.config.Lang;
 import tw.sunlittown.turrets.config.LocalText;
 import tw.sunlittown.ironroost.target.Priority;
 import tw.sunlittown.ironroost.target.TargetCategory;

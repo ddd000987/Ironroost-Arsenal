@@ -127,10 +127,6 @@ public final class CompanionService {
         return player != null && sessions.containsKey(player);
     }
 
-    public int connectedCount() {
-        return sessions.size();
-    }
-
     /** Handles an incoming plugin message from {@code player}. */
     public void onMessage(Player player, byte[] payload) {
         if (player == null || !core.running()) {

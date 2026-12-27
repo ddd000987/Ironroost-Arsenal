@@ -9,7 +9,6 @@ import tw.sunlittown.ironroost.store.UnitRecord;
 import tw.sunlittown.ironroost.store.WriteResult;
 import tw.sunlittown.ironroost.target.Priority;
 import tw.sunlittown.ironroost.turret.TurretRecords;
-import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.testkit.Mocks;
 import tw.sunlittown.turrets.testkit.TestCore;

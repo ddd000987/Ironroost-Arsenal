@@ -98,7 +98,7 @@ class PackagingTest {
     }
 
     /**
-     * PacketEvents is optional (gun plan decision D3): only the hook that is loaded after checking it's there may name
+     * PacketEvents is optional: only the hook that is loaded after checking it's there may name
      * its classes, and plugin.yml may never make it a hard dependency or a library to download.
      */
     @Test

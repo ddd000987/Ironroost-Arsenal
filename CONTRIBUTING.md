@@ -47,10 +47,10 @@ the server's and players download the pack after all.
 
 ## Tests
 
-`mvn test` runs only the tests (1,796 at the time of writing). They run on a simulated server
+`mvn test` runs only the tests. They run on a simulated server
 (`testkit/FakePlatform`), not a real Paper server, with SQLite in a temporary folder.
 
-The tests tagged `mysql` (63 at the time of writing) need a real MySQL or MariaDB server and only run with
+The tests tagged `mysql` need a real MySQL or MariaDB server and only run with
 `mvn -Pmysql test`. They read the server from environment variables and make their own tables with a random prefix,
 dropping them afterwards:
 
@@ -64,41 +64,6 @@ For 0.10.0 they were run against MariaDB 10.11.14 (Ubuntu package) and MySQL 8.0
 `mysql-server-core-8.0` package unpacked into a folder and started on port 3307 next to MariaDB). The database
 drivers are not packed in the jar: Paper ships sqlite-jdbc and mysql-connector-j (see the `paper-server` build file);
 the tests use the same versions.
-
-## Where Ironroost-Arsenal is going
-
-Ironroost-Arsenal began as a merge of SunlitTurrets and BattleDrones; the drone code has since been written anew. The work goes in milestones, each with its
-own tests:
-
-| Milestone | Content |
-| --- | --- |
-| M00 | Baseline: both original test suites run (SunlitTurrets 296, BattleDrones 22) |
-| M01 | One plugin started from SunlitTurrets: one entry point, `/arsenal` (`/ars`), `ironroost.arsenal.*` permissions, GPL-3.0 |
-| M02 | Unit contract: turrets and drones behind one interface (`UnitRef`, `UnitSnapshot`, `UnitPort`) |
-| M03 | Turret types and weapons: a `WeaponRegistry`, config versions that fill in new keys |
-| M04 | Storage: SQLite by default, optional MySQL/MariaDB shared by several servers, player leases for server switching |
-| M05 | One ammo ledger for turrets and drones |
-| M06 | Targeting, protection hooks (WorldGuard, Towny, Lands, GriefPrevention) and hit resolution |
-| M07 | Machine gun drone, end to end |
-| M08 | The other nine drones of the original (laser, healing, mortar, F&F missile and shield; flamethrower, lightning, rocket and teleport were removed later) |
-| M09 | Shop, upgrades, menus, commands, Vault costs, PlaceholderAPI, public API |
-| M10 | Integration, documentation and the 0.10.0 release |
-
-Version 0.11 adds hand-held guns, merged from WeaponMechanics 4.3.1 (MIT), in phases with their own tests and an
-independent review after each one:
-
-| Phase | Content |
-| --- | --- |
-| G00 | Baseline and probes: the file-by-file inventory of WeaponMechanics, view rotation, zoom and resource pack API probes, MIT notice |
-| G01 | Gun skeleton: gun types from `guns/*.yml`, gun items and identity, keys and situations, `/ars gun give` and `list` |
-| G02 | Shooting and damage: fire modes, spread, instant and flying bullets, hit zones, dropoff, armour wear, protection |
-| G03 | Magazines and reloading, the action (slide, pump, lever, revolver), shared ammo, money ammo, write-back, dupe safety |
-| G04 | Recoil, view kick, scopes (attribute, walk speed or PacketEvents zoom), night vision |
-| G04R | The resource pack: original models, item definitions, pack sounds, three ways of delivery, pack state |
-| G05 | Explosions, throwables, block damage with regeneration, rockets |
-| G06 | Gun shop, money and item prices, durability and repair, placeholders, the gun part of the API and the four gun events |
-| G07a / G07b | Knife, stim, flashbang, cluster grenade, airstrike, sticky grenade, piercing and glancing bullets, guns hitting drones; state models |
-| G08 | Leftovers from the reviews, the 0.11 acceptance matrix, documentation, the 0.11.0 release |
 
 ## Project structure
 
@@ -118,15 +83,14 @@ Source: `src/main/java/`.
   objects and numbers its revisions by comparing each snapshot with the last one seen (separate from the stored
   revision, which `TurretStore` keeps).
   Values with a feature of their own (health, ammo stock, trusted list…) are never traits. Drones are a `UnitPort`
-  too since M09 (`drone/DroneAdapter`: the drones of players loaded on this server; a player leaving takes theirs
+  too (`drone/DroneAdapter`: the drones of players loaded on this server; a player leaving takes theirs
   away). `UnitPortContractTest` runs every case against turrets, `testkit/FakeDronePort` and the real drones.
-- `tw/sunlittown/ironroost/gun/`: hand-held guns (0.11, rewritten from WeaponMechanics, see NOTICE and the gun plan's
-  phases G01 to G08). A gun is an item, not a unit. `GunsCore` owns the gun types (`GunRegistry`, read from `guns/*.yml`
+- `tw/sunlittown/ironroost/gun/`: hand-held guns (rewritten from WeaponMechanics, see NOTICE). A gun is an item, not a unit. `GunsCore` owns the gun types (`GunRegistry`, read from `guns/*.yml`
   by `GunTypeLoader` together with every other file through `TurretsCore.extraFiles`, so a broken gun file refuses the
   reload like any other) and each player's `GunHolder`; `GunHands` takes guns in hand and writes them back to their items,
   `GunStates` shows a gun's state model and ammo bar, `GunSounds` plays sounds, and `GunInput` routes the keys (`GunKeys`: one key per action, a sneaking key wins
   while sneaking, a key no action uses stays free for the drone hotkey). Each action is a
-  `GunActionHandler` set in `GunsCore#registerHandlers`; sections of the gun files added by later phases are `GunPart`s
+  `GunActionHandler` set in `GunsCore#registerHandlers`; sections of the gun files with a feature of their own are `GunPart`s
   (`GunsCore#registerParts`). Gun items keep their `GunStack` in persistent data (`GunItemData`); `GunIdentities` gives a
   copied gun a new id so two guns never share a magazine. Everything from the server goes through `GunPort`
   (`BukkitGunPort`; tests use `testkit/FakeGunPort`), and `GunListener` turns server events into keys.
@@ -146,7 +110,7 @@ Source: `src/main/java/`.
     (`write-back-idle-ticks`, slot change, inventory, drop, death, quit). The quit listener runs at `LOWEST` and
     `plugin.yml` has `loadbefore: [HuskSync]`, so the rounds are written before an inventory sync plugin saves.
   - State models (`GunStates` picks reload > aim > empty >
-    sprint; `ModelMode`) were added in G07b. A gun in the off hand does nothing (`Hand`). `AimPose` (`guns.aim-pose`) shows clients an unseen loaded crossbow in the
+    sprint; `ModelMode`). A gun in the off hand does nothing (`Hand`). `AimPose` (`guns.aim-pose`) shows clients an unseen loaded crossbow in the
     off hand, which makes the game hold both arms out; it is never a real item. The guns' base items are
     spears (but the guided launcher's, which is carried low), which the game holds with the arm half raised; `SpearHold` takes their attacks off. `AmmoBar` maps magazine rounds onto the item's durability bar
     (`guns.ammo-bar`), `GunRepair` handles `guns.durability.enabled` and `guns.repair.price-share`, and
@@ -190,11 +154,11 @@ Source: `src/main/java/`.
   pass in `DataFiles` adds new settings without touching set ones). There are no steps yet: development versions before
   1.0.0 aren't upgraded. When the layout changes, raise `CURRENT` and add a step that only acts on what it finds and
   never overwrites.
-- `tw/sunlittown/ironroost/combat/Hitscan` (M07): the one hitscan algorithm, used by turrets
+- `tw/sunlittown/ironroost/combat/Hitscan`: the one hitscan algorithm, used by turrets
   (`turrets/combat/BurstAttack` adapts a `FireContext`) and drones (`drone/DroneTicker`). A caller gives it a
   `Hitscan.Shot` (targets, accuracy, random, damage roll, effects, `fired()` to pay, `strike()` to deal damage, `miss()`);
   the random numbers are drawn in the same order for both, so the same seed gives the same volley.
-- `tw/sunlittown/ironroost/drone/` (M07): drones. `DronesCore` wires them (types from the shared `UnitCatalog`,
+- `tw/sunlittown/ironroost/drone/`: drones. `DronesCore` wires them (types from the shared `UnitCatalog`,
   summon/retract, admin unlock); `DroneSessions` reads and saves each player's drones as they come and go, `DroneUpkeep`
   heals and warns once a second, `DroneAmmo` loads and unloads, `DroneOrders` holds the owner's choices (targets,
   modes), `DroneHits` counts hits and breaks drones, `DroneLooks` picks the model; `DroneTicker` runs every tick
@@ -218,7 +182,7 @@ Source: `src/main/java/`.
   `DroneCommand` is `/ars drone` (with `AttackMode`: `alert`, `guard`, `hold`; `GuardDuty` and `GuardMemory`
   track recent fights for `drones.guard.forget-seconds`), `DroneListener` the events. Tests: `drone/DroneTest`, `drone/FirstScenarioTest` and
   `store/MysqlDroneNetworkTest` (two plugin instances on one real database).
-- `tw/sunlittown/ironroost/drone/weapon/` (M08): what each drone does, one `DroneWeapon` per behavior. A drone weapon
+- `tw/sunlittown/ironroost/drone/weapon/`: what each drone does, one `DroneWeapon` per behavior. A drone weapon
   is the drone side of a behavior and is attached to the behavior's id in the shared `WeaponRegistry`
   (`WeaponRegistry.attach`; `DroneWeapons.registerAll` is called by `TurretsCore`): `hitscan` (machine gun, shares the
   turrets' behavior and the `Hitscan` algorithm), `laser`, `healing` (shares the healing turret's behavior),
@@ -236,7 +200,7 @@ Source: `src/main/java/`.
   the listeners cancel. The shield works from `DroneListener.onOwnerHurt` (HIGH: takes its share, reserves) and
   `onOwnerHurtDone` (MONITOR: pays only if the hit wasn't cancelled). Tests: `drone/DroneWeaponsTest` (every weapon)
   and `drone/WeaponMatrixTest` (10 unit types × normal, no ammo, infinite, target gone, removed, restart).
-- Players' side of drones (M09), in `drone/`: `DronePrices` reads a type's shop price, level prices (per group, with
+- Players' side of drones, in `drone/`: `DronePrices` reads a type's shop price, level prices (per group, with
   an optional permission per level) and action prices (`costs:` park, pursue, swap), all as the shared
   `upgrade/Cost` (items or Vault money; `MoneyCost.collect` pays an optional income account). `DroneTrade` is buying,
   upgrading, repairing and paying for actions; each refusal is checked before anything is taken, and
@@ -250,7 +214,7 @@ Source: `src/main/java/`.
   out each mix once. `Drone.level()` is what all items reached; items at another level are saved as extras (`upgrade.<item>`). Any number there that isn't a known stat stays as a level extra that a weapon reads with
   `DroneShot.number` (regen, rounds per shot, splash radius…). Tests:
   `drone/DronePlayerFeaturesTest`, `drone/DroneCommandsAndMenusTest`, `drone/DroneUpgradesTest`.
-- Public API (M09), `tw/sunlittown/ironroost/api/`: `IronroostApi` (a Bukkit service registered by `IronroostPlugin`,
+- Public API, `tw/sunlittown/ironroost/api/`: `IronroostApi` (a Bukkit service registered by `IronroostPlugin`,
   implemented by `IronroostApiImpl`), `UnitView`, the events in `api/event` and addon weapons in `api/weapon`
   (`CustomDroneWeapon`, `WeaponShot`; `AddonWeapon` wraps one as an internal `DroneWeapon`). Nothing outside the
   `api` packages is meant for other plugins, and the `api` sources import nothing else of Ironroost-Arsenal.
@@ -258,7 +222,7 @@ Source: `src/main/java/`.
   `drone/DroneFeatureEdgeCasesTest` check the imports; events reach its `@EventHandler` methods the way Bukkit delivers them).
   Weapons registered by addons are read on the first tick after every plugin is enabled. The reference for addon
   authors is [docs/API.md](docs/API.md); keep it in step with the `api` packages.
-- PlaceholderAPI (M09), `tw/sunlittown/ironroost/papi/`: `PlaceholderValues` (no PlaceholderAPI classes, memory only;
+- PlaceholderAPI, `tw/sunlittown/ironroost/papi/`: `PlaceholderValues` (no PlaceholderAPI classes, memory only;
   `turrets_total` is `UnitRepository.countOwned` run in the background at most every 30 seconds) and
   `IronroostExpansion`, the only class naming PlaceholderAPI (`PackagingTest`), created only when PlaceholderAPI is
   enabled.
@@ -266,12 +230,12 @@ Source: `src/main/java/`.
   levels in `UpgradeService.load`, drone prices in `DronePrices.costs`), so a mistake never makes something free.
 - Permissions made from file names (`ironroost.arsenal.drone.ammo.infinite.<type>`, `ironroost.arsenal.drone.group.<group>`) are
   declared at load as nobody's (`Platform.declarePermission`); Bukkit gives undeclared permissions to operators.
-- Ammo rates (M09), `store/AmmoRates` (table `ammo_rates`): what one item of each kind was worth at
+- Ammo rates, `store/AmmoRates` (table `ammo_rates`): what one item of each kind was worth at
   the last start. A changed `rounds` in `ammo.yml` rescales stored balances to the same number of items (rounded
   down) and bumps those units' revisions before anything is loaded. A withdrawal whose save is refused as `STALE`
   hands nothing over (`TurretStore.refusals`, checked by the hand-over in `TurretsCore.saveUnitThen`).
 - `tw/sunlittown/turrets/`: the turret code taken from SunlitTurrets. It keeps its package for now so its
-  tests keep working, and moves into `tw/sunlittown/ironroost/` module by module as the milestones go.
+  tests keep working, and moves into `tw/sunlittown/ironroost/` module by module.
   Everything below describes this package.
 
 - `TurretsCore`: wires everything together; startup, `/ars reload` and saving on shutdown all go through it.
@@ -324,7 +288,7 @@ Source: `src/main/java/`.
   the economy plugin each time; with none it is `Wallet.NONE`), so building doesn't need Vault. Tests use
   `testkit/FakeWallet` (which acts like an economy plugin that only uses whole numbers, rounding up, with simulated
   payment or refund failures). `money/MoneyConfig` reads `money` from `config.yml`.
-- Storage: `tw/sunlittown/ironroost/store/` (M04). `StorageService` puts it together: `Database` (JDBC; SQLite
+- Storage: `tw/sunlittown/ironroost/store/`. `StorageService` puts it together: `Database` (JDBC; SQLite
   uses one connection, MySQL/MariaDB a small pool; drivers looked up by class name), `Schema` (`schema_history`;
   add a new step and raise `Schema.CURRENT` for any table change, never edit a released step; a database newer
   than the plugin refuses to start), `UnitRepository` (every write checks the stored revision:
@@ -351,7 +315,7 @@ Source: `src/main/java/`.
   key of `Turret.data()` goes to `unit_extras` unchanged, so data put there by new features is saved with it).
   Features keep calling `markDirty()`/`requestSave()` and never touch the database. A save the database refuses
   (someone else changed the turret) reads it again and puts the database's values in the placed turret.
-- Ammo (M05): the shared part is `tw/sunlittown/ironroost/ammo/`, used by turrets and drones alike, with no turret
+- Ammo: the shared part is `tw/sunlittown/ironroost/ammo/`, used by turrets and drones alike, with no turret
   or server classes (`CoreIndependenceTest`). `AmmoCatalog` reads the kinds in `ammo.yml` and checks a unit's
   `ammo:` section (`AmmoRules`; anything that would widen what it takes is an error, and the kept reading is the
   narrower one). `AmmoAccount` holds one unit's rounds by source (an ammo code, or `_free` for rounds nobody put in);
@@ -366,7 +330,7 @@ Source: `src/main/java/`.
   `Turret.ammoAccount()` is the turret's account; `TurretRecords` maps it to `ammo_balances`. `AmmoCatalog` also
   defines the infinite ammo box (`infinite-box`, guarded against placement/crafting by `listener/AmmoBoxListener`).
   Buttons are in `menu/AmmoButtons`; player inventory handling is in `platform/PlayerItems`.
-- Targeting (M06): the shared rules are `tw/sunlittown/ironroost/target/`, used by turrets and drones alike, with no
+- Targeting: the shared rules are `tw/sunlittown/ironroost/target/`, used by turrets and drones alike, with no
   turret classes (`TargetingTest.theSharedRulesKnowNothingOfTurrets`). A unit is seen as a `Shooter` (owner, type,
   `Targeting`, chosen groups, priority, range; turrets give `turrets/combat/TurretShooter`). Every rule
   is a `TargetFilter` in the `FilterChain`; a filter says which `Purpose` it applies to (damage and pursuit by
@@ -377,7 +341,7 @@ Source: `src/main/java/`.
   with a cursor in the unit's `LockState`, so a scan that runs out of budget carries on next time. `Friends` works
   out friends with any town or land plugin through `Friends.Relations`. Turret-only rules (such as the trusted list)
   stay in `turrets/rule/RuleBook`, written against `Shooter`.
-- Protection hooks (M06): `tw/sunlittown/ironroost/hooks/`. `ProtectionHook` is one plugin (PvP at a spot for an
+- Protection hooks: `tw/sunlittown/ironroost/hooks/`. `ProtectionHook` is one plugin (PvP at a spot for an
   owner, claimed animals, region ids, relations, `failing()`); `ProtectionHooks` puts the installed ones together with
   the settings from `config.yml` (any refusal refuses; a failing or missing required plugin spares players but not
   mobs, with a warning at most once a minute); `ProtectionFilters` adds the `no-pvp`, `claimed-animals`, `regions` and
@@ -385,14 +349,14 @@ Source: `src/main/java/`.
   and `GriefPreventionHook` call those plugins by reflection only, so nothing links against them. Their tests, and the
   test of `WorldGuardBridge` (PvP flag and region ids), run against stand-ins of the plugins' APIs under
   `src/test/java/me/` and `src/test/java/com/sk89q/` (never in the jar); the real plugins are untested.
-- The turret loop (M06): `turrets/combat/TurretTicker` runs every tick on the plugin's one `GameClock`
+- The turret loop: `turrets/combat/TurretTicker` runs every tick on the plugin's one `GameClock`
   (`IronroostCore` moves it; a `TurretsCore` on its own, as in tests, moves its own). Each turret's timers and lock are
   in `ironroost/combat/UnitRuntime` (kept in a `RuntimeTable` across reloads; a removed turret's entry is forgotten,
   so its generation ends). A turret acts when its next action is due: it reuses its lock while the last scan is
   recent and every locked target still passes the fire-phase check, otherwise it scans again. Nothing found backs
   off to `idle-scan-interval-ticks`; a volley that fired nothing waits a moment instead of the cooldown; a lag never
   makes up missed shots. `aim(...)`/`clearAim(...)` point a turret at one target by hand (for the API); it follows every rule and never swaps to another target by itself.
-- Hits (M06): `Damager.damage` returns a `DamageResult` (`ironroost/combat/DamageOutcome`: none, dealt, killed,
+- Hits: `Damager.damage` returns a `DamageResult` (`ironroost/combat/DamageOutcome`: none, dealt, killed,
   cancelled, unknown). On the server, `DamageWatch` and `listener/DamageMonitor` (MONITOR, read only) tie the damage
   event back to the hit. `FireContext.strike(...)` only tells hit listeners (effects, damage numbers, kill notes) when
   the hit was effective; a cancelled or unknown one goes to `refusedListeners` instead. A shot that was fired is paid

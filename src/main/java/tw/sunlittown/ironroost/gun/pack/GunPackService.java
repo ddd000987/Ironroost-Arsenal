@@ -388,11 +388,6 @@ public final class GunPackService {
         }
     }
 
-    /** True if {@code player} has the Fabric companion mod connected. */
-    public boolean hasCompanion(UUID player) {
-        return player != null && companions.contains(player);
-    }
-
     /**
      * True when a companion mod's bundled assets match the server pack without missing server-side overrides or custom
      * gun models. When {@code delivery == NONE} the companion always replaces manual pack installation.

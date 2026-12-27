@@ -21,7 +21,6 @@ import tw.sunlittown.turrets.platform.Visuals;
 import tw.sunlittown.turrets.money.Purse;
 import tw.sunlittown.turrets.upgrade.Payments;
 import tw.sunlittown.turrets.upgrade.Receipt;
-import tw.sunlittown.turrets.upgrade.Cost;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -29,7 +28,6 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;

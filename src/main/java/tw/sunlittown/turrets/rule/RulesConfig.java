@@ -127,9 +127,6 @@ public record RulesConfig(
 
     public record NearTurret(int noPlaceRadius, int terrainRadius, boolean buckets, boolean explosions,
                              boolean pistons, boolean fire, boolean mobs, boolean ownerExempt, boolean trustedExempt) {
-        public int maxRadius() {
-            return Math.max(noPlaceRadius, terrainRadius);
-        }
     }
 
     /** The protection plugins Ironroost-Arsenal knows (lower case). */

@@ -1,6 +1,5 @@
 package tw.sunlittown.ironroost.gun;
 
-import org.bukkit.Location;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Zombie;

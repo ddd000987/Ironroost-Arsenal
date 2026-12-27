@@ -15,8 +15,8 @@ import java.util.Set;
  * level starting from the one below it. A later layer replaces a value; nothing is added together. Values a
  * layer leaves out come from the layer before.
  *
- * <p>The weapon, type and group layers only set the {@link #STAT_KEYS}; every other number in them belongs to
- * a feature (a muzzle height, a splash rule) and is read by that feature. Level sections also keep any other
+ * <p>The weapon, type and group layers only set the five numbers of a level and the {@link #EXTRA_STAT_KEYS}; every
+ * other number in them belongs to a feature (a muzzle height, a splash rule) and is read by that feature. Level sections also keep any other
  * number as an extra ({@code splash-radius}, {@code heal}, {@code crit-chance} …).
  */
 public final class StatLayers {
@@ -24,10 +24,6 @@ public final class StatLayers {
     /** One layer: a section of a file and where it is, for messages ({@code weapons/burst.yml}). */
     public record Layer(ConfigurationSection section, String where) {
     }
-
-    /** The numbers any layer may set. */
-    public static final Set<String> STAT_KEYS = Set.of("range", "damage", "cooldown-ticks", "max-targets", "accuracy",
-            "max-ammo", "health", "scan-interval-ticks");
 
     /** The extras every layer may set, besides the five numbers every level has. */
     static final Set<String> EXTRA_STAT_KEYS = Set.of("max-ammo", "health", "scan-interval-ticks");

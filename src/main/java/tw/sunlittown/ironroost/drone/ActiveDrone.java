@@ -23,7 +23,7 @@ public final class ActiveDrone {
 
     private final Drone drone;
     private final long generation;
-    private DroneBodies.Body body;
+    private final DroneBodies.Body body;
     private Mode mode = Mode.FOLLOW;
     private LivingEntity chosen;
     private Location post;
@@ -59,7 +59,6 @@ public final class ActiveDrone {
     public Drone drone() { return drone; }
     public long generation() { return generation; }
     public DroneBodies.Body body() { return body; }
-    void setBody(DroneBodies.Body b) { this.body = b; }
     public Mode mode() { return mode; }
     /** A new order; whom or where to, if any, is forgotten. */
     void setMode(Mode m) { this.mode = m; chosen = null; post = null; spot = null; course = new Flight.Course(); caughtUp(); }
