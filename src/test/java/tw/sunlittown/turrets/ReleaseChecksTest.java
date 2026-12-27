@@ -174,7 +174,6 @@ class ReleaseChecksTest {
         assertFalse(c.getBoolean("money.whole-amounts"), "amounts keep their decimals unless the owner asks for whole ones");
         assertEquals("", c.getString("money.income-account"));
         assertFalse(c.getBoolean("on-hit-effects.commands.enabled"), "console commands are off");
-        assertFalse(c.getBoolean("peacekeeping.default-on"));
         assertFalse(c.getBoolean("owner-offline.stop-firing"));
         assertEquals("OWNER", c.getString("upgrade.who-can-upgrade"));
         assertEquals("en_us", c.getString("language"), "one language for the whole server, English by default");

@@ -11,10 +11,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/** The rules part of config.yml: peacekeeping, trusted players, owner offline, Towny, worlds, no-use regions, limits, spacing, near-turret protection. */
+/** The rules part of config.yml: trusted players, owner offline, Towny, worlds, no-use regions, limits, spacing, near-turret protection. */
 public record RulesConfig(
-        Peacekeeping peacekeeping,
-        int retaliationWindowSeconds,
         Trusted trusted,
         OwnerOffline ownerOffline,
         Towny towny,
@@ -138,18 +136,11 @@ public record RulesConfig(
     public static final Set<String> KNOWN_PROTECTION = Set.of("worldguard", "towny", "lands", "griefprevention");
 
     public static RulesConfig read(YamlConfiguration c, List<String> problems) {
-        Peacekeeping pk = Peacekeeping.read(c.getConfigurationSection("peacekeeping"), Peacekeeping.DEFAULTS, problems, "config.yml");
-        int window = c.getInt("peacekeeping.retaliation-window-seconds", 30);
-        if (window < 0 || window > 86400) {
-            problems.add("config.yml peacekeeping.retaliation-window-seconds: " + window + " must be between 0 and 86400, using 30");
-            window = 30;
-        }
-
         // read in the order of the file, so problems are listed in that order
         Trusted trusted = readTrusted(c, problems);
         OwnerOffline oo = OwnerOffline.read(c.getConfigurationSection("owner-offline"), new OwnerOffline(false, 0),
                 problems, "config.yml");
-        return new RulesConfig(pk, window, trusted, oo, readTowny(c, problems), readWorlds(c, "worlds", problems),
+        return new RulesConfig(trusted, oo, readTowny(c, problems), readWorlds(c, "worlds", problems),
                 readLimits(c, problems), readSpacing(c, problems), readNearTurret(c, problems), readNoPvp(c, problems),
                 readLands(c), readGriefPrevention(c), readWorlds(c, "guns.worlds", problems), readNoUse(c));
     }

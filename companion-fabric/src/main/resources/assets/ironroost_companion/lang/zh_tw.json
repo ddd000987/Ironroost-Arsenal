@@ -19,7 +19,6 @@
   "pack.ironroost_companion.vanilla": "鐵巢-軍備（原版方塊風格）",
   "hud.ironroost_companion.locked": "已鎖定",
   "hud.ironroost_companion.wear": "耐久 %s",
-  "hud.ironroost_companion.off_hand": "副手  %s / %s",
   "hud.ironroost_companion.mode.semi": "單發",
   "hud.ironroost_companion.mode.burst": "連發",
   "hud.ironroost_companion.mode.auto": "自動",

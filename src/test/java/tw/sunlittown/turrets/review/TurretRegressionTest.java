@@ -190,7 +190,7 @@ class TurretRegressionTest {
     }
 
     @Test
-    void everyoneExceptFriendsSplashStillSparesBypassAndPeacekeepingProtectedPlayers() {
+    void everyoneExceptFriendsSplashStillSparesBypassAndPlayersAnotherPluginProtects() {
         t.edit("weapons/siege.yml", "accuracy: 0.85\n", "accuracy: 1.0\n");
         t.edit("weapons/siege.yml", "splash-hits: VALID_TARGETS", "splash-hits: EVERYONE_EXCEPT_FRIENDS");
         Mocks.TestPlayer owner = Mocks.player(t.platform, "Owner");
@@ -205,18 +205,20 @@ class TurretRegressionTest {
         t.platform.entities.add(staff.player);
         t.platform.entities.add(passer.player);
 
-        t.core.rules().setPeacekeeping(turret, true);
+        org.bukkit.plugin.Plugin plugin = org.mockito.Mockito.mock(org.bukkit.plugin.Plugin.class);
+        org.mockito.Mockito.when(plugin.isEnabled()).thenReturn(true);
+        assertTrue(t.core.targetRules().add(plugin, a -> a.target() != passer.player));
         t.fire();
         t.platform.visuals.landAll();
         assertTrue(damageTo(aimed) > 0, "the zombie is hit");
         assertEquals(0, damageTo(staff.player), "bypass permission is respected");
-        assertEquals(0, damageTo(passer.player), "peacekeeping protects someone who started no fight");
+        assertEquals(0, damageTo(passer.player), "another plugin's rule protects them");
 
-        t.core.rules().setPeacekeeping(turret, false);
+        t.core.removeAddon(plugin);
         t.platform.hits.clear();
         t.fire();
         t.platform.visuals.landAll();
-        assertTrue(damageTo(passer.player) > 0, "without peacekeeping the wide splash reaches other players");
+        assertTrue(damageTo(passer.player) > 0, "without the rule the wide splash reaches other players");
         assertEquals(0, damageTo(staff.player));
     }
 

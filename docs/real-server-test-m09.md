@@ -30,10 +30,9 @@ a **test** server. Each step says what to look for; record anything that looks w
    `drones.hotkey.sneak: true` and `/ir reload`, F only does this while sneaking.
 6. **Warnings.** Let a zombie hurt the drone below 60 %, 30 %…: P is told once per step. Unload all ammo while it is
    out: P is told it is out of ammo.
-7. **Attack modes (`auto`, `peacekeeping`, `guard`).** `/ir drone target players on`, then `/ir drone mode peacekeeping`.
-   In a PvP area Q walks past: the drone ignores Q. Q hits another player: the drone now shoots Q. Switch to
-   `/ir drone mode guard`: the drone ignores everyone until P attacks a mob/player or someone attacks P or P's drone,
-   and forgets the fight after `drones.guard.forget-seconds` (15 s). Switch back with `/ir drone mode auto` (or click
+7. **Attack modes (`alert`, `guard`, `hold`).** `/ir drone target players on`. In a PvP area Q walks past: the drone shoots Q.
+   Switch to `/ir drone mode guard`: the drone ignores everyone until P attacks a mob/player or someone attacks P or P's drone,
+   and forgets the fight after `drones.guard.forget-seconds` (15 s). Switch back with `/ir drone mode alert` (or click
    the attack mode button on the drone's menu page).
 8. **Move.** `/ir drone park`, walk 30 blocks away, `/ir drone move`: the drone appears beside P, still parked.
 9. **Sneak + right-click** P's own drone: its page opens. Q doing the same opens nothing.

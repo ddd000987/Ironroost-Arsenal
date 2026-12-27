@@ -153,8 +153,7 @@ public final class GunControls {
         }
 
         // 3. Mouse control handling (FPS remap OR standard zero-delay release tracking)
-        boolean dual = GunItemInspector.isDualWielding(player);
-        boolean fpsEligible = cfg.fpsMouseControls && mainGun != null && !dual && !mainGun.consumed();
+        boolean fpsEligible = cfg.fpsMouseControls && mainGun != null && !mainGun.consumed();
 
         if (fpsEligible) {
             handleFpsMouse(client, mainGun, cfg);
@@ -346,7 +345,7 @@ public final class GunControls {
             return false;
         }
         GunItemInspector.HeldGun mainGun = GunItemInspector.mainHand(client.player);
-        return mainGun != null && !mainGun.consumed() && !GunItemInspector.isDualWielding(client.player);
+        return mainGun != null && !mainGun.consumed();
     }
 
     /** Lets go of everything held. The aim comes first: that calls a missile lock off instead of firing it. */

@@ -115,7 +115,7 @@ platform modules (`mechanicscore-platforms`, 6,503 lines) and hooks (`mechanicsc
 | `weapon/firearm/FirearmAction.java` | 115 | Port | G03 |  |
 | `weapon/firearm/FirearmState.java` | 17 | Port | G03 |  |
 | `weapon/firearm/FirearmType.java` | 43 | Port | G03 |  |
-| `weapon/info/DualWield.java` | 98 | Rewrite | G07 | `DualWieldSpec`, `GunsCore` (G07b); `dual-wield: true` in the gun file, bundled `pistol` and `revolver` |
+| `weapon/info/DualWield.java` | 98 | Skip | — | dual wielding is not part of Ironroost: a gun in the off hand does nothing |
 | `weapon/info/InfoHandler.java` | 347 | Port | G01 |  |
 | `weapon/info/WeaponConverter.java` | 134 | Skip | — | turns plain items that look like a weapon (same type, name, lore, enchantments or model data) into that weapon |
 | `weapon/info/WeaponInfoDisplay.java` | 353 | Port | G01 |  |
@@ -232,4 +232,4 @@ platform modules (`mechanicscore-platforms`, 6,503 lines) and hooks (`mechanicsc
 | `weapon/damage/WeaponDamageSource.kt` | 56 | Rewrite | G02 | damage source types become a Paper `DamageSource` (R6) |
 | `weapon/damage/WeaponDamageType.kt` | 10 | Rewrite | G02 | damage source types become a Paper `DamageSource` (R6) |
 
-Totals: Port 13074 lines, Rewrite 8287 lines, Skip 3940 lines (all 25301 lines, 189 files). Nothing is deferred any more: G07 settled every file that G00 left for it.
+Totals: Port 13074 lines, Rewrite 8189 lines, Skip 4038 lines (all 25301 lines, 189 files). Nothing is deferred any more: G07 settled every file that G00 left for it.

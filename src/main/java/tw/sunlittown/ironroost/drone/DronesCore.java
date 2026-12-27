@@ -133,7 +133,6 @@ public final class DronesCore {
         this.ticker = new DroneTicker(this);
         this.pilots = new DronePilots(this, turrets.filters());
         turrets.loadListeners.add(this::configLoaded);
-        turrets.rules().droneKeepers = orders::keeper;
     }
 
     // ------------------------------------------------------------------ getters
@@ -1034,21 +1033,12 @@ public final class DronesCore {
     void grant(PlayerDrones s, UUID owner, String ownerName, DroneType type) {
         Drone d = s.drone(type.id());
         if (d == null) {
-            d = fresh(owner, ownerName, type.id());
+            d = Drone.fresh(owner, ownerName, type.id());
             s.put(d);
         } else {
             d.setUnlocked(true);
         }
         capture(s);
-    }
-
-    /** A new drone at level 1, sparing peaceful players as the server sets new drones. */
-    Drone fresh(UUID owner, String ownerName, String typeId) {
-        Drone d = Drone.fresh(owner, ownerName, typeId);
-        if (settings.players().peacekeepingDefault()) {
-            d.setFirstAttackersOnly(true);
-        }
-        return d;
     }
 
     /** A drone that was loose is stored in this player's bay now: it is in there from here on, if they are still here. */

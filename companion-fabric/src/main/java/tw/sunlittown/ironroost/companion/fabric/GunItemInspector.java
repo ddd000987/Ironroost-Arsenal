@@ -26,6 +26,8 @@ public final class GunItemInspector {
             "grenade", "cluster-grenade", "flashbang", "emp-grenade", "airstrike", "stim"
     );
 
+    private static final Set<String> NO_SCOPE_FALLBACK = Set.of("pistol", "revolver", "shotgun", "rivet-gun");
+
     /** Matches {@code AmmoBar.MAX_DAMAGE} on the server plugin. */
     private static final int AMMO_BAR_MAX_DAMAGE = 1000;
 
@@ -35,7 +37,6 @@ public final class GunItemInspector {
             String mode,
             int durability,
             boolean reloadable,
-            boolean dualWieldable,
             boolean hasScope,
             boolean consumed,
             boolean guided
@@ -66,42 +67,24 @@ public final class GunItemInspector {
         CompanionProtocol.GunMeta meta = CompanionState.get().gunMeta(typeId);
         if (meta != null) {
             return new HeldGun(typeId, magazine, mode, durability,
-                    meta.reloadable(), meta.dualWield(), meta.hasScope(), meta.consumed(), meta.guided());
+                    meta.reloadable(), meta.hasScope(), meta.consumed(), meta.guided());
         }
 
         // Pure client fallback (unmodified server): use ammo-bar marker + bundled throwable list
         boolean consumed = NON_RELOADABLE_FALLBACK.contains(typeId) || stack.getMaxStackSize() > 1;
         boolean reloadable = !consumed && (stack.getMaxDamage() == AMMO_BAR_MAX_DAMAGE || magazine > 0 || !NON_RELOADABLE_FALLBACK.contains(typeId));
-        boolean dual = "pistol".equals(typeId) || "revolver".equals(typeId);
         boolean guided = "guided-launcher".equals(typeId);
-        boolean hasScope = !consumed && !dual && !"shotgun".equals(typeId) && !"rivet-gun".equals(typeId);
-        return new HeldGun(typeId, magazine, mode, durability, reloadable, dual, hasScope, consumed, guided);
+        boolean hasScope = !consumed && !NO_SCOPE_FALLBACK.contains(typeId);
+        return new HeldGun(typeId, magazine, mode, durability, reloadable, hasScope, consumed, guided);
     }
 
     public static HeldGun mainHand(Player player) {
         return player == null ? null : inspect(player.getMainHandItem());
     }
 
-    public static HeldGun offHand(Player player) {
-        return player == null ? null : inspect(player.getOffhandItem());
-    }
-
-    public static boolean isDualWielding(Player player) {
-        HeldGun main = mainHand(player);
-        HeldGun off = offHand(player);
-        return main != null && off != null && main.dualWieldable() && off.dualWieldable();
-    }
-
-    /** True when either hand holds a gun whose reload uses a magazine (guards R reload & Q drop blocking). */
+    /** True when the gun in hand reloads a magazine (guards R reload & Q drop blocking). */
     public static boolean holdingReloadableGun(Player player) {
         HeldGun main = mainHand(player);
-        if (main == null) {
-            return false;
-        }
-        if (main.reloadable()) {
-            return true;
-        }
-        HeldGun off = offHand(player);
-        return off != null && main.dualWieldable() && off.dualWieldable() && off.reloadable();
+        return main != null && main.reloadable();
     }
 }

@@ -140,9 +140,6 @@ public final class DroneCommand implements TabExecutor {
             return null;
         }
         String v = rest[1].toLowerCase(Locale.ROOT);
-        if (c == TargetCategory.PLAYERS && v.equals(PlayerTargets.FIRST.key())) {
-            return drones.orders().setPlayers(p, rest.length > 2 ? rest[2] : null, PlayerTargets.FIRST);
-        }
         if (!v.equals("on") && !v.equals("off")) {
             return null;
         }
@@ -431,9 +428,6 @@ public final class DroneCommand implements TabExecutor {
                     }
                 } else if (args.length == 3) {
                     out.addAll(List.of("on", "off"));
-                    if (args[1].equalsIgnoreCase(TargetCategory.PLAYERS.key())) {
-                        out.add(PlayerTargets.FIRST.key());
-                    }
                 } else if (args.length == 4) {
                     out.addAll(drones.types().keySet());
                 }

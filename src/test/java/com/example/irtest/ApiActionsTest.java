@@ -22,6 +22,7 @@ import tw.sunlittown.ironroost.PlayerListener;
 import tw.sunlittown.ironroost.ammo.AmmoAccount;
 import tw.sunlittown.ironroost.ammo.AmmoCatalog;
 import tw.sunlittown.ironroost.api.IronroostApi;
+import tw.sunlittown.ironroost.api.TargetRule;
 import tw.sunlittown.ironroost.api.UnitView;
 import tw.sunlittown.ironroost.api.event.DroneSummonEvent;
 import tw.sunlittown.ironroost.api.event.GunHitEvent;
@@ -53,7 +54,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** Used as another plugin would: the new events, a protection provider and the actions. */
+/** Used as another plugin would: the new events, a protection provider, a target rule and the actions. */
 class ApiActionsTest {
 
     @TempDir
@@ -426,6 +427,104 @@ class ApiActionsTest {
         assertTrue(register());
         assertNull(core.turrets().protection().pvpRefusal(ann.id, bob.location));
         assertTrue(core.turrets().reload().stream().noneMatch(x -> x.contains("required-plugins")));
+    }
+
+    // ------------------------------------------------------------------ target rules
+
+    @Test
+    void turretsAndDronesAskTheRuleBeforeTheyFire() {
+        List<TargetRule.Attempt> asked = new java.util.ArrayList<>();
+        boolean[] calm = {true};
+        assertTrue(api.registerTargetRule(plugin, a -> {
+            asked.add(a);
+            return !(calm[0] && a.target() == bob.player);
+        }));
+        Turret t = turret(0, 0);
+        t.settings().setTargets(TargetCategory.PLAYERS, true);
+        long ammo = t.ammo();
+        fire();
+        assertEquals(0, hitsOn(bob.player), "spared");
+        assertEquals(ammo, t.ammo(), "and no ammo is spent on him");
+        TargetRule.Attempt a = asked.getFirst();
+        assertEquals(t.id(), a.unitId());
+        assertEquals(ann.id, a.owner());
+        assertEquals(UnitView.Kind.TURRET, a.kind());
+        assertEquals("burst", a.type());
+        assertFalse(a.ordered());
+        assertTrue(a.range() > 0 && a.from().distance(bob.location) <= a.range() + 1);
+
+        Zombie z = zombie(4, 3);
+        fire();
+        assertTrue(hitsOn(z) > 0, "others are still attacked");
+        platform.entities.remove(z);
+        core.turrets().reload();
+        platform.hits.clear();
+        fire();
+        assertEquals(0, hitsOn(bob.player), "kept over a reload");
+        calm[0] = false;
+        fire();
+        assertTrue(hitsOn(bob.player) > 0, "asked again for every shot");
+
+        calm[0] = true;
+        asked.clear();
+        Drone d = drone(ann, "machine_gun");
+        core.drones().addAmmo(d.id(), "rifle-round", 100);
+        d.setTargets(TargetCategory.PLAYERS, true);
+        assertTrue(core.drones().summon(ann.player, "machine_gun").ok());
+        ticks(40);
+        assertTrue(platform.droneHits.isEmpty(), "drones too");
+        assertTrue(asked.stream().anyMatch(x -> x.kind() == UnitView.Kind.DRONE && x.unitId().equals(d.id())));
+        calm[0] = false;
+        ticks(40);
+        assertFalse(platform.droneHits.isEmpty());
+    }
+
+    @Test
+    void theGuidesPeacekeepingExampleWorks() {
+        Peacekeeping peace = new Peacekeeping();
+        assertTrue(api.registerTargetRule(plugin, peace));
+        Turret t = turret(0, 0);
+        t.settings().setTargets(TargetCategory.PLAYERS, true);
+        fire();
+        assertEquals(0, hitsOn(bob.player), "he has attacked nobody");
+        peace.onTurretHit(new tw.sunlittown.ironroost.api.event.TurretDamageEvent(api.unit(t.id()).orElseThrow(), bob.player,
+                tw.sunlittown.ironroost.api.event.TurretDamageEvent.Cause.MELEE, 1));
+        fire();
+        assertTrue(hitsOn(bob.player) > 0, "he hit a turret");
+    }
+
+    @Test
+    void anyRuleCanSpareAndABrokenOneSpares() {
+        Turret t = turret(0, 0);
+        t.settings().setTargets(TargetCategory.PLAYERS, true);
+        assertTrue(api.registerTargetRule(plugin, a -> true));
+        fire();
+        assertTrue(hitsOn(bob.player) > 0);
+        assertTrue(api.registerTargetRule(plugin, a -> {
+            throw new IllegalStateException("broken");
+        }));
+        platform.hits.clear();
+        fire();
+        assertEquals(0, hitsOn(bob.player), "it can't tell, so he is left alone");
+    }
+
+    @Test
+    void rulesGoWithTheirPlugin() {
+        assertFalse(api.registerTargetRule(null, a -> false));
+        assertFalse(api.registerTargetRule(plugin, null));
+        assertTrue(api.registerTargetRule(plugin, a -> false));
+        Turret t = turret(0, 0);
+        t.settings().setTargets(TargetCategory.PLAYERS, true);
+        fire();
+        assertEquals(0, hitsOn(bob.player));
+        enabled = false;
+        assertFalse(api.registerTargetRule(plugin, a -> false), "a plugin that is off adds none");
+        PluginDisableEvent disabled = mock(PluginDisableEvent.class);
+        when(disabled.getPlugin()).thenReturn(plugin);
+        new PlayerListener(core).onDisable(disabled);
+        enabled = true;
+        fire();
+        assertTrue(hitsOn(bob.player) > 0, "gone for good");
     }
 
     // ------------------------------------------------------------------ actions

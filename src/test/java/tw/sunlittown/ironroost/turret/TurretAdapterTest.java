@@ -102,7 +102,6 @@ class TurretAdapterTest {
     @Test
     void valuesOtherFeaturesKeepAreNotTraitsAndCanNotBeWrittenAsTraits() {
         t.core.ammo().setInfinite(turret, true);
-        t.core.rules().setPeacekeeping(turret, true);
         turret.data().put("level", "99");
         turret.data().put("Odd.Key", "from an older version");
         turret.data().put("note", "kept");

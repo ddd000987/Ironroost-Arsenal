@@ -225,12 +225,6 @@ public final class BukkitPlatform implements Platform, WorldBridge, Damager, Eff
     }
 
     @Override
-    public String heldItem(Player player, boolean offHand) {
-        ItemStack item = offHand ? player.getInventory().getItemInOffHand() : player.getInventory().getItemInMainHand();
-        return item == null || item.getType().isAir() ? null : item.getType().name();
-    }
-
-    @Override
     public TownBridge towns() {
         // looked up on first use, after every plugin (Towny included) has started
         if (towns == null) {

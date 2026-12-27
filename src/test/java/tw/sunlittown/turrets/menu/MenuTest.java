@@ -25,7 +25,7 @@ class MenuTest {
 
     // slots from the bundled menus.yml
     static final int MAIN_INFO = 4, MAIN_UPGRADE = 13, MAIN_TRUSTED = 16, MAIN_BACK = 45, MAIN_REMOVE = 53;
-    static final int OPT_STATUS = 10, OPT_PLAYERS = 28, OPT_MONSTERS = 29, OPT_PRIORITY = 33, OPT_PEACE = 34;
+    static final int OPT_STATUS = 10, OPT_PLAYERS = 28, OPT_MONSTERS = 29, OPT_PRIORITY = 33;
     static final int CONFIRM = 11, CANCEL = 15;
 
     @BeforeEach
@@ -81,7 +81,6 @@ class MenuTest {
         assertTrue(turret.settings().targets(TargetCategory.PLAYERS));
         click(bob, OPT_STATUS, false);
         assertFalse(turret.settings().enabled());
-        assertNotNull(view(bob).at(OPT_PEACE), "the peacekeeping switch is there too");
     }
 
     @Test
@@ -188,10 +187,10 @@ class MenuTest {
 
     @Test
     void laterFeaturesCanFillReservedPlaces() {
-        t.core.menus().register(Menus.MAIN, "peacekeeping", (session, spec) ->
-                Button.display(session.icon(spec, "on", "state", "x", "seconds", 30, "remaining", 0)));
+        t.core.menus().register(Menus.MAIN, "priority", (session, spec) ->
+                Button.display(session.icon(spec, null, "priority", "x")));
         MenuView v = open(bob, Menus.MAIN);
-        assertNotNull(v.at(OPT_PEACE));
+        assertNotNull(v.at(OPT_PRIORITY));
     }
 
     /** The pack's background is the start of the title; without the pack it is empty text. */

@@ -141,7 +141,6 @@ public final class GunsCore {
         addPart(MeleeSpec.PART);
         addPart(InjectionSpec.PART);
         addPart(AirstrikeEffects.PART);
-        addPart(DualWieldSpec.PART);
         addPart(GuidedSpec.PART);
     }
 
@@ -455,7 +454,7 @@ public final class GunsCore {
                 if (p != null) {
                     hands.writeBack(p); // nothing is written back while guns are off
                 }
-                h.hands().forEach(GunHolder::rest); // no reload or burst carries over to when they're on again
+                h.rest(); // no reload or burst carries over to when they're on again
             }
         }
         for (GunType t : types.values()) {
@@ -468,7 +467,7 @@ public final class GunsCore {
         });
         // guns in hand follow the new numbers at once: magazines cut to size, removed modes changed
         for (GunHolder h : holders.values()) {
-            h.hands().forEach(GunHolder::resetBar);
+            h.resetBar();
             Player p = platform.player(h.player());
             if (p != null && h.holding()) {
                 hands.inHandAt(p, h.slot());
@@ -547,7 +546,7 @@ public final class GunsCore {
             hands.writeBack(p);
             scoping.end(p, h); // before the player's data is saved: the walk speed way must be undone by then
             // a kick in the middle of a shot leaves the tick holding this: with no gun in hand it fires nothing more
-            h.hands().forEach(GunHolder::unequip);
+            h.unequip();
             holders.remove(p.getUniqueId());
         }
         hands.forget(p.getUniqueId());
@@ -578,10 +577,7 @@ public final class GunsCore {
                 h = holders.get(p.getUniqueId());
             }
             if (h != null && h.holding()) {
-                Motion m = port().motion(p);
-                for (GunHolder hand : h.hands()) {
-                    hand.moved(m);
-                }
+                h.moved(port().motion(p));
             }
         }
         firing.tick(platform.onlinePlayers(), clock.now());
@@ -594,10 +590,8 @@ public final class GunsCore {
         for (Player p : platform.onlinePlayers()) {
             GunHolder h = holders.get(p.getUniqueId());
             if (h != null) {
-                for (GunHolder hand : h.hands()) {
-                    states.showState(p, hand);
-                    states.syncAmmoBar(p, hand, now);
-                }
+                states.showState(p, h);
+                states.syncAmmoBar(p, h, now);
                 if (h.holding()) {
                     pack.ask(p);
                 }

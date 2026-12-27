@@ -1,7 +1,7 @@
 [gun-types]
 rivet-gun|鐵粒氣弩|以壓縮空氣推動，每扣一次射出一粒。|直接用鐵粒或銅粒當彈藥，兩種可混用。|新手練習單發射擊|Pneumatic Handbow|Compressed air looses one nugget with each pull.|Fires plain iron or copper nuggets.|beginners practising single shots
-pistol|手弩|短弩一扣，射出一支短矢。|可雙手各持一把，命中頭部傷害極高。|近身補射|Hand Crossbow|Loose a short bolt with each pull.|Can be dual-wielded. Aim for the head.|finishing close fights
-revolver|轉輪火銃|短矢擊中牆壁後會彈射一次。|逐發裝填，雙手各能握一把。|繞過轉角打擊敵人|Revolving Hand Cannon|Short bolts bounce off a wall once.|Load one at a time. Can be dual-wielded.|banking shots around corners
+pistol|手弩|短弩一扣，射出一支短矢。|命中頭部傷害極高。|近身補射|Hand Crossbow|Loose a short bolt with each pull.|Hits hard when aimed at the head.|finishing close fights
+revolver|轉輪火銃|短矢擊中牆壁後會彈射一次。|一次裝填一支短矢。|繞過轉角打擊敵人|Revolving Hand Cannon|Short bolts bounce off a wall once.|Loaded one bolt at a time.|banking shots around corners
 smg|速射短弩|短矢快如驟雨，距離愈遠愈難瞄準。|按 F 切換三連發。|貼身突襲|Quickfire Bow|Sprays short bolts in a wide spread.|Press F to switch to bursts of three.|close ambushes
 rifle|紅石連弩|紅石機關可在連射與單發之間切換。|連射時弩身上跳，瞄準可使箭矢更集中。|中距離交鋒|Redstone Repeater Bow|Switch between single bolts and continuous fire.|Aim to tighten the spread as the bow kicks.|mid-range fights
 marksman-rifle|精密連弩|可切換三連發與單發。|重矢能穿透兩個目標，繼續飛行。|射穿排成一列的敵人|Piercing Crossbow|Choose one heavy bolt or a burst of three.|Bolts pass through two targets.|foes lined up in a row

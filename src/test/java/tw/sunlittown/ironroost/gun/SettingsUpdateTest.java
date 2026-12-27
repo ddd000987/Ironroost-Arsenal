@@ -53,7 +53,7 @@ class SettingsUpdateTest {
             assertTrue(config.contains(key, true), "config.yml: " + key);
         }
         assertEquals(9, config.getInt("scan-interval-ticks"), "the owner's value");
-        for (String section : List.of("guns", "guns.damage", "guns.repair", "guns.dual-wield", "guns.resource-pack")) {
+        for (String section : List.of("guns", "guns.damage", "guns.repair", "guns.resource-pack")) {
             assertFalse(bundled.getComments(section).isEmpty(), "the bundled file explains " + section);
             assertEquals(bundled.getComments(section), config.getComments(section), section + "'s explanation");
         }

@@ -2,29 +2,23 @@ package tw.sunlittown.turrets.listener;
 
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockBurnEvent;
-import org.bukkit.event.block.BlockDamageEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.block.BlockPistonExtendEvent;
 import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
-import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
-import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import tw.sunlittown.turrets.TurretsCore;
-import tw.sunlittown.turrets.combat.TurretDamage;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.rule.RuleBook;
@@ -32,7 +26,7 @@ import tw.sunlittown.turrets.rule.RulesConfig;
 
 import java.util.List;
 
-/** Remembers fights for peacekeeping, tracks owners leaving, and guards the blocks around turrets. */
+/** Tracks owners leaving and guards the blocks around turrets. */
 public final class RuleListener implements Listener {
 
     private final TurretsCore core;
@@ -47,53 +41,6 @@ public final class RuleListener implements Listener {
 
     private RulesConfig.NearTurret near() {
         return core.rules().config().nearTurret();
-    }
-
-    // ------------------------------------------------------------------ fights
-
-    /** The player behind a hit: the one who swung, shot, lit the TNT… or null. */
-    static Player attacker(EntityDamageByEntityEvent e) {
-        Entity cause = e.getDamageSource().getCausingEntity();
-        if (cause instanceof Player p) {
-            return p;
-        }
-        if (e.getDamager() instanceof Player p) {
-            return p;
-        }
-        if (e.getDamager() instanceof Projectile pr && pr.getShooter() instanceof Player p) {
-            return p;
-        }
-        return null;
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onHit(EntityDamageByEntityEvent e) {
-        if (TurretDamage.current() != null) {
-            return;
-        }
-        Player attacker = attacker(e);
-        if (attacker != null && attacker != e.getEntity()) {
-            rules().recordAttack(attacker, e.getEntity());
-        }
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onPunchTurret(BlockDamageEvent e) {
-        Turret t = core.turrets().at(TurretListener.pos(e.getBlock()));
-        if (t != null) {
-            rules().recordTurretAttack(e.getPlayer(), t);
-        }
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onShootTurret(ProjectileHitEvent e) {
-        if (!(e.getEntity().getShooter() instanceof Player p)) {
-            return;
-        }
-        Turret t = CombatListener.shot(core, e);
-        if (t != null) {
-            rules().recordTurretAttack(p, t);
-        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

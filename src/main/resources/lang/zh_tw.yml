@@ -183,20 +183,6 @@ menu:
         lore:
           - "<white>優先治療血量比例最低的對象"
           - "<white>點擊切換"
-    peacekeeping:
-      "on":
-        name: "<white>維和模式：<state>"
-        lore:
-          - "<white>照常攻擊怪物，"
-          - "<white>玩家則只攻擊最近 <yellow><seconds></yellow> 秒內"
-          - "<white>先攻擊他人或手持危險物品的對象"
-          - "<white>點擊切換"
-      "off":
-        name: "<white>維和模式：<state>"
-        lore:
-          - "<white>開啟後，只攻擊先攻擊他人的玩家"
-          - "<white>和手持危險物品的玩家，怪物不受影響"
-          - "<white>點擊切換"
     trusted:
       name: "<white>信任名單"
       lore:
@@ -531,15 +517,11 @@ menu:
       "on":
         name: "<green>攻擊玩家"
         lore:
-          - "<white>左鍵：下一個，右鍵：上一個"
-      mixed:
-        name: "<yellow>只反擊先攻擊的玩家"
-        lore:
-          - "<white>左鍵：下一個，右鍵：上一個"
+          - "<white>點擊切換"
       "off":
         name: "<white>不攻擊玩家"
         lore:
-          - "<white>左鍵：下一個，右鍵：上一個"
+          - "<white>點擊切換"
     target-monsters:
       "on":
         name: "<green>攻擊怪物"
@@ -1097,14 +1079,6 @@ menu:
         - "<white>有 <yellow><on></yellow> 座已開啟"
         - "<white>村民、鐵魔像等"
         - "<yellow>點擊</yellow> <white>一次全部切換"
-    all-peacekeeping:
-      name: "<white>全部砲塔維和模式：<state>"
-      lore:
-        - "<white>你的 <yellow><count></yellow> 座砲塔裡"
-        - "<white>有 <yellow><on></yellow> 座已開啟"
-        - "<white>開啟後，只攻擊先攻擊他人"
-        - "<white>或手持危險物品的玩家"
-        - "<yellow>點擊</yellow> <white>一次全部切換"
     trusted:
       name: "<aqua>信任名單"
       lore:
@@ -1163,10 +1137,6 @@ menu:
       name: "<aqua>玩家的無人機"
       lore:
         - "<white>解鎖、鎖定、設定等級和群組"
-    pardon:
-      name: "<yellow>赦免玩家"
-      lore:
-        - "<white>維和模式不再追究他先前的攻擊"
     prune:
       name: "<yellow>清除殘留的無人機"
       lore:
@@ -1448,17 +1418,6 @@ menu:
       name: "<green>輸入群組名稱"
       lore:
         - "<white>輸入清單以外的群組"
-  admin-pardon:
-    title: "<dark_gray>赦免玩家"
-    entries:
-      name: "<yellow><player>"
-      lore:
-        - "<green>點擊赦免"
-    by-name:
-      name: "<green>輸入名字"
-      lore:
-        - "<white>玩家不在線上時，"
-        - "<white>點擊輸入對方的名字"
 
 item:
   # 升級過的砲塔物品上多一行，寫著它的等級
@@ -1575,7 +1534,6 @@ usage:
   remove: "<white>用法：<yellow>/<label> remove <編號></yellow>"
   trust: "<white>用法：<yellow>/<label> trust <玩家></yellow>"
   untrust: "<white>用法：<yellow>/<label> untrust <玩家></yellow>"
-  pardon: "<white>用法：<yellow>/<label> pardon <玩家></yellow>"
 
 root-ammo:
   header: "<aqua>彈藥種類（ammo.yml）："
@@ -1610,7 +1568,6 @@ help:
   info: "<yellow>/<label> info [編號]</yellow> <white>查看砲塔資料，不填編號則為眼前的砲塔"
   tp: "<yellow>/<label> tp <編號></yellow> <white>傳送到砲塔"
   remove: "<yellow>/<label> remove [編號]</yellow> <white>移除砲塔，不填編號則為眼前的砲塔"
-  pardon: "<yellow>/<label> pardon <玩家></yellow> <white>赦免玩家，維和模式不再追究他先前的攻擊"
 
 give:
   given: "<white><green>已給予</green> <yellow><player></yellow> <yellow><amount></yellow> 個 <yellow><type></yellow>"
@@ -1755,9 +1712,6 @@ trusted:
 near-turret:
   no-place: "<white><red>無法放置方塊</red>，離 <yellow><owner></yellow> 的砲塔太近"
   no-break: "<white><red>無法改動地形</red>，離 <yellow><owner></yellow> 的砲塔太近"
-
-pardon:
-  done: "<white><green>已赦免</green> <yellow><player></yellow>，維和模式不再追究他先前的攻擊"
 
 # 砲塔血量的通知（<id> 砲塔編號、<x> <y> <z> 位置、<attacker> 攻擊的人）
 # 修理（<amount> 金額、<health> 修好後的血量、<max_health> 上限、<seconds> 還要等幾秒、<repair> 補多少血）
@@ -2054,10 +2008,6 @@ drone:
   server-full: "<white><red>無法出動</red>，伺服器的無人機已達上限（<yellow><max></yellow> 台），請稍後再試"
   info-group: "<white>群組：<yellow><group>"
   guard-unused: "<white>護主模式下不使用這個設定"
-  players:
-    "off": "<white><yellow><type></yellow> 攻擊玩家：<red>關閉</red>"
-    first: "<white><yellow><type></yellow> 攻擊玩家：<yellow>只反擊先攻擊的玩家</yellow>"
-    "on": "<white><yellow><type></yellow> 攻擊玩家：<green>開啟</green>"
   attack-mode:
     alert: "<white>警戒"
     guard: "<white>護主"
@@ -2142,9 +2092,6 @@ drone:
       park: "停泊無人機"
       pursue: "鎖定目標"
       swap: "收回無人機"
-  peacekeeping:
-    disabled: "<white><red>無法使用</red>，伺服器未開放維和模式"
-    no-toggle: "<white><red>無法切換</red>，只有管理員能更改維和模式"
   admin:
     failed: "<white><red>操作失敗</red>：<error>"
     online-elsewhere: "<white><red>無法修改</red>，<yellow><player></yellow> 目前在伺服器 <yellow><server></yellow>，請到該伺服器執行，或等對方離線"
@@ -2182,7 +2129,7 @@ drone:
       invisible: "對方處於隱形狀態"
       named: "不能攻擊有命名的生物"
       armor: "對方的裝備使他不會被攻擊"
-      peacekeeping: "對方沒有先攻擊"
+      addon: "這個伺服器的規則保護了對方"
       no-pvp: "這裡禁止 PvP"
       claimed-animals: "這是領地內的動物"
       regions: "目標位於保護區"
@@ -2289,7 +2236,7 @@ drone:
     load: "<white>用法：<yellow>/<label> load [種類]</yellow>"
     unload: "<white>用法：<yellow>/<label> unload [種類]</yellow>"
     info: "<white>用法：<yellow>/<label> info</yellow>"
-    target: "<white>用法：<yellow>/<label> target <players|monsters|animals|others> <on|off> [種類]</yellow>，只反擊先攻擊的玩家：<yellow>/<label> target players first [種類]</yellow>"
+    target: "<white>用法：<yellow>/<label> target <players|monsters|animals|others> <on|off> [種類]</yellow>"
     unlock: "<white>用法：<yellow>/<label> unlock <玩家> <種類></yellow>"
     lock: "<white>用法：<yellow>/<label> lock <玩家> <種類></yellow>"
     controller: "<white>用法：<yellow>/<label> controller [玩家]</yellow>"
@@ -2319,8 +2266,6 @@ gun:
     failed: "<white><red>給予失敗</red>，無法建立武器物品"
     given: "<white><green>已給予</green> <yellow><player></yellow> <yellow><amount></yellow> 件 <yellow><gun></yellow>"
     received: "<white><green>獲得</green> <yellow><amount></yellow> 件 <yellow><gun></yellow>"
-  dual:
-    started: "<white>雙持：右鍵使用 <yellow><main></yellow>，左鍵使用 <yellow><off></yellow>，無法瞄準"
   empty: "<white><red>彈藥耗盡</red>，<yellow><gun></yellow> 需要換彈"
   heal-blocked: "<white><red>現在無法回血</red>，<yellow><gun></yellow> 未消耗"
   mode:
@@ -2474,7 +2419,7 @@ gun-types:
     name: "<aqua>輕型武器"
     lore:
       - "<white>單發副武器，命中頭部傷害極高。"
-      - "<white>支援雙手各持一件同時發射。"
+      - "<white>每次點擊射出一發。"
       - "<white>適合：<yellow>近身支援與精準點射"
   rivet-gun:
     name: "<aqua>鉚釘器"
@@ -2559,7 +2504,7 @@ gun-types:
     name: "<aqua>彈射武器"
     lore:
       - "<white>重火力武器，攻擊撞牆會反彈一次。"
-      - "<white>逐發裝填，並支援雙手持用。"
+      - "<white>逐發裝填。"
       - "<white>適合：<yellow>轉角反彈射擊與高傷點射"
   marksman-rifle:
     name: "<aqua>穿透武器"

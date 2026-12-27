@@ -172,22 +172,17 @@ public final class GunReloading {
     /** Moves every reload and action under way on by one tick; a reload of a gun no longer in hand ends. */
     void tick(Iterable<? extends Player> online, long now) {
         for (Player p : online) {
-            GunHolder mainHand = core.holderIfAny(p.getUniqueId());
-            if (mainHand == null) {
+            GunHolder h = core.holderIfAny(p.getUniqueId());
+            if (h == null || h.job() == null) {
                 continue;
             }
-            for (GunHolder h : mainHand.hands()) { // each hand reloads its own gun while dual wielding
-                if (h.job() == null) {
-                    continue;
-                }
-                GunType type = h.holding() && h.job().gunId().equals(h.gunId()) ? core.registry().get(h.typeId()) : null;
-                if (type == null || GunFiring.out(p)
-                        || h.job().kind() == ReloadJob.Kind.RELOAD && core.hands().placeRefusal(p) != null) {
-                    end(h); // walked into a place without guns: nothing more is loaded
-                    continue;
-                }
-                advance(p, h, type, now);
+            GunType type = h.holding() && h.job().gunId().equals(h.gunId()) ? core.registry().get(h.typeId()) : null;
+            if (type == null || GunFiring.out(p)
+                    || h.job().kind() == ReloadJob.Kind.RELOAD && core.hands().placeRefusal(p) != null) {
+                end(h); // walked into a place without guns: nothing more is loaded
+                continue;
             }
+            advance(p, h, type, now);
         }
     }
 
@@ -296,7 +291,7 @@ public final class GunReloading {
 
     /** Loads up to {@code most} rounds of one kind (or for money); returns as {@link #loadStep}. */
     private int loadKind(Player p, GunHolder h, ReloadJob job, String ammoId, int most) {
-        GunsCore.Held held = core.hands().inHandOf(p, h);
+        GunsCore.Held held = core.hands().inHand(p);
         if (held == null || !held.stack().gunId().equals(job.gunId())) {
             return -1;
         }

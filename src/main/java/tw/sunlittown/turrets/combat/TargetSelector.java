@@ -88,7 +88,7 @@ public final class TargetSelector {
                 Purpose.DAMAGE, Phase.IMPACT)).allowed();
     }
 
-    /** True if no safety rule (a no-PvP area, a protection plugin, game mode, peacekeeping…) refuses this entity there. */
+    /** True if no safety rule (a no-PvP area, a protection plugin, game mode, another plugin's rule…) refuses this entity there. */
     public boolean safe(Turret turret, TurretType type, LevelStats stats, LivingEntity e, Location at, Location muzzle) {
         return policy.evaluate(TargetPolicy.context(new TurretShooter(turret, type, stats), e, at, muzzle,
                 Purpose.DAMAGE, Phase.IMPACT), TargetPolicy.Scope.SAFETY_ONLY).allowed();

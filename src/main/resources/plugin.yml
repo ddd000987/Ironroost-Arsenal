@@ -61,9 +61,6 @@ permissions:
   ironroost.arsenal.command.reload:
     description: Reload all settings (/ars reload)
     default: op
-  ironroost.arsenal.turret.command.pardon:
-    description: Pardon a player, so peacekeeping turrets stop attacking them for an earlier attack
-    default: op
   ironroost.arsenal.turret.command.giveammo:
     description: Give ammo
     default: op
@@ -275,7 +272,6 @@ permissions:
       ironroost.arsenal.command.reload: true
       ironroost.arsenal.command.status: true
       ironroost.arsenal.command.trust: true
-      ironroost.arsenal.turret.command.pardon: true
       ironroost.arsenal.turret.command.giveammo: true
       ironroost.arsenal.turret.command.setlevel: true
       ironroost.arsenal.turret.command.setammo: true

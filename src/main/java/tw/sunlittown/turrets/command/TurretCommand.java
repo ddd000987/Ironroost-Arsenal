@@ -21,18 +21,18 @@ import java.util.UUID;
 
 /**
  * /ars turret (under /arsenal, alias /ars): help, give, giveammo, types, list, info, tp, remove, setlevel, setammo,
- * sethealth, pardon, reload. Without arguments a player gets the list of their turrets, the console the help. Help and
+ * sethealth, reload. Without arguments a player gets the list of their turrets, the console the help. Help and
  * tab completion offer only {@link #SHOWN}; the others still work.
  */
 public final class TurretCommand implements TabExecutor {
 
     public static final List<String> SUBCOMMANDS = List.of("help", "give", "giveammo", "types", "list", "info", "tp", "remove",
-            "setlevel", "setammo", "sethealth", "pardon", "reload");
+            "setlevel", "setammo", "sethealth", "reload");
     /** The subcommands help and tab completion offer (to those who may use them); menus do the rest for players. */
     public static final List<String> SHOWN = List.of("types", "list", "info", "tp", "remove", "setlevel", "setammo",
-            "sethealth", "pardon");
+            "sethealth");
     /** The subcommands of {@link #SHOWN} players don't get by default: who has one is shown the turret help line. */
-    private static final List<String> ADMIN = List.of("tp", "remove", "setlevel", "setammo", "sethealth", "pardon");
+    private static final List<String> ADMIN = List.of("tp", "remove", "setlevel", "setammo", "sethealth");
     private static final String P = "ironroost.arsenal.turret.command.";
     public static final String PERM_GIVE = P + "give";
     public static final String PERM_GIVE_AMMO = P + "giveammo";
@@ -82,7 +82,6 @@ public final class TurretCommand implements TabExecutor {
             case "info" -> info(sender, label, args);
             case "tp" -> tp(sender, label, args);
             case "remove" -> remove(sender, label, args);
-            case "pardon" -> pardon(sender, label, args);
             case "reload" -> reload(sender);
             default -> { }
         }
@@ -536,21 +535,6 @@ public final class TurretCommand implements TabExecutor {
         }
     }
 
-    /** /ars turret pardon <player>: forgets that a player started fights, so peacekeeping turrets stop shooting them. */
-    private void pardon(CommandSender s, String label, String[] args) {
-        if (args.length < 2) {
-            lang(s).send(s, "usage.pardon", "label", label);
-            return;
-        }
-        tw.sunlittown.turrets.platform.Platform.KnownPlayer who = core.platform().knownPlayer(args[1]);
-        if (who == null) {
-            lang(s).send(s, "command.player-unknown", "player", args[1]);
-            return;
-        }
-        core.rules().tracker().clear(who.id());
-        lang(s).send(s, "pardon.done", "player", who.name());
-    }
-
     private void reload(CommandSender s) {
         List<String> problems = core.reload();
         if (!core.reloadErrors().isEmpty()) {
@@ -598,11 +582,6 @@ public final class TurretCommand implements TabExecutor {
             TurretType type = found.size() == 1 ? core.types().get(found.getFirst().typeId()) : null;
             for (int i = 1; i <= (type == null ? 1 : type.maxLevel()); i++) {
                 out.add(String.valueOf(i));
-            }
-        } else if (args.length == 2 && args[0].equalsIgnoreCase("pardon")
-                && s.hasPermission(P + args[0].toLowerCase(Locale.ROOT))) {
-            for (Player p : core.platform().onlinePlayers()) {
-                out.add(p.getName());
             }
         } else if (args.length == 3 && List.of("trust", "untrust").contains(args[0].toLowerCase(Locale.ROOT))
                 && s.hasPermission(P + args[0].toLowerCase(Locale.ROOT))) {

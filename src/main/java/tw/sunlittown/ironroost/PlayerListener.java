@@ -31,6 +31,6 @@ public final class PlayerListener implements Listener {
 
     @EventHandler
     public void onDisable(PluginDisableEvent e) {
-        core.turrets().removeProtection(e.getPlugin());
+        core.turrets().removeAddon(e.getPlugin());
     }
 }

@@ -21,7 +21,6 @@ import tw.sunlittown.ironroost.api.event.UnitKillEvent;
 import tw.sunlittown.ironroost.api.event.UnitUpgradeEvent;
 import tw.sunlittown.ironroost.combat.DamageOutcome;
 import tw.sunlittown.ironroost.core.UnitKind;
-import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.ironroost.weapon.ResolvedStats;
 import tw.sunlittown.turrets.command.TurretCommand;
 import tw.sunlittown.turrets.menu.MenuView;
@@ -42,7 +41,7 @@ import static org.mockito.Mockito.verify;
 
 /**
  * The players' side of drones: levels, buying, upgrading, repairing, the prices of
- * actions, permission groups, the swap-hands key, warnings, kills, peacekeeping, moving a parked drone, the server's
+ * actions, permission groups, the swap-hands key, warnings, kills, moving a parked drone, the server's
  * limit, admin changes for offline players, and the events other plugins hear. Money goes through the fake Vault
  * economy; "without Vault" is the same economy switched off.
  */
@@ -462,47 +461,6 @@ class DronePlayerFeaturesTest {
         assertTrue(w.platform.events(UnitKillEvent.class).isEmpty());
     }
 
-    // ------------------------------------------------------------------ peacekeeping
-
-    @Test
-    void aPeacekeepingDroneShootsOnlyPlayersWhoAttackedFirst() {
-        DroneWorld w = new DroneWorld(dir);
-        Mocks.TestPlayer p = w.join("Keeper");
-        Mocks.TestPlayer other = w.join("Other").at(5, 64, 0);
-        w.platform.entities.add(other.player);
-        Drone d = w.unlock(p);
-        assertEquals("players.first", w.drones().orders().setPlayers(p.player, null, PlayerTargets.FIRST).key());
-        w.summon(p);
-        w.ticks(30);
-        assertEquals(0, w.droneShotsAt(other.player), "a player who attacked nobody");
-        Mocks.TestPlayer victim = w.join("Victim").at(6, 64, 0);
-        w.core.turrets().rules().recordAttack(other.player, victim.player);
-        w.give(d, "light", 8);
-        w.ticks(30);
-        assertTrue(w.droneShotsAt(other.player) > 0, "they attacked first");
-        assertEquals(PlayerTargets.FIRST, w.drones().orders().playerTargets(d));
-        assertEquals("players.on", w.drones().orders().setTarget(p.player, null, TargetCategory.PLAYERS, true).key());
-        assertEquals(PlayerTargets.ON, w.drones().orders().playerTargets(d));
-        assertEquals("players.off", w.drones().orders().setTarget(p.player, null, TargetCategory.PLAYERS, false).key());
-        assertEquals(PlayerTargets.OFF, w.drones().orders().playerTargets(d));
-    }
-
-    @Test
-    void newDronesKeepThePeaceWhenTheServerSaysSo() {
-        DroneWorld w = new DroneWorld(dir);
-        w.edit("config.yml", "  peacekeeping-default: false", "  peacekeeping-default: true");
-        Mocks.TestPlayer p = w.join("Pilot");
-        Drone d = w.unlock(p);
-        assertEquals(PlayerTargets.OFF, w.drones().orders().playerTargets(d), "no players at all until its owner says so");
-        w.edit("config.yml", "  player-can-toggle: true", "  player-can-toggle: false");
-        assertEquals(PlayerTargets.FIRST, w.drones().orders().nextPlayers(p.player, d, false));
-        assertEquals("peacekeeping.no-toggle", w.drones().orders().setPlayers(p.player, null, PlayerTargets.ON).key());
-        assertEquals("players.first", w.drones().orders().setTarget(p.player, null, TargetCategory.PLAYERS, true).key());
-        assertEquals(PlayerTargets.OFF, w.drones().orders().nextPlayers(p.player, d, false), "never all players");
-        Mocks.TestPlayer admin = Mocks.admin(w.platform, "Admin");
-        assertEquals(PlayerTargets.ON, w.drones().orders().nextPlayers(admin.player, d, false));
-    }
-
     // ------------------------------------------------------------------ moving, the limit, pruning
 
     @Test
@@ -665,5 +623,4 @@ class DronePlayerFeaturesTest {
                 CommandAliases.plan(c, "drone"::equals, warnings), "plugin.yml's /drone is not registered twice");
         assertTrue(warnings.isEmpty(), warnings.toString());
     }
-
 }

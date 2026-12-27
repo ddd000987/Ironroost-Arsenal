@@ -102,6 +102,15 @@ public interface IronroostApi {
      */
     boolean registerProtection(Plugin plugin, ProtectionProvider provider);
 
+    /**
+     * Adds another plugin's say in whom turrets and drones attack. With several rules, any one that spares a target spares
+     * it. They stay over {@code /ars reload} and are gone when {@code plugin} is disabled.
+     *
+     * @return false if the plugin isn't enabled
+     * @throws IllegalStateException off the main thread
+     */
+    boolean registerTargetRule(Plugin plugin, TargetRule rule);
+
     // The actions below check no permission, take no payment and send no message. Each throws
     // IllegalStateException off the main thread.
 

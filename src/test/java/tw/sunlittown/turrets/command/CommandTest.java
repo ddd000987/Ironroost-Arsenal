@@ -46,13 +46,13 @@ class CommandTest {
         run(bob, "help");
         String all = String.join("\n", bob.messages);
         assertTrue(all.contains("/st list"), all);
-        for (String hidden : List.of("setlevel", "setammo", "sethealth", "remove", "tp ", "pardon", "give", "trust", "reload")) {
+        for (String hidden : List.of("setlevel", "setammo", "sethealth", "remove", "tp ", "give", "trust", "reload")) {
             assertFalse(all.contains(hidden), hidden + " in " + all);
         }
         run(admin, "help");
         String admins = String.join("\n", admin.messages);
         for (String shown : List.of("setlevel [id]", "setammo [id]", "sethealth [id]", "info", "list", "tp", "remove",
-                "pardon", "types")) {
+                "types")) {
             assertTrue(admins.contains(shown), shown + " in " + admins);
         }
         for (String hidden : List.of("/st give", "/st trust", "/st reload")) {
@@ -289,7 +289,7 @@ class CommandTest {
     void tabCompletion() {
         List<String> subs = cmd.onTabComplete(bob.player, command, "st", new String[]{""});
         assertEquals(List.of("types", "list", "info"), subs);
-        assertEquals(List.of("types", "list", "info", "tp", "remove", "setlevel", "setammo", "sethealth", "pardon"),
+        assertEquals(List.of("types", "list", "info", "tp", "remove", "setlevel", "setammo", "sethealth"),
                 cmd.onTabComplete(admin.player, command, "st", new String[]{""}), "give and giveammo are /ars give");
         // hidden subcommands still complete their arguments once typed
 

@@ -7,7 +7,7 @@ import java.util.UUID;
 
 /**
  * A unit as the shared target rules see it: whose it is, what its owner told it to shoot and how far it reaches.
- * Turrets and drones each give one of these, so every rule (groups, friends, protection, peacekeeping…) is written
+ * Turrets and drones each give one of these, so every rule (groups, friends, protection…) is written
  * once for both. Main thread only; a shooter is cheap and made fresh for each scan, so it is never stale.
  */
 public interface Shooter {

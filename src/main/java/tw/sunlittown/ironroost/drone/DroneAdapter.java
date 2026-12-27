@@ -36,7 +36,7 @@ public final class DroneAdapter implements UnitPort {
     static boolean owned(String key) {
         String k = key.toLowerCase(Locale.ROOT);
         return k.startsWith(Drone.CATEGORY) || k.equals(Drone.PRIORITY) || k.equals(Drone.ATTACK_MODE)
-                || k.equals(Drone.FIRST_ATTACKERS_ONLY) || tw.sunlittown.ironroost.target.HealTargets.owns(k)
+                || tw.sunlittown.ironroost.target.HealTargets.owns(k)
                 || k.equals(tw.sunlittown.ironroost.drone.weapon.ShieldRules.PRIORITY);
     }
 

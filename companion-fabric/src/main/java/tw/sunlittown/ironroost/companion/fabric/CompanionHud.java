@@ -20,7 +20,7 @@ import java.util.Locale;
  *   <li>High-resolution sniper scope vignette &amp; mil-dot reticle (guns that zoom 2x or more).</li>
  *   <li>Spread-reactive dynamic crosshair, guided missile lock-on reticle, and hit/headshot/kill hitmarkers.</li>
  *   <li>Bottom-right weapon panel showing live magazine / reserve (including ammo bags &amp; infinite box),
- *       fire mode badge, reload progress bar, dual-wield ammo, and low-durability alerts.</li>
+ *       fire mode badge, reload progress bar, and low-durability alerts.</li>
  *   <li>Tactical drone pilot telemetry overlay.</li>
  * </ul>
  */
@@ -336,7 +336,7 @@ public final class CompanionHud {
                 ? text("wear", hud.mainDurability()) : "";
         boolean kindRow = hasMag && !(ammoKind.isEmpty() && wear.isEmpty());
 
-        int height = (kindRow ? 49 : 38) + (synced && hud.dualWield() ? 14 : 0);
+        int height = kindRow ? 49 : 38;
         float scale = CompanionConfig.get().panelScale / 100f;
         int[] at = panelPosition(g, player, (int) Math.ceil(PANEL_WIDTH * scale), (int) Math.ceil(height * scale));
         g.pose().pushMatrix();
@@ -377,12 +377,6 @@ public final class CompanionHud {
                 float frac = synced && hud.reloading() ? hud.reloadProgress() : Math.clamp((float) mag / maxMag, 0f, 1f);
                 int barCol = (synced && hud.reloading()) ? 0xFFFFCC33 : magColor;
                 g.fill(7, y + 2, 7 + (int) (barW * frac), y + 4, barCol);
-            }
-
-            // Dual-wield off-hand counter
-            if (synced && hud.dualWield()) {
-                String offAmmo = text("off_hand", hud.offMag(), hud.offReserve() == -1 ? "∞" : hud.offReserve());
-                g.text(font, offAmmo, 7, y + 9, 0xFFCCCCCC, true);
             }
         }
         g.pose().popMatrix();

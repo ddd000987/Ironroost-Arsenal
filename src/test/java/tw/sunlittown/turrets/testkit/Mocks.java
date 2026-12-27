@@ -160,7 +160,7 @@ public final class Mocks {
         TestPlayer t = player(platform, name);
         t.with("ironroost.arsenal.admin", "ironroost.arsenal.turret.command.give", "ironroost.arsenal.turret.command.tp",
                 "ironroost.arsenal.turret.command.remove", "ironroost.arsenal.command.reload", "ironroost.arsenal.turret.command.list.others",
-                "ironroost.arsenal.turret.command.giveammo", "ironroost.arsenal.turret.command.setlevel", "ironroost.arsenal.turret.command.setammo", "ironroost.arsenal.turret.command.sethealth", "ironroost.arsenal.turret.command.pardon",
+                "ironroost.arsenal.turret.command.giveammo", "ironroost.arsenal.turret.command.setlevel", "ironroost.arsenal.turret.command.setammo", "ironroost.arsenal.turret.command.sethealth",
                 "ironroost.arsenal.turret.ammo.infinite.toggle", "ironroost.arsenal.drone.command.unlock", "ironroost.arsenal.drone.command.controller",
                 "ironroost.arsenal.drone.command.setlevel", "ironroost.arsenal.drone.command.group", "ironroost.arsenal.drone.command.list.others",
                 "ironroost.arsenal.drone.command.prune", "ironroost.arsenal.drone.bypass.limit", "ironroost.arsenal.gun.command.give");

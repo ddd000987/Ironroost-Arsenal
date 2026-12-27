@@ -12,7 +12,7 @@ and fixed random numbers, and, for the storage cases, against real databases.
 | `mvn -B clean verify` (JDK 25, Paper API 26.4 built from Paper `b714792`, PlaceholderAPI 2.12.4 `27ec162`) | exit 0, 841 tests, 0 failures, 0 errors, 0 skipped |
 | `mvn -B -Pmysql test` against MariaDB 10.11.14 | exit 0, 898 tests, 0 failures, 0 errors, 0 skipped |
 | `mvn -B -Pmysql test` against MySQL 8.0.46 | exit 0, 898 tests, 0 failures, 0 errors, 0 skipped |
-| Real Paper 26.4 server | 0.7.0 started and ran on the owner's test server (`/ir status` shown in the README). 0.8.0, 0.9.0 and 0.10.0 have not been started on a real server yet |
+| Real Paper 26.4 server | 0.7.0 started and ran on the owner's test server (`/ir status` shown in [images/status.png](images/status.png)). 0.8.0, 0.9.0 and 0.10.0 have not been started on a real server yet |
 
 No test was removed or weakened to get these results. The 57 tests that need a database run only with `-Pmysql`; the
 other 841 run in every build.
@@ -32,7 +32,7 @@ other 841 run in every build.
 | T03 | A lock lost when the target becomes a friend, changes world, dies, hides, enters a protected area | `LockTest` | |
 | T04 | Healing order | `drone/DroneWeaponsTest` | |
 | T05 | Fire rate with a fixed clock, no extra shots after a reload or lag | `TickerTest`, `drone/DroneTest` | |
-| T06 | Peacekeeping, pardons, failed region lookups | `RulesTest` | |
+| T06 | Trusted list, target rules of other plugins, failed region lookups | `RulesTest`, `ApiActionsTest` | |
 | H01 | Wear, hit intervals, one death | `drone/DroneTest` | |
 | H02 | Cancelled damage has no side effects, no double armor, kill credit | `FightTest`, `combat/DamageWatchTest` | **to do**: needs a real listener cancelling damage, real armor and shields |
 | H03 | Splash next to protected players, block breaking and fire switches | `NewAttacksTest`, `drone/DroneWeaponsTest` | **to do** with WorldGuard |
@@ -97,4 +97,4 @@ None of X01 to X10 has been run on two real Paper servers behind a proxy yet.
 | GriefPrevention | tested | stand-in of its API, written from GriefPrevention's source (`dfb0003`) |
 | PlaceholderAPI | tested (the expansion class is never loaded) | compiled against PlaceholderAPI 2.12.4; the expansion tested directly |
 
-Every "present" column is marked unverified in the README's known limits until it runs on a server with the plugin.
+Every "present" column is marked unverified in the guide's known limits until it runs on a server with the plugin.

@@ -1,7 +1,7 @@
 # Ironroost-Arsenal API
 
 This is the reference for plugins that use Ironroost-Arsenal: reading turrets, drones and guns, listening to what they do,
-changing them, adding protection rules and adding drone weapons of their own. Server owners don't need it; see [README.md](../README.md).
+changing them, adding protection rules and target rules, and adding drone weapons of their own. Server owners don't need it; see the [guide](GUIDE.md).
 
 - API version: **1.0** (`IronroostApi.VERSION`). Until Ironroost-Arsenal 1.0.0 is released it can still change.
 - Everything an addon needs is in the packages `tw.sunlittown.ironroost.api`, `tw.sunlittown.ironroost.api.event`
@@ -119,7 +119,7 @@ block; those call `TurretDamageEvent`). `UnitHitEvent` still tells what really r
 `TurretDamageEvent` is called for every hit that would take health off a turret: blows, arrows, gun bullets (`PROJECTILE`),
 the shots of drones flown by hand, rockets and explosions, after the `health` settings said whose hits count and
 multiplied them. Cancelled, or with the damage set to 0, the turret loses nothing, there is no hit sound and its owner
-isn't told; its peacekeeping turrets still remember the attacker. Negative numbers and NaN are ignored. It isn't called for turrets
+isn't told. Negative numbers and NaN are ignored. It isn't called for turrets
 without health, or for `/ars turret sethealth`.
 
 `TurretRemoveEvent.cause()` is one of these; a later version may add more, so give a `switch` a `default`:
@@ -199,9 +199,7 @@ pressed again. `GunHitEvent` comes before the server's own damage event, where a
 their say; `gunType()` is the gun that fired, which may no longer be the one in hand when a slow bullet or a grenade
 lands.
 
-A player holding two guns (dual wielding, `dual-wield: true` in both gun files) fires each through the same path:
-`GunShootEvent` and `GunReloadEvent` come for the off hand's gun too, with that gun in `gun()`. `heldGun(Player)` and
-the `%ironroostarsenal_gun_…%` placeholders stay about the main hand's gun.
+A gun in the off hand does nothing; `heldGun(Player)` and the gun events are about the main hand's gun.
 
 An injection that heals (`injection.heal`) also calls the server's own `EntityRegainHealthEvent` (reason `CUSTOM`),
 after `GunShootEvent` and before the injection is used up. A plugin that blocks healing (in combat, for example) can
@@ -231,7 +229,7 @@ public final class ArenaGuns implements Listener {
 }
 ```
 
-The gun shop, prices, repairs and placeholders are set up in Ironroost-Arsenal's files (see the README); the API doesn't
+The gun shop, prices, repairs and placeholders are set up in Ironroost-Arsenal's files (see the [guide](GUIDE.md)); the API doesn't
 change them.
 
 ## Actions
@@ -326,6 +324,80 @@ IronroostApi.get().ifPresent(api -> {
   `config.yml`: all its relations protect, and `no-pvp-areas.enabled: false` switches its no-PvP areas off with the
   others'.
 - To make players unhurtable until your plugin works, the owner lists its name in `no-pvp-areas.required-plugins`.
+
+## Target rules
+
+A target rule decides whom turrets and drones may attack, beyond the switches in their menus. A peacekeeping mode is the
+usual example: only players who struck first are attacked. This one keeps who attacked another player or a turret in the last 30 seconds:
+
+```java
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import tw.sunlittown.ironroost.api.TargetRule;
+import tw.sunlittown.ironroost.api.event.TurretDamageEvent;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+public final class Peacekeeping implements TargetRule, Listener {
+
+    private final Map<UUID, Long> until = new HashMap<>();
+
+    @Override
+    public boolean mayAttack(Attempt attempt) {
+        return !(attempt.target() instanceof Player player)
+                || until.getOrDefault(player.getUniqueId(), 0L) > System.currentTimeMillis();
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onHit(EntityDamageByEntityEvent event) {
+        if (event.getEntity() instanceof Player && event.getDamageSource().getCausingEntity() instanceof Player attacker) {
+            remember(attacker);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTurretHit(TurretDamageEvent event) {
+        if (event.damager() != null) {
+            remember(event.damager());
+        }
+    }
+
+    private void remember(Player attacker) {
+        until.put(attacker.getUniqueId(), System.currentTimeMillis() + 30_000);
+    }
+}
+```
+
+Add it in your `onEnable`:
+
+```java
+Peacekeeping peace = new Peacekeeping();
+getServer().getPluginManager().registerEvents(peace, this);
+IronroostApi.get().ifPresent(api -> api.registerTargetRule(this, peace));
+```
+
+`Attempt` tells about one unit and one target:
+
+| Value | What it is |
+| --- | --- |
+| `unitId()`, `owner()`, `kind()`, `type()` | The turret or drone, as in `UnitView` |
+| `target()` | Who would be attacked: a player or any other living entity |
+| `from()`, `range()` | Where the unit shoots from (a copy) and how far its weapon reaches, in blocks |
+| `ordered()` | `true` if the owner pointed the drone at this very target |
+
+- It is asked before a unit picks a target, again before each shot, and for everyone a blast would reach. A unit doesn't
+  aim at somebody who is spared and spends no ammo on them.
+- It is asked often: answer from memory, without files or databases.
+- A rule can only spare. The menu's switches, the trusted list and protection plugins still apply.
+- With several rules, any one that says no spares the target. An exception counts as no and is logged now and then.
+- Healing and shielding aren't asked about, nor are hand-held guns.
+- A rule stays over `/ars reload` and is gone when its plugin is disabled. `registerTargetRule` returns false when your
+  plugin isn't enabled.
 
 ## Adding a drone weapon
 

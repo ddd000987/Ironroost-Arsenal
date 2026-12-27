@@ -105,7 +105,7 @@ public final class DroneMenus {
         m.register(DRONE, "load", (s, spec) -> action(s, spec, p -> core.ammo().load(p, s.context()), true));
         m.register(DRONE, "unload", (s, spec) -> action(s, spec, p -> core.ammo().unload(p, s.context()), true));
         for (TargetCategory c : TargetCategory.values()) {
-            m.register(DRONE, "target-" + c.key(), c == TargetCategory.PLAYERS ? this::players : (s, spec) -> target(s, spec, c));
+            m.register(DRONE, "target-" + c.key(), (s, spec) -> target(s, spec, c));
         }
         m.register(DRONE, "attack-mode", this::attackMode);
         HealButtons.register(m, DRONE, this::healing, () -> core.turrets().protection().hasTowns());
@@ -533,24 +533,6 @@ public final class DroneMenus {
             public ItemStack icon() { return icon; }
             public void click(MenuClick click) {
                 core.tell(click.player(), core.orders().setTarget(click.player(), d.typeId(), c, !d.targets(c)));
-                s.open(DRONE, s.context());
-            }
-        };
-    }
-
-    /** Which players: none, only those who attacked first, or all. Left click: the next one; right click: the one before. */
-    private Button players(MenuSession s, ButtonSpec spec) {
-        Drone d = drone(s);
-        if (d == null || healing(s) != null || protecting(s) != null) {
-            return null;
-        }
-        PlayerTargets now = core.orders().playerTargets(d);
-        List<Component> unused = GuardDuty.guards(d) ? List.of(Lang.noItalic(lang().get("drone.guard-unused"))) : List.of();
-        ItemStack icon = s.icon(spec, now == PlayerTargets.FIRST ? "mixed" : now.key(), null, unused);
-        return new Button() {
-            public ItemStack icon() { return icon; }
-            public void click(MenuClick click) {
-                core.tell(click.player(), core.orders().setPlayers(click.player(), d.typeId(), core.orders().nextPlayers(click.player(), d, click.right())));
                 s.open(DRONE, s.context());
             }
         };

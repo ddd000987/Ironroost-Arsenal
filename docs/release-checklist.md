@@ -29,10 +29,10 @@ in the history of this file (`git log docs/release-checklist.md`).
   need a real server): TPS with many bullets in the air (V11), magazines across servers with HuskSync (V12), Velocity
   with two backends (V16), and the real WorldGuard, Towny, economy and PacketEvents plugins (stand-ins only). Steps:
   `docs/real-server-test-g08.md`.
-- [x] **README.** Both READMEs cover the gun chapter (weapons, controls, dual wielding, six shared ammo kinds,
+- [x] **README.** Both READMEs cover the gun chapter (weapons, controls, six shared ammo kinds,
   infinite ammo box, ammo bar, wear and repair price share, shop, resource pack with automatic unit/gun sounds,
-  `state-models`, scopes, things to know), turret facing and sweep, drone attack modes (`auto` / `peacekeeping` /
-  `guard`), live stat descriptions, the new prefix and colours, the WeaponMechanics link and differences, commands,
+  `state-models`, scopes, things to know), turret facing and sweep, drone attack modes (`alert` / `guard` /
+  `hold`), live stat descriptions, the new prefix and colours, the WeaponMechanics link and differences, commands,
   permissions, placeholders and `config.yml`. Developer content is in `CONTRIBUTING.md`.
 - [x] **Release notes.** `docs/release-notes/0.11.0.md`: the changes written out, English on top, Traditional Chinese
   below, including the fresh-install note.

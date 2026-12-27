@@ -200,9 +200,6 @@ final class DroneAdmin {
                 return null;
             }
             d = Drone.fresh(owner, name, type);
-            if (core.settings().players().peacekeepingDefault()) {
-                d.setFirstAttackersOnly(true);
-            }
             expected = 0;
         } else {
             d = DroneRecords.fromRecord(found);

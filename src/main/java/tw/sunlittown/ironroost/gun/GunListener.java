@@ -59,8 +59,7 @@ public final class GunListener implements Listener {
         }
         Player p = e.getPlayer();
         if (e.getHand() == EquipmentSlot.OFF_HAND && offHandGun(p)) {
-            // a gun in the off hand only fires through the main hand's left click while dual wielding: its base
-            // item must never do its own thing (a fire charge lighting a fire, a dye dyeing a sheep or a sign, each
+            // a gun in the off hand does nothing: its base item must never do its own thing (a fire charge lighting a fire, a dye dyeing a sheep or a sign, each
             // using the item up)
             e.setCancelled(true);
             return;
@@ -167,7 +166,7 @@ public final class GunListener implements Listener {
         }
     }
 
-    /** The hands' items really were swapped: a gun may have come into or left the off hand (dual wielding). */
+    /** The hands' items really were swapped: a gun may have come into or left the main hand. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onSwapHandsDone(PlayerSwapHandItemsEvent e) {
         guns.keys().handsSwapped(e.getPlayer());

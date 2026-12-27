@@ -29,7 +29,6 @@ class TurretRecordsTest {
                         new AmmoAccount.Entry(AmmoCatalog.FREE, 32, false))), new TargetSettings(false, targets, Priority.LOWEST_HEALTH));
         t.data().put("damage", "12.50");
         t.data().put("wear", "7");
-        t.data().put("peacekeeping", "off");
         t.data().put("ammo-infinite", "true");
         t.data().put("some-later-feature", "x:y;z");
         return t;
@@ -41,7 +40,6 @@ class TurretRecordsTest {
         UnitRecord r = TurretRecords.toRecord(t, "survival", 5);
         assertEquals(12.5, r.damageTaken());
         assertEquals(7, r.wear());
-        assertEquals("off", r.targetSettings().get("peacekeeping"));
         assertEquals("LOWEST_HEALTH", r.targetSettings().get("priority"));
         assertEquals(List.of("arrow", "shell", "_free"), r.ammo().stream().map(UnitRecord.AmmoBalance::sourceId).toList(),
                 "the kinds in the order they are used up, free rounds kept apart");
@@ -66,7 +64,6 @@ class TurretRecordsTest {
         assertEquals(t.ammoAccount().entries(), back.ammoAccount().entries());
         assertEquals("12.50", back.data().get("damage"));
         assertEquals("7", back.data().get("wear"));
-        assertEquals("off", back.data().get("peacekeeping"));
         assertTrue(r.sameContent(TurretRecords.toRecord(back, "survival", 9)), "saving it again changes nothing");
     }
 
@@ -75,16 +72,13 @@ class TurretRecordsTest {
         Turret t = turret();
         t.data().put("damage", "lots");
         t.data().put("wear", "worn");
-        t.data().remove("peacekeeping");
         UnitRecord r = TurretRecords.toRecord(t, "standalone", 1);
         assertEquals(0, r.damageTaken());
         assertEquals("lots", r.extras().get("damage"));
         assertEquals("worn", r.extras().get("wear"));
-        assertNull(r.targetSettings().get("peacekeeping"), "no peacekeeping value means the turret type's default");
         Turret back = TurretRecords.fromRecord(r);
         assertEquals("lots", back.data().get("damage"));
         assertEquals("worn", back.data().get("wear"));
-        assertNull(back.data().get("peacekeeping"));
     }
 
     @Test

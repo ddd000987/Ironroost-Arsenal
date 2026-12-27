@@ -248,9 +248,6 @@ public final class TurretHealth {
             return 0;
         }
         double amount = (damage >= 0 ? damage : r.explosionDamage()) * Math.max(0, 1 - distance / r.explosionRadius()) * r.explosions().multiplier();
-        if (amount > 0 && cause != null) {
-            rules.recordTurretAttack(cause, t);
-        }
         return damage(t, amount, Cause.EXPLOSION, cause);
     }
 
@@ -275,9 +272,6 @@ public final class TurretHealth {
             l.damaged(t, amount);
         }
         if (taken >= max) {
-            if (by != null) {
-                rules.recordTurretAttack(by, t);
-            }
             destroy(t, type, by);
             return amount;
         }

@@ -69,10 +69,6 @@ public final class MainMenus {
             m.register(SETTINGS, "all-target-" + c.key(), (s, spec) -> all(s, spec, (t, type, isAdmin) -> isAdmin || type.canChange(c),
                     t -> t.settings().targets(c), (t, on) -> t.settings().setTargets(c, on)));
         }
-        var rules = turrets.rules();
-        m.register(SETTINGS, "all-peacekeeping", (s, spec) -> all(s, spec,
-                (t, type, isAdmin) -> rules.rules(type.id()).peacekeeping().enabled()
-                        && (isAdmin || rules.rules(type.id()).peacekeeping().playerCanToggle()), rules::isPeacekeeping, rules::setPeacekeeping));
         m.register(SETTINGS, "trusted", (s, spec) -> TrustButtons.link(s, spec, turrets.trustEdits()));
         m.register(SETTINGS, "pack", this::pack);
 

@@ -1,7 +1,6 @@
 package tw.sunlittown.ironroost.gun;
 
 import org.bukkit.event.entity.EntityRegainHealthEvent;
-import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -13,8 +12,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * An injection asks other plugins before it heals, a main-hand
- * gun with nothing on the drop key isn't thrown away while the off hand's gun reloads with it, and a misspelt effect is
+ * An injection asks other plugins before it heals, the drop key only reloads a gun that uses it, and a misspelt effect is
  * warned about when the files are read.
  */
 class InjectionAndDropKeyTest {
@@ -80,12 +78,11 @@ class InjectionAndDropKeyTest {
         assertTrue(b.w.platform.events(EntityRegainHealthEvent.class).isEmpty(), "a weapon that heals nothing");
     }
 
-    // ------------------------------------------------------------------ the drop key while dual wielding
+    // ------------------------------------------------------------------ the drop key
 
-    /** A gun allowed in both hands whose reload is on sneak + Q only, so a plain Q does nothing with it. */
+    /** A gun whose reload is on sneak + Q only, so a plain Q does nothing with it. */
     static final String QUIET = """
             shoot: {mode: semi, delay-between-shots: 0, projectile-speed: 100, projectile: {range: 10, trail: ""}}
-            dual-wield: true
             reload:
               trigger: sneak-drop
               magazine: 10
@@ -93,51 +90,28 @@ class InjectionAndDropKeyTest {
               duration-ticks: 10
             """;
 
-    private ReloadWorld dual(String main, String off) {
-        ReloadWorld r = new ReloadWorld(dir, new String[] {"twin.yml", DualWieldTest.TWIN}, new String[] {"quiet.yml", QUIET});
-        r.hold(main);
-        r.w.port().put(r.ann.player, GunPort.OFF_HAND_SLOT, r.w.guns().newItem(r.w.type(off)));
-        r.w.guns().hands().inHand(r.ann.player);
-        assertTrue(r.w.guns().hands().dualWielding(r.ann.player));
+    private ReloadWorld quiet() {
+        ReloadWorld r = new ReloadWorld(dir, new String[] {"quiet.yml", QUIET});
+        r.hold("quiet");
         r.ammo("pistol-round", 64);
         return r;
     }
 
     @Test
-    void theDropKeyReloadsTheOffHandsGunWithoutThrowingAwayAMainGunThatDoesntUseIt() {
-        ReloadWorld r = dual("quiet", "twin");
-        for (int i = 0; i < 3; i++) {
-            r.w.guns().keys().input(r.ann.player, GunTrigger.Key.LEFT_CLICK); // the off hand's gun fires
-            r.tick();
-        }
-        assertEquals(7, r.holder().offHandIfAny().current().magazine());
-        ItemStack mainItem = r.w.port().itemAt(r.ann.player, 0);
-        assertTrue(r.w.guns().keys().dropKey(r.ann.player, mainItem), "the drop is cancelled: the main gun stays");
-        r.tick();
-        assertNotNull(r.holder().offHandIfAny().job(), "the off hand's gun reloads with Q");
-        assertNull(r.holder().job(), "the main gun has nothing on Q");
-        r.ticks(30);
-        assertEquals(10, r.w.inSlot(r.ann, GunPort.OFF_HAND_SLOT).magazine());
-        assertEquals("quiet", r.w.inSlot(r.ann, 0).typeId(), "the main gun is still in hand");
+    void withNothingOnTheDropKeyQDropsTheGun() {
+        ReloadWorld r = quiet();
+        assertFalse(r.w.guns().keys().dropKey(r.ann.player, r.w.port().itemAt(r.ann.player, 0)), "Q is the server's");
     }
 
     @Test
-    void withNeitherGunOnTheDropKeyQStillDropsTheMainGun() {
-        ReloadWorld r = dual("quiet", "quiet");
-        ItemStack mainItem = r.w.port().itemAt(r.ann.player, 0);
-        assertFalse(r.w.guns().keys().dropKey(r.ann.player, mainItem), "Q is the server's again: the gun is dropped");
-    }
-
-    @Test
-    void sneakingWithTheMainGunsOwnSneakReloadStillReloadsIt() {
-        ReloadWorld r = dual("quiet", "twin");
+    void sneakingWithASneakReloadReloads() {
+        ReloadWorld r = quiet();
         r.pull();
         r.tick();
         r.ann.sneaking = true;
-        ItemStack mainItem = r.w.port().itemAt(r.ann.player, 0);
-        assertTrue(r.w.guns().keys().dropKey(r.ann.player, mainItem));
+        assertTrue(r.w.guns().keys().dropKey(r.ann.player, r.w.port().itemAt(r.ann.player, 0)));
         r.tick();
-        assertNotNull(r.holder().job(), "sneak + Q is the main gun's reload");
+        assertNotNull(r.holder().job(), "sneak + Q is the gun's reload");
     }
 
     // ------------------------------------------------------------------ misspelt effects

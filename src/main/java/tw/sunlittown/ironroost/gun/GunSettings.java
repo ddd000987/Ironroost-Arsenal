@@ -13,7 +13,6 @@ import java.util.List;
  * @param enabled false switches every gun off: their keys do their vanilla thing and none can be given
  * @param writeBackIdleTicks ticks after the last shot before the magazine is written to the item
  * @param modelMode how gun items point at their model
- * @param dualWield {@code guns.dual-wield.enabled}: guns whose files allow it may be held in both hands
  * @param hitSounds {@code guns.hit-sounds}: shooters hear a short private sound when they hit, headshot or kill
  * @param stateModels {@code guns.resource-pack.state-models}: the gun in hand shows another model while it is reloaded,
  *                    aimed, empty or carried sprinting (off by default, as players without the pack see the hand
@@ -26,12 +25,12 @@ import java.util.List;
  *                                have the resource pack, who see the hand bob at every update
  * @param aimPose {@code guns.aim-pose}: a player who aims holds the gun out in front with both hands ({@link AimPose})
  */
-public record GunSettings(boolean enabled, int writeBackIdleTicks, ModelMode modelMode, boolean dualWield,
+public record GunSettings(boolean enabled, int writeBackIdleTicks, ModelMode modelMode,
                           boolean hitSounds, boolean stateModels, boolean durabilityEnabled, boolean ammoBarEnabled,
                           int ammoBarUpdateTicks, int ammoBarTicksWithoutPack, boolean aimPose,
                           ConfigurationSection section) {
 
-    public static final GunSettings DEFAULTS = new GunSettings(true, 20, ModelMode.CUSTOM_MODEL_DATA, true, true, false,
+    public static final GunSettings DEFAULTS = new GunSettings(true, 20, ModelMode.CUSTOM_MODEL_DATA, true, false,
             true, true, 1, 20, true, new YamlConfiguration());
 
     public static GunSettings read(ConfigurationSection s, List<String> problems) {
@@ -52,14 +51,13 @@ public record GunSettings(boolean enabled, int writeBackIdleTicks, ModelMode mod
                     "must be custom-model-data or item-model; using custom-model-data"));
             mode = ModelMode.CUSTOM_MODEL_DATA;
         }
-        boolean dual = s.getBoolean("dual-wield.enabled", true);
         boolean hitSounds = s.getBoolean("hit-sounds", true);
         boolean states = s.getBoolean("resource-pack.enabled", true) && s.getBoolean("resource-pack.state-models", false);
         boolean durabilityEnabled = s.getBoolean("durability.enabled", true);
         boolean ammoBarEnabled = s.getBoolean("ammo-bar.enabled", true);
         int ammoBarUpdateTicks = barTicks(s, "update-ticks", 1, problems);
         int ammoBarTicksWithoutPack = barTicks(s, "update-ticks-without-pack", 20, problems);
-        return new GunSettings(enabled, idle, mode, dual, hitSounds, states, durabilityEnabled, ammoBarEnabled,
+        return new GunSettings(enabled, idle, mode, hitSounds, states, durabilityEnabled, ammoBarEnabled,
                 ammoBarUpdateTicks, ammoBarTicksWithoutPack, s.getBoolean("aim-pose", true), s);
     }
 

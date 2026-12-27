@@ -81,7 +81,6 @@ head:
 #     seconds: 4
 on-hit: []
 
-peacekeeping: {}
 owner-offline: {}
 placement:
   max-per-player: -1

@@ -110,13 +110,9 @@ levels:
     cost:
       money: 2500
 
-# This type's own rules (unset ones follow config.yml). Any setting under peacekeeping: and owner-offline: in config.yml, for example:
-#   peacekeeping:
-#     aggression-seconds: 60
-#     only-in-range: false
+# This type's own rules (unset ones follow config.yml). Any setting under owner-offline: in config.yml, for example:
 #   owner-offline:
 #     stop-firing: true
-peacekeeping: {}
 owner-offline: {}
 placement:
   # Most turrets of this type one player may place (-1 = only the overall limit in config.yml)

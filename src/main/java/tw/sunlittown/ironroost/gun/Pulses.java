@@ -71,7 +71,6 @@ public final class Pulses {
                     && core.firing().turretRefusal(shooter, t, from, where, at) != null) {
                 continue;
             }
-            core.turrets().rules().recordTurretAttack(shooter, t);
             if (core.turrets().outages().shutDown(t, pulse.turrets().restartTicks())) {
                 owners.merge(t.owner(), 1, Integer::sum);
             }

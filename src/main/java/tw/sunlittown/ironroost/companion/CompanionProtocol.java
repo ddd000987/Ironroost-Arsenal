@@ -42,9 +42,7 @@ public final class CompanionProtocol {
     public static final int ACTION_SWITCH_AMMO = 3;
     /** {@code arg}: {@code 0} unscope, {@code 1..N} set zoom step, {@code -1} cycle next step. */
     public static final int ACTION_SCOPE_SET = 4;
-    /** {@code arg}: {@code 0} main hand, {@code 1} off hand (dual wield). */
     public static final int ACTION_FIRE_START = 5;
-    /** {@code arg}: {@code 0} main hand, {@code 1} off hand. */
     public static final int ACTION_FIRE_STOP = 6;
     /** The right click that follows uses a block (a door, a chest) and doesn't shoot. */
     public static final int ACTION_INTERACT = 7;
@@ -58,12 +56,11 @@ public final class CompanionProtocol {
 
     // GunMeta flags
     public static final int FLAG_RELOADABLE = 1 << 0;
-    public static final int FLAG_DUAL_WIELD = 1 << 1;
-    public static final int FLAG_GUIDED = 1 << 2;
-    public static final int FLAG_CONSUMED = 1 << 3;
-    public static final int FLAG_HAS_SCOPE = 1 << 4;
-    public static final int FLAG_MELEE = 1 << 5;
-    public static final int FLAG_INJECTION = 1 << 6;
+    public static final int FLAG_GUIDED = 1 << 1;
+    public static final int FLAG_CONSUMED = 1 << 2;
+    public static final int FLAG_HAS_SCOPE = 1 << 3;
+    public static final int FLAG_MELEE = 1 << 4;
+    public static final int FLAG_INJECTION = 1 << 5;
 
     /** The fire modes' ids, by the ordinal sent in {@link HudState#mainModeOrdinal()}. */
     public static final List<String> FIRE_MODES = List.of("semi", "burst", "auto", "direct", "top");
@@ -98,7 +95,6 @@ public final class CompanionProtocol {
             float spreadSprinting
     ) {
         public boolean reloadable() { return (flags & FLAG_RELOADABLE) != 0; }
-        public boolean dualWield() { return (flags & FLAG_DUAL_WIELD) != 0; }
         public boolean guided() { return (flags & FLAG_GUIDED) != 0; }
         public boolean consumed() { return (flags & FLAG_CONSUMED) != 0; }
         public boolean hasScope() { return (flags & FLAG_HAS_SCOPE) != 0; }
@@ -131,17 +127,12 @@ public final class CompanionProtocol {
             int zoomStep,
             float zoomLevel,
             String stateModel,
-            boolean dualWield,
-            String offTypeId,
-            int offMag,
-            int offMaxMag,
-            int offReserve,
             float lockProgress,
             String ammoKey,
             String ammoName
     ) {
         public static final HudState EMPTY = new HudState(
-                false, "", 0, 0, 0, 0, 0, 0, false, 0f, 0, 0f, "", false, "", 0, 0, 0, -1f, "", "");
+                false, "", 0, 0, 0, 0, 0, 0, false, 0f, 0, 0f, "", -1f, "", "");
     }
 
     /** The server speaks another version of this protocol. */
@@ -266,13 +257,6 @@ public final class CompanionProtocol {
             out.writeByte(Math.clamp(s.zoomStep(), 0, 127));
             out.writeFloat(s.zoomLevel());
             out.writeUTF(trim(s.stateModel()));
-            out.writeBoolean(s.dualWield());
-            if (s.dualWield()) {
-                out.writeUTF(trim(s.offTypeId()));
-                out.writeShort(Math.clamp(s.offMag(), 0, Short.MAX_VALUE));
-                out.writeShort(Math.clamp(s.offMaxMag(), 0, Short.MAX_VALUE));
-                out.writeInt(s.offReserve());
-            }
             out.writeFloat(s.lockProgress());
             out.writeUTF(trim(s.ammoKey()));
             out.writeUTF(trim(s.ammoName()));
@@ -372,18 +356,9 @@ public final class CompanionProtocol {
                     int zoomStep = in.readUnsignedByte();
                     float zoomLevel = in.readFloat();
                     String state = safeReadUtf(in);
-                    boolean dual = in.readBoolean();
-                    String offId = "";
-                    int offMag = 0, offMaxMag = 0, offRes = 0;
-                    if (dual) {
-                        offId = safeReadUtf(in);
-                        offMag = in.readUnsignedShort();
-                        offMaxMag = in.readUnsignedShort();
-                        offRes = in.readInt();
-                    }
                     float lockProg = in.readFloat();
                     yield new HudState(true, typeId, mag, maxMag, reserve, mode, dur, maxDur, reloading, reloadProg,
-                            zoomStep, zoomLevel, state, dual, offId, offMag, offMaxMag, offRes, lockProg,
+                            zoomStep, zoomLevel, state, lockProg,
                             safeReadUtf(in), safeReadUtf(in));
                 }
                 case S2C_INCOMPATIBLE -> new Incompatible(in.readInt());

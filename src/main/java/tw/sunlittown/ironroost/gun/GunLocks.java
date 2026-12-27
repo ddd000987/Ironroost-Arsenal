@@ -75,7 +75,7 @@ public final class GunLocks {
     /** The shoot key, pressed or still held, with a gun that can fire. */
     void hold(Player p, GunHolder h, GunType type, long now) {
         UUID id = p.getUniqueId();
-        if (locks.containsKey(id) || core.hands().dualWielding(p)) {
+        if (locks.containsKey(id)) {
             return;
         }
         ScopeSpec scope = type.scope();

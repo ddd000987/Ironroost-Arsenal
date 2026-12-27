@@ -57,7 +57,6 @@ final class AdminMenus {
     /** One drone of a player; the context is "name|type". */
     static final String DRONE = "admin-drone";
     static final String GROUPS = "admin-groups";
-    static final String PARDON = "admin-pardon";
 
     static final String REMOVE = "remove";
     static final String REBUILD = "rebuild";
@@ -104,7 +103,6 @@ final class AdminMenus {
         m.register(ADMIN, "give", (s, spec) -> kinds(s.viewer()).isEmpty() ? null : Nav.link(s, spec, GIVE_PLAYER));
         m.register(ADMIN, "turrets", (s, spec) -> may(s, PERM_OTHERS) ? Nav.link(s, spec, TURRETS) : null);
         m.register(ADMIN, "drones", (s, spec) -> anyDrone(s.viewer()) ? Nav.link(s, spec, DRONE_PLAYER) : null);
-        m.register(ADMIN, "pardon", (s, spec) -> may(s, TP + "pardon") ? Nav.link(s, spec, PARDON) : null);
         m.register(ADMIN, "status", (s, spec) -> may(s, IronroostCommand.STATUS_PERMISSION)
                 ? Button.of(lines(s, spec, command.statusLines()), c -> run(c.player(), "status")) : null);
         m.register(ADMIN, "pack", this::pack);
@@ -116,12 +114,6 @@ final class AdminMenus {
         registerGive(m);
         registerTurrets(m);
         registerDrones(m);
-
-        Nav.register(m, PARDON, ADMIN);
-        PlayerPicker.register(m, core.platform(), PARDON, (s, p) -> may(s, TP + "pardon"), (s, name) -> {
-            run(s.viewer(), "turret", "pardon", name);
-            s.redraw();
-        });
 
         m.register(CONFIRM, "confirm", this::confirm);
         m.register(CONFIRM, "cancel", (s, spec) -> Nav.back(s, spec, ADMIN));
@@ -144,7 +136,7 @@ final class AdminMenus {
 
     /** True if the player has the use of any button on the admin page. */
     private static boolean offered(Player p) {
-        return !kinds(p).isEmpty() || anyDrone(p) || List.of(PERM_OTHERS, TP + "pardon", IronroostCommand.STATUS_PERMISSION,
+        return !kinds(p).isEmpty() || anyDrone(p) || List.of(PERM_OTHERS, IronroostCommand.STATUS_PERMISSION,
                 GunCommand.PERM_PACK, DroneCommand.PERM_PRUNE, IronroostCommand.RELOAD_PERMISSION).stream().anyMatch(p::hasPermission);
     }
 

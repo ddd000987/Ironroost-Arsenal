@@ -75,7 +75,6 @@ levels:
     cost:
       money: 2500
 
-peacekeeping: {}
 owner-offline: {}
 placement:
   max-per-player: -1

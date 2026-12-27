@@ -67,7 +67,7 @@ public final class GunInput {
 
     /**
      * Direct action triggered by a companion client (e.g. pressing R to reload without synthesizing a drop event).
-     * Respects permissions, region rules, circumstances, and dual-wield reloading.
+     * Respects permissions, region rules and circumstances.
      */
     public GunsCore.Input companionAction(Player p, GunAction action) {
         if (!core.running() || !core.settings().enabled() || p.getGameMode() == GameMode.SPECTATOR || p.isDead()) {
@@ -84,14 +84,8 @@ public final class GunInput {
             case SCOPE -> GunTrigger.Key.LEFT_CLICK;
             case SHOOT -> GunTrigger.Key.RIGHT_CLICK;
         };
-        if (action == GunAction.RELOAD) {
-            GunsCore.Held off = dualPartner(p, held);
-            if (off != null && off.type().reload().magazine() > 0 && !GunsCore.consumed(off.type())) {
-                use(p, off, GunAction.RELOAD, key, tick);
-            }
-            if (held.type().reload().magazine() <= 0 || GunsCore.consumed(held.type())) {
-                return off != null ? GunsCore.Input.HANDLED : GunsCore.Input.PASS;
-            }
+        if (action == GunAction.RELOAD && (held.type().reload().magazine() <= 0 || GunsCore.consumed(held.type()))) {
+            return GunsCore.Input.PASS;
         }
         if (action == GunAction.SWITCH_MODE && held.type().shoot().modes().size() <= 1) {
             return GunsCore.Input.PASS;
@@ -112,35 +106,11 @@ public final class GunInput {
         if (key == GunTrigger.Key.LEFT_CLICK && h.justDroppedGun(tick)) {
             return GunsCore.Input.HANDLED; // the client swings the arm after a drop; that is no left click
         }
-        GunsCore.Held off = dualPartner(p, held);
-        if (off != null) {
-            // dual wielding: the left click fires the off hand's gun, the drop key reloads both, nothing aims
-            if (key == GunTrigger.Key.LEFT_CLICK) {
-                use(p, off, GunAction.SHOOT, key, tick);
-                return GunsCore.Input.HANDLED;
-            }
-            if (key == GunTrigger.Key.DROP) {
-                off.type().keys().actionFor(key, p.isSneaking()).filter(a -> a == GunAction.RELOAD)
-                        .ifPresent(a -> use(p, off, a, key, tick));
-            }
-        }
         Optional<GunAction> action = held.type().keys().actionFor(key, p.isSneaking());
-        if (action.isEmpty()) {
-            return off != null && key == GunTrigger.Key.DROP ? GunsCore.Input.HANDLED : GunsCore.Input.PASS;
-        }
-        if (off != null && action.get() == GunAction.SCOPE) {
-            return GunsCore.Input.HANDLED; // two guns can't be aimed
-        }
-        return use(p, held, action.get(), key, tick);
+        return action.isEmpty() ? GunsCore.Input.PASS : use(p, held, action.get(), key, tick);
     }
 
-    /** The off hand's gun while the player dual wields with {@code main} in the main hand, else null. */
-    private GunsCore.Held dualPartner(Player p, GunsCore.Held main) {
-        GunHolder off = main.holder().offHandIfAny();
-        return off == null || !off.holding() ? null : core.hands().take(p, Hand.OFF, GunPort.OFF_HAND_SLOT);
-    }
-
-    /** Runs an action of the gun in one hand, if the player may use it there now. */
+    /** Runs an action of the gun in hand, if the player may use it there now. */
     private GunsCore.Input use(Player p, GunsCore.Held held, GunAction action, GunTrigger.Key key, long tick) {
         GunHolder h = held.holder();
         if (!core.hands().mayUse(p, held.type())) {
@@ -190,8 +160,7 @@ public final class GunInput {
         GunType type = core.registry().get(stack.typeId());
         boolean keyUsed = type != null && core.running() && core.settings().enabled() && p.getGameMode() != GameMode.SPECTATOR
                 && !p.isDead() && !h.clickedInventoryRecently(tick) && core.hands().mayUse(p, type)
-                && (type.keys().actionFor(GunTrigger.Key.DROP, p.isSneaking()).isPresent()
-                        || h.current() != null && h.current().gunId().equals(stack.gunId()) && offHandUsesDropKey(p, h));
+                && type.keys().actionFor(GunTrigger.Key.DROP, p.isSneaking()).isPresent();
         if (!keyUsed) {
             core.hands().released(p, dropped, stack);
             return false;
@@ -209,23 +178,6 @@ public final class GunInput {
     }
 
     /**
-     * True while the player dual wields and the off hand's gun reloads with the drop key: the drop key is then the
-     * off hand's reload, so a main-hand gun with nothing on that key stays in hand instead of being thrown away. Only a
-     * reload counts, the one off-hand action {@code decide} runs on Q; any other action there would keep the gun from
-     * being dropped while doing nothing.
-     */
-    private boolean offHandUsesDropKey(Player p, GunHolder main) {
-        GunHolder off = main.offHandIfAny();
-        if (off == null || !off.holding() || !main.holding() || off.current() == null) {
-            return false;
-        }
-        GunType offType = core.registry().get(off.current().typeId());
-        return offType != null && core.hands().mayUse(p, offType)
-                && offType.keys().actionFor(GunTrigger.Key.DROP, p.isSneaking()).filter(a -> a == GunAction.RELOAD)
-                        .isPresent();
-    }
-
-    /**
      * The swap-hands key with a gun in the main hand, after the gun and the drone hotkey had their turn
      * ({@code cancel.swap-hands}): true if the gun must still not move to the off hand.
      */
@@ -234,7 +186,7 @@ public final class GunInput {
         return type != null && core.settings().enabled() && type.cancel().swapHands();
     }
 
-    /** The hands' items were swapped: both hands are looked at again next tick, once the server has moved them. */
+    /** The hands' items were swapped: the main hand is looked at again next tick, once the server has moved them. */
     public void handsSwapped(Player p) {
         if (core.running()) {
             nextTick.add(() -> {

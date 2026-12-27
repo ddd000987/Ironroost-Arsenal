@@ -1,16 +1,12 @@
 package tw.sunlittown.turrets.fight;
 
-import org.bukkit.Material;
-import org.bukkit.block.Block;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Zombie;
-import org.bukkit.event.block.BlockDamageEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tw.sunlittown.ironroost.combat.DamageOutcome;
 import tw.sunlittown.turrets.health.TurretHealth;
-import tw.sunlittown.turrets.listener.CombatListener;
 import tw.sunlittown.turrets.model.BlockPos;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.platform.EntityActions;
@@ -108,44 +104,5 @@ class CombatRulesTurretTest {
         assertTrue(struck.isEmpty(), "no on-hit effects");
         t.core.health().damage(turret, Double.NaN, TurretHealth.Cause.EXPLOSION, null);
         assertEquals(t.core.health().max(turret, t.burst()), t.core.health().current(turret, t.burst()));
-    }
-
-    private void punch(Mocks.TestPlayer p) {
-        BlockDamageEvent e = mock(BlockDamageEvent.class);
-        Block b = Mocks.block(at, Material.LODESTONE);
-        when(e.getBlock()).thenReturn(b);
-        when(e.getPlayer()).thenReturn(p.player);
-        new CombatListener(t.core).onPunch(e);
-    }
-
-    private boolean aggressor(Mocks.TestPlayer p) {
-        return t.core.rules().tracker().isAggressor(p.id, t.core.rules().rules("burst").peacekeeping(), at, 12,
-                t.platform.nowMillis());
-    }
-
-    @Test
-    void theHitThatDestroysATurretIsRecorded() {
-        Mocks.TestPlayer raider = Mocks.player(t.platform, "Raider");
-        t.platform.actions.melee.put(raider.id, 100.0);
-        punch(raider);
-        assertNull(t.core.turrets().byId(turret.id()));
-        assertTrue(aggressor(raider));
-    }
-
-    @Test
-    void aTownFriendsStrayHitDoesNotMakeThemAnAttacker() {
-        t.platform.townyInstalled = true;
-        Mocks.TestPlayer mate = Mocks.player(t.platform, "Townmate");
-        Mocks.TestPlayer stranger = Mocks.player(t.platform, "Stranger");
-        t.platform.towns.townOf.put(owner.id, "sun");
-        t.platform.towns.townOf.put(mate.id, "sun");
-        t.core.rules().recordTurretAttack(mate.player, turret);
-        t.core.rules().recordTurretAttack(stranger.player, turret);
-        assertFalse(aggressor(mate));
-        assertTrue(aggressor(stranger));
-
-        t.edit("config.yml", "protect-same-town: true", "protect-same-town: false");
-        t.core.rules().recordTurretAttack(mate.player, turret);
-        assertTrue(aggressor(mate), "a town mate turrets don't spare counts like anyone");
     }
 }

@@ -71,9 +71,9 @@ mortar:
   splash-radius: 3
   # Who the blast hurts:
   #   TARGET_ONLY             only the target aimed at
-  #   VALID_TARGETS           whatever this drone would shoot anyway (target settings, friends, peace rules...)
+  #   VALID_TARGETS           whatever this drone would shoot anyway (target settings, friends...)
   #   EVERYONE_EXCEPT_FRIENDS every creature except its owner's friends (also animals it isn't meant to hit). Players
-  #                           protected by peace rules, a no-PvP area or their game mode are still not hurt
+  #                           protected by another plugin's rule, a no-PvP area or their game mode are still not hurt
   splash-hits: VALID_TARGETS
   # Break blocks where it explodes (follows the protection plugins)
   break-blocks: false

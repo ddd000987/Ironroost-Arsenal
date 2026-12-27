@@ -193,7 +193,7 @@ public final class LooseDrones {
 
     /** The drone as {@code to}'s own; whom it attacks or protects starts over when it was somebody else's. */
     private UnitRecord owned(UnitRecord r, UnitKind kind, UUID to, String name, double damage) {
-        Map<String, String> choices = r.owner().equals(to) ? r.targetSettings() : core.fresh(to, name, r.typeId()).settings();
+        Map<String, String> choices = r.owner().equals(to) ? r.targetSettings() : Drone.fresh(to, name, r.typeId()).settings();
         return new UnitRecord(r.unitId(), kind, r.typeId(), to, name, r.level(), true, damage, 0, choices, r.ammo(),
                 plain(r.extras()), null, r.revision());
     }
@@ -852,7 +852,7 @@ public final class LooseDrones {
             return;
         }
         UUID who = p.getUniqueId();
-        Drone d = core.fresh(who, p.getName(), type.id());
+        Drone d = Drone.fresh(who, p.getName(), type.id());
         DronesCore.apply(d, type.def().upgrades(null), t -> level);
         UnitRecord r = loose(DroneRecords.toRecord(d, 1), false, null, null);
         Location where = p.getLocation();

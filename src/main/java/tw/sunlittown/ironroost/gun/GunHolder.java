@@ -20,11 +20,6 @@ import java.util.UUID;
 public final class GunHolder {
 
     private final UUID player;
-    /** The main hand's holder for the off hand's twin (dual wielding); null for the main hand itself. */
-    private final GunHolder main;
-    /** The off hand's twin, made when the player first dual wields. */
-    private GunHolder off;
-
     // the gun in hand
     private UUID gunId;
     private String typeId;
@@ -43,11 +38,11 @@ public final class GunHolder {
     private long reloadEndsAt;
     private tw.sunlittown.ironroost.gun.reload.ReloadJob job; // the reload or action work under way
     private int actionShots;         // shots since the pump or lever was last worked
-    /** Guns whose action is open (a slide locked back, a reload stopped half way); memory only. Shared by both hands. */
-    private final Set<UUID> actionOpen;
-    /** The tick from which each gun may fire again, in either hand: shared, so moving a gun can't skip its delay. */
-    private final Map<UUID, Long> readyOf;
-    /** This hand's shots that may still hold up another gun: the gun's delay in ticks → the last tick it was fired. */
+    /** Guns whose action is open (a slide locked back, a reload stopped half way); memory only. */
+    private final Set<UUID> actionOpen = new java.util.HashSet<>();
+    /** The tick from which each gun may fire again. */
+    private final Map<UUID, Long> readyOf = new java.util.HashMap<>();
+    /** Shots that may still hold up another gun: the gun's delay in ticks → the last tick it was fired. */
     private final Map<Integer, Long> shotsWithDelay = new java.util.HashMap<>();
     private String shownState;       // the state model shown on the gun in hand, "" = none, null = not known
     private int shownBarDamage = -1; // durability bar damage last synced on the gun in hand (-1 = not known)
@@ -76,62 +71,16 @@ public final class GunHolder {
     private long lastGunDrop = Long.MIN_VALUE;
     private long lastDeniedMessage = Long.MIN_VALUE;
 
-    // magazines in memory, by gun id, and the ones that differ from their item; one memory for both hands
-    private final Map<UUID, GunStack> cache;
-    private final Set<UUID> dirty;
+    // magazines in memory, by gun id, and the ones that differ from their item
+    private final Map<UUID, GunStack> cache = new LinkedHashMap<>();
+    private final Set<UUID> dirty = new java.util.LinkedHashSet<>();
 
     public GunHolder(UUID player) {
         this.player = player;
-        this.main = null;
-        this.cache = new LinkedHashMap<>();
-        this.dirty = new java.util.LinkedHashSet<>();
-        this.actionOpen = new java.util.HashSet<>();
-        this.readyOf = new java.util.HashMap<>();
-    }
-
-    /**
-     * The off hand's twin: what the gun in that hand is doing is its own, but the magazines in memory, the guns
-     * not yet written back and the open actions are the main hand's very same collections. Each gun has one memory
-     * whichever hand holds it, so the "memory may only have fewer rounds than the item" rule ({@link GunsCore}'s
-     * newest) holds for both hands at once.
-     */
-    private GunHolder(GunHolder main) {
-        this.player = main.player;
-        this.main = main;
-        this.cache = main.cache;
-        this.dirty = main.dirty;
-        this.actionOpen = main.actionOpen;
-        this.readyOf = main.readyOf;
     }
 
     public UUID player() {
         return player;
-    }
-
-    /** The hand this holder is for. */
-    public Hand hand() {
-        return main == null ? Hand.MAIN : Hand.OFF;
-    }
-
-    /** The off hand's twin, made on first use. Only on the main hand's holder. */
-    public GunHolder offHand() {
-        if (main != null) {
-            throw new IllegalStateException("the off hand has no off hand");
-        }
-        if (off == null) {
-            off = new GunHolder(this);
-        }
-        return off;
-    }
-
-    /** The off hand's twin if it was made, else null (null on the twin itself). */
-    public GunHolder offHandIfAny() {
-        return off;
-    }
-
-    /** This holder, then the off hand's twin if it holds a gun: every hand with a gun in it to tick. */
-    public List<GunHolder> hands() {
-        return off != null && off.holding() ? List.of(this, off) : List.of(this);
     }
 
     // ------------------------------------------------------------------ the gun in hand
@@ -184,7 +133,7 @@ public final class GunHolder {
         resetBar();
     }
 
-    /** Ends everything this hand's gun was doing; the gun stays in hand (guns switched off). */
+    /** Ends everything the gun was doing; the gun stays in hand (guns switched off). */
     void rest() {
         resetActivity();
     }
@@ -259,9 +208,7 @@ public final class GunHolder {
 
     /** Forgets every gun kept in memory except the one in hand (after they were written back). */
     void trim() {
-        GunHolder mainHand = main == null ? this : main;
-        UUID other = mainHand.off == null ? null : mainHand.off.gunId;
-        cache.keySet().removeIf(id -> !id.equals(mainHand.gunId) && !id.equals(other) && !dirty.contains(id));
+        cache.keySet().removeIf(id -> !id.equals(gunId) && !dirty.contains(id));
     }
 
     // ------------------------------------------------------------------ activity
@@ -334,7 +281,7 @@ public final class GunHolder {
 
     /**
      * Whether the gun in hand, which takes {@code delay} ticks between its own shots, may fire: its own delay is over,
-     * and every other shot of this hand is at least the shorter of the two delays ago. So changing guns neither skips a
+     * and every other shot is at least the shorter of the two delays ago. So changing guns neither skips a
      * slow gun's delay nor puts it on a quick one.
      */
     boolean ready(int delay, long now) {

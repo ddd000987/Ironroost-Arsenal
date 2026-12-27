@@ -141,7 +141,7 @@ public final class GunScoping {
             return;
         }
         GunsCore.Held held = core.hands().inHand(p);
-        if (held == null || core.hands().dualWielding(p)) {
+        if (held == null) {
             return;
         }
         GunHolder h = held.holder();

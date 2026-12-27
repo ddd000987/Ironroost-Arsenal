@@ -11,6 +11,7 @@ import tw.sunlittown.turrets.menu.Button;
 import tw.sunlittown.turrets.menu.MenuClick;
 import tw.sunlittown.turrets.menu.MenuView;
 import tw.sunlittown.turrets.testkit.Mocks;
+import tw.sunlittown.ironroost.target.TargetCategory;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -106,12 +107,9 @@ class DroneCommandsAndMenusTest {
         click(w, p, 34, false); // attack mode
         assertEquals(AttackMode.GUARD, w.drones().orders().mode(d));
         click(w, p, 28, false); // attack players
-        assertEquals(PlayerTargets.FIRST, w.drones().orders().playerTargets(d));
-        assertEquals(0.5, w.platform.bars.get(open(w, p).at(28).icon()));
+        assertTrue(d.targets(TargetCategory.PLAYERS));
         click(w, p, 28, false);
-        assertEquals(PlayerTargets.ON, w.drones().orders().playerTargets(d));
-        click(w, p, 28, false);
-        assertEquals(PlayerTargets.OFF, w.drones().orders().playerTargets(d));
+        assertFalse(d.targets(TargetCategory.PLAYERS));
     }
 
     @Test

@@ -41,12 +41,12 @@ public final class SiegeAttack implements AttackBehavior {
     public enum Splash {
         /** Only the entity the shell was aimed at. */
         TARGET_ONLY,
-        /** Anything this turret would be allowed to shoot (its settings, owner, trusted, peacekeeping…). */
+        /** Anything this turret would be allowed to shoot (its settings, owner, trusted…). */
         VALID_TARGETS,
         /**
          * Everything except the turret's friends (owner, trusted, town, pets), whatever the turret's own target
          * choices. Still keeps every safety rule: bypass-permission and creative/spectator players (per the targeting
-         * settings), no-PvP areas, protection plugins and players that peacekeeping protects.
+         * settings), no-PvP areas, protection plugins and the target rules of other plugins.
          */
         EVERYONE_EXCEPT_FRIENDS
     }
@@ -283,7 +283,7 @@ public final class SiegeAttack implements AttackBehavior {
     /**
      * Who the blast may hurt, checked again where it landed: even the aimed-at target must still pass the
      * rules there, and the widest splash still keeps every safety rule (no-PvP areas, protection plugins, game mode,
-     * bypass, peacekeeping).
+     * bypass, rules of other plugins).
      */
     boolean hurts(FireContext ctx, Rules r, LivingEntity aimedAt, LivingEntity e, Location at) {
         return switch (r.splash()) {

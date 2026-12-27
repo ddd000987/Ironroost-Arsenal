@@ -129,13 +129,11 @@ public final class GunStates {
         core.port().modelStrings(p, h.slot(), h.gunId(), plain != null ? plain : List.of(now.get(0)));
     }
 
-    /** Takes the state models off the guns in both of a player's hands. */
+    /** Takes the state models off the gun in a player's hand. */
     void clearStates(Player p) {
         GunHolder h = core.holderIfAny(p.getUniqueId());
         if (h != null) {
-            for (GunHolder hand : h.hands()) {
-                clearState(p, hand);
-            }
+            clearState(p, h);
         }
     }
 
@@ -165,10 +163,8 @@ public final class GunStates {
 
     private boolean anyStateShown() {
         for (GunHolder h : core.holders()) {
-            for (GunHolder hand : h.hands()) {
-                if (hand.shownState() != null && !hand.shownState().isEmpty()) {
-                    return true;
-                }
+            if (h.shownState() != null && !h.shownState().isEmpty()) {
+                return true;
             }
         }
         return false;

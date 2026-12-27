@@ -91,7 +91,6 @@ head:
 
 on-hit: []
 
-peacekeeping: {}
 owner-offline: {}
 placement:
   max-per-player: -1

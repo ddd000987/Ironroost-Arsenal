@@ -10,7 +10,7 @@ public interface TargetFilter {
 
     /**
      * Lower runs first. Built-in: 0 valid, 10 category, 20 owner, 30 game mode, 40 bypass, 50 invisible, 60 named,
-     * 70 trusted, 72 no-pvp, 74 regions, 75 relations, 76 claimed animals, 80 peacekeeping, 1000 line of sight.
+     * 70 trusted, 72 no-pvp, 74 regions, 75 relations, 76 claimed animals, 80 rules of other plugins, 1000 line of sight.
      */
     int order();
 
@@ -23,7 +23,7 @@ public interface TargetFilter {
     }
 
     /**
-     * True for rules that keep someone safe (a no-PvP area, a protection plugin, game mode, peacekeeping…). A wide
+     * True for rules that keep someone safe (a no-PvP area, a protection plugin, game mode, another plugin's rule…). A wide
      * splash or a manual target may relax the owner's choices of what to shoot, never one of these.
      */
     default boolean safety() {

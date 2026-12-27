@@ -4,7 +4,6 @@ import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
-import org.bukkit.entity.Villager;
 import org.bukkit.entity.Wolf;
 import org.bukkit.entity.Zombie;
 import org.bukkit.event.block.BlockBreakEvent;
@@ -36,7 +35,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
-/** Peacekeeping, trusted lists, owner offline, Towny (with a stand-in), worlds, limits, spacing and area protection. */
+/** Trusted lists, owner offline, Towny (with a stand-in), worlds, limits, spacing and area protection. */
 class RulesTest {
 
     @TempDir
@@ -111,172 +110,6 @@ class RulesTest {
         }
         return true;
     }
-
-    // ------------------------------------------------------------------ peacekeeping
-
-    @Test
-    void peacekeepingIsOffUntilSwitchedOnAndIsSaved() {
-        assertFalse(rules.isPeacekeeping(turret));
-        assertTrue(targets().contains(alice.player));
-        rules.setPeacekeeping(turret, true);
-        assertTrue(rules.isPeacekeeping(turret));
-        assertEquals("on", turret.data().get(RuleBook.PEACE_KEY));
-        assertFalse(targets().contains(alice.player), "a calm player is left alone");
-    }
-
-    @Test
-    void monstersAreStillShotInPeacekeeping() {
-        rules.setPeacekeeping(turret, true);
-        Zombie z = Mocks.mob(Zombie.class, EntityType.ZOMBIE, 3, 64, 3, 20);
-        t.platform.entities.add(z);
-        assertTrue(targets().contains(z));
-    }
-
-    @Test
-    void whoeverAttacksFirstIsShotForThirtySeconds() {
-        rules.setPeacekeeping(turret, true);
-        rules.recordAttack(alice.player, bob.player);
-        List<LivingEntity> now = targets();
-        assertTrue(now.contains(alice.player), "Alice started the fight");
-        assertFalse(now.contains(bob.player), "Bob was the one attacked");
-        rules.recordAttack(bob.player, alice.player);
-        assertFalse(targets().contains(bob.player), "hitting back doesn't count by default");
-        t.platform.now += 29_000;
-        assertTrue(targets().contains(alice.player));
-        t.platform.now += 2_000;
-        assertFalse(targets().contains(alice.player), "after 30 seconds she is calm again");
-    }
-
-    @Test
-    void retaliationCanBeMadeToCount() throws Exception {
-        config("retaliation-counts: false", "retaliation-counts: true");
-        rules.setPeacekeeping(turret, true);
-        rules.recordAttack(alice.player, bob.player);
-        rules.recordAttack(bob.player, alice.player);
-        assertTrue(targets().contains(bob.player));
-    }
-
-    @Test
-    void hittingBackDoesNotTurnTheAttackersNextHitIntoRetaliation() {
-        rules.setPeacekeeping(turret, true);
-        rules.recordAttack(alice.player, bob.player);
-        t.platform.now += 1_000;
-        rules.recordAttack(bob.player, alice.player);
-        t.platform.now += 20_000;
-        rules.recordAttack(alice.player, bob.player);
-        t.platform.now += 14_000; // 35 seconds after her first hit, 14 after her second
-        assertTrue(targets().contains(alice.player), "her second hit still counts");
-        assertFalse(targets().contains(bob.player), "he only hit back");
-    }
-
-    @Test
-    void hittingSomeoneWhoAttackedYourTurretIsRetaliation() {
-        rules.setPeacekeeping(turret, true);
-        Turret bobs = t.place(bob, TestCore.pos(3, 64, 3));
-        rules.recordTurretAttack(alice.player, bobs);
-        rules.recordAttack(bob.player, alice.player);
-        assertFalse(targets().contains(bob.player), "he was defending his turret");
-        assertTrue(targets().contains(alice.player), "she started it");
-    }
-
-    @Test
-    void shootingBackAtAnAttackersTurretDoesNotExcuseTheAttacker() {
-        rules.setPeacekeeping(turret, true);
-        Turret bobs = t.place(bob, TestCore.pos(3, 64, 3));
-        rules.recordAttack(bob.player, alice.player);
-        rules.recordTurretAttack(alice.player, bobs);
-        assertTrue(targets().contains(alice.player), "hitting a turret still counts");
-        t.platform.now += 20_000;
-        rules.recordAttack(bob.player, alice.player);
-        t.platform.now += 14_000;
-        assertTrue(targets().contains(bob.player), "he started it, and his second hit counts too");
-    }
-
-    @Test
-    void onlyFightsNearTheTurretCountUnlessSetOtherwise() throws Exception {
-        rules.setPeacekeeping(turret, true);
-        Mocks.TestPlayer far = Mocks.player(t.platform, "Far").at(500, 64, 500);
-        rules.recordAttack(alice.player, far.player);
-        assertFalse(targets().contains(alice.player), "the victim was far outside the range");
-        config("only-in-range: true", "only-in-range: false");
-        rules.setPeacekeeping(turret, true);
-        rules.recordAttack(alice.player, far.player);
-        assertTrue(targets().contains(alice.player));
-    }
-
-    @Test
-    void dangerousItemsInEitherHandCount() throws Exception {
-        rules.setPeacekeeping(turret, true);
-        t.platform.hold(alice.player, "FLINT_AND_STEEL", false);
-        t.platform.hold(bob.player, "TNT", true);
-        List<LivingEntity> now = targets();
-        assertTrue(now.contains(alice.player));
-        assertTrue(now.contains(bob.player));
-        t.platform.hold(alice.player, "BREAD", false);
-        assertFalse(targets().contains(alice.player));
-        config("off-hand: true", "off-hand: false");
-        rules.setPeacekeeping(turret, true);
-        assertFalse(targets().contains(bob.player), "off hand no longer checked");
-    }
-
-    @Test
-    void hittingTheTurretCountsButNotForItsOwnerOrTrusted() {
-        rules.setPeacekeeping(turret, true);
-        rules.recordTurretAttack(owner.player, turret);
-        t.core.trust().add(turret.owner(), bob.id, "Bob");
-        rules.recordTurretAttack(bob.player, turret);
-        t.core.trust().remove(turret.owner(), bob.id);
-        assertFalse(targets().contains(bob.player));
-        rules.recordTurretAttack(alice.player, turret);
-        assertTrue(targets().contains(alice.player));
-    }
-
-    @Test
-    void attacksOnPetsAndVillagersCountOnlyWhenSwitchedOn() throws Exception {
-        rules.setPeacekeeping(turret, true);
-        Wolf pet = Mocks.mob(Wolf.class, EntityType.WOLF, 2, 64, 2, 8);
-        when(pet.getOwnerUniqueId()).thenReturn(bob.id);
-        Villager v = Mocks.mob(Villager.class, EntityType.VILLAGER, 2, 64, 2, 20);
-        rules.recordAttack(alice.player, pet);
-        rules.recordAttack(alice.player, v);
-        assertFalse(targets().contains(alice.player));
-        config("tamed-pets: false", "tamed-pets: true");
-        rules.setPeacekeeping(turret, true);
-        rules.recordAttack(alice.player, pet);
-        assertTrue(targets().contains(alice.player));
-    }
-
-    @Test
-    void pardonForgetsEarlierFights() {
-        rules.setPeacekeeping(turret, true);
-        rules.recordAttack(alice.player, bob.player);
-        rules.tracker().clear(alice.id);
-        assertFalse(targets().contains(alice.player));
-    }
-
-    @Test
-    void eachTypeCanHaveItsOwnPeacekeeping() throws Exception {
-        typeFile("peacekeeping: {}", "peacekeeping:\n  default-on: true\n  aggression-seconds: 5");
-        Turret fresh = t.place(owner, TestCore.pos(40, 64, 40));
-        assertTrue(rules.isPeacekeeping(fresh), "this type starts in peacekeeping");
-        assertEquals(5, rules.rules("burst").peacekeeping().aggressionSeconds());
-        assertEquals(30, Peacekeeping.DEFAULTS.aggressionSeconds());
-    }
-
-    @Test
-    void peacekeepingButtonFlipsTheTurretAndCanBeLocked() throws Exception {
-        t.core.menus().open(owner.player, turret, "main");
-        var v = t.platform.openMenus.get(owner.player);
-        int slot = 34; // menus.yml main.peacekeeping
-        v.at(slot).click(new tw.sunlittown.turrets.menu.MenuClick(owner.player, v, slot, false, false));
-        assertTrue(rules.isPeacekeeping(turret));
-        config("player-can-toggle: true", "player-can-toggle: false");
-        t.core.menus().open(owner.player, turret, "main");
-        v = t.platform.openMenus.get(owner.player);
-        v.at(slot).click(new tw.sunlittown.turrets.menu.MenuClick(owner.player, v, slot, false, false));
-        assertTrue(rules.isPeacekeeping(turret), "locked for players");
-    }
-
 
     // ------------------------------------------------------------------ trusted
 
@@ -654,27 +487,8 @@ class RulesTest {
     }
 
     @Test
-    void listenerRecordsHitsBetweenPlayers() {
-        RuleListener l = new RuleListener(t.core);
-        rules.setPeacekeeping(turret, true);
-        var ev = mock(org.bukkit.event.entity.EntityDamageByEntityEvent.class);
-        when(ev.getDamager()).thenReturn(alice.player);
-        when(ev.getEntity()).thenReturn(bob.player);
-        var src = mock(org.bukkit.damage.DamageSource.class);
-        when(src.getCausingEntity()).thenReturn(alice.player);
-        when(ev.getDamageSource()).thenReturn(src);
-        l.onHit(ev);
-        assertTrue(targets().contains(alice.player));
-    }
-
-    @Test
     void bundledRuleSettingsLoadWithoutProblems() {
         RulesConfig c = rules.config();
-        assertTrue(c.peacekeeping().enabled());
-        assertFalse(c.peacekeeping().defaultOn());
-        assertEquals(30, c.peacekeeping().aggressionSeconds());
-        assertEquals(java.util.Set.of("FLINT_AND_STEEL", "TNT", "LAVA_BUCKET", "FIRE_CHARGE", "END_CRYSTAL", "RESPAWN_ANCHOR"),
-                java.util.Set.copyOf(c.peacekeeping().items()));
         assertEquals(10, c.limits().defaultMax());
         assertEquals(3, c.spacing().minDistance());
         assertFalse(c.ownerOffline().stopFiring());
@@ -684,56 +498,9 @@ class RulesTest {
     @Test
     void badRuleSettingsAreReportedNotFatal() throws Exception {
         String s = Files.readString(dir.resolve("config.yml"));
-        Files.writeString(dir.resolve("config.yml"), s.replace("aggression-seconds: 30", "aggression-seconds: -5")
-                .replace("placement: OWN_TOWN", "placement: SOMEWHERE"));
+        Files.writeString(dir.resolve("config.yml"), s.replace("placement: OWN_TOWN", "placement: SOMEWHERE"));
         List<String> problems = t.core.reload();
-        assertEquals(2, problems.size(), problems.toString());
-        assertEquals(1, rules.config().peacekeeping().aggressionSeconds(), "out-of-range numbers are pulled back in");
-    }
-
-    // ------------------------------------------------------------------ peacekeeping through every path
-
-    @Test
-    void peacekeepingCantBeGotRoundByAimingByHand() {
-        rules.setPeacekeeping(turret, true);
-        var ticker = t.core.ticker();
-        assertEquals("peacekeeping", ticker.aim(turret, alice.player).reason(), "a calm player can't be picked by hand");
-        rules.recordAttack(alice.player, bob.player);
-        assertTrue(ticker.aim(turret, alice.player).allowed(), "she started a fight");
-        ticker.run();
-        assertEquals(1, t.platform.hits.stream().filter(h -> h.target() == alice.player).count());
-
-        // a region plugin that can't be asked: players are left alone, the lock ends
-        t.platform.regions.installed = true;
-        t.platform.regions.failing = true;
-        ticker.runTicks(40);
-        assertEquals(1, t.platform.hits.stream().filter(h -> h.target() == alice.player).count(), "region query failed");
-        assertFalse(ticker.aim(turret, alice.player).allowed());
-        t.platform.regions.failing = false;
-        assertTrue(ticker.aim(turret, alice.player).allowed());
-
-        // the anger runs out, or she is pardoned: the hand-picked lock ends too
-        t.platform.now += 31_000;
-        ticker.runTicks(40);
-        assertEquals(1, t.platform.hits.stream().filter(h -> h.target() == alice.player).count(),
-                "no shot once she calmed down");
-        assertFalse(ticker.aimedByHand(turret) && ticker.runtime(turret).lock().manual() != null, "the lock ended");
-        assertEquals("peacekeeping", ticker.aim(turret, alice.player).reason());
-        rules.recordAttack(alice.player, bob.player);
-        assertTrue(ticker.aim(turret, alice.player).allowed());
-        rules.tracker().clear(alice.id);
-        assertFalse(ticker.aim(turret, alice.player).allowed(), "pardoned");
-    }
-
-    @Test
-    void townRelationsChangingEndPeacekeepingFightsToo() {
-        rules.setPeacekeeping(turret, true);
-        rules.recordAttack(alice.player, bob.player);
-        assertTrue(targets().contains(alice.player));
-        t.platform.townyInstalled = true;
-        t.platform.towns.townOf.put(owner.id, "sun");
-        t.platform.towns.townOf.put(alice.id, "sun");
-        assertFalse(targets().contains(alice.player), "she joined the owner's town: protected, angry or not");
+        assertEquals(1, problems.size(), problems.toString());
     }
 
     @Test
@@ -757,15 +524,5 @@ class RulesTest {
         assertEquals("place.limit-type", deny(owner, TestCore.pos(300, 64, 300)));
         config("limits:\n  enabled: true", "limits:\n  enabled: false");
         assertNull(deny(owner, TestCore.pos(300, 64, 300)));
-    }
-
-    @Test
-    void anOpenMenuDoesntGetAroundALockedPeacekeepingSwitch() throws Exception {
-        t.core.menus().open(owner.player, turret, "main");
-        var v = t.platform.openMenus.get(owner.player);
-        boolean before = rules.isPeacekeeping(turret);
-        config("player-can-toggle: true", "player-can-toggle: false");
-        v.at(34).click(new tw.sunlittown.turrets.menu.MenuClick(owner.player, v, 34, false, false));
-        assertEquals(before, rules.isPeacekeeping(turret));
     }
 }

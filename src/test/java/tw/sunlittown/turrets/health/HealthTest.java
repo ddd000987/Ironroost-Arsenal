@@ -199,7 +199,6 @@ class HealthTest {
         t.explode(e);
         assertTrue(blocks.isEmpty(), "the block itself never breaks");
         assertEquals(25, now(), 1e-9, "3 blocks away from a 6 block blast: half of 30");
-        assertEquals(1, t.core.rules().tracker().trackedPlayers(), "the attacker is remembered");
         EntityExplodeEvent creeper = new EntityExplodeEvent(mock(Creeper.class), new Location(Mocks.WORLD, 0.5, 64.5, 0.5),
                 new ArrayList<>(), 3f, org.bukkit.ExplosionResult.DESTROY);
         t.explode(creeper);

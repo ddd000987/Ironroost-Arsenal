@@ -64,7 +64,6 @@ import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.platform.Platform;
 import tw.sunlittown.turrets.rule.PlacementRule;
 import tw.sunlittown.turrets.rule.RuleBook;
-import tw.sunlittown.turrets.menu.RuleButtons;
 import tw.sunlittown.turrets.menu.TrustButtons;
 import tw.sunlittown.turrets.rule.TrustBook;
 import tw.sunlittown.turrets.rule.TrustEdits;
@@ -202,6 +201,7 @@ public final class TurretsCore {
 
     /** Protection providers other plugins added through the API; kept over reloads. */
     private final List<tw.sunlittown.ironroost.hooks.AddonHook> addonProtection = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private final tw.sunlittown.ironroost.hooks.AddonTargetRules targetRules;
 
     /** Parts with files of their own, in the order they were added. */
     public final List<ExtraFiles> extraFiles = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -269,7 +269,8 @@ public final class TurretsCore {
         DefaultButtons.registerAll(menus, service, healing, () -> protection.hasTowns());
         this.rules = new RuleBook(platform, turrets, types, service);
         rules.register(filters, hooks, () -> protection);
-        RuleButtons.registerAll(menus, service, rules);
+        this.targetRules = new tw.sunlittown.ironroost.hooks.AddonTargetRules(platform::nowMillis);
+        filters.register(targetRules);
         this.trustEdits = new TrustEdits(rules.trust(), platform, this::lang, () -> rules.config().trusted());
         TrustButtons.registerAll(menus, trustEdits, platform, Menus.HOME);
         this.ammo = new AmmoService(platform, types, service, this::lang);
@@ -374,8 +375,12 @@ public final class TurretsCore {
         return true;
     }
 
-    /** A plugin was disabled: its protection providers go. */
-    public void removeProtection(org.bukkit.plugin.Plugin plugin) {
+    /** The rules other plugins added about whom units attack. */
+    public tw.sunlittown.ironroost.hooks.AddonTargetRules targetRules() { return targetRules; }
+
+    /** A plugin was disabled: its protection providers and target rules go. */
+    public void removeAddon(org.bukkit.plugin.Plugin plugin) {
+        targetRules.remove(plugin);
         if (addonProtection.removeIf(h -> h.plugin() == plugin)) {
             makeProtection();
         }
@@ -953,7 +958,7 @@ public final class TurretsCore {
     /**
      * An explosion went off at {@code x, y, z} in {@code world}: turrets with health nearby lose health, more the closer
      * they are ({@link TurretHealth#exploded}). {@code cause} is the player it is counted against (who-can-damage, the
-     * peacekeeping record, the destroyed notice), or null when nobody is known.
+     * destroyed notice), or null when nobody is known.
      */
     public void blast(String world, double x, double y, double z, org.bukkit.entity.Player cause) {
         blast(world, x, y, z, cause, -1);
@@ -979,7 +984,7 @@ public final class TurretsCore {
 
     /**
      * A bullet hit this block (a gun's, or a drone's flown by hand): a turret there takes it from {@code shooter} by
-     * {@code health.from-guns}, and peacekeeping turrets remember the attack, as for an arrow. Returns the damage dealt.
+     * {@code health.from-guns}. Returns the damage dealt.
      */
     public double shotAt(tw.sunlittown.turrets.model.BlockPos block, org.bukkit.entity.Player shooter, double damage) {
         Turret t = attacked(block, shooter);
@@ -993,24 +998,18 @@ public final class TurretsCore {
     }
 
     private Turret attacked(tw.sunlittown.turrets.model.BlockPos block, org.bukkit.entity.Player shooter) {
-        Turret t = block == null ? null : turrets.at(block);
-        if (t == null || shooter == null) {
-            return null;
-        }
-        rules.recordTurretAttack(shooter, t);
-        return t;
+        return block == null || shooter == null ? null : turrets.at(block);
     }
 
     /**
      * Another feature's melee blow (a gun's knife) hit this block: if a turret stands there it counts as the player
-     * hitting it ({@link TurretHealth#punched}, with its cooldown), and peacekeeping turrets remember the attack.
+     * hitting it ({@link TurretHealth#punched}, with its cooldown).
      */
     public double struckAt(tw.sunlittown.turrets.model.BlockPos block, org.bukkit.entity.Player p) {
         Turret t = block == null ? null : turrets.at(block);
         if (t == null || p == null) {
             return 0;
         }
-        rules.recordTurretAttack(p, t);
         return health.punched(p, t);
     }
 }

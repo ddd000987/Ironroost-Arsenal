@@ -149,9 +149,6 @@ public interface Platform {
         return null;
     }
 
-    /** The item name (e.g. FLINT_AND_STEEL) in a player's main hand or off hand, or null if empty. */
-    String heldItem(Player player, boolean offHand);
-
     /** Towny, if it is installed; otherwise a bridge that knows no towns. */
     TownBridge towns();
 

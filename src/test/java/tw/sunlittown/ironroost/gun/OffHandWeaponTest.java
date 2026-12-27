@@ -68,6 +68,24 @@ class OffHandWeaponTest {
     }
 
     @Test
+    void aPistolInEachHandOnlyWorksInTheMainHand() {
+        ReloadWorld r = new ReloadWorld(dir);
+        r.hold("pistol");
+        r.w.port().put(r.ann.player, GunPort.OFF_HAND_SLOT, r.w.guns().newItem(r.w.type("pistol")));
+        r.w.guns().hands().inHand(r.ann.player);
+        assertTrue(r.w.guns().keys().input(r.ann.player, GunTrigger.Key.LEFT_CLICK).handled());
+        assertTrue(r.holder().zooming(), "the left click aims the main hand's pistol");
+        r.ticks(20);
+        assertTrue(r.pull().handled());
+        assertEquals(6, r.memory().magazine(), "the right click fires it");
+        r.ammo("pistol-round", 64);
+        r.reloadKey();
+        r.ticks(100);
+        assertEquals(7, r.item().magazine());
+        assertEquals(7, r.w.inSlot(r.ann, GunPort.OFF_HAND_SLOT).magazine(), "the other one is only carried");
+    }
+
+    @Test
     void anOffHandWithoutAGunIsLeftAlone() {
         BlastWorld b = new BlastWorld(dir, List.of());
         b.w.port().put(b.ann.player, GunPort.OFF_HAND_SLOT, b.w.port().plainItem("red_dye"));

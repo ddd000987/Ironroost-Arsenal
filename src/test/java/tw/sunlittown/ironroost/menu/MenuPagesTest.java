@@ -372,8 +372,6 @@ class MenuPagesTest {
         click(ann, "all-target-animals");
         assertEquals(!before, a.settings().targets(TargetCategory.ANIMALS));
         assertEquals(!before, b.settings().targets(TargetCategory.ANIMALS));
-        click(ann, "all-peacekeeping");
-        assertTrue(core.turrets().rules().isPeacekeeping(a) && core.turrets().rules().isPeacekeeping(b));
     }
 
     @Test
@@ -494,7 +492,7 @@ class MenuPagesTest {
         core.turrets().menus().open(ann.player, null, "admin-turrets");
         assertTrue(entries(ann).isEmpty(), "nor anything on its pages");
         core.turrets().menus().open(ann.player, null, "admin");
-        for (String id : List.of("give", "turrets", "drones", "pardon", "prune", "status", "pack", "rebuild", "reload")) {
+        for (String id : List.of("give", "turrets", "drones", "prune", "status", "pack", "rebuild", "reload")) {
             assertNull(button(ann, id), id);
         }
         core.turrets().menus().open(ann.player, null, "admin-give", 0, "Ann|gun|1|1");
@@ -503,16 +501,13 @@ class MenuPagesTest {
 
     @Test
     void someoneWithOnePermissionSeesOnlyThatButton() {
-        ann.with("ironroost.arsenal.turret.command.pardon");
+        ann.with("ironroost.arsenal.command.status");
         run(ann, "");
         click(ann, "admin");
-        assertNotNull(button(ann, "pardon"));
-        for (String id : List.of("give", "turrets", "drones", "prune", "status", "pack", "rebuild", "reload")) {
+        assertNotNull(button(ann, "status"));
+        for (String id : List.of("give", "turrets", "drones", "prune", "pack", "rebuild", "reload")) {
             assertNull(button(ann, id), id);
         }
-        click(ann, "pardon");
-        pick(ann, "Boss");
-        assertTrue(last(ann).contains("Boss"), last(ann));
     }
 
     @Test

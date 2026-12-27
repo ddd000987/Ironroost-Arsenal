@@ -44,10 +44,10 @@ effects:
 siege:
   # Who the blast hurts:
   #   TARGET_ONLY             only the target aimed at
-  #   VALID_TARGETS           whatever this turret would shoot anyway (menu settings, trusted list, peace rules...)
+  #   VALID_TARGETS           whatever this turret would shoot anyway (menu settings, trusted list...)
   #   EVERYONE_EXCEPT_FRIENDS every creature except the friends below (also animals it isn't meant to hit).
   #                           Players with the bypass permission, in creative or spectator (as targeting says) or
-  #                           protected by peace rules or standing in a no-PvP area are still not hurt
+  #                           protected by another plugin's rule or standing in a no-PvP area are still not hurt
   splash-hits: VALID_TARGETS
   # Who isn't hurt with EVERYONE_EXCEPT_FRIENDS
   friends:

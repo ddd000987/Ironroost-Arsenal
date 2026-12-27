@@ -248,11 +248,10 @@ public final class GunFiring {
     void tick(Collection<? extends Player> online, long now) {
         flyingImpactsThisTick = 0;
         for (Player p : List.copyOf(online)) { // a shot may get someone kicked, which changes the server's list
-            GunHolder mainHand = core.holderIfAny(p.getUniqueId());
-            if (mainHand == null) {
+            GunHolder h = core.holderIfAny(p.getUniqueId());
+            if (h == null) {
                 continue;
             }
-            for (GunHolder h : mainHand.hands()) { // both hands while dual wielding
             if (h.firing() || h.burstLeft() > 0) {
                 GunType type = h.holding() ? core.registry().get(h.typeId()) : null;
                 if (type == null || h.reloading() || out(p) || !core.hands().mayUse(p, type)
@@ -277,7 +276,6 @@ public final class GunFiring {
                     }
                 }
             }
-            }
         }
         recoil(online, now);
         later.removeIf(l -> {
@@ -300,20 +298,13 @@ public final class GunFiring {
     private void recoil(Iterable<? extends Player> online, long now) {
         int steps = tw.sunlittown.ironroost.gun.shoot.RecoilController.stepsInTick(now);
         for (Player p : online) {
-            GunHolder mainHand = core.holderIfAny(p.getUniqueId());
-            if (mainHand == null || p.isDead()) {
+            GunHolder h = core.holderIfAny(p.getUniqueId());
+            if (h == null || p.isDead() || h.recoil.settled()) {
                 continue;
             }
-            float yaw = 0;
-            float pitch = 0;
-            for (GunHolder h : mainHand.hands()) { // both guns kick while dual wielding: one turn a tick
-                if (h.recoil.settled()) {
-                    continue;
-                }
-                float[] turn = h.recoil.advance(steps);
-                yaw += turn[0];
-                pitch += turn[1];
-            }
+            float[] turn = h.recoil.advance(steps);
+            float yaw = turn[0];
+            float pitch = turn[1];
             if (Math.abs(yaw) >= tw.sunlittown.ironroost.gun.shoot.RecoilController.EPSILON
                     || Math.abs(pitch) >= tw.sunlittown.ironroost.gun.shoot.RecoilController.EPSILON) {
                 core.port().rotateView(p, yaw, pitch);
@@ -325,7 +316,7 @@ public final class GunFiring {
     void stop(Player p) {
         GunHolder h = core.holderIfAny(p.getUniqueId());
         if (h != null) {
-            h.hands().forEach(GunFiring::stop);
+            stop(h);
         }
     }
 
@@ -810,7 +801,7 @@ public final class GunFiring {
 
     /**
      * A bullet hit a block: a turret there takes it in the shooter's name (turret health's {@code from-guns},
-     * who-can-damage, the peacekeeping record), less from afar. A shooter who left deals nothing.
+     * who-can-damage), less from afar. A shooter who left deals nothing.
      */
     private void hitBlock(Shot shot, BulletHit hit, double distance, Vector direction) {
         Player shooter = core.platform().player(shot.shooter());
@@ -955,7 +946,7 @@ public final class GunFiring {
         }
         boolean lefty = p.getMainHand() == org.bukkit.inventory.MainHand.LEFT;
         boolean pose = core.settings().aimPose();
-        Muzzle.Hold hold = new Muzzle.Hold((h.hand() == Hand.OFF) == lefty ? 1 : -1, Math.max(1, h.shownZoom()),
+        Muzzle.Hold hold = new Muzzle.Hold(lefty ? -1 : 1, Math.max(1, h.shownZoom()),
                 h.zooming() && !pose && core.settings().stateModels(), h.zooming() && pose);
         List<Player> others = Tracer.near(core.platform().onlinePlayers(), eye, eye.getDirection(), spec.range());
         others.removeIf(o -> o.getUniqueId().equals(p.getUniqueId()));

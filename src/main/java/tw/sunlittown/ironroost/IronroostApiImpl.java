@@ -6,6 +6,7 @@ import org.bukkit.plugin.Plugin;
 import tw.sunlittown.ironroost.ammo.AmmoItem;
 import tw.sunlittown.ironroost.api.IronroostApi;
 import tw.sunlittown.ironroost.api.ProtectionProvider;
+import tw.sunlittown.ironroost.api.TargetRule;
 import tw.sunlittown.ironroost.api.UnitView;
 import tw.sunlittown.ironroost.drone.Drone;
 import tw.sunlittown.ironroost.drone.PlayerDrones;
@@ -174,6 +175,12 @@ public final class IronroostApiImpl implements IronroostApi {
     public boolean registerProtection(Plugin plugin, ProtectionProvider provider) {
         mainThread();
         return plugin != null && provider != null && core.turrets().addProtection(plugin, provider);
+    }
+
+    @Override
+    public boolean registerTargetRule(Plugin plugin, TargetRule rule) {
+        mainThread();
+        return plugin != null && rule != null && core.turrets().targetRules().add(plugin, rule);
     }
 
     @Override

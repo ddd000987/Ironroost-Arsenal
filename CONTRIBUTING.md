@@ -1,6 +1,7 @@
 # Contributing to Ironroost-Arsenal
 
-This file is for people changing the code. Server owners: see [README.md](README.md).
+This file is for people changing the code. Server owners: see [README.md](README.md) and the
+[guide](docs/GUIDE.md).
 
 ## Building
 
@@ -96,7 +97,7 @@ independent review after each one:
 | G04R | The resource pack: original models, item definitions, pack sounds, three ways of delivery, pack state |
 | G05 | Explosions, throwables, block damage with regeneration, rockets |
 | G06 | Gun shop, money and item prices, durability and repair, placeholders, the gun part of the API and the four gun events |
-| G07a / G07b | Knife, stim, flashbang, cluster grenade, airstrike, sticky grenade, piercing and glancing bullets, guns hitting drones; dual wielding and state models |
+| G07a / G07b | Knife, stim, flashbang, cluster grenade, airstrike, sticky grenade, piercing and glancing bullets, guns hitting drones; state models |
 | G08 | Leftovers from the reviews, the 0.11 acceptance matrix, documentation, the 0.11.0 release |
 
 ## Project structure
@@ -139,13 +140,13 @@ Source: `src/main/java/`.
     (hit zones and `GunDamage`, through the same protection filters and `DamageSource` as units), `explode/`
     (explosion shape, exposure, throwables, sticky and bouncing things, block damage and regeneration) and `pack/`.
   - Gun file sections: `GunType` holds the parsed specs (`ShootSpec`, `ReloadSpec`, `ScopeSpec`, `MeleeSpec`,
-    `InjectionSpec`, `DualWieldSpec`...). Bundled gun files have their own `config-version` (`GunFiles` adds
+    `InjectionSpec`...). Bundled gun files have their own `config-version` (`GunFiles` adds
     the settings a newer version brought and leaves every value there) and are written once (`data/bundled-guns.txt`).
   - State on the item: the magazine is kept in `GunHolder` while firing and written onto the item
     (`write-back-idle-ticks`, slot change, inventory, drop, death, quit). The quit listener runs at `LOWEST` and
     `plugin.yml` has `loadbefore: [HuskSync]`, so the rounds are written before an inventory sync plugin saves.
-  - Dual wielding (`GunInput#dropKey`, `DualWieldSpec`) and state models (`GunStates` picks reload > aim > empty >
-    sprint; `ModelMode`) were added in G07b. `AimPose` (`guns.aim-pose`) shows clients an unseen loaded crossbow in the
+  - State models (`GunStates` picks reload > aim > empty >
+    sprint; `ModelMode`) were added in G07b. A gun in the off hand does nothing (`Hand`). `AimPose` (`guns.aim-pose`) shows clients an unseen loaded crossbow in the
     off hand, which makes the game hold both arms out; it is never a real item. The guns' base items are
     spears (but the guided launcher's, which is carried low), which the game holds with the arm half raised; `SpearHold` takes their attacks off. `AmmoBar` maps magazine rounds onto the item's durability bar
     (`guns.ammo-bar`), `GunRepair` handles `guns.durability.enabled` and `guns.repair.price-share`, and
@@ -310,13 +311,13 @@ Source: `src/main/java/`.
   `AdminMenus`. An admin button runs the `/ars` command that does the same, so permissions, checks and messages stay in
   one place. `TurretCards` draws a turret in a list and reads the other servers' turrets in the background.
 - Rules: all in `rule/`. `RuleBook` reads the rule sections of `config.yml` and per-type overrides
-  (`TypeRules`) and hooks them in: target rules `trusted`(70), `towny`(75), `peacekeeping`(80); fire gates
+  (`TypeRules`) and hooks them in: target rules `trusted`(70), `towny`(75); fire gates
   `owner-offline`, `world`; placement rules `world`, `towny`, `limit`, `spacing`; access rule `trusted`.
   `TrustBook` holds each player's one trusted list for turrets, drones and guns. `DroneSessions` reads and saves it with the
   player's profile; the lists of turret owners are also read at the start and, in a shared database, every 30 seconds while
   they are away. `TrustEdits` changes a list for the menu (`menu/TrustButtons`) and `/ars trust`.
-  Who struck first is tracked in `AggressionTracker`. Menu buttons are in `menu/RuleButtons`, events in
-  `listener/RuleListener`.
+  Other plugins' target rules (`TargetRule`, for example a peacekeeping mode of their own) are the filter `addon`(80) in
+  `ironroost/hooks/AddonTargetRules`, which turrets and drones share. Events are in `listener/RuleListener`.
 - Towny: the `platform/TownBridge` interface; `TownyBridge` calls Towny's public API by reflection (no
   Towny or an error = no towns), so building doesn't need Towny. Tests use `FakePlatform.FakeTowns`.
 - Money: the `platform/Wallet` interface; `VaultWallet` calls Vault's `Economy` by reflection (it looks up
@@ -374,7 +375,7 @@ Source: `src/main/java/`.
   is a `safety()` rule that no wide splash or hand-picked target may skip. `TargetPolicy` is the one place that asks
   the chain; `TargetFinder` gathers candidates, sorts them (ties by distance, then id) and runs the expensive rules
   with a cursor in the unit's `LockState`, so a scan that runs out of budget carries on next time. `Friends` works
-  out friends with any town or land plugin through `Friends.Relations`. Turret-only rules (trusted list, peacekeeping)
+  out friends with any town or land plugin through `Friends.Relations`. Turret-only rules (such as the trusted list)
   stay in `turrets/rule/RuleBook`, written against `Shooter`.
 - Protection hooks (M06): `tw/sunlittown/ironroost/hooks/`. `ProtectionHook` is one plugin (PvP at a spot for an
   owner, claimed animals, region ids, relations, `failing()`); `ProtectionHooks` puts the installed ones together with
@@ -458,8 +459,8 @@ Source: `src/main/java/`.
 
 ## Releases
 
-1. Bump the version in `pom.xml` (`plugin.yml` takes it from `${project.version}`), and the version in the title and
-   the install step of both READMEs.
+1. Bump the version in `pom.xml` (`plugin.yml` takes it from `${project.version}`). The READMEs name no version, only a
+   "Test version" note under the introduction that goes away with 1.0.0.
 2. Run `mvn -B clean verify` and `mvn -B -Pmysql test` against MariaDB and MySQL 8; write down the counts.
 3. Check the jar (`target/Ironroost-Arsenal-<version>.jar`): one `plugin.yml` with the right version, only
    `tw/sunlittown/**` classes (no Paper API, PlaceholderAPI, database drivers, bStats, test classes or stand-ins;
@@ -487,7 +488,7 @@ or uploads.
 A development build:
 
 1. Set the version in `pom.xml` and `mod_version` in `companion-fabric/gradle.properties` to `1.1.0-dev.1` (they must be
-   the same; the READMEs keep the last final version), commit, and tag it:
+   the same), commit, and tag it:
    `git tag -a v1.1.0-dev.1 -m "Ironroost-Arsenal 1.1.0-dev.1"`.
 2. `python3 build-support/release.py member 1.1.0-dev.1` builds the plugin (Maven profile `member`), exports the packs and
    builds the mod, and checks that the three belong together: `target/Ironroost-Arsenal-1.1.0-dev.1.jar` and
@@ -521,7 +522,9 @@ Pull requests without this agreement can't be merged.
 ## Conventions
 
 - Code, comments, docs, branch names, commits and pull requests are in English. The exceptions are
-  `README.zh-TW.md`, the Traditional Chinese language file and the bottom half of release notes.
+  `README.zh-TW.md`, `docs/GUIDE.zh-TW.md`, the Traditional Chinese language file and the bottom half of release notes.
 - `README.md` (English) and `README.zh-TW.md` (Traditional Chinese) are product introductions for server owners
-  (features, install, usage) and must say the same thing. Developer content belongs in this file.
+  (features, install, usage) and must say the same thing. Settings, commands, permissions and other details for server
+  owners belong in `docs/GUIDE.md` and `docs/GUIDE.zh-TW.md`, which must say the same thing too. Developer content belongs
+  in this file.
 - Player-facing text lives in the language files, never in code; adding a language should only take one more file.

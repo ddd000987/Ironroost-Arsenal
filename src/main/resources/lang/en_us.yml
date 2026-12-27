@@ -179,20 +179,6 @@ menu:
         lore:
           - "<white>Whoever has the lowest share of health left"
           - "<white>Click to toggle"
-    peacekeeping:
-      "on":
-        name: "<white>Peacekeeping: <state>"
-        lore:
-          - "<white>Attacks monsters as usual, but only players who"
-          - "<white>attacked someone in the last <yellow><seconds></yellow> seconds"
-          - "<white>or hold a dangerous item"
-          - "<white>Click to toggle"
-      "off":
-        name: "<white>Peacekeeping: <state>"
-        lore:
-          - "<white>When on, the turret only attacks players who"
-          - "<white>start fights or hold dangerous items. Monsters aren't affected."
-          - "<white>Click to toggle"
     trusted:
       name: "<white>Trusted list"
       lore:
@@ -525,15 +511,11 @@ menu:
       "on":
         name: "<green>Attacks players"
         lore:
-          - "<white>Left click: next, right click: previous"
-      mixed:
-        name: "<yellow>Attacks only players who attack first"
-        lore:
-          - "<white>Left click: next, right click: previous"
+          - "<white>Click to toggle"
       "off":
         name: "<white>Doesn't attack players"
         lore:
-          - "<white>Left click: next, right click: previous"
+          - "<white>Click to toggle"
     target-monsters:
       "on":
         name: "<green>Attacks monsters"
@@ -1079,13 +1061,6 @@ menu:
         - "<white><yellow><on></yellow> of your <yellow><count></yellow> turrets have this on"
         - "<white>Villagers, iron golems, etc."
         - "<yellow>Click</yellow> <white>to toggle them all"
-    all-peacekeeping:
-      name: "<white>All turrets peacekeeping: <state>"
-      lore:
-        - "<white><yellow><on></yellow> of your <yellow><count></yellow> turrets have this on"
-        - "<white>When on, only players who attack first or hold"
-        - "<white>something dangerous are attacked"
-        - "<yellow>Click</yellow> <white>to toggle them all"
     trusted:
       name: "<aqua>Trusted list"
       lore:
@@ -1143,11 +1118,6 @@ menu:
       name: "<aqua>Players' drones"
       lore:
         - "<white>Unlock, lock, set level and group"
-    pardon:
-      name: "<yellow>Pardon a player"
-      lore:
-        - "<white>Peacekeeping units ignore"
-        - "<white>their earlier attacks"
     prune:
       name: "<yellow>Remove leftover drones"
       lore:
@@ -1428,17 +1398,6 @@ menu:
       name: "<green>Type a group"
       lore:
         - "<white>Enter a group that isn't listed"
-  admin-pardon:
-    title: "<dark_gray>Pardon a player"
-    entries:
-      name: "<yellow><player>"
-      lore:
-        - "<green>Click to pardon"
-    by-name:
-      name: "<green>Type a name"
-      lore:
-        - "<white>For a player who isn't online:"
-        - "<white>click and type their name"
 
 item:
   # An extra line on upgraded turret items, showing their level
@@ -1555,7 +1514,6 @@ usage:
   remove: "<white>Usage: <yellow>/<label> remove <id></yellow>"
   trust: "<white>Usage: <yellow>/<label> trust <player></yellow>"
   untrust: "<white>Usage: <yellow>/<label> untrust <player></yellow>"
-  pardon: "<white>Usage: <yellow>/<label> pardon <player></yellow>"
 
 root-ammo:
   header: "<aqua>Ammo kinds (ammo.yml):"
@@ -1590,7 +1548,6 @@ help:
   info: "<yellow>/<label> info [id]</yellow> <white>show a turret's details (no ID = the one you look at)"
   tp: "<yellow>/<label> tp <id></yellow> <white>teleport to a turret"
   remove: "<yellow>/<label> remove [id]</yellow> <white>remove a turret (no ID = the one you look at)"
-  pardon: "<yellow>/<label> pardon <player></yellow> <white>pardon a player, so peacekeeping units ignore their earlier attacks"
 
 give:
   given: "<white><green>Gave</green> <yellow><amount></yellow> × <yellow><type></yellow> to <yellow><player></yellow>"
@@ -1731,9 +1688,6 @@ trusted:
 near-turret:
   no-place: "<white><red>Can't place blocks here</red>: too close to <yellow><owner></yellow>'s turret"
   no-break: "<white><red>Can't change the ground here</red>: too close to <yellow><owner></yellow>'s turret"
-
-pardon:
-  done: "<white><green>Pardoned</green> <yellow><player></yellow>. Peacekeeping units ignore their earlier attacks."
 
 sethealth:
   done: "<white><green>Set</green> the health of turret <yellow><id></yellow> to <yellow><health>/<max_health></yellow>"
@@ -2035,10 +1989,6 @@ drone:
   server-full: "<white><red>Can't deploy</red>: the server's limit of <yellow><max></yellow> drones is reached. Try again later."
   info-group: "<white>Group: <yellow><group>"
   guard-unused: "<white>Not used in guard mode"
-  players:
-    "off": "<white><yellow><type></yellow> attacks players: <red>off</red>"
-    first: "<white><yellow><type></yellow> attacks players: <yellow>only those who attack first</yellow>"
-    "on": "<white><yellow><type></yellow> attacks players: <green>on</green>"
   attack-mode:
     alert: "<white>alert"
     guard: "<white>guard"
@@ -2123,9 +2073,6 @@ drone:
       park: "park your drone"
       pursue: "lock onto a target"
       swap: "put your drone away"
-  peacekeeping:
-    disabled: "<white><red>Peacekeeping is turned off</red> on this server"
-    no-toggle: "<white><red>Can't change this</red>: only admins can switch peacekeeping"
   admin:
     failed: "<white><red>That didn't work</red>: <error>"
     online-elsewhere: "<white><red>Can't change this</red>: <yellow><player></yellow> is on server <yellow><server></yellow>. Run the command there, or wait until they leave."
@@ -2163,7 +2110,7 @@ drone:
       invisible: "they are invisible"
       named: "named creatures can't be attacked"
       armor: "their equipment protects them"
-      peacekeeping: "they didn't attack first"
+      addon: "a rule on this server protects them"
       no-pvp: "PvP is off here"
       claimed-animals: "that animal is on claimed land"
       regions: "the target is in a protected area"
@@ -2270,7 +2217,7 @@ drone:
     load: "<white>Usage: <yellow>/<label> load [type]</yellow>"
     unload: "<white>Usage: <yellow>/<label> unload [type]</yellow>"
     info: "<white>Usage: <yellow>/<label> info</yellow>"
-    target: "<white>Usage: <yellow>/<label> target <players|monsters|animals|others> <on|off> [type]</yellow>, or <yellow>/<label> target players first [type]</yellow> to hit back only"
+    target: "<white>Usage: <yellow>/<label> target <players|monsters|animals|others> <on|off> [type]</yellow>"
     unlock: "<white>Usage: <yellow>/<label> unlock <player> <type></yellow>"
     lock: "<white>Usage: <yellow>/<label> lock <player> <type></yellow>"
     controller: "<white>Usage: <yellow>/<label> controller [player]</yellow>"
@@ -2301,8 +2248,6 @@ gun:
     failed: "<white><red>Couldn't give it</red>: the weapon item couldn't be made"
     given: "<white><green>Gave</green> <yellow><amount></yellow> × <yellow><gun></yellow> to <yellow><player></yellow>"
     received: "<white><green>Received</green> <yellow><amount></yellow> × <yellow><gun></yellow>"
-  dual:
-    started: "<white>Dual wield: right-click fires <yellow><main></yellow>, left-click fires <yellow><off></yellow>, no aiming"
   empty: "<white><red>Out of ammo</red>: reload <yellow><gun></yellow>"
   heal-blocked: "<white><red>Can't heal right now</red>. <yellow><gun></yellow> wasn't used up."
   mode:
@@ -2456,7 +2401,7 @@ gun-types:
     name: "<aqua>Light Weapon"
     lore:
       - "<white>Single-shot backup with heavy head hits."
-      - "<white>Can be used one in each hand."
+      - "<white>One shot for every click."
       - "<white>Good for: <yellow>quick backup and precision shots"
   rivet-gun:
     name: "<aqua>Riveter"
@@ -2541,7 +2486,7 @@ gun-types:
     name: "<aqua>Ricochet Weapon"
     lore:
       - "<white>Heavy hitter; shots bounce once off walls."
-      - "<white>Loads one at a time; use one in each hand."
+      - "<white>Loads one at a time."
       - "<white>Good for: <yellow>bank shots and hard hits"
   marksman-rifle:
     name: "<aqua>Piercing Weapon"

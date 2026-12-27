@@ -65,7 +65,6 @@ final class Fixtures {
         settings.put("category.players", "true");
         settings.put("category.monsters", "false");
         settings.put("priority", "FARTHEST");
-        settings.put("peacekeeping", "on");
         Map<String, String> extras = new LinkedHashMap<>();
         extras.put("ammo-infinite", "true");
         extras.put("odd-feature", "long text ".repeat(200) + "中文 ✓");

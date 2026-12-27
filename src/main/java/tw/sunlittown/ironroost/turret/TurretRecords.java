@@ -11,7 +11,6 @@ import tw.sunlittown.ironroost.target.Priority;
 import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.turrets.model.TargetSettings;
 import tw.sunlittown.turrets.model.Turret;
-import tw.sunlittown.turrets.rule.RuleBook;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -30,7 +29,6 @@ public final class TurretRecords {
 
     public static final String CATEGORY = "category.";
     public static final String PRIORITY = "priority";
-    public static final String PEACEKEEPING = "peacekeeping";
 
     private TurretRecords() {
     }
@@ -65,10 +63,6 @@ public final class TurretRecords {
             settings.put(CATEGORY + c.key(), Boolean.toString(t.settings().targets(c)));
         }
         settings.put(PRIORITY, t.settings().priority().name());
-        String peace = extras.remove(RuleBook.PEACE_KEY);
-        if (peace != null) {
-            settings.put(PEACEKEEPING, peace);
-        }
         List<AmmoBalance> ammo = new ArrayList<>();
         for (AmmoAccount.Entry e : t.ammoAccount().entries()) {
             ammo.add(new AmmoBalance(e.source(), e.rounds(), e.withdrawable()));
@@ -100,10 +94,6 @@ public final class TurretRecords {
         }
         if (r.wear() != 0) {
             data.put(TurretAdapter.WEAR_KEY, Long.toString(r.wear()));
-        }
-        String peace = r.targetSettings().get(PEACEKEEPING);
-        if (peace != null) {
-            data.put(RuleBook.PEACE_KEY, peace);
         }
         return t;
     }

@@ -90,16 +90,16 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
 
     /**
      * What players get on this server: the permission groups (first one a player holds wins), the swap-hands
-     * key, low health and ammo warnings (percent, highest first), whether new drones start keeping the peace, the kill
+     * key, low health and ammo warnings (percent, highest first), the kill
      * message, how many drones may be out at once on this server (0 = no limit), the seconds a player waits after summoning
      * or putting away a drone before bringing one out (0 = none), and repair (config.yml
      * {@code drones.repair}, which each type's own {@code repair:} can change).
      */
     public record PlayerRules(List<String> permissionGroups, boolean hotkey, boolean hotkeySneak, List<Integer> healthWarnings,
-                         List<Integer> ammoWarnings, boolean peacekeepingDefault, boolean killMessage, int maxOut,
+                         List<Integer> ammoWarnings, boolean killMessage, int maxOut,
                          int summonCooldownSeconds, ConfigurationSection repair) {
         public static final PlayerRules DEFAULTS = new PlayerRules(List.of(), false, true, List.of(60, 30, 20, 10),
-                List.of(50, 10, 0), false, true, 0, 0, new org.bukkit.configuration.MemoryConfiguration());
+                List.of(50, 10, 0), true, 0, 0, new org.bukkit.configuration.MemoryConfiguration());
 
         public PlayerRules {
             permissionGroups = List.copyOf(permissionGroups);
@@ -292,7 +292,7 @@ public record DroneSettings(boolean enabled, Set<String> worlds, boolean resumeO
         PlayerRules players = new PlayerRules(groups, d.getBoolean("hotkey.enabled", false), d.getBoolean("hotkey.sneak", true),
                 percents(d, "warnings.low-health", PlayerRules.DEFAULTS.healthWarnings(), problems),
                 percents(d, "warnings.low-ammo", PlayerRules.DEFAULTS.ammoWarnings(), problems),
-                d.getBoolean("peacekeeping-default", false), d.getBoolean("kill-message", true), maxOut,
+                d.getBoolean("kill-message", true), maxOut,
                 cooldownSeconds, repair == null ? new org.bukkit.configuration.MemoryConfiguration() : repair);
         Feedback defaults = Feedback.DEFAULTS;
         Feedback feedback = new Feedback(d.getString("hit-sound", defaults.hitSound()),

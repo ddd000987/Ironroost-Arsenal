@@ -97,7 +97,6 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     /** Players who have played before but may be offline, by lower-case name. */
     public final Map<String, KnownPlayer> known = new HashMap<>();
     /** What each player holds: key is the player's id plus ":main" or ":off". */
-    public final Map<String, String> held = new HashMap<>();
     public final FakeTowns towns = new FakeTowns();
     /** The economy (Vault); set {@code wallet.active = false} for a server without one. */
     public final FakeWallet wallet = new FakeWallet();
@@ -338,9 +337,7 @@ public final class FakePlatform implements Platform, WorldBridge, Damager, Effec
     public KnownPlayer knownPlayer(UUID id) {
         return known.values().stream().filter(k -> k.id().equals(id)).findFirst().orElse(null);
     }
-    public String heldItem(Player p, boolean offHand) { return held.get(p.getUniqueId() + (offHand ? ":off" : ":main")); }
     public TownBridge towns() { return townyInstalled ? towns : TownBridge.NONE; }
-    public void hold(Player p, String item, boolean offHand) { held.put(p.getUniqueId() + (offHand ? ":off" : ":main"), item); }
     public void openMenu(Player p, MenuView view) { openMenus.put(p, view); }
     public void closeMenu(Player p) { openMenus.remove(p); }
     public MenuView shownMenu(Player p) { return openMenus.get(p); }

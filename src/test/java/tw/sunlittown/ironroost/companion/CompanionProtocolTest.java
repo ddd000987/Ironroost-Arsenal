@@ -49,7 +49,7 @@ class CompanionProtocolTest {
         assertArrayEquals(new float[] {1.5f}, decodedCfg.guns().getFirst().zoomLevels());
 
         var hud = new CompanionProtocol.HudState(true, "rifle", 24, 30, 120, 2, 2990, 3000,
-                false, 0f, 1, 1.5f, "raised", false, "", 0, 0, 0, -1f, "ironroost.ammo-items.rifle-round.name", "Standard Ammo");
+                false, 0f, 1, 1.5f, "raised", -1f, "ironroost.ammo-items.rifle-round.name", "Standard Ammo");
         assertEquals(hud, CompanionProtocol.decodeS2C(CompanionProtocol.encodeHudState(hud)));
         assertEquals(CompanionProtocol.HudState.EMPTY,
                 CompanionProtocol.decodeS2C(CompanionProtocol.encodeHudState(CompanionProtocol.HudState.EMPTY)));

@@ -1,10 +1,7 @@
 package tw.sunlittown.turrets.rule;
 
-import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.entity.AbstractVillager;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Tameable;
 import tw.sunlittown.turrets.TurretService;
@@ -14,7 +11,6 @@ import tw.sunlittown.ironroost.target.FilterChain;
 import tw.sunlittown.ironroost.target.TargetContext;
 import tw.sunlittown.ironroost.target.TargetFilter;
 import tw.sunlittown.turrets.model.BlockPos;
-import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.turrets.model.Turret;
 import tw.sunlittown.turrets.platform.Platform;
 import tw.sunlittown.turrets.platform.TownBridge;
@@ -30,14 +26,12 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
- * Who turrets may shoot and where they may stand: peacekeeping mode, trusted players, owner offline,
+ * Who turrets may shoot and where they may stand: trusted players, owner offline,
  * Towny towns, blocked worlds and regions, per-player limits, spacing and the protected area around a turret.
  * Each rule plugs into the hooks the core already has (target filters, fire gates, placement and access
  * rules), so the attack code doesn't know about any of them.
  */
 public final class RuleBook {
-
-    public static final String PEACE_KEY = "peacekeeping";
 
     public static final String PERM_BYPASS_WORLD = "ironroost.arsenal.turret.bypass.world";
     public static final String PERM_BYPASS_LIMIT = "ironroost.arsenal.turret.bypass.limit";
@@ -49,15 +43,14 @@ public final class RuleBook {
     /** Trusted list sizes (config.yml {@code trusted.tiers}). */
     public static final String PERM_TRUST_PREFIX = "ironroost.arsenal.trust.limit.";
 
-    /** Filter order numbers (see TargetFilter; the protection rules sit between them, 72 to 75). */
-    public static final int ORDER_TRUSTED = 70, ORDER_PEACE = 80;
+    /** Filter order number (see TargetFilter). */
+    public static final int ORDER_TRUSTED = 70;
 
     private final Platform platform;
     private final TurretRegistry turrets;
     private final TypeRegistry types;
     private final TurretService service;
     private final TrustBook trust = new TrustBook(() -> config().trusted().enabled());
-    private final AggressionTracker tracker = new AggressionTracker();
     private final Map<UUID, Long> ownerLeftAt = new HashMap<>();
     private RulesConfig config;
     private Map<String, TypeRules> typeRules = Map.of();
@@ -73,22 +66,18 @@ public final class RuleBook {
     public RulesConfig config() { return config; }
     /** Whom each player trusts. */
     public TrustBook trust() { return trust; }
-    public AggressionTracker tracker() { return tracker; }
     public TownBridge towns() { return platform.towns(); }
 
     /** Reads the rules from config.yml and every type's overrides. */
     public void load(YamlConfiguration configFile, Collection<TurretType> allTypes, List<String> problems) {
         config = RulesConfig.read(configFile, problems);
-        fallback = new TypeRules(config.peacekeeping(), config.ownerOffline(), config.spacing().minDistance(), -1, Map.of());
+        fallback = new TypeRules(config.ownerOffline(), config.spacing().minDistance(), -1, Map.of());
         config.trusted().tiers().keySet().forEach(n -> declareTier(PERM_TRUST_PREFIX, n, "Trusted list size"));
         config.limits().tiers().keySet().forEach(n -> declareTier(PERM_LIMIT_PREFIX, n, "Turret limit"));
         Map<String, TypeRules> m = new HashMap<>();
-        long keep = config.retaliationWindowSeconds() * 1000L;
         for (TurretType t : allTypes) {
             String where = "turrets/" + t.id();
             ConfigurationSection s = t.section();
-            Peacekeeping pk = Peacekeeping.read(s == null ? null : s.getConfigurationSection("peacekeeping"),
-                    config.peacekeeping(), problems, where);
             RulesConfig.OwnerOffline oo = RulesConfig.OwnerOffline.read(
                     s == null ? null : s.getConfigurationSection("owner-offline"), config.ownerOffline(), problems, where);
             double minDist = s == null ? config.spacing().minDistance()
@@ -101,12 +90,9 @@ public final class RuleBook {
             Map<String, Integer> tiers = RulesConfig.readTiers(s == null ? null : s.getConfigurationSection("placement.tiers"),
                     where + " placement.tiers", problems);
             tiers.keySet().forEach(n -> declareTier(PERM_LIMIT_PREFIX, n, "Turret limit"));
-            m.put(t.id(), new TypeRules(pk, oo, minDist, maxPer, tiers));
-            keep = Math.max(keep, pk.aggressionSeconds() * 1000L);
+            m.put(t.id(), new TypeRules(oo, minDist, maxPer, tiers));
         }
         typeRules = Map.copyOf(m);
-        tracker.configure(Math.max(keep, config.peacekeeping().aggressionSeconds() * 1000L),
-                config.retaliationWindowSeconds() * 1000L);
     }
 
     /** Tier names are made up in the files: nobody's unless given, not every operator's. */
@@ -123,7 +109,6 @@ public final class RuleBook {
     /** Plugs every rule into the core's hooks. Called once. */
     public void register(FilterChain filters, CombatHooks hooks, Supplier<ProtectionHooks> protection) {
         filters.register(simple("trusted", ORDER_TRUSTED, false, this::allowsTrusted));
-        filters.register(simple("peacekeeping", ORDER_PEACE, true, this::allowsPeacekeeping));
         hooks.gates.add(new CombatHooks.FireGate() {
             public String id() { return "owner-offline"; }
             public boolean canFire(Turret t, TurretType type) { return ownerOnlineEnough(t, type); }
@@ -182,130 +167,9 @@ public final class RuleBook {
         return true;
     }
 
-    /** A drone keeping the peace, and where it is now (aggression counts within its range of this spot). */
-    public record Keeper(BlockPos at) {
-    }
-
-    /** Drones that keep the peace, by unit id (set by the drone part; empty = none). */
-    public java.util.function.Function<UUID, java.util.Optional<Keeper>> droneKeepers = id -> java.util.Optional.empty();
-
-    boolean allowsPeacekeeping(TargetContext c) {
-        Turret turret = turrets.byId(c.shooter().ref().unitId());
-        Peacekeeping pk;
-        BlockPos at;
-        if (turret != null) {
-            pk = rules(turret.typeId()).peacekeeping();
-            if (!pk.enabled() || !isPeacekeeping(turret)) {
-                return true;
-            }
-            at = turret.pos();
-        } else {
-            // a drone: the server's peacekeeping rules, its owner's switch, and where it flies now
-            var keeper = droneKeepers.apply(c.shooter().ref().unitId());
-            pk = fallback.peacekeeping();
-            if (keeper.isEmpty() || !pk.enabled() || pk.playerCanToggle() && c.shooter().ordered(c.candidate())) {
-                return true;
-            }
-            at = keeper.get().at();
-        }
-        if (c.candidate() instanceof Player p) {
-            return isHostile(p, at, pk, c.shooter().range());
-        }
-        if (c.category() == TargetCategory.ANIMALS && pk.spareAnimals()) {
-            return false;
-        }
-        return !(c.category() == TargetCategory.OTHERS && pk.spareOthers());
-    }
-
-    /** Would a peacekeeping turret with these rules shoot this player right now? */
-    public boolean isHostile(Player p, Turret t, Peacekeeping pk, double range) {
-        return isHostile(p, t.pos(), pk, range);
-    }
-
-    /** Would a peacekeeper at {@code at} with these rules shoot this player right now? */
-    public boolean isHostile(Player p, BlockPos at, Peacekeeping pk, double range) {
-        if (pk.dangerousItems()) {
-            if (pk.checkMainHand() && dangerous(platform.heldItem(p, false), pk)) {
-                return true;
-            }
-            if (pk.checkOffHand() && dangerous(platform.heldItem(p, true), pk)) {
-                return true;
-            }
-        }
-        return tracker.isAggressor(p.getUniqueId(), pk, at, range, platform.nowMillis());
-    }
-
-    private static boolean dangerous(String item, Peacekeeping pk) {
-        return item != null && pk.items().contains(item);
-    }
-
-    public boolean isPeacekeeping(Turret t) {
-        String v = t.data().get(PEACE_KEY);
-        if (v == null) {
-            return rules(t.typeId()).peacekeeping().defaultOn();
-        }
-        return v.equals("on");
-    }
-
-    public void setPeacekeeping(Turret t, boolean on) {
-        t.data().put(PEACE_KEY, on ? "on" : "off");
-        turrets.markDirty();
-    }
-
-    // ------------------------------------------------------------------ recording fights
-
-    /** Records that a player hurt an entity. Called for every real hit (not the turrets' own). */
-    public void recordAttack(Player attacker, Entity victim) {
-        AggressionTracker.Victim kind;
-        UUID victimOwner;
-        if (victim instanceof Player vp) {
-            kind = AggressionTracker.Victim.PLAYER;
-            victimOwner = vp.getUniqueId();
-        } else if (victim instanceof Tameable pet && pet.getOwnerUniqueId() != null) {
-            kind = AggressionTracker.Victim.PET;
-            victimOwner = pet.getOwnerUniqueId();
-        } else if (victim instanceof AbstractVillager) {
-            kind = AggressionTracker.Victim.VILLAGER;
-            victimOwner = null;
-        } else {
-            return;
-        }
-        var l = victim.getLocation();
-        String world = l.getWorld() == null ? "" : l.getWorld().getName();
-        tracker.record(attacker.getUniqueId(), victimOwner, kind, world, l.getX(), l.getY(), l.getZ(), platform.nowMillis());
-    }
-
-    /**
-     * Records that a player hit a turret (punched its block or shot it). Its owner, trusted players and the town
-     * friends turrets spare don't count. Turret health (a later version) calls this too.
-     */
-    public void recordTurretAttack(Player attacker, Turret t) {
-        UUID id = attacker.getUniqueId();
-        if (id.equals(t.owner()) || trust.trusts(t.owner(), id) || townFriend(t.owner(), id)) {
-            return;
-        }
-        BlockPos p = t.pos();
-        tracker.record(id, t.owner(), AggressionTracker.Victim.TURRET, p.world(), p.x() + 0.5, p.y() + 0.5, p.z() + 0.5,
-                platform.nowMillis());
-    }
-
     /** The {@code towny.enabled} switch: with it off, nobody is a friend by their town. */
     public boolean usesTowny() {
         return config.towny().enabled();
-    }
-
-    /** True if the owner's town counts this player as a friend that turrets spare (the {@code towny.protect-*} switches). */
-    private boolean townFriend(UUID owner, UUID player) {
-        RulesConfig.Towny towny = config.towny();
-        if (!towny.enabled()) {
-            return false;
-        }
-        return switch (platform.towns().relation(owner, player)) {
-            case SAME_TOWN -> towny.protectSameTown();
-            case SAME_NATION -> towny.protectSameNation();
-            case ALLY -> towny.protectAllies();
-            case NONE -> false;
-        };
     }
 
     // ------------------------------------------------------------------ owner offline
@@ -488,7 +352,6 @@ public final class RuleBook {
     /** Housekeeping now and then. */
     public void tidy() {
         long now = platform.nowMillis();
-        tracker.pruneAll(now);
         long keep = longestGraceMillis();
         ownerLeftAt.values().removeIf(left -> now - left >= keep);
     }

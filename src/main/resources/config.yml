@@ -275,9 +275,6 @@ drones:
     low-ammo: [50, 10, 0]
   # Tell the owner (above the hotbar) when their drone kills something
   kill-message: true
-  # A drone set to attack players attacks only those who attacked first, until its owner chooses otherwise (see
-  # peacekeeping: below; with player-can-toggle: false there, owners can't)
-  peacekeeping-default: false
   # Mobs that leave people alone: drones attack them only once they are after someone or their owner fights them
   # ([] = attack them like any other)
   spare-calm: [ENDERMAN, ZOMBIFIED_PIGLIN, PIGLIN]
@@ -379,11 +376,6 @@ guns:
     sound: "minecraft:block.anvil.use"
     volume: 1.0
     pitch: 1.0
-  # Holding a gun in each hand (only guns whose file says dual-wield: true; the bundled pistol and revolver do). The
-  # right click then works the main hand's gun as usual, the left click fires the off hand's gun, the drop key reloads
-  # both, and neither can be aimed. false = a gun in the off hand never does anything
-  dual-wield:
-    enabled: true
   # Worlds guns work in, written like worlds: at the bottom of this file. In a world that isn't allowed a player can't
   # fire, throw, stab, inject, reload or start aiming; the gun itself stays as it is
   #   BLACKLIST = no guns in the worlds below; WHITELIST = guns only in the worlds below
@@ -571,57 +563,6 @@ targeting:
     monsters: []
     animals: []
     others: []
-
-# ---------------------------------------------------------------- Peacekeeping
-# Peacekeeping: the turret still shoots monsters, but only shoots players who recently attacked someone first or hold a dangerous item.
-# Each turret switches it on its settings page. Every setting below can be set per type with peacekeeping: in its turrets/ file.
-peacekeeping:
-  # Switches peacekeeping as a whole (when off, the menu has no such button and every turret shoots as usual)
-  enabled: true
-  # New turrets start in peacekeeping mode
-  default-on: false
-  # Players can switch peacekeeping in the menu (false = only admins)
-  player-can-toggle: true
-  # Seconds after attacking first during which peacekeeping turrets attack the player
-  aggression-seconds: 30
-  # Whether hitting back counts. false = only who attacked first counts; hitting back within the seconds below
-  # doesn't (hitting someone who attacked your turret is hitting back too)
-  retaliation-counts: false
-  # Seconds after being hit during which hitting back counts as hitting back
-  retaliation-window-seconds: 30
-  # true = only attacks within this turret's range count; false = attacks anywhere on the server count
-  only-in-range: true
-  # Extra blocks counted as in range (for example 5 = range + 5 blocks)
-  range-margin: 0
-  # What counts as an attack
-  count-attacks-on:
-    # Hitting other players
-    players: true
-    # Hitting other players' tamed pets (wolves, cats...)
-    tamed-pets: false
-    # Hitting villagers and wandering traders
-    villagers: false
-    # Hitting turrets (punching the block, shooting it). The owner and trusted players don't count
-    turrets: true
-  # Peacekeeping turrets also shoot players holding these items
-  dangerous-items:
-    enabled: true
-    # Check the main hand
-    main-hand: true
-    # Check the off hand
-    off-hand: true
-    # Item materials
-    items:
-      - FLINT_AND_STEEL
-      - TNT
-      - LAVA_BUCKET
-      - FIRE_CHARGE
-      - END_CRYSTAL
-      - RESPAWN_ANCHOR
-  # In peacekeeping mode, don't shoot animals either (whatever the menu says)
-  spare-animals: false
-  # In peacekeeping mode, don't shoot other creatures either (villagers, iron golems...)
-  spare-others: false
 
 # ---------------------------------------------------------------- Trusted list
 # Each player has one trusted list, changed in the menus or with /ars trust. Their turrets, drones and guns don't hurt the

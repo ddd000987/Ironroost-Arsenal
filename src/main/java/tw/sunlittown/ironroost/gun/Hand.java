@@ -1,6 +1,6 @@
 package tw.sunlittown.ironroost.gun;
 
-/** The hand a gun is held in. 0.11.0 uses guns in the main hand; the off hand is for dual wielding. */
+/** A player's hand. Guns only work in the main hand; one in the off hand does nothing. */
 public enum Hand {
     MAIN,
     OFF

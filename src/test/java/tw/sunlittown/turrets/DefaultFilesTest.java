@@ -93,7 +93,7 @@ class DefaultFilesTest {
                 }
             }
         }
-        for (String sub : List.of("mine", "types", "list", "info", "tp", "remove", "pardon", "setlevel-looked",
+        for (String sub : List.of("mine", "types", "list", "info", "tp", "remove", "setlevel-looked",
                 "setammo-looked", "sethealth-looked")) {
             assertTrue(zh.contains("help." + sub), "help." + sub);
         }
@@ -129,9 +129,7 @@ class DefaultFilesTest {
         }
         assertEquals(List.of(), missing);
         // the pack's own places are kept
-        for (String id : List.of("peacekeeping", "trusted")) {
-            assertTrue(menus.contains(Menus.MAIN + ".buttons." + id), id);
-        }
+        assertTrue(menus.contains(Menus.MAIN + ".buttons.trusted"));
         assertTrue(menus.contains(Menus.MAIN + ".buttons.ammo"));
         assertTrue(menus.contains(Menus.MAIN + ".buttons.upgrade"));
     }
@@ -178,5 +176,4 @@ class DefaultFilesTest {
         YamlConfiguration written = YamlConfiguration.loadConfiguration(dir.resolve("config.yml").toFile());
         assertEquals("zh_tw", written.getString("language"));
     }
-
 }

@@ -147,10 +147,6 @@ main:
     priority:
       slot: 33
       icon: priority
-    peacekeeping:
-      slot: 34
-      icon: peace
-      switch: true
     # Whom a healing turret heals: these take the places of the switches above, which healing turrets don't have
     # (shared: true = another button may have the same slot, because only one of the two is ever shown)
     heal-owner:
@@ -374,10 +370,6 @@ settings:
     all-target-others:
       slot: 31
       icon: others
-      switch: true
-    all-peacekeeping:
-      slot: 34
-      icon: peace
       switch: true
     back:
       slot: 45
@@ -907,11 +899,8 @@ admin:
     drones:
       slot: 12
       icon: drones
-    pardon:
-      slot: 14
-      icon: peace
     prune:
-      slot: 15
+      slot: 14
       icon: prune
     status:
       slot: 28
@@ -1189,32 +1178,6 @@ admin-groups:
       material: LEATHER_HELMET
       material-on: GOLDEN_HELMET
       glow-on: true
-    back:
-      slot: 45
-      icon: back
-    home:
-      slot: 46
-      icon: home
-    prev:
-      slot: 48
-      icon: prev
-    next:
-      slot: 50
-      icon: next
-    by-name:
-      slot: 52
-      icon: by_name
-
-# Who peacekeeping turrets and drones should stop attacking for an earlier attack
-admin-pardon:
-  rows: 6
-  background: list
-  header: PURPLE_STAINED_GLASS_PANE
-  footer: BLACK_STAINED_GLASS_PANE
-  buttons:
-    entries:
-      slots: "10-16,19-25,28-34,37-43"
-      material: "<head>"
     back:
       slot: 45
       icon: back

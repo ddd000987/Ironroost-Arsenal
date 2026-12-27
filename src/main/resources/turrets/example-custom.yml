@@ -186,7 +186,6 @@ kills:
 repair:
   money-per-health: 5
 
-peacekeeping: {}
 owner-offline: {}
 placement:
   max-per-player: 5

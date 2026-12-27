@@ -47,70 +47,17 @@ public final class GunHands {
         return inHandAt(p, core.port().slot(p, Hand.MAIN));
     }
 
-    /**
-     * {@link #take}, then the off hand ({@link #syncOffHand}), then the view follows (a zoom ends with the gun leaving the
-     * hand, and when the player starts dual wielding).
-     */
+    /** {@link #take}, then the view follows (a zoom ends with the gun leaving the hand). */
     GunsCore.Held inHandAt(Player p, int slot) {
-        GunsCore.Held held = take(p, Hand.MAIN, slot);
-        GunHolder h = core.holder(p);
-        if (syncOffHand(p, held) != null && h.zooming()) {
-            core.scoping().zoomOut(p, h); // two guns can't be aimed
-        }
-        core.scoping().sync(p, h);
+        GunsCore.Held held = take(p, slot);
+        core.scoping().sync(p, core.holder(p));
         return held;
     }
 
-    /**
-     * The gun in the off hand while the player dual wields, taken in hand like the main hand's: both hands hold
-     * guns whose files allow it ({@code dual-wield: true}) and {@code guns.dual-wield.enabled} is on. Otherwise the off
-     * hand's gun is let go (written back) and null is returned: a gun alone in the off hand does nothing.
-     */
-    private GunsCore.Held syncOffHand(Player p, GunsCore.Held main) {
-        GunHolder mainHand = core.holder(p);
-        GunType offType = core.port().held(p, Hand.OFF).map(s -> core.registry().get(s.typeId())).orElse(null);
-        // both guns must allow it and the player may use both (design note): otherwise the main hand's gun keeps all
-        // its keys, its scope included, instead of losing the left click to a gun that can't fire
-        boolean dual = main != null && core.settings().dualWield() && DualWieldSpec.allows(main.type())
-                && DualWieldSpec.allows(offType) && mayUse(p, main.type()) && mayUse(p, offType);
-        if (!dual) {
-            GunHolder off = mainHand.offHandIfAny();
-            if (off != null && off.holding()) {
-                core.states().clearState(p, off);
-                writeBack(p);
-                off.unequip();
-            }
-            return null;
-        }
-        boolean was = mainHand.offHandIfAny() != null && mainHand.offHandIfAny().holding();
-        GunsCore.Held off = take(p, Hand.OFF, GunPort.OFF_HAND_SLOT);
-        if (off != null && !was) {
-            p.sendActionBar(core.lang().message("gun.dual.started", "main", core.name(main.type()), "off", core.name(off.type())));
-        }
-        return off;
-    }
-
-    /** True if the player holds a gun in each hand and both count, as last looked at. */
-    public boolean dualWielding(Player p) {
-        GunHolder h = core.holderIfAny(p.getUniqueId());
-        GunHolder off = h == null ? null : h.offHandIfAny();
-        return off != null && off.holding() && h.holding();
-    }
-
-    /** The gun in the hand {@code h} is for, as {@link #inHand} finds it (the off hand's only while dual wielding). */
-    public GunsCore.Held inHandOf(Player p, GunHolder h) {
-        GunsCore.Held main = inHand(p);
-        if (h.hand() == Hand.MAIN) {
-            return main;
-        }
-        GunHolder off = core.holder(p).offHandIfAny();
-        return main != null && off != null && off.holding() ? take(p, Hand.OFF, GunPort.OFF_HAND_SLOT) : null;
-    }
-
-    GunsCore.Held take(Player p, Hand hand, int slot) {
+    private GunsCore.Held take(Player p, int slot) {
         GunPort port = core.port();
         Optional<GunStack> raw = port.at(p, slot);
-        GunHolder h = hand == Hand.MAIN ? core.holder(p) : core.holder(p).offHand();
+        GunHolder h = core.holder(p);
         GunType type = raw.map(s -> core.registry().get(s.typeId())).orElse(null);
         if (raw.isEmpty() || type == null) {
             if (h.holding()) {
@@ -252,10 +199,6 @@ public final class GunHands {
             h.unequip();
             core.scoping().sync(p, h);
         }
-        GunHolder off = h.offHandIfAny();
-        if (off != null && onItem.gunId().equals(off.gunId())) {
-            off.unequip();
-        }
         h.forget(onItem.gunId());
     }
 
@@ -284,9 +227,6 @@ public final class GunHands {
         writeBack(p);
         dropped.forEach(h::forget);
         h.unequip();
-        if (h.offHandIfAny() != null) {
-            h.offHandIfAny().unequip();
-        }
         core.scoping().end(p, h);
     }
 
@@ -322,15 +262,10 @@ public final class GunHands {
             if (h == null || !h.hasUnwritten()) {
                 continue;
             }
-            long last = Long.MIN_VALUE;
-            boolean busy = false;
-            for (GunHolder hand : h.hands()) { // both hands while dual wielding
-                busy |= hand.firing() || hand.burstLeft() > 0;
-                last = Math.max(last, hand.lastShotTick());
-            }
-            if (busy) {
+            if (h.firing() || h.burstLeft() > 0) {
                 continue;
             }
+            long last = h.lastShotTick();
             long since = last == Long.MIN_VALUE ? idle : now - last;
             if (since >= idle && (since - idle) % idle == 0) {
                 writeBack(p);
@@ -356,11 +291,9 @@ public final class GunHands {
 
     /** Writes a gun onto its item: the slot it is held in first (a copy elsewhere with the same id must not get it). */
     private boolean writeOnto(Player p, GunHolder h, GunStack s) {
-        for (GunHolder hand : h.hands()) { // the hand holding it first, the off hand's too
-            if (s.gunId().equals(hand.gunId()) && hand.slot() >= 0
-                    && core.port().at(p, hand.slot()).map(onItem -> onItem.gunId().equals(s.gunId())).orElse(false)) {
-                return core.port().write(p, hand.slot(), s);
-            }
+        if (s.gunId().equals(h.gunId()) && h.slot() >= 0
+                && core.port().at(p, h.slot()).map(onItem -> onItem.gunId().equals(s.gunId())).orElse(false)) {
+            return core.port().write(p, h.slot(), s);
         }
         return core.port().writeBack(p, s);
     }

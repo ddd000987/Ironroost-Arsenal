@@ -1,7 +1,7 @@
 # Merge inventory (milestone M00)
 
 This file records where Ironroost started and which feature of each original plugin is moved in which
-milestone. It is for contributors; server owners read the README.
+milestone. It is for contributors; server owners read the README and the guide.
 
 ## Baseline
 
@@ -20,7 +20,7 @@ Ironroost after M01: 310 tests (the 296 from ST, renamed where they name command
 ## Turret features (from ST, already in Ironroost)
 
 All of ST's features came in at M01 unchanged apart from names: four bundled types (burst, slowness,
-siege, healing) plus a disabled example, targeting filters and priorities, peacekeeping, trusted lists,
+siege, healing) plus a disabled example, targeting filters and priorities, trusted lists,
 owner-offline rules, Towny and WorldGuard hooks, worlds, limits, spacing and area protection, ammo items
 and stock, upgrades with item and money costs, repairs, holograms, turret health, critical hits, armor,
 on-hit effects, kill drops, damage numbers, turning heads, menus from `menus.yml`, one server-wide

@@ -7,7 +7,6 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.entity.Player;
 import tw.sunlittown.ironroost.IronroostCore;
 import tw.sunlittown.ironroost.drone.DronePilots;
-import tw.sunlittown.ironroost.gun.DualWieldSpec;
 import tw.sunlittown.ironroost.gun.FireMode;
 import tw.sunlittown.ironroost.gun.GuidedSpec;
 import tw.sunlittown.ironroost.gun.GunAction;
@@ -60,13 +59,11 @@ public final class CompanionService {
         final String modVersion;
         final String style;
         final String bundledSha1;
-        final Reserve mainReserve = new Reserve();
-        final Reserve offReserve = new Reserve();
+        final Reserve reserve = new Reserve();
         long windowStart = Long.MIN_VALUE;
         int actions;
         boolean packMatched;
-        boolean fireHeldMain;
-        boolean fireHeldOff;
+        boolean fireHeld;
         byte[] lastHud;
         byte[] lastDrone;
 
@@ -188,7 +185,7 @@ public final class CompanionService {
     private void letGo(Player player) {
         Session s = sessions.get(player.getUniqueId());
         if (s != null) {
-            s.fireHeldMain = false;
+            s.fireHeld = false;
         }
         core.guns().locks().letGo(player);
         core.guns().scoping().companionScope(player, 0);
@@ -196,10 +193,8 @@ public final class CompanionService {
         if (main == null) {
             return;
         }
-        for (GunHolder h : main.hands()) {
-            h.setLastShootPress(Long.MIN_VALUE);
-            h.setFiring(false);
-        }
+        main.setLastShootPress(Long.MIN_VALUE);
+        main.setFiring(false);
     }
 
     private void handleAction(Player player, CompanionProtocol.Action action) {
@@ -225,37 +220,22 @@ public final class CompanionService {
             case CompanionProtocol.ACTION_SWITCH_AMMO -> guns.keys().companionAction(player, GunAction.SWITCH_AMMO);
             case CompanionProtocol.ACTION_SCOPE_SET -> scope(player, s, action.arg());
             case CompanionProtocol.ACTION_FIRE_START -> {
-                boolean off = action.arg() == 1;
-                if (off) {
-                    s.fireHeldOff = true;
-                    guns.keys().input(player, GunTrigger.Key.LEFT_CLICK);
-                } else if (holdsGuided(player)) {
-                    s.fireHeldMain = true;
+                s.fireHeld = true;
+                if (holdsGuided(player)) {
                     guns.keys().companionAction(player, GunAction.SHOOT); // locks on while it is held
                 } else {
-                    s.fireHeldMain = true;
                     guns.keys().input(player, GunTrigger.Key.RIGHT_CLICK);
                 }
             }
             case CompanionProtocol.ACTION_FIRE_STOP -> {
-                boolean off = action.arg() == 1;
+                if (s.fireHeld && holdsGuided(player)) {
+                    guns.keys().companionAction(player, GunAction.SCOPE); // fires if the lock is there
+                }
+                s.fireHeld = false;
                 GunHolder main = guns.holderIfAny(player.getUniqueId());
-                if (off) {
-                    s.fireHeldOff = false;
-                    GunHolder offHand = main == null ? null : main.offHandIfAny();
-                    if (offHand != null) {
-                        offHand.setLastShootPress(Long.MIN_VALUE);
-                        offHand.setFiring(false);
-                    }
-                } else {
-                    if (s.fireHeldMain && holdsGuided(player)) {
-                        guns.keys().companionAction(player, GunAction.SCOPE); // fires if the lock is there
-                    }
-                    s.fireHeldMain = false;
-                    if (main != null) {
-                        guns.locks().letGo(player);
-                        main.setFiring(false);
-                    }
+                if (main != null) {
+                    guns.locks().letGo(player);
+                    main.setFiring(false);
                 }
             }
             case CompanionProtocol.ACTION_GOODBYE -> handleGoodbye(player);
@@ -274,15 +254,15 @@ public final class CompanionService {
     /** True while this player's held shoot button locks on, so that letting it go fires. */
     public boolean firesOnRelease(UUID player) {
         Session s = player == null ? null : sessions.get(player);
-        return s != null && s.fireHeldMain;
+        return s != null && s.fireHeld;
     }
 
     /** The mod's aim button. With a guided launcher it only looks around, and calls off a lock under way. */
     private void scope(Player p, Session s, int step) {
         GunsCore guns = core.guns();
         if (holdsGuided(p)) {
-            if (step <= 0 && s.fireHeldMain) {
-                s.fireHeldMain = false; // the shoot button does nothing until it is pressed again
+            if (step <= 0 && s.fireHeld) {
+                s.fireHeld = false; // the shoot button does nothing until it is pressed again
                 guns.locks().letGo(p);
                 step = 0;
             } else if (step < 0) {
@@ -310,33 +290,20 @@ public final class CompanionService {
     }
 
     private void keepHeldFireAlive(Player p, Session s, long now) {
-        if (!s.fireHeldMain && !s.fireHeldOff) {
+        if (!s.fireHeld) {
             return;
         }
         GunHolder main = core.guns().holderIfAny(p.getUniqueId());
         if (main == null || !main.holding() || p.isDead()) {
-            s.fireHeldMain = false;
-            s.fireHeldOff = false;
+            s.fireHeld = false;
             return;
         }
-        if (s.fireHeldMain) {
-            boolean auto = main.current() != null && main.current().mode() == FireMode.AUTO;
-            if (holdsGuided(p)) {
-                core.guns().keys().companionAction(p, GunAction.SHOOT);
-            } else if (auto) {
-                main.setLastShootPress(now);
-                if (!main.firing()) {
-                    core.guns().keys().input(p, GunTrigger.Key.RIGHT_CLICK);
-                }
-            }
-        }
-        if (s.fireHeldOff) {
-            GunHolder off = main.offHandIfAny();
-            if (off != null && off.holding() && off.current() != null && off.current().mode() == FireMode.AUTO) {
-                off.setLastShootPress(now);
-                if (!off.firing()) {
-                    core.guns().keys().input(p, GunTrigger.Key.LEFT_CLICK);
-                }
+        if (holdsGuided(p)) {
+            core.guns().keys().companionAction(p, GunAction.SHOOT);
+        } else if (main.current() != null && main.current().mode() == FireMode.AUTO) {
+            main.setLastShootPress(now);
+            if (!main.firing()) {
+                core.guns().keys().input(p, GunTrigger.Key.RIGHT_CLICK);
             }
         }
     }
@@ -404,7 +371,6 @@ public final class CompanionService {
                     && t.reload().magazine() > 0) {
                 flags |= CompanionProtocol.FLAG_RELOADABLE;
             }
-            if (DualWieldSpec.allows(t)) flags |= CompanionProtocol.FLAG_DUAL_WIELD;
             if (GuidedSpec.of(t) != null) flags |= CompanionProtocol.FLAG_GUIDED;
             if (GunsCore.consumed(t)) flags |= CompanionProtocol.FLAG_CONSUMED;
             if (t.scope().hasScope()) flags |= CompanionProtocol.FLAG_HAS_SCOPE;
@@ -479,7 +445,7 @@ public final class CompanionService {
             return CompanionProtocol.HudState.EMPTY;
         }
         int maxMag = type.reload().magazine();
-        int reserve = session.mainReserve.of(p, type, stack, now, guns.reloading());
+        int reserve = session.reserve.of(p, type, stack, now, guns.reloading());
         int maxDur = guns.maxDurability(type);
         int dur = maxDur > 0 ? Math.min(maxDur, stack.durability()) : 0;
 
@@ -494,22 +460,6 @@ public final class CompanionService {
         float zoomLevel = (float) guns.scoping().wantedLevel(p, main);
         String stateModel = guns.stateOf(p, main, type);
 
-        GunHolder off = main.offHandIfAny();
-        boolean dual = off != null && off.holding() && off.current() != null;
-        String offId = "";
-        int offMag = 0, offMaxMag = 0, offReserve = 0;
-        if (dual) {
-            GunStack offStack = off.current();
-            GunType offType = guns.registry().get(offStack.typeId());
-            if (offType != null) {
-                offId = offType.id();
-                offMag = offStack.magazine();
-                offMaxMag = offType.reload().magazine();
-                offReserve = session.offReserve.of(p, offType, offStack, now, guns.reloading());
-            } else {
-                dual = false;
-            }
-        }
         AmmoLabel ammo = ammoLabel(guns.reloading().ammoInUse(type, stack));
         float lockProgress = guns.locks().lockProgress(p.getUniqueId(), type);
 
@@ -527,11 +477,6 @@ public final class CompanionService {
                 zoomStep,
                 zoomLevel,
                 stateModel,
-                dual,
-                offId,
-                offMag,
-                offMaxMag,
-                offReserve,
                 lockProgress,
                 ammo.key(),
                 ammo.name()

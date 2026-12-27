@@ -8,10 +8,6 @@ import tw.sunlittown.ironroost.target.HealTargets;
 import tw.sunlittown.ironroost.target.TargetCategory;
 import tw.sunlittown.turrets.config.LocalText;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 
 /**
  * What an owner decides about their drones: whom each drone attacks, heals or protects, and its attack mode.
@@ -34,79 +30,16 @@ public final class DroneOrders {
         if (d == null) {
             return DronesCore.Answer.no("locked", "type", String.valueOf(typeId));
         }
-        if (category == TargetCategory.PLAYERS) {
-            return setPlayers(p, typeId, !on ? PlayerTargets.OFF
-                    : firstAttackersOnly(d) && !mayChooseFirst(p) ? PlayerTargets.FIRST : PlayerTargets.ON);
+        if (category == TargetCategory.PLAYERS && on && !p.hasPermission(DronesCore.PERM_TARGET_PLAYERS)) {
+            return DronesCore.Answer.no("no-permission-players");
         }
         d.setTargets(category, on);
-        UnitRuntime rt = core.runtimes().find(d.id());
-        if (rt != null) {
-            rt.lock().markStale();
-        }
-        core.capture(s);
+        targetsChanged(s, d);
         return DronesCore.Answer.ok(on ? "target-on" : "target-off", "group", LocalText.key("drone.target-group." + category.key()));
     }
 
     public AttackMode mode(Drone d) {
         return d.attackMode();
-    }
-
-    /** Which players the drone attacks. Without peacekeeping on this server there is no "only who attacked first". */
-    public PlayerTargets playerTargets(Drone d) {
-        return !d.targets(TargetCategory.PLAYERS) ? PlayerTargets.OFF : firstAttackersOnly(d) ? PlayerTargets.FIRST : PlayerTargets.ON;
-    }
-
-    private boolean firstAttackersOnly(Drone d) {
-        Boolean own = d.firstAttackersOnly();
-        return (own != null ? own : core.settings().players().peacekeepingDefault()) && core.turrets().rules().config().peacekeeping().enabled();
-    }
-
-    /** Sets which players the chosen drone attacks. */
-    public DronesCore.Answer setPlayers(Player p, String typeId, PlayerTargets want) {
-        PlayerDrones s = core.player(p.getUniqueId());
-        if (s == null || !s.ready()) {
-            return DronesCore.Answer.no("syncing");
-        }
-        Drone d = core.chosen(s, typeId);
-        if (d == null) {
-            return DronesCore.Answer.no("locked", "type", String.valueOf(typeId));
-        }
-        if (want != PlayerTargets.OFF) {
-            if (!p.hasPermission(DronesCore.PERM_TARGET_PLAYERS)) {
-                return DronesCore.Answer.no("no-permission-players");
-            }
-            var pk = core.turrets().rules().config().peacekeeping();
-            boolean first = want == PlayerTargets.FIRST;
-            if (first && !pk.enabled()) {
-                return DronesCore.Answer.no("peacekeeping.disabled");
-            }
-            if (first != firstAttackersOnly(d) && !mayChooseFirst(p)) { // for admins only on this server
-                return DronesCore.Answer.no("peacekeeping.no-toggle");
-            }
-            if (pk.enabled()) {
-                d.setFirstAttackersOnly(first);
-            }
-        }
-        d.setTargets(TargetCategory.PLAYERS, want != PlayerTargets.OFF);
-        targetsChanged(s, d);
-        return DronesCore.Answer.ok("players." + want.key(), "type", core.typeName(d.typeId()));
-    }
-
-    private boolean mayChooseFirst(Player p) {
-        return core.turrets().rules().config().peacekeeping().playerCanToggle() || p.hasPermission(DroneCommand.PERM_ADMIN);
-    }
-
-    /** The position a click on the menu's "attack players" switch leads to, of those this player may choose. */
-    PlayerTargets nextPlayers(Player p, Drone d, boolean backwards) {
-        List<PlayerTargets> offered = new ArrayList<>(List.of(PlayerTargets.OFF));
-        if (!core.turrets().rules().config().peacekeeping().enabled()) {
-            offered.add(PlayerTargets.ON);
-        } else if (mayChooseFirst(p)) {
-            offered.addAll(List.of(PlayerTargets.FIRST, PlayerTargets.ON));
-        } else {
-            offered.add(firstAttackersOnly(d) ? PlayerTargets.FIRST : PlayerTargets.ON);
-        }
-        return offered.get(Math.floorMod(offered.indexOf(playerTargets(d)) + (backwards ? -1 : 1), offered.size()));
     }
 
     /** The drone looks for a target again at once, by its new settings, and they are saved. */
@@ -191,15 +124,5 @@ public final class DroneOrders {
         d.setAttackMode(mode);
         targetsChanged(s, d);
         return DronesCore.Answer.ok("attack-mode.set-" + mode.key(), "type", core.typeName(d.typeId()));
-    }
-
-    /** For the shared peacekeeping rule: a drone that is out and keeps the peace, and where it is. */
-    public Optional<tw.sunlittown.turrets.rule.RuleBook.Keeper> keeper(UUID unitId) {
-        PlayerDrones s = core.ownerOfActive(unitId);
-        ActiveDrone a = s == null ? null : s.active();
-        if (a == null || GuardDuty.guards(a.drone()) || !firstAttackersOnly(a.drone())) {
-            return Optional.empty();
-        }
-        return Optional.of(new tw.sunlittown.turrets.rule.RuleBook.Keeper(DronesCore.pos(a.body().location())));
     }
 }

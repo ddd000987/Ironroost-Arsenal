@@ -28,8 +28,6 @@ shoot:
     variance-x: 0.2
     variance-y: 0.4
     smoothing: 0.3            # how fast the kick comes: the share of it turned every 20 ms (1 = at once)
-# true = may be held in both hands with another gun that allows it (config.yml guns.dual-wield)
-dual-wield: false
 reload:
   trigger: drop
   magazine: 9
