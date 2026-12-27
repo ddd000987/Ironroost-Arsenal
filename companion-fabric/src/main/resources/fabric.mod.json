@@ -3,7 +3,7 @@
   "id": "ironroost_companion",
   "version": "${version}",
   "name": "Ironroost Arsenal Companion",
-  "description": "Client-side Fabric companion for Ironroost-Arsenal: built-in resource packs, R-to-reload controls, smooth native zoom, 60+ FPS recoil, dynamic crosshair, hitmarkers, and tactical HUD.",
+  "description": "Client-side Fabric companion for Ironroost-Arsenal: built-in resource packs, R-to-reload controls, smooth native zoom, 60+ FPS recoil, dynamic crosshair, hitmarkers, and a weapon and drone HUD.",
   "authors": [
     "SunlitTown"
   ],
