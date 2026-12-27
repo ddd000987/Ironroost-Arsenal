@@ -32,7 +32,7 @@ class ReleaseTest(unittest.TestCase):
         self.write("companion-fabric/gradle.properties", f"mod_version={version}\n")
         self.write("src/main/java/Plugin.java", f"{secret} {version}")
         release.git(self.private, "add", "-A")
-        release.git(self.private, "commit", "-qm", f"private work on {version}")
+        release.git(self.private, "commit", "-qm", f"work on {version}")
         release.git(self.private, "tag", "-am", version, f"v{version}")
 
     def open(self, version):
@@ -49,15 +49,15 @@ class ReleaseTest(unittest.TestCase):
             release.status(self.private)
         return said.getvalue().splitlines()
 
-    def test_a_final_version_is_free_at_once_and_is_one_commit(self):
+    def test_a_final_version_is_free_at_once_and_brings_its_history(self):
         for version in "1.0.0", "1.0.1", "1.1.0":
             self.version(version)
             self.open(version)
-            self.assertEqual(release.git(self.private, "rev-parse", f"v{version}^{{tree}}"),
-                             release.git(self.public, "rev-parse", "main^{tree}"))
+            self.assertEqual(release.git(self.private, "rev-parse", f"v{version}", f"v{version}^{{commit}}"),
+                             release.git(self.public, "rev-parse", f"v{version}", "main"))
         self.refused("already", self.open, "1.1.0")
         self.refused("free for everybody", release.member, self.private, "1.1.0", [])
-        self.assertEqual(["Ironroost-Arsenal 1.1.0", "Ironroost-Arsenal 1.0.1", "Ironroost-Arsenal 1.0.0"],
+        self.assertEqual(["work on 1.1.0", "work on 1.0.1", "work on 1.0.0"],
                          release.git(self.public, "log", "--format=%s").splitlines())
 
     def test_a_development_build_is_only_for_members_until_its_final_version(self):
@@ -77,18 +77,25 @@ class ReleaseTest(unittest.TestCase):
         self.version("2.0.0")
         self.assertEqual("1.10.0", release.opened_by(self.private, "1.9.0-dev.1"))
 
-    def test_nothing_of_a_development_build_is_public(self):
+    def test_nothing_of_a_development_build_is_public_before_its_final_version(self):
         self.version("1.0.0")
-        self.open("1.0.0")
+        release.git(self.private, "checkout", "-qb", "dev/1.1.0")
         self.version("1.1.0-dev.1", secret="Unfinished")
+        release.git(self.private, "tag", "-am", "x", "old/1.0.0")
+        release.git(self.private, "checkout", "-q", "main")
+        self.version("1.0.1")
+        self.open("1.0.1")
         self.refused("only for members", self.open, "1.1.0-dev.1")
+        self.assertNotIn("Unfinished", release.git(self.public, "log", "--all", "-p"))
+        self.assertEqual("v1.0.1", release.git(self.public, "tag"))
+        self.assertEqual("main", release.git(self.public, "branch", "--format=%(refname:short)"))
+        release.git(self.private, "merge", "-q", "-s", "ours", "-m", "too early", "dev/1.1.0")
+        self.version("1.0.2")
+        self.refused("work on 1.1.0-dev.1 in it", self.open, "1.0.2")
+        self.assertEqual("v1.0.1", release.git(self.public, "tag"))
         self.version("1.1.0")
-        self.refused("only for members", self.open, "1.1.0-dev.1")
         self.open("1.1.0")
-        self.assertIn("companion-fabric/gradle.properties", release.git(self.public, "ls-files"))
-        said = release.git(self.public, "log", "--all", "-p")
-        for secret in "private work", "Unfinished", "-dev.":
-            self.assertNotIn(secret, said)
+        self.assertIn("work on 1.1.0-dev.1", release.git(self.public, "log", "--format=%s"))
 
     def test_other_version_names_are_refused(self):
         for version in "1.1", "1.1.0-dev", "1.1.0-dev.0", "1.1.1-dev.1", "1.1.0-supporter":
@@ -117,14 +124,18 @@ class ReleaseTest(unittest.TestCase):
         self.refused("isn't the plugin's", release.check_member_jars, *self.jars(modern="old"))
         self.refused("mod.jar isn't filled in", release.check_member_jars, *self.jars(license="${project.version}"))
 
-    def test_the_private_history_is_kept_out_and_merged_work_is_not_lost(self):
+    def test_work_merged_in_the_public_repository_is_not_lost(self):
         self.version("1.0.0")
         self.open("1.0.0")
         release.git(self.public, "commit", "-q", "--allow-empty", "-m", "a merged pull request")
         self.version("1.1.0")
-        self.refused("after its last version", self.open, "1.1.0")
-        release.git(self.public, "fetch", "-q", str(self.private), "main")
-        self.refused("private history", self.open, "1.1.0")
+        self.refused("doesn't have", self.open, "1.1.0")
+        release.git(self.private, "fetch", "-q", str(self.public), "main")
+        self.refused("doesn't have", self.open, "1.1.0")
+        release.git(self.private, "merge", "-q", "-m", "bring it in", "FETCH_HEAD")
+        self.version("1.1.1")
+        self.open("1.1.1")
+        self.assertIn("a merged pull request", release.git(self.public, "log", "--format=%s"))
 
     def test_the_tag_must_be_annotated_and_carry_the_version(self):
         self.version("1.1.0")

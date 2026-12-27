@@ -440,10 +440,13 @@ Source: `src/main/java/`.
 A final version (the plugin, the companion mod and the resource packs together) is GPL-3.0-or-later and free for
 everybody on the day it is released, and so are its patches. While the next one is being made, members get its
 development builds (`1.1.0-dev.1`, `1.1.0-dev.2`...) under `build-support/member/MEMBER-LICENSE.txt`; they become free
-under the GPL when the final version (or a higher one) is released. There is no fixed day for that. Development happens
-in a private repository; the public one, `ddd000987/Ironroost-Arsenal`, gets one commit for each final version and
-nothing of the development builds. `build-support/release.py` (Python 3.12 or newer) prepares everything and never pushes
-or uploads.
+under the GPL when the final version (or a higher one) is released. There is no fixed day for that. The next
+version is made on a branch (`dev/1.1.0`) in a private repository. `main`, which holds the newest final version and its
+fixes, is public in `ddd000987/Ironroost-Arsenal` with its whole history; the commits of the next version join it on the
+day that version is released. `build-support/release.py` (Python 3.12 or newer) prepares everything and never pushes or uploads.
+
+Versions and "Release" commits from before 1.0.0 of 2026-12-27 (0.1.0 to 1.1.0 of 2026-12-19 to 21, then 0.11.0) were
+never published; that numbering has nothing to do with today's.
 
 A development build:
 
@@ -462,14 +465,15 @@ A development build:
 A final version:
 
 1. Set both versions to `1.1.0`, commit, and tag it: `git tag -a v1.1.0 -m "Ironroost-Arsenal 1.1.0"`.
-2. `release.py open 1.1.0 --public <clone>` commits exactly the tag's files to `main` there. Build the plugin and the mod
-   from the tag without the profile, and publish them together. `release.py status` lists who each version is for.
+2. `release.py open 1.1.0 --public <clone>` moves `main` there to the tag, with everything that led to it. Build the
+   plugin and the mod from the tag without the profile, and publish them together. `release.py status` lists who each version is for.
 3. Look at the commits, then push them with the command the script prints.
 
 Fixes for security holes, item duplication and data loss don't wait for the next final version: make a patch from the tag
 of the newest final version (1.0.0 becomes 1.0.1, with the fix only), open it at once, and put the fix in the next
 development build too.
-Never fetch this repository into the public clone; the script refuses to go on when it finds private commits there.
+Never merge the branch of the next version into `main` before its release, and push only `main` and the tags of final
+versions to the public repository; the script refuses a version whose history has a later development build in it.
 Pull requests merged in the public repository must be brought into the private one before the next version opens.
 The script's tests: `python3 -m unittest discover build-support`.
 

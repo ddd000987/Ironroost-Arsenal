@@ -8,8 +8,9 @@
 A version is the plugin, the companion mod and the resource packs together: an annotated tag v<version> in this
 (private) repository. A development build (1.1.0-dev.1, 1.1.0-dev.2...) is only for members until its final version
 (1.1.0) or a higher one is released. A version without -dev, patches included, is free for everybody at once. `open`
-only commits and tags in the local clone of the public repository: nothing here pushes or uploads. The public history
-gets one commit for each final version and never sees this repository's commits. See "Releases" in CONTRIBUTING.md.
+only moves main and adds the tag in the local clone of the public repository: nothing here pushes or uploads. The public
+history is this one up to the newest final version; work on the next version stays here until that version is released.
+See "Releases" in CONTRIBUTING.md.
 """
 import argparse
 import json
@@ -49,8 +50,6 @@ def has_ref(repo, ref):
 
 def opened_by(root, build):
     """The final version whose release makes a development build free, or None while there is none."""
-    def key(version):
-        return tuple(map(int, version.split(".")))
     planned = key(DEVELOPMENT.fullmatch(build)[1])
     finals = [tag[1:] for tag in git(root, "tag", "-l", "v*").splitlines()
               if VERSION.fullmatch(tag[1:]) and git(root, "cat-file", "-t", f"refs/tags/{tag}") == "tag"]
@@ -70,13 +69,36 @@ def check_version(root, version):
     return tag
 
 
-def check_public(root, public):
+def key(version):
+    return tuple(map(int, version.split(".")))
+
+
+def check_public(root, public, tag):
     need((public / ".git").exists(), f"{public} isn't a git clone")
     need(public.resolve() != Path(root).resolve(), "that is the private repository")
     need(not git(public, "status", "--porcelain"), f"{public} has uncommitted changes")
-    # the private history must never be in the public clone
-    first = git(root, "rev-list", "--max-parents=0", "HEAD").splitlines()[0]
-    need(not has_ref(public, first + "^{commit}"), f"{public} holds this repository's private history")
+    need(git(public, "symbolic-ref", "-q", "--short", "HEAD") == "main", f"check out main in {public}")
+    need(not has_ref(public, f"refs/tags/{tag}"), f"{tag} is already in the public repository")
+    if has_ref(public, "HEAD"):
+        # anything merged there would be lost: it has to come into this repository first
+        head = git(public, "rev-parse", "HEAD")
+        need(has_ref(root, head + "^{commit}") and is_in(root, head, tag),
+             f"main in the public repository has commits that {tag} doesn't have; merge them into it first")
+
+
+def is_in(repo, commit, tag):
+    return subprocess.run(["git", "-C", str(repo), "merge-base", "--is-ancestor", commit, tag]).returncode == 0
+
+
+def check_no_next_version(root, version, tag):
+    """The history that becomes public has nothing of a version that is still only for members."""
+    for commit in git(root, "log", "--format=%H", "--full-history", tag, "--", "pom.xml").splitlines():
+        if not has_ref(root, f"{commit}:pom.xml"):
+            continue
+        said = re.search(r"<version>([^<]+)", git(root, "show", f"{commit}:pom.xml"))
+        build = said and DEVELOPMENT.fullmatch(said[1])
+        need(not build or key(build[1]) <= key(version),
+             f"the history of {tag} has work on {said and said[1]} in it ({commit[:8]}), which is only for members")
 
 
 def member(root, version, maven_args):
@@ -139,25 +161,12 @@ def check_member_jars(jar, mod, version):
 def open_version(root, version, public):
     tag = check_version(root, version)
     need(VERSION.fullmatch(version), f"{version} is a development build, only for members; publish its final version instead")
-    check_public(root, public)
-    need(not has_ref(public, f"refs/tags/{tag}"), f"{tag} is already in the public repository")
-    if has_ref(public, "HEAD"):
-        need(git(public, "symbolic-ref", "--short", "HEAD") == "main", f"check out main in {public}")
-        # anything merged there since the last version would be lost: it has to come into this repository first
-        need(re.search(r"(?m)^v\d", git(public, "tag", "--points-at", "HEAD")),
-             "main in the public repository has commits after its last version; bring them into this repository, "
-             "release them with a version, and reset the public main to its last version")
-    else:
-        git(public, "symbolic-ref", "HEAD", "refs/heads/main")
-    # only the files' own objects go over, never a commit, so the public files are exactly the tag's
-    tree = git(root, "rev-parse", tag + "^{tree}")
-    git(public, "index-pack", "--stdin", stdin=git(root, "pack-objects", "--revs", "--stdout", "-q", raw=True, stdin=tree.encode() + b"\n"))
-    title = f"Ironroost-Arsenal {version}"
-    parent = ["-p", "HEAD"] if has_ref(public, "HEAD") else []
-    made = git(public, "commit-tree", tree, *parent, "-m", title, "-m", f"What is new: docs/release-notes/{version}.md")
-    git(public, "reset", "-q", "--hard", made)
-    git(public, "tag", "-a", tag, "-m", title)
-    print(f"Committed. When you are ready: git -C \"{public}\" push origin main {tag}")
+    check_public(root, public, tag)
+    check_no_next_version(root, version, tag)
+    # only this tag and what it is made of: no branch and no other tag of this repository
+    git(public, "fetch", "-q", "--no-tags", str(Path(root).resolve()), f"refs/tags/{tag}:refs/tags/{tag}")
+    git(public, "reset", "-q", "--hard", tag + "^{commit}")
+    print(f"Opened. When you are ready: git -C \"{public}\" push origin main {tag}")
 
 
 def status(root):
@@ -180,7 +189,7 @@ def main(argv):
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("status", help="the versions and who they are for")
     commands.add_parser("member", help="build the plugin and the mod of a development build").add_argument("version")
-    sub = commands.add_parser("open", help="commit a final version to the public clone")
+    sub = commands.add_parser("open", help="bring a final version and its history into the public clone")
     sub.add_argument("version")
     sub.add_argument("--public", type=Path, required=True, help="a local clone of the public repository")
     args = parser.parse_args(argv)
