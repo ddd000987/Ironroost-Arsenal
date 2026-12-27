@@ -155,7 +155,17 @@ def check_member_jars(jar, mod, version):
             need(files, f"the plugin has no {style} pack")
             for f in files:
                 same = f"resourcepacks/ironroost_{style}/{f[len(source) + 1:]}"
-                need(same in there and companion.read(same) == plugin.read(f), f"{same} in the mod isn't the plugin's")
+                need(same in there and same_file(f, plugin.read(f), companion.read(same)), f"{same} in the mod isn't the plugin's")
+
+
+def same_file(name, plugin, mod):
+    """True for a file the export of the packs left as it is; in sounds.json it adds "replace" to every event."""
+    if not name.endswith("/sounds.json"):
+        return mod == plugin
+    events = json.loads(plugin)
+    for event in events.values():
+        event.setdefault("replace", True)
+    return json.loads(mod) == events
 
 
 def open_version(root, version, public):

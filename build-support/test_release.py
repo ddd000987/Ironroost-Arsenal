@@ -110,6 +110,9 @@ class ReleaseTest(unittest.TestCase):
         for source, style in release.PACKS:
             plugin[f"{source}/assets/ironroost/a.json"] = style
             mod[f"resourcepacks/ironroost_{style}/assets/ironroost/a.json"] = changed.get(style, style)
+            plugin[f"{source}/assets/ironroost/sounds.json"] = '{"shot": {"sounds": ["a"]}, "own": {"replace": false, "sounds": []}}'
+            mod[f"resourcepacks/ironroost_{style}/assets/ironroost/sounds.json"] = changed.get(
+                "sounds", '{"shot": {"sounds": ["a"], "replace": true}, "own": {"replace": false, "sounds": []}}')
         mod["MEMBER-LICENSE.txt"] = changed.get("license", license)
         paths = []
         for name, files in (("plugin.jar", plugin), ("mod.jar", mod)):
@@ -122,6 +125,8 @@ class ReleaseTest(unittest.TestCase):
     def test_the_plugin_and_the_mod_for_members_belong_together(self):
         release.check_member_jars(*self.jars())
         self.refused("isn't the plugin's", release.check_member_jars, *self.jars(modern="old"))
+        self.refused("sounds.json in the mod isn't the plugin's", release.check_member_jars,
+                     *self.jars(sounds='{"shot": {"sounds": ["b"], "replace": true}, "own": {"replace": false, "sounds": []}}'))
         self.refused("mod.jar isn't filled in", release.check_member_jars, *self.jars(license="${project.version}"))
 
     def test_work_merged_in_the_public_repository_is_not_lost(self):
