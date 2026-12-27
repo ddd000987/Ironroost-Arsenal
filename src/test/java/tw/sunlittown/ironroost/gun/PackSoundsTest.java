@@ -76,6 +76,24 @@ class PackSoundsTest {
             assertTrue(seen.add(m), id + " shares " + m + " with another gun");
         }
     }
+
+    @Test
+    void everyBundledGunIsHeardWhenAReloadStartsAndEnds() {
+        GunWorld w = start("delivery: none");
+        int guns = 0;
+        for (GunType type : w.guns().registry().types()) {
+            PackSounds pack = type.part(PackSounds.class);
+            if (type.reload() == null || pack == null || !pack.byEffect().containsKey("reload-finish")) {
+                continue;
+            }
+            guns++;
+            assertTrue(pack.byEffect().containsKey("reload-start"), type.id() + " with the pack");
+            assertFalse(type.part(ReloadEffects.class).start().isEmpty(), type.id() + " without the pack");
+            assertFalse(type.part(ReloadEffects.class).finish().isEmpty(), type.id() + " without the pack");
+        }
+        assertTrue(guns >= 9, "guns checked: " + guns);
+    }
+
     @Test
     void emptyPackSoundsPlaysVanilla() {
         GunWorld w = track(PackWorldWith.only(dir, new String[] {"empty-pack.yml", """

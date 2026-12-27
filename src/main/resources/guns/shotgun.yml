@@ -60,8 +60,8 @@ effects:
     sounds: ["block.vault.insert_item_fail 0.6 1.6"]
     pack-sounds: ["ironroost:gun.shotgun.empty 1.0 1.0"]
   reload-start:
-    sounds: []
-    pack-sounds: []
+    sounds: ["block.vault.open_shutter 0.5 1.4"]
+    pack-sounds: ["ironroost:gun.shotgun.reload-start 1.0 1.0"]
   reload-finish:
     sounds: ["block.vault.close_shutter 0.5 1.4"]
     pack-sounds: ["ironroost:gun.shotgun.reload-finish 1.0 1.0"]
