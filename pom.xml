@@ -21,8 +21,6 @@
         <mockito.version>5.25.0</mockito.version>
         <test.excludedGroups>mysql</test.excludedGroups>
         <test.groups></test.groups>
-        <!-- the version in plugin.yml and the jar's name; a supporter build adds a suffix -->
-        <release.version>${project.version}</release.version>
     </properties>
 
     <profiles>
@@ -33,17 +31,14 @@
                 <test.excludedGroups></test.excludedGroups>
             </properties>
         </profile>
-        <!-- mvn -Psupporter -Dopen.date=YYYY-MM-DD package: the early build for supporters, with its own license.
-             Use build-support/release.py, which works the date out (see CONTRIBUTING.md) -->
+        <!-- mvn -Pmember package: a development build (version 1.1.0-dev.1) for members, with its own license.
+             Use build-support/release.py, which checks the result (see CONTRIBUTING.md) -->
         <profile>
-            <id>supporter</id>
-            <properties>
-                <release.version>${project.version}-supporter</release.version>
-            </properties>
+            <id>member</id>
             <build>
                 <resources>
                     <resource>
-                        <directory>build-support/supporter</directory>
+                        <directory>build-support/member</directory>
                         <filtering>true</filtering>
                     </resource>
                 </resources>
@@ -68,7 +63,7 @@
     </dependencies>
 
     <build>
-        <finalName>Ironroost-Arsenal-${release.version}</finalName>
+        <finalName>Ironroost-Arsenal-${project.version}</finalName>
         <resources>
             <resource>
                 <directory>src/main/resources</directory>

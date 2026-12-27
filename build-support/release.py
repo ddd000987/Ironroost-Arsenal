@@ -1,19 +1,17 @@
 #!/usr/bin/env python3
-"""Releases a version: to supporters first, to everybody when the next one is out, OPEN_AFTER_DAYS later at most.
+"""Releases a version: development builds to members, the final version to everybody.
 
     release.py status
-    release.py supporter 1.1.0 [-- extra Maven arguments]
-    release.py open      1.1.0 --public ../Ironroost-Arsenal-public
+    release.py member 1.1.0-dev.1 [-- extra Maven arguments]
+    release.py open   1.1.0 --public ../Ironroost-Arsenal-public
 
 A version is the plugin, the companion mod and the resource packs together: an annotated tag v<version> in this
-(private) repository. It opens on the day (UTC) the next version is tagged (1.1.0 when 1.2.0 or 2.0.0 comes out), or
-OPEN_AFTER_DAYS after its own tag if that is earlier. A patch opens with the version it fixes: 1.1.1 on the day of
-1.1.0, or at once when that day has come. `open` only commits and tags in the local clone of the public repository:
-nothing here pushes or uploads. The public history gets one commit for each version and never sees this repository's
-commits. See "Releases" in CONTRIBUTING.md.
+(private) repository. A development build (1.1.0-dev.1, 1.1.0-dev.2...) is only for members until its final version
+(1.1.0) or a higher one is released. A version without -dev, patches included, is free for everybody at once. `open`
+only commits and tags in the local clone of the public repository: nothing here pushes or uploads. The public history
+gets one commit for each final version and never sees this repository's commits. See "Releases" in CONTRIBUTING.md.
 """
 import argparse
-import datetime
 import json
 import os
 import re
@@ -24,8 +22,8 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OPEN_AFTER_DAYS = 90
-FREE_FROM_THE_START = {"1.0.0"}  # no supporter build
+VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)")
+DEVELOPMENT = re.compile(r"(\d+\.\d+\.0)-dev\.[1-9]\d*")  # patches are free at once and need none
 PACKS = (("resourcepack", "modern"), ("resourcepack-vanilla", "vanilla"))
 
 
@@ -49,41 +47,19 @@ def has_ref(repo, ref):
     return subprocess.run(["git", "-C", str(repo), "rev-parse", "-q", "--verify", ref], capture_output=True).returncode == 0
 
 
-def tag_day(root, version):
-    seconds = git(root, "for-each-ref", "--format=%(taggerdate:unix)", f"refs/tags/v{version}")
-    need(seconds, f"there is no annotated tag v{version}")
-    return datetime.datetime.fromtimestamp(int(seconds), datetime.timezone.utc).date()
-
-
-def next_day(root, version):
-    """The day of the first later version that isn't a patch, or None while there is none."""
-    def key(v):
-        return tuple(map(int, v.split(".")))
-    later = [tag[1:] for tag in git(root, "tag", "-l", "v*").splitlines()
-             if re.fullmatch(r"v\d+\.\d+\.0", tag) and key(tag[1:]) > key(version)
-             and git(root, "cat-file", "-t", f"refs/tags/{tag}") == "tag"]
-    return min((tag_day(root, v) for v in later), default=None)
-
-
-def open_date(root, version):
-    """The day the version opens, or None when it is free from the start."""
-    fixed = version.rsplit(".", 1)[0] + ".0"  # the version a patch fixes; for x.y.0 the version itself
-    if fixed in FREE_FROM_THE_START:
-        return None
-    day = tag_day(root, fixed) + datetime.timedelta(OPEN_AFTER_DAYS)
-    day = min(day, next_day(root, version) or day)
-    return None if tag_day(root, version) >= day else day
-
-
-def newest_patch(root, version):
-    line = version.rsplit(".", 1)[0]
-    return max((int(t.rsplit(".", 1)[1]) for t in git(root, "tag", "-l", f"v{line}.*").splitlines()
-                if re.fullmatch(rf"v{re.escape(line)}\.\d+", t)), default=0)
+def opened_by(root, build):
+    """The final version whose release makes a development build free, or None while there is none."""
+    def key(version):
+        return tuple(map(int, version.split(".")))
+    planned = key(DEVELOPMENT.fullmatch(build)[1])
+    finals = [tag[1:] for tag in git(root, "tag", "-l", "v*").splitlines()
+              if VERSION.fullmatch(tag[1:]) and git(root, "cat-file", "-t", f"refs/tags/{tag}") == "tag"]
+    return min((v for v in finals if key(v) >= planned), key=key, default=None)
 
 
 def check_version(root, version):
     """The tag is there, is annotated, and the plugin and the mod in it carry its version."""
-    need(re.fullmatch(r"\d+\.\d+\.\d+", version), f"{version} isn't a version like 1.1.0")
+    need(VERSION.fullmatch(version) or DEVELOPMENT.fullmatch(version), f"{version} isn't a version like 1.1.0 or 1.1.0-dev.1")
     tag = f"v{version}"
     need(has_ref(root, f"refs/tags/{tag}"), f"there is no tag {tag}: git tag -a {tag} -m \"Ironroost-Arsenal {version}\"")
     need(git(root, "cat-file", "-t", f"refs/tags/{tag}") == "tag", f"{tag} must be an annotated tag (git tag -a)")
@@ -103,27 +79,28 @@ def check_public(root, public):
     need(not has_ref(public, first + "^{commit}"), f"{public} holds this repository's private history")
 
 
-def supporter(root, version, maven_args):
-    """The plugin and the companion mod for supporters; the resource packs are in both."""
+def member(root, version, maven_args):
+    """The plugin and the companion mod of a development build, for members; the resource packs are in both."""
     root = Path(root)
     tag = check_version(root, version)
-    need(open_date(root, version), f"{version} is free from the start: build it without the supporter profile")
+    need(DEVELOPMENT.fullmatch(version), f"{version} is free for everybody: build it without the member profile")
+    final = opened_by(root, version)
+    need(not final, f"{final} is out: members get that version too")
     need(git(root, "rev-parse", "HEAD") == git(root, "rev-parse", tag + "^{commit}"), f"check out {tag} first")
     need(not git(root, "status", "--porcelain"), "there are uncommitted changes")
-    day = open_date(root, version).isoformat()
     maven = tool("MAVEN", "mvn")
     gradle = tool("GRADLE", "gradle")
     powershell = tool("POWERSHELL", "pwsh", "powershell")
-    run("Maven", root, maven, "-B", "-q", "clean", "package", "-Psupporter", f"-Dopen.date={day}", "-Dmaven.test.skip=true", *maven_args)
+    run("Maven", root, maven, "-B", "-q", "clean", "package", "-Pmember", "-Dmaven.test.skip=true", *maven_args)
     mod_folder = root / "companion-fabric"
     run("The export of the packs", root, powershell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", mod_folder / "sync-packs.ps1")
     # said outright: org.gradle.java.home in the user's own gradle.properties would win over JAVA_HOME
     java = [f"-Dorg.gradle.java.home={os.environ['JAVA_HOME']}"] if os.environ.get("JAVA_HOME") else []
-    run("Gradle", mod_folder, gradle, "-q", "jar", f"-Popen.date={day}", *java)
-    jar = root / "target" / f"Ironroost-Arsenal-{version}-supporter.jar"
-    mod = mod_folder / "build/libs" / f"ironroost-companion-{version}-supporter.jar"
-    check_supporter_jars(jar, mod, version, day)
-    print(f"{jar}\n{mod}\nOnly for supporters until the next version, {day} at the latest. Publish neither of them.")
+    run("Gradle", mod_folder, gradle, "-q", "jar", *java)
+    jar = root / "target" / f"Ironroost-Arsenal-{version}.jar"
+    mod = mod_folder / "build/libs" / f"ironroost-companion-{version}.jar"
+    check_member_jars(jar, mod, version)
+    print(f"{jar}\n{mod}\nOnly for members until {DEVELOPMENT.fullmatch(version)[1]} is released. Publish neither of them.")
 
 
 def tool(variable, *names):
@@ -136,18 +113,18 @@ def run(what, folder, *command):
     need(subprocess.run([str(c) for c in command], cwd=folder).returncode == 0, f"{what} failed")
 
 
-def check_supporter_jars(jar, mod, version, day):
+def check_member_jars(jar, mod, version):
     need(mod.is_file(), f"{mod} wasn't built")
     with zipfile.ZipFile(jar) as plugin, zipfile.ZipFile(mod) as companion:
         for z, others in ((plugin, ("LICENSE", "NOTICE", "licenses/WeaponMechanics-MIT.txt", "licenses/MechanicsCore-MIT.txt")),
                           (companion, ("LICENSE_ironroost-companion", "NOTICE_ironroost-companion"))):
             name = Path(z.filename).name
-            for file in ("SUPPORTER-LICENSE.txt", *others):
+            for file in ("MEMBER-LICENSE.txt", *others):
                 need(file in z.namelist(), f"{file} is missing in {name}")
-            text = z.read("SUPPORTER-LICENSE.txt").decode("utf8").replace("\r\n", "\n")
-            need(f"\nVersion: {version}\n" in text and f"\nOpen date: {day}\n" in text and "${" not in text,
-                 f"SUPPORTER-LICENSE.txt in {name} isn't filled in")
-        need(f"\nversion: {version}-supporter\n" in plugin.read("plugin.yml").decode("utf8"), "plugin.yml has another version")
+            text = z.read("MEMBER-LICENSE.txt").decode("utf8").replace("\r\n", "\n")
+            need(f"\nDevelopment build: {version}\n" in text and "${" not in text,
+                 f"MEMBER-LICENSE.txt in {name} isn't filled in")
+        need(f"\nversion: {version}\n" in plugin.read("plugin.yml").decode("utf8"), "plugin.yml has another version")
         need(json.loads(companion.read("fabric.mod.json"))["version"] == version, "fabric.mod.json has another version")
         there = set(companion.namelist())
         for source, style in PACKS:
@@ -159,11 +136,9 @@ def check_supporter_jars(jar, mod, version, day):
                 need(same in there and companion.read(same) == plugin.read(f), f"{same} in the mod isn't the plugin's")
 
 
-def open_version(root, version, public, today=None):
+def open_version(root, version, public):
     tag = check_version(root, version)
-    day = open_date(root, version)
-    today = today or datetime.datetime.now(datetime.timezone.utc).date()
-    need(day is None or today >= day, f"{version} opens on {day}")
+    need(VERSION.fullmatch(version), f"{version} is a development build, only for members; publish its final version instead")
     check_public(root, public)
     need(not has_ref(public, f"refs/tags/{tag}"), f"{tag} is already in the public repository")
     if has_ref(public, "HEAD"):
@@ -183,10 +158,6 @@ def open_version(root, version, public, today=None):
     git(public, "reset", "-q", "--hard", made)
     git(public, "tag", "-a", tag, "-m", title)
     print(f"Committed. When you are ready: git -C \"{public}\" push origin main {tag}")
-    line, patch = version.rsplit(".", 1)
-    newest = newest_patch(root, version)
-    if newest > int(patch):
-        print(f"{line}.{newest} fixes this version: open it too before you push, and offer only its jars")
 
 
 def status(root):
@@ -194,7 +165,8 @@ def status(root):
         version = tag[1:]
         try:
             check_version(root, version)
-            print(f"{version}: {open_date(root, version) or 'free from the start'}")
+            only_members = DEVELOPMENT.fullmatch(version) and not opened_by(root, version)
+            print(f"{version}: {'only for members' if only_members else 'free for everybody'}")
         except Refused as e:
             print(f"{version}: {e}")
 
@@ -206,17 +178,17 @@ def main(argv):
         argv = argv[:argv.index("--")]
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("status", help="the versions and their open dates")
-    commands.add_parser("supporter", help="build the plugin and the mod for supporters").add_argument("version")
-    sub = commands.add_parser("open", help="commit an open version to the public clone")
+    commands.add_parser("status", help="the versions and who they are for")
+    commands.add_parser("member", help="build the plugin and the mod of a development build").add_argument("version")
+    sub = commands.add_parser("open", help="commit a final version to the public clone")
     sub.add_argument("version")
     sub.add_argument("--public", type=Path, required=True, help="a local clone of the public repository")
     args = parser.parse_args(argv)
     try:
         if args.command == "status":
             status(ROOT)
-        elif args.command == "supporter":
-            supporter(ROOT, args.version, extra)
+        elif args.command == "member":
+            member(ROOT, args.version, extra)
         else:
             open_version(ROOT, args.version, args.public)
     except Refused as e:

@@ -474,34 +474,40 @@ Source: `src/main/java/`.
    (`docs/release-notes/` keeps each version's notes).
 6. `docs/release-checklist.md` is the plan's pre-release checklist (section 11.1), filled in for the last release.
 
-### Supporters first, then everybody
+### Development builds for members, final versions for everybody
 
-A new version (the plugin, the companion mod and the resource packs together) goes to supporters on the day of its tag,
-under `build-support/supporter/SUPPORTER-LICENSE.txt`, and becomes GPL-3.0-or-later for everybody when the next version (1.2.0 after 1.1.0) comes out, or 90 days later if that
-is earlier. 1.0.0 is free from the start. Development happens in a private repository;
-the public one, `SunlitTown/Ironroost-Arsenal`, gets one commit for each open version. `build-support/release.py` (Python
-3.12 or newer) prepares everything and never pushes or uploads.
+A final version (the plugin, the companion mod and the resource packs together) is GPL-3.0-or-later and free for
+everybody on the day it is released, and so are its patches. While the next one is being made, members get its
+development builds (`1.1.0-dev.1`, `1.1.0-dev.2`...) under `build-support/member/MEMBER-LICENSE.txt`; they become free
+under the GPL when the final version (or a higher one) is released. There is no fixed day for that. Development happens
+in a private repository; the public one, `SunlitTown/Ironroost-Arsenal`, gets one commit for each final version and
+nothing of the development builds. `build-support/release.py` (Python 3.12 or newer) prepares everything and never pushes
+or uploads.
 
-1. Set the version in `pom.xml` and `mod_version` in `companion-fabric/gradle.properties` (they must be the same), commit,
-   and tag it: `git tag -a v1.1.0 -m "Ironroost-Arsenal 1.1.0"`. The open date is the day the next version is
-   tagged, at most 90 days after the tag's own day (UTC); the jar names that latest day.
-   A patch opens with the version it fixes (1.1.1 on the day of 1.1.0), or at once when that version is already open.
-2. `python3 build-support/release.py supporter 1.1.0` builds the plugin (Maven profile `supporter`), exports the packs and
-   builds the mod (`-Popen.date`), and checks that the three belong together:
-   `target/Ironroost-Arsenal-1.1.0-supporter.jar` and
-   `companion-fabric/build/libs/ironroost-companion-1.1.0-supporter.jar`, both with the open date in their license.
+A development build:
+
+1. Set the version in `pom.xml` and `mod_version` in `companion-fabric/gradle.properties` to `1.1.0-dev.1` (they must be
+   the same; the READMEs keep the last final version), commit, and tag it:
+   `git tag -a v1.1.0-dev.1 -m "Ironroost-Arsenal 1.1.0-dev.1"`.
+2. `python3 build-support/release.py member 1.1.0-dev.1` builds the plugin (Maven profile `member`), exports the packs and
+   builds the mod, and checks that the three belong together: `target/Ironroost-Arsenal-1.1.0-dev.1.jar` and
+   `companion-fabric/build/libs/ironroost-companion-1.1.0-dev.1.jar`, both with the member license in them.
    Arguments for Maven go after `--`; `MAVEN`, `GRADLE` and `POWERSHELL` name other programs; `JAVA_HOME` must be JDK 25 or newer.
-3. Only supporters get these two jars, and they give the mod to their own players. The public mod download stays at the
-   newest open version, so players of a supporter server may still come with that one: when `PROTOCOL_VERSION` is
-   raised, they play as without the mod and the chat tells them to update.
-4. When the version opens, usually while releasing the next one (`release.py status` lists the dates),
-   `release.py open 1.1.0 --public <clone>` commits exactly the tag's files to `main` there. Build the
-   free plugin and the free mod from the tag without the profile and `-Popen.date`, and publish them together.
-5. Look at the commits, then push them with the command the script prints.
+   Always build it this way: Maven without the profile leaves the member license out of the plugin.
+3. Only members get these two jars, and they give the mod to their own players. The public mod download stays at the
+   newest final version, so players of a server with a development build may still come with that one: when
+   `PROTOCOL_VERSION` is raised, they play as without the mod and the chat tells them to update.
 
-Fixes for security holes, item duplication and data loss don't wait: make a patch
-of the open version from its own tag (1.0.0 becomes 1.0.1, with the fix only) and
-open it at once.
+A final version:
+
+1. Set both versions to `1.1.0`, commit, and tag it: `git tag -a v1.1.0 -m "Ironroost-Arsenal 1.1.0"`.
+2. `release.py open 1.1.0 --public <clone>` commits exactly the tag's files to `main` there. Build the plugin and the mod
+   from the tag without the profile, and publish them together. `release.py status` lists who each version is for.
+3. Look at the commits, then push them with the command the script prints.
+
+Fixes for security holes, item duplication and data loss don't wait for the next final version: make a patch from the tag
+of the newest final version (1.0.0 becomes 1.0.1, with the fix only), open it at once, and put the fix in the next
+development build too.
 Never fetch this repository into the public clone; the script refuses to go on when it finds private commits there.
 Pull requests merged in the public repository must be brought into the private one before the next version opens.
 The script's tests: `python3 -m unittest discover build-support`.
@@ -509,7 +515,7 @@ The script's tests: `python3 -m unittest discover build-support`.
 ### Contributions
 
 By opening a pull request you confirm that you wrote the change, and you agree that SunlitTown may distribute it under
-GPL-3.0-or-later and also under other licenses, such as the supporter license. You keep the copyright in your work.
+GPL-3.0-or-later and also under other licenses, such as the member license. You keep the copyright in your work.
 Pull requests without this agreement can't be merged.
 
 ## Conventions

@@ -43,11 +43,7 @@ public final class IronroostPlugin extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
-        try {
-            SupporterBuild.notice(getResource(SupporterBuild.LICENSE_FILE)).ifPresent(getLogger()::info);
-        } catch (java.io.IOException e) {
-            getLogger().warning("Can't read " + SupporterBuild.LICENSE_FILE + ": " + e.getMessage());
-        }
+        DevelopmentBuild.notice(getPluginMeta().getVersion()).ifPresent(getLogger()::info);
         var pm = getServer().getPluginManager();
         pm.registerEvents(new PlayerListener(core), this);
         pm.registerEvents(new DeathMessages(core), this);

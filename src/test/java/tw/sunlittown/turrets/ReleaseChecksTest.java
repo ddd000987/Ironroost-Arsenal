@@ -244,7 +244,7 @@ class ReleaseChecksTest {
         String version = bundled("plugin.yml").getString("version");
         assertNotNull(version);
         assertFalse(version.contains("$"), version);
-        assertTrue(version.matches("\\d+\\.\\d+\\.\\d+"), version);
+        assertTrue(version.matches("\\d+\\.\\d+\\.\\d+(-dev\\.\\d+)?"), version);
     }
 
     @Test

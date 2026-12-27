@@ -1062,8 +1062,8 @@ Players can install the optional Fabric mod [Ironroost-Arsenal Companion](compan
 pack built in and adds a reload key, FPS controls, smooth zoom and recoil and a HUD. There is nothing to set up on the
 server: the plugin notices the mod when a player joins and writes a line to the log. Good to know:
 
-- The mod, the resource pack and the plugin belong together: use the same version of all three. If you run a supporter
-  version, give your players its mod yourself, since the public download is the free version.
+- The mod, the resource pack and the plugin belong together: use the same version of all three. If you run a
+  development build, give your players its mod yourself, since the public download is the final version.
 - Everybody else plays as before. Damage, ammo and hits are always worked out by the server.
 - For players with the mod, their own game carries out the recoil and the zoom, so a changed client could leave the
   recoil out. Their scopes reach every step and don't slow them down, with or without PacketEvents.
@@ -1635,13 +1635,16 @@ change and share them; if you share a modified version, share its source code un
 - Don't use the Ironroost-Arsenal name or logo for your own version.
 - Addons that only use the [public API](docs/API.md) may have any license.
 
-**Supporters get new versions first.** 1.0.0 is free for everybody. From 1.1.0 on, a new version goes to supporters on
-the day it is released: the plugin, the companion mod and the resource packs together, under a
-[license of its own](build-support/supporter/SUPPORTER-LICENSE.txt). Use them on all your servers and give the mod and
-the packs to your players, but don't pass them on otherwise. When the next version comes out, the one before it becomes
-free for everybody under the GPL, and after 90 days at the latest even if there is no next version yet; that last day is
-written in the jar and shown in the console. No feature stays supporters-only, and fixes for security holes, item
-duplication and data loss come to the free version right away.
+**Members get development builds.** Every final version is free for everybody on the day it is released. While the next
+one is being made (1.1.0 after 1.0.0), members can already use its development builds, `1.1.0-dev.1`, `1.1.0-dev.2` and
+so on: the plugin, the companion mod and the resource packs together, under a
+[license of its own](build-support/member/MEMBER-LICENSE.txt). Use them on all your servers and give the mod and the
+packs to your players, but don't pass them on otherwise. When 1.1.0 is released, its development builds become free under
+the GPL as well. No feature stays members-only, and fixes for security holes, item duplication and data loss come to the
+free version right away.
+
+A development build isn't finished and can have bugs. Make a backup first, and better not use it on your main server. Your
+data is meant to carry over to the final version.
 
 ---
 

@@ -152,7 +152,7 @@ class PackagingTest {
             assertTrue(notice.contains(term), term);
         }
         assertTrue(Files.readString(Path.of("companion-fabric/build.gradle"))
-                .contains("\"license\": supporter ? \"LicenseRef-Ironroost-Arsenal-Supporter\" : \"GPL-3.0-or-later\""));
+                .contains("\"license\": member ? \"LicenseRef-Ironroost-Arsenal-Member\" : \"GPL-3.0-or-later\""));
         for (String pack : List.of("resourcepack", "resourcepack-vanilla")) {
             String credits = Files.readString(Path.of("src/main/resources", pack, "CREDITS.md"));
             assertTrue(credits.contains("GPL-3.0-or-later"), pack);

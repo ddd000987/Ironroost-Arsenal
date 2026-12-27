@@ -8,10 +8,10 @@ License, or (at your option) any later version. See the LICENSE file for the ful
 This covers the plugin, the companion mod and the resource packs with their models, textures and sounds
 (SPDX: GPL-3.0-or-later). The additional terms below apply to all of them.
 
-Exception: a supporter build is a plugin or companion mod jar that contains the file SUPPORTER-LICENSE.txt. Until the
-open date in that file, everything in it, the resource packs included (also when they are sent or used on their own),
-is under the Ironroost-Arsenal Supporter License in that file and not under the GPL. From the open date on, all of it
-is under the GPL as said above.
+Exception: a development build for members is a plugin or companion mod jar that contains the file MEMBER-LICENSE.txt.
+Until the open day (the day its final version is released, see that file), everything in it, the resource packs included
+(also when they are sent or used on their own), is under the Ironroost-Arsenal Member License in that file and not under
+the GPL. From the open day on, all of it is under the GPL as said above.
 
 Additional terms (section 7 of the GNU GPL version 3)
 -----------------------------------------------------

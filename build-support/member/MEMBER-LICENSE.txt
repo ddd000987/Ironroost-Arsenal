@@ -1,0 +1,52 @@
+Ironroost-Arsenal Member License
+
+Development build: ${project.version}
+Final version: the same number without "-dev" and what follows it
+(1.1.0 for the development build 1.1.0-dev.1)
+
+Copyright (C) 2026 SunlitTown contributors
+
+1. What this covers
+   This license covers this development build of Ironroost-Arsenal: the plugin, the companion mod and the resource
+   packs that belong together, with their code, settings files, models, textures and sounds. It does not cover the
+   parts taken from WeaponMechanics and MechanicsCore, which stay under the MIT License (see NOTICE and the licenses
+   folder in the plugin). Until the open day (section 6) it applies instead of any GNU General Public License notice
+   in these files.
+
+2. What you may do
+   If you received this build from SunlitTown as a member, you may:
+   - use it on every server you run yourself, including all servers of one network and your test servers;
+   - give the companion mod and the resource packs, unchanged, to the players of those servers, also by letting the
+     server send the pack or by packing it into your server's own resource pack;
+   - let your staff and your hosting company handle copies as far as running those servers needs it;
+   - keep backups, and change it for your own servers;
+   - write addons that use the plugin's public API, and distribute those under any license you choose.
+
+3. Players
+   If you received the companion mod or a resource pack from a server under section 2, you may use it to play. Before
+   the open day you may not pass it on.
+
+4. What nobody may do before the open day
+   Apart from section 2, you may not give, sell, rent, publish or upload this build, a part of it or a changed
+   version of it to anybody else. The plugin itself may not be given to players. The companion mod and the packs may
+   not be put on a public download page.
+
+5. When your membership ends
+   You may keep using the builds you received. New development builds are only for current members.
+
+6. The open day
+   The open day is the day SunlitTown releases the final version to the public, or a version with a higher number that
+   isn't a development build, if that comes first. From that day on this build of the plugin, the companion mod and the
+   resource packs is available to everyone, you included, under the GNU General Public License, version 3 or later,
+   with the additional terms in NOTICE, and you may use it under that license instead of this one. SunlitTown
+   publishes the source code of the final version, not of each development build. There is no fixed day for the final
+   version. The full text of the GNU General Public License is in the LICENSE file; until the open day that file does
+   not apply to this build.
+
+7. Breaking this license
+   Your rights under sections 2 and 3 end if you break section 3 or 4. They come back on the open day, under
+   section 6.
+
+8. No warranty
+   This is an unfinished version: it can have bugs and can damage data, so make a backup first. Everything comes as it
+   is, without any warranty, and SunlitTown is not liable for damage from using it, as far as the law allows.
