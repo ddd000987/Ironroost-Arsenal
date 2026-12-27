@@ -6,6 +6,19 @@ The style in the making is `vanilla`. It is already listed in `src/main/resource
 as soon as `src/main/resources/resourcepack-vanilla/index.txt` exists. **No Java file has to change.** Leave everything
 outside that folder alone, except its generator under `build-support/gun-assets/` and its palette in `menus.py`.
 
+## The look of units and sounds
+
+Players with and without the pack play together, so a style changes only how things look and sound: never range, hitboxes,
+timing, damage or a warning. Someone who sees and hears the game's own items must be able to tell the same things.
+
+- Chunky silhouettes, bright pixels near the working end, and one accent colour for each role. Never tell roles apart by
+  colour alone: shape or motion too. With the sound off, it should still be clear who fires, where to and what it does.
+- `modern` is dark iron `#333B44` with worn edges `#929FA7`. Accents: machine gun and rapid fire brass `#EDB654`, siege and
+  mortar orange `#EF783C`, missiles amber `#FFAE48`, laser red `#F35E56`, healing green `#67DA92`, freezing ice `#9CDEFF`,
+  shield blue `#5598FF`.
+- Small guns sound sharp and short, big ones low and mechanical. One mono Ogg file for each variation; check automatic fire at
+  the gun's real rate.
+
 ## Files
 
 `src/main/resources/resourcepack/` (the `modern` style) is the template: same folders, same file names.

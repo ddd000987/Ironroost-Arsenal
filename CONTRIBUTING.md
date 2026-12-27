@@ -89,7 +89,7 @@ independent review after each one:
 
 | Phase | Content |
 | --- | --- |
-| G00 | Baseline and probes: the file-by-file inventory of WeaponMechanics (`docs/gun-inventory.md`), view rotation, zoom and resource pack API probes, MIT notice |
+| G00 | Baseline and probes: the file-by-file inventory of WeaponMechanics, view rotation, zoom and resource pack API probes, MIT notice |
 | G01 | Gun skeleton: gun types from `guns/*.yml`, gun items and identity, keys and situations, `/ars gun give` and `list` |
 | G02 | Shooting and damage: fire modes, spread, instant and flying bullets, hit zones, dropoff, armour wear, protection |
 | G03 | Magazines and reloading, the action (slide, pump, lever, revolver), shared ammo, money ammo, write-back, dupe safety |
@@ -444,10 +444,8 @@ Source: `src/main/java/`.
 - Gun tests live in `src/test/java/tw/sunlittown/ironroost/gun/` (and `gun/pack/`), one class per feature
   (`ShootModeTest`, `ReloadTest`, `ScopeTest`, `ExplosionShapeTest`, `GunShopTest`, `StateModelTest`...) plus one
   class per topic (`BlockReturnAndPickupTest`, `InjectionAndDropKeyEdgeCasesTest`...) for the defects the reviews found. `WeaponMatrixGunTest`
-  runs every bundled weapon through the same checks. `GunAcceptanceTest` and the older tests together cover the 0.11
-  acceptance matrix; `docs/acceptance-guns.md` maps each case (V01 to V16) to its tests and says which can only be
-  checked on a real server (`docs/real-server-test-g04.md` to `-g08.md`). `GunInventoryDocTest` keeps
-  `docs/gun-inventory.md` adding up.
+  runs every bundled weapon through the same checks. `GunAcceptanceTest` plays the
+  cases of the 0.11 plan that need several features at once.
 - Release checks: `ReleaseChecksTest` checks that every command has English and Chinese help and a
   permission, every permission used in code is in `plugin.yml`, admins have every admin permission,
   denial messages exist in both languages, both language files have the same keys and every bundled
@@ -468,12 +466,11 @@ Source: `src/main/java/`.
    `weapons/`, `turrets/`, `drones/`, `guns/`, `resourcepack/`). Since 0.11 also: no Kotlin, NMS or PacketEvents
    classes in it, the MIT licence text of WeaponMechanics and MechanicsCore under `licenses/`, and every resource pack
    file credited in `CREDITS.md`.
-4. Try the jar on a test server with the checklists in `docs/real-server-test-*.md`.
+4. Go through [docs/release-checklist.md](docs/release-checklist.md) on a test server.
 5. Tag the version and publish it as described in the next section. The GitHub release gets the jar and the resource packs (`Ironroost-Arsenal-pack-<style>-<version>.zip`,
    the zips the plugin builds with the default settings). Write the changes in the release notes
    themselves, not only a link: English in the top half, Traditional Chinese in the bottom half
    (`docs/release-notes/` keeps each version's notes).
-6. `docs/release-checklist.md` is the plan's pre-release checklist (section 11.1), filled in for the last release.
 
 ### Development builds for members, final versions for everybody
 

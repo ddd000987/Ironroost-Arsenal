@@ -355,7 +355,7 @@ def model(name):
 # With guns.resource-pack.state-models the gun in hand shows <model>_<state> while it is reloaded, aimed, empty or
 # carried sprinting. A state model is the gun's own model (same shape and texture, by "parent") held another way: only
 # the hand poses change, so the inventory icon, a dropped gun and an item frame look the same in every state.
-# The poses are first tries and are not yet checked on a real client (see docs/real-server-test-g07b.md).
+# The poses are first tries.
 
 def state_poses(name, state):
     """First and third person pose of one state."""
