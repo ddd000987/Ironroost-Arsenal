@@ -10,8 +10,6 @@ English | [繁體中文](README.zh-TW.md)
 their base and fly drones that fight beside them. All three share one shop, one set of ammo and the same protection
 rules. Everything works on an unmodified Minecraft client; a resource pack and a Fabric mod are there for players who want more.
 
-> **Test version.** 1.0.0, the first public release, isn't out yet. Try this version on a test server first.
-
 <!-- Screenshot 1 (docs/images/overview.png): a player with a gun, a turret and a drone in one picture. -->
 
 ## Features

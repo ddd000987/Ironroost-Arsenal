@@ -343,7 +343,7 @@ public final class IronroostCore {
         return drones;
     }
 
-    /** The hand-held guns (Ironroost-Arsenal 0.11). */
+    /** The hand-held guns. */
     public tw.sunlittown.ironroost.gun.GunsCore guns() {
         return guns;
     }

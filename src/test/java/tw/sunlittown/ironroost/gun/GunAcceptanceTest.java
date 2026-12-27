@@ -24,7 +24,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The acceptance cases for 0.11 that no other test covers from end to end. */
+/** The acceptance cases that no other test covers from end to end. */
 class GunAcceptanceTest {
 
     @TempDir

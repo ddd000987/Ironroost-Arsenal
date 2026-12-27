@@ -15,7 +15,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
 
-/** Small gun fixes from the 0.11.0 audit: money reloads, kept guns, the drop key and switching guns off. */
+/** Small gun fixes from an audit: money reloads, kept guns, the drop key and switching guns off. */
 class GunAuditFixesTest {
 
     @TempDir

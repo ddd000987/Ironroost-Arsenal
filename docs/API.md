@@ -16,15 +16,15 @@ Ironroost-Arsenal isn't published to a Maven repository. Install the jar into yo
 `provided` (it must never be shaded into your plugin):
 
 ```
-mvn install:install-file -Dfile=Ironroost-Arsenal-0.11.0.jar -DgroupId=tw.sunlittown -DartifactId=Ironroost-Arsenal \
-    -Dversion=0.11.0 -Dpackaging=jar
+mvn install:install-file -Dfile=Ironroost-Arsenal-1.0.0.jar -DgroupId=tw.sunlittown -DartifactId=Ironroost-Arsenal \
+    -Dversion=1.0.0 -Dpackaging=jar
 ```
 
 ```xml
 <dependency>
     <groupId>tw.sunlittown</groupId>
     <artifactId>Ironroost-Arsenal</artifactId>
-    <version>0.11.0</version>
+    <version>1.0.0</version>
     <scope>provided</scope>
 </dependency>
 ```

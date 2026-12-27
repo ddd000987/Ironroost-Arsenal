@@ -60,7 +60,7 @@ export IR_TEST_MYSQL_HOST=127.0.0.1 IR_TEST_MYSQL_PORT=3306 IR_TEST_MYSQL_DATABA
 mvn -Pmysql test
 ```
 
-For 0.10.0 they were run against MariaDB 10.11.14 (Ubuntu package) and MySQL 8.0.46 (the Ubuntu
+They have been run against MariaDB 10.11.14 (Ubuntu package) and MySQL 8.0.46 (the Ubuntu
 `mysql-server-core-8.0` package unpacked into a folder and started on port 3307 next to MariaDB). The database
 drivers are not packed in the jar: Paper ships sqlite-jdbc and mysql-connector-j (see the `paper-server` build file);
 the tests use the same versions.
@@ -409,7 +409,7 @@ Source: `src/main/java/`.
   (`ShootModeTest`, `ReloadTest`, `ScopeTest`, `ExplosionShapeTest`, `GunShopTest`, `StateModelTest`...) plus one
   class per topic (`BlockReturnAndPickupTest`, `InjectionAndDropKeyEdgeCasesTest`...) for the defects the reviews found. `WeaponMatrixGunTest`
   runs every bundled weapon through the same checks. `GunAcceptanceTest` plays the
-  cases of the 0.11 plan that need several features at once.
+  cases that need several features at once.
 - Release checks: `ReleaseChecksTest` checks that every command has English and Chinese help and a
   permission, every permission used in code is in `plugin.yml`, admins have every admin permission,
   denial messages exist in both languages, both language files have the same keys and every bundled
@@ -421,13 +421,12 @@ Source: `src/main/java/`.
 
 ## Releases
 
-1. Bump the version in `pom.xml` (`plugin.yml` takes it from `${project.version}`). The READMEs name no version, only a
-   "Test version" note under the introduction that goes away with 1.0.0.
+1. Bump the version in `pom.xml` (`plugin.yml` takes it from `${project.version}`). The READMEs name no version.
 2. Run `mvn -B clean verify` and `mvn -B -Pmysql test` against MariaDB and MySQL 8; write down the counts.
 3. Check the jar (`target/Ironroost-Arsenal-<version>.jar`): one `plugin.yml` with the right version, only
    `tw/sunlittown/**` classes (no Paper API, PlaceholderAPI, database drivers, bStats, test classes or stand-ins;
    `PackagingTest` checks part of this), and the bundled files (`config.yml`, `ammo.yml`, `menus.yml`, `lang/`,
-   `weapons/`, `turrets/`, `drones/`, `guns/`, `resourcepack/`). Since 0.11 also: no Kotlin, NMS or PacketEvents
+   `weapons/`, `turrets/`, `drones/`, `guns/`, `resourcepack/`). Also: no Kotlin, NMS or PacketEvents
    classes in it, the MIT licence text of WeaponMechanics and MechanicsCore under `licenses/`, and every resource pack
    file credited in `CREDITS.md`.
 4. Go through [docs/release-checklist.md](docs/release-checklist.md) on a test server.
