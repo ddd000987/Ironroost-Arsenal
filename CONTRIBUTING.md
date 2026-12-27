@@ -215,7 +215,7 @@ Source: `src/main/java/`.
   all see the owner) inside `DroneDamage.run`, so `DroneDamage.current()` tells listeners a hit came from a drone.
   The server side is `turrets/platform/BukkitDroneBodies` (a small invisible armor stand with an item display or a head, not
   saved with the chunk, tagged with unit id, generation and owner) and `BukkitDroneItems` (the controller, whose clicks `DroneListener` hands to `DroneControl`).
-  `DroneCommand` is `/ars drone` (with `AttackMode`: `alert`, `guard`, `hold`, and `PlayerTargets`; `GuardDuty` and `GuardMemory`
+  `DroneCommand` is `/ars drone` (with `AttackMode`: `alert`, `guard`, `hold`; `GuardDuty` and `GuardMemory`
   track recent fights for `drones.guard.forget-seconds`), `DroneListener` the events. Tests: `drone/DroneTest`, `drone/FirstScenarioTest` and
   `store/MysqlDroneNetworkTest` (two plugin instances on one real database).
 - `tw/sunlittown/ironroost/drone/weapon/` (M08): what each drone does, one `DroneWeapon` per behavior. A drone weapon
