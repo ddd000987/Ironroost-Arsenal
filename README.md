@@ -18,7 +18,7 @@ rules. Everything works on an unmodified Minecraft client; a resource pack and a
 
 ### Guns
 
-<!-- Screenshot 2 (docs/images/guns.png): holding the assault rifle in first person, modern style. -->
+![The eleven guns in the modern style](docs/images/guns.png)
 
 - **17 hand-held weapons**: assault rifle, pistol, revolver, submachine gun, shotgun, marksman and sniper rifles, machine gun,
   rocket launcher, a guided missile launcher that locks on, four kinds of grenade, an airstrike marker, a stim and more.
@@ -27,7 +27,7 @@ rules. Everything works on an unmodified Minecraft client; a resource pack and a
 
 ### Turrets
 
-<!-- Screenshot 3 (docs/images/turrets.png): the seven turrets side by side. -->
+![The seven turrets, looking from side to side](docs/images/turrets.webp)
 
 - **7 turrets**, each with 3 levels:
 
@@ -46,7 +46,7 @@ rules. Everything works on an unmodified Minecraft client; a resource pack and a
 
 ### Drones
 
-<!-- Screenshot 4 (docs/images/drones.png): a drone beside its owner, shooting at a monster. -->
+![The seven drones, hovering](docs/images/drones.webp)
 
 - **7 drones**: rivet, machine gun, laser, healing, mortar, homing missile and shield generator.
 - A drone follows its owner and attacks nearby monsters. With a controller you pick its target, send it somewhere or call

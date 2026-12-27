@@ -17,7 +17,7 @@
 
 ### 槍械
 
-<!-- Screenshot 2 (docs/images/guns.png): holding the assault rifle in first person, modern style. -->
+![現代風格的 11 把槍](docs/images/guns.png)
 
 - **17 種手持武器**：突擊步槍、手槍、左輪、衝鋒槍、霰彈槍、精確射手步槍、狙擊槍、機槍、火箭筒、會鎖定目標的導引飛彈發射器、
   四種手榴彈、空襲標記、急救針等。
@@ -26,7 +26,7 @@
 
 ### 砲塔
 
-<!-- Screenshot 3 (docs/images/turrets.png): the seven turrets side by side. -->
+![7 種砲塔左右擺頭](docs/images/turrets.webp)
 
 - **7 種砲塔**，每種都有 3 級：
 
@@ -45,7 +45,7 @@
 
 ### 無人機
 
-<!-- Screenshot 4 (docs/images/drones.png): a drone beside its owner, shooting at a monster. -->
+![7 種無人機懸停](docs/images/drones.webp)
 
 - **7 種無人機**：鉚釘、機槍、雷射、治療、迫擊砲、追蹤飛彈、護盾。
 - 無人機跟著主人，自動攻擊附近的怪物。用控制器可以指定目標、派到別處或叫回來，也能自己手動駕駛。
