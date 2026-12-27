@@ -6,8 +6,9 @@
 > [WeaponMechanics](https://github.com/WeaponMechanics/WeaponMechanics)（MIT 授權）合併而來。
 > 詳見[和這兩個插件的差異](#和-battledronesweaponmechanics-的差異)。
 
-**給 Paper 26.4 伺服器用的槍械、砲塔和戰鬥無人機，一個插件全包。** 玩家可以拿槍戰鬥、架砲塔守家、帶無人機一起作戰。
-三者共用同一個商店、同一套彈藥和同一套保護規則。玩家用原版 Minecraft 就能玩，想要更好的體驗可以另外裝資源包和 Fabric 模組。
+**鐵巢-軍備是給 Paper 26.4 伺服器用的 Minecraft 槍械插件，同時有防禦砲塔和戰鬥無人機，一個插件全包。** 玩家可以拿槍戰鬥、
+架砲塔守家、帶無人機一起作戰。三者共用同一個商店、同一套彈藥和同一套保護規則。玩家用原版 Minecraft 就能玩，想要更好的體驗
+可以另外裝有 3D 槍械模型的資源包和 Fabric 模組。
 
 <!-- Screenshot 1 (docs/images/overview.png): a player with a gun, a turret and a drone in one picture. -->
 

@@ -6,9 +6,10 @@ English | [繁體中文](README.zh-TW.md)
 > from [WeaponMechanics](https://github.com/WeaponMechanics/WeaponMechanics) by DeeCaaD and CJCrafter (MIT).
 > See [how Ironroost-Arsenal differs from them](#differences-from-battledrones-and-weaponmechanics).
 
-**Guns, turrets and combat drones for Paper 26.4 servers, in one plugin.** Players carry weapons, put up turrets that guard
-their base and fly drones that fight beside them. All three share one shop, one set of ammo and the same protection
-rules. Everything works on an unmodified Minecraft client; a resource pack and a Fabric mod are there for players who want more.
+**Ironroost-Arsenal is a Minecraft gun plugin for Paper 26.4 servers that also brings defense turrets and combat drones.**
+Players carry weapons, put up turrets that guard their base and fly drones that fight beside them. All three share one shop,
+one set of ammo and the same protection rules. Everything works on an unmodified Minecraft client; a resource pack with 3D gun
+models and a Fabric mod are there for players who want more.
 
 <!-- Screenshot 1 (docs/images/overview.png): a player with a gun, a turret and a drone in one picture. -->
 
