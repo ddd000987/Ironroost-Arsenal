@@ -424,10 +424,12 @@ guns:
     # language of their game. A name you set in a type, gun or ammo file (display-name, lore) stays as written.
     #
     # Players can simply install the zip of the style they like. A pack the server sends lies above the player's
-    # own packs, so while the server sends one, its style and its names are what they get.
+    # own packs, so while the server sends one, its style and its names are what they get. A player who wants to use
+    # a pack of their own switches the server's off in the settings menu (/ars), unless it is required. That only
+    # works for a pack Ironroost-Arsenal sends, not for one merged into your own server resource pack.
     #
     # theme: the style the server itself sends (delivery: url or self-host). Reload with /ars reload.
-    theme: modern
+    theme: vanilla
     # none = Ironroost-Arsenal sends nothing: give players the zip of the style they like, or merge its files into your own
     #        server resource pack (the default, so installing Ironroost-Arsenal never opens a port by itself);
     # url = you upload the theme's zip somewhere players can download it directly (set url, upload again after every
@@ -444,7 +446,7 @@ guns:
       # Empty = the host name each player joined with, on the port above. That is only right when players reach this
       # machine directly; behind a proxy (Velocity, BungeeCord) or a DDoS-protection service, set it.
       public-address: ""
-    # true = players who decline the pack are disconnected (the client does it)
+    # true = players who decline the pack are disconnected (the client does it), and nobody can switch it off
     required: false
     # Ticks after joining before the pack is sent
     send-delay-ticks: 20

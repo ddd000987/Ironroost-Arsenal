@@ -182,7 +182,7 @@ public final class PackBuilder {
     public static Result build(Map<String, byte[]> builtIn, Map<String, byte[]> overrides, PackSettings settings,
                                ModelMode mode, List<PackModel> models) {
         Map<String, PackStyle> bundled = PackStyle.bundled(PackBuilder.class.getClassLoader()::getResourceAsStream);
-        PackStyle style = bundled.getOrDefault(settings.theme(), bundled.get(PackStyle.DEFAULT));
+        PackStyle style = bundled.getOrDefault(settings.theme(), bundled.get(PackSettings.DEFAULT_THEME));
         return build(builtIn, overrides, settings, style, Set.of(), mode, models);
     }
 

@@ -14,11 +14,14 @@ import java.util.regex.Pattern;
 public record PackSettings(boolean enabled, Delivery delivery, String url, String bind, int port, String publicAddress,
                            boolean required, int sendDelayTicks, int packFormat, boolean assumeLoaded, String theme) {
 
+    /** The style config.yml uses when it names none. */
+    public static final String DEFAULT_THEME = "vanilla";
+
     /** The settings with the default style. */
     public PackSettings(boolean enabled, Delivery delivery, String url, String bind, int port, String publicAddress,
                         boolean required, int sendDelayTicks, int packFormat, boolean assumeLoaded) {
         this(enabled, delivery, url, bind, port, publicAddress, required, sendDelayTicks, packFormat, assumeLoaded,
-                PackStyle.DEFAULT);
+                DEFAULT_THEME);
     }
 
     public static final String PATH = "guns.resource-pack";

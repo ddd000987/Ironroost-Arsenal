@@ -82,7 +82,7 @@ class PackStylesTest {
             assertTrue(files.containsKey("assets/ironroost/lang/zh_tw.json"));
         }
         assertNotEquals(modern.get("assets/ironroost/lang/en_us.json"), neon.get("assets/ironroost/lang/en_us.json"));
-        assertEquals("Ironroost-Arsenal-pack-modern.zip", pack.zipFile().getFileName().toString());
+        assertEquals("Ironroost-Arsenal-pack-vanilla.zip", pack.zipFile().getFileName().toString());
         assertEquals(List.of(), problems());
     }
 

@@ -6,6 +6,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerResourcePackStatusEvent;
+import tw.sunlittown.ironroost.companion.CompanionProtocol;
 import tw.sunlittown.ironroost.config.ConfigProblems;
 import tw.sunlittown.ironroost.gun.ModelMode;
 import tw.sunlittown.ironroost.store.PackChoice;
@@ -41,6 +42,11 @@ public final class GunPackService {
     public static final UUID PACK_ID = UUID.nameUUIDFromBytes("ironroost:guns-resource-pack".getBytes(StandardCharsets.UTF_8));
     public static final String FOLDER = "resourcepack";
     public static final String OVERRIDES = "overrides";
+    /** How long the pack waits for a player's data, which says whether they want it (ticks after the send delay). */
+    private static final int CHOICE_WAIT_TICKS = 100;
+
+    /** How long it waits for the companion mod, which may bring the pack, to say hello (ticks after the send delay). */
+    private static final int MOD_WAIT_TICKS = 60;
 
     /** What {@link #prepare} worked out, put in use by {@link #apply}: the pack of each style, none when off. */
     public record Prepared(PackSettings settings, ModelMode mode, List<PackModel> models,
@@ -52,7 +58,7 @@ public final class GunPackService {
 
         /** The id of the style in use: the theme, or the default one standing in for an unknown theme. */
         String style() {
-            return known() ? settings.theme() : PackStyle.DEFAULT;
+            return known() ? settings.theme() : PackSettings.DEFAULT_THEME;
         }
 
         /** The pack of the style in use (null when switched off). */
@@ -78,12 +84,14 @@ public final class GunPackService {
     }
     private final Map<UUID, Long> due = new LinkedHashMap<>();
     private final Set<UUID> told = new HashSet<>();
+    /** Players whose companion mod, if they have one, hasn't said hello since they joined. */
+    private final Set<UUID> silent = new HashSet<>();
     private volatile PackSettings settings = PackSettings.defaults();
     private ModelMode mode = ModelMode.CUSTOM_MODEL_DATA;
     private List<PackModel> models = List.of();
     private volatile PackBuilder.Result built;
     private Map<String, PackBuilder.Result> styles = Map.of();
-    private String style = PackStyle.DEFAULT;
+    private String style = PackSettings.DEFAULT_THEME;
     /** False while config.yml names a theme there is no style for: nothing is sent then. */
     private boolean known = true;
     private SelfHostServer server;
@@ -142,7 +150,7 @@ public final class GunPackService {
         if (builtIn.values().stream().anyMatch(Map::isEmpty)) {
             warnings.add("The built-in resource pack files are missing from the plugin jar; the pack only has your overrides");
         }
-        String used = all.containsKey(s.theme()) ? s.theme() : PackStyle.DEFAULT;
+        String used = all.containsKey(s.theme()) ? s.theme() : PackSettings.DEFAULT_THEME;
         Map<String, PackBuilder.Result> out = new LinkedHashMap<>();
         for (PackStyle style : all.values()) {
             PackStyle.Layers files = style.layers(all, builtIn, folder(), warnings);
@@ -189,6 +197,10 @@ public final class GunPackService {
             if (cp != null && companionCoversServer(cp.style(), cp.bundledSha1())) {
                 due.remove(pid);
                 states.put(pid, PackState.LOADED);
+                continue;
+            }
+            if (ownPack(pid)) {
+                takeBack(pl); // it was required until now
                 continue;
             }
             PackState st = states.getOrDefault(pid, PackState.NOT_SENT);
@@ -309,6 +321,7 @@ public final class GunPackService {
     public void playerJoined(Player p) {
         states.put(p.getUniqueId(), PackState.NOT_SENT);
         told.remove(p.getUniqueId());
+        silent.add(p.getUniqueId());
         if (sending()) {
             due.put(p.getUniqueId(), now.getAsLong() + settings.sendDelayTicks());
         }
@@ -320,6 +333,7 @@ public final class GunPackService {
         companionPacks.remove(player);
         due.remove(player);
         told.remove(player);
+        silent.remove(player);
     }
 
     /**
@@ -333,8 +347,8 @@ public final class GunPackService {
             return false;
         }
         UUID id = p.getUniqueId();
-        CompanionPack had = companionPacks.get(id);
-        boolean covered = had != null && companionCoversServer(had.style(), had.bundledSha1());
+        silent.remove(id);
+        boolean covered = usesModPack(id);
         if (styleId == null || styleId.isBlank()) {
             companionLeft(id);
             if (covered) {
@@ -349,6 +363,9 @@ public final class GunPackService {
         boolean matched = companionCoversServer(normStyle, normSha1);
         if (matched) {
             due.remove(id);
+            if (!covered) {
+                takeBack(p); // it would lie above the mod's own
+            }
             states.put(id, PackState.LOADED);
         } else if (covered) {
             sendInstead(id);
@@ -407,12 +424,31 @@ public final class GunPackService {
             }
         });
         for (UUID id : ready) {
-            due.remove(id);
             Player p = platform.player(id);
+            long waited = t - due.get(id);
+            if (!settings.required() && choices.of(id) == null && waited < CHOICE_WAIT_TICKS
+                    || p != null && waited < MOD_WAIT_TICKS && silent.contains(id) && mayHaveMod(p)) {
+                continue;
+            }
+            due.remove(id);
+            silent.remove(id);
+            if (ownPack(id)) {
+                continue;
+            }
             if (p != null && sending()) {
                 send(p);
             }
         }
+    }
+
+    /**
+     * True for a player whose companion mod may still say hello: their game listens on its channel, or runs on Fabric
+     * and may not have named its channels yet, which it does only once it is in the world.
+     */
+    private static boolean mayHaveMod(Player p) {
+        String brand = p.getClientBrandName();
+        return p.getListeningPluginChannels().contains(CompanionProtocol.CHANNEL)
+                || brand != null && brand.toLowerCase(java.util.Locale.ROOT).contains("fabric");
     }
 
     /** The address this player's client downloads from, or null when there is none to give. */
@@ -503,12 +539,15 @@ public final class GunPackService {
             return;
         }
         PackState st = PackState.of(status);
-        if (st == null) {
-            return;
+        if (st == null || st == PackState.DISCARDED && (ownPack(p.getUniqueId()) || usesModPack(p.getUniqueId()))) {
+            return; // on the way, or taken back by the server itself
         }
         states.put(p.getUniqueId(), st);
         if (st.fellBack() && told.add(p.getUniqueId())) {
             lang.get().send(p, "gun.pack.fallback");
+            if (st == PackState.DECLINED && maySwitchOff(p.getUniqueId())) {
+                lang.get().send(p, "gun.pack.own-hint"); // nothing tells whether they have one, so they hear vanilla sounds
+            }
         }
     }
 
@@ -519,6 +558,52 @@ public final class GunPackService {
     /** True when players say themselves whether they have the pack ({@code delivery: none}): nothing else can tell. */
     public boolean playersChoose() {
         return settings.enabled() && settings.delivery() == Delivery.NONE;
+    }
+
+    /** True when the server sends its pack, but leaves it to this player whether they want it. */
+    public boolean maySwitchOff(UUID player) {
+        return sending() && !settings.required() && !usesModPack(player);
+    }
+
+    /** True when a player switched the server's pack off to use one of their own; a required pack can't be. */
+    public boolean ownPack(UUID player) {
+        return !settings.required() && choices.of(player) == PackChoice.OWN;
+    }
+
+    /**
+     * A player switched the server's pack on or off in the settings menu. A pack the server sends always lies above the
+     * player's own, so it is only by not having it that they see theirs. It is saved, and they are told.
+     */
+    public void useServerPack(Player p, boolean on) {
+        UUID id = p.getUniqueId();
+        if (!maySwitchOff(id)) {
+            return;
+        }
+        if (!choices.set(id, on ? PackChoice.UNASKED : PackChoice.OWN)) {
+            lang.get().send(p, "gun.pack.choice.syncing");
+            return;
+        }
+        if (on) {
+            due.put(id, now.getAsLong());
+        } else {
+            due.remove(id);
+            takeBack(p);
+        }
+        lang.get().send(p, on ? "gun.pack.choice.server-on" : "gun.pack.choice.server-off");
+    }
+
+    /** Takes the pack the server sent off a player's client again. */
+    private void takeBack(Player p) {
+        PackState had = states.put(p.getUniqueId(), PackState.NOT_SENT);
+        if (had == PackState.SENT || had == PackState.LOADED) {
+            p.removeResourcePacks(PACK_ID);
+        }
+    }
+
+    /** True when this player's companion mod shows its own pack, so that they need none from the server. */
+    public boolean usesModPack(UUID player) {
+        CompanionPack had = companionPacks.get(player);
+        return had != null && companionCoversServer(had.style(), had.bundledSha1());
     }
 
     /** Saves whether a player has the pack. False when that isn't theirs to say, or while their data isn't here. */
@@ -564,8 +649,8 @@ public final class GunPackService {
 
     /**
      * Whether this player has the pack, as far as the server knows: what their game answered when Ironroost-Arsenal
-     * sent it; with {@code delivery: none} what they said, else {@code assume-loaded}. They hear the pack's sounds
-     * ({@code pack-sounds}) instead of the vanilla ones then.
+     * sent it; with {@code delivery: none} what they said, else {@code assume-loaded}. Who switched the server's pack
+     * off has one of their own. They hear the pack's sounds ({@code pack-sounds}) instead of the vanilla ones then.
      */
     public boolean usesPackSounds(UUID player) {
         if (player == null || !settings.enabled() || built == null) {
@@ -575,10 +660,10 @@ public final class GunPackService {
             return true;
         }
         if (settings.delivery() != Delivery.NONE) {
-            return states.get(player) == PackState.LOADED;
+            return states.get(player) == PackState.LOADED || ownPack(player);
         }
         PackChoice said = choices.of(player);
-        return said != null && said.answered() ? said == PackChoice.ON : settings.assumeLoaded();
+        return said != null && said.answered() ? said != PackChoice.OFF : settings.assumeLoaded();
     }
 
     /** True when at least one online player hears pack sounds (otherwise sounds play the plain way, to everyone). */

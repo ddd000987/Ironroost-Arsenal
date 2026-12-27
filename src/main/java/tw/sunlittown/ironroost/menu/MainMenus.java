@@ -158,12 +158,27 @@ public final class MainMenus {
 
     // ------------------------------------------------------------------ the resource pack
 
-    /** Whether the player has the weapons' pack; where they install it themselves, a click changes what they said. */
+    /**
+     * Whether the player has the weapons' pack; where they install it themselves, a click changes what they
+     * said; where the server sends it, a click switches it off for a pack of their own, or on again.
+     * Who uses the pack in the companion mod is told where to change it.
+     */
     private Button pack(MenuSession s, ButtonSpec spec) {
         var pack = core.guns().pack();
         Player viewer = s.viewer();
         if (!pack.settings().enabled() || !viewer.hasPermission(GunsCore.PERM_USE)) {
             return null;
+        }
+        if (pack.usesModPack(viewer.getUniqueId())) {
+            return Button.display(s.icon(spec, "mod"));
+        }
+        if (pack.maySwitchOff(viewer.getUniqueId())) {
+            boolean used = !pack.ownPack(viewer.getUniqueId());
+            return Button.of(s.icon(spec, used ? "server-on" : "server-off", "state",
+                    lang().get(pack.state(viewer.getUniqueId()).langKey())), c -> {
+                pack.useServerPack(c.player(), !used);
+                s.redraw();
+            });
         }
         if (!pack.playersChoose()) {
             return Button.display(s.icon(spec, "sent", "state", lang().get(pack.state(viewer.getUniqueId()).langKey())));

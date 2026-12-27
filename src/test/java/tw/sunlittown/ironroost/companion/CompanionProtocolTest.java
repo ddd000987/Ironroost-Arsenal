@@ -123,8 +123,8 @@ class CompanionProtocolTest {
             String serverSha1 = core.guns().pack().built().sha1Hex();
             Map<String, String> hashes = PackBundleExporter.export(
                     CompanionProtocolTest.class.getClassLoader()::getResourceAsStream, exportDir);
-            assertEquals(serverSha1, hashes.get("modern"), "exported modern pack must match server SHA-1 byte for byte");
-            assertTrue(hashes.containsKey("vanilla"));
+            assertEquals(serverSha1, hashes.get("vanilla"), "exported vanilla pack must match server SHA-1 byte for byte");
+            assertTrue(hashes.containsKey("modern"));
             assertTrue(Files.isRegularFile(exportDir.resolve("resourcepacks/ironroost_modern/pack.mcmeta")));
             assertTrue(Files.isRegularFile(exportDir.resolve("resourcepacks/ironroost_modern/assets/minecraft/items/iron_spear.json")));
             assertTrue(Files.isRegularFile(exportDir.resolve("resourcepacks/ironroost_vanilla/pack.mcmeta")));

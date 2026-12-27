@@ -76,7 +76,7 @@ class PackDeliveryTest {
     @Test
     void thePackIsBuiltInThePluginFolderOnStart() throws Exception {
         GunWorld w = start("delivery: none");
-        Path zip = dir.resolve("resourcepack").resolve(PackBuilder.zipName("modern"));
+        Path zip = dir.resolve("resourcepack").resolve(PackBuilder.zipName("vanilla"));
         assertTrue(Files.isRegularFile(zip));
         GunPackService pack = w.guns().pack();
         assertEquals(HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-1").digest(Files.readAllBytes(zip))),
@@ -153,6 +153,8 @@ class PackDeliveryTest {
         }
         assertEquals("none", shipped.getString("guns.resource-pack.delivery"), "config.yml ships delivery: none");
         assertFalse(shipped.getBoolean("guns.resource-pack.assume-loaded", true), "config.yml ships assume-loaded: false");
+        assertEquals("vanilla", shipped.getString("guns.resource-pack.theme"), "a server sends the style without modern guns");
+        assertEquals("vanilla", tw.sunlittown.ironroost.gun.pack.PackSettings.defaults().theme());
         // a real server (ports allowed) with only the shipped settings
         GunWorld w = start(true, "send-delay-ticks: 0");
         try {
@@ -250,7 +252,7 @@ class PackDeliveryTest {
 
     @Test
     void rebuildingAfterAChangeSendsTheNewPackToThoseWhoHadIt() throws Exception {
-        GunWorld w = start("delivery: url", "url: " + URL, "send-delay-ticks: 0");
+        GunWorld w = start("delivery: url", "url: " + URL, "send-delay-ticks: 0", "theme: modern");
         Mocks.TestPlayer ann = PackWorld.join(w, "Ann", null);
         Mocks.TestPlayer bob = PackWorld.join(w, "Bob", null);
         w.tick();

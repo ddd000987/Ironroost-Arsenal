@@ -8,8 +8,9 @@ the mod play on the same server as before.
 
 ## Features
 
-- **The resource pack is built in.** Gun models, sounds and menu art come with the mod, in the modern and the vanilla
-  style. If the server's pack is the same, nothing is downloaded. Switch styles in Options > Resource Packs.
+- **The resource pack is built in.** Gun models, sounds and menu art come with the mod, in the vanilla style
+  (on at first) and the modern one. If the server's pack is the same, nothing is downloaded. Switch styles in Options >
+  Resource Packs: move the one you want above the other.
 - **Keys of their own.** Reload and switch the fire mode or the ammo without dropping or swapping anything. Q no longer
   acts by accident while you hold a gun.
 - **FPS controls** (on by default): left click shoots, right click aims, held or toggled. Right click still opens doors,

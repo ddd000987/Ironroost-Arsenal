@@ -1,6 +1,6 @@
 package tw.sunlittown.ironroost.store;
 
-/** What a player told the server about the resource pack they install themselves; kept in their profile. */
+/** What a player told the server about its resource pack; kept in their profile. */
 public enum PackChoice {
     /** Never asked. */
     UNASKED,
@@ -9,11 +9,13 @@ public enum PackChoice {
     /** They have the pack. */
     ON,
     /** They don't have it. */
-    OFF;
+    OFF,
+    /** They use a pack of their own: a server that sends its pack doesn't send it to them. */
+    OWN;
 
     /** True once the player said whether they have the pack. */
     public boolean answered() {
-        return this == ON || this == OFF;
+        return this == ON || this == OFF || this == OWN;
     }
 
     /** The choice a stored name stands for; none, or one this version doesn't know, is {@link #UNASKED}. */

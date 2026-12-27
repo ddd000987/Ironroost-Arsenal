@@ -1126,6 +1126,24 @@ menu:
         lore:
           - "<white>武器會播放原版音效"
           - "<yellow>點擊</yellow> <white>改為已安裝"
+      server-on:
+        name: "<white>伺服器材質包：<green>開啟"
+        lore:
+          - "<white>狀態：<state>"
+          - "<white>會蓋過你自己裝的材質包"
+          - "<yellow>點擊</yellow> <white>改用自己的材質包"
+      server-off:
+        name: "<white>伺服器材質包：<red>關閉"
+        lore:
+          - "<white>使用你自己裝的材質包"
+          - "<white>聽不到武器聲音時，請重新開啟"
+          - "<yellow>點擊</yellow> <white>改用伺服器材質包"
+      mod:
+        name: "<white>武器材質包：<green>使用模組內建"
+        lore:
+          - "<white>由配套模組提供，不用下載"
+          - "<white>要換風格請到遊戲的"
+          - "<yellow>選項 → 資源包"
       sent:
         name: "<white>武器材質包：<state>"
         lore:
@@ -2367,6 +2385,7 @@ gun:
   pack:
     prompt: "<white>這個伺服器的武器有<aqua>專屬模型和音效</aqua>，不載入時會顯示為普通物品，功能相同"
     fallback: "<white>未載入材質包，武器會顯示為普通物品並播放原版音效，功能相同"
+    own-hint: "<white>如果你有自己的材質包，到 <yellow>/ars</yellow> →「設定」關閉<yellow>伺服器材質包</yellow>，就能聽到它的音效"
     switched-off: "<white>材質包已關閉（config.yml 的 <yellow>guns.resource-pack.enabled</yellow>）"
     usage: "<white>用法：<yellow>/<label> pack [status|rebuild]</yellow>"
     ask:
@@ -2377,6 +2396,8 @@ gun:
       syncing: "<white>資料載入中，請稍後再試"
       "on": "<white><green>已儲存</green>：已安裝材質包，將播放材質包音效"
       "off": "<white><green>已儲存</green>：未安裝材質包，將播放原版音效"
+      server-on: "<white><green>已儲存</green>：使用伺服器材質包"
+      server-off: "<white><green>已儲存</green>：已關閉伺服器材質包，改用你自己的材質包"
     rebuilt: "<white><green>材質包已重新產生</green>，已重新傳送給 <yellow><count></yellow> 位玩家（SHA-1 <sha1>）"
     unchanged: "<white>材質包內容沒有變更，未重新傳送"
     delivery:

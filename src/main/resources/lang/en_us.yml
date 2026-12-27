@@ -1106,6 +1106,24 @@ menu:
         lore:
           - "<white>Weapons play vanilla sounds"
           - "<yellow>Click</yellow> <white>if you have it"
+      server-on:
+        name: "<white>Server resource pack: <green>on"
+        lore:
+          - "<white>Status: <state>"
+          - "<white>It lies above your own packs"
+          - "<yellow>Click</yellow> <white>to use a pack of your own instead"
+      server-off:
+        name: "<white>Server resource pack: <red>off"
+        lore:
+          - "<white>You see and hear your own packs"
+          - "<white>If you can't hear weapons, switch this on"
+          - "<yellow>Click</yellow> <white>to use the server's pack"
+      mod:
+        name: "<white>Weapon resource pack: <green>from the mod"
+        lore:
+          - "<white>The companion mod brings it"
+          - "<white>Change the style in Minecraft:"
+          - "<yellow>Options → Resource Packs"
       sent:
         name: "<white>Weapon resource pack: <state>"
         lore:
@@ -2349,6 +2367,7 @@ gun:
   pack:
     prompt: "<white>This server's weapons have <aqua>their own models and sounds</aqua>. Without the pack they look like plain items, but work the same."
     fallback: "<white>The resource pack isn't loaded. Weapons look like plain items and use vanilla sounds, but work the same."
+    own-hint: "<white>Using a pack of your own? Switch <yellow>Server resource pack</yellow> off in <yellow>/ars</yellow> → Settings to hear its sounds."
     switched-off: "<white>The resource pack is turned off (<yellow>guns.resource-pack.enabled</yellow> in config.yml)"
     usage: "<white>Usage: <yellow>/<label> pack [status|rebuild]</yellow>"
     ask:
@@ -2359,6 +2378,8 @@ gun:
       syncing: "<white>Your data is still loading. Try again in a moment."
       "on": "<white><green>Saved</green>: resource pack installed. Weapons play its sounds."
       "off": "<white><green>Saved</green>: resource pack not installed. Weapons play vanilla sounds."
+      server-on: "<white><green>Saved</green>: you use the server's resource pack"
+      server-off: "<white><green>Saved</green>: the server's resource pack is off. You use your own packs."
     rebuilt: "<white><green>Resource pack rebuilt</green> and sent again to <yellow><count></yellow> players (SHA-1 <sha1>)"
     unchanged: "<white>The resource pack hasn't changed, so nothing was sent"
     delivery:

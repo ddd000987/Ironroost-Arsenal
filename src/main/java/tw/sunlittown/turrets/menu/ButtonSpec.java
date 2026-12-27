@@ -48,8 +48,8 @@ public record ButtonSpec(String page, String id, int slot, ConfigurationSection 
             return NO_BAR;
         }
         return switch (state) {
-            case "on" -> 1;
-            case "off" -> 0;
+            case "on", "server-on" -> 1;
+            case "off", "server-off" -> 0;
             case "mixed" -> 0.5;
             default -> NO_BAR;
         };

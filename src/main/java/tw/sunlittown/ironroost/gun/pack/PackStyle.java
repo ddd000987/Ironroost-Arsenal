@@ -41,7 +41,7 @@ public record PackStyle(String id, String title, String root, Path folder, Strin
     public static final String LIST = "pack-styles.yml";
     /** The list of a style's files, in its folder. */
     static final String INDEX = "index.txt";
-    /** The style config.yml uses when it names none; its overrides folder is plainly {@code overrides/}. */
+    /** The style the others are measured by; its overrides folder is plainly {@code overrides/}. */
     public static final String DEFAULT = "modern";
     /** Where the owner's own styles are, under {@code resourcepack/}. */
     public static final String FOLDER = "styles";

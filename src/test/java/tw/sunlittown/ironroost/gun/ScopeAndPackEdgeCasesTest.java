@@ -81,7 +81,7 @@ class ScopeAndPackEdgeCasesTest {
      */
     @Test
     void theBundledPackIsAValid264PackWithEachGunsVanillaItemAsFallback() throws Exception {
-        GunWorld w = PackWorld.start(dir, "delivery: none");
+        GunWorld w = PackWorld.start(dir, "delivery: none", "theme: modern");
         active = w;
         PackBuilder.Result built = w.guns().pack().built();
         String dump = System.getProperty("ironroost.dumpPack");

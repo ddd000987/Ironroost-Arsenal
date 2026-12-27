@@ -1012,14 +1012,42 @@ without it:
   rifles), read the neutral names and hear vanilla sounds.
 - Players with the pack see the gun models, and hear its sounds once they said they have it.
 
-Other ways to deliver it (`guns.resource-pack` in `config.yml`; `theme` is the style the server sends). A pack the server
-sends lies above the player's own packs, so everyone gets that style:
+Other ways to deliver it (`guns.resource-pack` in `config.yml`; `theme` is the style the server sends, `vanilla` unless
+you change it). A pack the server sends lies above the player's own packs, so everyone gets that style until they switch
+it off for themselves:
 
 | `delivery` | What happens |
 | --- | --- |
 | `none` (default) | Nothing is sent. Players install the zip, or you merge its files into your server's own resource pack |
 | `url` | You upload the zip where players can download it directly and set `url`; it is sent to players when they join |
 | `self-host` | Ironroost-Arsenal serves the zip from a small web server on `self-host.port` (8163); open that port, and behind Velocity or BungeeCord set `public-address` |
+
+**The server sends `vanilla`, players may choose another.** To give everybody the style without modern guns and still
+let players use a pack of their own:
+
+1. Leave `theme: vanilla`, and choose `delivery: self-host`, or upload `Ironroost-Arsenal-pack-vanilla.zip` and choose
+   `delivery: url`. Leave `required: false`.
+2. Don't merge the pack into your own server resource pack: the game shows both next to each other, and a merged pack
+   can't be switched off by itself.
+
+A player who wants another style, such as `modern`:
+
+1. Downloads its zip from the plugin's release page and puts it on in **Options → Resource Packs**.
+2. Switches **Server resource pack** off in the settings menu (`/ars` → Settings). The server takes its pack back and
+   doesn't send it to them again, on every server that shares the database, until they switch it on again.
+
+With the companion mod it is enough to choose the style in **Options → Resource Packs**, as long as the mod's packs are the
+same as the server's (same version, no `overrides/` of yours); otherwise use the switch too. A style only changes what that player sees,
+hears and reads. A player who answers **No** when the game offers the server's pack sees their own pack too, but refuses every
+pack of the server and hears vanilla shots until they switch it off as in step 2. Someone who switches the server's pack off without a pack of their own sees plain items and hears no shots.
+
+> **For server owners.** Mojang reportedly asked a server to remove its guns in 2023
+> ([PCGamesN](https://www.pcgamesn.com/minecraft/bans-guns)). By default Ironroost-Arsenal only sends players the `vanilla`
+> style: crossbows, dispensers and other contraptions made of the game's own blocks, without the looks or names of modern
+> guns. The `modern` style is optional. Players download and install it themselves, and it only changes their own screen.
+> Whether you send or recommend `modern` is your decision; check for yourself that your server follows the
+> [Minecraft usage guidelines](https://www.minecraft.net/en-us/usage-guidelines). Ironroost-Arsenal isn't affiliated with
+> Mojang or Microsoft, and using it is no guarantee that your server follows their rules.
 
 Files you put in `plugins/Ironroost-Arsenal/resourcepack/overrides/` replace the files of `modern` with the same path, or add new
 ones; `overrides-<style>/` does that for another style. `/ars gun pack status` shows the zip, its SHA-1 and, when Ironroost-Arsenal sends the pack, whether each player loaded
@@ -1064,6 +1092,7 @@ server: the plugin notices the mod when a player joins and writes a line to the 
 
 - The mod, the resource pack and the plugin belong together: use the same version of all three. If you run a
   development build, give your players its mod yourself, since the public download is the final version.
+- The mod starts with the `vanilla` style. Players choose `modern` themselves in Options → Resource Packs.
 - Everybody else plays as before. Damage, ammo and hits are always worked out by the server.
 - For players with the mod, their own game carries out the recoil and the zoom, so a changed client could leave the
   recoil out. Their scopes reach every step and don't slow them down, with or without PacketEvents.

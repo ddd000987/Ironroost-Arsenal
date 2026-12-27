@@ -145,7 +145,7 @@ class GunAcceptanceTest {
 
     @Test
     void v14TheRebuildCommandSendsTheNewPackNextToOtherPacksToThoseWhoHadIt() throws Exception {
-        GunWorld w = PackWorld.start(dir, "delivery: url", "url: " + URL, "send-delay-ticks: 0");
+        GunWorld w = PackWorld.start(dir, "delivery: url", "url: " + URL, "send-delay-ticks: 0", "theme: modern");
         Mocks.TestPlayer ann = PackWorld.join(w, "Ann", null);
         Mocks.TestPlayer admin = Mocks.admin(w.platform, "Ada").with(GunCommand.PERM_PACK);
         w.guns().playerJoined(admin.player);
@@ -167,7 +167,7 @@ class GunAcceptanceTest {
 
     @Test
     void v14WithDeliveryNoneTheRebuildCommandOnlyRewritesTheZip() throws Exception {
-        GunWorld w = PackWorld.start(dir, "delivery: none", "send-delay-ticks: 0");
+        GunWorld w = PackWorld.start(dir, "delivery: none", "send-delay-ticks: 0", "theme: modern");
         Mocks.TestPlayer ann = PackWorld.join(w, "Ann", null);
         Mocks.TestPlayer admin = Mocks.admin(w.platform, "Ada").with(GunCommand.PERM_PACK);
         w.guns().playerJoined(admin.player);

@@ -377,6 +377,39 @@ class MenuPagesTest {
     }
 
     @Test
+    void thePackTheServerSendsIsSwitchedOffInTheSettings() throws Exception {
+        java.nio.file.Path config = dir.resolve("config.yml");
+        java.nio.file.Files.writeString(config, java.nio.file.Files.readString(config)
+                .replace("    delivery: none\n    url: \"\"", "    delivery: url\n    url: \"https://files.example.com/pack.zip\""));
+        core.turrets().reload();
+        assertTrue(core.guns().pack().sending());
+        run(ann, "");
+        click(ann, "settings");
+        assertTrue(icon(button(ann, "pack")).name().contains("Server resource pack: on"), icon(button(ann, "pack")).name());
+        click(ann, "pack");
+        assertTrue(icon(button(ann, "pack")).name().contains("Server resource pack: off"), icon(button(ann, "pack")).name());
+        assertTrue(core.guns().pack().ownPack(ann.id));
+        click(ann, "pack");
+        assertTrue(icon(button(ann, "pack")).name().contains("Server resource pack: on"), icon(button(ann, "pack")).name());
+        assertFalse(core.guns().pack().ownPack(ann.id));
+    }
+
+    @Test
+    void whoUsesTheModsPackIsToldWhereToChangeIt() {
+        core.guns().pack().companionJoined(ann.player, "vanilla", "");
+        run(ann, "");
+        click(ann, "settings");
+        FakePlatform.Icon icon = icon(button(ann, "pack"));
+        assertTrue(icon.name().contains("from the mod"), icon.name());
+        assertTrue(icon.lore().toString().contains("Resource Packs"), icon.lore().toString());
+        assertEquals(Button.Kind.SHOWN, button(ann, "pack").kind());
+        core.guns().pack().companionJoined(ann.player, "", "");
+        run(ann, "");
+        click(ann, "settings");
+        assertTrue(icon(button(ann, "pack")).name().contains("not installed"), icon(button(ann, "pack")).name());
+    }
+
+    @Test
     void thePackSwitchShowsWhatThePlayerHearsAndIsSaved() {
         run(ann, "");
         click(ann, "settings");

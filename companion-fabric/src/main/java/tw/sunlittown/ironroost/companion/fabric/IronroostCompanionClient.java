@@ -16,7 +16,7 @@ import java.util.Properties;
 /**
  * Entry point for the Ironroost-Arsenal Fabric client companion mod.
  * <p>
- * Registers the exported {@code modern} (enabled by default) and {@code vanilla} (selectable) built-in resource packs
+ * Registers the exported {@code vanilla} (enabled by default) and {@code modern} (selectable) built-in resource packs
  * so players never need to manually download or install the server resource pack, then initializes companion
  * networking, R-to-reload controls, smooth zoom/recoil, and tactical HUD elements.
  */
@@ -46,13 +46,13 @@ public final class IronroostCompanionClient implements ClientModInitializer {
                 Identifier.fromNamespaceAndPath(MOD_ID, "ironroost_modern"),
                 mod,
                 Component.translatable("pack.ironroost_companion.modern"),
-                PackActivationType.DEFAULT_ENABLED
+                PackActivationType.NORMAL
         );
         ResourceLoader.registerBuiltinPack(
                 Identifier.fromNamespaceAndPath(MOD_ID, "ironroost_vanilla"),
                 mod,
                 Component.translatable("pack.ironroost_companion.vanilla"),
-                PackActivationType.NORMAL
+                PackActivationType.DEFAULT_ENABLED
         );
     }
 

@@ -109,8 +109,9 @@ class PackStatusTest {
         ann.messages.clear();
         w.guns().pack().statusChanged(ann.player, GunPackService.PACK_ID, Status.DECLINED);
         w.guns().pack().statusChanged(ann.player, GunPackService.PACK_ID, Status.FAILED_DOWNLOAD);
-        assertEquals(1, ann.messages.size(), ann.messages.toString());
+        assertEquals(2, ann.messages.size(), ann.messages.toString());
         assertTrue(ann.messages.get(0).contains("plain items"), ann.messages.get(0));
+        assertTrue(ann.messages.get(1).contains("pack of your own"), ann.messages.get(1));
         assertEquals(PackState.FAILED, w.guns().pack().state(ann.id));
         verify(ann.player, never()).kick(any());
         verify(ann.player, never()).kick();
@@ -257,7 +258,7 @@ class PackStatusTest {
         assertEquals(PackState.DECLINED, pack.state(ann.id));
         assertFalse(pack.usesPackSounds(ann.id));
         assertFalse(pack.anyPackSounds());
-        assertEquals(1, ann.messages.size(), ann.messages.toString());
+        assertEquals(2, ann.messages.size(), ann.messages.toString());
     }
 
     @Test
