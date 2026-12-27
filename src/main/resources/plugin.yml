@@ -3,7 +3,7 @@ version: ${project.version}
 main: tw.sunlittown.ironroost.IronroostPlugin
 description: "Turrets, drones and guns: place turrets that defend an area, have drones follow you and carry guns, sharing one ammo and targeting system."
 authors: [ SunlitTown contributors ]
-website: https://github.com/SunlitTown/Ironroost-Arsenal
+website: https://github.com/ddd000987/Ironroost-Arsenal
 api-version: "26.4"
 folia-supported: false
 softdepend: [ Vault, Towny, WorldGuard, Lands, GriefPrevention, PlaceholderAPI, packetevents ]

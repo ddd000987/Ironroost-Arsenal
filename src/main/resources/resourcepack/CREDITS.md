@@ -3,7 +3,7 @@
 New artwork and audio created exclusively for Ironroost-Arsenal.
 No stock media, sampled recordings, extracted game files or third-party art were used.
 Licensed under GPL-3.0-or-later with the additional terms in the plugin's NOTICE.
-Source: https://github.com/SunlitTown/Ironroost-Arsenal
+Source: https://github.com/ddd000987/Ironroost-Arsenal
 
 The paths below are relative to 'resourcepack/'.
 'pack.mcmeta', inventory and gun selectors and the optional event mute list are build-time metadata.

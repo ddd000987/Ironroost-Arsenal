@@ -442,7 +442,7 @@ A final version (the plugin, the companion mod and the resource packs together) 
 everybody on the day it is released, and so are its patches. While the next one is being made, members get its
 development builds (`1.1.0-dev.1`, `1.1.0-dev.2`...) under `build-support/member/MEMBER-LICENSE.txt`; they become free
 under the GPL when the final version (or a higher one) is released. There is no fixed day for that. Development happens
-in a private repository; the public one, `SunlitTown/Ironroost-Arsenal`, gets one commit for each final version and
+in a private repository; the public one, `ddd000987/Ironroost-Arsenal`, gets one commit for each final version and
 nothing of the development builds. `build-support/release.py` (Python 3.12 or newer) prepares everything and never pushes
 or uploads.
 
