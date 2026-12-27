@@ -103,6 +103,36 @@ class PackBuilderTest {
                 && mcmeta.contains("\"max_format\": 104"), mcmeta);
     }
 
+    /** Without "replace" the game mixes the shots of two packs with the same event, such as the player's and the server's. */
+    @Test
+    void theSoundsReplaceThoseOfThePacksBelow() throws Exception {
+        String path = "assets/ironroost/sounds.json";
+        for (PackStyle style : PackStyle.bundled(getClass().getClassLoader()::getResourceAsStream).values()) {
+            Map<String, byte[]> own = PackBuilder.builtIn(getClass().getClassLoader()::getResourceAsStream, style);
+            var before = com.google.gson.JsonParser.parseString(new String(own.get(path), StandardCharsets.UTF_8)).getAsJsonObject();
+            var after = com.google.gson.JsonParser.parseString(new String(PackBuilder.build(own, Map.of(), PackSettings.defaults(),
+                    ModelMode.CUSTOM_MODEL_DATA, PackModel.BUILT_IN).entries().get(path), StandardCharsets.UTF_8)).getAsJsonObject();
+            assertEquals(before.keySet(), after.keySet());
+            for (String event : after.keySet()) {
+                assertTrue(after.getAsJsonObject(event).get("replace").getAsBoolean(), style.id() + " " + event);
+                assertEquals(before.getAsJsonObject(event).get("sounds"), after.getAsJsonObject(event).get("sounds"), event);
+            }
+        }
+    }
+
+    @Test
+    void anOwnersSoundsKeepWhatTheySayAndABrokenFileStaysAsItIs() throws Exception {
+        String path = "assets/ironroost/sounds.json";
+        Map<String, byte[]> own = build(Map.of(path, "{\"a\":{\"replace\":false,\"sounds\":[]},\"b\":{\"sounds\":[]}}"
+                .getBytes(StandardCharsets.UTF_8)), PackModel.BUILT_IN).entries();
+        assertEquals("{\"a\":{\"replace\":false,\"sounds\":[]},\"b\":{\"sounds\":[],\"replace\":true}}",
+                new String(own.get(path), StandardCharsets.UTF_8));
+        for (String broken : List.of("{oops", "[]", "")) {
+            byte[] bytes = broken.getBytes(StandardCharsets.UTF_8);
+            assertArrayEquals(bytes, build(Map.of(path, bytes), PackModel.BUILT_IN).entries().get(path), broken);
+        }
+    }
+
     @Test
     void thePackFormatComesFromTheSettings() throws Exception {
         PackSettings d = PackSettings.defaults();

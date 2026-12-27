@@ -29,6 +29,10 @@ import java.util.stream.Stream;
 import java.util.zip.Deflater;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 import tw.sunlittown.ironroost.gun.ModelMode;
 
 /**
@@ -56,6 +60,7 @@ public final class PackBuilder {
         }
     };
     private static final String LANG = "assets/ironroost/lang/";
+    private static final String SOUNDS = "assets/ironroost/sounds.json";
     /** Languages that read the Traditional Chinese texts when a pack has none of their own; the game would show English. */
     private static final List<String> READ_ZH_TW = List.of("zh_cn", "zh_hk");
     private static final Pattern PACK_PATH = Pattern.compile("[A-Za-z0-9_.\\-/]+");
@@ -202,6 +207,7 @@ public final class PackBuilder {
         if (chinese != null) {
             READ_ZH_TW.forEach(code -> files.putIfAbsent(LANG + code + ".json", chinese));
         }
+        files.computeIfPresent(SOUNDS, (path, json) -> replacing(json));
 
         Set<PackModel> wanted = new LinkedHashSet<>();
         for (PackModel m : models) {
@@ -251,6 +257,24 @@ public final class PackBuilder {
         files.putIfAbsent("pack.mcmeta", mcmeta(settings.packFormat(), style.title()).getBytes(StandardCharsets.UTF_8));
         byte[] zip = zipped(files);
         return new Result(zip, sha1(zip), List.copyOf(used), List.copyOf(warnings), files);
+    }
+
+    /**
+     * sounds.json with {@code "replace": true} at every event that doesn't say otherwise. Without it the game plays the
+     * sounds of all the packs a player has on at random, such as another version's or style's below this one.
+     */
+    private static byte[] replacing(byte[] sounds) {
+        try {
+            JsonObject events = JsonParser.parseString(new String(sounds, StandardCharsets.UTF_8)).getAsJsonObject();
+            for (Map.Entry<String, JsonElement> event : events.entrySet()) {
+                if (event.getValue() instanceof JsonObject o && !o.has("replace")) {
+                    o.addProperty("replace", true);
+                }
+            }
+            return events.toString().getBytes(StandardCharsets.UTF_8);
+        } catch (JsonParseException | IllegalStateException e) {
+            return sounds; // an owner's broken file: the game's log names it
+        }
     }
 
     /**
