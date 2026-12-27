@@ -53,6 +53,29 @@ class InventoryArtTest {
     }
 
     @Test
+    void modernItemsAreLitFromTheFrontInMenus() {
+        var pack = files("modern", ModelMode.ITEM_MODEL);
+        int guns = 0;
+        for (var file : pack.entrySet()) {
+            String path = file.getKey();
+            boolean gun = path.startsWith("assets/ironroost/models/item/gun/");
+            boolean drone = path.matches("assets/ironroost/models/item/drone/(?!machine_gun_(body|rotor)).*\\.json");
+            boolean gear = path.startsWith("assets/ironroost_gear/models/item/");
+            if (!gun && !drone && !gear) {
+                continue;
+            }
+            var model = JsonParser.parseString(new String(file.getValue(), StandardCharsets.UTF_8)).getAsJsonObject();
+            if (model.has("parent")) {
+                continue; // takes it from its parent
+            }
+            assertTrue(model.has("gui_light"), path);
+            assertEquals("front", model.get("gui_light").getAsString(), path);
+            guns += gun ? 1 : 0;
+        }
+        assertEquals(17, guns);
+    }
+
+    @Test
     void markedEquipmentUsesTheSameKeyInBothModes() {
         var pack = files("modern", ModelMode.ITEM_MODEL);
         for (InventoryArt art : InventoryArt.values()) {

@@ -250,7 +250,9 @@ class Mesh:
         for face in sorted({f["texture"] for e in self.parts for f in e["faces"].values() if f["texture"].startswith("#screen_")}):
             textures[face[1:]]=tex+"_"+face[1:]
         base = root/"assets"/ns
-        write(base/("models/item/"+path+name+".json"),dict(credit=CREDIT,textures=textures,display=display,elements=self.parts))
+        # What players see as an item is lit from the front in menus: from the side, dark guns turn almost black.
+        front = dict(gui_light="front") if item and group in ("gun","kit","ammo","drone") else {}
+        write(base/("models/item/"+path+name+".json"),dict(credit=CREDIT,**front,textures=textures,display=display,elements=self.parts))
         png(base/("textures/item/"+path+sheet+".png"),art or atlas(sheet,256 if path=="turret/" else 32))
         if item and group in ("kit","ammo","drone"):
             key = ("" if group=="drone" else "gear/")+path+name
